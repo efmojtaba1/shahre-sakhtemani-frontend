@@ -228,6 +228,14 @@ export default async function ProductPage({
           </div>
         </div>
 
+        {/* نظرات کاربران — ثبت دیدگاه فقط پس از خرید تاییدشده (doc line 432) */}
+        <div className="mt-4 rounded-2xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
+          <h2 className="mb-4 text-lg font-bold text-ink-secondary">نظرات کاربران</h2>
+          <p className="rounded-xl bg-surface-muted px-4 py-3 text-sm leading-6 text-ink-muted">
+            🔒 ثبت دیدگاه فقط برای خریداران تاییدشده این محصول فعال می‌شود — پس از تحویل سفارش، از پنل کاربری می‌توانید نظر خود را ثبت کنید.
+          </p>
+        </div>
+
         {/* محصولات مشابه */}
         <div className="mb-4 mt-8 flex items-center justify-end gap-4">
           <h2 className="text-lg font-bold text-ink-secondary md:text-xl">محصولات مشابه</h2>
