@@ -17,6 +17,7 @@ type Step = "method" | "otp";
 export default function LoginPage() {
   const router = useRouter();
   const passkey = usePasskey();
+  const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8010/api";
   const [tab, setTab] = useState<"mobile" | "email">("mobile");
   const [step, setStep] = useState<Step>("method");
   const [phone, setPhone] = useState("");
@@ -167,8 +168,8 @@ export default function LoginPage() {
             </>
           )}
 
-          {/* ادامه با حساب گوگل */}
-          <GhostButton>
+          {/* ادامه با حساب گوگل — GET /auth/google/redirect */}
+          <GhostButton onClick={() => window.location.href = `${apiBase}/auth/google/redirect`}>
             <GoogleIcon />
             ادامه با حساب گوگل
           </GhostButton>
