@@ -10,7 +10,8 @@ import { supplierApi, type SupplierProduct } from "@/lib/api/supplier";
 export default function SupplierProductsPage() {
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ name: "", price: "", category_id: "", brand_id: "", description: "" });
+  const [form, setForm] = useState({ name: "", price: "", category_id: "", brand_id: "", description: "", suggested_price: "", stock: "", warehouse_code: "" });
+  const [productImage, setProductImage] = useState<File | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const { data, isLoading, isError } = useQuery({
@@ -26,12 +27,18 @@ export default function SupplierProductsPage() {
       if (form.category_id) fd.append("category_id", form.category_id);
       if (form.brand_id) fd.append("brand_id", form.brand_id);
       fd.append("fa[description]", form.description);
+      // doc line 332: قیمت پیشنهادی فروش / موجودی / کد انبارداری / عکس
+      if (form.suggested_price) fd.append("suggested_price", form.suggested_price.replace(/,/g, ""));
+      if (form.stock) fd.append("stock", form.stock);
+      if (form.warehouse_code) fd.append("warehouse_code", form.warehouse_code);
+      if (productImage) fd.append("image", productImage);
       return supplierApi.products.create(fd);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["supplier-products"] });
       setShowForm(false);
-      setForm({ name: "", price: "", category_id: "", brand_id: "", description: "" });
+      setForm({ name: "", price: "", category_id: "", brand_id: "", description: "", suggested_price: "", stock: "", warehouse_code: "" });
+      setProductImage(null);
     },
     onError: () => setErr("ثبت نشد — فیلدها را چک کنید"),
   });
@@ -77,6 +84,20 @@ export default function SupplierProductsPage() {
               <input placeholder="شناسه دسته‌بندی" dir="ltr" inputMode="numeric" value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })} className="num h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
             </div>
             <textarea placeholder="توضیحات" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-xl bg-field p-3 text-sm outline-none" />
+            <div className="grid gap-3 sm:grid-cols-3">
+              <input placeholder="قیمت پیشنهادی فروش (تومان)" dir="ltr" inputMode="numeric" value={form.suggested_price} onChange={(e) => setForm({ ...form, suggested_price: e.target.value })} className="num h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+              <input placeholder="موجودی کالا" dir="ltr" inputMode="numeric" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="num h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+              <input placeholder="کد انبارداری" dir="ltr" value={form.warehouse_code} onChange={(e) => setForm({ ...form, warehouse_code: e.target.value })} className="h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+            </div>
+            <div>
+              <label className="mb-2 block text-right text-sm text-ink-secondary">عکس محصول (استاندارد سایت):</label>
+              <input
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp"
+                onChange={(e) => setProductImage(e.target.files?.[0] ?? null)}
+                className="h-11 w-full rounded-xl bg-field px-4 py-2.5 text-sm text-ink-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
+              />
+            </div>
             {err && <p className="text-sm text-danger">{err}</p>}
             <div className="flex gap-2">
               <button onClick={() => create.mutate()} disabled={create.isPending} className="rounded-xl bg-success px-5 py-2 text-xs font-bold text-white disabled:opacity-60">
