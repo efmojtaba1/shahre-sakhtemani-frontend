@@ -46,7 +46,7 @@ export default function AdminCategoriesPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-categories"] }),
   });
 
-  const rows: AdminBrand[] = Array.isArray(data?.data) ? (data!.data as AdminBrand[]) : [];
+  const rows: AdminCategory[] = Array.isArray(data?.data) ? (data!.data as AdminCategory[]) : [];
   const filtered = useMemo(
     () => rows.filter((c) => (c.name ?? "").toLowerCase().includes(q.trim().toLowerCase())),
     [rows, q],
@@ -56,7 +56,7 @@ export default function AdminCategoriesPage() {
     editInputRef.current?.focus();
   }, [editingId]);
 
-  function startEdit(brand: AdminBrand) {
+  function startEdit(brand: AdminCategory) {
     setEditingId(brand.id);
     setEditName(brand.name ?? "");
     setEditError("");
