@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { userExtrasApi } from "@/lib/api/user-extras";
 import { toApiError } from "@/lib/api/client";
 import { userApi } from "@/lib/api/orders";
 import { AccountShell } from "@/features/account/AccountShell";
@@ -37,6 +38,13 @@ export default function EditProfilePage() {
   const [family, setFamily] = useState("");
   const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [phoneStep, setPhoneStep] = useState<"idle" | "verify">("idle");
+  const [phoneCode, setPhoneCode] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [emailStep, setEmailStep] = useState<"idle" | "verify">("idle");
+  const [emailCode, setEmailCode] = useState("");
+  const [changeErr, setChangeErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (data) {
@@ -106,6 +114,74 @@ export default function EditProfilePage() {
             onChange={(e) => setBirthDate(e.target.value)}
           />
           <Field label="شماره همراه" dir="ltr" value={data?.phone ?? "—"} readOnly className="opacity-70" />
+
+          {/* ── تغییر موبایل (کد تایید) ── */}
+          <details className="rounded-xl bg-surface-muted p-3 text-sm">
+            <summary className="cursor-pointer font-bold text-ink-secondary">تغییر شماره همراه</summary>
+            <div className="mt-3 space-y-2">
+              <input placeholder="شماره جدید (09...)" dir="ltr" inputMode="numeric" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} className="num h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+              {phoneStep === "verify" && (
+                <input placeholder="کد ۶ رقمی ارسال‌شده" dir="ltr" inputMode="numeric" maxLength={6} value={phoneCode} onChange={(e) => setPhoneCode(e.target.value)} className="num h-11 w-full rounded-xl bg-field px-4 text-sm tracking-widest outline-none" />
+              )}
+              <button
+                type="button"
+                onClick={async () => {
+                  setChangeErr(null);
+                  try {
+                    if (phoneStep === "idle") {
+                      await userExtrasApi.accountChanges.requestPhoneChange(newPhone);
+                      setPhoneStep("verify");
+                    } else {
+                      await userExtrasApi.accountChanges.verifyPhoneChange(phoneCode);
+                      setPhoneStep("idle");
+                      setOk(true);
+                      qc.invalidateQueries({ queryKey: ["me"] });
+                    }
+                  } catch (e) {
+                    setChangeErr("تغییر شماره ناموفق — کد/شماره را چک کنید");
+                  }
+                }}
+                className="h-10 w-full rounded-xl bg-field text-sm font-bold text-brand hover:bg-surface-lavender"
+              >
+                {phoneStep === "idle" ? "ارسال کد تایید" : "تایید و ثبت شماره"}
+              </button>
+            </div>
+          </details>
+
+          {/* ── تغییر ایمیل (کد تایید) ── */}
+          <details className="rounded-xl bg-surface-muted p-3 text-sm">
+            <summary className="cursor-pointer font-bold text-ink-secondary">تغییر ایمیل با کد تایید</summary>
+            <div className="mt-3 space-y-2">
+              <input placeholder="ایمیل جدید" dir="ltr" type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className="h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+              {emailStep === "verify" && (
+                <input placeholder="کد ۶ رقمی ارسال‌شده" dir="ltr" inputMode="numeric" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value)} className="num h-11 w-full rounded-xl bg-field px-4 text-sm tracking-widest outline-none" />
+              )}
+              <button
+                type="button"
+                onClick={async () => {
+                  setChangeErr(null);
+                  try {
+                    if (emailStep === "idle") {
+                      await userExtrasApi.accountChanges.requestEmailChange(newEmail);
+                      setEmailStep("verify");
+                    } else {
+                      await userExtrasApi.accountChanges.verifyEmailChange(emailCode);
+                      setEmailStep("idle");
+                      setOk(true);
+                      qc.invalidateQueries({ queryKey: ["me"] });
+                    }
+                  } catch {
+                    setChangeErr("تغییر ایمیل ناموفق — کد/ایمیل را چک کنید");
+                  }
+                }}
+                className="h-10 w-full rounded-xl bg-field text-sm font-bold text-brand hover:bg-surface-lavender"
+              >
+                {emailStep === "idle" ? "ارسال کد تایید" : "تایید و ثبت ایمیل"}
+              </button>
+            </div>
+          </details>
+
+          {changeErr && <p className="text-sm text-danger">{changeErr}</p>}
 
           {ok && <p className="text-sm text-success">تغییرات ذخیره شد ✓</p>}
           {err && <p className="text-sm text-danger">{err}</p>}
