@@ -97,3 +97,34 @@ export interface AdminPost { id: number; title?: string; status?: string; [k: st
 export interface AdminInquiry { id: number; [k: string]: unknown }
 export interface AdminExportRequest { id: number; [k: string]: unknown }
 export interface AdminMarketPrice { id: number; product?: string; price?: number; date?: string; [k: string]: unknown }
+
+// ── Deep admin modules (P3 gaps) ──
+export const adminExtrasApi = {
+  withdrawals: {
+    list: () => api.get("/admin/withdrawals").then((r) => r.data),
+    update: (id: number, payload: Record<string, unknown>) =>
+      api.put(`/admin/withdrawals/${id}`, payload).then((r) => r.data),
+  },
+  shipments: {
+    list: () => api.get("/admin/shipments").then((r) => r.data),
+    update: (id: number, payload: Record<string, unknown>) =>
+      api.put(`/admin/shipments/${id}`, payload).then((r) => r.data),
+  },
+  attributes: {
+    list: () => api.get("/admin/attributes").then((r) => r.data),
+    create: (payload: Record<string, unknown>) => api.post("/admin/attributes", payload).then((r) => r.data),
+  },
+  flashSales: {
+    list: () => api.get("/admin/flash-sales").then((r) => r.data),
+    create: (payload: Record<string, unknown>) => api.post("/admin/flash-sales", payload).then((r) => r.data),
+  },
+  settings: {
+    get: () => api.get("/admin/settings/update-bulk").then((r) => r.data),
+    updateBulk: (payload: Record<string, unknown>) =>
+      api.post("/admin/settings/update-bulk", payload).then((r) => r.data),
+  },
+  analytics: {
+    summary: () => api.get("/admin/analytics/summary").then((r) => r.data),
+    monthly: () => api.get("/admin/analytics/monthly").then((r) => r.data),
+  },
+};
