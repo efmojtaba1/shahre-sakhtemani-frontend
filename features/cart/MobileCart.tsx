@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useCartStore } from "@/stores/cart";
+import { api } from "@/lib/api/client";
+import { AxiosError } from "axios";
 import { formatPrice } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +20,42 @@ export function MobileCart() {
   const [discount, setDiscount] = useState(0);
 
   const payable = Math.max(0, total() - discount);
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
+
+  const applyCoupon = async () => {
+    if (!coupon.trim()) {
+      setCouponError("کد تخفیف را وارد کنید");
+      return;
+    }
+    setCheckingCoupon(true);
+    setCouponError(null);
+    setCouponSuccess(null);
+    try {
+      const res = await api.post("/user/coupons/check", {
+        code: coupon.trim(),
+        total: total(),
+      });
+      const body = res.data as { valid?: boolean; discount?: number; message?: string };
+      if (body.valid && body.discount) {
+        setDiscount(body.discount);
+        setCouponSuccess(body.message ?? "کد تخفیف اعمال شد");
+      } else {
+        setDiscount(0);
+        setCouponError(body.message ?? "کد تخفیف نامعتبر است");
+      }
+    } catch (e) {
+      setDiscount(0);
+      setCouponError(
+        e instanceof AxiosError
+          ? (e.response?.data?.message as string ?? "خطا در بررسی کد")
+          : "خطا در بررسی کد",
+      );
+    } finally {
+      setCheckingCoupon(false);
+    }
+  };
 
   return (
     <div className="min-h-dvh bg-surface-muted pb-24">
@@ -142,11 +180,14 @@ export function MobileCart() {
               placeholder="کد تخفیف را وارد کنید"
               className="h-14 w-full rounded-full border border-brand/40 bg-white px-6 text-center text-brand placeholder:text-brand/70 outline-none"
             />
+            {couponError && <p className="text-sm text-danger">{couponError}</p>}
+            {couponSuccess && <p className="text-sm text-success">{couponSuccess}</p>}
             <button
-              onClick={() => setDiscount(Math.round(total() * 0.05))} // placeholder — real: POST coupons/check
-              className="h-14 w-full rounded-full bg-brand text-lg font-bold text-white hover:bg-brand-dark"
+              onClick={applyCoupon}
+              disabled={checkingCoupon}
+              className="h-14 w-full rounded-full bg-brand text-lg font-bold text-white hover:bg-brand-dark disabled:opacity-60"
             >
-              اعمال کد تخفیف
+              {checkingCoupon ? "در حال بررسی..." : "اعمال کد تخفیف"}
             </button>
 
             {/* order summary table */}
