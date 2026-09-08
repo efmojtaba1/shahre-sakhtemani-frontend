@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Footer per Home.png (exact):
@@ -39,6 +42,7 @@ const GUIDE_LINKS: [string, string][] = [
 ];
 
 export function Footer() {
+  const { t } = useI18n();
   return (
     <footer className="bg-gradient-to-b from-header-from to-[#1a1950] text-white">
       <div className="md:mx-auto md:max-w-[1440px] px-5 pb-8 pt-8">
@@ -61,7 +65,7 @@ export function Footer() {
                 </svg>
               </a>
             </div>
-            <h3 className="text-lg font-bold">در تماس باشیم</h3>
+            <h3 className="text-lg font-bold">{t.contactUs}</h3>
           </div>
 
           <div className="space-y-2 text-sm text-white/85">
@@ -114,7 +118,7 @@ export function Footer() {
 
         {/* ── 3) دسترسی سریع — 3 columns ── */}
         <div className="mb-8">
-          <h3 className="mb-5 text-center text-lg font-bold">دسترسی سریع</h3>
+          <h3 className="mb-5 text-center text-lg font-bold">{t.quickLinks}</h3>
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 text-sm sm:grid-cols-3">
             <FooterCol links={QUICK_LINKS} />
             <FooterCol links={STORE_LINKS} />
@@ -144,7 +148,7 @@ export function Footer() {
         <div className="space-y-1 border-t border-white/10 pt-5 text-center text-xs text-white/70">
           <p className="flex items-center justify-center gap-1.5">
             <span className="inline-block size-3 rounded-full border border-white/60 text-[9px] leading-3">©</span>
-            تمامی حقوق این سایت متعلق به فروشگاه ساختمانی جوهلی شهر (شهر ساختمانی) میباشد
+            {t.rights}
           </p>
           <p>طراحی و توسعه : تیم برنامه نویسی پارلماتیک</p>
         </div>
