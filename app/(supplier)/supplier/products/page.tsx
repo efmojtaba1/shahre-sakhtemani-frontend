@@ -1,0 +1,106 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { PanelShell, PanelCard, PanelTable, StatusBadge, type PanelColumn } from "@/components/panel/PanelKit";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { supplierApi, type SupplierProduct } from "@/lib/api/supplier";
+
+/** Supplier — محصولات من (مرحله ۵): لیست + ثبت محصول جدید (نیاز به تایید ادمین). */
+export default function SupplierProductsPage() {
+  const qc = useQueryClient();
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ name: "", price: "", category_id: "", brand_id: "", description: "" });
+  const [err, setErr] = useState<string | null>(null);
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["supplier-products"],
+    queryFn: () => supplierApi.products.list(),
+  });
+
+  const create = useMutation({
+    mutationFn: () => {
+      const fd = new FormData();
+      fd.append("fa[name]", form.name);
+      fd.append("price", form.price.replace(/,/g, ""));
+      if (form.category_id) fd.append("category_id", form.category_id);
+      if (form.brand_id) fd.append("brand_id", form.brand_id);
+      fd.append("fa[description]", form.description);
+      return supplierApi.products.create(fd);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["supplier-products"] });
+      setShowForm(false);
+      setForm({ name: "", price: "", category_id: "", brand_id: "", description: "" });
+    },
+    onError: () => setErr("ثبت نشد — فیلدها را چک کنید"),
+  });
+
+  const rows: SupplierProduct[] = Array.isArray(data?.data) ? (data!.data as SupplierProduct[]) : [];
+
+  const columns: PanelColumn<SupplierProduct>[] = [
+    { key: "id", header: "#", render: (r) => <span className="num text-ink-muted">{r.id}</span> },
+    { key: "name", header: "نام محصول", render: (r) => <span className="font-medium text-ink">{r.name ?? "—"}</span> },
+    { key: "price", header: "قیمت", render: (r) => <span className="num">{r.price ? new Intl.NumberFormat("en-US").format(Number(r.price)) : "—"}</span> },
+    { key: "status", header: "وضعیت", render: (r) => <StatusBadge status={String(r.is_active ? "ACTIVE" : "PENDING")} /> },
+  ];
+
+  return (
+    <PanelShell
+      title="محصولات من"
+      homeHref="/supplier"
+      nav={[
+        { href: "/supplier", label: "داشبورد", icon: "🏠" },
+        { href: "/supplier/products", label: "محصولات", icon: "🧱" },
+        { href: "/supplier/orders", label: "سفارش‌ها", icon: "📦" },
+        { href: "/supplier/settlements", label: "تسویه حساب‌ها", icon: "💰" },
+      ]}
+    >
+      <PanelCard
+        title="محصولات"
+        action={
+          <button
+            onClick={() => setShowForm((v) => !v)}
+            className="rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark"
+          >
+            + محصول جدید
+          </button>
+        }
+      >
+        {showForm && (
+          <div className="mb-4 space-y-3 rounded-2xl border border-border-subtle bg-surface-muted p-4">
+            <p className="text-sm font-bold text-ink">ثبت محصول جدید</p>
+            <p className="text-xs text-ink-muted">محصول پس از تایید ادمین در فروشگاه نمایش داده می‌شود.</p>
+            <input placeholder="نام محصول" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input placeholder="قیمت (تومان)" dir="ltr" inputMode="numeric" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="num h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+              <input placeholder="شناسه دسته‌بندی" dir="ltr" inputMode="numeric" value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })} className="num h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+            </div>
+            <textarea placeholder="توضیحات" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-xl bg-field p-3 text-sm outline-none" />
+            {err && <p className="text-sm text-danger">{err}</p>}
+            <div className="flex gap-2">
+              <button onClick={() => create.mutate()} disabled={create.isPending} className="rounded-xl bg-success px-5 py-2 text-xs font-bold text-white disabled:opacity-60">
+                {create.isPending ? "در حال ثبت..." : "ثبت محصول"}
+              </button>
+              <button onClick={() => setShowForm(false)} className="rounded-xl bg-field px-5 py-2 text-xs font-bold text-ink-secondary">انصراف</button>
+            </div>
+          </div>
+        )}
+
+        {isLoading ? (
+          <div className="space-y-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-12 animate-pulse rounded-xl bg-surface-lavender/50" />
+            ))}
+          </div>
+        ) : isError ? (
+          <EmptyState icon="⚠️" title="خطا در دریافت محصولات" description="اتصال به سرور برقرار نشد" />
+        ) : rows.length === 0 ? (
+          <EmptyState icon="🧱" title="محصولی ثبت نکرده‌اید" description="اولین محصول خود را ثبت کنید" />
+        ) : (
+          <PanelTable columns={columns} data={rows} emptyMessage="محصولی یافت نشد" />
+        )}
+      </PanelCard>
+    </PanelShell>
+  );
+}
