@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PanelShell, PanelCard, PanelTable, PanelSearchBar, type PanelColumn } from "@/components/panel/PanelKit";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ApiError401 } from "@/components/ui/ApiErrorState";
 import { adminApi } from "@/lib/api/admin";
 
 /** Admin — مدیریت دسته‌بندی‌ها (مرحله ۴). Real API. */
@@ -81,7 +82,7 @@ export default function AdminCategoriesPage() {
             ))}
           </div>
         ) : isError ? (
-          <EmptyState icon="⚠️" title="خطا در دریافت داده" description="اتصال به سرور برقرار نشد" />
+          <ApiError401 />
         ) : rows.length === 0 ? (
           <EmptyState icon="🗂️" title="موردی یافت نشد" description="اولین مورد را اضافه کنید" />
         ) : (
