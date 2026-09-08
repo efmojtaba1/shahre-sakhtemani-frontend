@@ -62,7 +62,7 @@ export default function WalletPage() {
       {/* charge actions */}
       <div className="mb-6 flex flex-wrap gap-3">
         <a
-          href="/account/wallet/charge"
+          href="#charge"
           className="flex h-11 items-center gap-2 rounded-xl bg-success px-6 text-sm font-bold text-white transition-opacity hover:opacity-90"
         >
           <span className="text-lg">+</span>

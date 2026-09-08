@@ -32,8 +32,16 @@ export default function AdminAnalyticsPage() {
       nav={[
         { href: "/admin", label: "داشبورد", icon: "📊" },
         { href: "/admin/products", label: "محصولات", icon: "🧱" },
+        { href: "/admin/categories", label: "دسته‌بندی‌ها", icon: "🗂️" },
+        { href: "/admin/brands", label: "برندها", icon: "🏷️" },
         { href: "/admin/orders", label: "سفارش‌ها", icon: "📦" },
+        { href: "/admin/suppliers", label: "فروشندگان", icon: "🏭" },
+        { href: "/admin/inquiries", label: "استعلام‌ها", icon: "📋" },
+        { href: "/admin/market-prices", label: "قیمت روز", icon: "💹" },
+        { href: "/admin/withdrawals", label: "برداشت‌ها", icon: "💳" },
+        { href: "/admin/shipments", label: "مرسولات", icon: "🚚" },
         { href: "/admin/settings", label: "تنظیمات", icon: "⚙️" },
+        { href: "/admin/analytics", label: "تحلیل‌ها", icon: "📈" },
       ]}
     >
       {summary.isError ? (

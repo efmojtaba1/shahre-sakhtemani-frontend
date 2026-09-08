@@ -47,6 +47,10 @@ export default function AdminOrdersPage() {
         { href: "/admin/suppliers", label: "فروشندگان", icon: "🏭" },
         { href: "/admin/inquiries", label: "استعلام‌ها", icon: "📋" },
         { href: "/admin/market-prices", label: "قیمت روز", icon: "💹" },
+        { href: "/admin/withdrawals", label: "برداشت‌ها", icon: "💳" },
+        { href: "/admin/shipments", label: "مرسولات", icon: "🚚" },
+        { href: "/admin/settings", label: "تنظیمات", icon: "⚙️" },
+        { href: "/admin/analytics", label: "تحلیل‌ها", icon: "📈" },
       ]}
     >
       <PanelCard

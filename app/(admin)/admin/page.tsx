@@ -71,15 +71,17 @@ export default function AdminDashboardPage() {
       homeHref="/"
       nav={[
         { href: "/admin", label: "داشبورد", icon: "📊" },
-        { href: "/admin", label: "سفارش‌ها", icon: "📦" },
-        { href: "/admin", label: "محصولات", icon: "🧱" },
-        { href: "/admin", label: "برندها و تگ‌ها", icon: "🏷️" },
-        { href: "/admin", label: "دسته‌بندی‌ها", icon: "🗂️" },
-        { href: "/admin", label: "بنرها و اسلایدرها", icon: "🖼️" },
-        { href: "/admin", label: "کاربران و فروشندگان", icon: "👥" },
-        { href: "/admin", label: "تنظیمات کلی", icon: "⚙️" },
-        { href: "/admin", label: "وبلاگ", icon: "📝" },
-        { href: "/admin", label: "تیکت‌ها", icon: "💬" },
+        { href: "/admin/products", label: "محصولات", icon: "🧱" },
+        { href: "/admin/categories", label: "دسته‌بندی‌ها", icon: "🗂️" },
+        { href: "/admin/brands", label: "برندها", icon: "🏷️" },
+        { href: "/admin/orders", label: "سفارش‌ها", icon: "📦" },
+        { href: "/admin/suppliers", label: "فروشندگان", icon: "🏭" },
+        { href: "/admin/inquiries", label: "استعلام‌ها", icon: "📋" },
+        { href: "/admin/market-prices", label: "قیمت روز", icon: "💹" },
+        { href: "/admin/withdrawals", label: "برداشت‌ها", icon: "💳" },
+        { href: "/admin/shipments", label: "مرسولات", icon: "🚚" },
+        { href: "/admin/settings", label: "تنظیمات", icon: "⚙️" },
+        { href: "/admin/analytics", label: "تحلیل‌ها", icon: "📈" },
       ]}
     >
       {/* stat cards — Coffeshop pattern */}
