@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import { AccountShell } from "@/features/account/AccountShell";
 import { ProductCardHome } from "@/features/products/ProductCardHome";
+import Link from "next/link";
+import { EmptyState } from "@/components/ui/EmptyState";
 import type { Product } from "@/lib/api/products";
 
 /** Favorites per Figma «favorites»: grid of liked products with remove. */
@@ -31,10 +33,16 @@ export default function FavoritesPage() {
           در حال بارگذاری...
         </div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-10 text-center shadow-sm">
-          <span className="text-5xl">💜</span>
-          <p className="text-sm text-ink-secondary">لیست علاقه‌مندی‌های شما خالی است</p>
-        </div>
+        <EmptyState
+          icon="💜"
+          title="لیست علاقه‌مندی‌های شما خالی است"
+          description="روی قلب کارت محصولات بزنید تا اینجا ذخیره شوند"
+          action={
+            <Link href="/products" className="rounded-xl bg-brand px-6 py-2.5 text-sm font-bold text-white">
+              مشاهده محصولات
+            </Link>
+          }
+        />
       ) : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
           {items.map((p) => (

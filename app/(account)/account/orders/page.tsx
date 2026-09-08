@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { userApi } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/design-tokens";
 import { AccountShell } from "@/features/account/AccountShell";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { cn } from "@/lib/utils";
 
 /**
@@ -75,16 +76,16 @@ export default function OrdersPage() {
           در حال بارگذاری...
         </div>
       ) : orders.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-2xl bg-white p-10 text-center shadow-sm">
-          <span className="text-5xl">📦</span>
-          <p className="text-sm text-ink-secondary">هنوز سفارشی ثبت نکرده‌اید</p>
-          <Link
-            href="/products"
-            className="rounded-xl bg-brand px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-dark"
-          >
-            شروع خرید
-          </Link>
-        </div>
+        <EmptyState
+          icon="📦"
+          title="هنوز سفارشی ثبت نکرده‌اید"
+          description="اولین سفارش خود را ثبت کنید و از قیمت کارخانه بهره‌مند شوید"
+          action={
+            <Link href="/products" className="rounded-xl bg-brand px-6 py-2.5 text-sm font-bold text-white">
+              شروع خرید
+            </Link>
+          }
+        />
       ) : (
         <div className="space-y-3">
           {orders.map((o) => (
