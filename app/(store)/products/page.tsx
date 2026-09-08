@@ -3,6 +3,7 @@ import { ProductCardHome } from "@/features/products/ProductCardHome";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ProductsFilter } from "./ProductsFilter";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 /**
  * Products listing — real backend filters (routes/api.php ProductController::index):
@@ -123,21 +124,21 @@ export default async function ProductsPage({
                 ))}
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-4 rounded-3xl bg-white p-14 text-center shadow-sm">
-                <span className="text-5xl">🔍</span>
-                <p className="font-bold text-ink">کالایی مطابق فیلترها پیدا نشد</p>
-                <p className="text-sm text-ink-secondary">
-                  فیلترها را تغییر دهید یا کالای موردنظر را استعلام کنید
-                </p>
-                <div className="flex gap-2">
-                  <Link href="/products" className="rounded-xl bg-field px-5 py-2.5 text-xs font-bold text-ink-secondary">
-                    حذف فیلترها
-                  </Link>
-                  <Link href="/inquiry" className="rounded-xl bg-brand px-5 py-2.5 text-xs font-bold text-white">
-                    استعلام قیمت
-                  </Link>
-                </div>
-              </div>
+              <EmptyState
+                icon="🔍"
+                title="کالایی مطابق فیلترها پیدا نشد"
+                description="فیلترها را تغییر دهید یا کالای موردنظر را استعلام کنید"
+                action={
+                  <div className="flex gap-2">
+                    <Link href="/products" className="rounded-xl bg-field px-5 py-2.5 text-xs font-bold text-ink-secondary">
+                      حذف فیلترها
+                    </Link>
+                    <Link href="/inquiry" className="rounded-xl bg-brand px-5 py-2.5 text-xs font-bold text-white">
+                      استعلام قیمت
+                    </Link>
+                  </div>
+                }
+              />
             )}
 
             {/* pagination */}
