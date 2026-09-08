@@ -25,3 +25,6 @@ update*.log
 
 # fonts cache
 .vercel
+
+.vercel
+.env*
