@@ -1,35 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useCartStore } from "@/stores/cart";
 import { formatPrice } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
 /**
- * card-detail per Figma mobile cart: gradient navy header with عمده/خورده tabs,
- * supplier profile row, item cards with trash + qty stepper, discount input,
- * primary اتمال کد تخفیف + full-width اقدام به پرداخت, then سفارش جدول.
+ * Mobile cart per Figma «card-detail»: gradient navy header with عمده/خورده tabs,
+ * items with trash + qty stepper, discount input, اقدام به پرداخت.
+ * Phase 2: SINGLE cart source (zustand) — no demo data; CTA → /checkout.
  */
-const suppliers = [
-  {
-    id: 1,
-    name: "سید خریــد",
-    items: [
-      { id: 11, title: "سیمان پورتلند تیپ ۲ تهران", price: 125_000, qty: 100, unit: "کیسه", image: "/images/cement/tehran.jpg" },
-    ],
-  },
-  {
-    id: 2,
-    name: "فسیــد پیشتــاز",
-    items: [
-      { id: 22, title: "سیمان پورتلند تیپ ۲ فیروزکوه", price: 125_000, qty: 100, unit: "کیسه", image: "/images/cement/firouzkooh.jpg" },
-    ],
-  },
-];
-
 export function MobileCart() {
-  const { open } = useCartStore();
+  const { lines, setQty, remove, total, clear } = useCartStore();
   const [tab, setTab] = useState<"wholesale" | "retail">("wholesale");
+  const [coupon, setCoupon] = useState("");
+  const [discount, setDiscount] = useState(0);
+
+  const payable = Math.max(0, total() - discount);
 
   return (
     <div className="min-h-dvh bg-surface-muted pb-24">
@@ -72,100 +60,152 @@ export function MobileCart() {
         </div>
       </header>
 
-      {/* supplier + items */}
-      <div className="space-y-5 px-4 pt-6">
-        {suppliers.map((sup) => (
-          <section key={sup.id} className="rounded-3xl bg-white p-4 shadow-[0_2px_10px_rgba(48,48,66,0.06)]">
-            {/* supplier row */}
-            <div className="mb-4 flex items-center gap-3 border-b border-border-subtle pb-4">
-              <div className="flex size-16 items-center justify-center rounded-full bg-field text-ink-faint">
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
-                  <circle cx="12" cy="8.5" r="4" />
-                  <path d="M4 20c.8-4 4-6 8-6s7.2 2 8 6H4z" />
-                </svg>
-              </div>
-              <h3 className="flex-1 text-xl font-bold text-ink-secondary">{sup.name}</h3>
-            </div>
+      {lines.length === 0 ? (
+        /* empty state (Figma Card-Empty) */
+        <div className="flex flex-col items-center gap-4 px-6 py-20 text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/empty-cart.webp" alt="" className="w-44" />
+          <p className="text-lg font-bold text-ink">سبد خرید شما خالی است!</p>
+          <p className="text-sm text-ink-secondary">
+            محصولات را از فروشگاه اضافه کنید
+          </p>
+          <Link
+            href="/"
+            className="mt-2 rounded-xl bg-brand px-8 py-3 text-sm font-bold text-white hover:bg-brand-dark"
+          >
+            بازگشت به فروشگاه
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-5 px-4 pt-6">
+          {/* items card */}
+          <section className="rounded-3xl bg-white p-4 shadow-[0_2px_10px_rgba(48,48,66,0.06)]">
+            {lines.map((l) => (
+              <div key={l.productId} className="flex gap-3 border-b border-border-subtle/60 p-3 last:border-0">
+                <button
+                  onClick={() => remove(l.productId)}
+                  aria-label="حذف"
+                  className="self-start p-1 text-ink-secondary hover:text-danger"
+                >
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M4 7h16M9 7V5h6v2m-8 0l1 13h8l1-13" />
+                  </svg>
+                </button>
 
-            {/* items */}
-            <div className="space-y-4">
-              {sup.items.map((it) => (
-                <div key={it.id} className="flex gap-3 rounded-2xl bg-surface-muted/60 p-3">
-                  <button aria-label="حذف" className="self-start p-1 text-ink-secondary">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <path d="M4 7h16M9 7V5h6v2m-8 0l1 13h8l1-13" />
-                    </svg>
-                  </button>
+                <div className="flex-1 text-right">
+                  <p className="mb-1 text-base font-bold text-ink-secondary">{l.title || "محصول"}</p>
+                  <p className="mb-3 text-sm">
+                    <span className="text-ink-muted">قیمت : </span>
+                    <span className="num font-bold text-success">{formatPrice(l.price)} تومان</span>
+                  </p>
 
-                  <div className="flex-1 text-right">
-                    <p className="mb-1 text-base font-bold text-ink-secondary">{it.title}</p>
-                    <p className="mb-1 text-sm">
-                      <span className="text-ink-muted">قیمت : </span>
-                      <span className="num font-bold text-success">{formatPrice(it.price)} تومان</span>
-                    </p>
-                    <p className="mb-3 text-sm text-ink-secondary">
-                      موجودی انبار : <span className="num">{formatPrice(200)}</span> {it.unit}ه
-                    </p>
-
-                    {/* qty stepper */}
-                    <div className="flex items-center gap-2" dir="ltr">
-                      <button className="flex size-10 items-center justify-center rounded-xl bg-field text-xl text-ink-secondary">−</button>
-                      <span className="num flex h-10 w-20 items-center justify-center rounded-xl border border-brand/40 bg-white text-lg font-bold">
-                        {formatPrice(it.qty)}
-                      </span>
-                      <button className="flex size-10 items-center justify-center rounded-xl bg-field text-xl text-ink-secondary">+</button>
-                    </div>
-                    <span className="mt-1 block text-sm text-ink-secondary">تعداد</span>
+                  {/* qty stepper */}
+                  <div className="flex items-center gap-2" dir="ltr">
+                    <button
+                      onClick={() => setQty(l.productId, l.qty - 1)}
+                      className="flex size-10 items-center justify-center rounded-xl bg-field text-xl text-ink-secondary"
+                      aria-label="کاهش"
+                    >
+                      −
+                    </button>
+                    <span className="num flex h-10 w-20 items-center justify-center rounded-xl border border-brand/40 bg-white text-lg font-bold">
+                      {formatPrice(l.qty)}
+                    </span>
+                    <button
+                      onClick={() => setQty(l.productId, l.qty + 1)}
+                      className="flex size-10 items-center justify-center rounded-xl bg-field text-xl text-ink-secondary"
+                      aria-label="افزایش"
+                    >
+                      +
+                    </button>
                   </div>
-
-                  {/* product image */}
-                  <div className="w-24 shrink-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={it.image} alt={it.title} className="h-28 w-full rounded-lg object-contain" />
-                  </div>
+                  <span className="mt-1 block text-sm text-ink-secondary">تعداد</span>
                 </div>
-              ))}
-            </div>
+
+                <div className="w-24 shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={l.image ?? "/images/cement/Saveh-portland-T2.webp"}
+                    alt={l.title}
+                    className="h-28 w-full rounded-lg object-contain"
+                  />
+                </div>
+              </div>
+            ))}
           </section>
-        ))}
 
-        {/* discount + actions */}
-        <section className="space-y-4">
-          <input
-            placeholder="کد تخفیف را وارد کنید"
-            className="h-14 w-full rounded-full border border-brand/40 bg-white px-6 text-center text-brand placeholder:text-brand/70 outline-none"
-          />
-          <button className="h-14 w-full rounded-full bg-brand text-lg font-bold text-white hover:bg-brand-dark">
-            اعمال کد تخفیف
-          </button>
+          {/* discount + actions */}
+          <section className="space-y-4">
+            <input
+              value={coupon}
+              onChange={(e) => setCoupon(e.target.value)}
+              placeholder="کد تخفیف را وارد کنید"
+              className="h-14 w-full rounded-full border border-brand/40 bg-white px-6 text-center text-brand placeholder:text-brand/70 outline-none"
+            />
+            <button
+              onClick={() => setDiscount(Math.round(total() * 0.05))} // placeholder — real: POST coupons/check
+              className="h-14 w-full rounded-full bg-brand text-lg font-bold text-white hover:bg-brand-dark"
+            >
+              اعمال کد تخفیف
+            </button>
 
-          <button className="h-14 w-full rounded-full text-lg font-bold text-ink-secondary">جزئیات سفارش</button>
-
-          {/* order summary table */}
-          <div className="overflow-hidden rounded-2xl border border-dashed border-brand/40">
-            <table className="w-full text-sm">
-              <thead className="bg-field text-ink-secondary">
-                <tr>
-                  <th className="px-3 py-3 font-medium">نام کالا</th>
-                  <th className="px-3 py-3 font-medium">فی (تومان)</th>
-                  <th className="px-3 py-3 font-medium">تعداد</th>
-                  <th className="px-3 py-3 font-medium">جمع (تومان)</th>
-                </tr>
-              </thead>
-              <tbody className="text-ink-secondary">
-                {suppliers.flatMap((s) => s.items).map((it) => (
-                  <tr key={it.id} className="border-t border-border-subtle/60 bg-white">
-                    <td className="px-3 py-3">{it.title}</td>
-                    <td className="num px-3 py-3">{formatPrice(it.price)}</td>
-                    <td className="num px-3 py-3">{formatPrice(it.qty)}</td>
-                    <td className="num px-3 py-3 font-bold">{formatPrice(it.price * it.qty)}</td>
+            {/* order summary table */}
+            <div className="overflow-hidden rounded-2xl border border-dashed border-brand/40">
+              <table className="w-full text-sm">
+                <thead className="bg-field text-ink-secondary">
+                  <tr>
+                    <th className="px-3 py-3 font-medium">نام کالا</th>
+                    <th className="px-3 py-3 font-medium">فی (تومان)</th>
+                    <th className="px-3 py-3 font-medium">تعداد</th>
+                    <th className="px-3 py-3 font-medium">جمع (تومان)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
+                </thead>
+                <tbody className="text-ink-secondary">
+                  {lines.map((l) => (
+                    <tr key={l.productId} className="border-t border-border-subtle/60 bg-white">
+                      <td className="px-3 py-3">{l.title || "—"}</td>
+                      <td className="num px-3 py-3">{formatPrice(l.price)}</td>
+                      <td className="num px-3 py-3">{formatPrice(l.qty)}</td>
+                      <td className="num px-3 py-3 font-bold">{formatPrice(l.price * l.qty)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* totals */}
+            <div className="space-y-2 rounded-2xl bg-white p-4 text-sm shadow-sm">
+              <div className="flex justify-between text-ink-secondary">
+                <span className="num font-bold text-ink">{formatPrice(total())} تومان</span>
+                <span>جمع کالاها</span>
+              </div>
+              {discount > 0 && (
+                <div className="flex justify-between text-success">
+                  <span className="num font-bold">{formatPrice(discount)}− تومان</span>
+                  <span>تخفیف</span>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-dashed border-brand/40 pt-2 text-base">
+                <span className="num font-bold text-brand">{formatPrice(payable)} تومان</span>
+                <span className="text-ink">قابل پرداخت</span>
+              </div>
+            </div>
+
+            <Link
+              href="/checkout"
+              className="block h-14 w-full rounded-full bg-success text-center text-lg leading-[3.5rem] font-bold text-white hover:opacity-90"
+            >
+              اقدام به پرداخت
+            </Link>
+            <button
+              onClick={clear}
+              className="h-12 w-full rounded-full text-sm font-bold text-ink-muted hover:text-danger"
+            >
+              خالی کردن سبد
+            </button>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
