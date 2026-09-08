@@ -61,6 +61,8 @@ export function SideMenu({ open, onClose }: { open: boolean; onClose: () => void
             <div key={cat.label}>
               <button
                 onClick={() => setExpanded(expanded === cat.label ? null : cat.label)}
+                aria-expanded={expanded === cat.label}
+                aria-label={`باز و بسته کردن دسته ${cat.label}`}
                 className={cn(
                   "flex w-full items-center justify-between py-3 text-right",
                   cat.active ? "text-lg font-bold text-accent-dark" : "text-lg font-bold text-ink-secondary",
