@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,9 +23,9 @@ export function PanelShell({
       <header className="sticky top-0 z-40 bg-gradient-to-b from-header-from to-header-to text-white">
         <div className="md:mx-auto md:max-w-[1440px] flex items-center justify-between px-4 pb-3 pt-3 md:pb-4 md:pt-4">
           <span className="font-display text-lg md:text-2xl">{title}</span>
-          <a href={homeHref} className="text-xs text-white/90 hover:text-white md:text-sm">
+          <Link href={homeHref} className="text-xs text-white/90 hover:text-white md:text-sm">
             بازگشت به فروشگاه ←
-          </a>
+          </Link>
         </div>
       </header>
 
@@ -33,26 +34,26 @@ export function PanelShell({
         <aside className="shrink-0 lg:w-60">
           <nav className="hidden rounded-2xl bg-white py-2 shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:block">
             {nav.map((n) => (
-              <a
+              <Link
                 key={n.href}
                 href={n.href}
                 className="flex items-center gap-3 px-5 py-3 text-sm text-ink-secondary transition-colors hover:bg-surface-muted"
               >
                 <span>{n.icon}</span>
                 {n.label}
-              </a>
+              </Link>
             ))}
           </nav>
           {/* mobile rail */}
           <nav className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
             {nav.map((n) => (
-              <a
+              <Link
                 key={n.href}
                 href={n.href}
                 className="shrink-0 rounded-full bg-white px-4 py-2 text-xs font-bold text-ink-secondary shadow-sm"
               >
                 {n.icon} {n.label}
-              </a>
+              </Link>
             ))}
           </nav>
         </aside>
@@ -86,7 +87,7 @@ export function StatCard({
       <p className="num mt-2 text-2xl font-bold text-brand">{value}</p>
     </div>
   );
-  return href ? <a href={href}>{inner}</a> : inner;
+  return href ? <Link href={href}>{inner}</Link> : inner;
 }
 
 /* ── DataTable (Coffeshop pattern) ── */
