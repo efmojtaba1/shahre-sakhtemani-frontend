@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useI18n, LangSwitcher } from "@/lib/i18n";
 import { LiveSearch } from "./LiveSearch";
+import { CategoryMegaMenu } from "./CategoryMegaMenu";
 
 /**
  * Site header per mobile reference: compact gradient bar —
@@ -31,7 +32,11 @@ export function SiteHeader() {
       <div className="pb-3 pt-3 md:mx-auto md:max-w-[1440px] md:px-5 md:pb-4 md:pt-4">
         {/* row 1 */}
         <div className="mb-2 flex items-center justify-between md:mb-3">
-          <LangSwitcher />          <span className="font-display text-lg md:text-3xl">{dict.siteName}</span>
+          <div className="flex items-center gap-3">
+            <CategoryMegaMenu />
+            <LangSwitcher />
+          </div>
+          <span className="font-display text-lg md:text-3xl">{dict.siteName}</span>
         </div>
 
         {/* row 2 — tabs LEFT of search on mobile (per mock), right on desktop */}
