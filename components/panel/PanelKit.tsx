@@ -35,7 +35,7 @@ export function PanelShell({
           <nav className="hidden rounded-2xl bg-white py-2 shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:block">
             {nav.map((n) => (
               <Link
-                key={n.href}
+                key={n.label}
                 href={n.href}
                 className="flex items-center gap-3 px-5 py-3 text-sm text-ink-secondary transition-colors hover:bg-surface-muted"
               >
@@ -48,7 +48,7 @@ export function PanelShell({
           <nav className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
             {nav.map((n) => (
               <Link
-                key={n.href}
+                key={n.label}
                 href={n.href}
                 className="shrink-0 rounded-full bg-white px-4 py-2 text-xs font-bold text-ink-secondary shadow-sm"
               >
