@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { userApi } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/design-tokens";
 import Link from "next/link";
+import { useState } from "react";
+import { userExtrasApi } from "@/lib/api/user-extras";
 import { AccountShell } from "@/features/account/AccountShell";
 import { TrackingMap } from "@/features/account/TrackingMap";
 import { StatusBadge, PanelTable, type PanelColumn } from "@/components/panel/PanelKit";
@@ -24,6 +26,7 @@ interface OrderDetail {
     id: number;
     title?: string;
     product?: { title: string };
+    product_id?: number;
     qty: number;
     unit_price?: number | string;
     total_price?: number | string;
@@ -128,6 +131,11 @@ export default function OrderDetailPage() {
       {/* items */}
       <PanelTable columns={columns} data={order?.items ?? []} emptyMessage="قلمی ثبت نشده" />
 
+      {/* ثبت دیدگاه — فقط سفارش تحویل‌شده (doc 432) */}
+      {order?.status === "تحویل شده" && (order.items?.length ?? 0) > 0 && (
+        <ReviewBox orderId={order.id} productId={Number(order.items![0].product_id)} />
+      )}
+
       {/* actions */}
       <div className="mt-4 flex flex-wrap gap-3">
         <button
@@ -149,5 +157,65 @@ export default function OrderDetailPage() {
       🚚 ارسال و پیگیری سفارش — راهنمای کامل
     </Link>
   </AccountShell>
+  );
+}
+
+
+/** فرم دیدگاه — rating + comment، POST /user/reviews */
+function ReviewBox({ orderId, productId }: { orderId: number; productId: number }) {
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+
+  const submit = async () => {
+    setState("sending");
+    try {
+      await userExtrasApi.reviews.create({ order_id: orderId, product_id: productId, rating, comment: comment || undefined });
+      setState("done");
+    } catch {
+      setState("error");
+    }
+  };
+
+  return (
+    <div className="my-4 rounded-2xl bg-white p-5 shadow-sm">
+      <h3 className="mb-3 text-sm font-bold text-ink"> نظر خود را درباره این سفارش ثبت کنید</h3>
+      {state === "done" ? (
+        <p className="rounded-xl bg-success/10 px-4 py-3 text-sm text-success">✓ دیدگاه شما ثبت شد — سپاسگزاریم</p>
+      ) : state === "error" ? (
+        <p className="mb-2 text-sm text-danger">ثبت نشد — دوباره تلاش کنید</p>
+      ) : (
+        <>
+          <div className="mb-3 flex gap-1" dir="rtl">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                onClick={() => setRating(n)}
+                aria-label={`${n} ستاره`}
+                className="text-2xl transition-transform hover:scale-110"
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill={n <= rating ? "#F5B301" : "none"} stroke="#F5B301" strokeWidth="1.6">
+                  <path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9L12 2.5z" />
+                </svg>
+              </button>
+            ))}
+          </div>
+          <textarea
+            placeholder="تجربه خود را بنویسید (اختیاری)"
+            rows={3}
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            className="w-full rounded-xl bg-field p-3 text-sm outline-none"
+          />
+          <button
+            onClick={submit}
+            disabled={state === "sending"}
+            className="mt-2 h-11 rounded-xl bg-brand px-6 text-sm font-bold text-white disabled:opacity-60"
+          >
+            {state === "sending" ? "..." : "ثبت دیدگاه"}
+          </button>
+        </>
+      )}
+    </div>
   );
 }
