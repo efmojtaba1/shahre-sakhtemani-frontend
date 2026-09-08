@@ -1,0 +1,99 @@
+/**
+ * Admin API client — typed wrappers over /admin endpoints (مرحله ۴).
+ * همه متدها Bearer token را از interceptor می‌گیرند.
+ */
+import { api } from "@/lib/api/client";
+
+export interface Paginated<T> {
+  data: T[];
+  meta?: { current_page: number; last_page: number; total: number };
+}
+
+export const adminApi = {
+  // ── Products ──
+  products: {
+    list: (params?: Record<string, string | number>) =>
+      api.get<Paginated<AdminProduct>>("/admin/products", { params }),
+    single: (id: number) => api.get<{ data: AdminProduct }>(`/admin/products/${id}`),
+    create: (payload: Record<string, unknown>) => api.post("/admin/products", payload),
+    update: (id: number, payload: Record<string, unknown>) => api.put(`/admin/products/${id}`, payload),
+    remove: (id: number) => api.delete(`/admin/products/${id}`),
+    toggleStatus: (id: number) => api.post(`/admin/products/${id}/toggle-status`),
+  },
+
+  // ── Categories / Brands / Tags / Banners ──
+  categories: {
+    list: () => api.get<Paginated<AdminCategory>>("/admin/categories"),
+    create: (payload: Record<string, unknown>) => api.post("/admin/categories", payload),
+    update: (id: number, payload: Record<string, unknown>) => api.put(`/admin/categories/${id}`, payload),
+    remove: (id: number) => api.delete(`/admin/categories/${id}`),
+  },
+  brands: {
+    list: () => api.get<Paginated<AdminBrand>>("/admin/brands"),
+    create: (payload: Record<string, unknown>) => api.post("/admin/brands", payload),
+    update: (id: number, payload: Record<string, unknown>) => api.put(`/admin/brands/${id}`, payload),
+    remove: (id: number) => api.delete(`/admin/brands/${id}`),
+  },
+  tags: {
+    list: () => api.get<Paginated<{ id: number; name: string }>>("/admin/tags"),
+    create: (payload: Record<string, unknown>) => api.post("/admin/tags", payload),
+    remove: (id: number) => api.delete(`/admin/tags/${id}`),
+  },
+  banners: {
+    list: () => api.get<Paginated<AdminBanner>>("/admin/banners"),
+    create: (payload: FormData) =>
+      api.post("/admin/banners", payload, { headers: { "Content-Type": "multipart/form-data" } }),
+    remove: (id: number) => api.delete(`/admin/banners/${id}`),
+  },
+
+  // ── Users / Suppliers / Orders ──
+  users: {
+    list: (params?: Record<string, string | number>) =>
+      api.get<Paginated<AdminUser>>("/admin/users", { params }),
+  },
+  suppliers: {
+    list: () => api.get<Paginated<AdminSupplier>>("/admin/suppliers"),
+    verify: (id: number) => api.patch(`/admin/suppliers/${id}/verify`),
+  },
+  orders: {
+    list: (params?: Record<string, string | number>) =>
+      api.get<Paginated<AdminOrder>>("/admin/orders", { params }),
+    single: (id: number) => api.get<{ data: AdminOrder }>(`/admin/orders/${id}`),
+    updateStatus: (id: number, status: string) => api.put(`/admin/orders/${id}`, { status }),
+  },
+
+  // ── Tickets / Posts / Shop features ──
+  tickets: {
+    list: () => api.get<Paginated<AdminTicket>>("/admin/tickets"),
+  },
+  posts: {
+    list: () => api.get<Paginated<AdminPost>>("/admin/posts"),
+    create: (payload: FormData) =>
+      api.post("/admin/posts", payload, { headers: { "Content-Type": "multipart/form-data" } }),
+    remove: (id: number) => api.delete(`/admin/posts/${id}`),
+  },
+  inquiries: {
+    list: () => api.get<Paginated<AdminInquiry>>("/admin/shop-inquiries"),
+  },
+  exportRequests: {
+    list: () => api.get<Paginated<AdminExportRequest>>("/admin/export-requests"),
+  },
+  marketPrices: {
+    list: () => api.get<Paginated<AdminMarketPrice>>("/admin/market-prices"),
+    create: (payload: Record<string, unknown>) => api.post("/admin/market-prices", payload),
+  },
+};
+
+// ── Types (minimal — expand as pages need) ──
+export interface AdminProduct { id: number; name?: string; title?: string; price?: number; status?: string; image?: string | null; [k: string]: unknown }
+export interface AdminCategory { id: number; name?: string; [k: string]: unknown }
+export interface AdminBrand { id: number; name?: string; [k: string]: unknown }
+export interface AdminBanner { id: number; title?: string; image?: string | null; [k: string]: unknown }
+export interface AdminUser { id: number; name?: string; mobile?: string; [k: string]: unknown }
+export interface AdminSupplier { id: number; status?: string; [k: string]: unknown }
+export interface AdminOrder { id: number; order_number?: string; total?: number; status?: string; [k: string]: unknown }
+export interface AdminTicket { id: number; subject?: string; status?: string; [k: string]: unknown }
+export interface AdminPost { id: number; title?: string; status?: string; [k: string]: unknown }
+export interface AdminInquiry { id: number; [k: string]: unknown }
+export interface AdminExportRequest { id: number; [k: string]: unknown }
+export interface AdminMarketPrice { id: number; product?: string; price?: number; date?: string; [k: string]: unknown }
