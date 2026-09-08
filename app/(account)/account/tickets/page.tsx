@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { userExtrasApi } from "@/lib/api/user-extras";
 import { AccountShell } from "@/features/account/AccountShell";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
 import { cn } from "@/lib/utils";
@@ -25,59 +27,39 @@ const STATUS_CLS = {
 } as const;
 const STATUS_LABEL = { open: "در انتظار پاسخ", answered: "پاسخ داده شد", closed: "بسته شده" } as const;
 
-const DEMO: Ticket[] = [
-  {
-    id: 1042,
-    subject: "تاخیر در ارسال سفارش سیمان",
-    department: "پشتیبانی سفارشات",
-    status: "answered",
-    date: "۱۴۰۵/۰۶/۱۰",
-    messages: [
-      { from: "user", text: "سفارش ۱۰۴۲ دو روز است ارسال نشده. لطفاً بررسی کنید.", date: "۱۴۰۵/۰۶/۰۹" },
-      { from: "support", text: "سلام، سفارش شما امروز از انبار بوشهر ارسال می‌شود. کد رهگیری پیامک خواهد شد.", date: "۱۴۰۵/۰۶/۱۰" },
-    ],
-  },
-];
 
 export default function TicketsPage() {
-  const [tickets, setTickets] = useState<Ticket[]>(DEMO);
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({
+    queryKey: ["tickets"],
+    queryFn: () => userExtrasApi.tickets.list(),
+  });
+  const tickets: Ticket[] = Array.isArray(data?.data) ? (data.data as Ticket[]) : [];
   const [view, setView] = useState<Ticket | null>(null);
   const [creating, setCreating] = useState(false);
 
   const [subject, setSubject] = useState("");
   const [department, setDepartment] = useState("پشتیبانی سفارشات");
   const [text, setText] = useState("");
-  const [reply, setReply] = useState("");
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
-  const create = () => {
-    if (!subject.trim() || !text.trim()) return;
-    setTickets((t) => [
-      {
-        id: Math.floor(Math.random() * 9000) + 1000,
-        subject,
-        department,
-        status: "open",
-        date: "۱۴۰۵/۰۶/۱۶",
-        messages: [{ from: "user", text, date: "۱۴۰۵/۰۶/۱۶" }],
-      },
-      ...t,
-    ]);
-    setSubject("");
-    setText("");
-    setCreating(false);
-  };
-
-  const sendReply = () => {
-    if (!view || !reply.trim()) return;
-    const updated = {
-      ...view,
-      status: "open" as const,
-      messages: [...view.messages, { from: "user" as const, text: reply, date: "۱۴۰۵/۰۶/۱۶" }],
-    };
-    setTickets((t) => t.map((x) => (x.id === updated.id ? updated : x)));
-    setView(updated);
-    setReply("");
-  };
+  const create = useMutation({
+    mutationFn: () => {
+      const fd = new FormData();
+      fd.append("subject", subject);
+      fd.append("department", department);
+      fd.append("message", text);
+      if (attachment) fd.append("attachment", attachment);
+      return userExtrasApi.tickets.create(fd);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tickets"] });
+      setSubject(""); setText(""); setAttachment(null);
+      setCreating(false);
+    },
+    onError: () => setErr("ثبت تیکت ناموفق بود — فیلدها را چک کنید (موضوع ≥۵ حرف، متن ≥۱۰ حرف)"),
+  });
 
   return (
     <AccountShell>
@@ -119,20 +101,9 @@ export default function TicketsPage() {
             </div>
 
             {view.status !== "closed" && (
-              <div className="mt-5 flex gap-2">
-                <input
-                  value={reply}
-                  onChange={(e) => setReply(e.target.value)}
-                  placeholder="پاسخ خود را بنویسید..."
-                  className="h-12 flex-1 rounded-xl bg-field px-4 text-sm outline-none"
-                />
-                <button
-                  onClick={sendReply}
-                  className="h-12 rounded-xl bg-brand px-6 text-sm font-bold text-white hover:bg-brand-dark"
-                >
-                  ارسال
-                </button>
-              </div>
+              <p className="mt-5 rounded-xl bg-surface-muted px-4 py-3 text-xs leading-6 text-ink-muted">
+                💬 پاسخ کارشناس از طریق همین صفحه و پیامک به شما اطلاع داده می‌شود. برای پیگیری می‌توانید تیکت جدید ثبت کنید یا با پشتیبانی تماس بگیرید.
+              </p>
             )}
           </div>
         </>
@@ -170,7 +141,8 @@ export default function TicketsPage() {
                 className="w-full rounded-2xl bg-field p-4 text-sm leading-6 text-ink outline-none"
               />
             </div>
-            <PrimaryButton onClick={create} className="h-12 w-full">
+            {err && <p className="text-sm text-danger">{err}</p>}
+          <PrimaryButton onClick={() => create.mutate()} disabled={create.isPending} className="h-12 w-full">
               ارسال تیکت
             </PrimaryButton>
           </div>
@@ -189,7 +161,15 @@ export default function TicketsPage() {
           </div>
 
           <div className="space-y-3">
-            {tickets.map((t) => (
+            {isLoading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="h-16 animate-pulse rounded-xl bg-surface-lavender/50" />
+                ))}
+              </div>
+            ) : tickets.length === 0 ? (
+              <p className="py-10 text-center text-sm text-ink-muted">تیکتی ثبت نکرده‌اید</p>
+            ) : tickets.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setView(t)}
