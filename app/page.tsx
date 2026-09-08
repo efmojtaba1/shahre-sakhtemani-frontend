@@ -5,6 +5,7 @@ import { MaterialCalculator } from "@/features/tools/MaterialCalculator";
 import { LoyaltySection } from "@/features/home/LoyaltySection";
 import { ParallaxSection, CertificatesAlbum, ParallaxBand } from "@/features/home/ParallaxSections";
 import { CategoryRail } from "@/features/home/CategoryRail";
+import { MagazineTeaser } from "@/features/home/MagazineTeaser";
 import { ProductCardHome } from "@/features/products/ProductCardHome";
 import { productsApi, type Product } from "@/lib/api/products";
 import type { Metadata } from "next";
@@ -129,6 +130,7 @@ export default async function HomePage() {
 
       {/* ── باشگاه مشتریان ── */}
       <LoyaltySection />
+      <MagazineTeaser />
 
       {/* ── پارالاکس چندرسانه‌ای ── */}
       <ParallaxBand />
