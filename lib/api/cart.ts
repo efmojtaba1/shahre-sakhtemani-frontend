@@ -27,5 +27,5 @@ export const cartApi = {
     api.put<Cart>(`/cart/items/${itemId}`, { qty }).then((r) => r.data),
 
   checkout: (data: { address_id: number; payment_method: string }) =>
-    api.post<{ order_id: number }>("/orders", data).then((r) => r.data),
+    api.post<{ order_id: number }>("/user/checkout", data).then((r) => r.data),
 };

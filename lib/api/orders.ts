@@ -24,22 +24,22 @@ export interface CheckoutPayload {
 }
 
 export const checkoutApi = {
-  /** coupon check/apply (CouponController exists; route pending on backend) */
+  /** coupon check/apply (real CouponController) */
   checkCoupon: (code: string, total: number) =>
-    api.post("/coupons/check", { code, total }).then((r) => r.data),
+    api.post("/user/coupons/check", { code, total }).then((r) => r.data),
 
   /** create order → returns payment redirect (zarinpal/zibal) */
   submit: (payload: CheckoutPayload) =>
     api
       .post<{ redirect_url?: string; order_number?: string; message?: string }>(
-        "/orders",
+        "/user/checkout",
         payload,
       )
       .then((r) => r.data),
 
   /** fallback: pay an existing order (PaymentController@pay) */
   pay: (orderId: number, gateway: "zarinpal" | "zibal") =>
-    api.post(`/orders/${orderId}/pay`, { gateway }).then((r) => r.data),
+    api.post(`/user/orders/${orderId}/pay`, { gateway }).then((r) => r.data),
 };
 
 export const userApi = {
