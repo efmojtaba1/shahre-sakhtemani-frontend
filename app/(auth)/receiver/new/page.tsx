@@ -14,6 +14,7 @@ export default function NewReceiverPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [phoneTwo, setPhoneTwo] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const save = async () => {
@@ -21,11 +22,16 @@ export default function NewReceiverPage() {
       setError("نام و شماره همراه معتبر وارد کنید");
       return;
     }
+    if (phoneTwo && !/^0[1-9]\d{9}$/.test(phoneTwo) && !/^09\d{9}$/.test(phoneTwo)) {
+      setError("شماره تماس دوم معتبر نیست");
+      return;
+    }
     try {
       await api.post("/user/addresses", {
         title: name.trim(),
         transferee_name: name.trim(),
         transferee_mobile: phone,
+        transferee_phone_two: phoneTwo || undefined,
       });
       router.back();
     } catch (e) {
@@ -49,6 +55,14 @@ export default function NewReceiverPage() {
           dir="ltr"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
+        />
+        <Field
+          label="شماره تماس دوم (پیشنهاد می‌شود)"
+          placeholder="09171234567"
+          inputMode="numeric"
+          dir="ltr"
+          value={phoneTwo}
+          onChange={(e) => setPhoneTwo(e.target.value)}
         />
 
         {error && <p className="text-center text-sm text-danger">{error}</p>}
