@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AxiosError } from "axios";
 import { api } from "@/lib/api/client";
+import { useImageUpload } from "@/lib/upload/prepare-image";
 import { AuthSheet, Field, PrimaryButton } from "@/components/auth/AuthKit";
 
 /**
@@ -21,7 +22,8 @@ export default function SupplierRegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [nationalId, setNationalId] = useState("");
-  const [docFile, setDocFile] = useState<File | null>(null);
+  const docUpload = useImageUpload();
+  const docFile = docUpload.file;
 
   const submit = async () => {
     if (!shopName.trim() || !/^09\d{9}$/.test(phone) || !/^\d{10}$/.test(nationalId) || address.trim().length < 15 || !docFile) {
@@ -85,7 +87,7 @@ export default function SupplierRegisterPage() {
             <input
               type="file"
               accept=".jpg,.jpeg,.png,.pdf,.webp"
-              onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => docUpload.pick(e.target.files?.[0] ?? null)}
               className="h-12 w-full rounded-2xl bg-field px-4 py-3 text-sm text-ink-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
             />
           </div>

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark mode: class strategy (ThemeSwitcher toggles .dark on <html>) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ════════════════════════════════════════════════════════════
    CITY — Design Tokens v2 (Phase 1: Foundations)
    Source of truth: CITY-redesign-strategy.md

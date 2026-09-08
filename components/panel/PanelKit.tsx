@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminSidebar, AdminMobileNav } from "@/components/panel/AdminSidebar";
 import { cn } from "@/lib/utils";
 
 /**
@@ -9,54 +10,20 @@ import { cn } from "@/lib/utils";
 /* ── Panel shell: sidebar + content (like DashboardLayout) ── */
 export function PanelShell({
   title,
-  nav,
-  homeHref,
   children,
 }: {
   title: string;
-  nav: { href: string; label: string; icon: string }[];
-  homeHref: string;
+  nav?: { href: string; label: string; icon: string }[]; // deprecated — گروه‌ها از config/admin-nav
+  homeHref?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-dvh bg-surface-muted">
-      <header className="sticky top-0 z-40 bg-gradient-to-b from-header-from to-header-to text-white">
-        <div className="md:mx-auto md:max-w-[1440px] flex items-center justify-between px-4 pb-3 pt-3 md:pb-4 md:pt-4">
-          <span className="font-display text-lg md:text-2xl">{title}</span>
-          <Link href={homeHref} className="text-xs text-white/90 hover:text-white md:text-sm">
-            بازگشت به فروشگاه ←
-          </Link>
-        </div>
-      </header>
+    <div className="min-h-dvh bg-surface-muted dark:bg-zinc-900">
+      <AdminMobileNav title={title} />
 
-      <div className="md:mx-auto md:max-w-[1440px] flex flex-col gap-4 px-4 py-4 lg:flex-row lg:gap-6">
-        {/* sidebar — right (RTL) */}
-        <aside className="shrink-0 lg:w-60">
-          <nav className="hidden rounded-2xl bg-white py-2 shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:block">
-            {nav.map((n) => (
-              <Link
-                key={n.label}
-                href={n.href}
-                className="flex items-center gap-3 px-5 py-3 text-sm text-ink-secondary transition-colors hover:bg-surface-muted"
-              >
-                <span>{n.icon}</span>
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-          {/* mobile rail */}
-          <nav className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
-            {nav.map((n) => (
-              <Link
-                key={n.label}
-                href={n.href}
-                className="shrink-0 rounded-full bg-white px-4 py-2 text-xs font-bold text-ink-secondary shadow-sm"
-              >
-                {n.icon} {n.label}
-              </Link>
-            ))}
-          </nav>
-        </aside>
+      <div className="container mx-auto flex flex-col gap-6 px-4 py-6 lg:flex-row lg:items-start lg:px-6">
+        {/* sidebar — راست (RTL)، دارک، گروه‌بندی‌شده */}
+        <AdminSidebar title={title} />
 
         <main className="min-w-0 flex-1">{children}</main>
       </div>

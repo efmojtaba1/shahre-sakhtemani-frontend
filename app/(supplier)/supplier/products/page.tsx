@@ -5,13 +5,14 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PanelShell, PanelCard, PanelTable, StatusBadge, type PanelColumn } from "@/components/panel/PanelKit";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { supplierApi, type SupplierProduct } from "@/lib/api/supplier";
+import { useImageUpload } from "@/lib/upload/prepare-image";
 
 /** Supplier — محصولات من (مرحله ۵): لیست + ثبت محصول جدید (نیاز به تایید ادمین). */
 export default function SupplierProductsPage() {
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: "", price: "", category_id: "", brand_id: "", description: "", suggested_price: "", stock: "", warehouse_code: "" });
-  const [productImage, setProductImage] = useState<File | null>(null);
+  const imageUpload = useImageUpload();
   const [err, setErr] = useState<string | null>(null);
 
   const { data, isLoading, isError } = useQuery({
@@ -31,14 +32,14 @@ export default function SupplierProductsPage() {
       if (form.suggested_price) fd.append("suggested_price", form.suggested_price.replace(/,/g, ""));
       if (form.stock) fd.append("stock", form.stock);
       if (form.warehouse_code) fd.append("warehouse_code", form.warehouse_code);
-      if (productImage) fd.append("image", productImage);
+      if (imageUpload.file) fd.append("image", imageUpload.file);
       return supplierApi.products.create(fd);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["supplier-products"] });
       setShowForm(false);
       setForm({ name: "", price: "", category_id: "", brand_id: "", description: "", suggested_price: "", stock: "", warehouse_code: "" });
-      setProductImage(null);
+      imageUpload.clear();
     },
     onError: () => setErr("ثبت نشد — فیلدها را چک کنید"),
   });
@@ -91,10 +92,15 @@ export default function SupplierProductsPage() {
             </div>
             <div>
               <label className="mb-2 block text-right text-sm text-ink-secondary">عکس محصول (استاندارد سایت):</label>
+              {imageUpload.preview && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={imageUpload.preview} alt="پیش‌نمایش" className="mb-2 h-24 rounded-xl object-cover" />
+              )}
+              <p className="mb-2 text-[11px] text-ink-muted">💡 عکس به‌صورت خودکار فشرده و بهینه می‌شود</p>
               <input
                 type="file"
                 accept=".jpg,.jpeg,.png,.webp"
-                onChange={(e) => setProductImage(e.target.files?.[0] ?? null)}
+                onChange={(e) => imageUpload.pick(e.target.files?.[0] ?? null)}
                 className="h-11 w-full rounded-xl bg-field px-4 py-2.5 text-sm text-ink-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
               />
             </div>

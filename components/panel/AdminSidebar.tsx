@@ -1,0 +1,252 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import {
+  ADMIN_NAV_GROUPS,
+  ADMIN_STANDALONE_NAV,
+  findActiveGroupId,
+  isAdminNavActive,
+  type NavItem,
+} from "@/config/admin-nav";
+import { useTheme } from "@/hooks/useTheme";
+import { cn } from "@/lib/utils";
+
+/**
+ * سایدبار پنل ادمین — الگوی Coffeshop DashboardSidebar/NavContent:
+ * دارک/لایت · گروه‌های بازشو با اسکرول داخلی · ارتفاع ثابت sticky · گروه فعال خودکار باز.
+ */
+function NavLink({
+  item,
+  active,
+  onNavigate,
+}: {
+  item: NavItem;
+  active: boolean;
+  onNavigate?: () => void;
+}) {
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      onClick={onNavigate}
+      className={cn(
+        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm cursor-pointer transition-all",
+        active
+          ? "bg-brand/20 text-white"
+          : "text-zinc-300 hover:bg-white/5 hover:text-white",
+      )}
+    >
+      <span aria-hidden className="w-5 shrink-0 text-center">{item.icon}</span>
+      <span className="min-w-0 flex-1 truncate whitespace-nowrap text-start">{item.label}</span>
+    </Link>
+  );
+}
+
+function NavContent({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  const activeGroupId = findActiveGroupId(pathname);
+  const [openGroupId, setOpenGroupId] = useState<string | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const groupRefs = useRef(new Map<string, HTMLDivElement>());
+
+  useEffect(() => {
+    setOpenGroupId(activeGroupId);
+  }, [pathname, activeGroupId]);
+
+  /** گروه باز به بالای ناحیه اسکرول بیاید تا زیرمنوها دیده شوند */
+  useEffect(() => {
+    if (!openGroupId) return;
+    const frame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const nav = navRef.current;
+        const el = groupRefs.current.get(openGroupId);
+        if (!nav || !el) return;
+        const navTop = nav.getBoundingClientRect().top;
+        const elTop = el.getBoundingClientRect().top;
+        nav.scrollTo({ top: Math.max(0, nav.scrollTop + (elTop - navTop)), behavior: "smooth" });
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [openGroupId]);
+
+  return (
+    <nav
+      ref={navRef}
+      className="min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden overscroll-contain"
+    >
+      {ADMIN_STANDALONE_NAV.map((item) => (
+        <NavLink
+          key={item.href}
+          item={item}
+          active={isAdminNavActive(pathname, item.href)}
+          onNavigate={onNavigate}
+        />
+      ))}
+
+      {ADMIN_NAV_GROUPS.map((group) => {
+        const isOpen = openGroupId === group.id;
+        const isActiveGroup = activeGroupId === group.id;
+        return (
+          <div
+            key={group.id}
+            ref={(el) => {
+              if (el) groupRefs.current.set(group.id, el);
+              else groupRefs.current.delete(group.id);
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setOpenGroupId(isOpen ? null : group.id)}
+              aria-expanded={isOpen}
+              className={cn(
+                "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all",
+                isActiveGroup || isOpen
+                  ? "bg-white/10 font-bold text-white"
+                  : "text-zinc-400 hover:bg-white/5 hover:text-white",
+              )}
+            >
+              <span aria-hidden className="w-5 shrink-0 text-center">{group.icon}</span>
+              <span className="min-w-0 flex-1 truncate text-start">{group.label}</span>
+              <svg
+                className={cn("h-3.5 w-3.5 shrink-0 transition-transform", isOpen && "rotate-180")}
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            {/* زیرمنو */}
+            <div
+              className={cn(
+                "relative ms-[calc(0.75rem+0.625rem-1px)] space-y-0.5 border-s border-white/10 ps-2",
+                isOpen ? "mt-1 block" : "hidden",
+              )}
+            >
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.href}
+                  item={item}
+                  active={isAdminNavActive(pathname, item.href)}
+                  onNavigate={onNavigate}
+                />
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+const SHELL =
+  "rounded-2xl border border-white/10 bg-zinc-900 shadow-[0_2px_14px_rgba(0,0,0,0.35)]";
+
+export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string }) {
+  const { dark, toggle } = useTheme();
+
+  return (
+    <aside className="hidden lg:block w-full shrink-0 lg:w-64 lg:self-start">
+      <div
+        className={cn(
+          SHELL,
+          "sticky top-4 flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] flex-col p-3",
+        )}
+      >
+        <Link
+          href="/admin"
+          className="mb-3 flex shrink-0 items-center gap-2 px-2"
+        >
+          <span aria-hidden className="text-xl">🏗️</span>
+          <span className="min-w-0 truncate whitespace-nowrap font-bold text-white">{title}</span>
+        </Link>
+
+        <NavContent />
+
+        {/* theme switch + بازگشت به سایت */}
+        <div className="mt-3 flex shrink-0 items-center justify-between gap-2 border-t border-white/10 pt-3">
+          <button
+            type="button"
+            onClick={toggle}
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-zinc-300 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            <span aria-hidden>{dark ? "☀️" : "🌙"}</span>
+            {dark ? "تم روشن" : "تم دارک"}
+          </button>
+          <Link
+            href="/"
+            className="rounded-xl px-3 py-2 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            بازگشت به سایت
+          </Link>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/** نسخه موبایل: هدر + دراور تمام‌صفحه با همان NavContent */
+export function AdminMobileNav({ title = "پنل مدیریت" }: { title?: string }) {
+  const [open, setOpen] = useState(false);
+  const { dark, toggle } = useTheme();
+
+  return (
+    <div className="lg:hidden">
+      <header className={cn(SHELL, "sticky top-0 z-40 flex items-center justify-between px-4 py-3")}>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="باز کردن منو"
+          className="rounded-lg p-1.5 text-zinc-300 hover:bg-white/10"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <span className="font-bold text-white">{title}</span>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label="تغییر تم"
+          className="rounded-lg p-1.5 text-zinc-300 hover:bg-white/10"
+        >
+          {dark ? "☀️" : "🌙"}
+        </button>
+      </header>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal>
+          <div
+            className="absolute inset-0 bg-black/60"
+            onClick={() => setOpen(false)}
+            aria-hidden
+          />
+          <div className={cn(SHELL, "relative flex h-full w-72 flex-col p-3")}>
+            <div className="mb-3 flex items-center justify-between px-2">
+              <span className="font-bold text-white">🏗️ {title}</span>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="بستن منو"
+                className="rounded-lg p-1.5 text-zinc-300 hover:bg-white/10"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <NavContent onNavigate={() => setOpen(false)} />
+            <button
+              type="button"
+              onClick={toggle}
+              className="mt-3 flex shrink-0 items-center gap-2 border-t border-white/10 px-3 pt-3 text-xs text-zinc-300"
+            >
+              <span aria-hidden>{dark ? "☀️" : "🌙"}</span> {dark ? "تم روشن" : "تم دارک"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
