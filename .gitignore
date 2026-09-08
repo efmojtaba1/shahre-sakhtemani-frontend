@@ -28,3 +28,5 @@ update*.log
 
 .vercel
 .env*
+
+vercel-deploy*.log
