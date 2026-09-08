@@ -57,7 +57,7 @@ export const userApi = {
       .then((r) => r.data),
 
   profile: () => api.get("/user/profile").then((r) => r.data),
-  updateProfile: (data: Record<string, string>) =>
+  updateProfile: (data: Record<string, string | undefined>) =>
     api.post("/user/profile/update", data).then((r) => r.data),
   changePassword: (data: { current_password: string; password: string }) =>
     api.post("/user/change-password", data).then((r) => r.data),

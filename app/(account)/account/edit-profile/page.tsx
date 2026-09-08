@@ -18,6 +18,7 @@ interface Profile {
   family?: string;
   email?: string;
   phone: string;
+  birth_date?: string;
 }
 
 export default function EditProfilePage() {
@@ -35,12 +36,14 @@ export default function EditProfilePage() {
   const [name, setName] = useState("");
   const [family, setFamily] = useState("");
   const [email, setEmail] = useState("");
+  const [birthDate, setBirthDate] = useState("");
 
   useEffect(() => {
     if (data) {
       setName(data.name ?? "");
       setFamily(data.family ?? "");
       setEmail(data.email ?? "");
+      setBirthDate(data.birth_date ?? "");
     }
   }, [data]);
 
@@ -48,7 +51,7 @@ export default function EditProfilePage() {
     setErr(null);
     setOk(false);
     try {
-      await userApi.updateProfile({ name, family, email });
+      await userApi.updateProfile({ name, family, email, birth_date: birthDate || undefined });
       setOk(true);
       qc.invalidateQueries({ queryKey: ["me"] });
     } catch (e) {
@@ -95,6 +98,13 @@ export default function EditProfilePage() {
           <Field label="نام" value={name} onChange={(e) => setName(e.target.value)} />
           <Field label="نام خانوادگی" value={family} onChange={(e) => setFamily(e.target.value)} />
           <Field label="ایمیل" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field
+            label="تاریخ تولد (برای هدیه تولد 🎁)"
+            type="date"
+            dir="ltr"
+            value={birthDate}
+            onChange={(e) => setBirthDate(e.target.value)}
+          />
           <Field label="شماره همراه" dir="ltr" value={data?.phone ?? "—"} readOnly className="opacity-70" />
 
           {ok && <p className="text-sm text-success">تغییرات ذخیره شد ✓</p>}
