@@ -137,7 +137,7 @@ export default function EditProfilePage() {
                       setOk(true);
                       qc.invalidateQueries({ queryKey: ["me"] });
                     }
-                  } catch (e) {
+                  } catch {
                     setChangeErr("تغییر شماره ناموفق — کد/شماره را چک کنید");
                   }
                 }}
