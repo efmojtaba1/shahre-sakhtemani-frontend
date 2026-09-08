@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { PanelShell, PanelCard } from "@/components/panel/PanelKit";
 import { adminExtrasApi } from "@/lib/api/admin";
-import { formatPrice } from "@/lib/design-tokens";
 
 /** Admin — تنظیمات کلی سایت (P3): GET/POST settings bulk. */
 export default function AdminSettingsPage() {
