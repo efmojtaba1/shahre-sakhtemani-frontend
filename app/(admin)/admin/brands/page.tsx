@@ -1,31 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { PanelShell, PanelCard, PanelTable, PanelSearchBar, type PanelColumn } from "@/components/panel/PanelKit";
+import { PanelShell } from "@/components/panel/PanelKit";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { ApiError401 } from "@/components/ui/ApiErrorState";
-import { adminApi } from "@/lib/api/admin";
+import { AdminPanelSearchBar } from "@/components/panel/AdminPanelSearchBar";
+import { AdminCreatePanel } from "@/components/panel/AdminCreatePanel";
+import { adminApi, type AdminBrand } from "@/lib/api/admin";
 
-/** Admin — مدیریت برندها (مرحله ۴). Real API. */
+/**
+ * برندها — الگوی کامل Coffeshop AdminBrandsPanel:
+ * جستجوی شیک + لیست با ویرایش درون‌خطی + پنل ایجاد با دکمه بازگشت + دارک/لایت.
+ */
+
 export default function AdminBrandsPage() {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
-  const [form, setForm] = useState({ name: "" });
-  const [formError, setFormError] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editError, setEditError] = useState("");
+  const editInputRef = useRef<HTMLInputElement>(null);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin-brands", q],
     queryFn: () => adminApi.brands.list(),
   });
 
   const create = useMutation({
-    mutationFn: () => adminApi.brands.create({ name: form.name }),
+    mutationFn: (name: string) => adminApi.brands.create({ name }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-brands"] }),
+  });
+
+  const update = useMutation({
+    mutationFn: ({ id, name }: { id: number; name: string }) =>
+      adminApi.brands.update(id, { name }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-brands"] });
-      setForm({ name: "" });
+      setEditingId(null);
     },
-    onError: () => setFormError("ذخیره نشد"),
   });
 
   const remove = useMutation({
@@ -33,81 +46,135 @@ export default function AdminBrandsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-brands"] }),
   });
 
-  const rows = Array.isArray(data?.data) ? data.data : [];
+  const rows: AdminBrand[] = Array.isArray(data?.data) ? (data!.data as AdminBrand[]) : [];
+  const filtered = useMemo(
+    () => rows.filter((b) => (b.name ?? "").toLowerCase().includes(q.trim().toLowerCase())),
+    [rows, q],
+  );
+
+  useEffect(() => {
+    editInputRef.current?.focus();
+  }, [editingId]);
+
+  function startEdit(brand: AdminBrand) {
+    setEditingId(brand.id);
+    setEditName(brand.name ?? "");
+    setEditError("");
+  }
+
+  async function saveEdit(id: number) {
+    if (!editName.trim()) {
+      setEditError("نام نمی‌تواند خالی باشد");
+      return;
+    }
+    try {
+      await update.mutateAsync({ id, name: editName.trim() });
+      setEditError("");
+    } catch {
+      setEditError("ذخیره نشد");
+    }
+  }
+
+  if (showCreate) {
+    return (
+      <PanelShell title="برندها">
+        <AdminCreatePanel
+          title="ایجاد برند جدید"
+          fields={[{ key: "name", label: "نام برند" }]}
+          submitLabel="ایجاد برند"
+          onBack={() => setShowCreate(false)}
+          isPending={create.isPending}
+          onSubmit={async (values) => {
+            await create.mutateAsync(values.name);
+            setShowCreate(false);
+          }}
+        />
+      </PanelShell>
+    );
+  }
 
   return (
-    <PanelShell
-      title="مدیریت برندها"
-      homeHref="/admin"
-      nav={[
-        { href: "/admin", label: "داشبورد", icon: "📊" },
-        { href: "/admin/products", label: "محصولات", icon: "🧱" },
-        { href: "/admin/categories", label: "دسته‌بندی‌ها", icon: "🗂️" },
-        { href: "/admin/brands", label: "برندها", icon: "🏷️" },
-        { href: "/admin/orders", label: "سفارش‌ها", icon: "📦" },
-        { href: "/admin/suppliers", label: "فروشندگان", icon: "🏭" },
-        { href: "/admin/inquiries", label: "استعلام‌ها", icon: "📋" },
-        { href: "/admin/market-prices", label: "قیمت روز", icon: "💹" },
-        { href: "/admin/withdrawals", label: "برداشت‌ها", icon: "💳" },
-        { href: "/admin/shipments", label: "مرسولات", icon: "🚚" },
-        { href: "/admin/settings", label: "تنظیمات", icon: "⚙️" },
-        { href: "/admin/analytics", label: "تحلیل‌ها", icon: "📈" },
-      ]}
-    >
-      <PanelCard
-        title="مدیریت برندها"
-        action={<PanelSearchBar value={q} onChange={setQ} placeholder="جستجو..." />}
-      >
-        <div className="mb-4 flex gap-2">
-          <input
-            placeholder="نام برند"
-            value={form.name}
-            onChange={(e) => setForm({ name: e.target.value })}
-            className="h-11 flex-1 rounded-xl bg-field px-4 text-sm outline-none"
-          />
-          <button
-            onClick={() => create.mutate()}
-            disabled={create.isPending || !form.name.trim()}
-            className="rounded-xl bg-brand px-5 py-2 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-60"
-          >
-            {create.isPending ? "..." : "افزودن"}
-          </button>
-        </div>
-        {formError && <p className="mb-3 text-sm text-danger">{formError}</p>}
+    <PanelShell title="برندها">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="text-lg font-bold text-ink dark:text-white">مدیریت برندها</h1>
+        <button
+          onClick={() => setShowCreate(true)}
+          className="flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-xs font-bold text-white transition hover:bg-brand-dark"
+        >
+          <span className="text-base leading-none">+</span> برند جدید
+        </button>
+      </div>
 
+      <AdminPanelSearchBar value={q} onChange={setQ} placeholder="جستجوی برند..." />
+
+      <div className="mt-4 rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-800">
         {isLoading ? (
-          <div className="space-y-2">
+          <div className="space-y-2 p-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-12 animate-pulse rounded-xl bg-surface-lavender/50" />
             ))}
           </div>
         ) : isError ? (
-          <ApiError401 />
-        ) : rows.length === 0 ? (
-          <EmptyState icon="🏷️" title="موردی یافت نشد" description="اولین مورد را اضافه کنید" />
+          <EmptyState icon="⚠️" title="خطا در دریافت برندها" description="دوباره تلاش کنید" />
+        ) : filtered.length === 0 ? (
+          <EmptyState icon="🏷️" title="برندی یافت نشد" description={q ? "نتیجه‌ای برای این جستجو نیست" : "اولین برند را ایجاد کنید"} />
         ) : (
-          <PanelTable
-            columns={[
-              { key: "id", header: "#", render: (r: { id: number }) => <span className="num text-ink-muted">{r.id}</span> },
-              { key: "name", header: "عنوان", render: (r: { id: number } & Record<string, unknown>) => <span className="font-medium text-ink">{(r as Record<string, string>).name ?? "—"}</span> },
-              {
-                key: "actions",
-                header: "عملیات",
-                render: (r: { id: number }) => (
-                  <button
-                    onClick={() => { if (confirm("حذف؟")) remove.mutate(r.id); }}
-                    className="rounded-lg px-3 py-1.5 text-xs text-danger hover:bg-danger/10"
-                  >
-                    حذف
-                  </button>
-                ),
-              },
-            ] as PanelColumn<{ id: number } & Record<string, unknown>>[]}
-            data={rows as ({ id: number } & Record<string, unknown>)[]}
-            emptyMessage="موردی یافت نشد"
-          />
+          <ul className="divide-y divide-gray-100 dark:divide-white/10">
+            {filtered.map((brand) => (
+              <li key={brand.id} className="flex items-center gap-3 px-5 py-3.5">
+                {editingId === brand.id ? (
+                  <div className="flex flex-1 items-center gap-2">
+                    <input
+                      ref={editInputRef}
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && saveEdit(brand.id)}
+                      className="h-10 flex-1 rounded-xl border border-brand/40 bg-white px-3 text-sm outline-none dark:bg-zinc-800 dark:text-gray-200"
+                    />
+                    {editError && <span className="text-xs text-danger">{editError}</span>}
+                    <button
+                      onClick={() => saveEdit(brand.id)}
+                      disabled={update.isPending}
+                      className="rounded-lg bg-success px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                    >
+                      ذخیره
+                    </button>
+                    <button
+                      onClick={() => setEditingId(null)}
+                      className="rounded-lg bg-field px-3 py-1.5 text-xs font-bold text-ink-secondary dark:bg-zinc-700 dark:text-gray-300"
+                    >
+                      لغو
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <span className="num w-8 text-ink-muted">{brand.id}</span>
+                    <span className="flex-1 text-sm font-medium text-ink dark:text-gray-200">{brand.name}</span>
+                    <div className="flex gap-1.5">
+                      <button
+                        onClick={() => startEdit(brand)}
+                        className="rounded-lg bg-field px-3 py-1.5 text-xs text-ink-secondary transition hover:text-brand dark:bg-zinc-700 dark:text-gray-300"
+                      >
+                        ویرایش
+                      </button>
+                      <button
+                        onClick={() => confirm(`حذف برند «${brand.name}»؟`) && remove.mutate(brand.id)}
+                        className="rounded-lg px-3 py-1.5 text-xs text-danger hover:bg-danger/10"
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
         )}
-      </PanelCard>
+      </div>
+
+      <p className="mt-3 text-xs text-ink-muted">
+        {filtered.length} برند
+      </p>
     </PanelShell>
   );
 }
