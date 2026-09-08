@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AxiosError } from "axios";
+import { api } from "@/lib/api/client";
 import { AuthSheet, Field } from "@/components/auth/AuthKit";
 
 /**
@@ -14,13 +16,21 @@ export default function NewReceiverPage() {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const save = () => {
+  const save = async () => {
     if (!name.trim() || !/^09\d{9}$/.test(phone)) {
       setError("نام و شماره همراه معتبر وارد کنید");
       return;
     }
-    // TODO: POST /user/addresses receiver — persist via API (lib/api)
-    router.back();
+    try {
+      await api.post("/user/addresses", {
+        title: name.trim(),
+        transferee_name: name.trim(),
+        transferee_mobile: phone,
+      });
+      router.back();
+    } catch (e) {
+      setError(e instanceof AxiosError ? (e.response?.data?.message as string ?? "خطا در ذخیره — دوباره تلاش کنید") : "خطا در ذخیره — دوباره تلاش کنید");
+    }
   };
 
   return (

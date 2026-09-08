@@ -48,7 +48,6 @@ export default function PayLinkPage() {
     }
     setError(null);
     try {
-      // TODO: POST /user/pay-links — backend creates token + SMS to debtor
       await api.post("/user/pay-links", {
         amount: Number(amount.replace(/,/g, "")),
         debtor_name: name,
