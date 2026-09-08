@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { PanelShell, StatCard, PanelTable, PanelCard, StatusBadge, type PanelColumn } from "@/components/panel/PanelKit";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supplierApi } from "@/lib/api/supplier";
+import { userExtrasApi } from "@/lib/api/user-extras";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
 
 /**
@@ -27,6 +30,33 @@ const ORDERS: SupOrder[] = [
 const TABS = ["محصولات من", "سفارش‌های فروش", "تسویه حساب‌ها"] as const;
 
 export default function SupplierPage() {
+  const qc = useQueryClient();
+
+  const { data: dash } = useQuery({
+    queryKey: ["supplier-dashboard"],
+    queryFn: () => supplierApi.dashboard(),
+    retry: false,
+  });
+
+  const vacation = useMutation({
+    mutationFn: () => userExtrasApi.supplierExtras.toggleVacation(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["supplier-dashboard"] }),
+  });
+
+  const exportCsv = async () => {
+    try {
+      const blob = await userExtrasApi.supplierExtras.exportCsv();
+      const url = URL.createObjectURL(blob.data as Blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sales-report.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      /* ignore */
+    }
+  };
+
   const [tab, setTab] = useState<(typeof TABS)[number]>("محصولات من");
   const [creating, setCreating] = useState(false);
 
@@ -71,10 +101,26 @@ export default function SupplierPage() {
     >
       {/* stats */}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="محصولات فعال" value="۲" icon="🧱" />
-        <StatCard label="سفارش‌های امروز" value="۵" icon="📦" />
+        <StatCard label="محصولات فعال" value={String((dash?.data as Record<string, unknown> | undefined)?.active_products ?? "—")} icon="🧱" />
+        <StatCard label="سفارش‌های امروز" value={String((dash?.data as Record<string, unknown> | undefined)?.today_orders ?? "—")} icon="📦" />
         <StatCard label="فروش این ماه (تومان)" value="۱۲۰٬۰۰۰٬۰۰۰" icon="💳" />
         <StatCard label="طلب تسویه (تومان)" value="۱۸٬۵۰۰٬۰۰۰" icon="⏳" />
+      {/* actions — vacation mode + CSV export */}
+      <div className="mb-4 flex flex-wrap gap-2">
+        <button
+          onClick={() => vacation.mutate()}
+          disabled={vacation.isPending}
+          className="rounded-xl border border-border-subtle bg-white px-4 py-2 text-xs font-bold text-ink-secondary hover:bg-surface-muted disabled:opacity-60"
+        >
+          🏖 حالت تعطیلات (روشن/خاموش)
+        </button>
+        <button
+          onClick={exportCsv}
+          className="rounded-xl border border-border-subtle bg-white px-4 py-2 text-xs font-bold text-ink-secondary hover:bg-surface-muted"
+        >
+          ⬇ خروجی CSV فروش
+        </button>
+      </div>
       </div>
 
       <PanelCard
