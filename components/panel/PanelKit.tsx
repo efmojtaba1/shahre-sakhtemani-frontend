@@ -193,3 +193,59 @@ export function PanelCard({
     </section>
   );
 }
+
+/* ── PanelSearchBar (Coffeshop pattern) ── */
+export function PanelSearchBar({
+  value,
+  onChange,
+  placeholder = "جستجو...",
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
+  return (
+    <div className="relative">
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="h-10 w-56 rounded-xl border border-border-subtle bg-white px-4 pl-9 text-xs outline-none transition-colors focus:border-brand"
+      />
+      <svg
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint"
+        width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="M20 20l-3.5-3.5" />
+      </svg>
+    </div>
+  );
+}
+
+/* ── ExportActions (Coffeshop AdminListExportActions pattern) ── */
+export function ExportActions({ onCsv, onPdf }: { onCsv?: () => void; onPdf?: () => void }) {
+  if (!onCsv && !onPdf) return null;
+  return (
+    <div className="flex gap-1.5">
+      {onCsv && (
+        <button
+          onClick={onCsv}
+          title="خروجی CSV"
+          className="flex size-9 items-center justify-center rounded-lg border border-border-subtle text-xs text-ink-secondary hover:bg-surface-muted"
+        >
+          CSV
+        </button>
+      )}
+      {onPdf && (
+        <button
+          onClick={onPdf}
+          title="خروجی PDF"
+          className="flex size-9 items-center justify-center rounded-lg border border-border-subtle text-xs text-ink-secondary hover:bg-surface-muted"
+        >
+          PDF
+        </button>
+      )}
+    </div>
+  );
+}
