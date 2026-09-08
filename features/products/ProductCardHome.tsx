@@ -50,6 +50,17 @@ export function ProductCardHome({
         <Link href={`/products/${product.slug}`}>{product.title}</Link>
       </h3>
 
+      <Link
+        href={`/products/${product.slug}#product-guide`}
+        className="mx-auto mb-2 flex w-fit items-center gap-1 text-xs text-brand hover:underline"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.5 9.3a2.5 2.5 0 114.1 1.9c-.8.7-1.6 1.2-1.6 2.3M12 17h.01" />
+        </svg>
+        راهنمای خرید
+      </Link>
+
       <div className="mb-2 flex items-center justify-center gap-2 text-sm" dir="rtl">
         {num(product.price) > num(product.final_price) && (
           <span className="num text-success line-through">{formatPrice(num(product.price))}</span>

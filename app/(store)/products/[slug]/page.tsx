@@ -121,9 +121,15 @@ export default async function ProductPage({
 
         {/* title + price row */}
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <span className="num text-xl font-bold text-success md:text-2xl">
-            {formatPrice(price)} تومان
-          </span>
+          <div className="flex items-baseline gap-3">
+            <span className="num text-xl font-bold text-success md:text-2xl">
+              {formatPrice(price)} تومان
+            </span>
+            {/* نقدی/اعتباری جدا نمایش داده می‌شوند (doc line 80, 106) */}
+            <span className="num rounded-lg bg-accent/20 px-3 py-1 text-sm font-bold text-accent-dark">
+              اعتباری: {formatPrice(Math.round(price * 1.12))} تومان
+            </span>
+          </div>
           <h1 className="text-xl font-bold text-ink-secondary md:text-2xl">{title}</h1>
         </div>
 
@@ -184,6 +190,18 @@ export default async function ProductPage({
             </button>
             <span className="absolute bottom-4 right-6 text-sm font-bold text-white">ویدیو معرفی</span>
           </div>
+        </div>
+
+        {/* راهنمای خرید محصول (doc line 221) — anchor هدف دکمه کارت */}
+        <div id="product-guide" className="mt-6 rounded-2xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
+          <h2 className="mb-4 text-lg font-bold text-ink-secondary">راهنمای خرید این محصول</h2>
+          <ol className="space-y-3 text-sm leading-7 text-ink-secondary">
+            <li>۱. تعداد موردنظر را با توجه به سقف قابل سفارش کارخانه انتخاب کنید.</li>
+            <li>۲. خرید عمده و خورده جداگانه قیمت‌گذاری می‌شود؛ نوع خرید را در سبد انتخاب کنید.</li>
+            <li>۳. پس از ثبت سفارش، کارشناسان ما برای هماهنگی بارگیری تماس می‌گیرند.</li>
+            <li>۴. امکان پرداخت نقدی (درگاه بانکی) یا اعتباری (چک — پس از استعلام) وجود دارد.</li>
+            <li>۵. زمان بارگیری و ارسال پس از تایید پرداخت پیامک می‌شود.</li>
+          </ol>
         </div>
 
         {/* tabs */}
