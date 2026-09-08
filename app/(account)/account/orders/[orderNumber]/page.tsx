@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { userApi } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/design-tokens";
+import Link from "next/link";
 import { AccountShell } from "@/features/account/AccountShell";
 import { TrackingMap } from "@/features/account/TrackingMap";
 import { StatusBadge, PanelTable, type PanelColumn } from "@/components/panel/PanelKit";
@@ -64,7 +65,10 @@ export default function OrderDetailPage() {
         <div className="rounded-2xl bg-white p-10 text-center text-sm text-ink-muted shadow-sm">
           در حال بارگذاری سفارش...
         </div>
-      </AccountShell>
+        <Link href="/track" className="mt-4 block rounded-2xl bg-white p-4 text-center text-sm font-bold text-brand shadow-sm hover:underline">
+      🚚 ارسال و پیگیری سفارش — راهنمای کامل
+    </Link>
+  </AccountShell>
     );
   }
 
@@ -141,6 +145,9 @@ export default function OrderDetailPage() {
           📄 دریافت فاکتور PDF
         </a>
       </div>
-    </AccountShell>
+      <Link href="/track" className="mt-4 block rounded-2xl bg-white p-4 text-center text-sm font-bold text-brand shadow-sm hover:underline">
+      🚚 ارسال و پیگیری سفارش — راهنمای کامل
+    </Link>
+  </AccountShell>
   );
 }
