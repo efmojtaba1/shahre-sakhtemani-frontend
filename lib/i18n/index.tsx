@@ -187,6 +187,8 @@ export function LangSwitcher({ compact }: { compact?: boolean }) {
     <div className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-label="تغییر زبان"
         className="flex items-center gap-1.5 text-xs text-white/90 md:text-sm"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
