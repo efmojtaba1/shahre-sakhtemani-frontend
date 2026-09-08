@@ -1,0 +1,75 @@
+import { api } from "./client";
+
+/**
+ * Auth endpoints — MATCHES ShahreSakhtemani/routes/api.php exactly:
+ *   POST /auth/login-mobile        (mobile == OTP flow)
+ *   POST /auth/login-email
+ *   POST /auth/register-email
+ *   POST /auth/verify-otp
+ *   POST /auth/forgot-password
+ *   POST /auth/reset-password
+ *   GET  /auth/google/redirect
+ *   POST /auth/logout
+ * Passkey routes live in Laravel_13 (to be ported).
+ */
+
+export interface AuthResult {
+  token?: string;
+  access_token?: string;
+  user?: AppUser;
+  message?: string;
+}
+
+export interface AppUser {
+  id: number;
+  name: string;
+  family?: string;
+  phone?: string;
+  email?: string;
+}
+
+export const authApi = {
+  /** ورود با موبایل → sends OTP (mobile login == OTP login) */
+  loginWithMobile: (phone: string) =>
+    api.post<AuthResult>("/auth/login-mobile", { phone }).then((r) => r.data),
+
+  /** ورود با ایمیل و رمز */
+  loginWithEmail: (data: { email: string; password: string }) =>
+    api.post<AuthResult>("/auth/login-email", data).then((r) => r.data),
+
+  /** ثبت‌نام/بازیابی با ایمیل */
+  registerOrResetWithEmail: (data: { email: string; password?: string }) =>
+    api.post<AuthResult>("/auth/register-email", data).then((r) => r.data),
+
+  /** تایید کد یکبار مصرف */
+  verifyOtp: (data: { phone: string; code: string }) =>
+    api.post<AuthResult>("/auth/verify-otp", data).then((r) => r.data),
+
+  forgotPassword: (email: string) =>
+    api.post<{ message: string }>("/auth/forgot-password", { email }).then((r) => r.data),
+
+  resetPassword: (data: { email: string; code: string; password: string }) =>
+    api.post<AuthResult>("/auth/reset-password", data).then((r) => r.data),
+
+  googleRedirectUrl(): string {
+    const base = api.defaults.baseURL ?? "/api/v1";
+    return `${base}/auth/google/redirect`;
+  },
+
+  logout: () => api.post("/auth/logout"),
+
+  // ── Passkey (Laravel_13 — تا انتقال به بک‌اند اصلی) ──
+  passkeyRegisterOptions: (identity?: { phone?: string; email?: string; name?: string }) =>
+    api.post("/passkeys/register/options", identity).then((r) => r.data),
+  passkeyRegister: (data: { registration_id: string; credential: unknown; phone?: string; email?: string; name?: string }) =>
+    api.post("/passkeys/register", data).then((r) => r.data),
+  passkeyAuthenticateOptions: (phone?: string) =>
+    api.post("/passkeys/authenticate/options", { phone }).then((r) => r.data),
+  passkeyAuthenticate: (data: { authentication_id: string; credential: unknown }) =>
+    api.post("/passkeys/authenticate", data).then((r) => r.data),
+};
+
+/** extract token from any auth response shape */
+export function extractToken(res: AuthResult): string | null {
+  return res.token ?? res.access_token ?? null;
+}

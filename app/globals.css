@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+/* ════════════════════════════════════════════════════════════
+   CITY — Design Tokens v2 (Phase 1: Foundations)
+   Source of truth: CITY-redesign-strategy.md
+   Scale: 4px spacing · radius 8/12/16 · 3 elevations · 5 breakpoints
+   ════════════════════════════════════════════════════════════ */
+
+@theme {
+  /* ── Brand ── */
+  --color-primary: #22247c;          /* معماری — هدر/تیتر/اعتماد */
+  --color-primary-dark: #1a1c5e;     /* hover */
+  --color-brand: #5a57d6;            /* اکشن اصلی (دکمه/لینک) */
+  --color-brand-dark: #4946c2;       /* hover اکشن */
+  --color-header-from: #34328f;      /* گرادیان هدر */
+  --color-header-to: #1f1e62;
+
+  /* ── Accent (فقط CTA ویژه/تخفیف — زیر ۱۰٪ صفحه) ── */
+  --color-accent: #ffbd5c;
+  --color-accent-dark: #f5a623;
+
+  /* ── Surfaces ── */
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8f8fb;    /* پس‌زمینه صفحه */
+  --color-surface-tint: #eef5ff;
+  --color-surface-lavender: #e5e5f8;
+  --color-field: #ebedf9;            /* ورودی‌ها */
+  --color-field-focus: #dfe3f6;
+
+  /* ── Borders ── */
+  --color-border-subtle: #d3d3f5;
+  --color-border-default: #e2e2ee;
+
+  /* ── Text (ink scale) ── */
+  --color-ink: #303042;
+  --color-ink-secondary: #5a5a76;
+  --color-ink-muted: #70708f;
+  --color-ink-faint: #bdbdbd;
+  --color-title-indigo: #4442be;     /* تیتر شیت‌ها (Morabba) */
+
+  /* ── States ── */
+  --color-success: #2f9a62;
+  --color-success-soft: #227c4d;
+  --color-warning: #ffbd5c;
+  --color-danger: #e14c6b;
+  --color-handle: #c9cce8;
+
+  /* ── Typography ── */
+  --font-sans: var(--font-vazirmatn), "Vazirmatn", Tahoma, sans-serif;
+  --font-display: var(--font-morabba), var(--font-vazirmatn), Tahoma, sans-serif;
+  --font-num: var(--font-roboto-num), Roboto, Vazirmatn, sans-serif;
+
+  /* ── Spacing (4px base — فقط این‌ها مجازند) ── */
+  --spacing: 0.25rem;
+
+  /* ── Radius scale (فقط ۴ مقدار) ── */
+  --radius-control: 0.5rem;   /* 8  — دکمه/اینپوت */
+  --radius-card: 0.75rem;     /* 12 — کارت */
+  --radius-container: 1rem;   /* 16 — کانتینر/سکشن */
+
+  /* ── Elevation (۳ سطح — بدون glow) ── */
+  --shadow-flat: 0 0 0 1px var(--color-border-default);
+  --shadow-card: 0 2px 10px rgba(48, 48, 66, 0.06);
+  --shadow-overlay: 0 12px 32px rgba(48, 48, 66, 0.16);
+
+  /* ── Breakpoints (5) ── */
+  --breakpoint-xs: 22.5rem;   /* 360 */
+  --breakpoint-sm: 48rem;     /* 768 — tablet */
+  --breakpoint-md: 64rem;     /* 1024 — desktop */
+  --breakpoint-lg: 80rem;     /* 1280 */
+  --breakpoint-xl: 90rem;     /* 1440 */
+
+  /* ── Motion (فقط transform/opacity، ۱۵۰-۳۰۰ms) ── */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-duration-fast: 150ms;
+  --animate-duration-base: 300ms;
+}
+
+/* ── Base ── */
+html {
+  direction: rtl;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  background: var(--color-surface-muted);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+/* ── Numbers: همیشه لاتین، جدول‌بندی‌شده، LTR ── */
+.num {
+  font-family: var(--font-num);
+  font-feature-settings: "tnum";
+  direction: ltr;
+  unicode-bidi: embed;
+}
+
+/* ── Focus ring واحد (a11y) ── */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+/* ── tjpc-style parallax — fixed فقط دسکتاپ (iOS janky) ── */
+.tj-parallax {
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+@media (min-width: 768px) {
+  .tj-parallax { background-attachment: fixed; }
+}
+
+/* ── Auth desktop: مودال وسط، بدون اسکرول صفحه ── */
+@media (min-width: 768px) {
+  .auth-desktop-center { align-items: center !important; }
+  .auth-desktop-center > div:last-child { border-radius: 28px !important; }
+}

@@ -1,0 +1,64 @@
+import { api } from "./client";
+
+/**
+ * Checkout / order / payment endpoints — MATCHES routes/api.php:
+ *   POST /payment/callback                       (درگاه بازگشت)
+ *   GET  /user/orders                            (لیست سفارش‌ها)
+ *   GET  /user/orders/{orderNumber}              (جزئیات)
+ *   POST /user/orders/confirm-delivery/{id}
+ *   POST /user/wallet/charge                     (شارژ کیف پول → درگاه)
+ *   GET  /user/wallet/transactions
+ *   POST /user/reviews
+ *
+ * NOTE: backend has NO cart resource yet — cart lives client-side (zustand)
+ * and order creation + payment gateway (PaymentController@pay, gateway: zarinpal|zibal)
+ * routes are being added on the backend (PaymentController exists, route pending).
+ * The checkout below calls the expected endpoints and degrades gracefully.
+ */
+
+export interface CheckoutPayload {
+  items: { product_id: number; qty: number; unit_price: number }[];
+  coupon_code?: string;
+  gateway: "zarinpal" | "zibal";
+  note?: string;
+}
+
+export const checkoutApi = {
+  /** coupon check/apply (CouponController exists; route pending on backend) */
+  checkCoupon: (code: string, total: number) =>
+    api.post("/coupons/check", { code, total }).then((r) => r.data),
+
+  /** create order → returns payment redirect (zarinpal/zibal) */
+  submit: (payload: CheckoutPayload) =>
+    api
+      .post<{ redirect_url?: string; order_number?: string; message?: string }>(
+        "/orders",
+        payload,
+      )
+      .then((r) => r.data),
+
+  /** fallback: pay an existing order (PaymentController@pay) */
+  pay: (orderId: number, gateway: "zarinpal" | "zibal") =>
+    api.post(`/orders/${orderId}/pay`, { gateway }).then((r) => r.data),
+};
+
+export const userApi = {
+  orders: () => api.get("/user/orders").then((r) => r.data),
+  order: (orderNumber: string | number) =>
+    api.get(`/user/orders/${orderNumber}`).then((r) => r.data),
+  confirmDelivery: (id: number) =>
+    api.post(`/user/orders/confirm-delivery/${id}`).then((r) => r.data),
+
+  walletTransactions: () =>
+    api.get("/user/wallet/transactions").then((r) => r.data),
+  walletCharge: (amount: number, gateway: "zarinpal" | "zibal") =>
+    api
+      .post<{ redirect_url?: string }>("/user/wallet/charge", { amount, gateway })
+      .then((r) => r.data),
+
+  profile: () => api.get("/user/profile").then((r) => r.data),
+  updateProfile: (data: Record<string, string>) =>
+    api.post("/user/profile/update", data).then((r) => r.data),
+  changePassword: (data: { current_password: string; password: string }) =>
+    api.post("/user/change-password", data).then((r) => r.data),
+};

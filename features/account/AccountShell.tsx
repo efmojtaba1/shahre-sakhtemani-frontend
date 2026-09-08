@@ -1,0 +1,170 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+
+/**
+ * Account panel shell per Figma account frames + ایده صفحات reference:
+ * right sidebar (RTL) — wallet gradient card on top, menu items, خروج at bottom.
+ * Mobile: horizontal scrollable tab bar under the header.
+ */
+
+const MENU: { href: string; label: string; icon: React.ReactNode }[] = [
+  { href: "/account", label: "حساب کاربری", icon: <UserIcon /> },
+  { href: "/account/edit-profile", label: "ویرایش حساب", icon: <EditIcon /> },
+  { href: "/account/change-password", label: "تغییر کلمه عبور", icon: <LockIcon /> },
+  { href: "/account/wallet", label: "کیف پول", icon: <WalletIcon /> },
+  { href: "/account/orders", label: "سفارش‌ها", icon: <OrdersIcon /> },
+  { href: "/account/addresses", label: "آدرس‌ها", icon: <PinIcon /> },
+  { href: "/account/favorites", label: "علاقه‌مندی‌ها", icon: <HeartIcon /> },
+  { href: "/account/tickets", label: "تیکت‌ها", icon: <ChatIcon /> },
+];
+
+export function AccountShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+
+  return (
+    <div className="min-h-dvh bg-surface-muted">
+      {/* site header (same navy bar) */}
+      <SiteBar />
+
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-4 lg:flex-row">
+        {/* ── sidebar (right) ── */}
+        <aside className="shrink-0 lg:w-64">
+          {/* wallet card */}
+          <div className="mb-3 hidden rounded-2xl bg-gradient-to-b from-brand to-header-from p-4 text-white lg:block">
+            <div className="mb-4 flex items-center justify-between">
+              <span className="text-sm opacity-90">کیف پول</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                <rect x="3" y="6" width="18" height="13" rx="2.5" />
+                <path d="M16 12h3M3 10h18" />
+              </svg>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                href="/account/wallet"
+                className="rounded-lg bg-accent py-2 text-center text-xs font-bold text-ink transition-opacity hover:opacity-90"
+              >
+                افزودن کیف پول
+              </Link>
+              <Link
+                href="/account/wallet"
+                className="rounded-lg border border-white/40 py-2 text-center text-xs font-bold transition-colors hover:bg-white/10"
+              >
+                افتتاح کیف پول
+              </Link>
+            </div>
+          </div>
+
+          {/* desktop menu */}
+          <nav className="hidden rounded-2xl bg-white py-2 shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:block">
+            {MENU.map((m) => (
+              <SidebarItem key={m.href} {...m} active={pathname === m.href} />
+            ))}
+            <div className="mx-4 my-2 border-t border-border-subtle/60" />
+            <button className="flex w-full items-center gap-3 px-5 py-3 text-sm font-bold text-danger hover:bg-danger/5">
+              <PowerIcon />
+              خروج از حساب کاربری
+            </button>
+          </nav>
+
+          {/* mobile tab rail */}
+          <nav className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
+            {MENU.map((m) => (
+              <Link
+                key={m.href}
+                href={m.href}
+                className={cn(
+                  "flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold",
+                  pathname === m.href
+                    ? "bg-brand text-white"
+                    : "bg-white text-ink-secondary shadow-sm",
+                )}
+              >
+                {m.icon}
+                {m.label}
+              </Link>
+            ))}
+          </nav>
+        </aside>
+
+        {/* ── content ── */}
+        <main className="min-w-0 flex-1">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+function SidebarItem({
+  href,
+  label,
+  icon,
+  active,
+}: {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+  active: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "flex items-center justify-between px-5 py-3 text-sm transition-colors",
+        active
+          ? "bg-brand/10 font-bold text-brand"
+          : "text-ink-secondary hover:bg-surface-muted",
+      )}
+    >
+      <span className="size-5">{icon}</span>
+      {label}
+    </Link>
+  );
+}
+
+function SiteBar() {
+  return (
+    <header className="sticky top-0 z-40 bg-gradient-to-b from-header-from to-header-to text-white">
+      <div className="md:mx-auto md:max-w-[1440px] px-4 pb-3 pt-3 md:pb-4 md:pt-4">
+        <div className="flex items-center justify-between">
+          <Link href="/account" className="font-display text-lg md:text-3xl">
+            شهر ساختمانی
+          </Link>
+          <Link href="/" className="text-xs text-white/90 hover:text-white md:text-sm">
+            بازگشت به فروشگاه ←
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/* ── inline icons ── */
+function UserIcon() {
+  return <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="8" r="4" /><path d="M4 20c.8-4 4-6 8-6s7.2 2 8 6" /></svg>;
+}
+function EditIcon() {
+  return <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M17 3l4 4L8 20l-5 1 1-5L17 3z" /></svg>;
+}
+function LockIcon() {
+  return <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 018 0v3" /></svg>;
+}
+function WalletIcon() {
+  return <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M16 12h3M3 10h18" /></svg>;
+}
+function OrdersIcon() {
+  return <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 7h12l1.2 12.2a1.8 1.8 0 01-1.8 1.8H6.6a1.8 1.8 0 01-1.8-1.8L6 7z" /><path d="M9 9V6a3 3 0 016 0v3" /></svg>;
+}
+function PinIcon() {
+  return <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>;
+}
+function HeartIcon() {
+  return <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 20.5s-7.5-4.7-9.3-9.4C1.4 7.9 3.6 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.6-1.8 4.7-9.3 9.4-9.3 9.4z" /></svg>;
+}
+function ChatIcon() {
+  return <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z" /></svg>;
+}
+function PowerIcon() {
+  return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3v8" /><path d="M6.3 6.3a8 8 0 1011.4 0" /></svg>;
+}

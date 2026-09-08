@@ -1,0 +1,63 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { AuthSheet, Field } from "@/components/auth/AuthKit";
+
+/**
+ * new-reciver per Figma: تحویل‌گیرنده modal —
+ * نام و نام خانوادگی + شماره همراه + ذخیره (سبز) / انصراف (خاکستری)
+ */
+export default function NewReceiverPage() {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const save = () => {
+    if (!name.trim() || !/^09\d{9}$/.test(phone)) {
+      setError("نام و شماره همراه معتبر وارد کنید");
+      return;
+    }
+    // TODO: POST /user/addresses receiver — persist via API (lib/api)
+    router.back();
+  };
+
+  return (
+    <AuthSheet title="تحویل گیرنده" onClose={() => router.back()}>
+      <div className="space-y-4 py-4">
+        <Field
+          label="نام و نام خانوادگی"
+          placeholder="مجتبی افتخاری"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <Field
+          label="شماره همراه"
+          placeholder="09171234567"
+          inputMode="numeric"
+          dir="ltr"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+        />
+
+        {error && <p className="text-center text-sm text-danger">{error}</p>}
+
+        <div className="flex items-center justify-between gap-4">
+          <button
+            onClick={save}
+            className="h-14 flex-1 rounded-2xl bg-success text-lg font-bold text-white transition-opacity hover:opacity-90"
+          >
+            ذخیره
+          </button>
+          <button
+            onClick={() => router.back()}
+            className="h-14 flex-1 rounded-2xl bg-ink-faint text-lg font-bold text-white transition-opacity hover:opacity-90"
+          >
+            انصراف
+          </button>
+        </div>
+      </div>
+    </AuthSheet>
+  );
+}

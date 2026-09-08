@@ -1,0 +1,229 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { AuthSheet, Field, PrimaryButton, GhostButton, OtpInput, Countdown, TermsNote, GoogleIcon } from "@/components/auth/AuthKit";
+import { authApi } from "@/lib/api/auth";
+import { setToken, toApiError } from "@/lib/api/client";
+import { usePasskey } from "@/features/auth/passkey/usePasskey";
+
+type Step = "method" | "otp";
+
+/**
+ * Auth flow per Figma frames:
+ * login-with-mobile → Enter-mobile-OTP (mobile login == OTP login)
+ * login-with-email  → Enter-email-password
+ */
+export default function LoginPage() {
+  const router = useRouter();
+  const passkey = usePasskey();
+  const [tab, setTab] = useState<"mobile" | "email">("mobile");
+  const [step, setStep] = useState<Step>("method");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const done = (token: string) => {
+    setToken(token);
+    router.push("/");
+  };
+
+  // ورود با رمز عبور (موبایل یا ایمیل)
+  const loginPassword = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      // real API: POST /auth/login-email (mobile is OTP-only)
+      const res = await authApi.loginWithEmail({ email, password });
+      done(res.token ?? res.access_token ?? "");
+    } catch (e) {
+      setError(toApiError(e).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // ورود با OTP — مرحله ۱: ارسال کد
+  const sendOtp = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      // real API: POST /auth/login-mobile → sends OTP
+      await authApi.loginWithMobile(phone);
+      setStep("otp");
+    } catch (e) {
+      setError(toApiError(e).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // مرحله ۲: تایید کد
+  const verifyOtp = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      // real API: POST /auth/verify-otp
+      const res = await authApi.verifyOtp({ phone, code: otp });
+      done(res.token ?? res.access_token ?? "");
+    } catch (e) {
+      setError(toApiError(e).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // ورود با Passkey
+  const loginPasskey = async () => {
+    setError(null);
+    try {
+      const res = await passkey.authenticate();
+      done(res.token);
+    } catch {
+      setError(passkey.error ?? "ورود با کلید عبور ناموفق بود");
+    }
+  };
+
+  return (
+    <AuthSheet
+      title="شهر ساختمانی"
+      onBack={step !== "method" ? () => setStep("method") : undefined}
+      onClose={() => router.push("/")}
+    >
+      {/* ══ STEP 1: روش ورود (login-with-mobile / login-with-email) ══ */}
+      {step === "method" && (
+        <div className="space-y-3">
+          {/* tab switcher — mobile/email */}
+          <div className="flex rounded-2xl bg-field p-1">
+            <button
+              onClick={() => setTab("mobile")}
+              className={`h-12 flex-1 rounded-xl text-base font-bold transition-all ${
+                tab === "mobile" ? "bg-white text-brand shadow" : "text-ink-secondary"
+              }`}
+            >
+              شماره همراه
+            </button>
+            <button
+              onClick={() => setTab("email")}
+              className={`h-12 flex-1 rounded-xl text-base font-bold transition-all ${
+                tab === "email" ? "bg-white text-brand shadow" : "text-ink-secondary"
+              }`}
+            >
+              ایمیل و رمزعبور
+            </button>
+          </div>
+
+          {tab === "mobile" ? (
+            <Field
+              label="شماره موبایل"
+              placeholder="09171234567"
+              inputMode="numeric"
+              dir="ltr"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          ) : (
+            <Field
+              label="ایمیل"
+              type="email"
+              dir="ltr"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          )}
+
+          {/* رمز عبور (فقط تب ایمیل طبق فیگما؛ موبایل می‌رود مرحله بعد) */}
+          {tab === "email" && (
+            <Field
+              label="رمز عبور"
+              type="password"
+              dir="ltr"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          )}
+
+          {error && <p className="text-sm text-danger">{error}</p>}
+
+          {tab === "mobile" ? (
+            <>
+              {/* ورود با موبایل = ورود با رمز یکبارمصرف */}
+              <PrimaryButton onClick={sendOtp} loading={busy} disabled={!phone}>
+                ادامه
+              </PrimaryButton>
+            </>
+          ) : (
+            <>
+              <PrimaryButton onClick={loginPassword} loading={busy} disabled={!email || !password}>
+                ورود
+              </PrimaryButton>
+              <div className="flex items-center justify-between text-sm font-bold text-brand">
+                <button>ثبت نام</button>
+                <button>فراموشی رمز عبور</button>
+              </div>
+            </>
+          )}
+
+          {/* ادامه با حساب گوگل */}
+          <GhostButton>
+            <GoogleIcon />
+            ادامه با حساب گوگل
+          </GhostButton>
+
+          {/* Passkey — فقط وقتی دستگاه پشتیبانی کند */}
+          {passkey.supported && (
+            <GhostButton onClick={loginPasskey} loading={passkey.isAuthenticating}>
+              🔑 ورود با کلید عبور (اثر انگشت / چهره)
+            </GhostButton>
+          )}
+
+          <TermsNote />
+        </div>
+      )}
+
+      {/* ══ STEP 3: کد تایید (Enter-mobile-OTP) ══ */}
+      {step === "otp" && (
+        <div className="space-y-4">
+          <p className="text-center text-lg font-medium text-ink">کد تایید برای شما ارسال شد!</p>
+
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-ink-secondary">کد تایید :</span>
+            <div className="flex items-center gap-2">
+              <span className="num text-lg text-ink">{phone}</span>
+              <button
+                onClick={() => setStep("method")}
+                aria-label="ویرایش شماره"
+                className="text-success"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M17 3l4 4L8 20l-5 1 1-5L17 3z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <OtpInput value={otp} onChange={setOtp} />
+
+          <Countdown seconds={119} />
+
+          {error && <p className="text-center text-sm text-danger">{error}</p>}
+
+          {/* ارسال مجدد — غیرفعال تا پایان تایمر */}
+          <button
+            disabled={otp.length < 4 ? true : undefined}
+            className="h-12 w-full rounded-2xl bg-field text-lg text-ink-secondary"
+          >
+            ارسال مجدد کد فعال سازی
+          </button>
+
+          <PrimaryButton onClick={verifyOtp} loading={busy} disabled={otp.length < 4}>
+            ورود
+          </PrimaryButton>
+        </div>
+      )}
+    </AuthSheet>
+  );
+}
