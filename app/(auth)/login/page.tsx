@@ -7,6 +7,16 @@ import { authApi } from "@/lib/api/auth";
 import { setToken, toApiError } from "@/lib/api/client";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 
+/** خطاهای خام WebAuthn/HTTP را به پیام کاربرپسند فارسی تبدیل می‌کند */
+function friendlyPasskeyError(e: unknown): string {
+  const raw = toApiError(e).message || "";
+  if (/timed out or was not allowed|NotAllowedError/i.test(raw))
+    return "هیچ کلید عبوری برای این سایت روی این دستگاه ثبت نشده یا عملیات لغو شد. اول با کد پیامکی وارد شو و از «ویرایش حساب» کلید عبور را فعال کن.";
+  if (/security key|USB/i.test(raw))
+    return "کلید عبوری روی این دستگاه یافت نشد. اول با کد پیامکی وارد شو و از «ویرایش حساب > فعال‌سازی» یک کلید عبور ثبت کن.";
+  return raw;
+}
+
 type Step = "method" | "otp";
 
 /**
@@ -91,7 +101,7 @@ export default function LoginPage() {
       };
       done(res.access_token ?? res.token ?? "");
     } catch (e) {
-      setError(toApiError(e).message || passkey.error || "ورود با کلید عبور ناموفق بود");
+      setError(friendlyPasskeyError(e) || passkey.error || "ورود با کلید عبور ناموفق بود");
     }
   };
 
