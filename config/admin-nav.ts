@@ -19,6 +19,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/categories", label: "دسته‌بندی‌ها", icon: "🗂️" },
       { href: "/admin/brands", label: "برندها", icon: "🏷️" },
       { href: "/admin/attributes", label: "ویژگی‌ها", icon: "⚙️" },
+      { href: "/admin/tags", label: "تگ‌ها", icon: "🏷" },
       { href: "/admin/flash-sales", label: "فروش‌های ویژه", icon: "⚡" },
     ],
   },
