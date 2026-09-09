@@ -58,7 +58,7 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
                     : "bg-white text-ink-secondary shadow-sm",
                 )}
               >
-                {m.icon}
+                <span className="size-4 shrink-0">{m.icon}</span>
                 {m.label}
               </Link>
             ))}

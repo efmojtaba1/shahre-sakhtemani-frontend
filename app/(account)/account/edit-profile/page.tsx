@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { userExtrasApi } from "@/lib/api/user-extras";
 import { toApiError } from "@/lib/api/client";
@@ -48,7 +48,7 @@ export default function EditProfilePage() {
     queryFn: () => userApi.profile(),
     retry: false,
   });
-  const data = unpackProfile(rawProfile);
+  const data = useMemo(() => unpackProfile(rawProfile), [rawProfile]);
 
   const [name, setName] = useState("");
   const [family, setFamily] = useState("");
