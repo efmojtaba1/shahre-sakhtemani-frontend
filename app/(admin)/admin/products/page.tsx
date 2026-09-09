@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PanelShell, PanelCard, PanelTable, PanelSearchBar, StatusBadge, type PanelColumn } from "@/components/panel/PanelKit";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { adminApi, type AdminProduct } from "@/lib/api/admin";
+import { AdminProductMediaPanel } from "@/components/panel/AdminProductMediaPanel";
 import { formatPrice } from "@/lib/design-tokens";
 
 /**
@@ -156,6 +157,12 @@ export default function AdminProductsPage() {
                 انصراف
               </button>
             </div>
+          </div>
+        )}
+
+        {editing && (
+          <div className="mb-4">
+            <AdminProductMediaPanel productId={editing.id} />
           </div>
         )}
 
