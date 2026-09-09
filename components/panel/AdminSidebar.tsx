@@ -166,8 +166,24 @@ export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string
 
         <NavContent />
 
-        {/* theme switch + بازگشت به سایت + خروج */}
-        <div className="mt-3 flex shrink-0 items-center justify-between gap-2 border-t border-white/10 pt-3">
+        {/* خروج — بک‌گراند قرمز ملایم، بالای جداکننده */}
+        <button
+          type="button"
+          onClick={async () => {
+            try { await api.post("/auth/logout"); } catch { /* ignore */ }
+            setToken(null);
+            router.push("/login");
+          }}
+          className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl bg-danger/15 px-3 py-2.5 text-xs font-bold text-danger transition-colors hover:bg-danger/25"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4m7 14l5-5-5-5m5 5H9" />
+          </svg>
+          خروج از حساب
+        </button>
+
+        {/* theme switch + بازگشت به سایت — زیر جداکننده */}
+        <div className="mt-auto flex shrink-0 items-center justify-between gap-2 border-t border-white/10 pt-3">
           <button
             type="button"
             onClick={toggle}
@@ -176,25 +192,12 @@ export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string
             <span aria-hidden>{dark ? "☀️" : "🌙"}</span>
             {dark ? "تم روشن" : "تم دارک"}
           </button>
-          <div className="flex items-center gap-1">
-            <Link
-              href="/"
-              className="rounded-xl px-2 py-2 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-white"
-            >
-              سایت
-            </Link>
-            <button
-              type="button"
-              onClick={async () => {
-                try { await api.post("/auth/logout"); } catch { /* ignore */ }
-                setToken(null);
-                router.push("/login");
-              }}
-              className="rounded-xl px-2 py-2 text-xs text-danger transition-colors hover:bg-danger/10"
-            >
-              خروج
-            </button>
-          </div>
+          <Link
+            href="/"
+            className="rounded-xl px-3 py-2 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            بازگشت به سایت
+          </Link>
         </div>
       </div>
     </aside>
