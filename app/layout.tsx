@@ -3,6 +3,7 @@ import { vazirmatn, morabba, robotoNum } from "@/lib/fonts";
 import { Providers } from "./Providers";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/layout/CartDrawer";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default function RootLayout({
         <Providers>
           <main className="min-h-screen">{children}</main>
           <Footer />
+          <MobileBottomNav />
           <CartDrawer />
         </Providers>
       </body>

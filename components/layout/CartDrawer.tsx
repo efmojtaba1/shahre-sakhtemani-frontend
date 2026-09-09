@@ -29,11 +29,11 @@ export function CartDrawer() {
         onClick={close}
       />
 
-      {/* panel — right side (RTL start) */}
+      {/* panel — چپ (طبق فیگما: سبد از چپ وارد می‌شود) */}
       <aside
         className={cn(
-          "absolute inset-y-0 right-0 flex w-[431px] max-w-[92vw] flex-col bg-surface shadow-2xl transition-transform duration-300",
-          isOpen ? "translate-x-0" : "translate-x-full",
+          "absolute inset-y-0 left-0 flex w-[431px] max-w-[92vw] flex-col bg-surface shadow-2xl transition-transform duration-300",
+          isOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
         <header className="flex items-center justify-between border-b border-border-subtle px-5 py-4">

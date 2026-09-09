@@ -53,7 +53,9 @@ export function SiteHeader() {
                 onClick={() => setTab(t)}
                 className={cn(
                   "rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors",
-                  tab === t ? "bg-header-from text-white" : "text-header-from",
+                  tab === t
+                    ? "bg-white text-header-from shadow-sm"
+                    : "text-header-from/80",
                 )}
               >
                 {t === "wholesale" ? dict.wholesale : dict.retail}
