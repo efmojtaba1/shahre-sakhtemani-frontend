@@ -16,6 +16,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 const MENU: { href: string; label: string; icon: React.ReactNode }[] = [
   { href: "/account", label: "حساب کاربری", icon: <UserIcon /> },
   { href: "/account/edit-profile", label: "ویرایش حساب", icon: <EditIcon /> },
+  { href: "/account/biometric", label: "ورود بیومتریک", icon: <FingerprintIcon /> },
   { href: "/account/change-password", label: "تغییر کلمه عبور", icon: <LockIcon /> },
   { href: "/account/wallet", label: "کیف پول", icon: <WalletIcon /> },
   { href: "/account/orders", label: "سفارش‌ها", icon: <OrdersIcon /> },
@@ -47,15 +48,9 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
             <div className="grid grid-cols-2 gap-2">
               <Link
                 href="/account/wallet"
-                className="rounded-lg bg-accent py-2 text-center text-xs font-bold text-ink transition-opacity hover:opacity-90"
+                className="rounded-lg bg-accent py-2 text-center text-xs font-bold text-ink transition-opacity hover:opacity-90 col-span-2"
               >
-                افزودن کیف پول
-              </Link>
-              <Link
-                href="/account/wallet"
-                className="rounded-lg border border-white/40 py-2 text-center text-xs font-bold transition-colors hover:bg-white/10"
-              >
-                افتتاح کیف پول
+                مشاهده کیف پول
               </Link>
             </div>
           </div>
@@ -196,4 +191,7 @@ function ChatIcon() {
 }
 function PowerIcon() {
   return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3v8" /><path d="M6.3 6.3a8 8 0 1011.4 0" /></svg>;
+}
+function FingerprintIcon() {
+  return <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 11a4 4 0 014 4c0 2-.5 4-1.5 5.5" /><path d="M8.5 20.5C8 19 8 17.5 8 15a4 4 0 014-4" /><path d="M12 21c-.6-1.6-1-3.4-1-6" /><path d="M5 9a7 7 0 0114 0v2c0 2.6-.3 5.2-1 7.5" /><path d="M4 15c0-1 .1-2 .4-3" /><path d="M15.5 5.6A7 7 0 005.6 7" /></svg>;
 }

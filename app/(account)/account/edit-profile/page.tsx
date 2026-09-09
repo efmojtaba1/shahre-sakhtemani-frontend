@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { userExtrasApi } from "@/lib/api/user-extras";
@@ -12,8 +13,7 @@ import { usePasskey } from "@/features/auth/passkey/usePasskey";
 
 /**
  * Edit profile per Figma «edit-profile» + «User-Detail»:
- * name/family/email/phone form + Passkey upgrade banner (hybrid strategy:
- * after OTP signup, offer passkey activation inside the panel).
+ * name/family/email/phone form + لینک به صفحهٔ ورود بیومتریک (passkey)
  */
 interface Profile {
   name: string;
@@ -42,23 +42,6 @@ export default function EditProfilePage() {
   const passkey = usePasskey();
   const [ok, setOk] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [passkeyOk, setPasskeyOk] = useState(false);
-  const [passkeyErr, setPasskeyErr] = useState<string | null>(null);
-
-  const activatePasskey = async () => {
-    setPasskeyErr(null);
-    try {
-      await passkey.register({
-        phone: data?.phone || undefined,
-        email: email || undefined,
-        name,
-      });
-      setPasskeyOk(true);
-      passkey.refreshCredentials();
-    } catch (e) {
-      setPasskeyErr(toApiError(e).message || passkey.error || "ثبت کلید عبور ناموفق بود");
-    }
-  };
 
   const { data: rawProfile } = useQuery<unknown>({
     queryKey: ["me"],
@@ -105,48 +88,22 @@ export default function EditProfilePage() {
       <h1 className="mb-4 text-right text-xl font-bold text-ink-secondary">ویرایش حساب کاربری</h1>
 
       <div className="max-w-lg space-y-4">
-        {/* Passkey status — از endpoint واقعی /passkeys/my (باقی می‌ماند بعد از رفرش) */}
-        {passkey.supported === true && passkey.hasCredentials === true && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-success/30 bg-success/5 p-4">
+        {/* لینک به ورود بیومتریک — فعال‌سازی passkey به صفحهٔ اختصاصی منتقل شد */}
+        {passkey.supported === true && (
+          <Link
+            href="/account/biometric"
+            className="flex items-center justify-between rounded-2xl border border-brand/30 bg-brand/5 p-4 transition-colors hover:bg-brand/10"
+          >
             <div>
-              <p className="text-sm font-bold text-ink">🔑 کلید عبور فعال است</p>
+              <p className="text-sm font-bold text-ink">🔑 ورود بیومتریک (کلید عبور)</p>
               <p className="mt-1 text-xs leading-5 text-ink-secondary">
-                ورود با اثر انگشت/چهره روی این دستگاه فعال است — از صفحهٔ ورود استفاده کن.
+                {passkey.hasCredentials === true
+                  ? "کلید عبور روی این دستگاه فعال است — مدیریت و افزودن دستگاه جدید"
+                  : "ورود با اثر انگشت/چهره بدون کد پیامکی — فعال‌سازی"}
               </p>
             </div>
-            <button
-              onClick={activatePasskey}
-              disabled={passkey.isRegistering}
-              className="shrink-0 rounded-xl border border-brand/40 px-4 py-2 text-xs font-bold text-brand transition-colors hover:bg-brand/5 disabled:opacity-60"
-            >
-              {passkey.isRegistering ? "..." : "+ کلید اضافی"}
-            </button>
-          </div>
-        )}
-        {passkey.supported === true && passkey.hasCredentials === false && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-brand/5 p-4">
-            <div>
-              <p className="text-sm font-bold text-ink">🔒 امنیت حساب را بالا ببرید</p>
-              <p className="mt-1 text-xs leading-5 text-ink-secondary">
-                با فعال‌سازی کلید عبور، ورودهای بعدی فقط با اثر انگشت/چهره — بدون کد پیامکی.
-              </p>
-            </div>
-            <button
-              onClick={activatePasskey}
-              disabled={passkey.isRegistering}
-              className="shrink-0 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
-            >
-              {passkey.isRegistering ? "..." : passkeyOk ? "✓ فعال شد" : "فعال‌سازی"}
-            </button>
-          </div>
-        )}
-        {passkeyErr && (
-          <p className="rounded-xl bg-danger/10 p-3 text-xs text-danger">{passkeyErr}</p>
-        )}
-        {passkey.supported === false && (
-          <p className="rounded-xl bg-surface-muted p-3 text-xs text-ink-muted">
-            دستگاه شما از کلید عبور پشتیبانی نمی‌کند.
-          </p>
+            <span className="shrink-0 text-ink-secondary">←</span>
+          </Link>
         )}
 
         <form
