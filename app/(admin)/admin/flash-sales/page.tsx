@@ -24,13 +24,12 @@ export default function AdminFlashSalesPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-flashSales"] }),
   });
 
-  const rows: { id: number; name?: string }[] = Array.isArray(data?.data)
-    ? (data!.data as { id: number; name?: string }[])
-    : [];
-  const filtered = useMemo(
-    () => rows.filter((r) => (r.name ?? "").toLowerCase().includes(q.trim().toLowerCase())),
-    [rows, q],
-  );
+  const filtered = useMemo(() => {
+    const rows: { id: number; name?: string }[] = Array.isArray(data?.data)
+      ? (data!.data as { id: number; name?: string }[])
+      : [];
+    return rows.filter((r) => (r.name ?? "").toLowerCase().includes(q.trim().toLowerCase()));
+  }, [data, q]);
 
   if (showCreate) {
     return (
