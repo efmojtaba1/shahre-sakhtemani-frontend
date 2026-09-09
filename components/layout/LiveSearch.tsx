@@ -93,11 +93,11 @@ export function LiveSearch() {
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => results.length > 0 && setOpen(true)}
           onKeyDown={(e) => e.key === "Enter" && go()}
-          placeholder={t.search}
+          placeholder="جست و جوی محصولات عمده..."
           className="w-full bg-transparent text-[11px] text-ink outline-none placeholder:text-ink-muted md:text-sm"
         />
         {q && (
-          <button onClick={go} aria-label="جستجو" className="shrink-0 rounded-lg bg-field px-2 py-1 text-[10px] font-bold text-brand md:px-3 md:py-1.5 md:text-xs">
+          <button onClick={go} aria-label="جستجو" className="shrink-0 rounded-lg bg-field px-2 py-1 text-[10px] font-bold text-brand md:hidden">
             جستجو
           </button>
         )}

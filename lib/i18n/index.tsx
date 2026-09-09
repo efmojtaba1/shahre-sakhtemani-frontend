@@ -195,8 +195,8 @@ export function LangSwitcher({ compact }: { compact?: boolean }) {
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3c2.5 2.6 4 5.6 4 9s-1.5 6.4-4 9c-2.5-2.6-4-5.6-4-9s1.5-6.4 4-9z" />
         </svg>
-        {LOCALES.find((l) => l.code === locale)?.native}
-        <span className="text-[8px]">▾</span>
+        {!compact && <span>{LOCALES.find((l) => l.code === locale)?.native}</span>}
+        {!compact && <span className="text-[8px]">▾</span>}
       </button>
       {open && (
         <>

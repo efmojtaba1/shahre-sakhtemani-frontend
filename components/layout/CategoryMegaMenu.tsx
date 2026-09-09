@@ -81,12 +81,12 @@ export function CategoryMegaMenu() {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-bold transition-all hover:bg-white/20"
+        className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-all hover:bg-white/10"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <path d="M4 6h16M4 12h16M4 18h16" />
+        محصولات
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-0.5">
+          <path d="M6 9l6 6 6-6" />
         </svg>
-        دسته‌بندی محصولات
       </button>
 
       {/* level 1 */}

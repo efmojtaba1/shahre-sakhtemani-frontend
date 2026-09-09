@@ -1,20 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useI18n, LangSwitcher } from "@/lib/i18n";
 import { LiveSearch } from "./LiveSearch";
 import { CategoryMegaMenu } from "./CategoryMegaMenu";
+import { useCartStore } from "@/stores/cart";
 
 /**
- * Site header per mobile reference: compact gradient bar —
- * row 1: فارسی+globe (right) | شهر ساختمانی (left)... actually RTL: title right, فارسی left.
- * row 2: search pill with عمده/خورده tabs (tabs LEFT of search per mobile mock).
+ * هدر دسکتاپ — دقیقاً طبق خروجی فیگما (هدر دسکتاپ.png):
+ * یک باند گرادیان سرمه‌ای با دو ردیف:
+ *  ردیف بالا: لوگوی CITY سفید (راست) · پیل سفید سرچ [خرید عمده | خرید خورده | input] (وسط) · آیکون‌های cart/user/globe (چپ)
+ *  ردیف پایین (وسط): محصولات ⌄ · خرید اعتباری · صادرات · درخواست همکاری
+ * موبایل همان هدر قبلی فشرده می‌ماند (مرجع موبایل جدا بود).
  */
+
 export function SiteHeader() {
   const [tab, setTab] = useState<"wholesale" | "retail">("wholesale");
   const [scrolled, setScrolled] = useState(false);
   const { t: dict } = useI18n();
+  const cartOpen = useCartStore((s) => s.open);
+  const cartCount = useCartStore((s) => s.count());
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -29,26 +36,23 @@ export function SiteHeader() {
         scrolled && "shadow-lg",
       )}
     >
-      <div className="pb-3 pt-3 md:mx-auto md:max-w-[1440px] md:px-5 md:pb-4 md:pt-4">
-        {/* row 1 */}
-        <div className="mb-2 flex items-center justify-between md:mb-3">
+      {/* ── موبایل: هدر فشرده قبلی ── */}
+      <div className="pb-3 pt-3 md:hidden">
+        <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <CategoryMegaMenu />
             <LangSwitcher />
           </div>
-          <span className="font-display text-lg md:text-3xl">{dict.siteName}</span>
+          <span className="font-display text-lg">{dict.siteName}</span>
         </div>
-
-        {/* row 2 — tabs LEFT of search on mobile (per mock), right on desktop */}
-        <div className="flex items-center gap-2 rounded-full bg-white/95 p-1 md:gap-3 md:p-1.5">
-          {/* search first in DOM = appears right in RTL... mock shows tabs right on mobile */}
-          <div className="flex shrink-0 rounded-full bg-field p-0.5 md:p-1">
+        <div className="flex items-center gap-2 rounded-full bg-white/95 p-1">
+          <div className="flex shrink-0 rounded-full bg-field p-0.5">
             {(["wholesale", "retail"] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
                 className={cn(
-                  "rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors md:px-4 md:py-1.5 md:text-sm",
+                  "rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors",
                   tab === t ? "bg-header-from text-white" : "text-header-from",
                 )}
               >
@@ -59,6 +63,99 @@ export function SiteHeader() {
           <LiveSearch />
         </div>
       </div>
+
+      {/* ── دسکتاپ: طرح فیگما ── */}
+      <div className="hidden md:block">
+        <div className="mx-auto max-w-[1440px] px-10">
+          {/* row 1 */}
+          <div className="flex items-center justify-between gap-6 pt-4">
+            {/* راست: لوگو */}
+            <Link href="/" aria-label={dict.siteName} className="flex shrink-0 items-center gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/images/logo.webp" alt={dict.siteName} className="h-12 w-auto" />
+            </Link>
+
+            {/* وسط: پیل جستجو */}
+            <div className="flex h-14 min-w-0 flex-1 items-center rounded-full bg-white/95 pe-1.5 ps-1.5">
+              <button
+                onClick={() => setTab("wholesale")}
+                className={cn(
+                  "shrink-0 rounded-full px-6 py-2.5 text-sm font-bold transition-colors",
+                  tab === "wholesale" ? "bg-header-from text-white" : "text-header-from hover:bg-field",
+                )}
+              >
+                خرید عمده
+              </button>
+              <button
+                onClick={() => setTab("retail")}
+                className={cn(
+                  "shrink-0 rounded-full px-5 py-2.5 text-sm font-bold transition-colors",
+                  tab === "retail" ? "bg-header-from text-white" : "text-header-from hover:bg-field",
+                )}
+              >
+                خرید خورده
+              </button>
+              <span aria-hidden className="h-6 w-px shrink-0 bg-header-from/25" />
+              <div className="min-w-0 flex-1">
+                <LiveSearch />
+              </div>
+            </div>
+
+            {/* چپ: آیکون‌ها */}
+            <div className="flex shrink-0 items-center gap-5">
+              <button
+                onClick={cartOpen}
+                aria-label="سبد خرید"
+                className="relative transition-opacity hover:opacity-80"
+              >
+                <CartIcon />
+                {cartCount > 0 && (
+                  <span className="absolute -end-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
+              <Link href="/account" aria-label="حساب کاربری" className="transition-opacity hover:opacity-80">
+                <UserIcon />
+              </Link>
+              <LangSwitcher compact />
+            </div>
+          </div>
+
+          {/* row 2 — نویگیشن پایین، وسط‌چین */}
+          <nav className="flex items-center justify-center gap-10 pb-3 pt-1 text-[15px] font-bold">
+            <CategoryMegaMenu />
+            <Link href="/credit" className="transition-opacity hover:opacity-80">
+              خرید اعتباری
+            </Link>
+            <Link href="/export" className="transition-opacity hover:opacity-80">
+              صادرات
+            </Link>
+            <Link href="/supplier/register" className="transition-opacity hover:opacity-80">
+              درخواست همکاری
+            </Link>
+          </nav>
+        </div>
+      </div>
     </header>
+  );
+}
+
+function CartIcon() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 8h12.6a1 1 0 0 1 .97 1.25l-1.5 6a1 1 0 0 1-.97.75H7.9a1 1 0 0 1-.97-.75L4.5 4.75A1 1 0 0 0 3.53 4H2" />
+      <circle cx="9" cy="20" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="20" r="1.4" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function UserIcon() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="8" r="3.6" />
+      <ellipse cx="12" cy="17.5" rx="5.5" ry="3.5" />
+    </svg>
   );
 }
