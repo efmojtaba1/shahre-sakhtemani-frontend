@@ -1,6 +1,6 @@
 /**
- * CITY admin sidebar navigation — الگوی Coffeshop (گروه‌بندی‌شده).
- * فونت/آیکون‌ها ساده (ایموجی/inline svg) — بدون SvgSprite خارجی.
+ * CITY admin sidebar navigation — union of Coffeshop panels + CITY-only pages.
+ * همه صفحات موجود؛ هیچ لینکی حذف نشده.
  */
 
 export type NavItem = { href: string; label: string; icon: string };
@@ -21,6 +21,8 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/attributes", label: "ویژگی‌ها", icon: "⚙️" },
       { href: "/admin/tags", label: "تگ‌ها", icon: "🏷" },
       { href: "/admin/flash-sales", label: "فروش‌های ویژه", icon: "⚡" },
+      { href: "/admin/banners", label: "بنرها و اسلایدرها", icon: "🖼️" },
+      { href: "/admin/locations", label: "موقعیت‌ها", icon: "📍" },
     ],
   },
   {
@@ -29,8 +31,10 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     icon: "🛒",
     items: [
       { href: "/admin/products", label: "محصولات", icon: "📦" },
+      { href: "/admin/product-pending", label: "در انتظار تایید", icon: "⏳" },
       { href: "/admin/orders", label: "سفارش‌ها", icon: "🧾" },
       { href: "/admin/shipments", label: "مرسولات", icon: "🚚" },
+      { href: "/admin/shipping-rules", label: "قوانین ارسال", icon: "📮" },
     ],
   },
   {
@@ -40,6 +44,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/users", label: "کاربران", icon: "👤" },
       { href: "/admin/suppliers", label: "فروشندگان", icon: "🏭" },
+      { href: "/admin/partners", label: "همکاران", icon: "🤝" },
       { href: "/admin/roles", label: "نقش‌ها و دسترسی‌ها", icon: "🛡" },
     ],
   },
@@ -48,6 +53,8 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: "محتوا و تعامل",
     icon: "📝",
     items: [
+      { href: "/admin/posts", label: "وبلاگ", icon: "📝" },
+      { href: "/admin/reviews", label: "دیدگاه‌ها", icon: "⭐" },
       { href: "/admin/inquiries", label: "استعلام‌ها", icon: "📋" },
       { href: "/admin/tickets", label: "تیکت‌ها", icon: "💬" },
       { href: "/admin/discount-codes", label: "کدهای تخفیف", icon: "🎟" },
@@ -62,6 +69,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/withdrawals", label: "برداشت‌ها", icon: "💳" },
       { href: "/admin/analytics", label: "تحلیل‌ها", icon: "📈" },
       { href: "/admin/settings", label: "تنظیمات کلی", icon: "🛠️" },
+      { href: "/admin/audit-logs", label: "لاگ‌های سیستم", icon: "🗄" },
     ],
   },
 ];
@@ -71,7 +79,6 @@ export const ADMIN_ALL_HREFS: string[] = [
   ...ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href)),
 ];
 
-/** فعال بودن مسیر: دقیق یا زیرمجموعه — بدون تداخل با خواهرِ مشخص‌تر */
 export function isAdminNavActive(pathname: string, href: string): boolean {
   if (pathname === href) return true;
   if (!pathname.startsWith(`${href}/`)) return false;
@@ -84,7 +91,6 @@ export function isAdminNavActive(pathname: string, href: string): boolean {
   return !hasMoreSpecific;
 }
 
-/** گروه شامل مسیر فعال */
 export function findActiveGroupId(pathname: string): string | null {
   for (const group of ADMIN_NAV_GROUPS) {
     if (group.items.some((item) => isAdminNavActive(pathname, item.href))) {
