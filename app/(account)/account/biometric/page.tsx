@@ -6,8 +6,10 @@ import { AccountShell } from "@/features/account/AccountShell";
 import { api, toApiError } from "@/lib/api/client";
 
 /**
- * ورود بیومتریک (Passkey) — فعال‌سازی کلید عبور برای این دستگاه.
- * بک‌اند: POST /passkeys/register/options (هویت الزامی) → مرورگر → POST /passkeys/register
+ * ورود بیومتریک (Passkey) — فعال‌سازی کلید عبور برای «این دستگاه».
+ * توجه: /passkeys/my کلیدهای «حساب کاربری» را برمی‌گرداند (هر دستگاهی)؛
+ * تشخیص «همین دستگاه» سمت سرور ممکن نیست — کلید در دستگاه ساخته و فقط کلید عمومی‌اش ذخیره می‌شود.
+ * بنابراین دکمهٔ فعال‌سازی همیشه در دسترس است؛ excludeCredentials بک‌اند جلوی کلید تکراری را می‌گیرد.
  */
 export default function BiometricLoginPage() {
   const passkey = usePasskey();
@@ -36,6 +38,8 @@ export default function BiometricLoginPage() {
     }
   };
 
+  const alreadyHasSomeKey = passkey.hasCredentials === true;
+
   return (
     <AccountShell>
       <h1 className="mb-4 text-right text-xl font-bold text-ink-secondary">ورود بیومتریک</h1>
@@ -47,34 +51,37 @@ export default function BiometricLoginPage() {
           </p>
         )}
 
-        {passkey.supported === true && passkey.hasCredentials === true && (
+        {passkey.supported === true && alreadyHasSomeKey && (
           <div className="rounded-2xl border border-success/30 bg-success/5 p-4">
-            <p className="text-sm font-bold text-ink">🔑 کلید عبور روی این دستگاه فعال است</p>
+            <p className="text-sm font-bold text-ink">🔑 حساب شما کلید عبور ثبت‌شده دارد</p>
             <p className="mt-1 text-xs leading-5 text-ink-secondary">
-              می‌توانی از صفحهٔ ورود، گزینهٔ «ورود با کلید عبور» را استفاده کنی. برای دستگاه‌های
-              جدید، همین صفحه را در آن دستگاه باز کن و کلید جداگانه بساز.
+              حداقل یک کلید عبور برای حساب شما ساخته شده (روی این یا دستگاه دیگری).
+              کلیدها بین دستگاه‌ها فقط در صورت انتخاب ذخیره در اکانت گوگل/اپل همگام می‌شوند.
             </p>
           </div>
         )}
 
-        {passkey.supported === true && passkey.hasCredentials === false && (
+        {passkey.supported === true && (
           <div className="rounded-2xl border border-brand/30 bg-brand/5 p-5">
-            <p className="text-base font-bold text-ink">🔒 فعال‌سازی ورود بیومتریک</p>
+            <p className="text-base font-bold text-ink">
+              {ok ? "✅ کلید عبور این دستگاه ساخته شد" : "🔓 ساخت کلید عبور برای این دستگاه"}
+            </p>
             <p className="mt-2 text-sm leading-6 text-ink-secondary">
-              با فعال‌سازی، ورودهای بعدی فقط با اثر انگشت، چهره یا PIN همین دستگاه انجام
-              می‌شود — بدون نیاز به کد پیامکی.
+              {ok
+                ? "حالا از صفحهٔ ورود، گزینهٔ «ورود با کلید عبور» روی همین دستگاه کار می‌کند."
+                : "برای ورود سریع با اثر انگشت، چهره یا PIN روی همین دستگاه/مرورگر، یک کلید عبور جدید بساز. اگر قبلاً روی دستگاه دیگری کلید ساخته‌ای، این کلید مستقل است."}
             </p>
             <ul className="mt-3 space-y-1.5 text-xs leading-5 text-ink-secondary">
-              <li>• کلید فقط روی همین دستگاه و همین مرورگر معتبر است.</li>
-              <li>• کلید هرگز به سرور ما ارسال نمی‌شود؛ فقط بخش عمومی‌اش ذخیره می‌شود.</li>
-              <li>• برای حذف، از تنظیمات مرورگر/دستگاه اقدام کن.</li>
+              <li>• هر دستگاه/مرورگر باید کلید مخصوص خودش را داشته باشد.</li>
+              <li>• اگر موقع ذخیره گزینهٔ «حفظ در اکانت گوگل/اپل» را انتخاب کنی، کلید بین دستگاه‌هایت همگام می‌شود.</li>
+              <li>• کلید هرگز کامل به سرور ما ارسال نمی‌شود؛ فقط بخش عمومی‌اش ذخیره می‌شود.</li>
             </ul>
             <button
               onClick={activate}
               disabled={passkey.isRegistering}
               className="mt-4 h-11 w-full rounded-xl bg-brand text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
             >
-              {passkey.isRegistering ? "..." : ok ? "✓ فعال شد" : "فعال‌سازی ورود بیومتریک"}
+              {passkey.isRegistering ? "..." : ok ? "ساخت کلید دیگر" : "فعال‌سازی برای این دستگاه"}
             </button>
           </div>
         )}
