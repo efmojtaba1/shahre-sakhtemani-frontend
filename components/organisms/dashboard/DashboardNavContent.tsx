@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -97,6 +97,7 @@ export function DashboardNavContent({
   const pathname = usePathname();
   const { t } = useLocale();
   const { logout } = useAuth();
+  const router = useRouter();
 
   const allHrefs = useMemo(
     () => [
@@ -262,7 +263,10 @@ export function DashboardNavContent({
 
       <button
         type="button"
-        onClick={() => logout()}
+        onClick={async () => {
+          await logout();
+          router.push("/"); // خروج از پنل کاربری → صفحه اصلی فروشگاه
+        }}
         className={`flex shrink-0 items-center gap-2 px-3 py-1.5 text-sm font-dana cursor-pointer rounded-xl w-full ${resolvedLogoutClassName} ${
           variant === "linear"
             ? "text-red-500 ring-1 ring-gray-200 hover:ring-red-300/40 dark:ring-white/15"

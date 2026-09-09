@@ -1,23 +1,34 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getToken } from "@/lib/api/client";
 
 /**
  * گارد پنل کاربری — کاربر لاگین‌نکرده → لاگین (با برگشت به همان مسیر بعد از ورود).
+ * تا تکمیل بررسی توکن هیچ محتوایی رندر نمی‌شود (بدون فلش پنل).
  */
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const [authed, setAuthed] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (!getToken()) {
-      const target =
-        window.location.pathname + window.location.search;
+    if (getToken()) {
+      setAuthed(true);
+    } else {
+      const target = window.location.pathname + window.location.search;
       sessionStorage.setItem("login_redirect", target);
       router.replace(`/login?redirect=${encodeURIComponent(target)}`);
     }
   }, [router]);
+
+  if (!authed) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center">
+        <span className="size-6 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+      </div>
+    );
+  }
 
   return <>{children}</>;
 }
