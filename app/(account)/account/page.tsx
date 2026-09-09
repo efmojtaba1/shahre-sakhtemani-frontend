@@ -43,16 +43,20 @@ export default function AccountPage() {
       .catch(() => {});
   }, []);
 
-  // ورود بیومتریک = ثبت/استفاده از کلید عبور روی همین دستگاه
+  // ورود بیومتریک: اگر passkey روی دستگاه هست → ورود با همان؛ فقط اگر نبود → ثبت جدید
   const biometric = async () => {
     if (passkey.supported === false) {
       router.push("/account/edit-profile");
       return;
     }
     try {
-      await passkey.register({
-        phone: phone.replace(/^0*/, "+98") || undefined,
-      } as { phone?: string });
+      await passkey.authenticate(phone.trim() ? { phone: phone.trim() } : {});
+      return; // ورود با کلید موجود موفق بود
+    } catch {
+      /* کلیدی روی این دستگاه ثبت نشده یا کاربر لغو کرد → ثبت کلید جدید */
+    }
+    try {
+      await passkey.register(phone.trim() ? { phone: phone.trim() } : {});
     } catch {
       /* کاربر لغو کرد یا خطا — هدایت به ویرایش حساب برای مدیریت کلیدها */
     }
