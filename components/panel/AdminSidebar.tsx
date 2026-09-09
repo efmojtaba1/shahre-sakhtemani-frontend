@@ -121,7 +121,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
             {/* زیرمنو */}
             <div
               className={cn(
-                "relative ms-[calc(0.75rem+0.625rem-1px)] space-y-0.5 border-s border-border-subtle ps-2 dark:border-white/10",
+                "relative mr-[calc(1.375rem_-_1px)] space-y-0.5 border-r border-border-subtle pr-2 dark:border-white/10",
                 isOpen ? "mt-1 block" : "hidden",
               )}
             >
