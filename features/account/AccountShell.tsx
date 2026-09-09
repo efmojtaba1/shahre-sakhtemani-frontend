@@ -111,7 +111,7 @@ function LogoutButton() {
     try {
       await logout();
     } finally {
-      router.push("/login");
+      router.push("/");
       router.refresh();
     }
   };
