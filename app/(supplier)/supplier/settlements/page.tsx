@@ -59,7 +59,7 @@ export default function SupplierSettlementsPage() {
             inputMode="numeric"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="num h-11 flex-1 rounded-xl bg-field px-4 text-sm outline-none"
+            className="num h-11 flex-1 rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none"
           />
           <button
             onClick={() => request.mutate()}

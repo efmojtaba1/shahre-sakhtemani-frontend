@@ -7,6 +7,7 @@ import { toApiError } from "@/lib/api/client";
 import { userApi } from "@/lib/api/orders";
 import { AccountShell } from "@/features/account/AccountShell";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
+import { FORM_CARD } from "@/components/ui/Form";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 
 /**
@@ -101,7 +102,7 @@ export default function EditProfilePage() {
             e.preventDefault();
             save();
           }}
-          className="space-y-4 rounded-2xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)]"
+          className={FORM_CARD + " space-y-4"}
         >
           <Field label="نام" value={name} onChange={(e) => setName(e.target.value)} />
           <Field label="نام خانوادگی" value={family} onChange={(e) => setFamily(e.target.value)} />

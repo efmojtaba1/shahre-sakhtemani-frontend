@@ -8,6 +8,7 @@ import { toApiError } from "@/lib/api/client";
 import { userApi } from "@/lib/api/orders";
 import { AccountShell } from "@/features/account/AccountShell";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
+import { FORM_CARD } from "@/components/ui/Form";
 
 const schema = z
   .object({
@@ -38,7 +39,7 @@ export default function ChangePasswordPage() {
 
       <form
         onSubmit={form.handleSubmit((d) => mutation.mutate(d))}
-        className="max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)]"
+        className="max-w-md space-y-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition-colors dark:border-white/10 dark:bg-zinc-800"
       >
         <Field
           label="رمز عبور فعلی"

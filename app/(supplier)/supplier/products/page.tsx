@@ -79,16 +79,16 @@ export default function SupplierProductsPage() {
           <div className="mb-4 space-y-3 rounded-2xl border border-border-subtle bg-surface-muted p-4">
             <p className="text-sm font-bold text-ink">ثبت محصول جدید</p>
             <p className="text-xs text-ink-muted">محصول پس از تایید ادمین در فروشگاه نمایش داده می‌شود.</p>
-            <input placeholder="نام محصول" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+            <input placeholder="نام محصول" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
             <div className="grid gap-3 sm:grid-cols-2">
-              <input placeholder="قیمت (تومان)" dir="ltr" inputMode="numeric" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="num h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
-              <input placeholder="شناسه دسته‌بندی" dir="ltr" inputMode="numeric" value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })} className="num h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+              <input placeholder="قیمت (تومان)" dir="ltr" inputMode="numeric" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
+              <input placeholder="شناسه دسته‌بندی" dir="ltr" inputMode="numeric" value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
             </div>
-            <textarea placeholder="توضیحات" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-xl bg-field p-3 text-sm outline-none" />
+            <textarea placeholder="توضیحات" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 p-3 text-sm outline-none" />
             <div className="grid gap-3 sm:grid-cols-3">
-              <input placeholder="قیمت پیشنهادی فروش (تومان)" dir="ltr" inputMode="numeric" value={form.suggested_price} onChange={(e) => setForm({ ...form, suggested_price: e.target.value })} className="num h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
-              <input placeholder="موجودی کالا" dir="ltr" inputMode="numeric" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="num h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
-              <input placeholder="کد انبارداری" dir="ltr" value={form.warehouse_code} onChange={(e) => setForm({ ...form, warehouse_code: e.target.value })} className="h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+              <input placeholder="قیمت پیشنهادی فروش (تومان)" dir="ltr" inputMode="numeric" value={form.suggested_price} onChange={(e) => setForm({ ...form, suggested_price: e.target.value })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
+              <input placeholder="موجودی کالا" dir="ltr" inputMode="numeric" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
+              <input placeholder="کد انبارداری" dir="ltr" value={form.warehouse_code} onChange={(e) => setForm({ ...form, warehouse_code: e.target.value })} className="h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
             </div>
             <div>
               <label className="mb-2 block text-right text-sm text-ink-secondary">عکس محصول (استاندارد سایت):</label>
@@ -101,7 +101,7 @@ export default function SupplierProductsPage() {
                 type="file"
                 accept=".jpg,.jpeg,.png,.webp"
                 onChange={(e) => imageUpload.pick(e.target.files?.[0] ?? null)}
-                className="h-11 w-full rounded-xl bg-field px-4 py-2.5 text-sm text-ink-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
+                className="h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 py-2.5 text-sm text-ink-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
               />
             </div>
             {err && <p className="text-sm text-danger">{err}</p>}
@@ -109,7 +109,7 @@ export default function SupplierProductsPage() {
               <button onClick={() => create.mutate()} disabled={create.isPending} className="rounded-xl bg-success px-5 py-2 text-xs font-bold text-white disabled:opacity-60">
                 {create.isPending ? "در حال ثبت..." : "ثبت محصول"}
               </button>
-              <button onClick={() => setShowForm(false)} className="rounded-xl bg-field px-5 py-2 text-xs font-bold text-ink-secondary">انصراف</button>
+              <button onClick={() => setShowForm(false)} className="rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-5 py-2 text-xs font-bold text-ink-secondary">انصراف</button>
             </div>
           </div>
         )}

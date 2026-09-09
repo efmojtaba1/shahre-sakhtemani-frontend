@@ -61,7 +61,7 @@ export default function AdminProductsPage() {
         <div className="flex gap-1.5">
           <button
             onClick={() => toggle.mutate(p.id)}
-            className="rounded-lg bg-field px-3 py-1.5 text-xs text-ink-secondary hover:bg-surface-lavender"
+            className="rounded-lg bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-3 py-1.5 text-xs text-ink-secondary hover:bg-surface-lavender"
           >
             تغییر وضعیت
           </button>
@@ -71,7 +71,7 @@ export default function AdminProductsPage() {
               setForm({ name: String(p.name ?? p.title ?? ""), price: String(p.price ?? ""), description: "" });
               setShowForm(true);
             }}
-            className="rounded-lg bg-field px-3 py-1.5 text-xs text-ink-secondary hover:bg-surface-lavender"
+            className="rounded-lg bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-3 py-1.5 text-xs text-ink-secondary hover:bg-surface-lavender"
           >
             ویرایش
           </button>
@@ -126,7 +126,7 @@ export default function AdminProductsPage() {
               placeholder="نام محصول"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="h-11 w-full rounded-xl bg-field px-4 text-sm outline-none"
+              className="h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none"
             />
             <input
               placeholder="قیمت (تومان)"
@@ -134,14 +134,14 @@ export default function AdminProductsPage() {
               inputMode="numeric"
               value={form.price}
               onChange={(e) => setForm({ ...form, price: e.target.value })}
-              className="num h-11 w-full rounded-xl bg-field px-4 text-sm outline-none"
+              className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none"
             />
             <textarea
               placeholder="توضیحات"
               rows={3}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full rounded-xl bg-field p-3 text-sm outline-none"
+              className="w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 p-3 text-sm outline-none"
             />
             {formError && <p className="text-sm text-danger">{formError}</p>}
             <div className="flex gap-2">
@@ -152,7 +152,7 @@ export default function AdminProductsPage() {
               >
                 {save.isPending ? "در حال ذخیره..." : "ذخیره"}
               </button>
-              <button onClick={() => { setShowForm(false); setEditing(null); }} className="rounded-xl bg-field px-5 py-2 text-xs font-bold text-ink-secondary">
+              <button onClick={() => { setShowForm(false); setEditing(null); }} className="rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-5 py-2 text-xs font-bold text-ink-secondary">
                 انصراف
               </button>
             </div>

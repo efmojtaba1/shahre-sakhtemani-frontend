@@ -66,7 +66,7 @@ export default function SupplierRegisterPage() {
           <Field label="برند" placeholder="مثلاً سیمان تهران" value={brand} onChange={(e) => setBrand(e.target.value)} />
           <div>
             <label className="mb-2 block text-right text-sm text-ink-secondary">استان / شهر :</label>
-            <select value={city} onChange={(e) => setCity(e.target.value)} className="h-12 w-full rounded-2xl bg-field px-4 text-sm text-ink outline-none">
+            <select value={city} onChange={(e) => setCity(e.target.value)} className="h-12 w-full rounded-2xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm text-ink outline-none">
               {["تهران", "بوشهر", "فارس", "اصفهان", "خوزستان"].map((c) => (
                 <option key={c}>{c}</option>
               ))}
@@ -88,12 +88,12 @@ export default function SupplierRegisterPage() {
               type="file"
               accept=".jpg,.jpeg,.png,.pdf,.webp"
               onChange={(e) => docUpload.pick(e.target.files?.[0] ?? null)}
-              className="h-12 w-full rounded-2xl bg-field px-4 py-3 text-sm text-ink-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
+              className="h-12 w-full rounded-2xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 py-3 text-sm text-ink-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
             />
           </div>
           {error && <p className="text-sm text-danger">{error}</p>}
           <div className="flex gap-3 pt-1">
-            <button onClick={() => setStep(1)} className="h-12 flex-1 rounded-2xl bg-field text-sm font-bold text-ink-secondary">
+            <button onClick={() => setStep(1)} className="h-12 flex-1 rounded-2xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 text-sm font-bold text-ink-secondary">
               مرحله قبل
             </button>
             <PrimaryButton onClick={submit} className="h-12 flex-1">

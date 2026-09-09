@@ -76,11 +76,11 @@ export default function AdminCategoriesPage() {
 
   if (showCreate) {
     return (
-      <PanelShell title="برندها">
+      <PanelShell title="دسته‌بندی‌ها">
         <AdminCreatePanel
           title="ایجاد دسته‌بندی جدید"
-          fields={[{ key: "name", label: "نام برند" }]}
-          submitLabel="ایجاد برند"
+          fields={[{ key: "name", label: "نام دسته‌بندی" }]}
+          submitLabel="ایجاد دسته‌بندی"
           onBack={() => setShowCreate(false)}
           isPending={create.isPending}
           onSubmit={async (values) => {
@@ -93,7 +93,7 @@ export default function AdminCategoriesPage() {
   }
 
   return (
-    <PanelShell title="برندها">
+    <PanelShell title="دسته‌بندی‌ها">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-lg font-bold text-ink dark:text-white">مدیریت دسته‌بندی‌ها</h1>
         <button
@@ -114,7 +114,7 @@ export default function AdminCategoriesPage() {
             ))}
           </div>
         ) : isError ? (
-          <EmptyState icon="⚠️" title="خطا در دریافت برندها" description="دوباره تلاش کنید" />
+          <EmptyState icon="⚠️" title="خطا در دریافت دسته‌بندی‌ها" description="دوباره تلاش کنید" />
         ) : filtered.length === 0 ? (
           <EmptyState icon="🏷️" title="دسته‌بندی‌ای یافت نشد" description={q ? "نتیجه‌ای برای این جستجو نیست" : "اولین دسته‌بندی را ایجاد کنید"} />
         ) : (

@@ -6,6 +6,7 @@ import { userExtrasApi } from "@/lib/api/user-extras";
 import { AccountShell } from "@/features/account/AccountShell";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
 import { cn } from "@/lib/utils";
+import { FORM_CARD } from "@/components/ui/Form";
 
 /**
  * Tickets per Figma «tickets» + «new-ticket» + «view-ticket»:
@@ -73,7 +74,7 @@ export default function TicketsPage() {
             <h1 className="text-lg font-bold text-ink-secondary">تیکت #{view.id}</h1>
           </div>
 
-          <div className="rounded-2xl bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition-colors dark:border-white/10 dark:bg-zinc-800">
             <div className="mb-4 border-b border-border-subtle/60 pb-3 text-sm">
               <p className="font-bold text-ink">{view.subject}</p>
               <p className="mt-1 text-xs text-ink-muted">
@@ -117,14 +118,14 @@ export default function TicketsPage() {
             <h1 className="text-lg font-bold text-ink-secondary">تیکت جدید</h1>
           </div>
 
-          <div className="max-w-lg space-y-3 rounded-2xl bg-white p-6 shadow-sm">
+          <div className="max-w-lg space-y-3 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition-colors dark:border-white/10 dark:bg-zinc-800">
             <Field label="موضوع" value={subject} onChange={(e) => setSubject(e.target.value)} />
             <div>
               <label className="mb-2 block text-right text-sm text-ink-secondary">بخش :</label>
               <select
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
-                className="h-12 w-full rounded-2xl bg-field px-4 text-sm text-ink outline-none"
+                className="h-12 w-full rounded-2xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm text-ink outline-none"
               >
                 <option>پشتیبانی سفارشات</option>
                 <option>مالی و کیف پول</option>
@@ -138,7 +139,7 @@ export default function TicketsPage() {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={5}
-                className="w-full rounded-2xl bg-field p-4 text-sm leading-6 text-ink outline-none"
+                className="w-full rounded-2xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 p-4 text-sm leading-6 text-ink outline-none"
               />
             </div>
             {err && <p className="text-sm text-danger">{err}</p>}
@@ -187,7 +188,7 @@ export default function TicketsPage() {
               </button>
             ))}
             {tickets.length === 0 && (
-              <div className="rounded-2xl bg-white p-10 text-center text-sm text-ink-muted shadow-sm">
+              <div className="rounded-2xl border border-gray-100 bg-white p-10 text-center text-sm text-ink-muted shadow-sm transition-colors dark:border-white/10 dark:bg-zinc-800">
                 تیکتی ثبت نشده است
               </div>
             )}
