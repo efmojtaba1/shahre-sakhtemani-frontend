@@ -79,14 +79,17 @@ export default function LoginPage() {
     }
   };
 
-  // ورود با Passkey
+  // ورود با Passkey — بک‌اند هویت لازم دارد؛ شماره در session از مرحلهٔ ۱ نگه داشته شده
   const loginPasskey = async () => {
     setError(null);
     try {
-      const res = await passkey.authenticate();
-      done(res.token);
-    } catch {
-      setError(passkey.error ?? "ورود با کلید عبور ناموفق بود");
+      const res = (await passkey.authenticate({ phone })) as {
+        access_token?: string;
+        token?: string;
+      };
+      done(res.access_token ?? res.token ?? "");
+    } catch (e) {
+      setError(toApiError(e).message || passkey.error || "ورود با کلید عبور ناموفق بود");
     }
   };
 

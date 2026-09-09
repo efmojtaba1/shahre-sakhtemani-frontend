@@ -23,8 +23,9 @@ export function usePasskey() {
     isPasskeySupported().then(setSupported).catch(() => setSupported(false));
   }, []);
 
-  const onSuccessAuth = (result: { token: string; user: unknown }) => {
-    setToken(result.token);
+  const onSuccessAuth = (result: { token?: string; access_token?: string; user: unknown }) => {
+    // بک‌اند passkey در پاسخ access_token برمی‌گرداند
+    setToken(result.access_token ?? result.token ?? "");
     queryClient.invalidateQueries({ queryKey: ["me"] });
   };
 
@@ -43,8 +44,9 @@ export function usePasskey() {
   });
 
   const authenticateMutation = useMutation({
-    mutationFn: async (phone?: string) => {
-      const options = await authApi.passkeyAuthenticateOptions(phone);
+    mutationFn: async (identity?: { phone?: string; email?: string }) => {
+      // بک‌اند در options هویت (phone یا email) را الزامی دارد
+      const options = await authApi.passkeyAuthenticateOptions(identity);
       const assertion = await authenticatePasskey(options.publicKey);
       return authApi.passkeyAuthenticate({
         authentication_id: options.authentication_id,
@@ -61,7 +63,8 @@ export function usePasskey() {
   );
 
   const authenticate = useCallback(
-    (phone?: string) => authenticateMutation.mutateAsync(phone),
+    (identity?: { phone?: string; email?: string }) =>
+      authenticateMutation.mutateAsync(identity),
     [authenticateMutation],
   );
 

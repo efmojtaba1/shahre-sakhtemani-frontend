@@ -133,7 +133,7 @@ export default function RegisterPage() {
           </GhostButton>
 
           {passkey.supported && (
-            <GhostButton onClick={() => passkey.register({ phone: tab === "mobile" ? phone : undefined, email: tab === "email" ? email : undefined, name }).then((r) => done(r.token))} loading={passkey.isRegistering}>
+            <GhostButton onClick={() => passkey.register({ phone: tab === "mobile" ? phone : undefined, email: tab === "email" ? email : undefined, name }).then((r) => done(r.access_token ?? r.token ?? ""))} loading={passkey.isRegistering}>
               🔑 ثبت‌نام با کلید عبور
             </GhostButton>
           )}

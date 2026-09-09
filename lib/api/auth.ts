@@ -63,8 +63,8 @@ export const authApi = {
     api.post("/passkeys/register/options", identity).then((r) => r.data),
   passkeyRegister: (data: { registration_id: string; credential: unknown; phone?: string; email?: string; name?: string }) =>
     api.post("/passkeys/register", data).then((r) => r.data),
-  passkeyAuthenticateOptions: (phone?: string) =>
-    api.post("/passkeys/authenticate/options", { phone }).then((r) => r.data),
+  passkeyAuthenticateOptions: (identity?: { phone?: string; email?: string }) =>
+    api.post("/passkeys/authenticate/options", identity).then((r) => r.data),
   passkeyAuthenticate: (data: { authentication_id: string; credential: unknown }) =>
     api.post("/passkeys/authenticate", data).then((r) => r.data),
 };
