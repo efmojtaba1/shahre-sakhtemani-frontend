@@ -9,6 +9,7 @@ import { api, toApiError } from "@/lib/api/client";
 interface PasskeyRow {
   id: number;
   name: string | null;
+  credential_id?: string;
   last_used_at: string | null;
   created_at: string | null;
 }

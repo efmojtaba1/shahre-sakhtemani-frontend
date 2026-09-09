@@ -37,6 +37,15 @@ export function usePasskey() {
       // Backend (PasskeyAuthController) requires identity to bind the credential
       const options = await authApi.passkeyRegisterOptions(identity);
       const credential = await registerPasskey(options.publicKey);
+      // رجیستری محلی دستگاه — برای پاک‌سازی محلی هنگام حذف کلید از پنل
+      try {
+        const REG = "city_passkey_ids";
+        const ids: string[] = JSON.parse(localStorage.getItem(REG) ?? "[]");
+        if (credential.rawId && !ids.includes(credential.rawId)) {
+          ids.push(credential.rawId);
+          localStorage.setItem(REG, JSON.stringify(ids));
+        }
+      } catch { /* storage unavailable */ }
       return authApi.passkeyRegister({
         registration_id: options.registration_id,
         credential,
@@ -117,4 +126,14 @@ export function usePasskey() {
       toApiError(registerMutation.error ?? authenticateMutation.error).message ??
       null,
   };
+}
+
+/** حذف شناسه‌های کلید از رجیستری محلی دستگاه (بعد از حذف از سرور) */
+export function purgeLocalPasskeyIds(removedCredentialIds: (string | undefined)[]) {
+  try {
+    const REG = "city_passkey_ids";
+    const ids: string[] = JSON.parse(localStorage.getItem(REG) ?? "[]");
+    const filtered = ids.filter((x) => !removedCredentialIds.includes(x));
+    localStorage.setItem(REG, JSON.stringify(filtered));
+  } catch { /* storage unavailable */ }
 }
