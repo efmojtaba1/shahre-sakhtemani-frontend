@@ -7,7 +7,9 @@ import { setToken, toApiError, api } from "@/lib/api/client";
 import { useQuery } from "@tanstack/react-query";
 import {
   authenticatePasskey,
+  authenticatePasskeyConditional,
   isPasskeySupported,
+  isConditionalMediationAvailable,
   registerPasskey,
 } from "./webauthn";
 
@@ -45,10 +47,12 @@ export function usePasskey() {
   });
 
   const authenticateMutation = useMutation({
-    mutationFn: async (identity?: { phone?: string; email?: string }) => {
-      // بک‌اند در options هویت (phone یا email) را الزامی دارد
-      const options = await authApi.passkeyAuthenticateOptions(identity);
-      const assertion = await authenticatePasskey(options.publicKey);
+    mutationFn: async (args: { identity?: { phone?: string; email?: string }; conditional?: boolean; signal?: AbortSignal }) => {
+      // بک‌اند در options هویت (phone یا email) را می‌پذیرد — در حالت conditional بدون هویت (discoverable)
+      const options = await authApi.passkeyAuthenticateOptions(args.identity);
+      const assertion = args.conditional
+        ? await authenticatePasskeyConditional(options.publicKey, args.signal)
+        : await authenticatePasskey(options.publicKey);
       return authApi.passkeyAuthenticate({
         authentication_id: options.authentication_id,
         credential: assertion,
@@ -65,7 +69,18 @@ export function usePasskey() {
 
   const authenticate = useCallback(
     (identity?: { phone?: string; email?: string }) =>
-      authenticateMutation.mutateAsync(identity),
+      authenticateMutation.mutateAsync({ identity }),
+    [authenticateMutation],
+  );
+
+  /**
+   * Conditional UI — پیشنهاد passkey داخل input (بدون هیچ پنجرهٔ انتخاب).
+   * باید در mount صفحهٔ لاگین شروع شود؛ وقتی کاربر پیشنهاد کیبورد را تپ کرد resolve می‌شود.
+   * signal برای لغو هنگام unmount/تب عوض‌کردن.
+   */
+  const startConditionalLogin = useCallback(
+    (signal?: AbortSignal) =>
+      authenticateMutation.mutateAsync({ conditional: true, signal }),
     [authenticateMutation],
   );
 
@@ -77,6 +92,12 @@ export function usePasskey() {
     staleTime: 30_000,
   });
 
+  /** Conditional UI (passkey autofill داخل input) پشتیبانی می‌شود؟ */
+  const [conditionalSupported, setConditionalSupported] = useState<boolean | null>(null);
+  useEffect(() => {
+    isConditionalMediationAvailable().then(setConditionalSupported).catch(() => setConditionalSupported(false));
+  }, []);
+
   return {
     /** null = still checking, true/false = platform support */
     supported,
@@ -84,6 +105,10 @@ export function usePasskey() {
     authenticate,
     isRegistering: registerMutation.isPending,
     isAuthenticating: authenticateMutation.isPending,
+    /** Conditional UI (passkey autofill داخل input) پشتیبانی می‌شود؟ */
+    conditionalSupported,
+    /** شروع شنود conditional passkey — وقتی کاربر پیشنهاد کیبورد را تپ کرد resolve می‌شود */
+    startConditionalLogin,
     /** کاربر حداقل یک کلید عبور ثبت‌شده دارد (undefined = در حال بررسی) */
     hasCredentials: credentialsQuery.data ? credentialsQuery.data.data.length > 0 : undefined,
     /** بعد از ثبت موفق، کش لیست را invalidate کن */

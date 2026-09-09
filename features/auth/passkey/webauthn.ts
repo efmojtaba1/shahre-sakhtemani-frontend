@@ -97,6 +97,66 @@ export async function registerPasskey(
   };
 }
 
+// ── conditional mediation (passkey autofill — no modal dialogs) ──
+export async function isConditionalMediationAvailable(): Promise<boolean> {
+  if (typeof window === "undefined" || !window.PublicKeyCredential) return false;
+  try {
+    const fn = (PublicKeyCredential as unknown as {
+      isConditionalMediationAvailable?: () => Promise<boolean>;
+    }).isConditionalMediationAvailable;
+    return typeof fn === "function" ? await fn.call(PublicKeyCredential) : false;
+  } catch {
+    return false;
+  }
+}
+
+/** همان authenticatePasskey ولی با mediation: conditional — برای پیشنهاد داخل input (بدون پنجرهٔ مودال) */
+export async function authenticatePasskeyConditional(
+  optionsJSON: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<WebAuthnAssertionResult> {
+  const pk = optionsJSON as {
+    challenge: string;
+    rpId?: string;
+    timeout?: number;
+    allowCredentials?: { type: "public-key"; id: string; transports?: string[] }[];
+    userVerification?: UserVerificationRequirement;
+  };
+
+  const credential = (await navigator.credentials.get({
+    signal,
+    mediation: "conditional",
+    publicKey: {
+      challenge: bufferFromBase64Url(pk.challenge),
+      rpId: pk.rpId,
+      timeout: pk.timeout ?? 300_000,
+      allowCredentials: pk.allowCredentials?.map((c) => ({
+        type: c.type,
+        id: bufferFromBase64Url(c.id),
+        transports: c.transports as AuthenticatorTransport[] | undefined,
+      })),
+      userVerification: pk.userVerification ?? "required",
+    },
+  })) as PublicKeyCredential | null;
+
+  if (!credential) throw new Error("ورود با کلید عبور لغو شد");
+
+  const response = credential.response as AuthenticatorAssertionResponse;
+  return {
+    id: credential.id,
+    rawId: bufferToBase64Url(credential.rawId),
+    type: credential.type,
+    response: {
+      authenticatorData: bufferToBase64Url(response.authenticatorData),
+      clientDataJSON: bufferToBase64Url(response.clientDataJSON),
+      signature: bufferToBase64Url(response.signature),
+      userHandle: response.userHandle
+        ? bufferToBase64Url(response.userHandle)
+        : null,
+    },
+  };
+}
+
 // ── authentication (login with an existing passkey) ──────────────
 export interface WebAuthnAssertionResult {
   id: string;

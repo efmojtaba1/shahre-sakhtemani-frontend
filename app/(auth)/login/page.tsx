@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthSheet, Field, PrimaryButton, GhostButton, OtpInput, Countdown, TermsNote, GoogleIcon } from "@/components/auth/AuthKit";
 import { authApi } from "@/lib/api/auth";
@@ -125,6 +125,30 @@ function LoginPageInner() {
     }
   };
 
+  // ── Conditional UI — شنود passkey autofill در فیلد شماره (بدون پنجرهٔ انتخاب) ──
+  // وقتی کاربر پیشنهاد کیبورد را تپ کند همین‌جا resolve می‌شود و مستقیم اثر انگشت می‌آید.
+  const conditionalAbortRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (passkey.conditionalSupported !== true) return;
+    const controller = new AbortController();
+    conditionalAbortRef.current = controller;
+    passkey
+      .startConditionalLogin(controller.signal)
+      .then((res) => {
+        const r = res as { access_token?: string; token?: string };
+        if (r?.access_token ?? r?.token) done(r.access_token ?? r.token ?? "");
+      })
+      .catch((e: unknown) => {
+        const name = (e as { name?: string })?.name;
+        if (name === "AbortError" || name === "NotAllowedError") return; // لغو عادی
+      });
+    return () => {
+      controller.abort();
+      conditionalAbortRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [passkey.conditionalSupported]);
+
   return (
     <AuthSheet
       title="شهر ساختمانی"
@@ -159,6 +183,7 @@ function LoginPageInner() {
               label="شماره موبایل"
               placeholder="09171234567"
               inputMode="numeric"
+              autoComplete="username webauthn"
               dir="ltr"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
