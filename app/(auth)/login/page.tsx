@@ -56,12 +56,27 @@ function LoginPageInner() {
   };
   const done = (token: string) => {
     setToken(token);
+    // شمارهٔ این دستگاه را برای ورود بعدی با passkey نگه دار (allowCredentials path → بدون پنجرهٔ انتخاب)
+    if (typeof window !== "undefined" && phone.trim()) {
+      try {
+        localStorage.setItem("last_login_phone", phone.trim());
+      } catch {
+        /* private mode */
+      }
+    }
     const target = resolvePostLoginTarget();
     if (typeof window !== "undefined") {
       sessionStorage.removeItem("login_redirect");
     }
     router.push(target);
   };
+
+  // شمارهٔ ذخیره‌شدهٔ همین دستگاه — پیش‌پر کردن فیلد تا ورود passkey بدون پنجرهٔ انتخاب باشد
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = localStorage.getItem("last_login_phone");
+    if (saved) setPhone(saved);
+  }, []);
 
   // ورود با رمز عبور (موبایل یا ایمیل)
   const loginPassword = async () => {
@@ -113,12 +128,13 @@ function LoginPageInner() {
   // Chrome کلید همین دستگاه را مستقیم می‌شناسد و بدون پنجرهٔ «Use this passkey?» مستقیم اثر انگشت می‌آید.
   const loginPasskey = async () => {
     setError(null);
-    if (!phone.trim()) {
+    const identityPhone = phone.trim() || (typeof window !== "undefined" ? localStorage.getItem("last_login_phone") : null) || "";
+    if (!identityPhone) {
       setError("برای ورود مستقیم با اثر انگشت، اول شماره موبایل را وارد کن (یا از پیشنهاد کلید عبور بالای کیبورد استفاده کن).");
       return;
     }
     try {
-      const res = (await passkey.authenticate({ phone: phone.trim() })) as {
+      const res = (await passkey.authenticate({ phone: identityPhone })) as {
         access_token?: string;
         token?: string;
       };
