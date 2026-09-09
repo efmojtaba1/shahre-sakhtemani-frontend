@@ -34,6 +34,7 @@ function faDate(iso: string | null): string {
 export default function BiometricLoginPage() {
   const passkey = usePasskey();
   const [ok, setOk] = useState(false);
+  const [alreadyActive, setAlreadyActive] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   // لیست کلیدهای حساب — مستقل از کش هوک تا بعد از حذف فوری به‌روز شود
@@ -76,9 +77,10 @@ export default function BiometricLoginPage() {
       passkey.refreshCredentials();
     } catch (e) {
       const raw = `${toApiError(e).message} ${e instanceof Error ? e.message : ""}`;
-      // کلید همین دستگاه از قبل ثبت شده — این حالت خطا نیست، وضعیت خوب است
+      // کلید همین دستگاه از قبل ثبت شده — پیام اختصاصی نمایش بده
       if (/already registered|InvalidStateError/i.test(raw)) {
         setOk(true);
+        setAlreadyActive(true);
         setErr(null);
         return;
       }
@@ -102,7 +104,11 @@ export default function BiometricLoginPage() {
         {passkey.supported === true && (
           <div className="rounded-2xl border border-brand/30 bg-brand/5 p-5">
             <p className="text-base font-bold text-ink">
-              {ok ? "✅ ورود بیومتریک این دستگاه فعال است" : "🔓 ساخت کلید عبور برای این دستگاه"}
+              {alreadyActive
+                ? "🔐 ورود بیومتریک قبلاً فعال شده"
+                : ok
+                  ? "✅ ورود بیومتریک این دستگاه فعال شد"
+                  : "🔓 ساخت کلید عبور برای این دستگاه"}
             </p>
             <p className="mt-2 text-sm leading-6 text-ink-secondary">
               {ok

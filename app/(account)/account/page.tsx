@@ -43,26 +43,6 @@ export default function AccountPage() {
       .catch(() => {});
   }, []);
 
-  // ورود بیومتریک: اگر passkey روی دستگاه هست → ورود با همان؛ فقط اگر نبود → ثبت جدید
-  const biometric = async () => {
-    if (passkey.supported === false) {
-      router.push("/account/edit-profile");
-      return;
-    }
-    try {
-      await passkey.authenticate(phone.trim() ? { phone: phone.trim() } : {});
-      return; // ورود با کلید موجود موفق بود
-    } catch {
-      /* کلیدی روی این دستگاه ثبت نشده یا کاربر لغو کرد → ثبت کلید جدید */
-    }
-    try {
-      await passkey.register(phone.trim() ? { phone: phone.trim() } : {});
-    } catch {
-      /* کاربر لغو کرد یا خطا — هدایت به ویرایش حساب برای مدیریت کلیدها */
-    }
-    router.push("/account/edit-profile");
-  };
-
   const logout = async () => {
     try {
       await api.post("/auth/logout");
@@ -101,9 +81,9 @@ export default function AccountPage() {
           </div>
         </div>
 
-        {/* ورود بیومتریک */}
-        <button
-          onClick={biometric}
+        {/* ورود بیومتریک — لینک به صفحه وضعیت (کلیک، دیالوگ اثر انگشت باز نمی‌کند) */}
+        <Link
+          href="/account/biometric"
           className="mt-3 flex w-full items-center gap-3 rounded-xl bg-surface-lavender px-3 py-3.5"
         >
           <span className="min-w-0 flex-1 truncate text-right text-[15px] font-bold text-brand">
@@ -118,7 +98,7 @@ export default function AccountPage() {
               <path d="M19.5 13c.3 1.6.4 3.2.2 5" />
             </svg>
           </span>
-        </button>
+        </Link>
 
         {/* لیست منو — آیکون سمت چپِ هر ردیف (طبق فیگما) */}
         <nav className="divide-y divide-border-subtle/60">
@@ -179,8 +159,8 @@ export default function AccountPage() {
 
         {/* لینک‌ها — هماهنگ با موبایل (همان MENU) + ورود بیومتریک */}
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <button
-            onClick={biometric}
+          <Link
+            href="/account/biometric"
             className="flex items-center gap-3 rounded-2xl bg-brand/10 px-5 py-4 text-sm font-bold text-brand shadow-sm transition-colors hover:bg-brand/15"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
@@ -191,7 +171,7 @@ export default function AccountPage() {
               <path d="M19.5 13c.3 1.6.4 3.2.2 5" />
             </svg>
             ورود بیومتریک
-          </button>
+          </Link>
           {MENU.map((m) => (
             <Link
               key={m.label}
