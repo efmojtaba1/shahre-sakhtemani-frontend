@@ -91,6 +91,19 @@ export default function BiometricLoginPage() {
 
   const rows = list.data?.data ?? [];
 
+  // آیا این دستگاهِ فعلی کلید دارد؟ (تطبیق رجیستری محلی با شناسه‌های سرور)
+  const [localIds, setLocalIds] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      setLocalIds(JSON.parse(localStorage.getItem("city_passkey_ids") ?? "[]"));
+    } catch {
+      setLocalIds([]);
+    }
+  }, [ok, alreadyActive]);
+  const deviceHasKey =
+    rows.length > 0 &&
+    rows.some((k) => k.credential_id && localIds.includes(k.credential_id));
+
   return (
     <AccountShell>
       <h1 className="mb-4 text-right text-xl font-bold text-ink-secondary">ورود بیومتریک</h1>
@@ -114,11 +127,13 @@ export default function BiometricLoginPage() {
             <p className="mt-2 text-sm leading-6 text-ink-secondary">
               {ok
                 ? "هنگام ورود، گزینهٔ «ورود بیومتریک» روی همین دستگاه کار می‌کند."
-                : rows.length > 0
-                  ? "این حساب کلید عبور فعال دارد — اگر روی این دستگاه قبلاً کلید ساخته‌ای، هنگام ورود مستقیم با اثر انگشت وارد می‌شوی."
-                  : "برای ورود سریع با اثر انگشت، چهره یا PIN روی همین دستگاه/مرورگر، یک کلید عبور جدید بساز. هر دستگاه کلید مستقل خودش را دارد."}
+                : deviceHasKey
+                  ? "این دستگاه کلید عبور فعال دارد — هنگام ورود مستقیم با اثر انگشت وارد می‌شوی."
+                  : rows.length > 0
+                    ? "این حساب روی دستگاه دیگری کلید دارد. برای ورود بیومتریک روی همین دستگاه، یک کلید جدید بساز."
+                    : "برای ورود سریع با اثر انگشت، چهره یا PIN روی همین دستگاه/مرورگر، یک کلید عبور جدید بساز. هر دستگاه کلید مستقل خودش را دارد."}
             </p>
-            {ok || rows.length > 0 ? (
+            {ok || alreadyActive || deviceHasKey ? (
               <ul className="mt-3 space-y-1.5 text-xs leading-5 text-ink-secondary">
                 <li>• اگر موقع ذخیره گزینهٔ «حفظ در اکانت گوگل/اپل» را انتخاب کنی، کلید بین دستگاه‌هایت همگام می‌شود.</li>
                 <li>• کلید هرگز کامل به سرور ما ارسال نمی‌شود؛ فقط بخش عمومی‌اش ذخیره می‌شود.</li>
