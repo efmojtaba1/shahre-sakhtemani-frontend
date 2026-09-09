@@ -79,11 +79,13 @@ export default function LoginPage() {
     }
   };
 
-  // ورود با Passkey — بک‌اند هویت لازم دارد؛ شماره در session از مرحلهٔ ۱ نگه داشته شده
+  // ورود با Passkey — شماره اختیاری: اگه در تب موبایل وارد شده باشه ارسال می‌شه،
+  // وگرنه حالت discoverable (بک‌اند از userHandle کاربر را resolve می‌کند)
   const loginPasskey = async () => {
     setError(null);
     try {
-      const res = (await passkey.authenticate({ phone })) as {
+      const identity = phone.trim() ? { phone: phone.trim() } : {};
+      const res = (await passkey.authenticate(identity)) as {
         access_token?: string;
         token?: string;
       };
