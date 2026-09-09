@@ -75,6 +75,13 @@ export default function BiometricLoginPage() {
       await list.refetch();
       passkey.refreshCredentials();
     } catch (e) {
+      const raw = `${toApiError(e).message} ${e instanceof Error ? e.message : ""}`;
+      // کلید همین دستگاه از قبل ثبت شده — این حالت خطا نیست، وضعیت خوب است
+      if (/already registered|InvalidStateError/i.test(raw)) {
+        setOk(true);
+        setErr(null);
+        return;
+      }
       setErr(toApiError(e).message || passkey.error || "ثبت کلید عبور ناموفق بود");
     }
   };
@@ -95,11 +102,11 @@ export default function BiometricLoginPage() {
         {passkey.supported === true && (
           <div className="rounded-2xl border border-brand/30 bg-brand/5 p-5">
             <p className="text-base font-bold text-ink">
-              {ok ? "✅ کلید عبور این دستگاه ساخته شد" : "🔓 ساخت کلید عبور برای این دستگاه"}
+              {ok ? "✅ ورود بیومتریک این دستگاه فعال است" : "🔓 ساخت کلید عبور برای این دستگاه"}
             </p>
             <p className="mt-2 text-sm leading-6 text-ink-secondary">
               {ok
-                ? "از صفحهٔ ورود، گزینهٔ «ورود با کلید عبور» روی همین دستگاه کار می‌کند."
+                ? "هنگام ورود، گزینهٔ «ورود بیومتریک» روی همین دستگاه کار می‌کند."
                 : "برای ورود سریع با اثر انگشت، چهره یا PIN روی همین دستگاه/مرورگر، یک کلید عبور جدید بساز. هر دستگاه کلید مستقل خودش را دارد."}
             </p>
             <ul className="mt-3 space-y-1.5 text-xs leading-5 text-ink-secondary">

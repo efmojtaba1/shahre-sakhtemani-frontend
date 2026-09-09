@@ -14,6 +14,8 @@ function friendlyPasskeyError(e: unknown): string {
     return "ورود بیومتریک روی این دستگاه فعال نیست؛ اول با کد پیامکی وارد شو.";
   if (/security key|USB/i.test(raw))
     return "کلید عبوری روی این دستگاه پیدا نشد؛ با کد پیامکی وارد شو.";
+  if (/already registered|InvalidStateError/i.test(raw))
+    return "این کلید از قبل فعال است؛ دوباره اقدام کنید.";
   return raw;
 }
 
