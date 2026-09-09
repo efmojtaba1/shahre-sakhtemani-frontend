@@ -41,8 +41,8 @@ export const authApi = {
   registerOrResetWithEmail: (data: { email: string; password?: string }) =>
     api.post<AuthResult>("/auth/register-email", data).then((r) => r.data),
 
-  /** تایید کد یکبار مصرف */
-  verifyOtp: (data: { phone: string; code: string }) =>
+  /** تایید کد یکبار مصرف — بک‌اند { token, code } می‌خواهد (token از login-mobile برمی‌گردد) */
+  verifyOtp: (data: { token: string; code: string }) =>
     api.post<AuthResult>("/auth/verify-otp", data).then((r) => r.data),
 
   forgotPassword: (email: string) =>

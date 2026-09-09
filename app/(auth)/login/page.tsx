@@ -21,6 +21,7 @@ export default function LoginPage() {
   const [tab, setTab] = useState<"mobile" | "email">("mobile");
   const [step, setStep] = useState<Step>("method");
   const [phone, setPhone] = useState("");
+  const [otpToken, setOtpToken] = useState(""); // token از login-mobile — برای verify-otp لازم است
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
@@ -52,8 +53,9 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      // real API: POST /auth/login-mobile → sends OTP
-      await authApi.loginWithMobile(phone);
+      // real API: POST /auth/login-mobile → sends OTP, returns { token } for verify step
+      const res = await authApi.loginWithMobile(phone);
+      setOtpToken(res.token ?? "");
       setStep("otp");
     } catch (e) {
       setError(toApiError(e).message);
@@ -67,8 +69,8 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      // real API: POST /auth/verify-otp
-      const res = await authApi.verifyOtp({ phone, code: otp });
+      // real API: POST /auth/verify-otp — backend wants { token, code }
+      const res = await authApi.verifyOtp({ token: otpToken, code: otp });
       done(res.token ?? res.access_token ?? "");
     } catch (e) {
       setError(toApiError(e).message);

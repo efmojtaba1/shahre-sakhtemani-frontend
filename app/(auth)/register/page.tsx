@@ -23,6 +23,7 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [family, setFamily] = useState("");
   const [phone, setPhone] = useState("");
+  const [otpToken, setOtpToken] = useState(""); // token از login-mobile/register-email — برای verify-otp لازم است
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
@@ -39,8 +40,11 @@ export default function RegisterPage() {
     setBusy(true);
     setError(null);
     try {
-      if (tab === "mobile") await authApi.loginWithMobile(phone);
-      else await authApi.registerOrResetWithEmail({ email });
+      // real API: login-mobile / register-email → returns { token } for verify step
+      const res = tab === "mobile"
+        ? await authApi.loginWithMobile(phone)
+        : await authApi.registerOrResetWithEmail({ email });
+      setOtpToken(res.token ?? "");
       setStep("otp");
     } catch (e) {
       setError(toApiError(e).message);
@@ -57,10 +61,10 @@ export default function RegisterPage() {
     setBusy(true);
     setError(null);
     try {
-      // real API: register-email for email signup; mobile signup == OTP verify (profile auto-created)
+      // real API: mobile signup == verify-otp (backend wants { token, code })
       const res =
         tab === "mobile"
-          ? await authApi.verifyOtp({ phone, code: otp })
+          ? await authApi.verifyOtp({ token: otpToken, code: otp })
           : await authApi.registerOrResetWithEmail({ email, password });
       done(res.token ?? res.access_token ?? "");
     } catch (e) {
