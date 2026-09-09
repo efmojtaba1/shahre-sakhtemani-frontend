@@ -21,12 +21,32 @@ export default function AdminUsersPage() {
   const rows: Record<string, unknown>[] = Array.isArray(data?.data)
     ? (data!.data as Record<string, unknown>[])
     : [];
+  const [statusFilter, setStatusFilter] = useState<"all" | "verified" | "unverified">("all");
+
   const filtered = rows.filter((r) => {
     const name = String(r.name ?? r.first_name ?? "");
     const mobile = String(r.mobile ?? r.phone ?? "");
     const needle = q.trim().toLowerCase();
-    return !needle || name.toLowerCase().includes(needle) || mobile.includes(needle);
+    const matchQ = !needle || name.toLowerCase().includes(needle) || mobile.includes(needle);
+    const matchStatus =
+      statusFilter === "all" ||
+      (statusFilter === "verified" && r.phone_verified_at) ||
+      (statusFilter === "unverified" && !r.phone_verified_at);
+    return matchQ && matchStatus;
   });
+
+  const exportCsv = () => {
+    const header = "id,name,mobile,email\n";
+    const body = filtered
+      .map((u) => `${u.id},"${String(u.name ?? u.first_name ?? "")}",${u.mobile ?? ""},${u.email ?? ""}`)
+      .join("\n");
+    const blob = new Blob(["\uFEFF" + header + body], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "users.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
 
   return (
     <PanelShell title="کاربران">
@@ -34,7 +54,32 @@ export default function AdminUsersPage() {
         <h1 className="text-lg font-bold text-ink dark:text-white">مدیریت کاربران</h1>
       </div>
 
-      <AdminPanelSearchBar value={q} onChange={setQ} placeholder="جستجوی نام یا موبایل..." />
+      <AdminPanelSearchBar
+        value={q}
+        onChange={setQ}
+        placeholder="جستجوی نام یا موبایل..."
+        trailing={
+          <div className="flex rounded-lg bg-surface-muted p-0.5 dark:bg-zinc-900">
+            {([
+              ["all", "همه"],
+              ["verified", "تاییدشده"],
+              ["unverified", "تاییدنشده"],
+            ] as const).map(([val, label]) => (
+              <button
+                key={val}
+                onClick={() => setStatusFilter(val)}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
+                  statusFilter === val
+                    ? "bg-brand text-white"
+                    : "text-ink-secondary hover:text-brand dark:text-gray-400"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-gray-100 bg-white transition-colors dark:border-white/10 dark:bg-zinc-800">
         {isLoading ? (
@@ -88,7 +133,15 @@ export default function AdminUsersPage() {
         )}
       </div>
 
-      <p className="mt-3 text-xs text-ink-muted">{filtered.length} کاربر</p>
+      <div className="mt-3 flex items-center justify-between">
+        <p className="text-xs text-ink-muted">{filtered.length} کاربر</p>
+        <button
+          onClick={exportCsv}
+          className="rounded-lg border border-gray-200/80 px-3 py-1.5 text-xs text-ink-secondary transition hover:text-brand dark:border-white/10 dark:text-gray-300"
+        >
+          ⬇ خروجی CSV
+        </button>
+      </div>
     </PanelShell>
   );
 }

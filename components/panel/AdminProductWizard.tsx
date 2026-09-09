@@ -96,8 +96,46 @@ export function AdminProductWizard({
     onError: () => setFormError("ذخیره نشد — فیلدها را چک کنید"),
   });
 
-  const canGoStep2 = form.name.trim() !== "";
+  const canGoStep2 = form.name.trim() !== "" && form.price.trim() !== "";
   const canSubmit = form.name.trim() !== "" && form.price.trim() !== "";
+
+  /** الگوی کافیشاپ: محصول بلافاصله بعد از گام ۱ ساخته می‌شود تا تصاویر از گام ۳
+      بلافاصله آپلود شوند (بدون نیاز به «ثبت نهایی» اول). */
+  const ensureProduct = useMutation({
+    mutationFn: async (): Promise<number> => {
+      if (isEdit && savedId) return savedId;
+      if (savedId) return savedId;
+      const payload = {
+        name: form.name,
+        price: Number(form.price.replace(/,/g, "")),
+        description: form.description,
+        ...(form.category_id ? { category_id: Number(form.category_id) } : {}),
+        ...(form.brand_id ? { brand_id: Number(form.brand_id) } : {}),
+      };
+      const res = await adminApi.products.create(payload);
+      const created = res as unknown as { data?: { id?: number } };
+      const id = created?.data?.id;
+      if (!id) throw new Error("id missing");
+      setSavedId(id);
+      qc.invalidateQueries({ queryKey: ["admin-products"] });
+      return id;
+    },
+  });
+
+  const goNext = async () => {
+    if (tab === 1) {
+      setFormError(null);
+      try {
+        await ensureProduct.mutateAsync();
+      } catch {
+        setFormError("ساخت محصول ناموفق بود — فیلدها را چک کنید");
+        return;
+      }
+      setTab(2);
+      return;
+    }
+    setTab((t) => Math.min(4, t + 1));
+  };
 
   const tabNav = (
     <nav className="flex shrink-0 items-center gap-2 px-1 pb-0" aria-label="مراحل فرم محصول">
@@ -227,7 +265,7 @@ export function AdminProductWizard({
               <AdminProductMediaPanel productId={savedId} />
             ) : (
               <p className="rounded-xl bg-surface-muted px-4 py-6 text-center text-sm text-ink-muted dark:bg-zinc-900">
-                ابتدا محصول را در گام «ثبت نهایی» ذخیره کنید تا بتوانید تصاویر اضافه کنید.
+                برای افزودن تصاویر، ابتدا گام ۱ را تکمیل و «مرحله بعد» را بزنید.
               </p>
             )
           )}
@@ -253,8 +291,13 @@ export function AdminProductWizard({
                 disabled={save.isPending || !canSubmit}
                 className="h-12 w-full rounded-2xl bg-success text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-60"
               >
-                {save.isPending ? "..." : isEdit ? "ذخیره تغییرات" : "ثبت نهایی محصول"}
+                {save.isPending ? "..." : "ذخیره نهایی تغییرات"}
               </button>
+              {savedId && !isEdit && (
+                <p className="text-center text-xs text-success">
+                  ✓ محصول با شناسه {savedId} ساخته شد — تصاویر در گام ۳ متصل شدند
+                </p>
+              )}
               {!canSubmit && (
                 <p className="text-center text-xs text-ink-muted">نام و قیمت الزامی است</p>
               )}
@@ -275,11 +318,14 @@ export function AdminProductWizard({
           {tab < 4 && (
             <button
               type="button"
-              onClick={() => setTab((t) => Math.min(4, t + 1))}
-              disabled={tab === 1 && !canGoStep2}
+              onClick={() => {
+                if (tab === 1) { goNext(); return; }
+                setTab((t) => Math.min(4, t + 1));
+              }}
+              disabled={(tab === 1 && (!canGoStep2 || ensureProduct.isPending))}
               className="rounded-xl bg-brand px-5 py-2 text-xs font-bold text-white transition hover:bg-brand-dark disabled:opacity-40"
             >
-              مرحله بعد
+              {tab === 1 && ensureProduct.isPending ? "در حال ساخت محصول..." : "مرحله بعد"}
             </button>
           )}
         </div>
