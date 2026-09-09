@@ -62,6 +62,7 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
                 {m.label}
               </Link>
             ))}
+            <LogoutButton variant="chip" />
           </nav>
         </aside>
 
@@ -100,7 +101,7 @@ function SidebarItem({
 }
 
 /** خروج: فراخوانی /auth/logout + پاک‌کردن توکن/کش + ریدایرکت به صفحهٔ ورود */
-function LogoutButton() {
+function LogoutButton({ variant = "sidebar" }: { variant?: "sidebar" | "chip" }) {
   const router = useRouter();
   const { logout } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -115,6 +116,19 @@ function LogoutButton() {
       router.refresh();
     }
   };
+
+  if (variant === "chip") {
+    return (
+      <button
+        onClick={handleLogout}
+        disabled={busy}
+        className="flex shrink-0 items-center gap-1.5 rounded-full bg-danger/10 px-4 py-2 text-xs font-bold text-danger disabled:opacity-60"
+      >
+        <PowerIcon />
+        {busy ? "..." : "خروج"}
+      </button>
+    );
+  }
 
   return (
     <button
