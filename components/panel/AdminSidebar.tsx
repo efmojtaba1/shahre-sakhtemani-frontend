@@ -35,8 +35,8 @@ function NavLink({
       className={cn(
         "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm cursor-pointer transition-all",
         active
-          ? "bg-brand/20 text-white"
-          : "text-zinc-300 hover:bg-white/5 hover:text-white",
+          ? "bg-brand/15 font-bold text-brand dark:bg-brand/20 dark:text-white"
+          : "text-ink-secondary hover:bg-surface-muted hover:text-ink dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white",
       )}
     >
       <span aria-hidden className="w-5 shrink-0 text-center">{item.icon}</span>
@@ -104,8 +104,8 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
               className={cn(
                 "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all",
                 isActiveGroup || isOpen
-                  ? "bg-white/10 font-bold text-white"
-                  : "text-zinc-400 hover:bg-white/5 hover:text-white",
+                  ? "bg-brand/10 font-bold text-brand dark:bg-white/10 dark:text-white"
+                  : "text-ink-secondary hover:bg-surface-muted hover:text-ink dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white",
               )}
             >
               <span aria-hidden className="w-5 shrink-0 text-center">{group.icon}</span>
@@ -121,7 +121,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
             {/* زیرمنو */}
             <div
               className={cn(
-                "relative ms-[calc(0.75rem+0.625rem-1px)] space-y-0.5 border-s border-white/10 ps-2",
+                "relative ms-[calc(0.75rem+0.625rem-1px)] space-y-0.5 border-s border-border-subtle ps-2 dark:border-white/10",
                 isOpen ? "mt-1 block" : "hidden",
               )}
             >
@@ -142,7 +142,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 const SHELL =
-  "rounded-2xl border border-white/10 bg-zinc-900 shadow-[0_2px_14px_rgba(0,0,0,0.35)]";
+  "rounded-2xl border border-border-subtle bg-white shadow-[0_2px_14px_rgba(0,0,0,0.06)] dark:border-white/10 dark:bg-zinc-900 dark:shadow-[0_2px_14px_rgba(0,0,0,0.35)]";
 
 export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string }) {
   const router = useRouter();
@@ -161,7 +161,7 @@ export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string
           className="mb-3 flex shrink-0 items-center gap-2 px-2"
         >
           <span aria-hidden className="text-xl">🏗️</span>
-          <span className="min-w-0 truncate whitespace-nowrap font-bold text-white">{title}</span>
+          <span className="min-w-0 truncate whitespace-nowrap font-bold text-ink dark:text-white">{title}</span>
         </Link>
 
         <NavContent />
@@ -183,18 +183,18 @@ export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string
         </button>
 
         {/* theme switch + بازگشت به سایت — زیر جداکننده */}
-        <div className="mt-auto flex shrink-0 items-center justify-between gap-2 border-t border-white/10 pt-3">
+        <div className="mt-auto flex shrink-0 items-center justify-between gap-2 border-t border-border-subtle pt-3 dark:border-white/10">
           <button
             type="button"
             onClick={toggle}
-            className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-zinc-300 transition-colors hover:bg-white/5 hover:text-white"
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white"
           >
             <span aria-hidden>{dark ? "☀️" : "🌙"}</span>
             {dark ? "تم روشن" : "تم دارک"}
           </button>
           <Link
             href="/"
-            className="rounded-xl px-3 py-2 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-white"
+            className="rounded-xl px-3 py-2 text-xs text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
           >
             بازگشت به سایت
           </Link>

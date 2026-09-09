@@ -35,7 +35,7 @@ function NavLink({
   item,
   active,
   nested = false,
-  padClass = "py-2.5",
+  padClass = "py-1.5",
   onNavigate,
   variant = "card",
 }: {
@@ -168,7 +168,7 @@ export function DashboardNavContent({
       : allGroupsCollapsed
         ? "flex flex-col gap-px"
         : "space-y-1";
-  const navItemPadClass = allGroupsCollapsed ? "py-1.5" : "py-2.5";
+  const navItemPadClass = allGroupsCollapsed ? "py-1" : "py-1.5";
   const resolvedLogoutClassName = logoutClassName ?? (allGroupsCollapsed ? "mt-3" : "mt-6");
 
   return (

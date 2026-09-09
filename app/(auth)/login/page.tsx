@@ -214,7 +214,25 @@ function LoginPageInner() {
           {/* Passkey — فقط وقتی دستگاه پشتیبانی کند */}
           {passkey.supported && (
             <GhostButton onClick={loginPasskey} loading={passkey.isAuthenticating}>
-              🔑 ورود با کلید عبور (اثر انگشت / چهره)
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                {/* اثر انگشت */}
+                <path d="M12 11c0 3.5-.5 6-2 8.5" />
+                <path d="M8.5 10.5a3.5 3.5 0 0 1 7 1c0 2.8-.4 5.5-1.6 8" />
+                <path d="M5.5 9a6.5 6.5 0 0 1 13 .8" />
+                <path d="M4.5 13.5c.4 2 .3 4-.5 6" />
+                <path d="M19.5 13c.3 1.6.4 3.2.2 5" />
+              </svg>
+              ورود بیومتریک
             </GhostButton>
           )}
 

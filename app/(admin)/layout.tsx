@@ -9,7 +9,7 @@ import { SvgSprite } from "@/components/atoms/icons/SvgSprite";
  */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <LocaleProvider initialLocale="fa">
+    <LocaleProvider initialLocale="fa" lockLocale>
       <CurrencyProvider>
         <AuthProvider>
           <AdminAccessGuard>

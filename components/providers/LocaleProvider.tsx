@@ -38,6 +38,8 @@ const LocaleContext = createContext<LocaleContextValue | null>(null);
 interface LocaleProviderProps {
   children: ReactNode;
   initialLocale?: LocaleCode;
+  /** پنل ادمین فارسی ثابت — کوکی زبانِ فروشگاه روی آن اثر نگذارد */
+  lockLocale?: boolean;
 }
 
 /**
@@ -46,10 +48,12 @@ interface LocaleProviderProps {
 export function LocaleProvider({
   children,
   initialLocale = DEFAULT_LOCALE,
+  lockLocale = false,
 }: LocaleProviderProps) {
   const [locale, setLocaleState] = useState<LocaleCode>(initialLocale);
 
   useEffect(() => {
+    if (lockLocale) return; // پنل ادمین همیشه فارسی/RTL
     const match = document.cookie.match(/(?:^|; )locale=(fa|en|ar)(?:;|$)/);
     const fromCookie = match?.[1] as LocaleCode | undefined;
     if (fromCookie && LOCALES.includes(fromCookie) && fromCookie !== locale) {
