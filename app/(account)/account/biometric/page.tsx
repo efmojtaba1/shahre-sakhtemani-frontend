@@ -28,7 +28,7 @@ function faDate(iso: string | null): string {
 }
 
 /**
- * ورود بیومتریک (Passkey) — ساخت کلید برای این دستگاه + مدیریت کلیدهای حساب + ورود از دستگاه دیگر (QR).
+ * ورود بیومتریک (Passkey) — ساخت کلید برای این دستگاه + مدیریت کلیدهای حساب.
  * نکته: /passkeys/my کلیدهای «حساب» را می‌دهد نه «این دستگاه» — پس ساخت کلید جدید همیشه در دسترس است.
  */
 export default function BiometricLoginPage() {
@@ -113,24 +113,14 @@ export default function BiometricLoginPage() {
             >
               {passkey.isRegistering ? "..." : "فعال‌سازی برای این دستگاه"}
             </button>
+            {rows.length > 0 && (
+              <p className="mt-3 text-xs leading-5 text-ink-secondary">
+                ✅ این حساب کلید عبور فعال دارد — اگر روی این دستگاه قبلاً کلید ساخته‌ای، هنگام ورود
+                مستقیم با اثر انگشت وارد می‌شوی و نیازی به ساخت کلید جدید نیست.
+              </p>
+            )}
           </div>
         )}
-
-        {/* ── ورود از دستگاه دیگر (QR / hybrid transport) ── */}
-        <details className="rounded-2xl border border-border-subtle bg-white p-4 dark:border-white/10 dark:bg-zinc-800">
-          <summary className="cursor-pointer text-sm font-bold text-ink select-none">
-            📱 ورود از دستگاه دیگر (لپ‌تاپ بدون کلید عبور)
-          </summary>
-          <ol className="mt-3 space-y-2 text-xs leading-5 text-ink-secondary">
-            <li>۱. در صفحهٔ ورود، گزینهٔ «ورود با کلید عبور» را بزن (یا فیلد شماره را لمس کن).</li>
-            <li>۲. در پنجرهٔ مرورگر گزینهٔ «استفاده از گوشی / تبلت یا کلید امنیتی» را انتخاب کن.</li>
-            <li>۳. کد QR را با دوربین گوشی اسکن کن — اثر انگشت را روی همان گوشیِ دارای کلید تأیید کن.</li>
-            <li>۴. ورود روی لپ‌تاپ انجام می‌شود؛ کلید همچنان فقط روی گوشی ذخیره می‌ماند.</li>
-          </ol>
-          <p className="mt-2 text-[11px] leading-4 text-ink-muted">
-            ارتباط گوشی و مرورگر، رمزنگاری‌شده و یک‌بارمصرف است (QR حدود یک دقیقه اعتبار دارد).
-          </p>
-        </details>
 
         {/* ── مدیریت کلیدهای حساب ── */}
         <div className="rounded-2xl border border-border-subtle bg-white p-4 dark:border-white/10 dark:bg-zinc-800">
