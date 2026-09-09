@@ -16,8 +16,12 @@ interface ChatMsg {
   created_at: string;
 }
 
+const STORE_PHONE = "09198808798";
+const STORE_PHONE_INTL = "989198808798";
+
 export function HumanLiveChat() {
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -85,13 +89,13 @@ export function HumanLiveChat() {
 
   return (
     <>
-      {/* launcher */}
+      {/* launcher — بالای فوتر/نویگیشن پایین */}
       <button
-        onClick={() => setOpen((v) => !v)}
-        aria-label="چت با پشتیبانی"
-        className="fixed bottom-5 left-5 z-50 flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-[var(--shadow-overlay)] transition-transform hover:scale-105"
+        onClick={() => setMenuOpen((v) => !v)}
+        aria-label="پشتیبانی"
+        className="fixed bottom-24 left-5 z-50 flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-[var(--shadow-overlay)] transition-transform hover:scale-105 md:bottom-8"
       >
-        {open ? (
+        {open || menuOpen ? (
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>
@@ -102,9 +106,56 @@ export function HumanLiveChat() {
         )}
       </button>
 
+      {/* منوی پشتیبانی: چت آنلاین / واتساپ / تماس */}
+      {menuOpen && !open && (
+        <div className="fixed bottom-[10.5rem] left-5 z-50 w-60 overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-overlay)] md:bottom-[4.5rem]">
+          <button
+            onClick={() => {
+              setMenuOpen(false);
+              setOpen(true);
+            }}
+            className="flex w-full items-center gap-3 px-4 py-3.5 text-sm text-ink transition-colors hover:bg-surface-muted"
+          >
+            <span className="flex size-9 items-center justify-center rounded-full bg-brand/10 text-brand">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M21 12a8 8 0 01-8 8H4l1.5-3A8 8 0 1121 12z" />
+              </svg>
+            </span>
+            چت آنلاین
+          </button>
+          <a
+            href={`https://wa.me/${STORE_PHONE_INTL}`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex w-full items-center gap-3 border-t border-border-subtle/60 px-4 py-3.5 text-sm text-ink transition-colors hover:bg-surface-muted"
+          >
+            <span className="flex size-9 items-center justify-center rounded-full bg-[#25D366]/15 text-[#1da851]">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.6.8-.8 1-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4 0-.5.1-.7l.4-.5c.1-.2.2-.3.3-.5v-.5c0-.1-.6-1.4-.8-1.9-.2-.5-.4-.4-.6-.5h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9.6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.5-.3z" />
+              </svg>
+            </span>
+            چت واتساپ
+          </a>
+          <a
+            href={`tel:${STORE_PHONE}`}
+            className="flex w-full items-center gap-3 border-t border-border-subtle/60 px-4 py-3.5 text-sm text-ink transition-colors hover:bg-surface-muted"
+          >
+            <span className="flex size-9 items-center justify-center rounded-full bg-[#2F9A62]/15 text-[#2F9A62]">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 1.9z" />
+              </svg>
+            </span>
+            تماس با فروشگاه
+            <span className="ms-auto text-xs text-ink-secondary" dir="ltr">
+              {STORE_PHONE}
+            </span>
+          </a>
+        </div>
+      )}
+
       {/* panel */}
       {open && (
-        <div className="fixed bottom-22 left-5 z-50 flex h-[28rem] w-[22rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-3xl bg-white shadow-[var(--shadow-overlay)]">
+        <div className="fixed bottom-[10.5rem] left-5 z-50 flex h-[28rem] w-[22rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-3xl bg-white shadow-[var(--shadow-overlay)] md:bottom-[4.5rem]">
           {/* header */}
           <div className="bg-gradient-to-l from-header-from to-header-to px-5 py-4 text-white">
             <p className="text-sm font-bold">پشتیبانی شهر ساختمانی</p>

@@ -13,7 +13,7 @@ import { api, setToken } from "@/lib/api/client";
  * دسکتاپ همان کارت‌های قبلی حفظ شده.
  */
 
-const MENU: { href: string; label: string; icon: React.ReactNode; hint?: string }[] = [
+const MENU: { href: string; label: string; icon: React.ReactNode }[] = [
   { href: "/account/edit-profile", label: "ویرایش پروفایل", icon: <UserIcon /> },
   { href: "/account/change-password", label: "تغییر رمز عبور", icon: <LockIcon /> },
   { href: "/account/wallet", label: "کیف پول", icon: <WalletIcon /> },
@@ -42,6 +42,22 @@ export default function AccountPage() {
       })
       .catch(() => {});
   }, []);
+
+  // ورود بیومتریک = ثبت/استفاده از کلید عبور روی همین دستگاه
+  const biometric = async () => {
+    if (passkey.supported === false) {
+      router.push("/account/edit-profile");
+      return;
+    }
+    try {
+      await passkey.register({
+        phone: phone.replace(/^0*/, "+98") || undefined,
+      } as { phone?: string });
+    } catch {
+      /* کاربر لغو کرد یا خطا — هدایت به ویرایش حساب برای مدیریت کلیدها */
+    }
+    router.push("/account/edit-profile");
+  };
 
   const logout = async () => {
     try {
@@ -80,6 +96,25 @@ export default function AccountPage() {
             </span>
           </div>
         </div>
+
+        {/* ورود بیومتریک */}
+        <button
+          onClick={biometric}
+          className="mt-3 flex w-full items-center gap-3 rounded-xl bg-surface-lavender px-3 py-3.5"
+        >
+          <span className="min-w-0 flex-1 truncate text-right text-[15px] font-bold text-brand">
+            ورود بیومتریک
+          </span>
+          <span className="shrink-0 text-brand">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <path d="M12 11c0 3.5-.5 6-2 8.5" />
+              <path d="M8.5 10.5a3.5 3.5 0 0 1 7 1c0 2.8-.4 5.5-1.6 8" />
+              <path d="M5.5 9a6.5 6.5 0 0 1 13 .8" />
+              <path d="M4.5 13.5c.4 2 .3 4-.5 6" />
+              <path d="M19.5 13c.3 1.6.4 3.2.2 5" />
+            </svg>
+          </span>
+        </button>
 
         {/* لیست منو — آیکون سمت چپِ هر ردیف (طبق فیگما) */}
         <nav className="divide-y divide-border-subtle/60">
@@ -138,20 +173,29 @@ export default function AccountPage() {
           ))}
         </div>
 
+        {/* لینک‌ها — هماهنگ با موبایل (همان MENU) + ورود بیومتریک */}
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {[
-            ["/account/addresses", "📍", "آدرس‌های من"],
-            ["/account/tickets", "💬", "تیکت‌های پشتیبانی"],
-            ["/account/change-password", "🔑", "تغییر کلمه عبور"],
-            ["/account/edit-profile", "✏️", "ویرایش اطلاعات"],
-          ].map(([href, icon, label]) => (
+          <button
+            onClick={biometric}
+            className="flex items-center gap-3 rounded-2xl bg-brand/10 px-5 py-4 text-sm font-bold text-brand shadow-sm transition-colors hover:bg-brand/15"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <path d="M12 11c0 3.5-.5 6-2 8.5" />
+              <path d="M8.5 10.5a3.5 3.5 0 0 1 7 1c0 2.8-.4 5.5-1.6 8" />
+              <path d="M5.5 9a6.5 6.5 0 0 1 13 .8" />
+              <path d="M4.5 13.5c.4 2 .3 4-.5 6" />
+              <path d="M19.5 13c.3 1.6.4 3.2.2 5" />
+            </svg>
+            ورود بیومتریک
+          </button>
+          {MENU.map((m) => (
             <Link
-              key={href}
-              href={href}
+              key={m.label}
+              href={m.href}
               className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-sm font-medium text-ink-secondary shadow-sm transition-colors hover:bg-surface-muted"
             >
-              <span className="text-xl">{icon}</span>
-              {label}
+              <span className="text-brand">{m.icon}</span>
+              {m.label}
               <span className="mr-auto text-ink-faint">←</span>
             </Link>
           ))}
