@@ -13,7 +13,7 @@ export function AdminAccessGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [checked, setChecked] = useState(false);
 
-  const { data, isError, isLoading } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: ["admin-guard-me"],
     queryFn: () => api.get("/user/profile").then((r) => r.data),
     enabled: typeof window !== "undefined" && Boolean(getToken()),

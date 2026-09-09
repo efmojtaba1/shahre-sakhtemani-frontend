@@ -40,6 +40,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/users", label: "کاربران", icon: "👤" },
       { href: "/admin/suppliers", label: "فروشندگان", icon: "🏭" },
+      { href: "/admin/roles", label: "نقش‌ها و دسترسی‌ها", icon: "🛡" },
     ],
   },
   {
@@ -49,6 +50,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/inquiries", label: "استعلام‌ها", icon: "📋" },
       { href: "/admin/tickets", label: "تیکت‌ها", icon: "💬" },
+      { href: "/admin/discount-codes", label: "کدهای تخفیف", icon: "🎟" },
     ],
   },
   {

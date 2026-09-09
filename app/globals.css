@@ -147,3 +147,18 @@ body {
   .auth-desktop-center { align-items: center !important; }
   .auth-desktop-center > div:last-child { border-radius: 28px !important; }
 }
+
+/* ── Dark theme global overrides (admin panels) ── */
+.dark body {
+  background: #18181b;
+  color: #e4e4e7;
+}
+.dark .bg-surface-muted { background: #1f1f23; }
+.dark input.bg-field,
+.dark textarea.bg-field,
+.dark select.bg-field {
+  background: #27272a;
+  color: #e4e4e7;
+  border-color: #3f3f46;
+}
+.dark .bg-field::placeholder { color: #71717a; }

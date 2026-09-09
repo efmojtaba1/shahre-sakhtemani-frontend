@@ -76,8 +76,8 @@ export function PanelTable<T extends { id: number | string }>({
 }) {
   if (data.length === 0) {
     return (
-      <div className="rounded-2xl border border-gray-100 bg-white">
-        <p className="py-12 text-center text-sm text-gray-500">{emptyMessage}</p>
+      <div className="rounded-2xl border border-gray-100 bg-white transition-colors dark:border-white/10 dark:bg-zinc-800">
+        <p className="py-12 text-center text-sm text-gray-500 dark:text-gray-400">{emptyMessage}</p>
       </div>
     );
   }
@@ -85,12 +85,12 @@ export function PanelTable<T extends { id: number | string }>({
     <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white">
       <table className="w-full min-w-[36rem] border-collapse text-sm">
         <thead>
-          <tr className="bg-surface-muted">
+          <tr className="bg-surface-muted dark:bg-zinc-900">
             {columns.map((c) => (
               <th
                 key={c.key}
                 className={cn(
-                  "whitespace-nowrap px-5 py-3.5 text-right font-medium text-zinc-600",
+                  "whitespace-nowrap px-5 py-3.5 text-right font-medium text-zinc-600 dark:text-gray-300",
                   c.className,
                 )}
               >
@@ -149,7 +149,7 @@ export function PanelCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
+    <section className="rounded-2xl bg-white transition-colors dark:bg-zinc-800 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
       {(title || action) && (
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
           <h2 className="text-sm font-bold text-ink">{title}</h2>

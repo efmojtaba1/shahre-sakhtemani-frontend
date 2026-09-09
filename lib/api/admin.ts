@@ -92,7 +92,6 @@ export interface AdminBanner { id: number; title?: string; image?: string | null
 export interface AdminUser { id: number; name?: string; mobile?: string; [k: string]: unknown }
 export interface AdminSupplier { id: number; status?: string; [k: string]: unknown }
 export interface AdminOrder { id: number; order_number?: string; total?: number; status?: string; [k: string]: unknown }
-export interface AdminTicket { id: number; subject?: string; status?: string; [k: string]: unknown }
 export interface AdminPost { id: number; title?: string; status?: string; [k: string]: unknown }
 export interface AdminInquiry { id: number; [k: string]: unknown }
 export interface AdminExportRequest { id: number; [k: string]: unknown }
@@ -128,3 +127,51 @@ export const adminExtrasApi = {
     monthly: () => api.get("/admin/analytics/monthly").then((r) => r.data),
   },
 };
+
+// ── Roles / Permissions / Tickets / DiscountCodes (Coffeshop parity) ──
+export const adminRolesApi = {
+  list: () => api.get("/admin/roles").then((r) => r.data),
+  permissions: () => api.get("/admin/permissions").then((r) => r.data),
+};
+
+export interface AdminTicket {
+  id: number;
+  subject?: string;
+  department?: string;
+  status?: string;
+  user?: { id: number; name?: string; mobile?: string } | null;
+  [k: string]: unknown;
+}
+
+export const adminTicketsApi = {
+  list: () => api.get("/admin/tickets").then((r) => r.data),
+  show: (id: number) => api.get(`/admin/tickets/${id}`).then((r) => r.data),
+  reply: (id: number, message: string) =>
+    api.post(`/admin/tickets/${id}/reply`, { message }).then((r) => r.data),
+};
+
+export interface AdminDiscountCode {
+  id: number;
+  code: string;
+  type: "percentage" | "fixed";
+  value: number;
+  min_purchase_amount?: number | null;
+  usage_limit?: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
+}
+
+export const adminDiscountApi = {
+  list: () => api.get("/admin/discount-codes").then((r) => r.data),
+  create: (payload: Record<string, unknown>) =>
+    api.post("/admin/discount-codes", payload).then((r) => r.data),
+  update: (id: number, payload: Record<string, unknown>) =>
+    api.put(`/admin/discount-codes/${id}`, payload).then((r) => r.data),
+  remove: (id: number) => api.delete(`/admin/discount-codes/${id}`).then((r) => r.data),
+};
+
+export interface AdminRole {
+  id: number;
+  name?: string;
+  [k: string]: unknown;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ADMIN_NAV_GROUPS,
@@ -11,6 +11,7 @@ import {
   type NavItem,
 } from "@/config/admin-nav";
 import { useTheme } from "@/hooks/useTheme";
+import { api, setToken } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -144,6 +145,7 @@ const SHELL =
   "rounded-2xl border border-white/10 bg-zinc-900 shadow-[0_2px_14px_rgba(0,0,0,0.35)]";
 
 export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string }) {
+  const router = useRouter();
   const { dark, toggle } = useTheme();
 
   return (
@@ -164,7 +166,7 @@ export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string
 
         <NavContent />
 
-        {/* theme switch + بازگشت به سایت */}
+        {/* theme switch + بازگشت به سایت + خروج */}
         <div className="mt-3 flex shrink-0 items-center justify-between gap-2 border-t border-white/10 pt-3">
           <button
             type="button"
@@ -174,12 +176,25 @@ export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string
             <span aria-hidden>{dark ? "☀️" : "🌙"}</span>
             {dark ? "تم روشن" : "تم دارک"}
           </button>
-          <Link
-            href="/"
-            className="rounded-xl px-3 py-2 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-white"
-          >
-            بازگشت به سایت
-          </Link>
+          <div className="flex items-center gap-1">
+            <Link
+              href="/"
+              className="rounded-xl px-2 py-2 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-white"
+            >
+              سایت
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                try { await api.post("/auth/logout"); } catch { /* ignore */ }
+                setToken(null);
+                router.push("/login");
+              }}
+              className="rounded-xl px-2 py-2 text-xs text-danger transition-colors hover:bg-danger/10"
+            >
+              خروج
+            </button>
+          </div>
         </div>
       </div>
     </aside>
