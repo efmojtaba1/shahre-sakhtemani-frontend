@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { authApi } from "@/lib/api/auth";
-import { setToken, toApiError } from "@/lib/api/client";
+import { setToken, toApiError, api } from "@/lib/api/client";
+import { useQuery } from "@tanstack/react-query";
 import {
   authenticatePasskey,
   isPasskeySupported,
@@ -68,6 +69,14 @@ export function usePasskey() {
     [authenticateMutation],
   );
 
+  /** کلیدهای عبور ثبت‌شدهٔ کاربر لاگین‌شده — فقط وقتی توکن وجود دارد */
+  const credentialsQuery = useQuery<{ data: { id: number; name: string | null; last_used_at: string | null }[] }>({
+    queryKey: ["passkeys-my"],
+    queryFn: () => api.get("/passkeys/my").then((r) => r.data),
+    enabled: typeof window !== "undefined" && !!localStorage.getItem("shahre_sk_token"),
+    staleTime: 30_000,
+  });
+
   return {
     /** null = still checking, true/false = platform support */
     supported,
@@ -75,6 +84,10 @@ export function usePasskey() {
     authenticate,
     isRegistering: registerMutation.isPending,
     isAuthenticating: authenticateMutation.isPending,
+    /** کاربر حداقل یک کلید عبور ثبت‌شده دارد (undefined = در حال بررسی) */
+    hasCredentials: credentialsQuery.data ? credentialsQuery.data.data.length > 0 : undefined,
+    /** بعد از ثبت موفق، کش لیست را invalidate کن */
+    refreshCredentials: () => queryClient.invalidateQueries({ queryKey: ["passkeys-my"] }),
     error:
       toApiError(registerMutation.error ?? authenticateMutation.error).message ??
       null,

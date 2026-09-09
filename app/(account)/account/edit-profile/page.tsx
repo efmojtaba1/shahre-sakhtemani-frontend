@@ -54,6 +54,7 @@ export default function EditProfilePage() {
         name,
       });
       setPasskeyOk(true);
+      passkey.refreshCredentials();
     } catch (e) {
       setPasskeyErr(toApiError(e).message || passkey.error || "ثبت کلید عبور ناموفق بود");
     }
@@ -104,8 +105,25 @@ export default function EditProfilePage() {
       <h1 className="mb-4 text-right text-xl font-bold text-ink-secondary">ویرایش حساب کاربری</h1>
 
       <div className="max-w-lg space-y-4">
-        {/* Passkey upgrade banner — hybrid strategy from فرآیند Passkey docs */}
-        {passkey.supported === true && (
+        {/* Passkey status — از endpoint واقعی /passkeys/my (باقی می‌ماند بعد از رفرش) */}
+        {passkey.supported === true && passkey.hasCredentials === true && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-success/30 bg-success/5 p-4">
+            <div>
+              <p className="text-sm font-bold text-ink">🔑 کلید عبور فعال است</p>
+              <p className="mt-1 text-xs leading-5 text-ink-secondary">
+                ورود با اثر انگشت/چهره روی این دستگاه فعال است — از صفحهٔ ورود استفاده کن.
+              </p>
+            </div>
+            <button
+              onClick={activatePasskey}
+              disabled={passkey.isRegistering}
+              className="shrink-0 rounded-xl border border-brand/40 px-4 py-2 text-xs font-bold text-brand transition-colors hover:bg-brand/5 disabled:opacity-60"
+            >
+              {passkey.isRegistering ? "..." : "+ کلید اضافی"}
+            </button>
+          </div>
+        )}
+        {passkey.supported === true && passkey.hasCredentials === false && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-brand/5 p-4">
             <div>
               <p className="text-sm font-bold text-ink">🔒 امنیت حساب را بالا ببرید</p>
