@@ -22,7 +22,7 @@ export default function AdminBrandsPage() {
   const [editError, setEditError] = useState("");
   const editInputRef = useRef<HTMLInputElement>(null);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["admin-brands", q],
     queryFn: () => adminApi.brands.list(),
   });
@@ -46,11 +46,10 @@ export default function AdminBrandsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-brands"] }),
   });
 
-  const rows: AdminBrand[] = Array.isArray(data?.data) ? (data!.data as AdminBrand[]) : [];
-  const filtered = useMemo(
-    () => rows.filter((b) => (b.name ?? "").toLowerCase().includes(q.trim().toLowerCase())),
-    [rows, q],
-  );
+  const filtered = useMemo(() => {
+    const rows: AdminBrand[] = Array.isArray(data?.data) ? (data!.data as AdminBrand[]) : [];
+    return rows.filter((b) => (b.name ?? "").toLowerCase().includes(q.trim().toLowerCase()));
+  }, [data, q]);
 
   useEffect(() => {
     editInputRef.current?.focus();

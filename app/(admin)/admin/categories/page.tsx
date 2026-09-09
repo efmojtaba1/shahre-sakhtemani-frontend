@@ -22,7 +22,7 @@ export default function AdminCategoriesPage() {
   const [editError, setEditError] = useState("");
   const editInputRef = useRef<HTMLInputElement>(null);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["admin-categories", q],
     queryFn: () => adminApi.categories.list(),
   });
@@ -46,11 +46,10 @@ export default function AdminCategoriesPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-categories"] }),
   });
 
-  const rows: AdminCategory[] = Array.isArray(data?.data) ? (data!.data as AdminCategory[]) : [];
-  const filtered = useMemo(
-    () => rows.filter((c) => (c.name ?? "").toLowerCase().includes(q.trim().toLowerCase())),
-    [rows, q],
-  );
+  const filtered = useMemo(() => {
+    const rows: AdminCategory[] = Array.isArray(data?.data) ? (data!.data as AdminCategory[]) : [];
+    return rows.filter((c) => (c.name ?? "").toLowerCase().includes(q.trim().toLowerCase()));
+  }, [data, q]);
 
   useEffect(() => {
     editInputRef.current?.focus();
