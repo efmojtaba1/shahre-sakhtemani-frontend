@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { PanelShell, PanelCard, PanelTable, PanelSearchBar, StatusBadge, type PanelColumn } from "@/components/panel/PanelKit";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { adminApi, type AdminProduct } from "@/lib/api/admin";
-import { AdminProductMediaPanel } from "@/components/panel/AdminProductMediaPanel";
 import { formatPrice } from "@/lib/design-tokens";
 
 /**
@@ -13,13 +13,10 @@ import { formatPrice } from "@/lib/design-tokens";
  * لیست + جستجو + تغییر وضعیت + ویرایش/حذف با PanelTable واحد.
  */
 export default function AdminProductsPage() {
+  const router = useRouter();
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState<AdminProduct | null>(null);
-  const [form, setForm] = useState({ name: "", price: "", description: "" });
-  const [formError, setFormError] = useState<string | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["admin-products", page, q],
@@ -36,18 +33,6 @@ export default function AdminProductsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-products"] }),
   });
 
-  const save = useMutation({
-    mutationFn: () => {
-      const payload = { name: form.name, price: Number(form.price.replace(/,/g, "")), description: form.description };
-      return editing ? adminApi.products.update(editing.id, payload) : adminApi.products.create(payload);
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-products"] });
-      setShowForm(false);
-      setEditing(null);
-    },
-    onError: () => setFormError("ذخیره نشد — فیلدها را چک کنید"),
-  });
 
   const rows: AdminProduct[] = Array.isArray(data?.data) ? (data!.data as AdminProduct[]) : [];
   const columns: PanelColumn<AdminProduct>[] = [
@@ -67,11 +52,7 @@ export default function AdminProductsPage() {
             تغییر وضعیت
           </button>
           <button
-            onClick={() => {
-              setEditing(p);
-              setForm({ name: String(p.name ?? p.title ?? ""), price: String(p.price ?? ""), description: "" });
-              setShowForm(true);
-            }}
+            onClick={() => router.push(`/admin/products/${p.id}/edit`)}
             className="rounded-lg bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-3 py-1.5 text-xs text-ink-secondary hover:bg-surface-lavender"
           >
             ویرایش
@@ -112,7 +93,7 @@ export default function AdminProductsPage() {
           <div className="flex items-center gap-2">
             <PanelSearchBar value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="جستجوی محصول..." />
             <button
-              onClick={() => { setEditing(null); setForm({ name: "", price: "", description: "" }); setShowForm(true); }}
+              onClick={() => router.push("/admin/products/new")}
               className="rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark"
             >
               + محصول جدید
@@ -120,51 +101,6 @@ export default function AdminProductsPage() {
           </div>
         }
       >
-        {showForm && (
-          <div className="mb-4 space-y-3 rounded-2xl border border-border-subtle bg-surface-muted p-4">
-            <p className="text-sm font-bold text-ink">{editing ? "ویرایش محصول" : "محصول جدید"}</p>
-            <input
-              placeholder="نام محصول"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none"
-            />
-            <input
-              placeholder="قیمت (تومان)"
-              dir="ltr"
-              inputMode="numeric"
-              value={form.price}
-              onChange={(e) => setForm({ ...form, price: e.target.value })}
-              className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none"
-            />
-            <textarea
-              placeholder="توضیحات"
-              rows={3}
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 p-3 text-sm outline-none"
-            />
-            {formError && <p className="text-sm text-danger">{formError}</p>}
-            <div className="flex gap-2">
-              <button
-                onClick={() => save.mutate()}
-                disabled={save.isPending}
-                className="rounded-xl bg-success px-5 py-2 text-xs font-bold text-white disabled:opacity-60"
-              >
-                {save.isPending ? "در حال ذخیره..." : "ذخیره"}
-              </button>
-              <button onClick={() => { setShowForm(false); setEditing(null); }} className="rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-5 py-2 text-xs font-bold text-ink-secondary">
-                انصراف
-              </button>
-            </div>
-          </div>
-        )}
-
-        {editing && (
-          <div className="mb-4">
-            <AdminProductMediaPanel productId={editing.id} />
-          </div>
-        )}
 
         {isLoading ? (
           <div className="space-y-2">
