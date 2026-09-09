@@ -109,13 +109,16 @@ function LoginPageInner() {
     }
   };
 
-  // ورود با Passkey — شماره اختیاری: اگه در تب موبایل وارد شده باشه ارسال می‌شه،
-  // وگرنه حالت discoverable (بک‌اند از userHandle کاربر را resolve می‌کند)
+  // ورود با Passkey — با شماره: بک‌اند allowCredentials همان کاربر را می‌فرستد →
+  // Chrome کلید همین دستگاه را مستقیم می‌شناسد و بدون پنجرهٔ «Use this passkey?» مستقیم اثر انگشت می‌آید.
   const loginPasskey = async () => {
     setError(null);
+    if (!phone.trim()) {
+      setError("برای ورود مستقیم با اثر انگشت، اول شماره موبایل را وارد کن (یا از پیشنهاد کلید عبور بالای کیبورد استفاده کن).");
+      return;
+    }
     try {
-      const identity = phone.trim() ? { phone: phone.trim() } : {};
-      const res = (await passkey.authenticate(identity)) as {
+      const res = (await passkey.authenticate({ phone: phone.trim() })) as {
         access_token?: string;
         token?: string;
       };
