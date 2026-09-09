@@ -7,8 +7,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { AdminPanelSearchBar } from "@/components/panel/AdminPanelSearchBar";
 import { AdminCreatePanel } from "@/components/panel/AdminCreatePanel";
 import { adminExtrasApi } from "@/lib/api/admin";
+import { toApiError } from "@/lib/api/client";
 
-/** ویژگی‌ها — الگوی Coffeshop (ایجاد + حذف؛ ویرایش ویژگی‌ها با مقادیر از پنل اختصاصی) */
+/** کمپین‌های فروش ویژه — ایجاد مستلزم title + بازهٔ زمانی + آیتم‌ها است؛ فرم ساده فعلی صرفاً placeholder است و خطای بک‌اند را نشان می‌دهد */
 export default function AdminFlashSalesPage() {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
@@ -20,7 +21,9 @@ export default function AdminFlashSalesPage() {
   });
 
   const create = useMutation({
-    mutationFn: (name: string) => adminExtrasApi.flashSales.create({ name }),
+    mutationFn: (name: string) =>
+      // بک‌اند: title + start_at/end_at + items لازم دارد — فعلاً فقط title ارسال می‌شود تا 422 با پیام دقیق نمایش داده شود
+      adminExtrasApi.flashSales.create({ title: name }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-flashSales"] }),
   });
 
@@ -40,6 +43,7 @@ export default function AdminFlashSalesPage() {
           submitLabel="ایجاد ویژگی"
           onBack={() => setShowCreate(false)}
           isPending={create.isPending}
+          submitError={create.error ? toApiError(create.error).message : undefined}
           onSubmit={async (values) => {
             await create.mutateAsync(values.name);
             setShowCreate(false);

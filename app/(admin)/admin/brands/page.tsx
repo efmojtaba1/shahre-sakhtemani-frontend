@@ -7,11 +7,22 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { AdminPanelSearchBar } from "@/components/panel/AdminPanelSearchBar";
 import { AdminCreatePanel } from "@/components/panel/AdminCreatePanel";
 import { adminApi, type AdminBrand } from "@/lib/api/admin";
+import { toApiError } from "@/lib/api/client";
 
 /**
  * برندها — الگوی کامل Coffeshop AdminBrandsPanel:
  * جستجوی شیک + لیست با ویرایش درون‌خطی + پنل ایجاد با دکمه بازگشت + دارک/لایت.
+ * بک‌اند چندزبانه است: ایجاد { fa.name, en.name, ar.name } (هر سه required)، ویرایش همین ساختار.
  */
+
+/** ساخت payload چندزبانه از یک نام: هر سه زبان با همان نام پر می‌شوند */
+function multilangName(name: string) {
+  return {
+    fa: { name },
+    en: { name },
+    ar: { name },
+  };
+}
 
 export default function AdminBrandsPage() {
   const qc = useQueryClient();
@@ -28,13 +39,13 @@ export default function AdminBrandsPage() {
   });
 
   const create = useMutation({
-    mutationFn: (name: string) => adminApi.brands.create({ name }),
+    mutationFn: (name: string) => adminApi.brands.create(multilangName(name)),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-brands"] }),
   });
 
   const update = useMutation({
     mutationFn: ({ id, name }: { id: number; name: string }) =>
-      adminApi.brands.update(id, { name }),
+      adminApi.brands.update(id, multilangName(name)),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-brands"] });
       setEditingId(null);
@@ -69,8 +80,8 @@ export default function AdminBrandsPage() {
     try {
       await update.mutateAsync({ id, name: editName.trim() });
       setEditError("");
-    } catch {
-      setEditError("ذخیره نشد");
+    } catch (e) {
+      setEditError(toApiError(e).message || "ذخیره نشد");
     }
   }
 
@@ -83,6 +94,7 @@ export default function AdminBrandsPage() {
           submitLabel="ایجاد برند"
           onBack={() => setShowCreate(false)}
           isPending={create.isPending}
+          submitError={create.error ? toApiError(create.error).message : undefined}
           onSubmit={async (values) => {
             await create.mutateAsync(values.name);
             setShowCreate(false);

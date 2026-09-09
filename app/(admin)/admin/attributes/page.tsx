@@ -7,8 +7,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { AdminPanelSearchBar } from "@/components/panel/AdminPanelSearchBar";
 import { AdminCreatePanel } from "@/components/panel/AdminCreatePanel";
 import { adminExtrasApi } from "@/lib/api/admin";
+import { toApiError } from "@/lib/api/client";
 
-/** ویژگی‌ها — الگوی Coffeshop (ایجاد + حذف؛ ویرایش ویژگی‌ها با مقادیر از پنل اختصاصی) */
+/** ویژگی‌ها — الگوی Coffeshop (ایجاد + حذف؛ ویرایش ویژگی‌ها با مقادیر از پنل اختصاصی). بک‌اند چندزبانه: { fa.name, en.name, ar.name } */
 export default function AdminAttributesPage() {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
@@ -20,7 +21,8 @@ export default function AdminAttributesPage() {
   });
 
   const create = useMutation({
-    mutationFn: (name: string) => adminExtrasApi.attributes.create({ name }),
+    mutationFn: (name: string) =>
+      adminExtrasApi.attributes.create({ fa: { name }, en: { name }, ar: { name } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-attributes"] }),
   });
 
@@ -40,6 +42,7 @@ export default function AdminAttributesPage() {
           submitLabel="ایجاد ویژگی"
           onBack={() => setShowCreate(false)}
           isPending={create.isPending}
+          submitError={create.error ? toApiError(create.error).message : undefined}
           onSubmit={async (values) => {
             await create.mutateAsync(values.name);
             setShowCreate(false);

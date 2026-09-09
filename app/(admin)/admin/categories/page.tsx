@@ -7,11 +7,22 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { AdminPanelSearchBar } from "@/components/panel/AdminPanelSearchBar";
 import { AdminCreatePanel } from "@/components/panel/AdminCreatePanel";
 import { adminApi, type AdminCategory } from "@/lib/api/admin";
+import { toApiError } from "@/lib/api/client";
 
 /**
- * برندها — الگوی کامل Coffeshop AdminBrandsPanel:
- * جستجوی شیک + لیست با ویرایش درون‌خطی + پنل ایجاد با دکمه بازگشت + دارک/لایت.
+ * دسته‌بندی‌ها — چندزبانه (fa/en/ar):
+ * بک‌اند برای ایجاد، { fa.name, en.name, ar.name } + attributes (حداقل یک ویژگی، دقیقاً یک تنوع‌ساز) می‌خواهد.
+ * در ویرایش فقط ترجمه‌های واردشده ارسال می‌شود + attributes فعلی دسته برای پاس شدن ولیدیشن.
  */
+
+/** ساخت payload چندزبانه از یک نام: fa پر می‌شود، en/ar از همان نام استفاده می‌کنند (بک‌اند هر سه را required دارد) */
+function multilangName(name: string) {
+  return {
+    fa: { name },
+    en: { name },
+    ar: { name },
+  };
+}
 
 export default function AdminCategoriesPage() {
   const qc = useQueryClient();
@@ -28,13 +39,22 @@ export default function AdminCategoriesPage() {
   });
 
   const create = useMutation({
-    mutationFn: (name: string) => adminApi.categories.create({ name }),
+    mutationFn: (name: string) => adminApi.categories.create(multilangName(name)),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-categories"] }),
   });
 
   const update = useMutation({
-    mutationFn: ({ id, name }: { id: number; name: string }) =>
-      adminApi.categories.update(id, { name }),
+    mutationFn: ({ id, name, row }: { id: number; name: string; row?: AdminCategory }) => {
+      // بک‌اند در update هم attributes را required دارد — attributes فعلی دسته را پاس می‌دهیم
+      const attributes = Array.isArray(row?.attributes)
+        ? (row!.attributes as { id: number; is_filterable?: boolean; is_variation?: boolean }[]).map((a) => ({
+            attribute_id: a.id,
+            is_filterable: a.is_filterable ?? false,
+            is_variation: a.is_variation ?? false,
+          }))
+        : undefined;
+      return adminApi.categories.update(id, { ...multilangName(name), attributes });
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-categories"] });
       setEditingId(null);
@@ -55,22 +75,22 @@ export default function AdminCategoriesPage() {
     editInputRef.current?.focus();
   }, [editingId]);
 
-  function startEdit(brand: AdminCategory) {
-    setEditingId(brand.id);
-    setEditName(brand.name ?? "");
+  function startEdit(category: AdminCategory) {
+    setEditingId(category.id);
+    setEditName(category.name ?? "");
     setEditError("");
   }
 
-  async function saveEdit(id: number) {
+  async function saveEdit(category: AdminCategory) {
     if (!editName.trim()) {
       setEditError("نام نمی‌تواند خالی باشد");
       return;
     }
     try {
-      await update.mutateAsync({ id, name: editName.trim() });
+      await update.mutateAsync({ id: category.id, name: editName.trim(), row: category });
       setEditError("");
-    } catch {
-      setEditError("ذخیره نشد");
+    } catch (e) {
+      setEditError(toApiError(e).message || "ذخیره نشد");
     }
   }
 
@@ -83,6 +103,7 @@ export default function AdminCategoriesPage() {
           submitLabel="ایجاد دسته‌بندی"
           onBack={() => setShowCreate(false)}
           isPending={create.isPending}
+          submitError={create.error ? toApiError(create.error).message : undefined}
           onSubmit={async (values) => {
             await create.mutateAsync(values.name);
             setShowCreate(false);
@@ -119,20 +140,20 @@ export default function AdminCategoriesPage() {
           <EmptyState icon="🏷️" title="دسته‌بندی‌ای یافت نشد" description={q ? "نتیجه‌ای برای این جستجو نیست" : "اولین دسته‌بندی را ایجاد کنید"} />
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-white/10">
-            {filtered.map((brand) => (
-              <li key={brand.id} className="flex items-center gap-3 px-5 py-3.5">
-                {editingId === brand.id ? (
+            {filtered.map((category) => (
+              <li key={category.id} className="flex items-center gap-3 px-5 py-3.5">
+                {editingId === category.id ? (
                   <div className="flex flex-1 items-center gap-2">
                     <input
                       ref={editInputRef}
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && saveEdit(brand.id)}
+                      onKeyDown={(e) => e.key === "Enter" && saveEdit(category)}
                       className="h-10 flex-1 rounded-xl border border-brand/40 bg-white px-3 text-sm outline-none dark:bg-zinc-800 dark:text-gray-200"
                     />
                     {editError && <span className="text-xs text-danger">{editError}</span>}
                     <button
-                      onClick={() => saveEdit(brand.id)}
+                      onClick={() => saveEdit(category)}
                       disabled={update.isPending}
                       className="rounded-lg bg-success px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
                     >
@@ -147,17 +168,17 @@ export default function AdminCategoriesPage() {
                   </div>
                 ) : (
                   <>
-                    <span className="num w-8 text-ink-muted">{brand.id}</span>
-                    <span className="flex-1 text-sm font-medium text-ink dark:text-gray-200">{brand.name}</span>
+                    <span className="num w-8 text-ink-muted">{category.id}</span>
+                    <span className="flex-1 text-sm font-medium text-ink dark:text-gray-200">{category.name}</span>
                     <div className="flex gap-1.5">
                       <button
-                        onClick={() => startEdit(brand)}
+                        onClick={() => startEdit(category)}
                         className="rounded-lg bg-field px-3 py-1.5 text-xs text-ink-secondary transition hover:text-brand dark:bg-zinc-700 dark:text-gray-300"
                       >
                         ویرایش
                       </button>
                       <button
-                        onClick={() => confirm(`حذف دسته‌بندی «${brand.name}»؟`) && remove.mutate(brand.id)}
+                        onClick={() => confirm(`حذف دسته‌بندی «${category.name}»؟`) && remove.mutate(category.id)}
                         className="rounded-lg px-3 py-1.5 text-xs text-danger hover:bg-danger/10"
                       >
                         حذف

@@ -7,8 +7,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { AdminPanelSearchBar } from "@/components/panel/AdminPanelSearchBar";
 import { AdminCreatePanel } from "@/components/panel/AdminCreatePanel";
 import { adminApi } from "@/lib/api/admin";
+import { toApiError } from "@/lib/api/client";
 
-/** تگ‌ها — الگوی Coffeshop (ایجاد + حذف) */
+/** تگ‌ها — الگوی Coffeshop (ایجاد + حذف). بک‌اند چندزبانه: { fa.name, en.name, ar.name } */
 export default function AdminTagsPage() {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
@@ -20,7 +21,8 @@ export default function AdminTagsPage() {
   });
 
   const create = useMutation({
-    mutationFn: (name: string) => adminApi.tags.create({ name }),
+    mutationFn: (name: string) =>
+      adminApi.tags.create({ fa: { name }, en: { name }, ar: { name } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-tags"] }),
   });
 
@@ -45,6 +47,7 @@ export default function AdminTagsPage() {
           submitLabel="ایجاد تگ"
           onBack={() => setShowCreate(false)}
           isPending={create.isPending}
+          submitError={create.error ? toApiError(create.error).message : undefined}
           onSubmit={async (values) => {
             await create.mutateAsync(values.name);
             setShowCreate(false);
