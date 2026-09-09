@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { PanelShell, StatCard, PanelTable, PanelCard, StatusBadge, type PanelColumn } from "@/components/panel/PanelKit";
 
@@ -90,6 +91,26 @@ export default function AdminDashboardPage() {
         <StatCard label="کل محصولات" value="۱,۱۳۰" icon="🧱" href="/admin" />
         <StatCard label="سفارش‌های امروز" value="۳۶" icon="📦" href="/admin" />
         <StatCard label="درخواست‌های برداشت" value="۷" icon="💳" href="/admin" />
+      </div>
+
+      {/* quick actions — دسترسی سریع */}
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {[
+          { href: "/admin/products", label: "محصولات", icon: "📦" },
+          { href: "/admin/discount-codes", label: "کد تخفیف", icon: "🎟" },
+          { href: "/admin/suppliers", label: "فروشندگان", icon: "🏭" },
+          { href: "/admin/market-prices", label: "قیمت روز", icon: "💹" },
+          { href: "/admin/analytics", label: "تحلیل‌ها", icon: "📈" },
+        ].map((a) => (
+          <Link
+            key={a.href}
+            href={a.href}
+            className="flex flex-col items-center gap-2 rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm transition-all hover:border-brand/40 hover:shadow-md dark:border-white/10 dark:bg-zinc-800"
+          >
+            <span className="text-2xl" aria-hidden>{a.icon}</span>
+            <span className="text-xs font-bold text-ink dark:text-gray-200">{a.label}</span>
+          </Link>
+        ))}
       </div>
 
       {/* tabs + table */}
