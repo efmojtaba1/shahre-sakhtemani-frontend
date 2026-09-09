@@ -1,0 +1,71 @@
+/** کلیدهای یکپارچه React Query */
+
+export const queryKeys = {
+  auth: {
+    me: () => ["auth", "me"] as const,
+  },
+  shop: {
+    products: (params?: { category?: string; search?: string }) =>
+      ["shop", "products", params ?? {}] as const,
+    product: (slug: string) => ["shop", "product", slug] as const,
+    reviewEligibility: (slug: string) =>
+      ["shop", "product", slug, "review-eligibility"] as const,
+    categories: () => ["shop", "categories"] as const,
+    exchangeRates: () => ["shop", "exchangeRates"] as const,
+    settings: () => ["shop", "settings"] as const,
+  },
+  posts: {
+    list: () => ["posts", "list"] as const,
+    detail: (slug: string) => ["posts", slug] as const,
+  },
+  user: {
+    profile: () => ["user", "profile"] as const,
+    orders: () => ["user", "orders"] as const,
+    order: (orderNumber: string) => ["user", "order", orderNumber] as const,
+    wallet: () => ["user", "wallet"] as const,
+    cart: () => ["user", "cart"] as const,
+    tickets: () => ["user", "tickets"] as const,
+    ticket: (id: number | string) => ["user", "ticket", id] as const,
+    ticketMessages: (id: number | string) =>
+      ["user", "ticket", id, "messages"] as const,
+    supplierApplications: () => ["user", "supplier-applications"] as const,
+  },
+  supplier: {
+    dashboard: () => ["supplier", "dashboard"] as const,
+    orders: () => ["supplier", "orders"] as const,
+    settlements: () => ["supplier", "settlements"] as const,
+    products: () => ["supplier", "products"] as const,
+    product: (id: number | string) => ["supplier", "product", id] as const,
+    settings: () => ["supplier", "settings"] as const,
+    analytics: () => ["supplier", "analytics"] as const,
+  },
+  admin: {
+    dashboard: () => ["admin", "dashboard"] as const,
+    orders: () => ["admin", "orders"] as const,
+    order: (orderNumber: string) => ["admin", "order", orderNumber] as const,
+    products: () => ["admin", "products"] as const,
+    productsPending: () => ["admin", "products", "pending"] as const,
+    product: (id: number | string) => ["admin", "product", id] as const,
+    brands: () => ["admin", "brands"] as const,
+    categories: () => ["admin", "categories"] as const,
+    tags: () => ["admin", "tags"] as const,
+    banners: () => ["admin", "banners"] as const,
+    posts: () => ["admin", "posts"] as const,
+    reviews: () => ["admin", "reviews"] as const,
+    flashSales: () => ["admin", "flashSales"] as const,
+    discountCodes: () => ["admin", "discountCodes"] as const,
+    users: () => ["admin", "users"] as const,
+    user: (id: number | string) => ["admin", "user", id] as const,
+    attributes: () => ["admin", "attributes"] as const,
+    withdrawals: () => ["admin", "withdrawals"] as const,
+    suppliers: () => ["admin", "suppliers"] as const,
+    supplier: (id: number | string) => ["admin", "supplier", id] as const,
+    tickets: () => ["admin", "tickets"] as const,
+    permissions: () => ["admin", "permissions"] as const,
+    roles: () => ["admin", "roles"] as const,
+    locations: () => ["admin", "locations"] as const,
+    shipments: () => ["admin", "shipments"] as const,
+    auditLogs: () => ["admin", "auditLogs"] as const,
+    settings: () => ["admin", "settings"] as const,
+  },
+} as const;

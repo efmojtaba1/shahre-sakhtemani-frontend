@@ -1,0 +1,395 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "@/components/atoms/Icon";
+import type { SearchableSelectOption } from "@/components/molecules/SearchableSelect";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useRtlTextField } from "@/hooks/use-rtl-text-field";
+
+interface SearchableMultiSelectProps {
+  label: string;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  options: SearchableSelectOption[];
+  selectedIds: number[];
+  onChange: (ids: number[]) => void;
+  disabled?: boolean;
+  disabledClickMessage?: string;
+  hint?: ReactNode;
+  selectedBelowHint?: boolean;
+  /** combobox: جستجو در خود فیلد | panel: دکمه + جستجوی جدا داخل منو */
+  menuVariant?: "combobox" | "panel";
+}
+
+const TRIGGER_CLASS =
+  "w-full min-h-[42px] rounded-xl border bg-white dark:bg-zinc-800 px-3 py-2 text-start text-sm font-dana text-zinc-700 dark:text-white cursor-pointer outline-none";
+
+const FIELD_CLASS =
+  "w-full rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 px-4 py-2.5 text-sm font-dana text-zinc-700 dark:text-white placeholder:text-gray-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 outline-none transition-all";
+
+const PANEL_SEARCH_CLASS =
+  "w-full rounded-lg border border-gray-200 dark:border-white/10 bg-transparent px-3 py-2 text-sm font-dana text-zinc-700 dark:text-white placeholder:text-gray-400 outline-none focus:border-orange-300";
+
+const MENU_FORM_BOTTOM_GAP = 12;
+const MENU_TRIGGER_GAP = 4;
+const COMBOBOX_MENU_MAX_HEIGHT = 224;
+
+const CHEVRON_BTN_CLASS =
+  "absolute left-3 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-gray-500 transition-colors hover:text-orange-300 dark:text-gray-400 dark:hover:text-orange-200";
+
+/**
+ * انتخاب چندگانه با جستجو
+ */
+export function SearchableMultiSelect({
+  label,
+  placeholder = "انتخاب کنید…",
+  searchPlaceholder = "جستجو…",
+  options,
+  selectedIds,
+  onChange,
+  disabled,
+  disabledClickMessage,
+  hint,
+  selectedBelowHint = false,
+  menuVariant = "panel",
+}: SearchableMultiSelectProps) {
+  const { dir: localeDir } = useLocale();
+  const listId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const ignoreBlurRef = useRef(false);
+  const [open, setOpen] = useState(false);
+  const [showDisabledError, setShowDisabledError] = useState(false);
+  const [query, setQuery] = useState("");
+  const [menuStyle, setMenuStyle] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
+  const { ref: searchRef, dir: fieldDir, rtlClass, wrapOnChange, wrapOnBlur } =
+    useRtlTextField<HTMLInputElement>(localeDir, undefined, query);
+
+  const isCombobox = menuVariant === "combobox";
+  const comboboxInputRef = isCombobox ? inputRef : searchRef;
+
+  useEffect(() => {
+    function onDoc(e: MouseEvent) {
+      const target = e.target as Node;
+      if (rootRef.current?.contains(target)) return;
+      if (
+        target instanceof Element &&
+        target.closest(`[data-searchable-multi-list="${listId}"]`)
+      ) {
+        return;
+      }
+      setOpen(false);
+    }
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [listId]);
+
+  useEffect(() => {
+    if (!disabled) setShowDisabledError(false);
+  }, [disabled]);
+
+  const filtered = options.filter((o) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return o.name.toLowerCase().includes(q);
+  });
+
+  function toggle(id: number) {
+    if (selectedIds.includes(id)) {
+      onChange(selectedIds.filter((x) => x !== id));
+    } else {
+      onChange([...selectedIds, id]);
+    }
+  }
+
+  const selectedLabels = options
+    .filter((o) => selectedIds.includes(Number(o.id)))
+    .map((o) => o.name);
+
+  const showSelectionInTrigger =
+    !isCombobox && !selectedBelowHint && selectedLabels.length > 0;
+
+  const showChipsBelow =
+    (isCombobox || selectedBelowHint) && selectedLabels.length > 0;
+
+  const selectedChips =
+    selectedLabels.length > 0 ? (
+      <div className="flex flex-wrap gap-1.5">
+        {selectedLabels.map((name, i) => (
+          <span
+            key={`${name}-${i}`}
+            className="rounded-lg bg-orange-100 dark:bg-orange-900/30 px-2 py-0.5 text-xs font-dana text-orange-800 dark:text-orange-200"
+          >
+            {name}
+          </span>
+        ))}
+      </div>
+    ) : null;
+
+  const updateMenuPosition = useCallback(() => {
+    const el = comboboxInputRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const boundary = el.closest("[data-field-menu-boundary]");
+    const boundaryBottom = boundary
+      ? boundary.getBoundingClientRect().bottom
+      : window.innerHeight;
+    const spaceBelow =
+      boundaryBottom - rect.bottom - MENU_TRIGGER_GAP - MENU_FORM_BOTTOM_GAP;
+    const maxHeight = Math.max(96, Math.min(COMBOBOX_MENU_MAX_HEIGHT, spaceBelow));
+    setMenuStyle({
+      top: rect.bottom + MENU_TRIGGER_GAP,
+      left: rect.left,
+      width: rect.width,
+      maxHeight,
+    });
+  }, [comboboxInputRef]);
+
+  useLayoutEffect(() => {
+    if (!open || !isCombobox) {
+      setMenuStyle(null);
+      return;
+    }
+    updateMenuPosition();
+    window.addEventListener("scroll", updateMenuPosition, true);
+    window.addEventListener("resize", updateMenuPosition);
+    return () => {
+      window.removeEventListener("scroll", updateMenuPosition, true);
+      window.removeEventListener("resize", updateMenuPosition);
+    };
+  }, [open, isCombobox, updateMenuPosition, filtered.length]);
+
+  function handleTriggerClick() {
+    if (disabled) {
+      if (disabledClickMessage) setShowDisabledError(true);
+      return;
+    }
+    setOpen((v) => !v);
+  }
+
+  function toggleMenu() {
+    if (disabled) {
+      if (disabledClickMessage) setShowDisabledError(true);
+      return;
+    }
+    setOpen((prev) => {
+      const next = !prev;
+      if (next && isCombobox) {
+        window.setTimeout(() => inputRef.current?.focus(), 0);
+      }
+      return next;
+    });
+  }
+
+  function closeMenu() {
+    setOpen(false);
+    if (isCombobox) setQuery("");
+  }
+
+  function handleChevronMouseDown(e: { preventDefault(): void }) {
+    e.preventDefault();
+    ignoreBlurRef.current = true;
+  }
+
+  const chevronButton = (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-expanded={open}
+      aria-controls={listId}
+      disabled={disabled}
+      onMouseDown={handleChevronMouseDown}
+      onClick={toggleMenu}
+      className={`${CHEVRON_BTN_CLASS} ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
+    >
+      <Icon
+        name="chevron-down-mini"
+        className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+      />
+    </button>
+  );
+
+  const showDisabledClickError =
+    disabled && showDisabledError && Boolean(disabledClickMessage);
+
+  const optionsList = (
+    <ul
+      id={listId}
+      className="dropdown-scroll max-h-48 overflow-y-auto py-1"
+    >
+      {filtered.length === 0 ? (
+        <li className="px-3 py-2 text-sm font-dana text-gray-500">
+          موردی یافت نشد.
+        </li>
+      ) : (
+        filtered.map((opt) => {
+          const id = Number(opt.id);
+          const checked = selectedIds.includes(id);
+          return (
+            <li key={opt.id}>
+              <label
+                className="flex items-center gap-2 px-3 py-2 text-sm font-dana text-zinc-700 dark:text-white cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-700"
+                onMouseDown={(e) => e.preventDefault()}
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => toggle(id)}
+                  className="rounded border-gray-300 text-orange-400 cursor-pointer"
+                />
+                {opt.name}
+              </label>
+            </li>
+          );
+        })
+      )}
+    </ul>
+  );
+
+  const comboboxMenu =
+    typeof document !== "undefined" &&
+    open &&
+    !disabled &&
+    isCombobox &&
+    menuStyle
+      ? createPortal(
+          <div
+            data-searchable-multi-list={listId}
+            onMouseDown={() => {
+              ignoreBlurRef.current = true;
+            }}
+            style={{
+              top: menuStyle.top,
+              left: menuStyle.left,
+              width: menuStyle.width,
+              maxHeight: menuStyle.maxHeight,
+            }}
+            className="dropdown-scroll fixed z-[200] overflow-y-auto rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 shadow-lg"
+          >
+            {optionsList}
+          </div>,
+          document.body
+        )
+      : null;
+
+  return (
+    <div ref={rootRef} className="relative space-y-2">
+      <label className="block text-sm font-dana-medium text-zinc-700 dark:text-white">
+        {label}
+      </label>
+      <div className="relative">
+        {chevronButton}
+        {isCombobox ? (
+          <input
+            ref={inputRef}
+            type="text"
+            dir={fieldDir}
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            disabled={disabled}
+            placeholder={showDisabledClickError ? disabledClickMessage : searchPlaceholder}
+            value={query}
+            onChange={wrapOnChange((e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            })}
+            onFocus={() => {
+              if (disabled) {
+                if (disabledClickMessage) setShowDisabledError(true);
+                return;
+              }
+              setOpen(true);
+            }}
+            onBlur={wrapOnBlur(() => {
+              window.setTimeout(() => {
+                if (ignoreBlurRef.current) {
+                  ignoreBlurRef.current = false;
+                  return;
+                }
+                const active = document.activeElement;
+                if (
+                  rootRef.current?.contains(active) ||
+                  (active instanceof Element &&
+                    active.closest(`[data-searchable-multi-list="${listId}"]`))
+                ) {
+                  return;
+                }
+                closeMenu();
+              }, 0);
+            })}
+            onClick={() => {
+              if (disabled && disabledClickMessage) setShowDisabledError(true);
+            }}
+            className={`${FIELD_CLASS} pl-10 ${rtlClass} ${
+              showDisabledClickError
+                ? "border-red-400 dark:border-red-500/70 placeholder:text-red-500 dark:placeholder:text-red-400"
+                : ""
+            } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
+          />
+        ) : (
+          <>
+            <button
+              type="button"
+              aria-disabled={disabled}
+              onClick={handleTriggerClick}
+              className={`${TRIGGER_CLASS} pl-10 ${
+                showDisabledClickError
+                  ? "border-red-400 dark:border-red-500/70"
+                  : "border-gray-200 dark:border-white/20"
+              } ${disabled && !disabledClickMessage ? "opacity-60 cursor-not-allowed" : ""}`}
+            >
+              {showSelectionInTrigger ? (
+                <span className="line-clamp-2">{selectedLabels.join("، ")}</span>
+              ) : showDisabledClickError ? (
+                <span className="text-red-500 dark:text-red-400">
+                  {disabledClickMessage}
+                </span>
+              ) : (
+                <span className="text-gray-400">{placeholder}</span>
+              )}
+            </button>
+            {open && !disabled && (
+              <div
+                className="absolute start-0 end-0 top-full z-50 mt-1 rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 shadow-lg overflow-hidden"
+                onMouseDown={(e) => e.preventDefault()}
+              >
+                <div className="p-2 border-b border-gray-100 dark:border-white/10">
+                  <input
+                    ref={searchRef}
+                    type="search"
+                    dir={fieldDir}
+                    value={query}
+                    onChange={wrapOnChange((e) => setQuery(e.target.value))}
+                    placeholder={searchPlaceholder}
+                    className={`${PANEL_SEARCH_CLASS} ${rtlClass}`}
+                  />
+                </div>
+                {optionsList}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      {comboboxMenu}
+      {!showChipsBelow && selectedChips}
+      {hint && <p className="text-xs font-dana text-gray-500">{hint}</p>}
+      {showChipsBelow && selectedChips}
+    </div>
+  );
+}

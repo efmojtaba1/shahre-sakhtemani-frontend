@@ -1,0 +1,721 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Input } from "@/components/atoms/Input";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDocumentPreviewModal";
+import { AdminOrderStatusActions } from "@/components/molecules/admin/AdminOrderStatusActions";
+import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
+import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
+import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
+import type {
+  AdminOrderItem,
+  AdminSupplierShipmentStatus,
+} from "@/types/admin-order";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useCurrency } from "@/components/providers/CurrencyProvider";
+import { formatAmountDigits } from "@/lib/i18n/format";
+import { useAdminOrder } from "@/hooks/queries/use-admin-panel";
+import { useAdminSupplier } from "@/hooks/queries/use-admin-suppliers";
+import { ADMIN_PANEL_INNER_FILL_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import type { OrderStatus } from "@/types/models";
+
+const PANEL_CLASS =
+  "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
+const DIVIDER_CLASS = "border-gray-100 dark:border-white/10";
+const TAB_CONTENT_CLASS =
+  "flex min-h-0 flex-1 flex-col gap-2.5 px-4 pb-4 pt-3 sm:px-5";
+const TAB_PANEL_CLASS = "flex min-h-0 flex-1 flex-col gap-2.5";
+const READONLY_FIELD_CLASS =
+  "cursor-default !bg-transparent focus:ring-0 dark:!bg-transparent";
+const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} w-full min-h-0 flex-1 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
+const SUPPLIER_TEXTAREA_CLASS = `${READONLY_TEXTAREA_CLASS} max-h-[4.75rem]`;
+
+const TAB_ACTIVE_CLASS = "bg-orange-300 text-zinc-800 dark:text-zinc-900";
+const TAB_IDLE_CLASS =
+  "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
+
+const DETAIL_TABS = [
+  { id: "customer", labelKey: "admin.orderTabCustomer" },
+  { id: "supplier", labelKey: "admin.orderTabSupplier" },
+  { id: "details", labelKey: "admin.orderTabDetails" },
+] as const;
+
+export type AdminOrderDetailTabId = "customer" | "details" | "supplier";
+
+export function parseAdminOrderDetailTab(
+  tab: string | null | undefined
+): AdminOrderDetailTabId | undefined {
+  if (tab === "customer" || tab === "details" || tab === "supplier") {
+    return tab;
+  }
+  return undefined;
+}
+
+function getTabs(_variant: "order" | "shipment") {
+  return DETAIL_TABS;
+}
+
+function isValidTab(
+  tab: AdminOrderDetailTabId | undefined,
+  _variant: "order" | "shipment"
+): tab is AdminOrderDetailTabId {
+  if (!tab) return false;
+  return DETAIL_TABS.some((t) => t.id === tab);
+}
+
+function displayValue(value?: string | number | null) {
+  if (value === undefined || value === null) return "—";
+  const text = String(value).trim();
+  return text ? text : "—";
+}
+
+function mobileMoneyColumnHeader(title: string, unitLabel: string): ReactNode {
+  return (
+    <>
+      <span className="hidden lg:inline">{title}</span>
+      <span className="flex flex-col items-center gap-0.5 leading-tight lg:hidden">
+        <span>{title}</span>
+        <span className="text-[10px] font-dana font-normal text-gray-500 dark:text-gray-400">
+          ({unitLabel})
+        </span>
+      </span>
+    </>
+  );
+}
+
+type SupplierDocument = { label: string; url: string };
+
+function splitSupplierDocuments(documents: SupplierDocument[]) {
+  const national =
+    documents.find((d) => /کارت ملی|national\s*id/i.test(d.label)) ??
+    documents[0];
+  const business =
+    documents.find((d) => /مجوز|کسب|business|license/i.test(d.label)) ??
+    documents.find((d) => d !== national) ??
+    documents[1];
+
+  return { national, business };
+}
+
+interface AdminOrderDetailPanelProps {
+  orderNumber: string;
+  onBack: () => void;
+  /** کلید ترجمه دکمه بازگشت — پیش‌فرض لیست سفارشات */
+  backLabelKey?: string;
+  /** کلید ترجمه عنوان صفحه */
+  profileTitleKey?: string;
+  /** سفارش عادی یا جزئیات مرسوله — هر دو ۳ تب */
+  variant?: "order" | "shipment";
+  /** تب اولیه هنگام باز شدن جزئیات */
+  initialTab?: AdminOrderDetailTabId;
+  /** شناسه تأمین‌کننده مرسوله — برای تب مشخصات تأمین‌کننده */
+  supplierId?: number | null;
+}
+
+export function AdminOrderDetailPanel({
+  orderNumber,
+  onBack,
+  backLabelKey = "common.back",
+  profileTitleKey = "admin.orderProfileTitle",
+  variant = "order",
+  initialTab,
+  supplierId,
+}: AdminOrderDetailPanelProps) {
+  const { t, formatDate, locale } = useLocale();
+  const { formatMoney, unitLabel, convert } = useCurrency();
+  const pathname = usePathname();
+  const router = useRouter();
+  const { data: order, isLoading } = useAdminOrder(orderNumber);
+  const tabs = getTabs(variant);
+  const [activeTab, setActiveTab] = useState<AdminOrderDetailTabId>("customer");
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [resolvedSupplierId, setResolvedSupplierId] = useState<number | null>(
+    supplierId ?? null
+  );
+  const shouldSyncTabUrl =
+    pathname.startsWith("/admin/orders/") ||
+    pathname.startsWith("/admin/shipments/");
+
+  const changeTab = useCallback(
+    (tab: AdminOrderDetailTabId) => {
+      setActiveTab(tab);
+      if (!shouldSyncTabUrl) return;
+      const url =
+        tab !== "customer"
+          ? `${pathname}?tab=${encodeURIComponent(tab)}`
+          : pathname;
+      router.replace(url, { scroll: false });
+    },
+    [pathname, router, shouldSyncTabUrl]
+  );
+
+  useEffect(() => {
+    const tab = isValidTab(initialTab, variant) ? initialTab : "customer";
+    setActiveTab(tab);
+    if (!shouldSyncTabUrl || tab === "customer") return;
+    router.replace(`${pathname}?tab=${encodeURIComponent(tab)}`, {
+      scroll: false,
+    });
+  }, [
+    orderNumber,
+    initialTab,
+    variant,
+    pathname,
+    router,
+    shouldSyncTabUrl,
+  ]);
+
+  useEffect(() => {
+    setResolvedSupplierId(supplierId ?? null);
+  }, [supplierId, orderNumber]);
+
+  useEffect(() => {
+    if (activeTab !== "supplier" || resolvedSupplierId != null) return;
+    const firstSupplierId = order?.supplier_shipments?.[0]?.supplier_id;
+    if (firstSupplierId != null) {
+      setResolvedSupplierId(firstSupplierId);
+    }
+  }, [activeTab, resolvedSupplierId, order?.supplier_shipments]);
+
+  const orderItemRows = useMemo(
+    () =>
+      (order?.items ?? []).map((item: AdminOrderItem, index: number) => ({
+        ...item,
+        id: index,
+      })),
+    [order?.items]
+  );
+
+  const orderItemColumns = useMemo(
+    () => [
+      {
+        key: "name",
+        header: t("admin.orderItemName"),
+        align: "start" as const,
+        className:
+          "max-lg:w-[34%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+        render: (row: AdminOrderItem & { id: number }) => {
+          const label = displayValue(row.name);
+          if (row.slug) {
+            return (
+              <Link
+                href={`/products/${row.slug}`}
+                className="block min-w-0 truncate text-orange-300 hover:underline"
+              >
+                {label}
+              </Link>
+            );
+          }
+          return <span className="block min-w-0 truncate">{label}</span>;
+        },
+      },
+      {
+        key: "unit_price",
+        header: mobileMoneyColumnHeader(t("admin.orderItemUnitPrice"), unitLabel),
+        align: "center" as const,
+        className:
+          "max-lg:w-[22%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs max-lg:whitespace-nowrap",
+        render: (row: AdminOrderItem & { id: number }) => (
+          <>
+            <span
+              dir="ltr"
+              className="inline-block tabular-nums max-lg:text-xs lg:hidden"
+            >
+              {formatAmountDigits(convert(row.unit_price), locale)}
+            </span>
+            <span className="hidden lg:inline">{formatMoney(row.unit_price)}</span>
+          </>
+        ),
+      },
+      {
+        key: "quantity",
+        header: t("admin.orderItemQty"),
+        align: "center" as const,
+        className:
+          "max-lg:w-[14%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
+        render: (row: AdminOrderItem & { id: number }) => (
+          <span dir="ltr" className="inline-block tabular-nums max-lg:text-xs">
+            {displayValue(row.quantity)}
+          </span>
+        ),
+      },
+      {
+        key: "line_total",
+        header: mobileMoneyColumnHeader(
+          t("admin.orderItemLineTotal"),
+          unitLabel
+        ),
+        align: "center" as const,
+        className:
+          "max-lg:w-[30%] max-lg:min-w-0 max-lg:max-w-[30%] max-lg:px-1 max-lg:py-2 max-lg:text-xs max-lg:whitespace-nowrap max-lg:overflow-hidden",
+        render: (row: AdminOrderItem & { id: number }) => {
+          const total = row.unit_price * row.quantity;
+          return (
+            <>
+              <span
+                dir="ltr"
+                className="inline-block max-w-full truncate tabular-nums max-lg:text-xs lg:hidden"
+              >
+                {formatAmountDigits(convert(total), locale)}
+              </span>
+              <span className="hidden lg:inline">{formatMoney(total)}</span>
+            </>
+          );
+        },
+      },
+    ],
+    [t, formatMoney, unitLabel, convert, locale]
+  );
+
+  if (isLoading) {
+    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+  }
+
+  if (!order) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
+            {t(profileTitleKey)}
+          </h1>
+          <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
+            <AdminBackIcon />
+            <span>{t(backLabelKey)}</span>
+          </button>
+        </div>
+        <p className="font-dana text-gray-500">{t("admin.orderNotFound")}</p>
+      </div>
+    );
+  }
+
+  const orderDate = order.created_at
+    ? formatDate(order.created_at)
+    : "—";
+  const dateParts = t("admin.orderDateLabel").split("{date}");
+  const orderStatus = order.status as OrderStatus;
+
+  return (
+    <div className={ADMIN_PANEL_INNER_FILL_CLASS}>
+      <div className="flex shrink-0 items-center justify-between gap-4">
+        <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
+          {t(profileTitleKey)}
+        </h1>
+        <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
+          <AdminBackIcon />
+          <span>{t(backLabelKey)}</span>
+        </button>
+      </div>
+
+      <div className={PANEL_CLASS}>
+        <div
+          className={`mx-4 mt-4 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b pb-3 sm:mx-5 ${DIVIDER_CLASS}`}
+        >
+          <h2 className="min-w-0 font-dana-demibold text-lg text-zinc-700 dark:text-white">
+            <span dir="ltr" className="inline-block tabular-nums">
+              {order.order_number}
+            </span>
+            {order.created_at && (
+              <span className="mx-3 text-sm font-dana font-normal text-gray-500 dark:text-gray-400">
+                {dateParts[0]}
+                <span dir="ltr" className="inline-block tabular-nums">
+                  {orderDate}
+                </span>
+                {dateParts[1]}
+              </span>
+            )}
+          </h2>
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <AdminOrderStatusActions
+              orderId={order.id}
+              status={orderStatus}
+              onError={(msg) => setStatusMessage(msg)}
+              onSuccess={() => setStatusMessage(t("admin.statusSaved"))}
+            />
+            <StatusBadge status={orderStatus} />
+          </div>
+        </div>
+
+        {statusMessage && (
+          <p
+            className={`mx-4 shrink-0 text-sm font-dana sm:mx-5 ${
+              statusMessage === t("admin.statusSaved")
+                ? "text-emerald-600"
+                : "text-red-500"
+            }`}
+          >
+            {statusMessage}
+          </p>
+        )}
+
+        <nav
+          className={`flex shrink-0 gap-2 border-b px-4 pt-3 pb-3 sm:px-5 ${DIVIDER_CLASS}`}
+          aria-label={t("admin.orderTabsLabel")}
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => changeTab(tab.id)}
+              aria-current={activeTab === tab.id ? "step" : undefined}
+              className={`flex-1 cursor-pointer rounded-xl py-2 text-center font-dana-medium transition-all text-sm max-lg:px-1 max-lg:py-1.5 max-lg:text-xs max-lg:leading-tight ${
+                activeTab === tab.id ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS
+              }`}
+            >
+              {tab.id === "supplier" ? (
+                <>
+                  <span className="lg:hidden">{t("admin.orderTabSupplierShort")}</span>
+                  <span className="hidden lg:inline">{t(tab.labelKey)}</span>
+                </>
+              ) : (
+                t(tab.labelKey)
+              )}
+            </button>
+          ))}
+        </nav>
+
+        <div className={TAB_CONTENT_CLASS}>
+          {activeTab === "customer" && (
+            <div className={TAB_PANEL_CLASS}>
+              <div className="grid shrink-0 gap-2.5 sm:grid-cols-2">
+                <Input
+                  label={t("admin.orderTabCustomer")}
+                  value={displayValue(order.customer)}
+                  readOnly
+                  className={READONLY_FIELD_CLASS}
+                />
+                <Input
+                  label={t("admin.customerMobile")}
+                  value={displayValue(order.customer_mobile)}
+                  readOnly
+                  dir="ltr"
+                  className={READONLY_FIELD_CLASS}
+                />
+                <Input
+                  label={t("admin.recipientName")}
+                  value={displayValue(order.recipient_name)}
+                  readOnly
+                  className={READONLY_FIELD_CLASS}
+                />
+                <Input
+                  label={t("admin.recipientMobile")}
+                  value={displayValue(order.recipient_mobile)}
+                  readOnly
+                  dir="ltr"
+                  className={READONLY_FIELD_CLASS}
+                />
+                <Input
+                  label={t("admin.shipmentDestinationProvince")}
+                  value={displayValue(order.shipping_province)}
+                  readOnly
+                  className={READONLY_FIELD_CLASS}
+                />
+                <Input
+                  label={t("admin.shipmentDestinationCity")}
+                  value={displayValue(order.shipping_city)}
+                  readOnly
+                  className={READONLY_FIELD_CLASS}
+                />
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col space-y-1">
+                <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
+                  {t("admin.shippingAddress")}
+                </label>
+                <textarea
+                  readOnly
+                  value={displayValue(order.shipping_address)}
+                  className={READONLY_TEXTAREA_CLASS}
+                />
+              </div>
+            </div>
+          )}
+
+          {activeTab === "supplier" && (
+            <ShipmentSupplierTab supplierId={resolvedSupplierId} />
+          )}
+
+          {activeTab === "details" && (
+            <div className={TAB_PANEL_CLASS}>
+              {variant === "shipment" ? (
+                <div className="grid shrink-0 gap-2.5 sm:grid-cols-4">
+                  <div className="sm:col-span-1">
+                    <Input
+                      label={t("admin.amount")}
+                      value={formatMoney(order.total)}
+                      readOnly
+                      className={READONLY_FIELD_CLASS}
+                    />
+                  </div>
+                  {(order.status === "shipped" ||
+                    order.status === "delivered") && (
+                    <div className="sm:col-span-1">
+                      <Input
+                        label={t("admin.deliveryConfirmationCode")}
+                        value={displayValue(order.delivery_confirmation_code)}
+                        readOnly
+                        dir="ltr"
+                        className={READONLY_FIELD_CLASS}
+                      />
+                    </div>
+                  )}
+                  <div
+                    className={
+                      order.status === "shipped" ||
+                      order.status === "delivered"
+                        ? "sm:col-span-2"
+                        : "sm:col-span-3"
+                    }
+                  >
+                    <Input
+                      label={t("admin.trackingCode")}
+                      value={displayValue(order.tracking_code)}
+                      readOnly
+                      dir="ltr"
+                      className={READONLY_FIELD_CLASS}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="grid shrink-0 gap-2.5 sm:grid-cols-2">
+                  <Input
+                    label={t("admin.amount")}
+                    value={formatMoney(order.total)}
+                    readOnly
+                    className={READONLY_FIELD_CLASS}
+                  />
+                  <Input
+                    label={t("admin.trackingCode")}
+                    value={displayValue(order.tracking_code)}
+                    readOnly
+                    dir="ltr"
+                    className={READONLY_FIELD_CLASS}
+                  />
+                  {(order.status === "shipped" ||
+                    order.status === "delivered") && (
+                    <Input
+                      label={t("admin.deliveryConfirmationCode")}
+                      value={displayValue(order.delivery_confirmation_code)}
+                      readOnly
+                      dir="ltr"
+                      className={READONLY_FIELD_CLASS}
+                    />
+                  )}
+                </div>
+              )}
+
+              {(order.supplier_shipments?.length ?? 0) > 0 && (
+                <SupplierShipmentsStatusTable
+                  rows={order.supplier_shipments ?? []}
+                  onSupplierClick={(id) => {
+                    setResolvedSupplierId(id);
+                    changeTab("supplier");
+                  }}
+                />
+              )}
+
+              <div className="flex min-h-0 flex-1 flex-col gap-2">
+                <p className="shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
+                  {t("admin.orderItems")}
+                </p>
+                <AdminListWithScrollbarRail
+                  contentKey={`${order.order_number}-${orderItemRows.length}`}
+                >
+                  <DataTable
+                    columns={orderItemColumns}
+                    data={orderItemRows}
+                    emptyMessage={t("common.noData")}
+                    align="start"
+                    scrollable={false}
+                    stickyHeader
+                    compact
+                    tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-0"
+                    wrapperClassName="rounded-none border-0"
+                  />
+                </AdminListWithScrollbarRail>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SupplierShipmentsStatusTable({
+  rows,
+  onSupplierClick,
+}: {
+  rows: AdminSupplierShipmentStatus[];
+  onSupplierClick: (supplierId: number) => void;
+}) {
+  const { t } = useLocale();
+
+  const columns = useMemo(
+    () => [
+      {
+        key: "supplier_name",
+        header: t("admin.shipmentSupplier"),
+        align: "start" as const,
+        className:
+          "max-lg:w-[38%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+        render: (row: AdminSupplierShipmentStatus) => (
+          <button
+            type="button"
+            onClick={() => onSupplierClick(row.supplier_id)}
+            className="block w-full min-w-0 cursor-pointer truncate text-start text-orange-300 hover:underline max-lg:text-xs"
+          >
+            {row.supplier_name}
+          </button>
+        ),
+      },
+      {
+        key: "status",
+        header: t("admin.status"),
+        align: "center" as const,
+        className:
+          "max-lg:w-[32%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
+        render: (row: AdminSupplierShipmentStatus) =>
+          row.status === "shipped" ? (
+            <>
+              <span className="block min-w-0 truncate text-xs font-dana-medium text-indigo-800 dark:text-indigo-300 lg:hidden">
+                {t("admin.shipmentStatusShipped")}
+              </span>
+              <span className="hidden lg:inline-flex">
+                <StatusBadge status="shipped" />
+              </span>
+            </>
+          ) : (
+            <span className="block min-w-0 truncate text-xs font-dana text-amber-600 dark:text-amber-400 max-lg:text-[10px]">
+              {t("admin.supplierShipmentNotShipped")}
+            </span>
+          ),
+      },
+      {
+        key: "tracking_code",
+        header: t("admin.trackingCode"),
+        align: "center" as const,
+        className:
+          "max-lg:w-[30%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+        render: (row: AdminSupplierShipmentStatus) =>
+          row.tracking_code ? (
+            <span
+              dir="ltr"
+              className="block min-w-0 truncate tabular-nums max-lg:text-xs"
+            >
+              {row.tracking_code}
+            </span>
+          ) : (
+            <span className="text-gray-400">—</span>
+          ),
+      },
+    ],
+    [t, onSupplierClick]
+  );
+
+  return (
+    <div className="flex shrink-0 flex-col gap-2">
+      <p className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+        {t("admin.supplierShipmentsStatus")}
+      </p>
+      <DataTable
+        columns={columns}
+        data={rows.map((row, index) => ({ ...row, id: index }))}
+        emptyMessage={t("common.noData")}
+        align="start"
+        scrollable={false}
+        stickyHeader
+        compact
+        tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-0"
+        wrapperClassName="rounded-xl border border-gray-100 dark:border-white/10"
+      />
+    </div>
+  );
+}
+
+function ShipmentSupplierTab({ supplierId }: { supplierId?: number | null }) {
+  const { t } = useLocale();
+  const id = supplierId ? String(supplierId) : "";
+  const { data: app, isLoading } = useAdminSupplier(id);
+  const [previewDoc, setPreviewDoc] = useState<SupplierDocument | null>(null);
+
+  if (!supplierId) {
+    return (
+      <p className="font-dana text-gray-500">{t("admin.supplierNotFound")}</p>
+    );
+  }
+
+  if (isLoading) {
+    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+  }
+
+  if (!app) {
+    return (
+      <p className="font-dana text-gray-500">{t("admin.supplierNotFound")}</p>
+    );
+  }
+
+  const documents = app.documents ?? [];
+  const { national, business } = splitSupplierDocuments(documents);
+
+  return (
+    <div className={TAB_PANEL_CLASS}>
+      <div className="grid shrink-0 gap-2.5 sm:grid-cols-2">
+        <Input
+          label={t("admin.shopName")}
+          value={displayValue(app.shop_name)}
+          readOnly
+          className={READONLY_FIELD_CLASS}
+        />
+        <Input
+          label={t("admin.mobile")}
+          value={displayValue(app.mobile)}
+          readOnly
+          dir="ltr"
+          className={READONLY_FIELD_CLASS}
+        />
+        <div className="sm:col-span-2">
+          <Input
+            label={t("admin.email")}
+            value={displayValue(app.email)}
+            readOnly
+            dir="ltr"
+            className={READONLY_FIELD_CLASS}
+          />
+        </div>
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col space-y-1">
+        <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
+          {t("admin.address")}
+        </label>
+        <textarea
+          readOnly
+          value={displayValue(app.address)}
+          className={SUPPLIER_TEXTAREA_CLASS}
+        />
+      </div>
+
+      <div className="shrink-0">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <AdminSupplierDocumentActions
+            doc={national}
+            onView={setPreviewDoc}
+          />
+          <AdminSupplierDocumentActions
+            doc={business}
+            onView={setPreviewDoc}
+          />
+        </div>
+      </div>
+
+      <AdminDocumentPreviewModal
+        doc={previewDoc}
+        onClose={() => setPreviewDoc(null)}
+      />
+    </div>
+  );
+}

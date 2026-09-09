@@ -1,0 +1,325 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Input } from "@/components/atoms/Input";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import {
+  useAdminSupplier,
+  useApproveSupplier,
+  useRejectSupplier,
+  useUpdateSupplierAccountActive,
+} from "@/hooks/queries/use-admin-suppliers";
+import {
+  isSupplierAccountActive,
+  supplierApplicationDisplayStatus,
+} from "@/lib/admin-supplier-display";
+import {
+  ADMIN_ACTION_DANGER,
+  ADMIN_ACTION_SUCCESS,
+} from "@/lib/admin-action-button-styles";
+import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDocumentPreviewModal";
+import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
+import {
+  ADMIN_SUPPLIER_IDENTITY_GRID_CLASS,
+  ADMIN_SUPPLIER_IDENTITY_HALF_CELL_CLASS,
+  ADMIN_SUPPLIER_IDENTITY_NAME_CELL_CLASS,
+  ADMIN_USER_CREATE_GRID_3_CLASS,
+  ADMIN_USER_SECONDARY_ACTION_CLASS,
+} from "@/lib/admin-user-panel-layout";
+
+interface AdminSupplierDetailPanelProps {
+  supplierId: string;
+  backHref?: string;
+  /** نمایش پروفایل همکار تأییدشده (لیست همکاران) */
+  partnerView?: boolean;
+}
+
+type SupplierDocument = { label: string; url: string };
+
+const PAGE_STACK_CLASS =
+  "space-y-3 lg:sticky lg:top-4 lg:flex lg:flex-col lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden lg:gap-2";
+const PANEL_CLASS =
+  "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
+const DIVIDER_CLASS = "border-gray-100 dark:border-white/10";
+const READONLY_FIELD_CLASS =
+  "cursor-default !bg-transparent focus:ring-0 dark:!bg-transparent";
+const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} w-full min-h-0 flex-1 resize-none overflow-y-auto rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
+
+const SECONDARY_ACTION_CLASS =
+  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-orange-300/40 px-3 py-2 text-sm font-dana text-orange-300 transition-all hover:border-orange-300/55 hover:text-orange-400 dark:border-orange-300/25 dark:text-orange-200 dark:hover:text-orange-100";
+
+const STATUS_BADGE_ACTION_SIZE_CLASS =
+  "!rounded-xl !px-3 !py-2 !text-sm !leading-none";
+
+function SupplierDetailHeader({
+  backLabel,
+  titleLabel,
+  backHref,
+}: {
+  backLabel: string;
+  titleLabel: string;
+  backHref: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
+        {titleLabel}
+      </h1>
+      <Link href={backHref} className={SECONDARY_ACTION_CLASS}>
+        <AdminBackIcon />
+        <span>{backLabel}</span>
+      </Link>
+    </div>
+  );
+}
+
+function displayValue(value?: string) {
+  return value?.trim() ? value : "—";
+}
+
+function splitSupplierDocuments(documents: SupplierDocument[]) {
+  const national =
+    documents.find((d) => /کارت ملی|national\s*id/i.test(d.label)) ??
+    documents[0];
+  const business =
+    documents.find((d) => /مجوز|کسب|business|license/i.test(d.label)) ??
+    documents.find((d) => d !== national) ??
+    documents[1];
+
+  return { national, business };
+}
+
+/**
+ * جزئیات درخواست تأمین‌کننده — ادمین
+ */
+export function AdminSupplierDetailPanel({
+  supplierId,
+  backHref = "/admin/users/suppliers",
+  partnerView = backHref.includes("/admin/users/partners"),
+}: AdminSupplierDetailPanelProps) {
+  const router = useRouter();
+  const { t, formatDate } = useLocale();
+  const pageTitle = partnerView
+    ? t("admin.viewPartnerInfo")
+    : t("admin.reviewSupplierApplication");
+  const { data: app, isLoading } = useAdminSupplier(supplierId);
+  const approve = useApproveSupplier();
+  const reject = useRejectSupplier();
+  const updateAccount = useUpdateSupplierAccountActive();
+  const [previewDoc, setPreviewDoc] = useState<SupplierDocument | null>(null);
+
+  if (isLoading) {
+    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+  }
+
+  if (!app) {
+    return (
+      <div className="space-y-4">
+        <SupplierDetailHeader
+          backLabel={t("common.back")}
+          titleLabel={pageTitle}
+          backHref={backHref}
+        />
+        <p className="font-dana text-gray-500">{t("admin.supplierNotFound")}</p>
+      </div>
+    );
+  }
+
+  const requestDate = formatDate(app.created_at);
+  const requestDateParts = t("admin.supplierRequestDate").split("{date}");
+  const documents = app.documents ?? [];
+  const { national, business } = splitSupplierDocuments(documents);
+  const accountActive = isSupplierAccountActive(app);
+
+  return (
+    <div className={PAGE_STACK_CLASS}>
+      <div className="shrink-0">
+        <SupplierDetailHeader
+          backLabel={t("common.back")}
+          titleLabel={pageTitle}
+          backHref={backHref}
+        />
+      </div>
+
+      <div className={`${PANEL_CLASS} p-4 sm:p-5`}>
+        <div
+          className={`mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b pb-3 ${DIVIDER_CLASS}`}
+        >
+          <h2 className="min-w-0 font-dana-demibold text-lg text-zinc-700 dark:text-white">
+            {app.full_name}{" "}
+            <span className="text-sm font-dana text-gray-500 dark:text-gray-400">
+              (
+              {requestDateParts[0]}
+              <span dir="ltr" className="inline-block tabular-nums">
+                {requestDate}
+              </span>
+              {requestDateParts[1]})
+            </span>
+          </h2>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-4">
+            {app.status === "pending" && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={approve.isPending}
+                  onClick={() =>
+                    approve.mutate(app.id, {
+                      onSuccess: () => router.push(backHref),
+                    })
+                  }
+                  className={ADMIN_ACTION_SUCCESS}
+                >
+                  {t("common.approve")}
+                </button>
+                <button
+                  type="button"
+                  disabled={reject.isPending}
+                  onClick={() =>
+                    reject.mutate(app.id, {
+                      onSuccess: () => router.push(backHref),
+                    })
+                  }
+                  className={ADMIN_ACTION_DANGER}
+                >
+                  {t("admin.rejectSupplierRequest")}
+                </button>
+              </div>
+            )}
+            {app.status === "approved" && (
+              <button
+                type="button"
+                disabled={updateAccount.isPending}
+                onClick={() =>
+                  updateAccount.mutate({
+                    id: app.id,
+                    active: !accountActive,
+                  })
+                }
+                className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center hover:bg-orange-300/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`}
+              >
+                {accountActive
+                  ? t("admin.supplierAccountAction.deactivateAccount")
+                  : t("admin.supplierAccountAction.activateAccount")}
+              </button>
+            )}
+            <StatusBadge
+              status={supplierApplicationDisplayStatus(app)}
+              className={STATUS_BADGE_ACTION_SIZE_CLASS}
+            />
+          </div>
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden">
+          <div className="flex shrink-0 flex-col gap-2.5">
+            <div className={ADMIN_SUPPLIER_IDENTITY_GRID_CLASS}>
+              <div className={ADMIN_SUPPLIER_IDENTITY_NAME_CELL_CLASS}>
+                <Input
+                  label={t("checkout.fullName")}
+                  value={displayValue(app.full_name)}
+                  readOnly
+                  className={READONLY_FIELD_CLASS}
+                />
+              </div>
+              <div className={ADMIN_SUPPLIER_IDENTITY_HALF_CELL_CLASS}>
+                <Input
+                  label={t("admin.mobile")}
+                  value={displayValue(app.mobile)}
+                  readOnly
+                  dir="ltr"
+                  className={READONLY_FIELD_CLASS}
+                />
+              </div>
+              <div className={ADMIN_SUPPLIER_IDENTITY_HALF_CELL_CLASS}>
+                <Input
+                  label={t("admin.nationalId")}
+                  value={displayValue(app.national_id)}
+                  readOnly
+                  dir="ltr"
+                  className={READONLY_FIELD_CLASS}
+                />
+              </div>
+            </div>
+
+            <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
+              <Input
+                label={t("admin.shopName")}
+                value={displayValue(app.shop_name)}
+                readOnly
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label={t("admin.cooperationField")}
+                value={displayValue(app.cooperation_role)}
+                readOnly
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label={t("admin.email")}
+                value={displayValue(app.email)}
+                readOnly
+                dir="ltr"
+                className={READONLY_FIELD_CLASS}
+              />
+            </div>
+
+            <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
+              <Input
+                label={t("address.province")}
+                value={displayValue(app.province)}
+                readOnly
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label={t("address.city")}
+                value={displayValue(app.city)}
+                readOnly
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label={t("admin.postalCode")}
+                value={displayValue(app.postal_code)}
+                readOnly
+                dir="ltr"
+                className={READONLY_FIELD_CLASS}
+              />
+            </div>
+          </div>
+
+          <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-hidden">
+            <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
+              {t("admin.address")}
+            </label>
+            <textarea
+              readOnly
+              value={displayValue(app.street_address ?? app.address)}
+              className={READONLY_TEXTAREA_CLASS}
+            />
+          </div>
+
+          <div className="shrink-0">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <AdminSupplierDocumentActions
+                doc={national}
+                onView={setPreviewDoc}
+              />
+              <AdminSupplierDocumentActions
+                doc={business}
+                onView={setPreviewDoc}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <AdminDocumentPreviewModal
+        doc={previewDoc}
+        onClose={() => setPreviewDoc(null)}
+      />
+    </div>
+  );
+}

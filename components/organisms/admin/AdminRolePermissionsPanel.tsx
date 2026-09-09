@@ -1,0 +1,281 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import {
+  useAdminPermissionsList,
+  useAdminRoles,
+  useUpdateAdminRole,
+} from "@/hooks/queries/use-admin-roles";
+import { focusInlineEditInput } from "@/lib/admin-inline-edit";
+import { useLocale } from "@/components/providers/LocaleProvider";
+
+const PAGE_STACK_CLASS =
+  "flex min-h-0 flex-col gap-3 max-lg:min-h-0 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden";
+
+const PANEL_RING_CLASS =
+  "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden rounded-2xl border border-gray-100 p-4 dark:border-white/10";
+
+const ROLE_LABEL_READONLY_CLASS =
+  "flex min-h-[42px] min-w-0 flex-1 items-center rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-dana text-zinc-700 dark:border-white/20 dark:text-white";
+
+const ROLE_LABEL_INPUT_CLASS =
+  "min-w-0 flex-1 rounded-xl border border-gray-200 bg-transparent px-4 py-2.5 text-sm font-dana text-zinc-700 outline-none focus:border-orange-300/60 focus:ring-1 focus:ring-orange-300/20 dark:border-white/20 dark:text-white";
+
+const EDIT_LABEL_BTN_CLASS =
+  "inline-flex h-[42px] w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-orange-300/40 text-orange-300 transition-all hover:border-orange-300/55 hover:text-orange-400 dark:border-orange-300/25 dark:text-orange-200 dark:hover:text-orange-100";
+
+const SECONDARY_ACTION_CLASS =
+  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-orange-300/40 px-3 py-2 text-sm font-dana text-orange-300 transition-all hover:border-orange-300/55 hover:text-orange-400 dark:border-orange-300/25 dark:text-orange-200 dark:hover:text-orange-100";
+
+interface AdminRolePermissionsPanelProps {
+  roleId: number;
+  onBack: () => void;
+  onAddPermission?: () => void;
+}
+
+export function AdminRolePermissionsPanel({
+  roleId,
+  onBack,
+  onAddPermission,
+}: AdminRolePermissionsPanelProps) {
+  const { t } = useLocale();
+  const { data: roles = [] } = useAdminRoles();
+  const { data: permissions = [], isLoading: permsLoading } =
+    useAdminPermissionsList();
+  const updateRole = useUpdateAdminRole();
+  const [editLabel, setEditLabel] = useState("");
+  const [editingLabel, setEditingLabel] = useState(false);
+  const [checked, setChecked] = useState<Set<number>>(new Set());
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const labelInputRef = useRef<HTMLInputElement>(null);
+
+  const role = roles.find((r) => r.id === roleId);
+
+  useEffect(() => {
+    if (role) {
+      setEditLabel(role.label);
+      setChecked(new Set(role.permissionIds ?? []));
+      setEditingLabel(false);
+    }
+  }, [role]);
+
+  useLayoutEffect(() => {
+    if (!editingLabel) return;
+    focusInlineEditInput(labelInputRef.current);
+  }, [editingLabel]);
+
+  function toggleLabelEdit() {
+    if (editingLabel) {
+      setEditLabel(role?.label ?? "");
+      setEditingLabel(false);
+      return;
+    }
+    setEditingLabel(true);
+  }
+
+  function togglePermission(id: number) {
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function saveRole() {
+    if (!editLabel.trim()) {
+      setError(t("admin.roleLabelRequired"));
+      return;
+    }
+    setMessage(null);
+    setError(null);
+    try {
+      await updateRole.mutateAsync({
+        id: roleId,
+        label: editLabel.trim(),
+        permissionIds: Array.from(checked),
+      });
+      setEditingLabel(false);
+      setMessage(t("admin.roleSaved"));
+    } catch (err) {
+      const apiMessage =
+        err instanceof Error && err.message ? err.message : null;
+      setError(apiMessage ?? t("common.error"));
+    }
+  }
+
+  if (!role) {
+    return (
+      <div className="space-y-3">
+        <p className="font-dana text-gray-500">{t("admin.roleNotFound")}</p>
+        <button type="button" onClick={onBack} className={SECONDARY_ACTION_CLASS}>
+          <AdminBackIcon />
+          <span>{t("common.back")}</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={PAGE_STACK_CLASS}>
+      <div className="flex shrink-0 items-center justify-between gap-4">
+        <h2 className="min-w-0 truncate text-lg font-morabba-medium text-zinc-700 dark:text-white">
+          {t("admin.editRoleTitle")}
+        </h2>
+        <div className="flex shrink-0 items-center gap-2">
+          {onAddPermission && (
+            <button
+              type="button"
+              onClick={onAddPermission}
+              className={SECONDARY_ACTION_CLASS}
+            >
+              <PlusIcon />
+              <span>{t("admin.addPermission")}</span>
+            </button>
+          )}
+          <button type="button" onClick={onBack} className={SECONDARY_ACTION_CLASS}>
+            <AdminBackIcon />
+            <span>{t("common.back")}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className={PANEL_RING_CLASS}>
+        <div className="shrink-0 space-y-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+              {t("admin.roleLabel")}
+            </span>
+            <p
+              className="shrink-0 text-xs font-dana text-gray-500"
+              dir="ltr"
+              title={
+                role.isSystem
+                  ? `${t("admin.systemRole")} · ${role.name}`
+                  : role.name
+              }
+            >
+              {role.isSystem
+                ? `${t("admin.systemRole")} · ${role.name}`
+                : role.name}
+            </p>
+          </div>
+          <div className="flex items-stretch gap-2">
+            <div className="min-w-0 flex-1">
+              {editingLabel ? (
+                <input
+                  ref={labelInputRef}
+                  value={editLabel}
+                  onChange={(e) => setEditLabel(e.target.value)}
+                  className={`${ROLE_LABEL_INPUT_CLASS} w-full`}
+                  aria-label={t("admin.roleLabel")}
+                />
+              ) : (
+                <div className={ROLE_LABEL_READONLY_CLASS}>
+                  <span className="min-w-0 truncate">{editLabel}</span>
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={toggleLabelEdit}
+              className={EDIT_LABEL_BTN_CLASS}
+              aria-label={t("admin.editRoleName")}
+              aria-pressed={editingLabel}
+            >
+              <PencilIcon />
+            </button>
+          </div>
+        </div>
+
+        <p className="shrink-0 text-xs leading-snug font-dana text-gray-500">
+          {t("admin.permissionsAssignHint")}
+        </p>
+
+        <div className="dashboard-sidebar-panel min-h-0 flex-1 overflow-y-auto lg:overscroll-contain">
+          {permsLoading ? (
+            <p className="text-sm font-dana text-gray-500">{t("common.loading")}</p>
+          ) : (
+            <ul className="grid grid-cols-4 gap-1.5 max-sm:grid-cols-1 sm:max-md:grid-cols-2 md:max-lg:grid-cols-3 lg:grid-cols-4">
+              {permissions.map((perm) => (
+                <li key={perm.id}>
+                  <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-transparent px-2 py-2 transition-colors hover:border-gray-200/80 dark:hover:border-white/10">
+                    <input
+                      type="checkbox"
+                      checked={checked.has(perm.id)}
+                      onChange={() => togglePermission(perm.id)}
+                      className="mt-1 cursor-pointer accent-orange-300"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-dana text-zinc-700 dark:text-white">
+                        {perm.label ?? perm.name}
+                      </span>
+                      <span
+                        className="block text-xs font-dana text-gray-500"
+                        dir="ltr"
+                      >
+                        {perm.name}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3 dark:border-white/10">
+          {message && (
+            <p className="text-xs font-dana text-emerald-600">{message}</p>
+          )}
+          {error && <p className="text-xs font-dana text-red-500">{error}</p>}
+          <button
+            type="button"
+            onClick={saveRole}
+            disabled={updateRole.isPending || permsLoading || !editLabel.trim()}
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
+          >
+            {updateRole.isPending ? t("common.saving") : t("common.save")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg
+      className="h-4 w-4 shrink-0"
+      aria-hidden
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    >
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+    </svg>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg
+      className="h-5 w-5"
+      aria-hidden
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"
+      />
+    </svg>
+  );
+}

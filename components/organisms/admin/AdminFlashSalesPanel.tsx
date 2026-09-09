@@ -1,0 +1,429 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
+import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
+import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { AdminFlashSaleCreatePanel } from "@/components/organisms/admin/AdminFlashSaleCreatePanel";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useCurrency } from "@/components/providers/CurrencyProvider";
+import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
+import { useAdminProducts } from "@/hooks/queries/use-admin-products";
+import { queryKeys } from "@/lib/query/keys";
+import { filterAdminProducts } from "@/lib/admin-product-search";
+import {
+  ADMIN_PANEL_FADE_OVERLAY_CLASS,
+  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+} from "@/lib/admin-panel-layout";
+import { ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
+import {
+  downloadAdminTableListExcel,
+  downloadAdminTableListPdf,
+  openAdminTableListPrintPreview,
+  type AdminTableListColumn,
+} from "@/lib/admin-table-list-export";
+import type { MockFlashSale } from "@/data/mock-panel-data";
+import type { AdminProductRow } from "@/types/admin-product";
+import {
+  computeFlashSalePrice,
+  hasFlashSaleForProduct,
+  resolveFlashSaleForProduct,
+} from "@/lib/admin-flash-sale-display";
+import {
+  ADMIN_ACTION_NEUTRAL,
+  ADMIN_ACTION_SUCCESS,
+  adminTableActionsRowClass,
+} from "@/lib/admin-action-button-styles";
+import { formatAmountDigits } from "@/lib/i18n/format";
+
+const FLASH_SALE_TABLE_CLASS =
+  "min-w-0 w-full max-lg:table-fixed lg:min-w-[32rem]";
+
+type FlashSaleListFilter = "all" | "registered";
+
+const FLASH_SALE_LIST_FILTERS: FlashSaleListFilter[] = ["all", "registered"];
+
+export function AdminFlashSalesPanel() {
+  const { t, locale, formatDateTime } = useLocale();
+  const { formatMoney, unitLabel } = useCurrency();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [listFilter, setListFilter] = useState<FlashSaleListFilter>("all");
+  const [exportError, setExportError] = useState("");
+  const [formState, setFormState] = useState<{
+    product: AdminProductRow;
+    existingSale?: MockFlashSale;
+  } | null>(null);
+
+  const { data: products = [], isLoading, isFetching, isError, refetch } =
+    useAdminProducts();
+  const { data: flashSales = [] } = useAdminCatalog<MockFlashSale>(
+    queryKeys.admin.flashSales(),
+    "/api/admin/flash-sales"
+  );
+
+  const filteredProducts = useMemo(() => {
+    const byRegistration =
+      listFilter === "registered"
+        ? products.filter((p) => hasFlashSaleForProduct(flashSales, p.name))
+        : products;
+    return filterAdminProducts(byRegistration, searchQuery);
+  }, [products, flashSales, searchQuery, listFilter]);
+
+  function listFilterLabel(filter: FlashSaleListFilter): string {
+    if (filter === "all") return t("admin.usersFilterAll");
+    return t("admin.flashSale.registered");
+  }
+
+  function openFormForProduct(product: AdminProductRow) {
+    const existingSale = resolveFlashSaleForProduct(flashSales, product.name);
+    setFormState({ product, existingSale });
+  }
+
+  const exportColumns = useMemo((): AdminTableListColumn<AdminProductRow>[] => {
+    const columns: AdminTableListColumn<AdminProductRow>[] = [
+      { header: t("admin.name"), value: (r) => r.name },
+      {
+        header: t("admin.stock"),
+        align: "center",
+        value: (r) => String(r.stock),
+      },
+      {
+        header: t("admin.flashSale.price"),
+        align: "center",
+        value: (r) => {
+          const sale = resolveFlashSaleForProduct(flashSales, r.name);
+          if (!sale) return "—";
+          return formatMoney(
+            computeFlashSalePrice(r.price, sale.discount_percent)
+          );
+        },
+      },
+      {
+        header: t("admin.flashSale.saleQuantity"),
+        align: "center",
+        value: (r) => {
+          const sale = resolveFlashSaleForProduct(flashSales, r.name);
+          return sale ? String(sale.sale_quantity) : "—";
+        },
+      },
+    ];
+
+    if (listFilter === "registered") {
+      columns.push({
+        header: t("admin.flashSale.soldQuantity"),
+        align: "center",
+        value: (r) => {
+          const sale = resolveFlashSaleForProduct(flashSales, r.name);
+          return sale ? String(sale.sold_quantity ?? 0) : "—";
+        },
+      });
+    }
+
+    return columns;
+  }, [t, flashSales, formatMoney, listFilter]);
+
+  const exportLabels = useMemo(() => {
+    const metaLine = t("admin.printFlashSalesAt", {
+      date: formatDateTime(new Date()),
+    });
+    return {
+      title: t("admin.printFlashSalesTitle"),
+      metaLine,
+      empty: t("common.noData"),
+      printNow: t("admin.printProductsNow"),
+      previewHint: t("admin.printProductsPreviewHint"),
+    };
+  }, [t, formatDateTime]);
+
+  const exportDisabled = filteredProducts.length === 0;
+
+  async function handleExportPdf() {
+    setExportError("");
+    const stamp = new Date().toISOString().slice(0, 10);
+    try {
+      await downloadAdminTableListPdf(
+        filteredProducts,
+        exportColumns,
+        exportLabels,
+        locale,
+        `flash-sales-${stamp}.pdf`
+      );
+    } catch (err) {
+      console.error(err);
+      setExportError(t("admin.exportProductsPdfError"));
+    }
+  }
+
+  function handleExportExcel() {
+    setExportError("");
+    const stamp = new Date().toISOString().slice(0, 10);
+    try {
+      downloadAdminTableListExcel(
+        filteredProducts,
+        exportColumns,
+        exportLabels,
+        `flash-sales-${stamp}.xlsx`
+      );
+    } catch (err) {
+      console.error(err);
+      setExportError(t("common.error"));
+    }
+  }
+
+  function handlePrintList() {
+    setExportError("");
+    try {
+      openAdminTableListPrintPreview(
+        filteredProducts,
+        exportColumns,
+        exportLabels,
+        locale
+      );
+    } catch (err) {
+      console.error(err);
+      setExportError(t("common.error"));
+    }
+  }
+
+  const columns = useMemo(() => {
+    const priceHeaderMobile = (
+      <span className="flex flex-col items-center gap-0.5 leading-tight lg:hidden">
+        <span className="whitespace-nowrap">{t("admin.flashSale.priceColumn")}</span>
+        <span className="text-[10px] font-dana font-normal text-gray-500 dark:text-gray-400">
+          ({unitLabel})
+        </span>
+      </span>
+    );
+
+    return [
+      {
+        key: "name",
+        header: t("admin.name"),
+        align: "start" as const,
+        className:
+          "max-lg:w-[42%] max-lg:min-w-0 max-lg:px-2 lg:max-w-[20rem] lg:min-w-0 lg:overflow-hidden lg:px-5",
+        render: (row: AdminProductRow) => (
+          <button
+            type="button"
+            title={row.name}
+            onClick={() => openFormForProduct(row)}
+            className="w-full min-w-0 cursor-pointer text-start font-dana text-orange-300 hover:underline max-lg:block max-lg:max-w-full max-lg:truncate max-lg:text-xs lg:block lg:max-w-full lg:truncate lg:whitespace-nowrap"
+          >
+            {row.name}
+          </button>
+        ),
+      },
+      {
+        key: "stock",
+        header: t("admin.stock"),
+        align: "center" as const,
+        className: "max-lg:w-[14%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-xs",
+        render: (row: AdminProductRow) => row.stock,
+      },
+      {
+        key: "flash_sale_price",
+        header: (
+          <>
+            {priceHeaderMobile}
+            <span className="hidden lg:inline">{t("admin.flashSale.priceColumn")}</span>
+          </>
+        ),
+        align: "center" as const,
+        className:
+          "max-lg:w-[17%] max-lg:min-w-0 max-lg:whitespace-normal max-lg:px-1.5 lg:w-0 lg:whitespace-nowrap lg:px-4",
+        render: (row: AdminProductRow) => {
+          const sale = resolveFlashSaleForProduct(flashSales, row.name);
+          if (!sale) {
+            return <span className="text-sm font-dana text-gray-400">—</span>;
+          }
+          const amount = computeFlashSalePrice(row.price, sale.discount_percent);
+          return (
+            <>
+              <span className="inline-block lg:hidden" dir="ltr">
+                {formatAmountDigits(amount, locale)}
+              </span>
+              <span className="hidden lg:inline">{formatMoney(amount)}</span>
+            </>
+          );
+        },
+      },
+      {
+        key: "sale_quantity",
+        header: (
+          <>
+            <span className="lg:hidden">{t("admin.flashSale.saleQuantityShort")}</span>
+            <span className="hidden lg:inline">{t("admin.flashSale.saleQuantity")}</span>
+          </>
+        ),
+        align: "center" as const,
+        className:
+          "max-lg:w-[11%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-xs lg:w-0 lg:whitespace-nowrap lg:px-4",
+        render: (row: AdminProductRow) => {
+          const sale = resolveFlashSaleForProduct(flashSales, row.name);
+          if (!sale) {
+            return <span className="text-sm font-dana text-gray-400">—</span>;
+          }
+          return sale.sale_quantity;
+        },
+      },
+      {
+        key: "actions",
+        header: t("common.actions"),
+        align: "center" as const,
+        className:
+          "max-lg:w-[16%] max-lg:min-w-0 max-lg:px-1 lg:w-[6.25rem] lg:min-w-[6.25rem] lg:max-w-[6.25rem] lg:overflow-hidden lg:whitespace-nowrap",
+        render: (row: AdminProductRow) => {
+          const hasSale = hasFlashSaleForProduct(flashSales, row.name);
+          const actionTitle = hasSale
+            ? t("admin.flashSale.edit")
+            : t("admin.flashSale.register");
+          return (
+            <div
+              className={`${adminTableActionsRowClass(false, true)} min-w-0 max-w-full max-lg:gap-1 lg:w-full`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                title={actionTitle}
+                onClick={() => openFormForProduct(row)}
+                className={`${
+                  hasSale ? ADMIN_ACTION_NEUTRAL : ADMIN_ACTION_SUCCESS
+                } inline-grid min-h-[38px] place-items-center admin-action-btn--shrink max-lg:min-h-0 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight lg:box-border lg:w-full lg:min-w-0 lg:max-w-full lg:px-2 lg:py-1.5 lg:text-xs`}
+              >
+                <span
+                  className={`col-start-1 row-start-1 whitespace-nowrap ${
+                    hasSale ? "invisible" : ""
+                  }`}
+                  aria-hidden={hasSale}
+                >
+                  {t("admin.flashSale.registerShort")}
+                </span>
+                <span
+                  className={`col-start-1 row-start-1 whitespace-nowrap ${
+                    hasSale ? "" : "invisible"
+                  }`}
+                  aria-hidden={!hasSale}
+                >
+                  {t("common.edit")}
+                </span>
+              </button>
+            </div>
+          );
+        },
+      },
+    ];
+  }, [t, locale, unitLabel, formatMoney, flashSales]);
+
+  if (isLoading) {
+    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+  }
+
+  if (isError) {
+    return (
+      <div className="space-y-3">
+        <p className="font-dana text-red-500">{t("common.error")}</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="text-sm font-dana text-orange-300 hover:underline"
+        >
+          {t("common.retry")}
+        </button>
+      </div>
+    );
+  }
+
+  if (formState) {
+    const formTitle = formState.existingSale
+      ? t("admin.flashSale.editTitle")
+      : t("admin.flashSale.createTitle");
+
+    return (
+      <div className={`${ADMIN_PANEL_FADE_OVERLAY_CLASS} gap-2`}>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+              {formTitle}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFormState(null)}
+            className={ADMIN_USER_SECONDARY_ACTION_CLASS}
+          >
+            <AdminBackIcon />
+            <span>{t("common.back")}</span>
+          </button>
+        </div>
+        <AdminFlashSaleCreatePanel
+          product={formState.product}
+          existingSale={formState.existingSale}
+          onSaved={() => setFormState(null)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 max-lg:flex-nowrap">
+        <div className="min-w-0">
+          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+            {t("admin.flashSales")}
+          </h2>
+          <p className="mt-1 hidden text-sm font-dana text-gray-500 lg:block">
+            {t("admin.flashSale.selectProductHint")}
+          </p>
+          {exportError && (
+            <p className="mt-1 text-xs font-dana text-red-500">{exportError}</p>
+          )}
+        </div>
+        <AdminListExportActions
+          disabled={exportDisabled}
+          onPrint={handlePrintList}
+          onExportPdf={handleExportPdf}
+          onExportExcel={handleExportExcel}
+          printAriaLabel={t("admin.printFlashSalesList")}
+        />
+      </div>
+
+      <div className="shrink-0 space-y-2">
+        <AdminPanelSearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={t("admin.flashSale.searchPlaceholder")}
+          trailing={
+            <AdminPanelSearchStatusFilters
+              filters={FLASH_SALE_LIST_FILTERS}
+              value={listFilter}
+              onChange={setListFilter}
+              getLabel={listFilterLabel}
+              ariaLabel={t("admin.flashSale.listFilter")}
+            />
+          }
+        />
+        {isFetching && (
+          <p className="text-sm font-dana text-gray-500">{t("common.updating")}</p>
+        )}
+      </div>
+
+      <AdminListWithScrollbarRail
+        contentKey={`${searchQuery}-${listFilter}-${filteredProducts.length}`}
+      >
+        <DataTable
+          columns={columns}
+          data={filteredProducts}
+          emptyMessage={t("common.noData")}
+          wrapperClassName="rounded-none border-0"
+          scrollable={false}
+          stickyHeader
+          tableClassName={FLASH_SALE_TABLE_CLASS}
+          onRowClick={(row) => openFormForProduct(row)}
+        />
+      </AdminListWithScrollbarRail>
+    </div>
+  );
+}

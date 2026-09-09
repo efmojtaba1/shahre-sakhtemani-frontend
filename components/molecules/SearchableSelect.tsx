@@ -1,0 +1,515 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "@/components/atoms/Icon";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useRtlTextField } from "@/hooks/use-rtl-text-field";
+import {
+  focusNextFormField,
+  handleFormFieldEnterKey,
+} from "@/lib/form-field-focus";
+import {
+  inlineErrorInputClass,
+  inlineErrorTextClass,
+} from "@/lib/i18n/inline-error-align";
+
+export interface SearchableSelectOption {
+  id: number | string;
+  name: string;
+}
+
+interface SearchableSelectProps {
+  label: string;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  options: SearchableSelectOption[];
+  value: string;
+  selectedId?: number | string | null;
+  onChange: (name: string, id: number | string | null) => void;
+  allowCustom?: boolean;
+  disabled?: boolean;
+  loading?: boolean;
+  error?: string;
+  required?: boolean;
+  inlineError?: boolean;
+  onErrorDismiss?: () => void;
+  /** combobox: جستجو در خود فیلد | panel: دکمه + جستجوی جدا داخل منو */
+  menuVariant?: "combobox" | "panel";
+  /** نمایش باکس جستجو داخل منو — پیش‌فرض true */
+  searchable?: boolean;
+}
+
+const TRIGGER_CLASS =
+  "w-full min-h-[42px] rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 px-4 py-2.5 text-start text-sm font-dana text-zinc-700 dark:text-white cursor-pointer outline-none focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 transition-all";
+
+const FIELD_CLASS =
+  "w-full rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 px-4 py-2.5 text-sm font-dana text-zinc-700 dark:text-white placeholder:text-gray-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 outline-none transition-all";
+
+const PANEL_SEARCH_CLASS =
+  "w-full rounded-lg border border-gray-200 dark:border-white/10 bg-transparent px-3 py-2 text-sm font-dana text-zinc-700 dark:text-white placeholder:text-gray-400 outline-none focus:border-orange-300";
+
+const PANEL_MENU_CLASS =
+  "dropdown-scroll fixed z-[200] flex flex-col overflow-hidden rounded-xl border border-gray-100 dark:border-white/10 bg-white dark:bg-zinc-800 shadow-lg";
+
+/** فاصله منو تا لبه پایین ظرف فرم (data-field-menu-boundary) */
+const MENU_FORM_BOTTOM_GAP = 12;
+const MENU_TRIGGER_GAP = 4;
+const PANEL_MENU_MAX_HEIGHT = 288;
+const COMBOBOX_MENU_MAX_HEIGHT = 224;
+
+const PANEL_ITEM_CLASS =
+  "text-zinc-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-700";
+
+const PANEL_ITEM_HIGHLIGHT_CLASS =
+  "bg-gray-50 dark:bg-zinc-700 text-zinc-700 dark:text-white";
+
+/**
+ * لیست قابل جستجو — انتخاب از گزینه‌ها یا تایپ مقدار دلخواه (allowCustom)
+ */
+export function SearchableSelect({
+  label,
+  placeholder = "انتخاب کنید…",
+  searchPlaceholder = "جستجو…",
+  options,
+  value,
+  selectedId = null,
+  onChange,
+  allowCustom = false,
+  disabled = false,
+  loading = false,
+  error,
+  required,
+  inlineError = false,
+  onErrorDismiss,
+  menuVariant = "combobox",
+  searchable = true,
+}: SearchableSelectProps) {
+  const { dir: localeDir } = useLocale();
+  const listId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const wasFocusedRef = useRef(false);
+  const justClosedRef = useRef(false);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState(value);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [panelSearch, setPanelSearch] = useState("");
+  const [highlight, setHighlight] = useState(0);
+  const [isEditing, setIsEditing] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
+  const {
+    ref: inputRef,
+    dir,
+    rtlClass,
+    wrapOnChange,
+    wrapOnBlur,
+  } = useRtlTextField(localeDir, undefined, query);
+  const {
+    ref: panelSearchInputRef,
+    dir: panelSearchDir,
+    rtlClass: panelSearchRtlClass,
+    wrapOnChange: wrapPanelSearchChange,
+  } = useRtlTextField(localeDir, undefined, panelSearch);
+
+  useEffect(() => {
+    setQuery(value);
+  }, [value]);
+
+  const activeSearch = searchable
+    ? menuVariant === "panel"
+      ? panelSearch
+      : isEditing
+        ? searchQuery
+        : ""
+    : "";
+
+  const filtered = options.filter((o) => {
+    const q = activeSearch.trim().toLowerCase();
+    if (!q) return true;
+    return o.name.toLowerCase().includes(q);
+  });
+
+  const commitCustom = useCallback(() => {
+    const text = query.trim();
+    if (!text) return;
+    if (allowCustom) {
+      onChange(text, null);
+      setOpen(false);
+      return;
+    }
+    const exact = options.find(
+      (o) => o.name.toLowerCase() === text.toLowerCase()
+    );
+    if (exact) {
+      onChange(exact.name, exact.id);
+      setOpen(false);
+    }
+  }, [allowCustom, onChange, options, query]);
+
+  const updateMenuPosition = useCallback(() => {
+    const el =
+      menuVariant === "panel" ? triggerRef.current : inputRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const boundary = el.closest("[data-field-menu-boundary]");
+    const boundaryBottom = boundary
+      ? boundary.getBoundingClientRect().bottom
+      : window.innerHeight;
+    const preferredMax =
+      menuVariant === "panel" ? PANEL_MENU_MAX_HEIGHT : COMBOBOX_MENU_MAX_HEIGHT;
+    const spaceBelow =
+      boundaryBottom - rect.bottom - MENU_TRIGGER_GAP - MENU_FORM_BOTTOM_GAP;
+    const maxHeight = Math.max(96, Math.min(preferredMax, spaceBelow));
+    setMenuStyle({
+      top: rect.bottom + MENU_TRIGGER_GAP,
+      left: rect.left,
+      width: rect.width,
+      maxHeight,
+    });
+  }, [menuVariant]);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setMenuStyle(null);
+      return;
+    }
+    updateMenuPosition();
+    window.addEventListener("scroll", updateMenuPosition, true);
+    window.addEventListener("resize", updateMenuPosition);
+    return () => {
+      window.removeEventListener("scroll", updateMenuPosition, true);
+      window.removeEventListener("resize", updateMenuPosition);
+    };
+  }, [open, updateMenuPosition, filtered.length]);
+
+  useEffect(() => {
+    if (!open || menuVariant !== "panel") return;
+    setPanelSearch("");
+    setHighlight(0);
+    if (searchable) {
+      window.setTimeout(() => panelSearchInputRef.current?.focus(), 0);
+    }
+  }, [open, menuVariant, panelSearchInputRef, searchable]);
+
+  useEffect(() => {
+    function onDocClick(e: MouseEvent) {
+      const target = e.target as Node;
+      if (rootRef.current?.contains(target)) return;
+      if (
+        target instanceof Element &&
+        target.closest(`[data-searchable-select-list="${listId}"]`)
+      ) {
+        return;
+      }
+      setOpen(false);
+    }
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [listId]);
+
+  function beginEditing() {
+    setIsEditing(true);
+    onErrorDismiss?.();
+  }
+
+  function selectOption(opt: SearchableSelectOption) {
+    beginEditing();
+    onChange(opt.name, opt.id);
+    setQuery(opt.name);
+    setSearchQuery("");
+    setPanelSearch("");
+    setOpen(false);
+  }
+
+  const isEmpty =
+    menuVariant === "panel" ? !value.trim() : !query.trim();
+  const showInvalid = Boolean(error) && inlineError && isEmpty && !isEditing;
+  const showInlineError = showInvalid;
+  const inlineErrorAlignClass = inlineErrorInputClass(localeDir);
+  const inlineErrorTextAlignClass = inlineErrorTextClass(localeDir);
+  const effectivePlaceholder = loading
+    ? "در حال بارگذاری…"
+    : showInlineError
+      ? error
+      : placeholder;
+
+  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (!open && e.key === "Enter") {
+      if (focusNextFormField(e.currentTarget)) {
+        e.preventDefault();
+        return;
+      }
+      setOpen(true);
+      return;
+    }
+    if (!open && e.key === "ArrowDown") {
+      setOpen(true);
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlight((h) => Math.min(h + 1, Math.max(0, filtered.length - 1)));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlight((h) => Math.max(h - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (filtered[highlight]) {
+        selectOption(filtered[highlight]);
+      } else {
+        commitCustom();
+      }
+    } else if (e.key === "Escape") {
+      setOpen(false);
+    }
+  }
+
+  function onPanelSearchKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlight((h) => Math.min(h + 1, Math.max(0, filtered.length - 1)));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlight((h) => Math.max(h - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (filtered[highlight]) selectOption(filtered[highlight]);
+    } else if (e.key === "Escape") {
+      setOpen(false);
+    }
+  }
+
+  function optionItemClass(idx: number): string {
+    const highlighted = idx === highlight;
+    if (menuVariant === "panel") {
+      return highlighted ? PANEL_ITEM_HIGHLIGHT_CLASS : PANEL_ITEM_CLASS;
+    }
+    return highlighted
+      ? "bg-orange-100 dark:bg-orange-900/30 text-zinc-800 dark:text-white"
+      : "text-zinc-700 dark:text-white hover:bg-gray-50 dark:hover:bg-zinc-700";
+  }
+
+  const listContent =
+    filtered.length === 0 ? (
+      <li className="px-4 py-2 text-sm font-dana text-gray-500 dark:text-gray-300">
+        {allowCustom
+          ? "موردی یافت نشد — همان متن تایپ‌شده استفاده می‌شود."
+          : "موردی یافت نشد."}
+      </li>
+    ) : (
+      filtered.map((opt, idx) => (
+        <li
+          key={opt.id}
+          role="option"
+          aria-selected={selectedId === opt.id}
+          className={`cursor-pointer px-4 py-2 text-sm font-dana ${optionItemClass(idx)}`}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => selectOption(opt)}
+          onMouseEnter={() => setHighlight(idx)}
+        >
+          {opt.name}
+        </li>
+      ))
+    );
+
+  return (
+    <div ref={rootRef} className="relative space-y-1.5">
+      <label className="block text-sm font-dana-medium text-zinc-700 dark:text-white">
+        {label}
+        {required && <span className="text-red-500 mr-1">*</span>}
+      </label>
+
+      {menuVariant === "panel" ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          disabled={disabled || loading}
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => setOpen((v) => !v)}
+          onKeyDown={(e) => {
+            if (!open) {
+              handleFormFieldEnterKey(e);
+            }
+          }}
+          className={`${TRIGGER_CLASS} ${
+            showInvalid ? "border-red-500 focus:border-red-500 focus:ring-red-500/25" : ""
+          }`}
+        >
+          {value ? (
+            <span className="line-clamp-2">{value}</span>
+          ) : (
+            <span
+              className={
+                showInvalid
+                  ? `text-red-500 dark:text-red-400 ${inlineErrorTextAlignClass}`
+                  : "text-gray-400"
+              }
+            >
+              {effectivePlaceholder}
+            </span>
+          )}
+        </button>
+      ) : (
+        <div className="relative">
+          <input
+            ref={inputRef}
+            type="text"
+            dir={dir}
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            disabled={disabled || loading}
+            readOnly={!searchable}
+            placeholder={effectivePlaceholder}
+            value={query}
+            aria-invalid={showInvalid || undefined}
+            onChange={wrapOnChange((e) => {
+              if (!searchable) return;
+              beginEditing();
+              setQuery(e.target.value);
+              setSearchQuery(e.target.value);
+              setOpen(true);
+              setHighlight(0);
+              if (allowCustom) {
+                onChange(e.target.value, null);
+              }
+            })}
+            onFocus={() => {
+              wasFocusedRef.current = true;
+              beginEditing();
+              setSearchQuery("");
+              setOpen(true);
+            }}
+            onMouseDown={(e) => {
+              if (open) {
+                e.preventDefault();
+                setOpen(false);
+                justClosedRef.current = true;
+              }
+            }}
+            onClick={() => {
+              if (justClosedRef.current) {
+                justClosedRef.current = false;
+                return;
+              }
+              if (!searchable) {
+                setOpen(true);
+              } else if (!open) {
+                setOpen(true);
+              }
+            }}
+            onBlur={wrapOnBlur(() => {
+              setIsEditing(false);
+              window.setTimeout(() => {
+                if (!rootRef.current?.contains(document.activeElement)) {
+                  commitCustom();
+                }
+              }, 150);
+            })}
+            onKeyDown={onKeyDown}
+            className={`${FIELD_CLASS} ${rtlClass} ${
+              !searchable ? "cursor-pointer pe-10" : ""
+            } ${
+              showInvalid
+                ? "border-red-500 focus:border-red-500 focus:ring-red-500/25"
+                : ""
+            } ${
+              showInlineError
+                ? `placeholder:text-red-500 dark:placeholder:text-red-400 ${inlineErrorAlignClass}`
+                : ""
+            }`}
+          />
+          <span
+            className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-gray-400 dark:text-gray-500"
+            aria-hidden
+          >
+            <Icon name="chevron-down-mini" className="h-4 w-4 shrink-0" />
+          </span>
+        </div>
+      )}
+
+      {error && !inlineError && (
+        <p className="text-xs text-red-600 font-dana" role="alert">
+          {error}
+        </p>
+      )}
+
+      {typeof document !== "undefined" &&
+        open &&
+        !disabled &&
+        !loading &&
+        menuStyle &&
+        createPortal(
+          menuVariant === "panel" ? (
+            <div
+              data-searchable-select-list={listId}
+              style={{
+                top: menuStyle.top,
+                left: menuStyle.left,
+                width: menuStyle.width,
+                maxHeight: menuStyle.maxHeight,
+              }}
+              className={PANEL_MENU_CLASS}
+            >
+              {searchable && (
+                <div className="shrink-0 p-2 border-b border-gray-100 dark:border-white/10">
+                  <input
+                    ref={panelSearchInputRef}
+                    type="search"
+                    dir={panelSearchDir}
+                    value={panelSearch}
+                    onChange={wrapPanelSearchChange((e) => {
+                      setPanelSearch(e.target.value);
+                      setHighlight(0);
+                    })}
+                    onKeyDown={onPanelSearchKeyDown}
+                    placeholder={searchPlaceholder}
+                    className={`${PANEL_SEARCH_CLASS} ${panelSearchRtlClass}`}
+                  />
+                </div>
+              )}
+              <ul
+                id={listId}
+                role="listbox"
+                className="dropdown-scroll min-h-0 flex-1 overflow-y-auto py-1"
+              >
+                {listContent}
+              </ul>
+            </div>
+          ) : (
+            <ul
+              id={listId}
+              data-searchable-select-list={listId}
+              role="listbox"
+              style={{
+                top: menuStyle.top,
+                left: menuStyle.left,
+                width: menuStyle.width,
+                maxHeight: menuStyle.maxHeight,
+              }}
+              className="dropdown-scroll fixed z-[200] overflow-y-auto rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 shadow-lg py-1"
+            >
+              {listContent}
+            </ul>
+          ),
+          document.body
+        )}
+    </div>
+  );
+}

@@ -1,0 +1,55 @@
+import type { AdminUserAccountStatus } from "@/lib/admin-user-status";
+
+/** کلاس پایه — تعریف CSS در app/globals.css (.admin-action-btn) */
+export const ADMIN_ACTION_BTN = "admin-action-btn";
+
+/** تأیید / فعال‌سازی — hover سبز */
+export const ADMIN_ACTION_SUCCESS = `${ADMIN_ACTION_BTN} admin-action-btn--success`;
+
+/** غیرفعال‌سازی — hover کهربایی */
+export const ADMIN_ACTION_WARNING = `${ADMIN_ACTION_BTN} admin-action-btn--warning`;
+
+/** رد / بن — hover قرمز */
+export const ADMIN_ACTION_DANGER = `${ADMIN_ACTION_BTN} admin-action-btn--danger`;
+
+/** عملیات خنثی (اختیاری) — hover نارنجی برند */
+export const ADMIN_ACTION_NEUTRAL = `${ADMIN_ACTION_BTN} admin-action-btn--neutral`;
+
+/** نمایش ثابت «همیشه فعال» — شبیه دکمه فعال، غیرقابل کلیک */
+export const ADMIN_ACTION_SUCCESS_STATIC = `${ADMIN_ACTION_SUCCESS} admin-action-btn--static`;
+
+/** حذف — همان استایل outline؛ فقط متن قرمز */
+export const ADMIN_ACTION_DELETE_TEXT = `${ADMIN_ACTION_BTN} text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300`;
+
+export function adminActionClassForTargetStatus(
+  targetStatus: AdminUserAccountStatus
+): string {
+  switch (targetStatus) {
+    case "active":
+      return ADMIN_ACTION_SUCCESS;
+    case "inactive":
+      return ADMIN_ACTION_WARNING;
+    case "banned":
+      return ADMIN_ACTION_DANGER;
+  }
+}
+
+export function adminActionGrowClass(fillColumn: boolean): string {
+  return fillColumn ? "admin-action-btn--grow" : "admin-action-btn--shrink";
+}
+
+export function adminTableActionsRowClass(
+  fillColumn: boolean,
+  mobileCompact = false
+): string {
+  if (!fillColumn) {
+    if (mobileCompact) {
+      return "flex w-full flex-wrap items-center justify-center gap-2 max-lg:gap-1.5";
+    }
+    return "flex flex-wrap items-center gap-2";
+  }
+  if (mobileCompact) {
+    return "flex w-full min-w-0 flex-nowrap items-center justify-center max-lg:gap-1 lg:min-w-[11rem] gap-2";
+  }
+  return "flex w-full min-w-[11rem] items-stretch gap-2";
+}

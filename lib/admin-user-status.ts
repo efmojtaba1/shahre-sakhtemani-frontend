@@ -1,0 +1,111 @@
+export type AdminUserAccountStatus = "active" | "inactive" | "banned";
+
+export const ADMIN_USER_ACCOUNT_STATUSES: AdminUserAccountStatus[] = [
+  "active",
+  "inactive",
+  "banned",
+];
+
+/** کلیدواژه‌های اضافی برای جستجوی وضعیت (علاوه بر برچسب محلی) */
+export const ADMIN_USER_STATUS_SEARCH_ALIASES: Record<
+  AdminUserAccountStatus,
+  readonly string[]
+> = {
+  active: ["active"],
+  inactive: ["inactive", "غیر فعال"],
+  banned: ["banned", "ban", "بن", "بن کردن"],
+};
+
+export function accountStatusFromFlags(
+  isActive: boolean,
+  isBanned = false
+): AdminUserAccountStatus {
+  if (isBanned) return "banned";
+  return isActive ? "active" : "inactive";
+}
+
+export function accountStatusToFlags(status: AdminUserAccountStatus): {
+  isActive: boolean;
+  isBanned: boolean;
+} {
+  switch (status) {
+    case "active":
+      return { isActive: true, isBanned: false };
+    case "inactive":
+      return { isActive: false, isBanned: false };
+    case "banned":
+      return { isActive: false, isBanned: true };
+  }
+}
+
+export function adminUserAccountStatusLabel(
+  status: AdminUserAccountStatus,
+  t: (key: string) => string
+): string {
+  return t(`admin.userStatus.${status}`);
+}
+
+/** حساب با نقش admin — مدیر سیستم؛ وضعیت همیشه فعال */
+export function isSystemAdminAccount(role: string): boolean {
+  return role === "admin";
+}
+
+/** مدیر سیستم همیشه اول لیست کاربران */
+export function sortAdminUsersSystemAdminFirst<T extends { role: string }>(
+  users: T[]
+): T[] {
+  return [...users].sort((a, b) => {
+    const aFirst = isSystemAdminAccount(a.role) ? 0 : 1;
+    const bFirst = isSystemAdminAccount(b.role) ? 0 : 1;
+    return aFirst - bFirst;
+  });
+}
+
+/** اقدام‌های مجاز در جدول بر اساس وضعیت فعلی */
+export function availableUserStatusActions(
+  current: AdminUserAccountStatus,
+  role?: string
+): AdminUserAccountStatus[] {
+  if (role && isSystemAdminAccount(role)) {
+    return current === "active" ? [] : ["active"];
+  }
+
+  switch (current) {
+    case "active":
+      return ["inactive", "banned"];
+    case "inactive":
+      return ["active", "banned"];
+    case "banned":
+      return ["active", "inactive"];
+  }
+}
+
+/** برچسب دکمه عملیات (فعال / غیرفعال / بن کردن) */
+export function adminUserStatusActionLabel(
+  targetStatus: AdminUserAccountStatus,
+  t: (key: string) => string
+): string {
+  switch (targetStatus) {
+    case "active":
+      return t("admin.userAction.activate");
+    case "inactive":
+      return t("admin.userAction.deactivate");
+    case "banned":
+      return t("admin.userAction.ban");
+  }
+}
+
+export function normalizeAdminUser<T extends {
+  is_active: boolean;
+  account_status?: AdminUserAccountStatus;
+  is_banned?: boolean;
+}>(user: T): T & { account_status: AdminUserAccountStatus; is_active: boolean } {
+  const account_status =
+    user.account_status ??
+    accountStatusFromFlags(user.is_active, user.is_banned ?? false);
+  return {
+    ...user,
+    account_status,
+    is_active: account_status === "active",
+  };
+}

@@ -1,0 +1,157 @@
+"use client";
+
+import { useLocale } from "@/components/providers/LocaleProvider";
+import {
+  adminActionGrowClass,
+  ADMIN_ACTION_DELETE_TEXT,
+  ADMIN_ACTION_NEUTRAL,
+  ADMIN_ACTION_SUCCESS,
+  adminTableActionsRowClass,
+} from "@/lib/admin-action-button-styles";
+
+export interface AdminCatalogExtraAction {
+  label: string;
+  onClick: () => void;
+  active?: boolean;
+}
+
+interface AdminCatalogTableActionsProps {
+  isEditing: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  savePending?: boolean;
+  extraActions?: AdminCatalogExtraAction[];
+  /** فقط دکمه حذف — مثلاً لیست تعرفه ارسال */
+  deleteOnly?: boolean;
+  /** فقط دکمه ویرایش — مثلاً استان‌ها و شهرها */
+  editOnly?: boolean;
+  stopRowClick?: boolean;
+  fillColumn?: boolean;
+  /** ردیف عملیات در موبایل فشرده‌تر (بدون min-w-[11rem]) */
+  compactMobile?: boolean;
+  /** کلاس اضافه روی دکمه‌ها در موبایل — جایگزین padding پیش‌فرض compactMobile */
+  buttonMobileClass?: string;
+  /** کلاس اضافه روی دکمه‌ها در دسکتاپ */
+  buttonDesktopClass?: string;
+}
+
+export function AdminCatalogTableActions({
+  isEditing,
+  onSave,
+  onCancel,
+  onEdit,
+  onDelete,
+  savePending = false,
+  extraActions = [],
+  deleteOnly = false,
+  editOnly = false,
+  stopRowClick = false,
+  fillColumn = false,
+  compactMobile = false,
+  buttonMobileClass: buttonMobileClassOverride,
+  buttonDesktopClass = "",
+}: AdminCatalogTableActionsProps) {
+  const { t } = useLocale();
+  const buttonGrow = adminActionGrowClass(fillColumn);
+  const rowClass = adminTableActionsRowClass(fillColumn, compactMobile);
+  const buttonMobileClass =
+    buttonMobileClassOverride ??
+    (compactMobile
+      ? "max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight"
+      : "");
+  const buttonSizeClass = [buttonMobileClass, buttonDesktopClass]
+    .filter(Boolean)
+    .join(" ");
+
+  const stop = stopRowClick
+    ? (e: React.MouseEvent) => e.stopPropagation()
+    : undefined;
+
+  if (isEditing) {
+    return (
+      <div
+        className={rowClass}
+        onClick={stop}
+      >
+        <button
+          type="button"
+          disabled={savePending}
+          onClick={onSave}
+          className={`${ADMIN_ACTION_SUCCESS} ${buttonGrow} ${buttonSizeClass}`}
+        >
+          {t("common.save")}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className={`${ADMIN_ACTION_NEUTRAL} ${buttonGrow} ${buttonSizeClass}`}
+        >
+          {t("common.cancel")}
+        </button>
+      </div>
+    );
+  }
+
+  if (deleteOnly) {
+    return (
+      <div className={rowClass} onClick={stop}>
+        <button
+          type="button"
+          onClick={onDelete}
+          className={`${ADMIN_ACTION_DELETE_TEXT} ${buttonGrow} ${buttonSizeClass}`}
+        >
+          {t("common.delete")}
+        </button>
+      </div>
+    );
+  }
+
+  if (editOnly) {
+    return (
+      <div className={adminTableActionsRowClass(false)} onClick={stop}>
+        <button
+          type="button"
+          onClick={onEdit}
+          className={ADMIN_ACTION_NEUTRAL}
+        >
+          {t("common.edit")}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={rowClass} onClick={stop}>
+      <button
+        type="button"
+        onClick={onEdit}
+        className={`${ADMIN_ACTION_NEUTRAL} ${buttonGrow} ${buttonSizeClass}`}
+      >
+        {t("common.edit")}
+      </button>
+      {extraActions.map((action) => (
+        <button
+          key={action.label}
+          type="button"
+          onClick={action.onClick}
+          className={`${ADMIN_ACTION_NEUTRAL} ${buttonGrow} ${buttonSizeClass} ${
+            action.active
+              ? "border-orange-300/55 text-orange-300 dark:text-orange-200"
+              : ""
+          }`}
+        >
+          {action.label}
+        </button>
+      ))}
+      <button
+        type="button"
+        onClick={onDelete}
+        className={`${ADMIN_ACTION_DELETE_TEXT} ${buttonGrow} ${buttonSizeClass}`}
+      >
+        {t("common.delete")}
+      </button>
+    </div>
+  );
+}

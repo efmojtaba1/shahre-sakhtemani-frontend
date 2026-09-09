@@ -1,0 +1,219 @@
+"use client";
+
+import { useState } from "react";
+import { Input } from "@/components/atoms/Input";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { AdminUserTableActions } from "@/components/molecules/admin/AdminUserTableActions";
+import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useAdminUser } from "@/hooks/queries/use-admin-users";
+import {
+  adminUserRoleLabel,
+  adminUserShopFieldLabel,
+  resolveAdminUserShopDisplay,
+} from "@/lib/admin-user-display";
+import { useAdminSettings } from "@/hooks/queries/use-admin-settings";
+import {
+  ADMIN_USER_CREATE_GRID_3_CLASS,
+  ADMIN_USER_DIVIDER_CLASS,
+  ADMIN_USER_FORM_FILL_CLASS,
+  ADMIN_USER_GRID_ROW_2_CLASS,
+  ADMIN_USER_PANEL_CLASS,
+  ADMIN_USER_PANEL_INNER_CLASS,
+  ADMIN_USER_SCROLL_BODY_CLASS,
+  ADMIN_USER_SECONDARY_ACTION_CLASS,
+} from "@/lib/admin-user-panel-layout";
+
+const READONLY_FIELD_CLASS =
+  "cursor-default !bg-transparent focus:ring-0 dark:!bg-transparent";
+const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} w-full min-h-0 max-h-[4.75rem] flex-1 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
+
+function displayValue(value?: string) {
+  return value?.trim() ? value : "—";
+}
+
+interface AdminUserDetailPanelProps {
+  userId: number;
+  onBack: () => void;
+}
+
+export function AdminUserDetailPanel({
+  userId,
+  onBack,
+}: AdminUserDetailPanelProps) {
+  const { t, formatDate } = useLocale();
+  const { data: user, isLoading } = useAdminUser(userId);
+  const { data: siteSettings } = useAdminSettings();
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  if (isLoading) {
+    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+  }
+
+  if (!user) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
+            {t("admin.userProfileTitle")}
+          </h1>
+          <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
+            <AdminBackIcon />
+            <span>{t("common.back")}</span>
+          </button>
+        </div>
+        <p className="font-dana text-gray-500">{t("admin.userNotFound")}</p>
+      </div>
+    );
+  }
+
+  const registeredDate = user.created_at
+    ? formatDate(user.created_at)
+    : "—";
+  const registeredParts = t("admin.userRegisteredDate").split("{date}");
+  const roleLabel = adminUserRoleLabel(user.role, t);
+  const showShopField =
+    user.role === "admin" || user.role === "supplier";
+  const shopDisplay = resolveAdminUserShopDisplay(
+    user,
+    siteSettings?.shop_name
+  );
+
+  return (
+    <div className={ADMIN_USER_FORM_FILL_CLASS}>
+      <div className="flex shrink-0 items-center justify-between gap-4">
+        <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
+          {t("admin.userProfileTitle")}
+        </h1>
+        <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
+          <AdminBackIcon />
+          <span>{t("common.back")}</span>
+        </button>
+      </div>
+
+      <div className={ADMIN_USER_PANEL_CLASS}>
+        <div className={ADMIN_USER_PANEL_INNER_CLASS}>
+        <div
+          className={`mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b pb-3 ${ADMIN_USER_DIVIDER_CLASS}`}
+        >
+          <h2 className="min-w-0 font-dana-demibold text-lg text-zinc-700 dark:text-white">
+            <span>{user.name}</span>
+            <span className="mx-3 text-base font-dana font-normal text-gray-500 dark:text-gray-400">
+              ({roleLabel})
+            </span>
+            {user.created_at && (
+              <span className="text-sm font-dana font-normal text-gray-500 dark:text-gray-400">
+                {registeredParts[0]}
+                <span dir="ltr" className="inline-block tabular-nums">
+                  {registeredDate}
+                </span>
+                {registeredParts[1]}
+              </span>
+            )}
+          </h2>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <AdminUserTableActions
+              userId={user.id}
+              accountStatus={user.account_status}
+              role={user.role}
+              variant="detail"
+              onError={setStatusError}
+            />
+            <StatusBadge status={user.account_status} />
+          </div>
+        </div>
+
+        {statusError && (
+          <p className="mb-3 shrink-0 text-sm font-dana text-red-500">{statusError}</p>
+        )}
+
+        <div className={ADMIN_USER_SCROLL_BODY_CLASS}>
+          <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
+            <Input
+              label={t("checkout.fullName")}
+              value={displayValue(user.name)}
+              readOnly
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+            <Input
+              label={t("admin.mobile")}
+              value={displayValue(user.mobile)}
+              readOnly
+              dir="ltr"
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+            <Input
+              label={t("admin.email")}
+              value={displayValue(user.email)}
+              readOnly
+              dir="ltr"
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+          </div>
+
+          <div className={ADMIN_USER_GRID_ROW_2_CLASS}>
+            {showShopField ? (
+              <Input
+                label={adminUserShopFieldLabel(user.role, t)}
+                value={displayValue(shopDisplay)}
+                readOnly
+                fillHeight
+                className={READONLY_FIELD_CLASS}
+              />
+            ) : (
+              <div className="hidden h-full min-h-[4.75rem] sm:block" aria-hidden />
+            )}
+            <Input
+              label={t("admin.role")}
+              value={roleLabel}
+              readOnly
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+          </div>
+
+          <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
+            <Input
+              label={t("address.province")}
+              value={displayValue(user.province)}
+              readOnly
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+            <Input
+              label={t("address.city")}
+              value={displayValue(user.city)}
+              readOnly
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+            <Input
+              label={t("admin.postalCode")}
+              value={displayValue(user.postal_code)}
+              readOnly
+              dir="ltr"
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+          </div>
+
+          <div className="flex min-h-0 flex-1 flex-col space-y-1">
+            <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
+              {t("admin.address")}
+            </label>
+            <textarea
+              readOnly
+              value={displayValue(user.street_address)}
+              className={READONLY_TEXTAREA_CLASS}
+            />
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  );
+}

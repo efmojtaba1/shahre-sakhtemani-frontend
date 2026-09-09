@@ -1,0 +1,53 @@
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+
+const FOCUSABLE_FIELD_SELECTOR = [
+  'input:not([type="hidden"]):not([disabled]):not([readonly])',
+  "textarea:not([disabled]):not([readonly])",
+  "select:not([disabled])",
+  'button:not([disabled]):not([type="submit"])',
+].join(", ");
+
+function isVisibleField(element: HTMLElement): boolean {
+  if (element.closest('[aria-hidden="true"]')) return false;
+  return element.getClientRects().length > 0;
+}
+
+function resolveFieldContainer(element: HTMLElement): ParentNode {
+  return (
+    element.closest("form") ??
+    element.closest("[data-field-menu-boundary]") ??
+    element.closest("[data-form-field-group]") ??
+    document
+  );
+}
+
+/** فوکوس روی فیلد بعدی در همان فرم/پنل */
+export function focusNextFormField(element: HTMLElement): boolean {
+  const container = resolveFieldContainer(element);
+  const fields = Array.from(
+    container.querySelectorAll<HTMLElement>(FOCUSABLE_FIELD_SELECTOR)
+  ).filter(isVisibleField);
+
+  const index = fields.indexOf(element);
+  if (index < 0 || index >= fields.length - 1) return false;
+
+  fields[index + 1].focus();
+  return true;
+}
+
+/** Enter (و Tab بومی) — رفتن به فیلد بعدی؛ در textarea با Shift+Enter خط جدید */
+export function handleFormFieldEnterKey(
+  event: ReactKeyboardEvent<HTMLElement>
+): void {
+  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+
+  const target = event.currentTarget;
+
+  if (target instanceof HTMLTextAreaElement && event.shiftKey) return;
+
+  if (target instanceof HTMLButtonElement && target.type === "submit") return;
+
+  if (focusNextFormField(target)) {
+    event.preventDefault();
+  }
+}

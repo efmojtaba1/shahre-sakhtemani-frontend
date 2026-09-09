@@ -1,0 +1,234 @@
+"use client";
+
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+const LIST_RING_CLASS =
+  "flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10";
+
+const ROW_SNAP_TOLERANCE_PX = 0.5;
+
+function clearRowSnap(scroller: HTMLDivElement) {
+  scroller.classList.remove("admin-list-rows-snapped");
+  scroller.style.removeProperty("--admin-list-row-height");
+  scroller.style.removeProperty("--admin-list-header-height");
+}
+
+function measureNaturalRowHeight(table: HTMLTableElement): number {
+  const rows = table.querySelectorAll("tbody tr");
+  if (rows.length === 0) return 0;
+
+  let max = 0;
+  rows.forEach((row, index) => {
+    if (index < 3) {
+      max = Math.max(max, row.getBoundingClientRect().height);
+    }
+  });
+  return max || rows[0]!.getBoundingClientRect().height;
+}
+
+function snapTableRowHeights(
+  scroller: HTMLDivElement,
+  naturalRowHeightCache: { current: number | null }
+) {
+  const table = scroller.querySelector("table");
+  if (!table) {
+    clearRowSnap(scroller);
+    naturalRowHeightCache.current = null;
+    return;
+  }
+
+  const thead = table.querySelector("thead");
+  const tbody = table.querySelector("tbody");
+  if (!thead || !tbody) return;
+
+  const rowCount = tbody.querySelectorAll("tr").length;
+  if (rowCount === 0) return;
+
+  const viewportHeight = scroller.clientHeight;
+  const headerHeight = thead.getBoundingClientRect().height;
+  const isSnapped = scroller.classList.contains("admin-list-rows-snapped");
+
+  if (!isSnapped || naturalRowHeightCache.current == null) {
+    naturalRowHeightCache.current = measureNaturalRowHeight(table);
+  }
+
+  const naturalRowHeight = naturalRowHeightCache.current;
+  if (viewportHeight <= 0 || naturalRowHeight <= 0) return;
+
+  const totalContentHeight = headerHeight + naturalRowHeight * rowCount;
+  const needsScroll = totalContentHeight > viewportHeight + ROW_SNAP_TOLERANCE_PX;
+
+  if (!needsScroll) {
+    if (isSnapped) clearRowSnap(scroller);
+    naturalRowHeightCache.current = measureNaturalRowHeight(table);
+    return;
+  }
+
+  const bodyHeight = viewportHeight - headerHeight;
+  if (bodyHeight <= 0) return;
+
+  const visibleRowCount = Math.max(1, Math.floor(bodyHeight / naturalRowHeight));
+  const snappedRowHeight = bodyHeight / visibleRowCount;
+  const rowHeightValue = `${snappedRowHeight}px`;
+  const headerHeightValue = `${headerHeight}px`;
+
+  const prevRowHeight = scroller.style.getPropertyValue("--admin-list-row-height");
+  const prevHeaderHeight = scroller.style.getPropertyValue(
+    "--admin-list-header-height"
+  );
+
+  if (
+    prevRowHeight === rowHeightValue &&
+    prevHeaderHeight === headerHeightValue &&
+    isSnapped
+  ) {
+    return;
+  }
+
+  scroller.style.setProperty("--admin-list-row-height", rowHeightValue);
+  scroller.style.setProperty("--admin-list-header-height", headerHeightValue);
+  scroller.classList.add("admin-list-rows-snapped");
+}
+
+interface AdminListWithScrollbarRailProps {
+  children: ReactNode;
+  /** برای به‌روزرسانی ارتفاع ریل هنگام تغییر داده یا فیلتر */
+  contentKey: string;
+  /** کلاس اضافه روی رینگ لیست (مثلاً فاصله داخلی از حاشیه) */
+  listRingClassName?: string;
+  /** اسکرول به انتهای محتوا — مناسب گفتگو/تیکت */
+  scrollToEnd?: boolean;
+}
+
+/**
+ * لیست ادمین با رینگ جدول و ریل اسکرول جدا (هم‌تراز با سایدبار)
+ */
+export function AdminListWithScrollbarRail({
+  children,
+  contentKey,
+  listRingClassName = "",
+  scrollToEnd = false,
+}: AdminListWithScrollbarRailProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  const [spacerHeight, setSpacerHeight] = useState(0);
+  const syncingRef = useRef(false);
+  const naturalRowHeightRef = useRef<number | null>(null);
+  const lastSpacerHeightRef = useRef(0);
+
+  const updateSpacerHeight = useCallback(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    const nextHeight = el.scrollHeight;
+    if (nextHeight === lastSpacerHeightRef.current) return;
+    lastSpacerHeightRef.current = nextHeight;
+    setSpacerHeight(nextHeight);
+  }, []);
+
+  const scrollContentToEnd = useCallback(() => {
+    if (!scrollToEnd) return;
+    const content = contentRef.current;
+    const rail = railRef.current;
+    if (!content) return;
+
+    const top = Math.max(0, content.scrollHeight - content.clientHeight);
+    syncingRef.current = true;
+    content.scrollTop = top;
+    if (rail) rail.scrollTop = top;
+    syncingRef.current = false;
+  }, [scrollToEnd]);
+
+  const syncRowHeights = useCallback(() => {
+    const el = contentRef.current;
+    if (!el) return;
+
+    if (!window.matchMedia("(min-width: 1024px)").matches) {
+      clearRowSnap(el);
+      naturalRowHeightRef.current = null;
+      updateSpacerHeight();
+      scrollContentToEnd();
+      return;
+    }
+
+    snapTableRowHeights(el, naturalRowHeightRef);
+    updateSpacerHeight();
+    scrollContentToEnd();
+  }, [scrollContentToEnd, updateSpacerHeight]);
+
+  useLayoutEffect(() => {
+    naturalRowHeightRef.current = null;
+    lastSpacerHeightRef.current = 0;
+    syncRowHeights();
+
+    const el = contentRef.current;
+    if (!el) return;
+
+    const observer = new ResizeObserver(syncRowHeights);
+    observer.observe(el);
+
+    const frame = requestAnimationFrame(() => {
+      syncRowHeights();
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [contentKey, syncRowHeights]);
+
+  const syncFromContent = () => {
+    if (syncingRef.current) return;
+    const content = contentRef.current;
+    const rail = railRef.current;
+    if (!content || !rail) return;
+    syncingRef.current = true;
+    rail.scrollTop = content.scrollTop;
+    syncingRef.current = false;
+  };
+
+  const syncFromRail = () => {
+    if (syncingRef.current) return;
+    const content = contentRef.current;
+    const rail = railRef.current;
+    if (!content || !rail) return;
+    syncingRef.current = true;
+    content.scrollTop = rail.scrollTop;
+    syncingRef.current = false;
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 items-stretch gap-1 lg:gap-1.5 min-w-0">
+      <div className={`${LIST_RING_CLASS} min-w-0 ${listRingClassName}`.trim()}>
+        <div
+          ref={contentRef}
+          onScroll={syncFromContent}
+          className="admin-list-scroller-hidden min-h-0 flex-1 flex flex-col overflow-y-auto overflow-x-hidden rounded-2xl lg:overscroll-contain"
+        >
+          {children}
+        </div>
+      </div>
+      <div
+        className="admin-list-scrollbar-rail-outer group hidden lg:flex min-h-0 w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10"
+        aria-hidden
+      >
+        <div
+          ref={railRef}
+          onScroll={syncFromRail}
+          className="admin-list-scrollbar-rail min-h-0 w-[9px] flex-1 overflow-y-auto overflow-x-hidden lg:overscroll-contain"
+        >
+          <div
+            className="w-px shrink-0"
+            style={{ height: spacerHeight }}
+            aria-hidden
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

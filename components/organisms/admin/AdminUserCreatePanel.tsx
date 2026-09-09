@@ -1,0 +1,332 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Input } from "@/components/atoms/Input";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
+import { SearchableSelect } from "@/components/molecules/SearchableSelect";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import type { ProvinceCityValue } from "@/lib/iran-locations/types";
+import {
+  useCreateAdminUser,
+  type CreateAdminUserBody,
+} from "@/hooks/queries/use-admin-users";
+import { adminUserRoleLabel } from "@/lib/admin-user-display";
+import { digitsOnly } from "@/lib/digits-only";
+import { inlineErrorInputClass } from "@/lib/i18n/inline-error-align";
+import {
+  ADMIN_USER_CREATE_FIELD_BORDER_CLASS,
+  ADMIN_USER_CREATE_USER_ADDRESS_CLASS,
+  ADMIN_USER_CREATE_USER_BODY_CLASS,
+  ADMIN_USER_CREATE_ACTION_BUTTON_CLASS,
+  ADMIN_USER_CREATE_GRID_3_CLASS,
+  ADMIN_USER_CREATE_INNER_CLASS,
+  ADMIN_USER_DIVIDER_CLASS,
+  ADMIN_USER_FORM_FILL_CLASS,
+  ADMIN_USER_PANEL_CLASS,
+  ADMIN_USER_SECONDARY_ACTION_CLASS,
+} from "@/lib/admin-user-panel-layout";
+
+interface AdminUserCreatePanelProps {
+  onBack: () => void;
+  onCreated: () => void;
+}
+
+type UserCreateFieldKey =
+  | "name"
+  | "mobile"
+  | "email"
+  | "password"
+  | "shop_name"
+  | "province"
+  | "city"
+  | "address";
+
+type UserCreateFieldErrors = Partial<Record<UserCreateFieldKey, string>>;
+
+function mapCreateError(
+  err: unknown,
+  t: (key: string) => string
+): string {
+  const message = err instanceof Error ? err.message : "";
+  if (message.includes("duplicate_email")) {
+    return t("admin.userCreateEmailDuplicate");
+  }
+  if (message.includes("duplicate_mobile")) {
+    return t("admin.userCreateMobileDuplicate");
+  }
+  if (message.includes("invalid_user_input")) {
+    return t("admin.userCreateValidation");
+  }
+  return t("common.error");
+}
+
+const GRID_ROW_3_CLASS =
+  "grid shrink-0 items-stretch gap-2 sm:grid-cols-3";
+const GRID_ROW_2_CLASS =
+  "grid shrink-0 items-stretch gap-2 sm:grid-cols-2";
+
+const EMPTY_LOCATION: ProvinceCityValue = {
+  provinceId: null,
+  provinceName: "",
+  cityName: "",
+  cityId: null,
+};
+
+export function AdminUserCreatePanel({
+  onBack,
+  onCreated,
+}: AdminUserCreatePanelProps) {
+  const { t, dir: localeDir } = useLocale();
+  const create = useCreateAdminUser();
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [role, setRole] = useState<"customer" | "supplier">("customer");
+  const [shopName, setShopName] = useState("");
+  const [location, setLocation] = useState<ProvinceCityValue>(EMPTY_LOCATION);
+  const [postalCode, setPostalCode] = useState("");
+  const [streetAddress, setStreetAddress] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<UserCreateFieldErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const roleOptions = useMemo(
+    () => [
+      { id: "customer", name: adminUserRoleLabel("customer", t) },
+      { id: "supplier", name: adminUserRoleLabel("supplier", t) },
+    ],
+    [t]
+  );
+
+  function clearFieldError(key: UserCreateFieldKey) {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }
+
+  function validateForm(): boolean {
+    const errors: UserCreateFieldErrors = {};
+    if (!name.trim()) {
+      errors.name = t("checkout.validation.fullNameRequired");
+    }
+    if (!mobile.trim()) {
+      errors.mobile = t("checkout.validation.mobileRequired");
+    }
+    if (!email.trim()) {
+      errors.email = t("admin.validation.emailRequired");
+    }
+    if (!password.trim()) {
+      errors.password = t("auth.validation.passwordRequired");
+    }
+    if (role === "supplier" && !shopName.trim()) {
+      errors.shop_name = t("admin.validation.shopNameRequired");
+    }
+    if (!location.provinceName.trim()) {
+      errors.province = t("checkout.validation.provinceRequired");
+    }
+    if (!location.cityName.trim()) {
+      errors.city = t("checkout.validation.cityRequired");
+    }
+    if (!streetAddress.trim()) {
+      errors.address = t("checkout.validation.addressRequired");
+    }
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setSubmitError(null);
+      return false;
+    }
+    setFieldErrors({});
+    return true;
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitError(null);
+    if (!validateForm()) return;
+
+    const body: CreateAdminUserBody = {
+      name: name.trim(),
+      email: email.trim(),
+      password: password.trim(),
+      mobile: mobile.trim(),
+      role,
+      province: location.provinceName.trim(),
+      city: location.cityName.trim(),
+      postal_code: postalCode.trim() || undefined,
+      street_address: streetAddress.trim(),
+      shop_name: role === "supplier" ? shopName.trim() : undefined,
+    };
+
+    try {
+      await create.mutateAsync(body);
+      onCreated();
+    } catch (err) {
+      setSubmitError(mapCreateError(err, t));
+    }
+  }
+
+  const addressInvalid =
+    Boolean(fieldErrors.address) && !streetAddress.trim();
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className={ADMIN_USER_FORM_FILL_CLASS}
+    >
+      <div className="flex shrink-0 items-center justify-between gap-3">
+        <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
+          {t("admin.createUserTitle")}
+        </h1>
+        <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
+          <AdminBackIcon />
+          <span>{t("common.back")}</span>
+        </button>
+      </div>
+
+      <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
+        <div className={ADMIN_USER_CREATE_INNER_CLASS}>
+          {submitError && (
+            <p className="shrink-0 text-sm font-dana text-red-500">{submitError}</p>
+          )}
+
+          <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
+            <div className={GRID_ROW_3_CLASS}>
+              <Input
+                label={t("checkout.fullName")}
+                value={name}
+                error={fieldErrors.name}
+                inlineError
+                onErrorDismiss={() => clearFieldError("name")}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <Input
+                label={t("admin.mobile")}
+                value={mobile}
+                dir="ltr"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="tel"
+                error={fieldErrors.mobile}
+                inlineError
+                onErrorDismiss={() => clearFieldError("mobile")}
+                onChange={(e) => setMobile(digitsOnly(e.target.value))}
+              />
+              <SearchableSelect
+                label={t("admin.role")}
+                options={roleOptions}
+                value={roleOptions.find((o) => o.id === role)?.name ?? ""}
+                selectedId={role}
+                onChange={(_n, id) =>
+                  setRole(id === "supplier" ? "supplier" : "customer")
+                }
+                required
+              />
+            </div>
+
+            {role === "supplier" && (
+              <Input
+                label={t("admin.shopName")}
+                value={shopName}
+                error={fieldErrors.shop_name}
+                inlineError
+                onErrorDismiss={() => clearFieldError("shop_name")}
+                onChange={(e) => setShopName(e.target.value)}
+              />
+            )}
+
+            <div className={GRID_ROW_2_CLASS}>
+              <Input
+                label={t("admin.email")}
+                value={email}
+                dir="ltr"
+                type="email"
+                autoComplete="off"
+                error={fieldErrors.email}
+                inlineError
+                onErrorDismiss={() => clearFieldError("email")}
+                onChange={(e) => setEmail(e.target.value)}
+                className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
+              />
+              <Input
+                label={t("auth.passwordLabel")}
+                value={password}
+                dir="ltr"
+                type="password"
+                autoComplete="new-password"
+                error={fieldErrors.password}
+                inlineError
+                onErrorDismiss={() => clearFieldError("password")}
+                onChange={(e) => setPassword(e.target.value)}
+                className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
+              />
+            </div>
+
+            <ProvinceCityFields
+              value={location}
+              onChange={setLocation}
+              className="shrink-0"
+              provinceError={fieldErrors.province}
+              cityError={fieldErrors.city}
+              inlineErrors
+              onProvinceErrorDismiss={() => clearFieldError("province")}
+              onCityErrorDismiss={() => clearFieldError("city")}
+              trailingField={
+                <Input
+                  label={t("admin.postalCode")}
+                  value={postalCode}
+                  dir="ltr"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="postal-code"
+                  onChange={(e) => setPostalCode(digitsOnly(e.target.value))}
+                />
+              }
+            />
+
+            <div className="flex min-h-0 flex-1 flex-col gap-1">
+              <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
+                {t("admin.address")}
+                <span className="text-red-500 mr-1">*</span>
+              </label>
+              <textarea
+                value={streetAddress}
+                onFocus={() => {
+                  if (fieldErrors.address) clearFieldError("address");
+                }}
+                onChange={(e) => {
+                  setStreetAddress(e.target.value);
+                  if (fieldErrors.address) clearFieldError("address");
+                }}
+                placeholder={
+                  addressInvalid ? fieldErrors.address : undefined
+                }
+                aria-invalid={addressInvalid || undefined}
+                className={`${ADMIN_USER_CREATE_USER_ADDRESS_CLASS} ${
+                  addressInvalid
+                    ? `border-red-500 placeholder:text-red-500 dark:placeholder:text-red-400 ${inlineErrorInputClass(localeDir)}`
+                    : ""
+                }`}
+              />
+            </div>
+          </div>
+
+          <div className={`shrink-0 border-t pt-2 ${ADMIN_USER_DIVIDER_CLASS}`}>
+            <button
+              type="submit"
+              disabled={create.isPending}
+              className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
+            >
+              {create.isPending ? t("common.saving") : t("admin.addUser")}
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+}

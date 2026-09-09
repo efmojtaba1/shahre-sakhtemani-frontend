@@ -1,0 +1,75 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useRtlTextField } from "@/hooks/use-rtl-text-field";
+
+/** ring بیرونی با overflow والد بریده می‌شد — هاله فوکوس با inset داخل همان قاب */
+const SEARCH_SHELL_CLASS =
+  "flex h-12 w-full items-stretch overflow-hidden rounded-2xl border border-gray-200/80 bg-white/95 shadow-sm shadow-black/5 transition focus-within:border-orange-300/60 focus-within:shadow-[inset_0_0_0_2px_rgba(251,146,60,0.32)] dark:border-white/10 dark:bg-zinc-800/95 dark:focus-within:border-orange-300/50 dark:focus-within:shadow-[inset_0_0_0_2px_rgba(251,191,36,0.26)]";
+
+interface AdminPanelSearchBarProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  /** دکمه‌ها یا فیلترها — سمت چپ نوار (inline-end در RTL) */
+  trailing?: ReactNode;
+  /** کلاس اضافه روی input جستجو */
+  inputClassName?: string;
+}
+
+/**
+ * نوار جستجوی پنل ادمین (لیست‌ها و جداول)
+ */
+export function AdminPanelSearchBar({
+  value,
+  onChange,
+  placeholder,
+  trailing,
+  inputClassName = "",
+}: AdminPanelSearchBarProps) {
+  const { t, dir: localeDir } = useLocale();
+  const { ref, dir, rtlClass, wrapOnChange } = useRtlTextField(
+    localeDir,
+    undefined,
+    value
+  );
+
+  return (
+    <div className={SEARCH_SHELL_CLASS}>
+      <div className="relative flex min-w-0 flex-1 items-center">
+        <span className="pointer-events-none absolute inset-y-0 start-4 flex items-center text-gray-400 dark:text-gray-300">
+          <svg
+            className="h-5 w-5"
+            aria-hidden
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+            />
+          </svg>
+        </span>
+        <input
+          ref={ref}
+          type="search"
+          dir={dir}
+          value={value}
+          onChange={wrapOnChange((e) => onChange(e.target.value))}
+          placeholder={placeholder ?? t("common.search")}
+          aria-label={t("common.search")}
+          className={`h-full w-full border-0 bg-transparent ps-12 pe-3 text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${rtlClass} ${inputClassName}`.trim()}
+        />
+      </div>
+      {trailing ? (
+        <div className="flex shrink-0 items-center gap-1.5 border-s border-gray-200/80 px-2 dark:border-white/10">
+          {trailing}
+        </div>
+      ) : null}
+    </div>
+  );
+}

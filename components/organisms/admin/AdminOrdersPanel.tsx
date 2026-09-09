@@ -1,0 +1,515 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AdminPrintIcon } from "@/components/atoms/icons/AdminPrintIcon";
+import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
+import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
+import { renderAdminOrderStatusFilterChipLabel } from "@/components/molecules/admin/AdminOrderStatusFilterChipLabel";
+import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
+import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
+import {
+  AdminOrderDetailPanel,
+  parseAdminOrderDetailTab,
+  type AdminOrderDetailTabId,
+} from "@/components/organisms/admin/AdminOrderDetailPanel";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useCurrency } from "@/components/providers/CurrencyProvider";
+import { useAdminOrders } from "@/hooks/queries/use-admin-panel";
+import {
+  ADMIN_ORDER_STATUS_FILTERS,
+  filterAdminOrders,
+  filterAdminOrdersByStatus,
+  type AdminOrderStatusFilter,
+} from "@/lib/admin-order-search";
+import {
+  ADMIN_PANEL_FADE_OVERLAY_CLASS,
+  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+} from "@/lib/admin-panel-layout";
+import { ADMIN_ACTION_NEUTRAL } from "@/lib/admin-action-button-styles";
+import {
+  printShippingLabelForOrder,
+  printShippingLabelsForOrders,
+} from "@/lib/admin-order-shipping-label-print";
+import {
+  downloadAdminTableListExcel,
+  downloadAdminTableListPdf,
+  openAdminTableListPrintPreview,
+  type AdminTableListColumn,
+} from "@/lib/admin-table-list-export";
+import { orderNeedsShippingLabelAction } from "@/lib/admin-order-status";
+import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { formatAmountDigits } from "@/lib/i18n/format";
+import type { MockAdminOrder } from "@/data/mock-panel-data";
+
+interface AdminOrdersPanelProps {
+  initialOrderNumber?: string;
+  initialTab?: AdminOrderDetailTabId;
+}
+
+export function AdminOrdersPanel({
+  initialOrderNumber,
+  initialTab,
+}: AdminOrdersPanelProps) {
+  const { t, locale, formatDateTime, formatDate } = useLocale();
+  const { formatMoney, unitLabel } = useCurrency();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] =
+    useState<AdminOrderStatusFilter>("processing");
+  const [exportError, setExportError] = useState("");
+  const [labelError, setLabelError] = useState("");
+  const [labelPrintPending, setLabelPrintPending] = useState(false);
+  const [selectedOrderNumber, setSelectedOrderNumber] = useState<string | null>(
+    initialOrderNumber ?? null
+  );
+  const [detailTab, setDetailTab] = useState<AdminOrderDetailTabId>(
+    initialTab ?? "customer"
+  );
+  const [selectedSupplierId, setSelectedSupplierId] = useState<number | null>(
+    null
+  );
+  const { data: orders = [], isLoading, isError, refetch } = useAdminOrders();
+
+  useEffect(() => {
+    if (initialOrderNumber) {
+      setSelectedOrderNumber(decodeURIComponent(initialOrderNumber));
+    }
+  }, [initialOrderNumber]);
+
+  useEffect(() => {
+    if (initialTab) {
+      setDetailTab(initialTab);
+    }
+  }, [initialTab, initialOrderNumber]);
+
+  useEffect(() => {
+    if (!selectedOrderNumber) return;
+    const tab = parseAdminOrderDetailTab(searchParams.get("tab"));
+    if (tab) {
+      setDetailTab(tab);
+    }
+  }, [searchParams, selectedOrderNumber]);
+
+  const filteredOrders = useMemo(() => {
+    const byStatus = filterAdminOrdersByStatus(orders, statusFilter);
+    return filterAdminOrders(byStatus, searchQuery, (status) =>
+      t(`status.${status}`)
+    );
+  }, [orders, statusFilter, searchQuery, t]);
+
+  function statusFilterLabel(filter: AdminOrderStatusFilter) {
+    return renderAdminOrderStatusFilterChipLabel(filter, t);
+  }
+
+  const openDetail = (
+    orderNumber: string,
+    opts?: { tab?: AdminOrderDetailTabId; supplierId?: number }
+  ) => {
+    setSelectedOrderNumber(orderNumber);
+    const tab = opts?.tab ?? "customer";
+    setDetailTab(tab);
+    if (opts?.supplierId != null) {
+      setSelectedSupplierId(opts.supplierId);
+    } else {
+      setSelectedSupplierId(null);
+    }
+
+    const base = `/admin/orders/${encodeURIComponent(orderNumber)}`;
+    const url =
+      tab !== "customer"
+        ? `${base}?tab=${encodeURIComponent(tab)}`
+        : base;
+    router.push(url, { scroll: false });
+  };
+
+  const closeDetail = () => {
+    setSelectedOrderNumber(null);
+    setDetailTab("customer");
+    setSelectedSupplierId(null);
+    router.push("/admin/orders", { scroll: false });
+  };
+
+  const exportColumns = useMemo((): AdminTableListColumn<MockAdminOrder>[] => {
+    return [
+      {
+        header: t("admin.orderNumber"),
+        dir: "ltr",
+        value: (r) => r.order_number,
+      },
+      { header: t("admin.customer"), value: (r) => r.customer },
+      {
+        header: t("admin.amount"),
+        align: "center",
+        value: (r) => formatMoney(r.total),
+      },
+      {
+        header: t("admin.status"),
+        align: "center",
+        value: (r) => t(`status.${r.status}`),
+      },
+      {
+        header: t("admin.date"),
+        align: "center",
+        dir: "ltr",
+        value: (r) => formatDate(r.created_at),
+      },
+    ];
+  }, [t, formatMoney, formatDate]);
+
+  const exportLabels = useMemo(() => {
+    return {
+      title: t("admin.printOrdersTitle"),
+      metaLine: t("admin.printOrdersAt", {
+        date: formatDateTime(new Date()),
+      }),
+      empty: t("common.noData"),
+      printNow: t("admin.printProductsNow"),
+      previewHint: t("admin.printProductsPreviewHint"),
+    };
+  }, [t, formatDateTime]);
+
+  const exportDisabled = filteredOrders.length === 0;
+  const showShippingLabelColumn = statusFilter === "processing";
+  const ordersNeedingLabelAction = useMemo(
+    () => filteredOrders.filter(orderNeedsShippingLabelAction),
+    [filteredOrders]
+  );
+
+  const shippingLabelLabels = useMemo(
+    () => ({
+      title: t("admin.printShippingLabelsTitle"),
+      metaLine: t("admin.printShippingLabelsAt", {
+        date: formatDateTime(new Date()),
+      }),
+      senderTitle: t("admin.shippingLabelSenderTitle"),
+      senderName: t("admin.shippingLabelSenderName"),
+      recipientTitle: t("admin.shippingLabelRecipient"),
+      mobileTitle: t("admin.shippingLabelMobile"),
+      addressTitle: t("admin.shippingLabelAddress"),
+      orderNumberTitle: t("admin.orderNumber"),
+      trackingTitle: t("admin.shippingLabelTracking"),
+      itemsTitle: t("admin.shippingLabelItemsCount"),
+      noAddress: t("admin.shippingLabelNoAddress"),
+      noTracking: t("admin.shippingLabelNoTracking"),
+      printNow: t("admin.printProductsNow"),
+      previewHint: t("admin.printShippingLabelsPreviewHint"),
+      empty: t("common.noData"),
+    }),
+    [t, formatDateTime]
+  );
+
+  async function handlePrintShippingLabel(orderNumber: string) {
+    setLabelError("");
+    setLabelPrintPending(true);
+    try {
+      const ok = await printShippingLabelForOrder(
+        orderNumber,
+        shippingLabelLabels,
+        locale
+      );
+      if (!ok) setLabelError(t("admin.shippingLabelPrintError"));
+    } catch {
+      setLabelError(t("admin.shippingLabelPrintError"));
+    } finally {
+      setLabelPrintPending(false);
+    }
+  }
+
+  async function handlePrintAllShippingLabels() {
+    setLabelError("");
+    setLabelPrintPending(true);
+    try {
+      const { printed, failed } = await printShippingLabelsForOrders(
+        ordersNeedingLabelAction.map((order) => order.order_number),
+        shippingLabelLabels,
+        locale
+      );
+      if (printed === 0) {
+        setLabelError(t("admin.shippingLabelPrintError"));
+      } else if (failed > 0) {
+        setLabelError(t("admin.shippingLabelPartialError", { failed }));
+      }
+    } catch {
+      setLabelError(t("admin.shippingLabelPrintError"));
+    } finally {
+      setLabelPrintPending(false);
+    }
+  }
+
+  async function handleExportPdf() {
+    setExportError("");
+    const stamp = new Date().toISOString().slice(0, 10);
+    try {
+      await downloadAdminTableListPdf(
+        filteredOrders,
+        exportColumns,
+        exportLabels,
+        locale,
+        `orders-${stamp}.pdf`
+      );
+    } catch (err) {
+      console.error(err);
+      setExportError(t("admin.exportProductsPdfError"));
+    }
+  }
+
+  function handleExportExcel() {
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadAdminTableListExcel(
+      filteredOrders,
+      exportColumns,
+      exportLabels,
+      `orders-${stamp}.xlsx`
+    );
+  }
+
+  function handlePrintList() {
+    openAdminTableListPrintPreview(
+      filteredOrders,
+      exportColumns,
+      exportLabels,
+      locale
+    );
+  }
+
+  const columns = useMemo(() => {
+    const baseColumns = [
+      {
+        key: "order_number",
+        header: t("admin.orderNumber"),
+        align: "start" as const,
+        className: "max-lg:w-[26%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+        render: (r: MockAdminOrder) => (
+          <span className="inline-block text-orange-300 max-lg:block max-lg:max-w-full max-lg:truncate max-lg:text-xs">
+            {r.order_number}
+          </span>
+        ),
+      },
+      {
+        key: "customer",
+        header: t("admin.customer"),
+        align: "start" as const,
+        className:
+          "max-lg:w-0 max-lg:max-w-0 max-lg:min-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
+        render: (r: MockAdminOrder) => (
+          <span className="inline-block text-orange-300 max-lg:hidden lg:inline">
+            {r.customer}
+          </span>
+        ),
+      },
+      {
+        key: "total",
+        header: (
+          <>
+            <span className="hidden lg:inline">{t("admin.amount")}</span>
+            <span className="flex flex-col items-center gap-0.5 leading-tight lg:hidden">
+              <span>{t("admin.amount")}</span>
+              <span className="text-[10px] font-dana font-normal text-gray-500 dark:text-gray-400">
+                ({unitLabel})
+              </span>
+            </span>
+          </>
+        ),
+        align: "center" as const,
+        className: "max-lg:w-[20%] max-lg:min-w-0 max-lg:whitespace-normal max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+        render: (r: MockAdminOrder) => (
+          <>
+            <span className="inline-block lg:hidden" dir="ltr">
+              {formatAmountDigits(r.total, locale)}
+            </span>
+            <span className="hidden lg:inline">{formatMoney(r.total)}</span>
+          </>
+        ),
+      },
+      {
+        key: "status",
+        header: t("admin.status"),
+        align: "center" as const,
+        className: "max-lg:w-[17%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2",
+        render: (r: MockAdminOrder) =>
+          r.status === "processing" ? (
+            <>
+              <span className="lg:hidden">
+                <StatusBadge
+                  status={r.status}
+                  label={t("status.processingShort")}
+                  className="whitespace-nowrap max-lg:px-1.5 max-lg:py-0.5 max-lg:text-[10px] max-lg:leading-tight"
+                />
+              </span>
+              <span className="hidden lg:inline">
+                <StatusBadge status={r.status} />
+              </span>
+            </>
+          ) : (
+            <StatusBadge
+              status={r.status}
+              className="max-lg:px-1.5 max-lg:py-0.5 max-lg:text-[10px] max-lg:leading-tight"
+            />
+          ),
+      },
+      {
+        key: "date",
+        header: t("admin.date"),
+        align: "center" as const,
+        className: "max-lg:w-[15%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
+        render: (r: MockAdminOrder) => (
+          <span dir="ltr" className="inline-block tabular-nums max-lg:text-[10px]">
+            {formatDate(r.created_at)}
+          </span>
+        ),
+      },
+    ];
+
+    if (!showShippingLabelColumn) return baseColumns;
+
+    return [
+      ...baseColumns,
+      {
+        key: "shipping_label",
+        header: (
+          <>
+            <span className="hidden lg:inline">{t("admin.shippingLabelColumn")}</span>
+            <span className="lg:hidden">{t("admin.printShippingLabelShortMobile")}</span>
+          </>
+        ),
+        align: "center" as const,
+        className: "max-lg:w-[18%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:whitespace-nowrap",
+        render: (r: MockAdminOrder) =>
+          orderNeedsShippingLabelAction(r) ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                void handlePrintShippingLabel(r.order_number);
+              }}
+              disabled={labelPrintPending}
+              className={`${ADMIN_ACTION_NEUTRAL} inline-flex max-lg:w-full max-lg:justify-center max-lg:gap-0.5 max-lg:px-1 max-lg:py-1 max-lg:text-[10px] max-lg:leading-tight items-center gap-0.5`}
+              aria-label={t("admin.printShippingLabel")}
+              title={t("admin.printShippingLabel")}
+            >
+              <AdminPrintIcon className="h-4 w-4 shrink-0 max-lg:h-3.5 max-lg:w-3.5" />
+              <span className="lg:hidden">{t("admin.printShippingLabelShortMobile")}</span>
+              <span className="hidden lg:inline">{t("admin.printShippingLabelShort")}</span>
+            </button>
+          ) : (
+            <span className="text-gray-400">—</span>
+          ),
+      },
+    ];
+  }, [
+    t,
+    formatMoney,
+    formatDate,
+    locale,
+    unitLabel,
+    showShippingLabelColumn,
+    labelPrintPending,
+    shippingLabelLabels,
+  ]);
+
+  if (isLoading) {
+    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+  }
+
+  if (isError) {
+    return (
+      <div className="space-y-3">
+        <p className="font-dana text-red-500">{t("admin.ordersLoadError")}</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="text-sm font-dana text-orange-300 hover:underline"
+        >
+          {t("common.retry")}
+        </button>
+      </div>
+    );
+  }
+
+  const showDetail = selectedOrderNumber != null;
+
+  if (showDetail) {
+    return (
+      <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
+        <AdminOrderDetailPanel
+          orderNumber={selectedOrderNumber}
+          onBack={closeDetail}
+          initialTab={detailTab}
+          supplierId={selectedSupplierId}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+            {t("admin.orders")}
+          </h2>
+          {(exportError || labelError) && (
+            <p className="mt-1 text-xs font-dana text-red-500">
+              {exportError || labelError}
+            </p>
+          )}
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {showShippingLabelColumn && ordersNeedingLabelAction.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => void handlePrintAllShippingLabels()}
+              disabled={labelPrintPending}
+              className={ADMIN_SECONDARY_ACTION_CLASS}
+            >
+              <AdminPrintIcon className="h-4 w-4 shrink-0" />
+              <span className="lg:hidden">{t("admin.printAllShippingLabelsMobile")}</span>
+              <span className="hidden lg:inline">{t("admin.printAllShippingLabels")}</span>
+            </button>
+          ) : null}
+          <AdminListExportActions
+          disabled={exportDisabled}
+          onPrint={handlePrintList}
+          onExportPdf={handleExportPdf}
+          onExportExcel={handleExportExcel}
+          printAriaLabel={t("admin.printOrdersList")}
+          />
+        </div>
+      </div>
+      <div className="shrink-0">
+        <AdminPanelSearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={t("admin.ordersSearchPlaceholder")}
+          trailing={
+            <AdminPanelSearchStatusFilters
+              filters={ADMIN_ORDER_STATUS_FILTERS}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              getLabel={statusFilterLabel}
+              ariaLabel={t("admin.status")}
+            />
+          }
+        />
+      </div>
+      <AdminListWithScrollbarRail
+        contentKey={`${statusFilter}-${searchQuery}-${filteredOrders.length}`}
+      >
+        <DataTable
+          columns={columns}
+          data={filteredOrders}
+          emptyMessage={t("common.noData")}
+          wrapperClassName="rounded-none border-0"
+          scrollable={false}
+          stickyHeader
+          tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-[32rem]"
+          onRowClick={(row) => openDetail(row.order_number)}
+        />
+      </AdminListWithScrollbarRail>
+    </div>
+  );
+}

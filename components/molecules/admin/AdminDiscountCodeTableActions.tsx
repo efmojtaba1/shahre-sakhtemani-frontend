@@ -1,0 +1,78 @@
+"use client";
+
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useUpdateDiscountCode } from "@/hooks/queries/use-admin-discount-codes";
+import {
+  ADMIN_ACTION_DELETE_TEXT,
+  ADMIN_ACTION_SUCCESS,
+  ADMIN_ACTION_WARNING,
+  adminActionGrowClass,
+  adminTableActionsRowClass,
+} from "@/lib/admin-action-button-styles";
+
+interface AdminDiscountCodeTableActionsProps {
+  id: number;
+  isActive: boolean;
+  onDelete: () => void;
+  stopRowClick?: boolean;
+  fillColumn?: boolean;
+  compactMobile?: boolean;
+  buttonMobileClass?: string;
+}
+
+export function AdminDiscountCodeTableActions({
+  id,
+  isActive,
+  onDelete,
+  stopRowClick = false,
+  fillColumn = false,
+  compactMobile = false,
+  buttonMobileClass: buttonMobileClassOverride,
+}: AdminDiscountCodeTableActionsProps) {
+  const { t } = useLocale();
+  const update = useUpdateDiscountCode();
+  const buttonGrow = adminActionGrowClass(fillColumn);
+  const rowClass = adminTableActionsRowClass(fillColumn, compactMobile);
+  const buttonMobileClass =
+    buttonMobileClassOverride ??
+    (compactMobile
+      ? "max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight"
+      : "");
+  const buttonSizeClass = buttonMobileClass;
+
+  const stop = stopRowClick
+    ? (e: React.MouseEvent) => e.stopPropagation()
+    : undefined;
+
+  return (
+    <div className={rowClass} onClick={stop}>
+      <button
+        type="button"
+        disabled={update.isPending}
+        onClick={(e) => {
+          if (stopRowClick) e.stopPropagation();
+          update.mutate({ id, is_active: !isActive });
+        }}
+        className={`${
+          isActive ? ADMIN_ACTION_WARNING : ADMIN_ACTION_SUCCESS
+        } inline-grid w-full min-w-0 place-items-center whitespace-nowrap text-center ${buttonGrow} ${buttonSizeClass}`}
+      >
+        <span className="col-start-1 row-start-1">
+          {isActive
+            ? t("admin.discountCode.deactivateAction")
+            : t("admin.discountCode.activateAction")}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          if (stopRowClick) e.stopPropagation();
+          onDelete();
+        }}
+        className={`${ADMIN_ACTION_DELETE_TEXT} ${buttonGrow} ${buttonSizeClass}`}
+      >
+        {t("common.delete")}
+      </button>
+    </div>
+  );
+}

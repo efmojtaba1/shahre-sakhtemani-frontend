@@ -1,0 +1,47 @@
+import type { MockShipment } from "@/data/mock-panel-data";
+import { normalizeAdminSearchText } from "@/lib/admin-user-search";
+import type { OrderStatus } from "@/types/models";
+
+export type AdminShipmentStatusFilter = "all" | OrderStatus;
+
+export const ADMIN_SHIPMENT_STATUS_FILTERS: AdminShipmentStatusFilter[] = [
+  "all",
+  "shipped",
+  "delivered",
+];
+
+export function filterAdminShipmentsByStatus(
+  shipments: MockShipment[],
+  status: AdminShipmentStatusFilter
+): MockShipment[] {
+  if (status === "all") return shipments;
+  return shipments.filter((row) => row.status === status);
+}
+
+export function filterAdminShipments(
+  shipments: MockShipment[],
+  query: string,
+  statusLabel?: (status: string) => string
+): MockShipment[] {
+  const q = normalizeAdminSearchText(query);
+  if (!q) return shipments;
+
+  return shipments.filter((row) => {
+    const statusText = statusLabel?.(row.status) ?? row.status;
+    const haystack = normalizeAdminSearchText(
+      [
+        row.order_number,
+        row.customer,
+        row.supplier,
+        row.tracking,
+        row.province,
+        row.city,
+        row.status,
+        statusText,
+      ]
+        .filter(Boolean)
+        .join(" ")
+    );
+    return haystack.includes(q);
+  });
+}

@@ -1,0 +1,1759 @@
+"use client";
+
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { Icon } from "@/components/atoms/Icon";
+import { Input } from "@/components/atoms/Input";
+import { MoneyInput } from "@/components/atoms/MoneyInput";
+import { Textarea } from "@/components/atoms/Textarea";
+import { Button } from "@/components/atoms/Button";
+import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
+import { SearchableSelect } from "@/components/molecules/SearchableSelect";
+import { normalizeFixedAttributeValues } from "@/lib/admin-fixed-attribute-values";
+import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useCurrency } from "@/components/providers/CurrencyProvider";
+import {
+  useAdminProduct,
+  useCreateAdminProduct,
+  useToggleAdminProductStatus,
+  useUpdateAdminProduct,
+} from "@/hooks/queries/use-admin-products";
+import {
+  useCatalogReadiness,
+  useCategoryCatalogConfig,
+} from "@/hooks/queries/use-admin-catalog-crud";
+import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
+import { queryKeys } from "@/lib/query/keys";
+import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
+import { flattenCategoryOptions } from "@/lib/admin-category-tree";
+import type { MockAttributeValueRow } from "@/data/mock-panel-data";
+import type { Category } from "@/types/models";
+import type { AdminProductDetail } from "@/types/admin-product";
+import { AdminCatalogPrerequisites } from "@/components/organisms/admin/AdminCatalogPrerequisites";
+import { AdminProductShippingMapOverlay } from "@/components/organisms/admin/AdminProductShippingMapOverlay";
+import {
+  formatShippingMapZoneSummary,
+  isValidShippingMapZone,
+} from "@/lib/admin-shipping-map-zone";
+import type {
+  AdminProductShippingMapZone,
+  AdminProductVariantDraft,
+} from "@/types/admin-product-catalog";
+import { deleteImage, uploadImage } from "@/lib/upload/client";
+import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
+import { prepareImageForUpload } from "@/lib/upload/prepare-image-client";
+
+const MAX_IMAGES = 5;
+
+type GalleryImage = {
+  id: string;
+  /** آدرس نمایش: blob یا مسیر ذخیره‌شده */
+  url: string;
+  /** پس از آپلود موفق — تا لود تصویر سرور blob نگه داشته می‌شود */
+  persistedUrl?: string;
+  file?: File;
+  uploading?: boolean;
+  /** اولین بار پس از آپلود — دور زدن کش مرورگر */
+  fresh?: boolean;
+  /** اگر تصویر سرور لود نشد، پیش‌نمایش blob */
+  preferBlob?: boolean;
+};
+
+function isBlobUrl(url: string) {
+  return url.startsWith("blob:");
+}
+
+/** نمایش تصاویر ذخیره‌شده با MIME درست (مخصوصاً AVIF) */
+function galleryDisplaySrc(url: string, fresh = false) {
+  return resolvePublicImageDisplayUrl(url, { bustCache: fresh });
+}
+
+function isRemotePersistedUrl(url: string) {
+  return (
+    url.startsWith("https://") || url.startsWith("/api/blob?url=")
+  );
+}
+
+/** تا لود URL پایدار، پیش‌نمایش blob حفظ می‌شود */
+function galleryImageSrc(p: GalleryImage) {
+  const persisted = p.persistedUrl?.trim();
+  if (persisted && isRemotePersistedUrl(persisted) && !p.preferBlob) {
+    return galleryDisplaySrc(persisted, p.fresh);
+  }
+  if (isBlobUrl(p.url)) {
+    return p.url;
+  }
+  if (persisted && !p.preferBlob) {
+    return galleryDisplaySrc(persisted, p.fresh);
+  }
+  return galleryDisplaySrc(p.url);
+}
+
+function isPersistedImageUrl(url: string) {
+  return !isBlobUrl(url) && url.trim().length > 0;
+}
+
+function productImageUrls(
+  extra: AdminProductDetail["catalog_extra"],
+  mainImage: string | null | undefined
+): string[] {
+  const raw =
+    extra?.image_urls?.length
+      ? extra.image_urls
+      : mainImage
+        ? [mainImage]
+        : [];
+  return raw.filter((u) => isPersistedImageUrl(u));
+}
+
+export const ADMIN_PRODUCT_PAGE_STACK_CLASS =
+  "flex min-h-0 max-w-4xl w-full flex-col gap-2 max-lg:min-h-0 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden";
+
+export const ADMIN_PRODUCT_FORM_STACK_CLASS =
+  "flex min-h-0 flex-1 flex-col gap-3 w-full";
+
+const FORM_PANEL_CLASS =
+  "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
+
+const TAB_CONTENT_CLASS =
+  "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
+const SPECS_TAB_CLASS = "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden";
+
+/** توضیحات: ۴.۵rem + حدود دو خط (~۲.۵rem) */
+const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
+  "!min-h-[7rem] !max-h-[7rem] shrink-0 py-2 text-sm leading-snug";
+
+/** گرید تصاویر — موبایل: ۳ ستون مربعی؛ دسکتاپ: یک ردیف با پر کردن ارتفاع تب */
+const PRODUCT_IMAGE_GRID_CLASS =
+  "grid min-h-0 flex-1 max-lg:auto-rows-min max-lg:grid-cols-3 max-lg:gap-2 max-lg:content-start sm:max-lg:gap-3 lg:grid-cols-5 lg:grid-rows-1 lg:items-center lg:gap-3 lg:content-normal";
+const PRODUCT_IMAGE_CELL_SHELL =
+  "flex w-full max-lg:items-stretch max-lg:justify-center lg:h-full lg:min-h-0 lg:items-center lg:justify-center";
+const PRODUCT_IMAGE_CELL_INNER =
+  "relative aspect-square min-h-0 overflow-hidden rounded-xl border-2 max-lg:w-full lg:h-full lg:max-h-full lg:w-auto lg:max-w-full";
+
+const SHIPPING_TAB_CLASS =
+  "flex min-h-0 flex-1 flex-col justify-between gap-4 overflow-hidden";
+
+/** اسکرول لمسی/چرخ‌ماوس بدون نمایش نوار اسکرول */
+const SCROLL_NO_BAR_CLASS =
+  "dropdown-scroll min-h-0 flex-1 overflow-y-auto lg:overscroll-contain";
+
+const FORM_FIELD_LABEL_CLASS =
+  "block text-sm font-dana-medium text-zinc-700 dark:text-white";
+
+const LABEL_TO_FIELD_CLASS = "space-y-1.5";
+
+const SHIPPING_SCOPE_OPTION_BASE =
+  "flex min-h-[42px] w-full flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border bg-white px-3 outline-none transition-all focus-visible:border-orange-300 focus-visible:ring-2 focus-visible:ring-orange-300/20 dark:bg-zinc-800";
+const SHIPPING_SCOPE_OPTION_ACTIVE =
+  "border-orange-300 bg-orange-300/20 text-orange-300 dark:border-orange-300/50 dark:text-orange-200";
+const SHIPPING_SCOPE_OPTION_IDLE =
+  "border-gray-200 text-zinc-500 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/20 dark:text-gray-400 dark:hover:text-orange-200";
+
+const PRODUCT_TAB_ACTIVE_CLASS =
+  "bg-orange-300 text-zinc-800 dark:text-zinc-900";
+
+const PRODUCT_TAB_IDLE_CLASS =
+  "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
+
+const PRODUCT_TABS = [
+  {
+    id: 1,
+    labelKey: "admin.catalog.accordion.specs",
+    mobileLabelKey: "admin.catalog.accordionMobile.specs",
+  },
+  {
+    id: 2,
+    labelKey: "admin.catalog.accordion.category",
+    mobileLabelKey: "admin.catalog.accordionMobile.category",
+  },
+  {
+    id: 3,
+    labelKey: "admin.catalog.accordion.shipping",
+    mobileLabelKey: "admin.catalog.accordionMobile.shipping",
+  },
+  { id: 4, labelKey: "admin.catalog.accordion.submit" },
+] as const;
+
+const SUBMIT_PRODUCT_BUTTON_CLASS = ADMIN_USER_CREATE_ACTION_BUTTON_CLASS;
+
+const SUBMIT_SUMMARY_SECTION_CLASS =
+  "flex flex-col gap-2 border-t border-gray-100 pt-3 first:border-t-0 first:pt-0 dark:border-white/10";
+
+const SUBMIT_SUMMARY_HEADING_CLASS =
+  "text-xs font-dana-medium uppercase tracking-wide text-orange-400/90 dark:text-orange-300/80";
+
+function SubmitSummaryRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+      <dt className="shrink-0 text-sm font-dana-medium text-gray-500 dark:text-gray-400">
+        {label}
+      </dt>
+      <dd className="text-sm font-dana text-zinc-700 dark:text-white sm:text-end">
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+function newVariantRow(): AdminProductVariantDraft {
+  return { sku: "", price: 0, stock: 0, attribute_values: {} };
+}
+
+const VARIANT_ROW_CLASS =
+  "admin-product-variant-row grid min-w-0 items-end gap-1 max-lg:[grid-template-columns:repeat(var(--variant-mobile-cols),minmax(0,1fr))] max-lg:[&_label]:truncate max-lg:[&_label]:text-xs max-lg:[&_input]:px-2 max-lg:[&_input]:py-2 max-lg:[&_input]:text-xs max-lg:[&_button]:min-h-[38px] max-lg:[&_button]:px-2 max-lg:[&_button]:text-xs lg:grid-cols-4 lg:gap-3";
+
+const VARIANT_FIELD_CLASS = "min-w-0 w-full";
+
+const VARIANT_ATTR_FIELD_CLASS = "min-w-0 w-full";
+
+const VARIANT_STOCK_ROW_CLASS = "flex min-w-0 w-full items-end gap-1";
+
+const VARIANT_NUMERIC_CENTER_CLASS =
+  "field-text-center text-center placeholder:text-center";
+
+function isVariantRowComplete(
+  row: AdminProductVariantDraft,
+  attrs: { id: number }[]
+): boolean {
+  if (!row.sku.trim()) return false;
+  if (row.price <= 0) return false;
+  if (row.stock <= 0) return false;
+  for (const attr of attrs) {
+    if (row.attribute_values[attr.id] == null) return false;
+  }
+  return true;
+}
+
+function getVariantFieldErrors(
+  row: AdminProductVariantDraft,
+  attrs: { id: number }[],
+  msg: {
+    select: string;
+    sku: string;
+    price: string;
+    stock: string;
+  }
+) {
+  const attrErrors: Record<number, string> = {};
+  for (const attr of attrs) {
+    if (row.attribute_values[attr.id] == null) {
+      attrErrors[attr.id] = msg.select;
+    }
+  }
+  return {
+    attrErrors,
+    sku: !row.sku.trim() ? msg.sku : undefined,
+    price: row.price <= 0 ? msg.price : undefined,
+    stock: row.stock <= 0 ? msg.stock : undefined,
+  };
+}
+
+export interface AdminProductFormProps {
+  mode: "create" | "edit";
+  productId?: string;
+  /** از پنل والد — جلوگیری از fetch تکراری */
+  product?: AdminProductDetail | null;
+  /** وضعیت باز بودن انتخابگر نقشه (کنترل از والد برای دکمه بالای صفحه) */
+  mapPickerOpen?: boolean;
+  onMapPickerOpenChange?: (open: boolean) => void;
+}
+
+/** بازگشت به لیست یا بستن نقشه و ادامه ثبت محصول */
+export function AdminProductSecondaryNavAction({
+  mapPickerOpen,
+  onCloseMapPicker,
+  backLabelKey = "common.back",
+  productStatus,
+  onTogglePublish,
+  togglePending,
+}: {
+  mapPickerOpen: boolean;
+  onCloseMapPicker: () => void;
+  backLabelKey?: string;
+  productStatus?: "active" | "pending" | "inactive" | "out_of_stock";
+  onTogglePublish?: () => void;
+  togglePending?: boolean;
+}) {
+  const { t } = useLocale();
+  const isPublished = productStatus === "active";
+
+  if (mapPickerOpen) {
+    return (
+      <button
+        type="button"
+        onClick={onCloseMapPicker}
+        className={ADMIN_SECONDARY_ACTION_CLASS}
+      >
+        <AdminBackIcon />
+        <span>{t("admin.catalog.continueProductRegistration")}</span>
+      </button>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-3">
+      {productStatus && (
+        <button
+          type="button"
+          disabled={togglePending}
+          onClick={onTogglePublish}
+          className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-dana transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+            isPublished
+              ? "border-red-300/40 text-red-600 hover:border-red-300/55 hover:text-red-700 dark:border-red-300/25 dark:text-red-400 dark:hover:text-red-300"
+              : "border-emerald-300/40 text-emerald-600 hover:border-emerald-300/55 hover:text-emerald-700 dark:border-emerald-300/25 dark:text-emerald-400 dark:hover:text-emerald-300"
+          }`}
+        >
+          {isPublished
+            ? t("admin.unpublishProduct")
+            : productStatus === "inactive" || productStatus === "out_of_stock"
+              ? t("admin.republishProduct")
+              : t("admin.publishProduct")}
+        </button>
+      )}
+      <Link href="/admin/products" className={ADMIN_SECONDARY_ACTION_CLASS}>
+        <AdminBackIcon />
+        <span>{t(backLabelKey)}</span>
+      </Link>
+    </div>
+  );
+}
+
+export function AdminProductForm({
+  mode,
+  productId = "",
+  product: productProp,
+  mapPickerOpen: mapPickerOpenProp,
+  onMapPickerOpenChange,
+}: AdminProductFormProps) {
+  const isEdit = mode === "edit";
+  const { t, locale, dir } = useLocale();
+  const { unitVars, formatMoney: formatMoneyDisplay } = useCurrency();
+  const router = useRouter();
+  const create = useCreateAdminProduct();
+  const update = useUpdateAdminProduct(productId);
+  const toggle = useToggleAdminProductStatus();
+  const { data: readiness, isLoading: readinessLoading } =
+    useCatalogReadiness();
+  const catalogFormLocked =
+    !isEdit && (readinessLoading || !readiness?.ready);
+  const { data: fetchedProduct, isLoading: productLoading } = useAdminProduct(
+    isEdit && !productProp ? productId : ""
+  );
+  const product = productProp ?? fetchedProduct ?? null;
+
+  const { data: tree = [] } = useAdminCatalog<Category>(
+    queryKeys.admin.categories(),
+    "/api/admin/categories"
+  );
+
+  const hydratedRef = useRef(false);
+  const gallerySyncedProductIdRef = useRef<string | null>(null);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([]);
+  const [mainImageIndex, setMainImageIndex] = useState(0);
+  const [imageUploading, setImageUploading] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [fixedValues, setFixedValues] = useState<Record<number, number[]>>({});
+  const [variants, setVariants] = useState<AdminProductVariantDraft[]>([
+    newVariantRow(),
+  ]);
+  const [shippingMethod, setShippingMethod] = useState("post");
+  const [feeBasis, setFeeBasis] = useState<"per_unit" | "per_kg">("per_unit");
+  const [feeAmount, setFeeAmount] = useState(0);
+  const [packaging, setPackaging] = useState("box");
+  const [shippingScope, setShippingScope] = useState<"iran_all" | "map">(
+    "iran_all"
+  );
+  const [shippingMapZone, setShippingMapZone] =
+    useState<AdminProductShippingMapZone | null>(null);
+  const [mapPickerOpenInternal, setMapPickerOpenInternal] = useState(false);
+  const mapPickerOpen = mapPickerOpenProp ?? mapPickerOpenInternal;
+  const setMapPickerOpen = useCallback(
+    (open: boolean) => {
+      if (mapPickerOpenProp === undefined) setMapPickerOpenInternal(open);
+      onMapPickerOpenChange?.(open);
+    },
+    [mapPickerOpenProp, onMapPickerOpenChange]
+  );
+  const [activeTab, setActiveTab] = useState(1);
+  const [showPendingVariantErrors, setShowPendingVariantErrors] =
+    useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  const categoryOptions = useMemo(
+    () =>
+      flattenCategoryOptions(tree).map((c) => ({
+        id: c.id,
+        name: c.name,
+      })),
+    [tree]
+  );
+
+  const { data: catalogConfig, isLoading: configLoading } =
+    useCategoryCatalogConfig(categoryId);
+
+  const revokeBlobUrls = useCallback((items: GalleryImage[]) => {
+    items.forEach((p) => {
+      if (isBlobUrl(p.url)) URL.revokeObjectURL(p.url);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isEdit) return;
+    hydratedRef.current = false;
+    gallerySyncedProductIdRef.current = null;
+  }, [productId, isEdit]);
+
+  useEffect(() => {
+    if (!isEdit || !product || hydratedRef.current) return;
+    const extra = product.catalog_extra;
+    setName(extra?.name ?? product.name);
+    setDescription(extra?.description ?? "");
+    setCategoryId(extra?.category_id ?? product.category_id ?? null);
+    setFixedValues(
+      normalizeFixedAttributeValues(extra?.fixed_attribute_values)
+    );
+    setVariants(
+      extra?.variants?.length
+        ? extra.variants.map((v) => ({ ...v }))
+        : [
+            {
+              sku: product.sku,
+              price: product.price,
+              stock: product.stock,
+              attribute_values: {},
+            },
+          ]
+    );
+    if (extra?.shipping) {
+      setShippingMethod(extra.shipping.method);
+      setFeeBasis(extra.shipping.fee_basis);
+      setFeeAmount(extra.shipping.fee_amount ?? 0);
+      setPackaging(extra.shipping.packaging_type);
+      setShippingScope(extra.shipping.scope);
+      setShippingMapZone(extra.shipping.map_zone ?? null);
+    }
+    hydratedRef.current = true;
+  }, [isEdit, product]);
+
+  useEffect(() => {
+    if (!isEdit || !product) return;
+    if (gallerySyncedProductIdRef.current === productId) return;
+    gallerySyncedProductIdRef.current = productId;
+
+    const serverUrls = productImageUrls(product.catalog_extra, product.main_image);
+    setGalleryImages((prev) => {
+      revokeBlobUrls(prev);
+      return serverUrls.map((url) => ({ id: url, url }));
+    });
+    const idx = product.catalog_extra?.main_image_index ?? 0;
+    setMainImageIndex(
+      serverUrls.length ? Math.min(idx, serverUrls.length - 1) : 0
+    );
+  }, [isEdit, product, productId, revokeBlobUrls]);
+
+  useEffect(() => {
+    if (isEdit) return;
+    setFixedValues({});
+    setVariants([newVariantRow()]);
+    setShowPendingVariantErrors(false);
+  }, [categoryId, isEdit]);
+
+  const galleryImagesRef = useRef(galleryImages);
+  galleryImagesRef.current = galleryImages;
+  const mainImageIndexRef = useRef(mainImageIndex);
+  mainImageIndexRef.current = mainImageIndex;
+
+  useEffect(() => {
+    return () => revokeBlobUrls(galleryImagesRef.current);
+  }, [revokeBlobUrls]);
+
+  async function uploadGalleryItem(item: GalleryImage, file: File) {
+    try {
+      const prepared = await prepareImageForUpload(file, item.url);
+      if (prepared.previewUrl !== item.url) {
+        setGalleryImages((prev) =>
+          prev.map((p) =>
+            p.id === item.id
+              ? { ...p, url: prepared.previewUrl, file: prepared.file }
+              : p
+          )
+        );
+      } else {
+        setGalleryImages((prev) =>
+          prev.map((p) =>
+            p.id === item.id ? { ...p, file: prepared.file } : p
+          )
+        );
+      }
+
+      const result = await uploadImage({
+        file: prepared.file,
+        category: "products",
+        originalWidth: prepared.originalWidth,
+      });
+
+      if (!result.success) {
+        setError(result.error);
+        setGalleryImages((prev) => {
+          const target = prev.find((p) => p.id === item.id);
+          if (target && isBlobUrl(target.url)) URL.revokeObjectURL(target.url);
+          return prev.filter((p) => p.id !== item.id);
+        });
+        return;
+      }
+
+      const isRemote = isRemotePersistedUrl(result.url);
+      const nextImages = galleryImagesRef.current.map((p) => {
+        if (p.id !== item.id) return p;
+        if (isRemote && isBlobUrl(p.url)) {
+          URL.revokeObjectURL(p.url);
+        }
+        return {
+          id: result.url,
+          url: isRemote ? result.url : p.url,
+          persistedUrl: isRemote ? undefined : result.url,
+          uploading: false,
+          fresh: !isRemote,
+        };
+      });
+      setGalleryImages(nextImages);
+      if (isEdit && product) {
+        await persistGalleryToDatabase(
+          nextImages,
+          mainImageIndexRef.current
+        );
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("common.error"));
+      setGalleryImages((prev) => {
+        const target = prev.find((p) => p.id === item.id);
+        if (target && isBlobUrl(target.url)) URL.revokeObjectURL(target.url);
+        return prev.filter((p) => p.id !== item.id);
+      });
+    }
+  }
+
+  async function handleImages(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!files.length || imageUploading) return;
+
+    const room = MAX_IMAGES - galleryImages.length;
+    const picked = files.slice(0, room);
+    if (!picked.length) return;
+
+    setImageUploading(true);
+    setError("");
+
+    const placeholders: GalleryImage[] = picked.map((file) => {
+      const id =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random()}`;
+      return {
+        id,
+        url: URL.createObjectURL(file),
+        file,
+        uploading: true,
+      };
+    });
+
+    setGalleryImages((prev) => [...prev, ...placeholders].slice(0, MAX_IMAGES));
+
+    await Promise.all(
+      placeholders.map((item, index) => uploadGalleryItem(item, picked[index]!))
+    );
+    setImageUploading(false);
+  }
+
+  async function resolveGalleryUrls(): Promise<string[]> {
+    const urls: string[] = [];
+
+    for (const item of galleryImages) {
+      if (item.persistedUrl) {
+        urls.push(item.persistedUrl);
+        if (isBlobUrl(item.url)) URL.revokeObjectURL(item.url);
+        continue;
+      }
+
+      if (item.file && isBlobUrl(item.url)) {
+        const result = await uploadImage({
+          file: item.file,
+          category: "products",
+        });
+        if (!result.success) {
+          throw new Error(result.error);
+        }
+        URL.revokeObjectURL(item.url);
+        urls.push(result.url);
+        continue;
+      }
+
+      if (isPersistedImageUrl(item.url)) {
+        urls.push(item.url);
+      }
+    }
+
+    return urls;
+  }
+
+  async function removeGalleryImage(index: number) {
+    const removed = galleryImagesRef.current[index];
+    if (!removed) return;
+
+    const diskUrl =
+      removed.persistedUrl ??
+      (isPersistedImageUrl(removed.url) ? removed.url : null);
+
+    if (diskUrl) {
+      const result = await deleteImage(diskUrl);
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+    }
+
+    setError("");
+    if (isBlobUrl(removed.url)) URL.revokeObjectURL(removed.url);
+
+    const nextImages = galleryImagesRef.current.filter((_, i) => i !== index);
+    const prevMainIdx = mainImageIndexRef.current;
+    const nextMainIdx =
+      index < prevMainIdx
+        ? Math.max(0, prevMainIdx - 1)
+        : index === prevMainIdx
+          ? 0
+          : prevMainIdx;
+
+    setGalleryImages(nextImages);
+    setMainImageIndex(nextMainIdx);
+
+    if (isEdit && product) {
+      await persistGalleryToDatabase(nextImages, nextMainIdx);
+    }
+  }
+
+  function valueOptions(
+    attrId: number,
+    values: Record<number, MockAttributeValueRow[]>
+  ) {
+    return (values[attrId] ?? []).map((v) => ({
+      id: v.id,
+      name: v.label ?? v.value,
+    }));
+  }
+
+  function updateVariant(
+    index: number,
+    patch: Partial<AdminProductVariantDraft>
+  ) {
+    setVariants((rows) =>
+      rows.map((r, i) => (i === index ? { ...r, ...patch } : r))
+    );
+  }
+
+  function setVariantAttr(
+    index: number,
+    attributeId: number,
+    valueId: number | null
+  ) {
+    setVariants((rows) =>
+      rows.map((r, i) => {
+        if (i !== index) return r;
+        const next = { ...r.attribute_values };
+        if (valueId == null) delete next[attributeId];
+        else next[attributeId] = valueId;
+        return { ...r, attribute_values: next };
+      })
+    );
+  }
+
+  async function persistGalleryToDatabase(
+    images: GalleryImage[],
+    mainIdx: number
+  ) {
+    if (!isEdit || !productId || !product) return;
+
+    const image_urls = images
+      .filter((p) => !p.uploading)
+      .map((p) => {
+        if (p.persistedUrl) return p.persistedUrl;
+        if (isPersistedImageUrl(p.url)) return p.url;
+        return null;
+      })
+      .filter((u): u is string => !!u);
+
+    const safeMainIdx = image_urls.length
+      ? Math.min(Math.max(0, mainIdx), image_urls.length - 1)
+      : 0;
+
+    const main_image = image_urls[safeMainIdx] ?? image_urls[0] ?? null;
+
+    try {
+      await update.mutateAsync({
+        main_image,
+        is_active: product.status === "active",
+        catalog_extra: {
+          ...(product.catalog_extra ?? buildCatalogPayload(image_urls, safeMainIdx).catalog_extra),
+          image_urls,
+          main_image_index: safeMainIdx,
+        },
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("common.error"));
+    }
+  }
+
+  function buildCatalogPayload(image_urls: string[], mainIdx: number) {
+    const primary = variants[0];
+    const main_image = image_urls[mainIdx] ?? image_urls[0] ?? null;
+    return {
+      name: name.trim(),
+      sku: primary?.sku.trim() ?? "",
+      price: Number(primary?.price) || 0,
+      stock: Number(primary?.stock) || 0,
+      category_id: categoryId ?? undefined,
+      main_image,
+      catalog_extra: {
+        name: name.trim(),
+        description: description.trim(),
+        category_id: categoryId!,
+        image_urls,
+        main_image_index: mainIdx,
+        fixed_attribute_values: fixedValues,
+        variants: variants.map((v) => ({
+          ...v,
+          price: Number(v.price) || 0,
+          stock: Number(v.stock) || 0,
+        })),
+        shipping: {
+          method: shippingMethod,
+          fee_basis: feeBasis,
+          fee_amount: feeAmount,
+          packaging_type: packaging,
+          scope: shippingScope,
+          map_zone:
+            shippingScope === "map" ? shippingMapZone : null,
+        },
+      },
+    };
+  }
+
+  function openMapPicker() {
+    setShippingScope("map");
+    setMapPickerOpen(true);
+  }
+
+  function selectIranShipping() {
+    setShippingScope("iran_all");
+    setShippingMapZone(null);
+    setMapPickerOpen(false);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    if (!readiness?.ready) {
+      setError(t("admin.catalog.completeSetupFirst"));
+      return;
+    }
+    if (!name.trim()) {
+      setError(t("admin.catalog.nameRequired"));
+      return;
+    }
+    if (!categoryId) {
+      setError(t("admin.catalog.categoryRequired"));
+      return;
+    }
+    if (shippingScope === "map" && !isValidShippingMapZone(shippingMapZone)) {
+      setActiveTab(3);
+      setError(t("admin.catalog.mapScopeRequired"));
+      return;
+    }
+    const primary = variants[0];
+    if (!primary?.sku.trim()) {
+      setError(t("admin.catalog.skuRequired"));
+      return;
+    }
+    if (galleryImages.some((p) => p.uploading)) {
+      setError(t("admin.catalog.imageOptimizingWait"));
+      return;
+    }
+
+    try {
+      setImageUploading(true);
+      const image_urls = await resolveGalleryUrls();
+      const body = buildCatalogPayload(image_urls, mainImageIndex);
+
+      if (isEdit) {
+        await update.mutateAsync({
+          ...body,
+          is_active: product?.status === "active",
+        });
+        setGalleryImages(image_urls.map((url) => ({ id: url, url })));
+        setMessage(t("admin.productEdit.saved"));
+      } else {
+        const res = (await create.mutateAsync({
+          ...body,
+          is_active: false,
+        })) as { data?: { id: number } };
+        revokeBlobUrls(galleryImages);
+        const id = res.data?.id;
+        router.push(id ? `/admin/products/${id}` : "/admin/products");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("common.error"));
+    } finally {
+      setImageUploading(false);
+    }
+  }
+
+  const fixedAttrs = catalogConfig?.fixed_attributes ?? [];
+  const variantAttrs = catalogConfig?.variant_attributes ?? [];
+  const valueMap = catalogConfig?.values ?? {};
+
+  const variantAttributesLabel = useMemo(() => {
+    if (variantAttrs.length === 0) return "";
+    const sep = locale === "fa" || locale === "ar" ? "، " : ", ";
+    return variantAttrs.map((a) => a.name).join(sep);
+  }, [variantAttrs, locale]);
+
+  const variantsSectionLabel = useMemo(() => {
+    if (!variantAttributesLabel) {
+      return t("admin.catalog.variantsProductLabelFallback");
+    }
+    return t("admin.catalog.variantsProductLabel", {
+      attributes: variantAttributesLabel,
+    });
+  }, [variantAttributesLabel, t]);
+
+  const pendingVariantIndex = Math.max(0, variants.length - 1);
+  const pendingVariantRow = variants[pendingVariantIndex];
+  const pendingVariantComplete = useMemo(
+    () =>
+      pendingVariantRow
+        ? isVariantRowComplete(pendingVariantRow, variantAttrs)
+        : false,
+    [pendingVariantRow, variantAttrs]
+  );
+
+  const pendingVariantFieldErrors = useMemo(() => {
+    if (!pendingVariantRow) {
+      return {
+        attrErrors: {} as Record<number, string>,
+        sku: undefined,
+        price: undefined,
+        stock: undefined,
+      };
+    }
+    return getVariantFieldErrors(pendingVariantRow, variantAttrs, {
+      select: t("admin.catalog.variantSelectRequired"),
+      sku: t("admin.catalog.variantSkuRequired"),
+      price: t("admin.catalog.variantPriceRequired"),
+      stock: t("admin.catalog.variantStockRequired"),
+    });
+  }, [pendingVariantRow, variantAttrs, t]);
+
+  useEffect(() => {
+    if (pendingVariantComplete) setShowPendingVariantErrors(false);
+  }, [pendingVariantComplete]);
+
+  function handleAddVariantRow() {
+    if (!pendingVariantRow || !pendingVariantComplete) {
+      setShowPendingVariantErrors(true);
+      return;
+    }
+    setShowPendingVariantErrors(false);
+    setVariants((rows) => [...rows, newVariantRow()]);
+  }
+
+  function handleVariantTrash(index: number) {
+    if (variants.length <= 1) {
+      setVariants([newVariantRow()]);
+      setShowPendingVariantErrors(false);
+      return;
+    }
+    setVariants((rows) => rows.filter((_, i) => i !== index));
+  }
+
+  const summaryUnset = t("admin.catalog.summaryNotSet");
+
+  const shippingMethodOptions = useMemo(
+    () => [
+      { id: "post", name: t("admin.catalog.shipPost") },
+      { id: "courier", name: t("admin.catalog.shipCourier") },
+      { id: "pickup", name: t("admin.catalog.shipPickup") },
+    ],
+    [t]
+  );
+
+  const feeBasisOptions = useMemo(
+    () => [
+      { id: "per_unit", name: t("admin.catalog.perUnit") },
+      { id: "per_kg", name: t("admin.catalog.perKg") },
+    ],
+    [t]
+  );
+
+  const packagingOptions = useMemo(
+    () => [
+      { id: "box", name: t("admin.catalog.packBox") },
+      { id: "envelope", name: t("admin.catalog.packEnvelope") },
+      { id: "fragile", name: t("admin.catalog.packFragile") },
+    ],
+    [t]
+  );
+
+  const selectedCategoryName =
+    categoryOptions.find((o) => o.id === categoryId)?.name ?? "";
+
+  const fixedAttributesSummary = useMemo(() => {
+    if (!fixedAttrs.length) return "";
+    const sep = locale === "fa" || locale === "ar" ? " · " : " · ";
+    return fixedAttrs
+      .map((attr) => {
+        const valIds = fixedValues[attr.id] ?? [];
+        const labels = valIds
+          .map(
+            (valId) =>
+              valueOptions(attr.id, valueMap).find((o) => o.id === valId)?.name
+          )
+          .filter(Boolean) as string[];
+        return labels.length
+          ? `${attr.name}: ${labels.join(locale === "fa" || locale === "ar" ? "، " : ", ")}`
+          : null;
+      })
+      .filter(Boolean)
+      .join(sep);
+  }, [fixedAttrs, fixedValues, valueMap, locale]);
+
+  const variantsSummaryLines = useMemo(() => {
+    return variants.map((row) => {
+      const attrParts = variantAttrs
+        .map((attr) => {
+          const valId = row.attribute_values[attr.id];
+          const label = valueOptions(attr.id, valueMap).find(
+            (o) => o.id === valId
+          )?.name;
+          return label ? `${attr.name} ${label}` : null;
+        })
+        .filter(Boolean) as string[];
+      const attrStr = attrParts.join(" ");
+      const priceStr =
+        row.price > 0
+          ? `:   ${formatMoneyDisplay(row.price)}`
+          : "";
+      return `${attrStr}${priceStr}`;
+    });
+  }, [variants, variantAttrs, valueMap, formatMoneyDisplay]);
+
+  const descriptionSummary = useMemo(() => {
+    const text = description.trim();
+    if (!text) return summaryUnset;
+    if (text.length <= 120) return text;
+    return `${text.slice(0, 120)}…`;
+  }, [description, summaryUnset]);
+  const imageCount = galleryImages.length;
+  const isPending = isEdit && product?.status === "pending";
+  const isSaving =
+    imageUploading || (isEdit ? update.isPending : create.isPending);
+
+  if (isEdit && productLoading && !product) {
+    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className={ADMIN_PRODUCT_FORM_STACK_CLASS}
+    >
+      <div className={`${FORM_PANEL_CLASS} relative`}>
+        {catalogFormLocked ? (
+          <div
+            className="dropdown-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4"
+            role="region"
+            aria-label={t("admin.catalog.setupBeforeProduct")}
+          >
+            <AdminCatalogPrerequisites embedded />
+          </div>
+        ) : (
+        <div
+          className={`flex min-h-0 flex-1 flex-col overflow-hidden transition-opacity duration-200 ${
+            mapPickerOpen ? "pointer-events-none opacity-30" : "opacity-100"
+          }`}
+          aria-hidden={mapPickerOpen}
+        >
+        <nav
+          className="flex shrink-0 items-center gap-2 px-4 pt-3 pb-0"
+          aria-label={t("admin.catalog.productFormSteps")}
+        >
+          {PRODUCT_TABS.map((tab, idx) => (
+            <Fragment key={tab.id}>
+              {idx > 0 && (
+                <span className="w-px h-4 shrink-0 bg-gray-200 dark:bg-white/10" aria-hidden />
+              )}
+              <button
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={activeTab === tab.id ? "step" : undefined}
+                className={`flex-1 cursor-pointer rounded-xl py-2 text-center text-sm font-dana-medium transition-all ${
+                  activeTab === tab.id
+                    ? PRODUCT_TAB_ACTIVE_CLASS
+                    : PRODUCT_TAB_IDLE_CLASS
+                }`}
+              >
+                {"mobileLabelKey" in tab ? (
+                  <>
+                    <span className="lg:hidden">{t(tab.mobileLabelKey)}</span>
+                    <span className="hidden lg:inline">
+                      {tab.id}. {t(tab.labelKey)}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="lg:hidden">{t(tab.labelKey)}</span>
+                    <span className="hidden lg:inline">
+                      {tab.id}. {t(tab.labelKey)}
+                    </span>
+                  </>
+                )}
+              </button>
+            </Fragment>
+          ))}
+          {isEdit && product && (
+            <>
+              <span className="w-px h-4 shrink-0 bg-gray-200 dark:bg-white/10" aria-hidden />
+              <div className="flex-1 flex items-center justify-center">
+                <StatusBadge
+                  status={product.status}
+                  label={
+                    product.status === "active"
+                      ? t("admin.statusPublished")
+                      : product.status === "inactive"
+                        ? t("admin.statusUnpublished")
+                        : product.status === "out_of_stock"
+                          ? t("admin.statusOutOfStock")
+                          : t("admin.statusPending")
+                  }
+                  className="px-3 py-1 text-sm"
+                />
+              </div>
+            </>
+          )}
+        </nav>
+
+        <div className={TAB_CONTENT_CLASS}>
+          {activeTab === 1 && (
+            <div className={SPECS_TAB_CLASS}>
+              <Input
+                label={t("admin.catalog.productName")}
+                placeholder={t("admin.catalog.productNamePlaceholder")}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+              <Textarea
+                label={t("admin.catalog.productDescription")}
+                placeholder={t("admin.catalog.productDescriptionHint")}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className={PRODUCT_DESCRIPTION_TEXTAREA_CLASS}
+              />
+
+              <div
+                className={`${LABEL_TO_FIELD_CLASS} flex min-h-0 flex-1 flex-col overflow-hidden`}
+              >
+                <span className={`${FORM_FIELD_LABEL_CLASS} shrink-0`}>
+                  {t("admin.catalog.productImages")} ({imageCount}/{MAX_IMAGES})
+                </span>
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={
+                      galleryImages.length >= MAX_IMAGES || imageUploading
+                    }
+                    onChange={handleImages}
+                    className="sr-only"
+                  />
+                  {galleryImages.length === 0 ? (
+                    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={t("admin.catalog.addProductImages")}
+                        onClick={() => imageInputRef.current?.click()}
+                        className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200 cursor-pointer"
+                      >
+                        <Icon name="plus" className="h-5 w-5 shrink-0" />
+                      </button>
+                      <p className="text-xs font-dana text-gray-500 text-center">
+                        {t("admin.catalog.imagePreviewHint")}
+                      </p>
+                    </div>
+                  ) : (
+                    <div dir="rtl" className={PRODUCT_IMAGE_GRID_CLASS}>
+                      {galleryImages.map((p, i) => (
+                        <div key={p.id} className={PRODUCT_IMAGE_CELL_SHELL}>
+                          <div
+                            className={`${PRODUCT_IMAGE_CELL_INNER} cursor-pointer ${
+                              mainImageIndex === i
+                                ? "border-orange-400"
+                                : "border-gray-100 dark:border-white/10"
+                            }`}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={galleryImageSrc(p)}
+                              alt=""
+                              className="absolute inset-0 h-full w-full object-cover"
+                              onLoad={() => {
+                                if (p.fresh) {
+                                  setGalleryImages((prev) =>
+                                    prev.map((img) =>
+                                      img.id === p.id
+                                        ? { ...img, fresh: undefined }
+                                        : img
+                                    )
+                                  );
+                                }
+                              }}
+                              onError={() => {
+                                if (
+                                  !p.persistedUrl ||
+                                  !isBlobUrl(p.url) ||
+                                  p.preferBlob
+                                ) {
+                                  return;
+                                }
+                                setGalleryImages((prev) =>
+                                  prev.map((img) =>
+                                    img.id === p.id
+                                      ? { ...img, preferBlob: true }
+                                      : img
+                                  )
+                                );
+                              }}
+                            />
+                            {p.uploading && (
+                              <div className="absolute inset-0 flex items-center justify-center bg-black/45 px-2 text-center">
+                                <span className="text-[10px] font-dana leading-snug text-white">
+                                  {t("admin.catalog.imageOptimizingShort")}
+                                </span>
+                              </div>
+                            )}
+                            <label className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] font-dana py-1 text-center cursor-pointer">
+                              <input
+                                type="radio"
+                                name="mainImage"
+                                checked={mainImageIndex === i}
+                                onChange={() => setMainImageIndex(i)}
+                                className="sr-only"
+                              />
+                              {mainImageIndex === i
+                                ? t("admin.catalog.mainImage")
+                                : t("admin.catalog.setAsMain")}
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => removeGalleryImage(i)}
+                              className="absolute top-1 left-1 rounded-full bg-red-500 text-white text-xs px-1.5 py-0.5 cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                      {galleryImages.length < MAX_IMAGES && (
+                        <div className={PRODUCT_IMAGE_CELL_SHELL}>
+                          <button
+                            type="button"
+                            aria-label={t("admin.catalog.addProductImages")}
+                            onClick={() => imageInputRef.current?.click()}
+                            className={`${PRODUCT_IMAGE_CELL_INNER} flex cursor-pointer items-center justify-center border border-gray-200 text-zinc-500 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200`}
+                          >
+                            <Icon name="plus" className="h-6 w-6 shrink-0" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 2 && (
+            <div className={SPECS_TAB_CLASS}>
+              <div className="flex shrink-0 flex-col gap-3">
+                <SearchableSelect
+                  label={t("admin.category")}
+                  options={categoryOptions}
+                  value={
+                    categoryOptions.find((o) => o.id === categoryId)?.name ??
+                    ""
+                  }
+                  selectedId={categoryId}
+                  onChange={(_name, id) =>
+                    setCategoryId(id != null ? Number(id) : null)
+                  }
+                  loading={configLoading && !!categoryId}
+                  required
+                />
+
+                {categoryId && !configLoading && fixedAttrs.length > 0 && (
+                  <div className={LABEL_TO_FIELD_CLASS}>
+                    <span className={FORM_FIELD_LABEL_CLASS}>
+                      {t("admin.catalog.fixedAttributes")}
+                    </span>
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-3">
+                      {fixedAttrs.map((attr) => (
+                        <div key={attr.id} className="min-w-0">
+                          <SearchableMultiSelect
+                            label={attr.name}
+                            placeholder={t(
+                              "admin.catalog.fixedAttributesPlaceholder"
+                            )}
+                            searchPlaceholder={t(
+                              "admin.catalog.fixedAttributesPlaceholder"
+                            )}
+                            menuVariant="combobox"
+                            options={valueOptions(attr.id, valueMap)}
+                            selectedIds={fixedValues[attr.id] ?? []}
+                            onChange={(ids) =>
+                              setFixedValues((prev) => ({
+                                ...prev,
+                                [attr.id]: ids,
+                              }))
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {categoryId &&
+                  !configLoading &&
+                  fixedAttrs.length === 0 &&
+                  variantAttrs.length === 0 && (
+                    <p className="text-sm font-dana text-amber-600">
+                      {t("admin.catalog.noCategoryAttributes")}
+                    </p>
+                  )}
+              </div>
+
+              {categoryId && !configLoading && (
+                <div
+                  className={`${LABEL_TO_FIELD_CLASS} flex min-h-0 flex-1 flex-col overflow-hidden`}
+                >
+                  <span className={`${FORM_FIELD_LABEL_CLASS} shrink-0`}>
+                    {variantsSectionLabel}
+                  </span>
+                  <div
+                    className={`${SCROLL_NO_BAR_CLASS} flex flex-col gap-3`}
+                  >
+            {variants.map((row, vi) => (
+              <div
+                key={vi}
+                className={VARIANT_ROW_CLASS}
+                style={
+                  {
+                    ["--variant-mobile-cols" as string]:
+                      variantAttrs.length + 3,
+                  } as React.CSSProperties
+                }
+              >
+                {variantAttrs.map((attr) => (
+                  <div key={`${vi}-${attr.id}`} className={VARIANT_ATTR_FIELD_CLASS}>
+                    <SearchableSelect
+                      label={attr.name}
+                      options={valueOptions(attr.id, valueMap)}
+                      value={
+                        valueOptions(attr.id, valueMap).find(
+                          (o) => o.id === row.attribute_values[attr.id]
+                        )?.name ?? ""
+                      }
+                      selectedId={row.attribute_values[attr.id] ?? null}
+                      onChange={(_n, id) =>
+                        setVariantAttr(
+                          vi,
+                          attr.id,
+                          id != null ? Number(id) : null
+                        )
+                      }
+                      required={vi === pendingVariantIndex}
+                      error={
+                        vi === pendingVariantIndex && showPendingVariantErrors
+                          ? pendingVariantFieldErrors.attrErrors[attr.id]
+                          : undefined
+                      }
+                      inlineError={
+                        vi === pendingVariantIndex && showPendingVariantErrors
+                      }
+                      onErrorDismiss={() => setShowPendingVariantErrors(false)}
+                    />
+                  </div>
+                ))}
+                <div className={VARIANT_FIELD_CLASS}>
+                  <Input
+                    label={
+                      <>
+                        <span className="lg:hidden">
+                          {t("admin.catalog.warehouseSkuMobile")}
+                        </span>
+                        <span className="hidden lg:inline">
+                          {t("admin.catalog.warehouseSku")}
+                        </span>
+                      </>
+                    }
+                    placeholder={t("admin.catalog.warehouseSkuPlaceholder")}
+                    dir="ltr"
+                    value={row.sku}
+                    onChange={(e) =>
+                      updateVariant(vi, { sku: e.target.value })
+                    }
+                    required={vi === pendingVariantIndex}
+                    error={
+                      vi === pendingVariantIndex && showPendingVariantErrors
+                        ? pendingVariantFieldErrors.sku
+                        : undefined
+                    }
+                    inlineError={
+                      vi === pendingVariantIndex && showPendingVariantErrors
+                    }
+                    onErrorDismiss={() => setShowPendingVariantErrors(false)}
+                  />
+                </div>
+                <div className={VARIANT_FIELD_CLASS}>
+                  <MoneyInput
+                    label={t("admin.catalog.variantPrice", unitVars)}
+                    placeholder=""
+                    showUnitAdornment={false}
+                    className={VARIANT_NUMERIC_CENTER_CLASS}
+                    value={row.price}
+                    onChange={(price) => updateVariant(vi, { price })}
+                    error={
+                      vi === pendingVariantIndex && showPendingVariantErrors
+                        ? pendingVariantFieldErrors.price
+                        : undefined
+                    }
+                    inlineError={
+                      vi === pendingVariantIndex && showPendingVariantErrors
+                    }
+                    onErrorDismiss={() => setShowPendingVariantErrors(false)}
+                  />
+                </div>
+                <div className={VARIANT_STOCK_ROW_CLASS}>
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      label={t("admin.stock")}
+                      dir="ltr"
+                      type="number"
+                      quantitySpinners
+                      className={VARIANT_NUMERIC_CENTER_CLASS}
+                      value={row.stock === 0 ? "" : String(row.stock)}
+                      onChange={(e) =>
+                        updateVariant(vi, {
+                          stock: Number(e.target.value) || 0,
+                        })
+                      }
+                      error={
+                        vi === pendingVariantIndex && showPendingVariantErrors
+                          ? pendingVariantFieldErrors.stock
+                          : undefined
+                      }
+                      inlineError={
+                        vi === pendingVariantIndex && showPendingVariantErrors
+                      }
+                      onErrorDismiss={() => setShowPendingVariantErrors(false)}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleVariantTrash(vi)}
+                    className="flex h-[38px] w-7 shrink-0 cursor-pointer items-center justify-center p-0.5 text-gray-400 transition-colors hover:text-red-500 lg:h-[42px] lg:w-10 lg:p-1"
+                    aria-label={
+                      variants.length <= 1
+                        ? t("admin.catalog.clearVariantFields")
+                        : t("admin.catalog.removeVariant")
+                    }
+                  >
+                    <Icon
+                      name="trash"
+                      className="h-5 w-5 shrink-0 lg:h-9 lg:w-9"
+                    />
+                  </button>
+                </div>
+              </div>
+            ))}
+                    <div className="flex shrink-0 justify-center pb-1">
+                      <button
+                        type="button"
+                        onClick={handleAddVariantRow}
+                        aria-label={t("admin.catalog.addVariant")}
+                        disabled={!pendingVariantComplete}
+                        className={`flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition-all dark:border-white/15 dark:text-gray-400 ${
+                          pendingVariantComplete
+                            ? "cursor-pointer hover:border-orange-300/50 hover:text-orange-300 dark:hover:border-orange-300/40 dark:hover:text-orange-200"
+                            : "cursor-not-allowed opacity-40"
+                        }`}
+                      >
+                        <Icon name="plus" className="h-4 w-4 shrink-0" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 3 && (
+            <div className={SHIPPING_TAB_CLASS}>
+              <div className="grid shrink-0 grid-cols-2 gap-4">
+                <div className="lg:col-span-2">
+                  <SearchableSelect
+                    label={t("admin.catalog.shippingMethod")}
+                    options={shippingMethodOptions}
+                    value={
+                      shippingMethodOptions.find((o) => o.id === shippingMethod)
+                        ?.name ?? ""
+                    }
+                    selectedId={shippingMethod}
+                    onChange={(_name, id) =>
+                      setShippingMethod(id != null ? String(id) : "post")
+                    }
+                  />
+                </div>
+
+                <SearchableSelect
+                  label={t("admin.catalog.feeBasis")}
+                  options={feeBasisOptions}
+                  value={
+                    feeBasisOptions.find((o) => o.id === feeBasis)?.name ?? ""
+                  }
+                  selectedId={feeBasis}
+                  onChange={(_name, id) =>
+                    setFeeBasis(id === "per_kg" ? "per_kg" : "per_unit")
+                  }
+                />
+                <MoneyInput
+                  label={t("admin.catalog.shippingCost", unitVars)}
+                  placeholder=""
+                  showUnitAdornment={false}
+                  className={VARIANT_NUMERIC_CENTER_CLASS}
+                  value={feeAmount}
+                  onChange={setFeeAmount}
+                />
+
+                <div className="lg:col-span-2">
+                  <SearchableSelect
+                    label={t("admin.catalog.packagingType")}
+                    options={packagingOptions}
+                    value={
+                      packagingOptions.find((o) => o.id === packaging)?.name ??
+                      ""
+                    }
+                    selectedId={packaging}
+                    onChange={(_name, id) =>
+                      setPackaging(id != null ? String(id) : "box")
+                    }
+                  />
+                </div>
+              </div>
+
+              <div
+                className={`${LABEL_TO_FIELD_CLASS} flex min-h-0 flex-1 flex-col justify-end`}
+              >
+                <span className={`${FORM_FIELD_LABEL_CLASS} shrink-0`}>
+                  {t("admin.catalog.shippingScope")}
+                </span>
+                <div className="grid min-h-0 flex-1 gap-4 sm:grid-cols-2 sm:auto-rows-fr">
+                  <button
+                    type="button"
+                    aria-pressed={shippingScope === "iran_all"}
+                    onClick={selectIranShipping}
+                    className={`${SHIPPING_SCOPE_OPTION_BASE} ${
+                      shippingScope === "iran_all"
+                        ? SHIPPING_SCOPE_OPTION_ACTIVE
+                        : SHIPPING_SCOPE_OPTION_IDLE
+                    }`}
+                  >
+                    <Icon name="iran" className="h-6 w-6 shrink-0" />
+                    <span className="text-sm font-dana">
+                      {t("admin.catalog.scopeIran")}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={shippingScope === "map"}
+                    onClick={openMapPicker}
+                    className={`${SHIPPING_SCOPE_OPTION_BASE} ${
+                      shippingScope === "map"
+                        ? SHIPPING_SCOPE_OPTION_ACTIVE
+                        : SHIPPING_SCOPE_OPTION_IDLE
+                    }`}
+                  >
+                    <Icon name="map-pin" className="h-6 w-6 shrink-0" />
+                    <span className="text-sm font-dana">
+                      {t("admin.catalog.scopeMap")}
+                    </span>
+                  </button>
+                </div>
+                <p className="shrink-0 pt-2 text-sm font-dana text-gray-500">
+                  {t("admin.catalog.mapPlaceholder")}
+                </p>
+                {shippingScope === "map" &&
+                  isValidShippingMapZone(shippingMapZone) && (
+                    <p className="shrink-0 text-sm font-dana text-emerald-600 dark:text-emerald-400">
+                      {t("admin.catalog.mapZoneSet")}:{" "}
+                      {formatShippingMapZoneSummary(shippingMapZone, t)}
+                    </p>
+                  )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 4 && (
+            <div className={SPECS_TAB_CLASS}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 min-h-0">
+                {/* ستون ۱: مشخصات */}
+                <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-orange-300/15 flex items-center justify-center">
+                      <Icon name="cube" className="w-4 h-4 text-orange-300" />
+                    </div>
+                    <h4 className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
+                      {t("admin.catalog.accordion.specs")}
+                    </h4>
+                  </div>
+                  <div className="flex flex-col gap-3 flex-1">
+                    <div className="flex flex-col gap-0.5">
+                      <dt className="text-xs font-dana-medium text-gray-500 dark:text-gray-400">
+                        {t("admin.catalog.productName")}
+                      </dt>
+                      <dd className="text-sm font-dana text-zinc-700 dark:text-white">
+                        {name.trim() || summaryUnset}
+                      </dd>
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      <dt className="text-xs font-dana-medium text-gray-500 dark:text-gray-400">
+                        {t("admin.catalog.productDescription")}
+                      </dt>
+                      <dd className="text-sm font-dana text-zinc-700 dark:text-white line-clamp-3">
+                        {descriptionSummary}
+                      </dd>
+                    </div>
+                    <SubmitSummaryRow
+                      label={t("admin.catalog.productImages")}
+                      value={t("admin.catalog.summaryImagesCount", {
+                        count: imageCount,
+                        max: MAX_IMAGES,
+                      })}
+                    />
+                  </div>
+                </div>
+
+                {/* ستون ۲: دسته‌بندی */}
+                <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-orange-300/15 flex items-center justify-center">
+                      <Icon name="rectangle-stack" className="w-4 h-4 text-orange-300" />
+                    </div>
+                    <h4 className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
+                      {t("admin.catalog.accordion.category")}
+                    </h4>
+                  </div>
+                  <div className="flex flex-col gap-3 flex-1">
+                    {/* دسته‌بندی */}
+                    <div className="flex flex-col gap-0.5">
+                      <dt className="text-xs font-dana-medium text-gray-500 dark:text-gray-400">
+                        {t("admin.categories")}
+                      </dt>
+                      <dd className="text-sm font-dana text-zinc-700 dark:text-white">
+                        {selectedCategoryName || summaryUnset}
+                      </dd>
+                    </div>
+
+                    {/* ویژگی‌های ثابت */}
+                    {fixedAttrs.length > 0 && (
+                      <div className="flex flex-col gap-2">
+                        <dt className="text-xs font-dana-medium text-gray-500 dark:text-gray-400">
+                          {t("admin.catalog.fixedAttributes")}
+                        </dt>
+                        <div dir={dir} className="flex flex-col gap-1.5 pe-3">
+                          {fixedAttrs.map((attr) => {
+                            const valIds = fixedValues[attr.id] ?? [];
+                            const labels = valIds
+                              .map(
+                                (valId) =>
+                                  valueOptions(attr.id, valueMap).find((o) => o.id === valId)?.name
+                              )
+                              .filter(Boolean) as string[];
+                            return (
+                              <div key={attr.id} className="flex flex-col gap-0.5">
+                                <span className="text-[11px] font-dana-medium text-gray-400 dark:text-gray-500">
+                                  {attr.name}
+                                </span>
+                                {labels.length > 0 ? (
+                                  <div className="flex flex-wrap gap-1">
+                                    {labels.map((label) => (
+                                      <span
+                                        key={label}
+                                        className="inline-flex items-center rounded-full bg-orange-300/15 px-2 py-0.5 text-[11px] font-dana text-orange-700 dark:text-orange-300"
+                                      >
+                                        {label}
+                                      </span>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <span className="text-xs font-dana text-gray-400 dark:text-gray-500">
+                                    {summaryUnset}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* تنوع‌های محصول */}
+                    <SubmitSummaryRow
+                      label={variantsSectionLabel}
+                      value={t("admin.catalog.summaryVariantsCount", {
+                        count: variants.length,
+                      })}
+                    />
+                    {variantsSummaryLines.length > 0 && (
+                      <div dir={dir} className="flex flex-col gap-1 pe-3">
+                        {variantsSummaryLines.map((line, lineIndex) => (
+                          <div
+                            key={`variant-summary-${lineIndex}`}
+                            className="text-xs font-dana text-zinc-600 dark:text-gray-300 whitespace-nowrap"
+                          >
+                            {line}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* ستون ۳: ارسال */}
+                <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-orange-300/15 flex items-center justify-center">
+                      <Icon name="truck" className="w-4 h-4 text-orange-300" />
+                    </div>
+                    <h4 className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
+                      {t("admin.catalog.accordion.shipping")}
+                    </h4>
+                  </div>
+                  <dl className="flex flex-col gap-2 flex-1">
+                    <SubmitSummaryRow
+                      label={t("admin.catalog.shippingMethod")}
+                      value={
+                        shippingMethodOptions.find(
+                          (o) => o.id === shippingMethod
+                        )?.name ?? summaryUnset
+                      }
+                    />
+                    <SubmitSummaryRow
+                      label={t("admin.catalog.feeBasis")}
+                      value={
+                        feeBasisOptions.find((o) => o.id === feeBasis)?.name ??
+                        summaryUnset
+                      }
+                    />
+                    <SubmitSummaryRow
+                      label={t("admin.catalog.shippingCost", unitVars)}
+                      value={
+                        feeAmount > 0
+                          ? formatMoneyDisplay(feeAmount)
+                          : summaryUnset
+                      }
+                    />
+                    <SubmitSummaryRow
+                      label={t("admin.catalog.packagingType")}
+                      value={
+                        packagingOptions.find((o) => o.id === packaging)
+                          ?.name ?? summaryUnset
+                      }
+                    />
+                    <SubmitSummaryRow
+                      label={t("admin.catalog.shippingScope")}
+                      value={
+                        shippingScope === "iran_all"
+                          ? t("admin.catalog.scopeIran")
+                          : isValidShippingMapZone(shippingMapZone)
+                            ? formatShippingMapZoneSummary(
+                                shippingMapZone,
+                                t
+                              )
+                            : t("admin.catalog.scopeMap")
+                      }
+                    />
+                  </dl>
+                </div>
+              </div>
+
+              {/* باتم ثبت */}
+              <div className="shrink-0 flex flex-col gap-2 border-t border-gray-100 dark:border-white/10 pt-3">
+                {error && (
+                  <p className="text-sm font-dana text-red-500">{error}</p>
+                )}
+                {message && (
+                  <p className="text-sm font-dana text-emerald-600">{message}</p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSaving || !readiness?.ready}
+                  className={SUBMIT_PRODUCT_BUTTON_CLASS}
+                >
+                  {isSaving
+                    ? t("common.saving")
+                    : isEdit
+                      ? t("common.save")
+                      : t("admin.catalog.createProduct")}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+        </div>
+        )}
+
+        {mapPickerOpen && !catalogFormLocked && (
+          <AdminProductShippingMapOverlay
+            initialZone={shippingMapZone}
+            onConfirm={(zone) => {
+              setShippingMapZone(zone);
+              setShippingScope("map");
+              setMapPickerOpen(false);
+            }}
+          />
+        )}
+      </div>
+    </form>
+  );
+}

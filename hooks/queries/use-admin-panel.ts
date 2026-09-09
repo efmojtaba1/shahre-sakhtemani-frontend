@@ -1,0 +1,126 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query/keys";
+import { queryFetch } from "@/lib/query/fetcher";
+import type { AdminDashboardData } from "@/types/api";
+import type { AdminOrderDetail } from "@/types/admin-order";
+import {
+  ADMIN_DASHBOARD_STATS,
+  type MockAdminOrder,
+  type MockShipment,
+} from "@/data/mock-panel-data";
+
+export function useAdminDashboard() {
+  return useQuery({
+    queryKey: queryKeys.admin.dashboard(),
+    queryFn: async () => {
+      try {
+        const res = await queryFetch<{ data: AdminDashboardData }>(
+          "/api/admin/dashboard"
+        );
+        if (res.data) return res.data;
+      } catch {
+        /* mock fallback */
+      }
+      return ADMIN_DASHBOARD_STATS as AdminDashboardData;
+    },
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useAdminOrders() {
+  return useQuery({
+    queryKey: queryKeys.admin.orders(),
+    queryFn: async () => {
+      try {
+        const res = await queryFetch<{ data: MockAdminOrder[] }>(
+          "/api/admin/orders"
+        );
+        return res.data ?? [];
+      } catch {
+        const { MOCK_ADMIN_ORDERS } = await import("@/data/mock-panel-data");
+        return MOCK_ADMIN_ORDERS;
+      }
+    },
+    staleTime: 30 * 1000,
+  });
+}
+
+export function useAdminOrder(orderNumber: string) {
+  return useQuery({
+    queryKey: queryKeys.admin.order(orderNumber),
+    queryFn: () =>
+      queryFetch<{ data: AdminOrderDetail }>(
+        `/api/admin/orders/${encodeURIComponent(orderNumber)}`
+      ).then((r) => r.data ?? null),
+    enabled: !!orderNumber,
+  });
+}
+
+export function useUpdateAdminOrderStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      orderId,
+      status,
+      trackingCode,
+    }: {
+      orderId: number;
+      status: string;
+      trackingCode?: string;
+    }) =>
+      queryFetch(`/api/admin/orders/by-id/${orderId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status,
+          ...(trackingCode ? { tracking_code: trackingCode } : {}),
+        }),
+      }),
+    onSuccess: (_data, { orderId }) => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.orders() });
+      qc.invalidateQueries({ queryKey: queryKeys.admin.shipments() });
+      const order = qc
+        .getQueryData<MockAdminOrder[]>(queryKeys.admin.orders())
+        ?.find((o) => o.id === orderId);
+      if (order?.order_number) {
+        qc.invalidateQueries({
+          queryKey: queryKeys.admin.order(order.order_number),
+        });
+      }
+    },
+  });
+}
+
+export function useAdminShipments() {
+  return useQuery({
+    queryKey: queryKeys.admin.shipments(),
+    queryFn: async () => {
+      try {
+        const res = await queryFetch<{ data: MockShipment[] }>(
+          "/api/admin/shipments"
+        );
+        return res.data ?? [];
+      } catch {
+        const { MOCK_SHIPMENTS } = await import("@/data/mock-panel-data");
+        return MOCK_SHIPMENTS;
+      }
+    },
+    staleTime: 30 * 1000,
+  });
+}
+
+export function useAdminCatalog<T>(key: readonly string[], path: string) {
+  return useQuery({
+    queryKey: key,
+    queryFn: async () => {
+      try {
+        const res = await queryFetch<{ data: T[] }>(path);
+        return res.data ?? [];
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 60 * 1000,
+  });
+}
