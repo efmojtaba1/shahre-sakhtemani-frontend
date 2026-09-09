@@ -6,14 +6,20 @@ import { useQuery } from "@tanstack/react-query";
 import { api, getToken } from "@/lib/api/client";
 
 /**
- * AdminAccessGuard — الگوی کافیشاپ: روت‌های /admin فقط برای نقش ادمین.
- * توکن در localStorage است؛ این گارد سمت کلاینت است و داده‌ها سمت بک‌اند هم محافظت می‌شوند.
+ * AdminAccessGuard — روت‌های /admin فقط برای نقش ادمین (admin / super_admin).
+ * ۱) بدون توکن → لاگین (با برگشت به مقصد)
+ * ۲) توکنِ کاربر عادی → دسترسی رد + پاک‌سازی توکنِ لاگین ادمین قبلی + هدایت به /
+ *    (پنل هرگز رندر نمی‌شود)
+ * مجوز واقعی APIها هم سمت بک‌اند با middleware چک می‌شود؛ این گارد UI است.
  */
 export function AdminAccessGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [checked, setChecked] = useState(false);
 
-  const { data, isError } = useQuery({
+  const { data, isError } = useQuery<{
+    is_admin?: boolean;
+    data?: { is_admin?: boolean };
+  }>({
     queryKey: ["admin-guard-me"],
     queryFn: () => api.get("/user/profile").then((r) => r.data),
     enabled: typeof window !== "undefined" && Boolean(getToken()),
@@ -37,7 +43,14 @@ export function AdminAccessGuard({ children }: { children: React.ReactNode }) {
       return;
     }
     if (data) {
-      setChecked(true);
+      // پاسخ می‌تواند مستقیم UserResource باشد یا داخل data
+      const profile = (data.data ?? data) as { is_admin?: boolean };
+      if (profile.is_admin === true) {
+        setChecked(true);
+      } else {
+        // کاربر عادی: پنل نمایش داده نشود؛ به فروشگاه برگرد
+        router.replace("/");
+      }
     }
   }, [data, isError, router]);
 
