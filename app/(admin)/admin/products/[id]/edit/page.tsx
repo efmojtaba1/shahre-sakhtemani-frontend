@@ -1,14 +1,7 @@
-"use client";
-
 import { use } from "react";
-import { PanelShell } from "@/components/panel/PanelKit";
-import { AdminProductWizard } from "@/components/panel/AdminProductWizard";
+import { AdminProductEditPanel } from "@/components/organisms/admin/AdminProductEditPanel";
 
-export default function AdminProductEditPage({ params }: { params: Promise<{ id: string }> }) {
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return (
-    <PanelShell title="محصولات">
-      <AdminProductWizard mode="edit" productId={Number(id)} />
-    </PanelShell>
-  );
+  return <AdminProductEditPanel productId={Number(id)} />;
 }

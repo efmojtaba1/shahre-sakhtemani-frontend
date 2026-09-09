@@ -1,10 +1,5 @@
-import { PanelShell } from "@/components/panel/PanelKit";
-import { AdminProductWizard } from "@/components/panel/AdminProductWizard";
+import { AdminProductCreateWizard } from "@/components/organisms/admin/AdminProductCreateWizard";
 
-export default function AdminProductNewPage() {
-  return (
-    <PanelShell title="محصولات">
-      <AdminProductWizard mode="create" />
-    </PanelShell>
-  );
+export default function Page() {
+  return <AdminProductCreateWizard />;
 }
