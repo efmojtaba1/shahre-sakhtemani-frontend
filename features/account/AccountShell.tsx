@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/components/providers/AuthProvider";
 
 /**
  * Account panel shell per Figma account frames + ایده صفحات reference:
@@ -63,10 +66,7 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
               <SidebarItem key={m.href} {...m} active={pathname === m.href} />
             ))}
             <div className="mx-4 my-2 border-t border-border-subtle/60" />
-            <button className="flex w-full items-center gap-3 px-5 py-3 text-sm font-bold text-danger hover:bg-danger/5">
-              <PowerIcon />
-              خروج از حساب کاربری
-            </button>
+            <LogoutButton />
           </nav>
 
           {/* mobile tab rail */}
@@ -120,6 +120,35 @@ function SidebarItem({
       <span className="size-5">{icon}</span>
       {label}
     </Link>
+  );
+}
+
+/** خروج: فراخوانی /auth/logout + پاک‌کردن توکن/کش + ریدایرکت به صفحهٔ ورود */
+function LogoutButton() {
+  const router = useRouter();
+  const { logout } = useAuth();
+  const [busy, setBusy] = useState(false);
+
+  const handleLogout = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await logout();
+    } finally {
+      router.push("/login");
+      router.refresh();
+    }
+  };
+
+  return (
+    <button
+      onClick={handleLogout}
+      disabled={busy}
+      className="flex w-full items-center gap-3 px-5 py-3 text-sm font-bold text-danger hover:bg-danger/5 disabled:opacity-60"
+    >
+      <PowerIcon />
+      {busy ? "در حال خروج..." : "خروج از حساب کاربری"}
+    </button>
   );
 }
 
