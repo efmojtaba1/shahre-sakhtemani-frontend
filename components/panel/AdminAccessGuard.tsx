@@ -22,7 +22,14 @@ export function AdminAccessGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!getToken()) {
-      router.replace("/login");
+      // مقصد را یادداشت کن تا بعد از لاگین به همان‌جا برگردیم (شامل فلوی گوگل که
+      // از بک‌اند ریدایرکت می‌شود و پارامتر query حفظ نمی‌شود)
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("login_redirect", window.location.pathname);
+      }
+      router.replace(
+        `/login?redirect=${encodeURIComponent(window.location.pathname)}`,
+      );
       return;
     }
     if (isError) {

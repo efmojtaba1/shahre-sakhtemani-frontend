@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AuthSheet, Field, PrimaryButton, GhostButton, OtpInput, Countdown, TermsNote, GoogleIcon } from "@/components/auth/AuthKit";
 import { authApi } from "@/lib/api/auth";
 import { setToken, toApiError } from "@/lib/api/client";
@@ -24,7 +24,7 @@ type Step = "method" | "otp";
  * login-with-mobile → Enter-mobile-OTP (mobile login == OTP login)
  * login-with-email  → Enter-email-password
  */
-export default function LoginPage() {
+function LoginPageInner() {
   const router = useRouter();
   const passkey = usePasskey();
   const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8010/api";
@@ -38,9 +38,29 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // مقصد بعد از لاگین: ?redirect= یا sessionStorage (فروشگاه → /) — فقط مسیر داخلی
+  const params = useSearchParams();
+  const resolvePostLoginTarget = () => {
+    const candidates = [
+      params.get("redirect"),
+      typeof window !== "undefined"
+        ? sessionStorage.getItem("login_redirect")
+        : null,
+    ];
+    for (const c of candidates) {
+      if (c && c.startsWith("/") && !c.startsWith("//")) {
+        return c;
+      }
+    }
+    return "/";
+  };
   const done = (token: string) => {
     setToken(token);
-    router.push("/");
+    const target = resolvePostLoginTarget();
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem("login_redirect");
+    }
+    router.push(target);
   };
 
   // ورود با رمز عبور (موبایل یا ایمیل)
@@ -243,5 +263,19 @@ export default function LoginPage() {
         </div>
       )}
     </AuthSheet>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-dvh items-center justify-center">
+          <span className="size-6 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+        </div>
+      }
+    >
+      <LoginPageInner />
+    </Suspense>
   );
 }

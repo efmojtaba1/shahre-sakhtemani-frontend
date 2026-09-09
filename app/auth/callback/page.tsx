@@ -22,7 +22,18 @@ function CallbackInner() {
       return;
     }
     setToken(token);
-    router.replace("/");
+    const stored =
+      typeof window !== "undefined"
+        ? sessionStorage.getItem("login_redirect")
+        : null;
+    const target =
+      stored && stored.startsWith("/") && !stored.startsWith("//")
+        ? stored
+        : "/";
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem("login_redirect");
+    }
+    router.replace(target);
   }, [params, router]);
 
   return (
