@@ -36,25 +36,6 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
       <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-4 lg:flex-row">
         {/* ── sidebar (right) ── */}
         <aside className="shrink-0 lg:w-64">
-          {/* wallet card */}
-          <div className="mb-3 hidden rounded-2xl bg-gradient-to-b from-brand to-header-from p-4 text-white lg:block">
-            <div className="mb-4 flex items-center justify-between">
-              <span className="text-sm opacity-90">کیف پول</span>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-                <rect x="3" y="6" width="18" height="13" rx="2.5" />
-                <path d="M16 12h3M3 10h18" />
-              </svg>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Link
-                href="/account/wallet"
-                className="rounded-lg bg-accent py-2 text-center text-xs font-bold text-ink transition-opacity hover:opacity-90 col-span-2"
-              >
-                مشاهده کیف پول
-              </Link>
-            </div>
-          </div>
-
           {/* desktop menu */}
           <nav className="hidden rounded-2xl bg-white py-2 shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:block">
             {MENU.map((m) => (
