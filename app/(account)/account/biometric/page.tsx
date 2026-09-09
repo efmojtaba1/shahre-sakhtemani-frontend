@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 import { AccountShell } from "@/features/account/AccountShell";
