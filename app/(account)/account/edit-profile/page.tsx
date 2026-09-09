@@ -23,17 +23,48 @@ interface Profile {
   birth_date?: string;
 }
 
+/** پاسخ UserResource بک‌اند به شکل {data: {...}} است و فیلدها first_name/last_name */
+function unpackProfile(raw: unknown): Profile | null {
+  const body = (raw as { data?: Record<string, unknown> })?.data ?? (raw as Record<string, unknown>);
+  if (!body || typeof body !== "object") return null;
+  const b = body as Record<string, unknown>;
+  return {
+    name: (b.name ?? b.first_name ?? "") as string,
+    family: (b.family ?? b.last_name ?? "") as string,
+    email: (b.email ?? "") as string,
+    phone: (b.phone ?? "") as string,
+    birth_date: (b.birth_date ?? "") as string,
+  };
+}
+
 export default function EditProfilePage() {
   const qc = useQueryClient();
   const passkey = usePasskey();
   const [ok, setOk] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [passkeyOk, setPasskeyOk] = useState(false);
+  const [passkeyErr, setPasskeyErr] = useState<string | null>(null);
 
-  const { data } = useQuery<Profile>({
+  const activatePasskey = async () => {
+    setPasskeyErr(null);
+    try {
+      await passkey.register({
+        phone: data?.phone || undefined,
+        email: email || undefined,
+        name,
+      });
+      setPasskeyOk(true);
+    } catch (e) {
+      setPasskeyErr(toApiError(e).message || passkey.error || "ثبت کلید عبور ناموفق بود");
+    }
+  };
+
+  const { data: rawProfile } = useQuery<unknown>({
     queryKey: ["me"],
     queryFn: () => userApi.profile(),
     retry: false,
   });
+  const data = unpackProfile(rawProfile);
 
   const [name, setName] = useState("");
   const [family, setFamily] = useState("");
@@ -83,13 +114,16 @@ export default function EditProfilePage() {
               </p>
             </div>
             <button
-              onClick={() => passkey.register({ phone: data?.phone, email: email || undefined, name })}
+              onClick={activatePasskey}
               disabled={passkey.isRegistering}
               className="shrink-0 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
             >
-              {passkey.isRegistering ? "..." : "فعال‌سازی"}
+              {passkey.isRegistering ? "..." : passkeyOk ? "✓ فعال شد" : "فعال‌سازی"}
             </button>
           </div>
+        )}
+        {passkeyErr && (
+          <p className="rounded-xl bg-danger/10 p-3 text-xs text-danger">{passkeyErr}</p>
         )}
         {passkey.supported === false && (
           <p className="rounded-xl bg-surface-muted p-3 text-xs text-ink-muted">
