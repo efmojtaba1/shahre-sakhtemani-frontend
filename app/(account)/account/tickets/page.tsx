@@ -6,7 +6,6 @@ import { userExtrasApi } from "@/lib/api/user-extras";
 import { AccountShell } from "@/features/account/AccountShell";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
 import { cn } from "@/lib/utils";
-import { FORM_CARD } from "@/components/ui/Form";
 
 /**
  * Tickets per Figma «tickets» + «new-ticket» + «view-ticket»:

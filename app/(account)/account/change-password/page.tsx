@@ -8,7 +8,6 @@ import { toApiError } from "@/lib/api/client";
 import { userApi } from "@/lib/api/orders";
 import { AccountShell } from "@/features/account/AccountShell";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
-import { FORM_CARD } from "@/components/ui/Form";
 
 const schema = z
   .object({
