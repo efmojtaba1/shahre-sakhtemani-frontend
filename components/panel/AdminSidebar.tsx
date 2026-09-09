@@ -74,7 +74,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav
       ref={navRef}
-      className="min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden overscroll-contain"
+      className="admin-sidebar-nav min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden overscroll-contain"
     >
       {ADMIN_STANDALONE_NAV.map((item) => (
         <NavLink
@@ -151,7 +151,7 @@ export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string
       <div
         className={cn(
           SHELL,
-          "sticky top-4 flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] flex-col p-3",
+          "admin-sidebar-shell sticky top-4 flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] flex-col p-3",
         )}
       >
         <Link

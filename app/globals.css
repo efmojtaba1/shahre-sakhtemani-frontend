@@ -130,6 +130,18 @@ body {
   .tj-parallax { background-attachment: fixed; }
 }
 
+/* ── سایدبار ادمین: اسکرول با موس/لمس، بدون نوار اسکرول (الگوی Coffeshop) ── */
+.admin-sidebar-shell,
+.admin-sidebar-nav {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.admin-sidebar-shell::-webkit-scrollbar,
+.admin-sidebar-nav::-webkit-scrollbar {
+  display: none;
+}
+
 /* ── Auth desktop: مودال وسط، بدون اسکرول صفحه ── */
 @media (min-width: 768px) {
   .auth-desktop-center { align-items: center !important; }
