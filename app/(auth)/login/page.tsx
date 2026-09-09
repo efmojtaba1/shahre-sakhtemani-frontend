@@ -11,9 +11,9 @@ import { usePasskey } from "@/features/auth/passkey/usePasskey";
 function friendlyPasskeyError(e: unknown): string {
   const raw = toApiError(e).message || "";
   if (/timed out or was not allowed|NotAllowedError/i.test(raw))
-    return "هیچ کلید عبوری برای این سایت روی این دستگاه ثبت نشده یا عملیات لغو شد. اول با کد پیامکی وارد شو و از «ویرایش حساب» کلید عبور را فعال کن.";
+    return "ورود بیومتریک روی این دستگاه فعال نیست؛ اول با کد پیامکی وارد شو.";
   if (/security key|USB/i.test(raw))
-    return "کلید عبوری روی این دستگاه یافت نشد. اول با کد پیامکی وارد شو و از «ویرایش حساب > فعال‌سازی» یک کلید عبور ثبت کن.";
+    return "کلید عبوری روی این دستگاه پیدا نشد؛ با کد پیامکی وارد شو.";
   return raw;
 }
 
@@ -140,7 +140,7 @@ function LoginPageInner() {
       };
       done(res.access_token ?? res.token ?? "");
     } catch (e) {
-      setError(friendlyPasskeyError(e) || passkey.error || "ورود با کلید عبور ناموفق بود");
+      setError(friendlyPasskeyError(e) || passkey.error || "ورود بیومتریک ناموفق بود");
     }
   };
 
