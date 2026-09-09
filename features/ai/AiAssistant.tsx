@@ -20,6 +20,13 @@ const SUGGESTIONS = [
 
 export function AiAssistant() {
   const [open, setOpen] = useState(false);
+
+  // باز شدن از منوی پشتیبانی (لانچر مستقل حذف شد)
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener("city:open-ai-chat", onOpen);
+    return () => window.removeEventListener("city:open-ai-chat", onOpen);
+  }, []);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -64,25 +71,6 @@ export function AiAssistant() {
 
   return (
     <>
-      {/* floating button */}
-      <button
-        onClick={() => setOpen((o) => !o)}
-        aria-label="دستیار هوشمند"
-        className={cn(
-          "fixed bottom-5 left-5 z-50 flex size-14 items-center justify-center rounded-full shadow-xl transition-all",
-          open ? "bg-ink text-white rotate-0" : "bg-gradient-to-b from-brand to-header-from text-white hover:scale-110",
-        )}
-      >
-        {open ? (
-          <span className="text-xl">✕</span>
-        ) : (
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-            <path d="M12 3l1.9 4.2L18 9l-4.1 1.8L12 15l-1.9-4.2L6 9l4.1-1.8L12 3z" />
-            <path d="M19 14l.8 1.7L21.5 16.5l-1.7.8L19 19l-.8-1.7-1.7-.8 1.7-.8L19 14z" />
-          </svg>
-        )}
-      </button>
-
       {/* chat panel */}
       <div
         className={cn(
