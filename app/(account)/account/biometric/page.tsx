@@ -114,24 +114,29 @@ export default function BiometricLoginPage() {
             <p className="mt-2 text-sm leading-6 text-ink-secondary">
               {ok
                 ? "هنگام ورود، گزینهٔ «ورود بیومتریک» روی همین دستگاه کار می‌کند."
-                : "برای ورود سریع با اثر انگشت، چهره یا PIN روی همین دستگاه/مرورگر، یک کلید عبور جدید بساز. هر دستگاه کلید مستقل خودش را دارد."}
+                : rows.length > 0
+                  ? "این حساب کلید عبور فعال دارد — اگر روی این دستگاه قبلاً کلید ساخته‌ای، هنگام ورود مستقیم با اثر انگشت وارد می‌شوی."
+                  : "برای ورود سریع با اثر انگشت، چهره یا PIN روی همین دستگاه/مرورگر، یک کلید عبور جدید بساز. هر دستگاه کلید مستقل خودش را دارد."}
             </p>
-            <ul className="mt-3 space-y-1.5 text-xs leading-5 text-ink-secondary">
-              <li>• اگر موقع ذخیره گزینهٔ «حفظ در اکانت گوگل/اپل» را انتخاب کنی، کلید بین دستگاه‌هایت همگام می‌شود.</li>
-              <li>• کلید هرگز کامل به سرور ما ارسال نمی‌شود؛ فقط بخش عمومی‌اش ذخیره می‌شود.</li>
-            </ul>
-            <button
-              onClick={activate}
-              disabled={passkey.isRegistering}
-              className="mt-4 h-11 w-full rounded-xl bg-brand text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
-            >
-              {passkey.isRegistering ? "..." : "فعال‌سازی برای این دستگاه"}
-            </button>
-            {rows.length > 0 && (
-              <p className="mt-3 text-xs leading-5 text-ink-secondary">
-                ✅ این حساب کلید عبور فعال دارد — اگر روی این دستگاه قبلاً کلید ساخته‌ای، هنگام ورود
-                مستقیم با اثر انگشت وارد می‌شوی و نیازی به ساخت کلید جدید نیست.
-              </p>
+            {ok || rows.length > 0 ? (
+              <ul className="mt-3 space-y-1.5 text-xs leading-5 text-ink-secondary">
+                <li>• اگر موقع ذخیره گزینهٔ «حفظ در اکانت گوگل/اپل» را انتخاب کنی، کلید بین دستگاه‌هایت همگام می‌شود.</li>
+                <li>• کلید هرگز کامل به سرور ما ارسال نمی‌شود؛ فقط بخش عمومی‌اش ذخیره می‌شود.</li>
+              </ul>
+            ) : (
+              <>
+                <ul className="mt-3 space-y-1.5 text-xs leading-5 text-ink-secondary">
+                  <li>• اگر موقع ذخیره گزینهٔ «حفظ در اکانت گوگل/اپل» را انتخاب کنی، کلید بین دستگاه‌هایت همگام می‌شود.</li>
+                  <li>• کلید هرگز کامل به سرور ما ارسال نمی‌شود؛ فقط بخش عمومی‌اش ذخیره می‌شود.</li>
+                </ul>
+                <button
+                  onClick={activate}
+                  disabled={passkey.isRegistering}
+                  className="mt-4 h-11 w-full rounded-xl bg-brand text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
+                >
+                  {passkey.isRegistering ? "..." : "فعال‌سازی برای این دستگاه"}
+                </button>
+              </>
             )}
           </div>
         )}
