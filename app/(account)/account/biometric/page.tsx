@@ -1,44 +1,85 @@
 "use client";
 
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 import { AccountShell } from "@/features/account/AccountShell";
 import { api, toApiError } from "@/lib/api/client";
 
+interface PasskeyRow {
+  id: number;
+  name: string | null;
+  last_used_at: string | null;
+  created_at: string | null;
+}
+
+/** تاریخ شمسی ساده از ISO */
+function faDate(iso: string | null): string {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleDateString("fa-IR", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return "—";
+  }
+}
+
 /**
- * ورود بیومتریک (Passkey) — فعال‌سازی کلید عبور برای «این دستگاه».
- * توجه: /passkeys/my کلیدهای «حساب کاربری» را برمی‌گرداند (هر دستگاهی)؛
- * تشخیص «همین دستگاه» سمت سرور ممکن نیست — کلید در دستگاه ساخته و فقط کلید عمومی‌اش ذخیره می‌شود.
- * بنابراین دکمهٔ فعال‌سازی همیشه در دسترس است؛ excludeCredentials بک‌اند جلوی کلید تکراری را می‌گیرد.
+ * ورود بیومتریک (Passkey) — ساخت کلید برای این دستگاه + مدیریت کلیدهای حساب + ورود از دستگاه دیگر (QR).
+ * نکته: /passkeys/my کلیدهای «حساب» را می‌دهد نه «این دستگاه» — پس ساخت کلید جدید همیشه در دسترس است.
  */
 export default function BiometricLoginPage() {
   const passkey = usePasskey();
   const [ok, setOk] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  // لیست کلیدهای حساب — مستقل از کش هوک تا بعد از حذف فوری به‌روز شود
+  const list = useQuery<{ data: PasskeyRow[] }>({
+    queryKey: ["passkeys-my"],
+    queryFn: () => api.get("/passkeys/my").then((r) => r.data),
+    enabled: passkey.supported !== false,
+  });
+
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const removeKey = async (id: number) => {
+    if (!confirm("این کلید عبور حذف شود؟ ورود بیومتریک روی آن دستگاه دیگر کار نخواهد کرد.")) return;
+    setDeletingId(id);
+    setErr(null);
+    try {
+      await api.delete(`/passkeys/${id}`);
+      await list.refetch();
+      passkey.refreshCredentials();
+    } catch (e) {
+      setErr(toApiError(e).message || "حذف کلید ناموفق بود");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const activate = async () => {
     setErr(null);
     try {
-      // options endpoint هویت (phone یا email) می‌خواهد — از پروفایل لاگین‌شده می‌گیریم
       const profile = await api.get("/user/profile").then((r) => r.data);
       const body = (profile?.data ?? profile) as Record<string, unknown>;
       const phone = (body?.phone as string) || undefined;
       const email = (body?.email as string) || undefined;
       const name = ((body?.first_name ?? body?.name) as string) || undefined;
 
-      if (!phone && !email) {
-        throw new Error("شماره همراه یا ایمیل حساب یافت نشد.");
-      }
+      if (!phone && !email) throw new Error("شماره همراه یا ایمیل حساب یافت نشد.");
 
       await passkey.register({ phone, email, name });
       setOk(true);
+      await list.refetch();
       passkey.refreshCredentials();
     } catch (e) {
       setErr(toApiError(e).message || passkey.error || "ثبت کلید عبور ناموفق بود");
     }
   };
 
-  const alreadyHasSomeKey = passkey.hasCredentials === true;
+  const rows = list.data?.data ?? [];
 
   return (
     <AccountShell>
@@ -51,16 +92,6 @@ export default function BiometricLoginPage() {
           </p>
         )}
 
-        {passkey.supported === true && alreadyHasSomeKey && (
-          <div className="rounded-2xl border border-success/30 bg-success/5 p-4">
-            <p className="text-sm font-bold text-ink">🔑 حساب شما کلید عبور ثبت‌شده دارد</p>
-            <p className="mt-1 text-xs leading-5 text-ink-secondary">
-              حداقل یک کلید عبور برای حساب شما ساخته شده (روی این یا دستگاه دیگری).
-              کلیدها بین دستگاه‌ها فقط در صورت انتخاب ذخیره در اکانت گوگل/اپل همگام می‌شوند.
-            </p>
-          </div>
-        )}
-
         {passkey.supported === true && (
           <div className="rounded-2xl border border-brand/30 bg-brand/5 p-5">
             <p className="text-base font-bold text-ink">
@@ -68,11 +99,10 @@ export default function BiometricLoginPage() {
             </p>
             <p className="mt-2 text-sm leading-6 text-ink-secondary">
               {ok
-                ? "حالا از صفحهٔ ورود، گزینهٔ «ورود با کلید عبور» روی همین دستگاه کار می‌کند."
-                : "برای ورود سریع با اثر انگشت، چهره یا PIN روی همین دستگاه/مرورگر، یک کلید عبور جدید بساز. اگر قبلاً روی دستگاه دیگری کلید ساخته‌ای، این کلید مستقل است."}
+                ? "از صفحهٔ ورود، گزینهٔ «ورود با کلید عبور» روی همین دستگاه کار می‌کند."
+                : "برای ورود سریع با اثر انگشت، چهره یا PIN روی همین دستگاه/مرورگر، یک کلید عبور جدید بساز. هر دستگاه کلید مستقل خودش را دارد."}
             </p>
             <ul className="mt-3 space-y-1.5 text-xs leading-5 text-ink-secondary">
-              <li>• هر دستگاه/مرورگر باید کلید مخصوص خودش را داشته باشد.</li>
               <li>• اگر موقع ذخیره گزینهٔ «حفظ در اکانت گوگل/اپل» را انتخاب کنی، کلید بین دستگاه‌هایت همگام می‌شود.</li>
               <li>• کلید هرگز کامل به سرور ما ارسال نمی‌شود؛ فقط بخش عمومی‌اش ذخیره می‌شود.</li>
             </ul>
@@ -81,14 +111,64 @@ export default function BiometricLoginPage() {
               disabled={passkey.isRegistering}
               className="mt-4 h-11 w-full rounded-xl bg-brand text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
             >
-              {passkey.isRegistering ? "..." : ok ? "ساخت کلید دیگر" : "فعال‌سازی برای این دستگاه"}
+              {passkey.isRegistering ? "..." : "فعال‌سازی برای این دستگاه"}
             </button>
           </div>
         )}
 
-        {err && (
-          <p className="rounded-xl bg-danger/10 p-3 text-xs text-danger">{err}</p>
-        )}
+        {/* ── ورود از دستگاه دیگر (QR / hybrid transport) ── */}
+        <details className="rounded-2xl border border-border-subtle bg-white p-4 dark:border-white/10 dark:bg-zinc-800">
+          <summary className="cursor-pointer text-sm font-bold text-ink select-none">
+            📱 ورود از دستگاه دیگر (لپ‌تاپ بدون کلید عبور)
+          </summary>
+          <ol className="mt-3 space-y-2 text-xs leading-5 text-ink-secondary">
+            <li>۱. در صفحهٔ ورود، گزینهٔ «ورود با کلید عبور» را بزن (یا فیلد شماره را لمس کن).</li>
+            <li>۲. در پنجرهٔ مرورگر گزینهٔ «استفاده از گوشی / تبلت یا کلید امنیتی» را انتخاب کن.</li>
+            <li>۳. کد QR را با دوربین گوشی اسکن کن — اثر انگشت را روی همان گوشیِ دارای کلید تأیید کن.</li>
+            <li>۴. ورود روی لپ‌تاپ انجام می‌شود؛ کلید همچنان فقط روی گوشی ذخیره می‌ماند.</li>
+          </ol>
+          <p className="mt-2 text-[11px] leading-4 text-ink-muted">
+            ارتباط گوشی و مرورگر، رمزنگاری‌شده و یک‌بارمصرف است (QR حدود یک دقیقه اعتبار دارد).
+          </p>
+        </details>
+
+        {/* ── مدیریت کلیدهای حساب ── */}
+        <div className="rounded-2xl border border-border-subtle bg-white p-4 dark:border-white/10 dark:bg-zinc-800">
+          <p className="text-sm font-bold text-ink">🗝️ کلیدهای عبور حساب</p>
+          {list.isLoading ? (
+            <div className="mt-3 h-12 animate-pulse rounded-xl bg-surface-muted" />
+          ) : rows.length === 0 ? (
+            <p className="mt-2 text-xs text-ink-muted">هنوز کلیدی ثبت نشده است.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-gray-100 dark:divide-white/10">
+              {rows.map((k) => (
+                <li key={k.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-ink">
+                      {k.name || `کلید عبور #${k.id}`}
+                    </p>
+                    <p className="text-[11px] text-ink-muted">
+                      ساخته: {faDate(k.created_at)} • آخرین استفاده: {faDate(k.last_used_at)}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => removeKey(k.id)}
+                    disabled={deletingId === k.id}
+                    className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold text-danger transition-colors hover:bg-danger/10 disabled:opacity-60"
+                  >
+                    {deletingId === k.id ? "..." : "حذف"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 text-[11px] leading-4 text-ink-muted">
+            حذف کلید از این لیست فقط ورود بیومتریک سمت سرور را قطع می‌کند؛ کلید ذخیره‌شده در
+            دستگاه/مرورگر را هم از تنظیمات همان مرورگر پاک کن.
+          </p>
+        </div>
+
+        {err && <p className="rounded-xl bg-danger/10 p-3 text-xs text-danger">{err}</p>}
       </div>
     </AccountShell>
   );
