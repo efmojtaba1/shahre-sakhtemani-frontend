@@ -167,6 +167,7 @@ export default function EditProfilePage() {
                     }
                   } catch (e) {
                     setChangeErr(toApiError(e).message || "تغییر شماره ناموفق بود");
+                  }
                 }}
                 className="h-10 w-full rounded-xl bg-field text-sm font-bold text-brand hover:bg-surface-lavender"
               >
