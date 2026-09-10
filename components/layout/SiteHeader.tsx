@@ -125,8 +125,20 @@ export function SiteHeader() {
           </div>
 
           {/* row 2 — نویگیشن پایین، وسط‌چین */}
-          <nav className="flex items-center justify-center gap-10 pb-3 pt-1 text-[15px] font-bold">
+          <nav className="flex items-center justify-center gap-6 pb-3 pt-1 text-[15px] font-bold lg:gap-8">
             <CategoryMegaMenu />
+            <Link href="/products" className="transition-opacity hover:opacity-80">
+              فروشگاه
+            </Link>
+            <Link href="/blog" className="transition-opacity hover:opacity-80">
+              بلاگ
+            </Link>
+            <Link href="/about" className="transition-opacity hover:opacity-80">
+              درباره ما
+            </Link>
+            <Link href="/contact" className="transition-opacity hover:opacity-80">
+              تماس با ما
+            </Link>
             <Link href="/credit" className="transition-opacity hover:opacity-80">
               خرید اعتباری
             </Link>
