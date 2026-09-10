@@ -117,7 +117,10 @@ export default function BiometricLoginPage() {
 
         {passkey.supported === true && (
           <div className="rounded-2xl border border-success/30 bg-success/5 p-5">
-            <p className="text-base font-bold text-ink">🔑 ورود بیومتریک فعال است</p>
+            <p className="text-base font-bold text-ink">
+              <span className="ml-1.5 inline-block align-middle text-success">✔</span>
+              ورود بیومتریک فعال است
+            </p>
             <p className="mt-2 text-sm leading-6 text-ink-secondary">
               {ok || alreadyActive || deviceHasKey
                 ? "هنگام ورود، گزینهٔ «ورود با کلید عبور» روی همین دستگاه کار می‌کند — مستقیم با اثر انگشت/چهره وارد می‌شوی."
