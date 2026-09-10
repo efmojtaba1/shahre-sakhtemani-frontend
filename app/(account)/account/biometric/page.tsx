@@ -100,9 +100,16 @@ export default function BiometricLoginPage() {
       setLocalIds([]);
     }
   }, [ok, alreadyActive]);
+
+  // نرمال‌سازی base64url برای مقایسه (حذف padding + یکسان‌سازی حروف) — فرمت localStorage (مرورگر) با فرمت سرور ممکن است فرق کند
+  const normB64 = (s: string) => s.replace(/=+$/, "").replace(/-/g, "+").replace(/_/g, "/");
   const deviceHasKey =
     rows.length > 0 &&
-    rows.some((k) => k.credential_id && localIds.includes(k.credential_id));
+    rows.some(
+      (k) =>
+        k.credential_id &&
+        localIds.some((lid) => normB64(lid) === normB64(k.credential_id as string)),
+    );
 
   return (
     <AccountShell>
