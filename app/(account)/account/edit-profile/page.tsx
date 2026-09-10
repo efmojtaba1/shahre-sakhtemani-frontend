@@ -60,6 +60,10 @@ export default function EditProfilePage() {
   const [newEmail, setNewEmail] = useState("");
   const [emailStep, setEmailStep] = useState<"idle" | "verify">("idle");
   const [emailCode, setEmailCode] = useState("");
+  // کاربران بدون رمز (ثبت‌نام OTP) هنگام تغییر ایمیل باید رمز جدید هم تعیین کنند
+  const [needPassword, setNeedPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [newPassword2, setNewPassword2] = useState("");
   const [changeErr, setChangeErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -136,7 +140,12 @@ export default function EditProfilePage() {
             <div className="mt-3 space-y-2">
               <input placeholder="شماره جدید (09...)" dir="ltr" inputMode="numeric" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} className="num h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
               {phoneStep === "verify" && (
-                <input placeholder="کد ۶ رقمی ارسال‌شده" dir="ltr" inputMode="numeric" maxLength={6} value={phoneCode} onChange={(e) => setPhoneCode(e.target.value)} className="num h-11 w-full rounded-xl bg-field px-4 text-sm tracking-widest outline-none" />
+                <>
+                  <input placeholder="کد ۶ رقمی ارسال‌شده به شماره جدید" dir="ltr" inputMode="numeric" maxLength={6} value={phoneCode} onChange={(e) => setPhoneCode(e.target.value)} className="num h-11 w-full rounded-xl bg-field px-4 text-sm tracking-widest outline-none" />
+                  <p className="text-[11px] leading-4 text-ink-muted">
+                    در محیط دمو، پیامک واقعی ارسال نمی‌شود؛ کد در لاگ سرور (Render Logs → SMS SIMULATION) قابل مشاهده است.
+                  </p>
+                </>
               )}
               <button
                 type="button"
@@ -144,17 +153,20 @@ export default function EditProfilePage() {
                   setChangeErr(null);
                   try {
                     if (phoneStep === "idle") {
-                      await userExtrasApi.accountChanges.requestPhoneChange(newPhone);
+                      const res = await userExtrasApi.accountChanges.requestPhoneChange(newPhone);
                       setPhoneStep("verify");
+                      setChangeErr(res?.message ?? null); // پیام بک‌اند: کد ارسال شد
                     } else {
-                      await userExtrasApi.accountChanges.verifyPhoneChange(phoneCode);
+                      const res = await userExtrasApi.accountChanges.verifyPhoneChange(phoneCode);
                       setPhoneStep("idle");
+                      setNewPhone("");
+                      setPhoneCode("");
                       setOk(true);
+                      setChangeErr(res?.message ?? "شماره موبایل به‌روزرسانی شد.");
                       qc.invalidateQueries({ queryKey: ["me"] });
                     }
-                  } catch {
-                    setChangeErr("تغییر شماره ناموفق — کد/شماره را چک کنید");
-                  }
+                  } catch (e) {
+                    setChangeErr(toApiError(e).message || "تغییر شماره ناموفق بود");
                 }}
                 className="h-10 w-full rounded-xl bg-field text-sm font-bold text-brand hover:bg-surface-lavender"
               >
@@ -168,8 +180,14 @@ export default function EditProfilePage() {
             <summary className="cursor-pointer font-bold text-ink-secondary">تغییر ایمیل با کد تایید</summary>
             <div className="mt-3 space-y-2">
               <input placeholder="ایمیل جدید" dir="ltr" type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className="h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+              {emailStep === "idle" && needPassword && (
+                <div className="space-y-2">
+                  <input placeholder="تعیین رمز عبور جدید (حداقل ۸ کاراکتر، با حرف بزرگ/کوچک، عدد و کاراکتر خاص)" type="password" dir="ltr" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+                  <input placeholder="تکرار رمز عبور جدید" type="password" dir="ltr" value={newPassword2} onChange={(e) => setNewPassword2(e.target.value)} className="h-11 w-full rounded-xl bg-field px-4 text-sm outline-none" />
+                </div>
+              )}
               {emailStep === "verify" && (
-                <input placeholder="کد ۶ رقمی ارسال‌شده" dir="ltr" inputMode="numeric" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value)} className="num h-11 w-full rounded-xl bg-field px-4 text-sm tracking-widest outline-none" />
+                <input placeholder="کد تایید ارسال‌شده به ایمیل جدید" dir="ltr" inputMode="numeric" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value)} className="num h-11 w-full rounded-xl bg-field px-4 text-sm tracking-widest outline-none" />
               )}
               <button
                 type="button"
@@ -177,16 +195,32 @@ export default function EditProfilePage() {
                   setChangeErr(null);
                   try {
                     if (emailStep === "idle") {
-                      await userExtrasApi.accountChanges.requestEmailChange(newEmail);
+                      const payload: Record<string, string> = { email: newEmail };
+                      if (needPassword) {
+                        payload.password = newPassword;
+                        payload.password_confirmation = newPassword2;
+                      }
+                      const res = await userExtrasApi.accountChanges.requestEmailChange(payload);
+                      setNeedPassword(false);
                       setEmailStep("verify");
+                      setChangeErr(res?.message ?? null); // پیام بک‌اند: ایمیل ارسال شد
                     } else {
-                      await userExtrasApi.accountChanges.verifyEmailChange(emailCode);
+                      const res = await userExtrasApi.accountChanges.verifyEmailChange(emailCode);
                       setEmailStep("idle");
+                      setNewEmail("");
+                      setEmailCode("");
                       setOk(true);
+                      setChangeErr(res?.message ?? "ایمیل به‌روزرسانی شد.");
                       qc.invalidateQueries({ queryKey: ["me"] });
                     }
-                  } catch {
-                    setChangeErr("تغییر ایمیل ناموفق — کد/ایمیل را چک کنید");
+                  } catch (e) {
+                    const apiErr = toApiError(e);
+                    if (apiErr.errors && apiErr.errors.password) {
+                      setNeedPassword(true);
+                      setChangeErr("برای حساب‌های بدون رمز، تعیین رمز عبور جدید الزامی است.");
+                    } else {
+                      setChangeErr(apiErr.message || "تغییر ایمیل ناموفق بود");
+                    }
                   }
                 }}
                 className="h-10 w-full rounded-xl bg-field text-sm font-bold text-brand hover:bg-surface-lavender"

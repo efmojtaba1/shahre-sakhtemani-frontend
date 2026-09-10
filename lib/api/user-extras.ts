@@ -29,9 +29,10 @@ export const userExtrasApi = {
     requestPhoneChange: (phone: string) =>
       api.post("/user/request-phone-change", { phone }).then((r) => r.data),
     verifyPhoneChange: (code: string) =>
-      api.post("/user/verify-phone-change", { code }).then((r) => r.data),
-    requestEmailChange: (email: string) =>
-      api.post("/user/request-email-change", { email }).then((r) => r.data),
+      // بک‌اند فیلد otp را اعتبارسنجی می‌کند
+      api.post("/user/verify-phone-change", { otp: code }).then((r) => r.data),
+    requestEmailChange: (payload: { email: string; password?: string; password_confirmation?: string }) =>
+      api.post("/user/request-email-change", payload).then((r) => r.data),
     verifyEmailChange: (code: string) =>
       api.post("/user/verify-email-change", { code }).then((r) => r.data),
   },
