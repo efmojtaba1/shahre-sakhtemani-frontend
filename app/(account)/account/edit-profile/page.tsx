@@ -75,7 +75,12 @@ export default function EditProfilePage() {
     setErr(null);
     setOk(false);
     try {
-      await userApi.updateProfile({ name, family, email, birth_date: birthDate || undefined });
+      // بک‌اند کلیدهای first_name/last_name را می‌پذیرد (name/family نادیده گرفته می‌شد)
+      await userApi.updateProfile({
+        first_name: name,
+        last_name: family,
+        birth_date: birthDate || undefined,
+      });
       setOk(true);
       qc.invalidateQueries({ queryKey: ["me"] });
     } catch (e) {
