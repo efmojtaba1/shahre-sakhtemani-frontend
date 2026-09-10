@@ -123,30 +123,48 @@ export default function BiometricLoginPage() {
         )}
 
         {passkey.supported === true && (
-          <div className="rounded-2xl border border-success/30 bg-success/5 p-5">
-            <p className="text-base font-bold text-ink">
-              <span className="ml-1.5 inline-block align-middle text-success">✔</span>
-              ورود بیومتریک فعال است
-            </p>
-            <p className="mt-2 text-sm leading-6 text-ink-secondary">
-              {ok || alreadyActive || deviceHasKey
-                ? "هنگام ورود، گزینهٔ «ورود با کلید عبور» روی همین دستگاه کار می‌کند — مستقیم با اثر انگشت/چهره وارد می‌شوی."
-                : "این حساب روی دستگاه دیگری کلید دارد. برای ورود بیومتریک روی همین دستگاه، یک کلید جدید بساز."}
-            </p>
-            <ul className="mt-3 space-y-1.5 text-xs leading-5 text-ink-secondary">
-              <li>• اگر موقع ذخیره گزینهٔ «حفظ در اکانت گوگل/اپل» را انتخاب کنی، کلید بین دستگاه‌هایت همگام می‌شود.</li>
-              <li>• کلید هرگز کامل به سرور ما ارسال نمی‌شود؛ فقط بخش عمومی‌اش ذخیره می‌شود.</li>
-            </ul>
-            {!(ok || alreadyActive || deviceHasKey) && (
-              <button
-                onClick={activate}
-                disabled={passkey.isRegistering}
-                className="mt-4 h-11 w-full rounded-xl bg-brand text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
-              >
-                {passkey.isRegistering ? "..." : "فعال‌سازی برای این دستگاه"}
-              </button>
+          <>
+            {ok || alreadyActive || deviceHasKey ? (
+              /* این دستگاه کلید دارد */
+              <div className="rounded-2xl border border-success/30 bg-success/5 p-5">
+                <p className="text-base font-bold text-ink">
+                  <span className="ml-1.5 inline-block align-middle text-success">✔</span>
+                  ورود بیومتریک فعال است
+                </p>
+                <p className="mt-2 text-sm leading-6 text-ink-secondary">
+                  هنگام ورود، گزینهٔ «ورود با کلید عبور» روی همین دستگاه کار می‌کند — مستقیم با اثر انگشت/چهره وارد می‌شوی.
+                </p>
+                <ul className="mt-3 space-y-1.5 text-xs leading-5 text-ink-secondary">
+                  <li>• اگر موقع ذخیره گزینهٔ «حفظ در اکانت گوگل/اپل» را انتخاب کنی، کلید بین دستگاه‌هایت همگام می‌شود.</li>
+                  <li>• کلید هرگز کامل به سرور ما ارسال نمی‌شود؛ فقط بخش عمومی‌اش ذخیره می‌شود.</li>
+                </ul>
+              </div>
+            ) : (
+              /* این دستگاه کلید ندارد (حتی اگر حساب روی دستگاه دیگری کلید داشته باشد) */
+              <div className="rounded-2xl border border-brand/30 bg-brand/5 p-5">
+                <p className="text-base font-bold text-ink">
+                  <span className="ml-1.5 inline-block align-middle">🔓</span>
+                  ساخت کلید عبور برای این دستگاه
+                </p>
+                <p className="mt-2 text-sm leading-6 text-ink-secondary">
+                  {rows.length > 0
+                    ? "این حساب روی دستگاه دیگری کلید عبور دارد؛ ولی روی همین دستگاه هنوز کلیدی ساخته نشده. برای ورود با اثر انگشت روی همین دستگاه، یک کلید جدید بساز."
+                    : "برای ورود سریع با اثر انگشت، چهره یا PIN روی همین دستگاه/مرورگر، یک کلید عبور جدید بساز. هر دستگاه کلید مستقل خودش را دارد."}
+                </p>
+                <ul className="mt-3 space-y-1.5 text-xs leading-5 text-ink-secondary">
+                  <li>• اگر موقع ذخیره گزینهٔ «حفظ در اکانت گوگل/اپل» را انتخاب کنی، کلید بین دستگاه‌هایت همگام می‌شود.</li>
+                  <li>• کلید هرگز کامل به سرور ما ارسال نمی‌شود؛ فقط بخش عمومی‌اش ذخیره می‌شود.</li>
+                </ul>
+                <button
+                  onClick={activate}
+                  disabled={passkey.isRegistering}
+                  className="mt-4 h-11 w-full rounded-xl bg-brand text-sm font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
+                >
+                  {passkey.isRegistering ? "..." : "فعال‌سازی برای این دستگاه"}
+                </button>
+              </div>
             )}
-          </div>
+          </>
         )}
 
         {/* ── مدیریت کلیدهای حساب ── */}
