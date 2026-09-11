@@ -1,4 +1,6 @@
 import { productsApi } from "@/lib/api/products";
+import { fetchFilterOptions, type FilterOptions } from "@/lib/api/filters";
+import { API_BASE_URL } from "@/lib/api/client";
 import { ProductCardHome } from "@/features/products/ProductCardHome";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ProductsFilter } from "./ProductsFilter";
@@ -60,6 +62,13 @@ export default async function ProductsPage({
     data = null;
   }
 
+  let filterOptions: FilterOptions | null = null;
+  try {
+    filterOptions = await fetchFilterOptions(API_BASE_URL);
+  } catch {
+    filterOptions = null;
+  }
+
   const items = data?.data ?? [];
   const meta = data?.meta;
   const currentPage = meta?.current_page ?? 1;
@@ -84,7 +93,7 @@ export default async function ProductsPage({
 
         <div className="flex gap-6">
           {/* filter sidebar — real filters */}
-          <ProductsFilter sp={sp as Record<string, string | undefined>} />
+          <ProductsFilter sp={sp as Record<string, string | undefined>} options={filterOptions} />
 
           <div className="min-w-0 flex-1">
             {/* sort bar */}
