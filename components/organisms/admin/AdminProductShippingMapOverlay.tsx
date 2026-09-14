@@ -135,7 +135,7 @@ export function AdminProductShippingMapOverlay({
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/backend/admin/neshan/map-config", {
+        const res = await fetch("/api/admin/neshan/map-config", {
                   headers: withAuthHeader(),
                 });
         if (res.status === 401 || res.status === 403) {
@@ -179,7 +179,7 @@ export function AdminProductShippingMapOverlay({
           origin: `${origin.lat},${origin.lng}`,
           destination: `${destination.lat},${destination.lng}`,
         });
-        const res = await fetch(`/backend/admin/neshan/direction?${params}`, { headers: withAuthHeader() });
+        const res = await fetch(`/api/admin/neshan/direction?${params}`, { headers: withAuthHeader() });
         const json = (await res.json()) as {
           data?: NeshanDirectionResponse;
           error?: string;
