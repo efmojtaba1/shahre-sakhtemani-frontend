@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getToken } from "@/lib/api/client";
+import { LocaleProvider } from "@/components/providers/LocaleProvider";
+import { CurrencyProvider } from "@/components/providers/CurrencyProvider";
 
 /**
  * گارد پنل کاربری — کاربر لاگین‌نکرده → لاگین (با برگشت به همان مسیر بعد از ورود).
@@ -30,5 +32,9 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
     );
   }
 
-  return <>{children}</>;
+  return (
+    <LocaleProvider>
+      <CurrencyProvider>{children}</CurrencyProvider>
+    </LocaleProvider>
+  );
 }
