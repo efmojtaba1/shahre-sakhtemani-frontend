@@ -54,7 +54,7 @@ export function AdminUsersPanel() {
   const [exportError, setExportError] = useState("");
   const { data: rawUsers = [], isLoading, isError, refetch } = useAdminCatalog<MockAdminUser>(
     queryKeys.admin.users(),
-    "/api/admin/users"
+    "/backend/admin/users"
   );
 
   const users = useMemo(

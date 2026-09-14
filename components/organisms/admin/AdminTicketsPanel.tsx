@@ -44,7 +44,7 @@ export function AdminTicketsPanel() {
   const [selectedTicket, setSelectedTicket] = useState<MockTicket | null>(null);
   const { data: tickets = [], isLoading } = useAdminCatalog<MockTicket>(
     queryKeys.admin.tickets(),
-    "/api/admin/tickets"
+    "/backend/admin/tickets"
   );
 
   const filteredTickets = useMemo(() => {

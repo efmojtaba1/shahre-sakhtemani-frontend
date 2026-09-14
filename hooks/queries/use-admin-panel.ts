@@ -17,7 +17,7 @@ export function useAdminDashboard() {
     queryFn: async () => {
       try {
         const res = await queryFetch<{ data: AdminDashboardData }>(
-          "/api/admin/dashboard"
+          "/backend/admin/dashboard"
         );
         if (res.data) return res.data;
       } catch {
@@ -35,7 +35,7 @@ export function useAdminOrders() {
     queryFn: async () => {
       try {
         const res = await queryFetch<{ data: MockAdminOrder[] }>(
-          "/api/admin/orders"
+          "/backend/admin/orders"
         );
         return res.data ?? [];
       } catch {
@@ -52,7 +52,7 @@ export function useAdminOrder(orderNumber: string) {
     queryKey: queryKeys.admin.order(orderNumber),
     queryFn: () =>
       queryFetch<{ data: AdminOrderDetail }>(
-        `/api/admin/orders/${encodeURIComponent(orderNumber)}`
+        `/backend/admin/orders/${encodeURIComponent(orderNumber)}`
       ).then((r) => r.data ?? null),
     enabled: !!orderNumber,
   });
@@ -70,7 +70,7 @@ export function useUpdateAdminOrderStatus() {
       status: string;
       trackingCode?: string;
     }) =>
-      queryFetch(`/api/admin/orders/by-id/${orderId}/status`, {
+      queryFetch(`/backend/admin/orders/by-id/${orderId}/status`, {
         method: "PATCH",
         body: JSON.stringify({
           status,
@@ -98,7 +98,7 @@ export function useAdminShipments() {
     queryFn: async () => {
       try {
         const res = await queryFetch<{ data: MockShipment[] }>(
-          "/api/admin/shipments"
+          "/backend/admin/shipments"
         );
         return res.data ?? [];
       } catch {

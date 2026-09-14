@@ -49,7 +49,7 @@ export function AdminAttributeValuesPanel({
     refetch: refetchAttrs,
   } = useAdminCatalog<MockAttribute>(
     queryKeys.admin.attributes(),
-    "/api/admin/attributes"
+    "/backend/admin/attributes"
   );
 
   const attribute = attrs.find((a) => String(a.id) === attributeId);

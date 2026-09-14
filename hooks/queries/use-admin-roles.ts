@@ -15,7 +15,7 @@ export function useAdminRoles() {
     queryKey: queryKeys.admin.roles(),
     queryFn: async () => {
       try {
-        const res = await queryFetch<{ data: MockRole[] }>("/api/admin/roles");
+        const res = await queryFetch<{ data: MockRole[] }>("/backend/admin/roles");
         return res.data?.length ? res.data : MOCK_ROLES;
       } catch {
         return MOCK_ROLES;
@@ -31,7 +31,7 @@ export function useAdminPermissionsList() {
     queryFn: async () => {
       try {
         const res = await queryFetch<{ data: MockPermission[] }>(
-          "/api/admin/permissions"
+          "/backend/admin/permissions"
         );
         return res.data?.length ? res.data : MOCK_PERMISSIONS;
       } catch {
@@ -50,7 +50,7 @@ export function useCreateAdminRole() {
       name?: string;
       permissionIds?: number[];
     }) =>
-      queryFetch<{ data: MockRole }>("/api/admin/roles", {
+      queryFetch<{ data: MockRole }>("/backend/admin/roles", {
         method: "POST",
         body: JSON.stringify(body),
       }),
@@ -72,7 +72,7 @@ export function useUpdateAdminRole() {
       name?: string;
       permissionIds?: number[];
     }) =>
-      queryFetch<{ data: MockRole }>(`/api/admin/roles/${id}`, {
+      queryFetch<{ data: MockRole }>(`/backend/admin/roles/${id}`, {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
@@ -86,7 +86,7 @@ export function useDeleteAdminRole() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      queryFetch(`/api/admin/roles/${id}`, { method: "DELETE" }),
+      queryFetch(`/backend/admin/roles/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.roles() });
     },
@@ -97,7 +97,7 @@ export function useCreateAdminPermission() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { label: string; name: string; guard?: string }) =>
-      queryFetch<{ data: MockPermission }>("/api/admin/permissions", {
+      queryFetch<{ data: MockPermission }>("/backend/admin/permissions", {
         method: "POST",
         body: JSON.stringify(body),
       }),

@@ -12,7 +12,7 @@ export function AdminPostsPanel() {
   const { t } = useLocale();
   const { data: posts = [], isLoading } = useAdminCatalog<MockBlogPost>(
     queryKeys.admin.posts(),
-    "/api/admin/posts"
+    "/backend/admin/posts"
   );
 
   const columns = [

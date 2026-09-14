@@ -37,7 +37,7 @@ export function AdminTicketDetailPanel({
     let cancelled = false;
     setLoading(true);
     queryFetch<{ data: MockTicketMessage[] }>(
-      `/api/admin/tickets/${ticket.id}/messages`
+      `/backend/admin/tickets/${ticket.id}/messages`
     )
       .then((res) => {
         if (!cancelled) setMessages(res.data ?? []);
@@ -55,13 +55,13 @@ export function AdminTicketDetailPanel({
     if (!replyText.trim() || sending) return;
     setSending(true);
     try {
-      await queryFetch(`/api/admin/tickets/${ticket.id}/messages`, {
+      await queryFetch(`/backend/admin/tickets/${ticket.id}/messages`, {
         method: "POST",
         body: JSON.stringify({ body: replyText.trim() }),
       });
       setReplyText("");
       const res = await queryFetch<{ data: MockTicketMessage[] }>(
-        `/api/admin/tickets/${ticket.id}/messages`
+        `/backend/admin/tickets/${ticket.id}/messages`
       );
       setMessages(res.data ?? []);
     } catch {

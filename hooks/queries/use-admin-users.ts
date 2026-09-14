@@ -15,7 +15,7 @@ import {
 async function fetchAdminUser(id: string): Promise<MockAdminUser | null> {
   try {
     const data = await queryFetch<{ data: MockAdminUser }>(
-      `/api/admin/users/${id}`
+      `/backend/admin/users/${id}`
     );
     return data.data ? normalizeAdminUser(data.data) : null;
   } catch {
@@ -50,7 +50,7 @@ export function useCreateAdminUser() {
 
   return useMutation({
     mutationFn: async (body: CreateAdminUserBody) => {
-      const data = await queryFetch<{ data: MockAdminUser }>("/api/admin/users", {
+      const data = await queryFetch<{ data: MockAdminUser }>("/backend/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -75,7 +75,7 @@ export function useUpdateAdminUserStatus() {
       status: AdminUserAccountStatus;
     }) => {
       const data = await queryFetch<{ data: MockAdminUser }>(
-        `/api/admin/users/${userId}/status`,
+        `/backend/admin/users/${userId}/status`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },

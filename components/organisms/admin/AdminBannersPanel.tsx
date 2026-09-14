@@ -12,7 +12,7 @@ export function AdminBannersPanel() {
   const { t } = useLocale();
   const { data: banners = [], isLoading } = useAdminCatalog<MockBanner>(
     queryKeys.admin.banners(),
-    "/api/admin/banners"
+    "/backend/admin/banners"
   );
 
   const columns = [

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
-import { queryFetch } from "@/lib/query/fetcher";
+import { queryFetch, withAuthHeader } from "@/lib/query/fetcher";
 import type {
   DiscountCodeTypeDto,
   MockDiscountCode,
@@ -12,7 +12,7 @@ export function useAdminDiscountCodes() {
   return useQuery({
     queryKey: queryKeys.admin.discountCodes(),
     queryFn: () =>
-      queryFetch<{ data: MockDiscountCode[] }>("/api/admin/discount-codes").then(
+      queryFetch<{ data: MockDiscountCode[] }>("/backend/admin/discount-codes").then(
         (r) => r.data ?? []
       ),
     staleTime: 30_000,
@@ -32,12 +32,9 @@ export function useCreateDiscountCode() {
       ends_at: string;
       is_active?: boolean;
     }) => {
-      const res = await fetch("/api/admin/discount-codes", {
+      const res = await fetch("/backend/admin/discount-codes", {
         method: "POST",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
+        headers: withAuthHeader(),
         body: JSON.stringify(body),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -72,12 +69,9 @@ export function useUpdateDiscountCode() {
       ends_at?: string;
       is_active?: boolean;
     }) => {
-      const res = await fetch(`/api/admin/discount-codes/${id}`, {
+      const res = await fetch(`/backend/admin/discount-codes/${id}`, {
         method: "PATCH",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
+        headers: withAuthHeader(),
         body: JSON.stringify(body),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -99,7 +93,7 @@ export function useDeleteDiscountCode() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      queryFetch(`/api/admin/discount-codes/${id}`, { method: "DELETE" }),
+      queryFetch(`/backend/admin/discount-codes/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.discountCodes() });
     },

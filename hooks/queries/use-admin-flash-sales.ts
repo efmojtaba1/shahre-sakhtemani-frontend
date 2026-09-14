@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
-import { queryFetch } from "@/lib/query/fetcher";
+import { queryFetch, withAuthHeader } from "@/lib/query/fetcher";
 import type { MockFlashSale } from "@/data/mock-panel-data";
 
 export function useCreateFlashSale() {
@@ -16,12 +16,9 @@ export function useCreateFlashSale() {
       ends_at: string;
       is_active?: boolean;
     }) => {
-      const res = await fetch("/api/admin/flash-sales", {
+      const res = await fetch("/backend/admin/flash-sales", {
         method: "POST",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
+        headers: withAuthHeader(),
         body: JSON.stringify(body),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -54,12 +51,9 @@ export function useUpdateFlashSale() {
       ends_at: string;
       is_active?: boolean;
     }) => {
-      const res = await fetch(`/api/admin/flash-sales/${id}`, {
+      const res = await fetch(`/backend/admin/flash-sales/${id}`, {
         method: "PATCH",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
+        headers: withAuthHeader(),
         body: JSON.stringify(body),
       });
       const data = (await res.json().catch(() => ({}))) as {

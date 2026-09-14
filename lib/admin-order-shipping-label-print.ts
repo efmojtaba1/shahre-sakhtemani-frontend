@@ -25,7 +25,7 @@ async function fetchOrderDetail(
 ): Promise<AdminOrderDetail | null> {
   try {
     const res = await queryFetch<{ data?: AdminOrderDetail }>(
-      `/api/admin/orders/${encodeURIComponent(orderNumber)}`
+      `/backend/admin/orders/${encodeURIComponent(orderNumber)}`
     );
     return res.data ?? null;
   } catch {

@@ -8,7 +8,7 @@ import { MOCK_WITHDRAWALS, type MockWithdrawal } from "@/data/mock-panel-data";
 async function fetchWithdrawals(): Promise<MockWithdrawal[]> {
   try {
     const data = await queryFetch<{ data: MockWithdrawal[] }>(
-      "/api/admin/withdrawals"
+      "/backend/admin/withdrawals"
     );
     return data.data?.length ? data.data : MOCK_WITHDRAWALS;
   } catch {
@@ -34,7 +34,7 @@ export function useResolveWithdrawal() {
       id: number;
       action: "approve" | "reject";
     }) =>
-      queryFetch(`/api/admin/withdrawals/${id}`, {
+      queryFetch(`/backend/admin/withdrawals/${id}`, {
         method: "POST",
         body: JSON.stringify({ action }),
       }),

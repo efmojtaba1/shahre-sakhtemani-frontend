@@ -30,7 +30,7 @@ import {
 export function AdminBrandsPanel() {
   const { t } = useLocale();
   const { data: brands = [], isLoading, isError, refetch } =
-    useAdminCatalog<MockBrand>(queryKeys.admin.brands(), "/api/admin/brands");
+    useAdminCatalog<MockBrand>(queryKeys.admin.brands(), "/backend/admin/brands");
   const create = useCreateBrand();
   const update = useUpdateBrand();
   const remove = useDeleteBrand();

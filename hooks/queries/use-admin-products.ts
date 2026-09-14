@@ -6,20 +6,20 @@ import { queryFetch } from "@/lib/query/fetcher";
 import type { AdminProductDetail, AdminProductRow } from "@/types/admin-product";
 
 async function fetchProducts(): Promise<AdminProductRow[]> {
-  const res = await queryFetch<{ data: AdminProductRow[] }>("/api/admin/products");
+  const res = await queryFetch<{ data: AdminProductRow[] }>("/backend/admin/products");
   return res.data ?? [];
 }
 
 async function fetchPending(): Promise<AdminProductRow[]> {
   const res = await queryFetch<{ data: AdminProductRow[] }>(
-    "/api/admin/products/pending"
+    "/backend/admin/products/pending"
   );
   return res.data ?? [];
 }
 
 async function fetchProduct(id: string): Promise<AdminProductDetail | null> {
   const res = await queryFetch<{ data: AdminProductDetail }>(
-    `/api/admin/products/${id}`
+    `/backend/admin/products/${id}`
   );
   return res.data ?? null;
 }
@@ -52,7 +52,7 @@ export function useCreateAdminProduct() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: Record<string, unknown>) =>
-      queryFetch("/api/admin/products", {
+      queryFetch("/backend/admin/products", {
         method: "POST",
         body: JSON.stringify(body),
       }),
@@ -67,7 +67,7 @@ export function useUpdateAdminProduct(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: Record<string, unknown>) =>
-      queryFetch(`/api/admin/products/${id}`, {
+      queryFetch(`/backend/admin/products/${id}`, {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
@@ -84,7 +84,7 @@ export function useToggleAdminProductStatus() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      queryFetch<{ data: AdminProductRow }>(`/api/admin/products/${id}/toggle-status`, { method: "POST" }),
+      queryFetch<{ data: AdminProductRow }>(`/backend/admin/products/${id}/toggle-status`, { method: "POST" }),
     onSuccess: (res, id) => {
       const key = queryKeys.admin.product(String(id));
       const nextStatus: "active" | "inactive" | "pending" | "out_of_stock" =

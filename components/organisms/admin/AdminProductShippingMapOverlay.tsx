@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { withAuthHeader } from "@/lib/query/fetcher";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { getShippingMapZoneCenter } from "@/lib/admin-shipping-map-zone";
 import { loadScript, loadStylesheet } from "@/lib/load-external-script";
@@ -134,9 +135,9 @@ export function AdminProductShippingMapOverlay({
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/admin/neshan/map-config", {
-          credentials: "include",
-        });
+        const res = await fetch("/backend/admin/neshan/map-config", {
+                  headers: withAuthHeader(),
+                });
         if (res.status === 401 || res.status === 403) {
           if (!cancelled) setLoadError(t("admin.catalog.mapAuthError"));
           return;
@@ -178,7 +179,7 @@ export function AdminProductShippingMapOverlay({
           origin: `${origin.lat},${origin.lng}`,
           destination: `${destination.lat},${destination.lng}`,
         });
-        const res = await fetch(`/api/admin/neshan/direction?${params}`);
+        const res = await fetch(`/backend/admin/neshan/direction?${params}`, { headers: withAuthHeader() });
         const json = (await res.json()) as {
           data?: NeshanDirectionResponse;
           error?: string;

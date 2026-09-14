@@ -31,7 +31,7 @@ export function AdminTagsPanel() {
   const { t } = useLocale();
   const { data: tags = [], isLoading, isError, refetch } = useAdminCatalog<MockTag>(
     queryKeys.admin.tags(),
-    "/api/admin/tags"
+    "/backend/admin/tags"
   );
   const create = useCreateTag();
   const update = useUpdateTag();

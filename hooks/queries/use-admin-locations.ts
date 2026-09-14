@@ -38,7 +38,7 @@ export function useAdminProvinces(search = "") {
     queryFn: () => {
       const params = q ? `?q=${encodeURIComponent(q)}` : "";
       return queryFetch<{ data: IranProvince[] }>(
-        `/api/admin/locations/provinces${params}`
+        `/backend/admin/locations/provinces${params}`
       ).then((r) => r.data ?? []);
     },
     staleTime: 30_000,
@@ -61,7 +61,7 @@ export function useAdminCities(provinceId: number | null, search = "") {
       if (q) params.set("q", q);
       const qs = params.toString();
       return queryFetch<{ data: IranCity[] }>(
-        `/api/admin/locations/provinces/${provinceId}/cities${qs ? `?${qs}` : ""}`
+        `/backend/admin/locations/provinces/${provinceId}/cities${qs ? `?${qs}` : ""}`
       ).then((r) => r.data ?? []);
     },
     enabled: provinceId != null,
@@ -80,7 +80,7 @@ export function useSaveAdminProvince() {
     mutationFn: async (payload: AdminProvincePayload) => {
       if (payload.id != null) {
         return queryFetch<{ data: IranProvince }>(
-          `/api/admin/locations/provinces/${payload.id}`,
+          `/backend/admin/locations/provinces/${payload.id}`,
           {
             method: "PATCH",
             body: JSON.stringify(payload),
@@ -88,7 +88,7 @@ export function useSaveAdminProvince() {
         );
       }
       return queryFetch<{ data: IranProvince }>(
-        "/api/admin/locations/provinces",
+        "/backend/admin/locations/provinces",
         {
           method: "POST",
           body: JSON.stringify(payload),
@@ -103,7 +103,7 @@ export function useDeleteAdminProvince() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      queryFetch(`/api/admin/locations/provinces/${id}`, { method: "DELETE" }),
+      queryFetch(`/backend/admin/locations/provinces/${id}`, { method: "DELETE" }),
     onSuccess: () => invalidateLocations(qc),
   });
 }
@@ -114,14 +114,14 @@ export function useSaveAdminCity() {
     mutationFn: async (payload: AdminCityPayload) => {
       if (payload.id != null) {
         return queryFetch<{ data: IranCity }>(
-          `/api/admin/locations/cities/${payload.id}`,
+          `/backend/admin/locations/cities/${payload.id}`,
           {
             method: "PATCH",
             body: JSON.stringify(payload),
           }
         );
       }
-      return queryFetch<{ data: IranCity }>("/api/admin/locations/cities", {
+      return queryFetch<{ data: IranCity }>("/backend/admin/locations/cities", {
         method: "POST",
         body: JSON.stringify(payload),
       });
@@ -134,7 +134,7 @@ export function useDeleteAdminCity() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      queryFetch(`/api/admin/locations/cities/${id}`, { method: "DELETE" }),
+      queryFetch(`/backend/admin/locations/cities/${id}`, { method: "DELETE" }),
     onSuccess: () => invalidateLocations(qc),
   });
 }

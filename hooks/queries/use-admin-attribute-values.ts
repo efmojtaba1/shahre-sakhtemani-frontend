@@ -9,7 +9,7 @@ export function useAdminAttributeValues(attributeId: string) {
     queryFn: () =>
       queryFetch<{
         data: { id: number; value: string; label?: string }[];
-      }>(`/api/admin/attributes/${attributeId}/values`).then((r) =>
+      }>(`/backend/admin/attributes/${attributeId}/values`).then((r) =>
         (r.data ?? []).map((row) => ({
           id: row.id,
           value: row.value,

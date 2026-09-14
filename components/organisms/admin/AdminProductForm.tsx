@@ -355,7 +355,7 @@ export function AdminProductForm({
 
   const { data: tree = [] } = useAdminCatalog<Category>(
     queryKeys.admin.categories(),
-    "/api/admin/categories"
+    "/backend/admin/categories"
   );
 
   const hydratedRef = useRef(false);

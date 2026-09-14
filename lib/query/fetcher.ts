@@ -2,6 +2,23 @@ import { formatErrorMessage } from "@/lib/format-error-message";
 
 const DEFAULT_TIMEOUT_MS = 8_000;
 
+/** توکن Sanctum — همان کلیدی که lib/api/client.ts ذخیره می‌کند */
+function bearerToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem("shahre_sk_token");
+}
+
+export function withAuthHeader(headers?: HeadersInit): Record<string, string> {
+  const out: Record<string, string> = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    ...((headers as Record<string, string>) ?? {}),
+  };
+  const token = bearerToken();
+  if (token && !out.Authorization) out.Authorization = `Bearer ${token}`;
+  return out;
+}
+
 /** Admin writes (Neon cold start + several DB round-trips) */
 export const ADMIN_WRITE_TIMEOUT_MS = 45_000;
 
@@ -22,11 +39,7 @@ export async function queryFetch<T>(
     const res = await fetch(path, {
       ...fetchInit,
       signal: controller.signal,
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        ...(fetchInit.headers as Record<string, string>),
-      },
+      headers: withAuthHeader(fetchInit.headers),
     });
 
     const data = await res.json().catch(() => ({}));

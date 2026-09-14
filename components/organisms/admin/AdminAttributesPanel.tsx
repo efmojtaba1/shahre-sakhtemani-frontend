@@ -34,7 +34,7 @@ export function AdminAttributesPanel() {
   const { data: attrs = [], isLoading, isError, refetch } =
     useAdminCatalog<MockAttribute>(
       queryKeys.admin.attributes(),
-      "/api/admin/attributes"
+      "/backend/admin/attributes"
     );
   const create = useCreateAttribute();
   const update = useUpdateAttribute();

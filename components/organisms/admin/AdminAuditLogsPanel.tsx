@@ -12,7 +12,7 @@ export function AdminAuditLogsPanel() {
   const { t, formatDateTime } = useLocale();
   const { data: logs = [], isLoading } = useAdminCatalog<MockAuditLog>(
     queryKeys.admin.auditLogs(),
-    "/api/admin/audit-logs"
+    "/backend/admin/audit-logs"
   );
 
   const columns = [

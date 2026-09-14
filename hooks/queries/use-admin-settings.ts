@@ -10,7 +10,7 @@ export function useAdminSettings() {
   return useQuery({
     queryKey: queryKeys.admin.settings(),
     queryFn: () =>
-      queryFetch<{ data: SiteSettingsDto }>("/api/admin/settings").then(
+      queryFetch<{ data: SiteSettingsDto }>("/backend/admin/settings").then(
         (r) => r.data
       ),
     staleTime: 60 * 1000,
@@ -22,7 +22,7 @@ export function useUpdateAdminSettings() {
   return useMutation({
     mutationFn: (body: Partial<SiteSettingsDto>) =>
       queryFetch<{ success: boolean; data: SiteSettingsDto }>(
-        "/api/admin/settings",
+        "/backend/admin/settings",
         { method: "PATCH", body: JSON.stringify(body) }
       ),
     onSuccess: (res) => {

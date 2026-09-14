@@ -11,7 +11,7 @@ import {
 async function fetchSuppliers(): Promise<MockSupplierApplication[]> {
   try {
     const data = await queryFetch<{ data: MockSupplierApplication[] }>(
-      "/api/admin/suppliers"
+      "/backend/admin/suppliers"
     );
     const rows = data.data ?? [];
     return rows.length > 0 ? rows : MOCK_SUPPLIER_APPLICATIONS;
@@ -23,7 +23,7 @@ async function fetchSuppliers(): Promise<MockSupplierApplication[]> {
 async function fetchSupplier(id: string): Promise<MockSupplierApplication | null> {
   try {
     const data = await queryFetch<{ data: MockSupplierApplication }>(
-      `/api/admin/suppliers/${id}`
+      `/backend/admin/suppliers/${id}`
     );
     return data.data ?? null;
   } catch {
@@ -94,7 +94,7 @@ export function useCreateAdminSupplier() {
   return useMutation({
     mutationFn: async (body: CreateAdminSupplierBody) => {
       const data = await queryFetch<{ data: MockSupplierApplication }>(
-        "/api/admin/suppliers",
+        "/backend/admin/suppliers",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -113,7 +113,7 @@ export function useApproveSupplier() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      queryFetch(`/api/admin/suppliers/${id}/approve`, { method: "POST" }),
+      queryFetch(`/backend/admin/suppliers/${id}/approve`, { method: "POST" }),
     onSuccess: (_data, id) => {
       patchSupplierStatus(qc, id, "approved");
       void qc.invalidateQueries({ queryKey: queryKeys.admin.suppliers() });
@@ -125,7 +125,7 @@ export function useRejectSupplier() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      queryFetch(`/api/admin/suppliers/${id}/reject`, { method: "POST" }),
+      queryFetch(`/backend/admin/suppliers/${id}/reject`, { method: "POST" }),
     onSuccess: (_data, id) => {
       patchSupplierStatus(qc, id, "rejected");
       void qc.invalidateQueries({ queryKey: queryKeys.admin.suppliers() });
@@ -144,7 +144,7 @@ export function useUpdateSupplierAccountActive() {
       active: boolean;
     }) => {
       const data = await queryFetch<{ data: MockSupplierApplication }>(
-        `/api/admin/suppliers/${id}/account-status`,
+        `/backend/admin/suppliers/${id}/account-status`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },

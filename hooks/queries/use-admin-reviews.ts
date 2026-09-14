@@ -15,7 +15,7 @@ export function useUpdateReviewStatus() {
       id: number;
       status: MockReview["status"];
     }) =>
-      queryFetch<{ data: MockReview }>(`/api/admin/reviews/${id}`, {
+      queryFetch<{ data: MockReview }>(`/backend/admin/reviews/${id}`, {
         method: "PATCH",
         body: JSON.stringify({ status }),
       }),
@@ -29,7 +29,7 @@ export function useDeleteReview() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      queryFetch(`/api/admin/reviews/${id}`, { method: "DELETE" }),
+      queryFetch(`/backend/admin/reviews/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.reviews() });
     },
@@ -46,7 +46,7 @@ export function useReplyToReview() {
       id: number;
       body: string;
     }) =>
-      queryFetch<{ data: MockReview }>(`/api/admin/reviews/${id}/reply`, {
+      queryFetch<{ data: MockReview }>(`/backend/admin/reviews/${id}/reply`, {
         method: "POST",
         body: JSON.stringify({ body }),
       }),

@@ -54,7 +54,7 @@ export function AdminReviewsPanel() {
   const { data: reviews = [], isLoading, isError, refetch } =
     useAdminCatalog<MockReview>(
       queryKeys.admin.reviews(),
-      "/api/admin/reviews"
+      "/backend/admin/reviews"
     );
   const filteredReviews = useMemo(() => {
     const byStatus = filterAdminReviewsByStatus(reviews, statusFilter);

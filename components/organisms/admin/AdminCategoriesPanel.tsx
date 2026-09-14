@@ -708,11 +708,11 @@ export function AdminCategoriesPanel() {
   const { data: tree = [], isLoading, isError, refetch } =
     useAdminCatalog<Category>(
       queryKeys.admin.categories(),
-      "/api/admin/categories"
+      "/backend/admin/categories"
     );
   const { data: attributes = [] } = useAdminCatalog<MockAttribute>(
     queryKeys.admin.attributes(),
-    "/api/admin/attributes"
+    "/backend/admin/attributes"
   );
 
   const [searchQuery, setSearchQuery] = useState("");

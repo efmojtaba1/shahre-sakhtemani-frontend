@@ -61,7 +61,7 @@ export function AdminFlashSalesPanel() {
     useAdminProducts();
   const { data: flashSales = [] } = useAdminCatalog<MockFlashSale>(
     queryKeys.admin.flashSales(),
-    "/api/admin/flash-sales"
+    "/backend/admin/flash-sales"
   );
 
   const filteredProducts = useMemo(() => {

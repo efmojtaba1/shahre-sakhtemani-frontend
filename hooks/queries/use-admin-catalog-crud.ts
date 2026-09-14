@@ -22,7 +22,7 @@ export function useCatalogReadiness() {
   return useQuery({
     queryKey: ["admin", "catalog", "readiness"] as const,
     queryFn: () =>
-      queryFetch<{ data: CatalogReadiness }>("/api/admin/catalog/readiness").then(
+      queryFetch<{ data: CatalogReadiness }>("/backend/admin/catalog/readiness").then(
         (r) => r.data
       ),
     staleTime: 30_000,
@@ -33,7 +33,7 @@ export function useAdminShippingRules() {
   return useQuery({
     queryKey: ["admin", "shippingRules"] as const,
     queryFn: () =>
-      queryFetch<{ data: MockShippingRule[] }>("/api/admin/shipping-rules").then(
+      queryFetch<{ data: MockShippingRule[] }>("/backend/admin/shipping-rules").then(
         (r) => r.data ?? []
       ),
     staleTime: 30_000,
@@ -53,7 +53,7 @@ export function useCreateBrand() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { name: string; slug?: string; is_active?: boolean }) =>
-      adminWrite("/api/admin/brands", {
+      adminWrite("/backend/admin/brands", {
         method: "POST",
         body: JSON.stringify(body),
       }),
@@ -75,7 +75,7 @@ export function useUpdateBrand() {
       slug?: string;
       is_active?: boolean;
     }) =>
-      adminWrite(`/api/admin/brands/${id}`, {
+      adminWrite(`/backend/admin/brands/${id}`, {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
@@ -87,7 +87,7 @@ export function useDeleteBrand() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      adminWrite(`/api/admin/brands/${id}`, { method: "DELETE" }),
+      adminWrite(`/backend/admin/brands/${id}`, { method: "DELETE" }),
     onSuccess: () => invalidateCatalog(qc),
   });
 }
@@ -96,7 +96,7 @@ export function useCreateTag() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { name: string; slug?: string }) =>
-      adminWrite("/api/admin/tags", {
+      adminWrite("/backend/admin/tags", {
         method: "POST",
         body: JSON.stringify(body),
       }),
@@ -115,7 +115,7 @@ export function useUpdateTag() {
       name?: string;
       slug?: string;
     }) =>
-      adminWrite(`/api/admin/tags/${id}`, {
+      adminWrite(`/backend/admin/tags/${id}`, {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
@@ -127,7 +127,7 @@ export function useDeleteTag() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      adminWrite(`/api/admin/tags/${id}`, { method: "DELETE" }),
+      adminWrite(`/backend/admin/tags/${id}`, { method: "DELETE" }),
     onSuccess: () => invalidateCatalog(qc),
   });
 }
@@ -141,7 +141,7 @@ export function useCreateAttribute() {
       affects_price?: boolean;
       is_filterable?: boolean;
     }) =>
-      adminWrite<{ data: MockAttribute }>("/api/admin/attributes", {
+      adminWrite<{ data: MockAttribute }>("/backend/admin/attributes", {
         method: "POST",
         body: JSON.stringify(body),
       }),
@@ -162,7 +162,7 @@ export function useUpdateAttribute() {
       affects_price?: boolean;
       is_filterable?: boolean;
     }) =>
-      adminWrite(`/api/admin/attributes/${id}`, {
+      adminWrite(`/backend/admin/attributes/${id}`, {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
@@ -174,7 +174,7 @@ export function useDeleteAttribute() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      adminWrite(`/api/admin/attributes/${id}`, { method: "DELETE" }),
+      adminWrite(`/backend/admin/attributes/${id}`, { method: "DELETE" }),
     onSuccess: () => invalidateCatalog(qc),
   });
 }
@@ -187,7 +187,7 @@ export function useAdminAttributeValuesCrud(attributeId: string) {
     queryKey: key,
     queryFn: () =>
       queryFetch<{ data: MockAttributeValueRow[] }>(
-        `/api/admin/attributes/${attributeId}/values`
+        `/backend/admin/attributes/${attributeId}/values`
       ).then((r) => r.data ?? []),
     enabled: !!attributeId,
   });
@@ -199,7 +199,7 @@ export function useAdminAttributeValuesCrud(attributeId: string) {
       price_delta?: number;
       sort_order?: number;
     }) =>
-      adminWrite(`/api/admin/attributes/${attributeId}/values`, {
+      adminWrite(`/backend/admin/attributes/${attributeId}/values`, {
         method: "POST",
         body: JSON.stringify(body),
       }),
@@ -220,7 +220,7 @@ export function useAdminAttributeValuesCrud(attributeId: string) {
       price_delta?: number;
       sort_order?: number;
     }) =>
-      adminWrite(`/api/admin/attributes/${attributeId}/values/${valueId}`, {
+      adminWrite(`/backend/admin/attributes/${attributeId}/values/${valueId}`, {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
@@ -232,7 +232,7 @@ export function useAdminAttributeValuesCrud(attributeId: string) {
 
   const remove = useMutation({
     mutationFn: (valueId: number) =>
-      adminWrite(`/api/admin/attributes/${attributeId}/values/${valueId}`, {
+      adminWrite(`/backend/admin/attributes/${attributeId}/values/${valueId}`, {
         method: "DELETE",
       }),
     onSuccess: () => {
@@ -259,7 +259,7 @@ export function useCategoryCatalogConfig(categoryId: number | null) {
     queryKey: ["admin", "categoryCatalog", categoryId] as const,
     queryFn: () =>
       queryFetch<{ data: CategoryCatalogConfigDto }>(
-        `/api/admin/categories/${categoryId}/catalog-config`
+        `/backend/admin/categories/${categoryId}/catalog-config`
       ).then((r) => r.data),
     enabled: categoryId != null && categoryId > 0,
     staleTime: 60_000,
@@ -278,7 +278,7 @@ export function useCreateCategory() {
       variant_attribute_ids?: number[];
       fixed_attribute_ids?: number[];
     }) =>
-      adminWrite<{ success: boolean; data: Category }>("/api/admin/categories", {
+      adminWrite<{ success: boolean; data: Category }>("/backend/admin/categories", {
         method: "POST",
         body: JSON.stringify(body),
       }),
@@ -302,7 +302,7 @@ export function useUpdateCategory() {
       fixed_attribute_ids?: number[];
     }) =>
       adminWrite<{ success: boolean; data: Category }>(
-        `/api/admin/categories/${id}`,
+        `/backend/admin/categories/${id}`,
         {
           method: "PATCH",
           body: JSON.stringify(body),
@@ -325,7 +325,7 @@ export function useCreateShippingRule() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: Omit<MockShippingRule, "id">) =>
-      adminWrite("/api/admin/shipping-rules", {
+      adminWrite("/backend/admin/shipping-rules", {
         method: "POST",
         body: JSON.stringify(body),
       }),
@@ -340,7 +340,7 @@ export function useUpdateShippingRule() {
       id,
       ...body
     }: { id: number } & Partial<Omit<MockShippingRule, "id">>) =>
-      adminWrite(`/api/admin/shipping-rules/${id}`, {
+      adminWrite(`/backend/admin/shipping-rules/${id}`, {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
@@ -352,7 +352,7 @@ export function useDeleteShippingRule() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      adminWrite(`/api/admin/shipping-rules/${id}`, { method: "DELETE" }),
+      adminWrite(`/backend/admin/shipping-rules/${id}`, { method: "DELETE" }),
     onSuccess: () => invalidateCatalog(qc),
   });
 }
