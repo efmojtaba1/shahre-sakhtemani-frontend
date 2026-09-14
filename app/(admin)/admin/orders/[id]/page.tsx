@@ -1,8 +1,13 @@
 import { use } from "react";
 import { AdminOrdersPanel } from "@/components/organisms/admin/AdminOrdersPanel";
-import { parseAdminOrderDetailTab } from "@/components/organisms/admin/AdminOrderDetailPanel";
 
 export const metadata = { title: "سفارشات" };
+
+function parseTab(tab: string | undefined) {
+  return tab === "customer" || tab === "details" || tab === "supplier"
+    ? tab
+    : undefined;
+}
 
 export default function Page({
   params,
@@ -16,7 +21,7 @@ export default function Page({
   return (
     <AdminOrdersPanel
       initialOrderNumber={decodeURIComponent(id)}
-      initialTab={parseAdminOrderDetailTab(tab)}
+      initialTab={parseTab(tab)}
     />
   );
 }
