@@ -160,9 +160,9 @@ export function buildAdminProductsListTableRowsHtml(
       (row) => `
         <tr>
           <td>${escapeAdminListHtml(row.name)}</td>
-          <td dir="ltr" class="col-sku">${escapeAdminListHtml(row.sku)}</td>
-          ${buildAdminListPriceCell(formatAmount(row.price), locale)}
-          <td dir="ltr" class="col-stock">${escapeAdminListHtml(String(row.stock))}</td>
+          <td dir="ltr" class="col-sku">${escapeAdminListHtml(row.sku ?? "")}</td>
+                    ${buildAdminListPriceCell(formatAmount(row.price ?? 0), locale)}
+                    <td dir="ltr" class="col-stock">${escapeAdminListHtml(String(row.stock ?? 0))}</td>
           <td class="col-status">${escapeAdminListHtml(statusLabel(row.status))}</td>
         </tr>`
     )

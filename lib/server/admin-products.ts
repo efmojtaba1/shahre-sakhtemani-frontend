@@ -300,7 +300,7 @@ export async function toggleAdminProductStatus(
       row.status === "active"
         ? "inactive"
         : row.status === "inactive" || row.status === "out_of_stock"
-          ? row.stock > 0 ? "active" : "out_of_stock"
+          ? row.stock ?? 0 > 0 ? "active" : "out_of_stock"
           : "active";
     return row;
   }

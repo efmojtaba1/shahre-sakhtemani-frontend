@@ -7,21 +7,41 @@ import type { AdminProductDetail, AdminProductRow } from "@/types/admin-product"
 
 async function fetchProducts(): Promise<AdminProductRow[]> {
   const res = await queryFetch<{ data: AdminProductRow[] }>("/backend/admin/products");
-  return res.data ?? [];
+  return (res.data ?? []).map(normalizeAdminProduct);
+}
+
+/** پاسخ واقعی بک‌اند فیلدهای تخت ندارد — از price_summary/is_active/variations بساز */
+function normalizeAdminProduct<T extends AdminProductRow>(p: T): T {
+  const raw = p as T & Record<string, unknown>;
+  const ps = raw.price_summary as
+    | { currency_toman?: { min_price?: number }; total_quantity?: number }
+    | undefined;
+  const vars = raw.variations as
+    | Array<{ sku?: string; price?: number; final_price?: number; quantity?: number }>
+    | undefined;
+  const out: Record<string, unknown> = { ...raw };
+  if (out.price == null) out.price = ps?.currency_toman?.min_price ?? vars?.[0]?.final_price ?? vars?.[0]?.price ?? 0;
+  if (out.stock == null) out.stock = ps?.total_quantity ?? vars?.reduce((s, v) => s + (v.quantity ?? 0), 0) ?? 0;
+  if (out.sku == null) out.sku = vars?.[0]?.sku ?? "";
+  if (out.status == null) out.status = raw.is_active === false ? "inactive" : "active";
+  if (out.category_id == null && raw.category) {
+    out.category_id = (raw.category as { id?: number }).id ?? null;
+  }
+  return out as T;
 }
 
 async function fetchPending(): Promise<AdminProductRow[]> {
   const res = await queryFetch<{ data: AdminProductRow[] }>(
     "/backend/admin/products/pending"
   );
-  return res.data ?? [];
+  return (res.data ?? []).map(normalizeAdminProduct);
 }
 
 async function fetchProduct(id: string): Promise<AdminProductDetail | null> {
   const res = await queryFetch<{ data: AdminProductDetail }>(
     `/backend/admin/products/${id}`
   );
-  return res.data ?? null;
+  return res.data ? normalizeAdminProduct(res.data) : null;
 }
 
 export function useAdminProducts() {

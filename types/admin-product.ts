@@ -13,13 +13,24 @@ export interface AdminProductRow {
   stock: number;
   status: "active" | "pending" | "inactive" | "out_of_stock";
   main_image: string | null;
-  category_id: number;
-  supplier_id: number;
+  category_id: number | null;
+  supplier_id: number | null;
 }
 
 /** پاسخ GET محصول — شامل متادیتای ویزارد در حالت mock */
 export interface AdminProductDetail extends AdminProductRow {
   catalog_extra?: Omit<AdminProductCatalogExtra, "product_id"> | null;
+  /** پاسخ واقعی بک‌اند Laravel (ProductResource) */
+  is_active?: boolean;
+  type?: string;
+  description?: string | null;
+  category?: { id: number; name: string } | null;
+  brand?: { id: number; name: string } | null;
+  variations?: Array<Record<string, unknown>>;
+  price_summary?: {
+    currency_toman?: { min_price?: number; min_price_formatted?: string };
+    total_quantity?: number;
+  } | null;
 }
 
 export interface AdminProductInput {

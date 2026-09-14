@@ -424,21 +424,43 @@ export function AdminProductForm({
     const extra = product.catalog_extra;
     setName(extra?.name ?? product.name);
     setDescription(extra?.description ?? "");
-    setCategoryId(extra?.category_id ?? product.category_id ?? null);
+    setCategoryId(
+      extra?.category_id ??
+        (product as { category?: { id?: number } }).category?.id ??
+        product.category_id ??
+        null
+    );
     setFixedValues(
       normalizeFixedAttributeValues(extra?.fixed_attribute_values)
     );
     setVariants(
       extra?.variants?.length
         ? extra.variants.map((v) => ({ ...v }))
-        : [
-            {
-              sku: product.sku,
-              price: product.price,
-              stock: product.stock,
-              attribute_values: {},
-            },
-          ]
+        : (() => {
+            // بک‌اند product تخت ندارد؛ از variations/price_summary بساز
+            const vars = (product.variations ?? []) as Array<{
+              sku?: string;
+              price?: number;
+              final_price?: number;
+              quantity?: number;
+            }>;
+            if (vars.length) {
+              return vars.map((v) => ({
+                sku: v.sku ?? "",
+                price: Number(v.final_price ?? v.price ?? product.price_summary?.currency_toman?.min_price ?? 0) || 0,
+                stock: Number(v.quantity ?? product.stock ?? 0) || 0,
+                attribute_values: {},
+              }));
+            }
+            return [
+              {
+                sku: product.sku ?? "",
+                price: Number(product.price ?? product.price_summary?.currency_toman?.min_price ?? 0) || 0,
+                stock: Number(product.stock ?? product.price_summary?.total_quantity ?? 0) || 0,
+                attribute_values: {},
+              },
+            ];
+          })()
     );
     if (extra?.shipping) {
       setShippingMethod(extra.shipping.method);
@@ -1042,7 +1064,7 @@ export function AdminProductForm({
               <span className="w-px h-4 shrink-0 bg-gray-200 dark:bg-white/10" aria-hidden />
               <div className="flex-1 flex items-center justify-center">
                 <StatusBadge
-                  status={product.status}
+                  status={product.status ?? "pending"}
                   label={
                     product.status === "active"
                       ? t("admin.statusPublished")
