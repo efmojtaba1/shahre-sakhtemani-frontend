@@ -168,7 +168,7 @@ export function AdminProductsPanel() {
         "max-lg:w-[45%] max-lg:min-w-0 max-lg:px-2 lg:w-[54%] lg:min-w-0 lg:max-w-[54%] lg:overflow-hidden lg:whitespace-nowrap lg:!ps-4",
       render: (row: AdminProductRow) => (
         <Link
-          href={`/admin/products/${row.id}`}
+          href={`/admin/products/${row.id}/edit`}
           title={row.name}
           className="text-orange-300 hover:underline max-lg:block max-lg:max-w-full max-lg:truncate lg:block lg:min-w-0 lg:max-w-full lg:truncate lg:whitespace-nowrap"
         >

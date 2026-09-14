@@ -816,7 +816,7 @@ export function AdminProductForm({
         })) as { data?: { id: number } };
         revokeBlobUrls(galleryImages);
         const id = res.data?.id;
-        router.push(id ? `/admin/products/${id}` : "/admin/products");
+        router.push(id ? `/admin/products/${id}/edit` : "/admin/products");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : t("common.error"));

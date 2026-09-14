@@ -42,7 +42,7 @@ export function AdminProductsPendingPanel() {
         "max-lg:w-[45%] max-lg:min-w-0 max-lg:px-2 lg:w-[43%] lg:min-w-0 lg:max-w-[43%] lg:overflow-hidden lg:whitespace-nowrap lg:!ps-4",
       render: (row: AdminProductRow) => (
         <Link
-          href={`/admin/products/${row.id}`}
+          href={`/admin/products/${row.id}/edit`}
           title={row.name}
           className="text-orange-300 hover:underline max-lg:block max-lg:max-w-full max-lg:truncate lg:block lg:min-w-0 lg:max-w-full lg:truncate lg:whitespace-nowrap"
         >
@@ -126,7 +126,7 @@ export function AdminProductsPendingPanel() {
         "hidden lg:table-cell lg:w-[11%] lg:min-w-[5.75rem] lg:max-w-[11%] lg:overflow-hidden lg:whitespace-nowrap lg:!pe-7",
       render: (row: AdminProductRow) => (
         <Link
-          href={`/admin/products/${row.id}`}
+          href={`/admin/products/${row.id}/edit`}
           className={`${ADMIN_SECONDARY_ACTION_CLASS} mx-auto max-lg:px-2 max-lg:py-1 max-lg:text-xs`}
         >
           {t("admin.review")}

@@ -3,5 +3,5 @@ import { AdminProductEditPanel } from "@/components/organisms/admin/AdminProduct
 
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return <AdminProductEditPanel productId={Number(id)} />;
+  return <AdminProductEditPanel productId={id} />;
 }

@@ -40,7 +40,7 @@ export function AdminProductMediaPanel({ productId }: AdminProductMediaPanelProp
   return (
     <div className="space-y-6">
       <Link
-        href={`/admin/products/${productId}`}
+        href={`/admin/products/${productId}/edit`}
         className="text-sm font-dana text-orange-300 hover:underline cursor-pointer"
       >
         ← {t("common.back")}

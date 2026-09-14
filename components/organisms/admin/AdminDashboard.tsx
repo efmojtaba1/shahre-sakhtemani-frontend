@@ -115,7 +115,7 @@ export function AdminDashboard() {
                     </div>
                     <span className="text-xs font-dana-demibold text-zinc-700 dark:text-white text-center leading-tight group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.productsNew")}</span>
                   </Link>
-                  <Link href="/admin/products/pending" className={`group rounded-xl bg-white dark:bg-zinc-800 border border-gray-100/80 dark:border-white/5 shadow-sm shadow-gray-200/50 dark:shadow-black/10 px-3 py-3 flex flex-col items-center justify-center gap-1.5 transition-all duration-150 ${DASHBOARD_ITEM_HOVER}`}>
+                  <Link href="/admin/product-pending" className={`group rounded-xl bg-white dark:bg-zinc-800 border border-gray-100/80 dark:border-white/5 shadow-sm shadow-gray-200/50 dark:shadow-black/10 px-3 py-3 flex flex-col items-center justify-center gap-1.5 transition-all duration-150 ${DASHBOARD_ITEM_HOVER}`}>
                     <div className="w-8 h-8 rounded-lg bg-orange-300/20 dark:bg-orange-300/10 flex items-center justify-center shrink-0 transition-colors">
                       <Icon name="hourglass" className="w-4 h-4 text-orange-300 group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)]" />
                     </div>
