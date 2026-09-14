@@ -43,7 +43,7 @@ export default function RegisterPage() {
       // real API: login-mobile / register-email → returns { token } for verify step
       const res = tab === "mobile"
         ? await authApi.loginWithMobile(phone)
-        : await authApi.registerOrResetWithEmail({ email });
+        : await authApi.registerOrResetWithEmail({ email, password, password_confirmation: password2 });
       setOtpToken(res.token ?? "");
       setStep("otp");
     } catch (e) {
@@ -61,11 +61,8 @@ export default function RegisterPage() {
     setBusy(true);
     setError(null);
     try {
-      // real API: mobile signup == verify-otp (backend wants { token, code })
-      const res =
-        tab === "mobile"
-          ? await authApi.verifyOtp({ token: otpToken, code: otp })
-          : await authApi.registerOrResetWithEmail({ email, password });
+      // real API: هر دو تب = verify-otp با { token, code } (توکن از مرحله ۱)
+      const res = await authApi.verifyOtp({ token: otpToken, code: otp });
       done(res.token ?? res.access_token ?? "");
     } catch (e) {
       setError(toApiError(e).message);
@@ -170,10 +167,7 @@ export default function RegisterPage() {
           {error && <p className="text-sm text-danger">{error}</p>}
 
           {/* دریافت کد تایید (ایمیل) یا ارسال OTP */}
-          <button className="h-12 w-full rounded-2xl bg-field text-lg text-ink-secondary">
-            دریافت کد تایید
-          </button>
-          <PrimaryButton onClick={sendOtp} loading={busy}>
+          <PrimaryButton onClick={sendOtp} loading={busy} disabled={tab === "email" && !password}>
             {tab === "mobile" ? "ارسال کد فعال سازی" : "ثبت نام"}
           </PrimaryButton>
         </div>

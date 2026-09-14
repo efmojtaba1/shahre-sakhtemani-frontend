@@ -37,8 +37,8 @@ export const authApi = {
   loginWithEmail: (data: { email: string; password: string }) =>
     api.post<AuthResult>("/auth/login-email", data).then((r) => r.data),
 
-  /** ثبت‌نام/بازیابی با ایمیل */
-  registerOrResetWithEmail: (data: { email: string; password?: string }) =>
+  /** ثبت‌نام/بازیابی با ایمیل — بک‌اند قانون `confirmed` دارد: password_confirmation الزامی است */
+  registerOrResetWithEmail: (data: { email: string; password?: string; password_confirmation?: string }) =>
     api.post<AuthResult>("/auth/register-email", data).then((r) => r.data),
 
   /** تایید کد یکبار مصرف — بک‌اند { token, code } می‌خواهد (token از login-mobile برمی‌گردد) */
@@ -48,7 +48,7 @@ export const authApi = {
   forgotPassword: (email: string) =>
     api.post<{ message: string }>("/auth/forgot-password", { email }).then((r) => r.data),
 
-  resetPassword: (data: { email: string; code: string; password: string }) =>
+  resetPassword: (data: { email: string; token: string; code: string; password: string; password_confirmation: string }) =>
     api.post<AuthResult>("/auth/reset-password", data).then((r) => r.data),
 
   googleRedirectUrl(): string {

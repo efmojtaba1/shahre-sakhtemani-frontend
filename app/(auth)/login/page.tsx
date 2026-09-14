@@ -273,8 +273,8 @@ function LoginPageInner() {
                 ورود
               </PrimaryButton>
               <div className="flex items-center justify-between text-sm font-bold text-brand">
-                <button>ثبت نام</button>
-                <button>فراموشی رمز عبور</button>
+                <button onClick={() => router.push("/register")}>ثبت نام</button>
+                <button onClick={() => router.push("/recover")}>فراموشی رمز عبور</button>
               </div>
             </>
           )}
