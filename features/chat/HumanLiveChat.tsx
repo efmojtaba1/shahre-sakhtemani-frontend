@@ -5,9 +5,16 @@
  * REST history + Reverb real-time. ویجت شناور سبک؛ وقتی Reverb در دسترس نیست، poll هر ۸ ثانیه.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { api, getToken } from "@/lib/api/client";
 import { listenChat } from "@/lib/realtime/echo";
 import { cn } from "@/lib/utils";
+
+/** مسیرهایی که ویجت پشتیبانی در آن‌ها نمایش داده نمی‌شود (صفحات احراز هویت) */
+export const HIDDEN_SUPPORT_PATHS = ["/login", "/register", "/recover", "/auth"];
+export function isSupportHiddenOn(pathname: string | null) {
+  return HIDDEN_SUPPORT_PATHS.some((p) => pathname === p || pathname?.startsWith(p + "/"));
+}
 
 interface ChatMsg {
   id: number;
@@ -20,6 +27,8 @@ const STORE_PHONE = "09198808798";
 const STORE_PHONE_INTL = "989198808798";
 
 export function HumanLiveChat() {
+  const pathname = usePathname();
+  const hidden = isSupportHiddenOn(pathname);
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
@@ -93,6 +102,16 @@ export function HumanLiveChat() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [msgs, open]);
+
+  // در صفحات احراز هویت: بستن هر پنل باز و مخفی کردن کامل ویجت
+  useEffect(() => {
+    if (hidden) {
+      setOpen(false);
+      setMenuOpen(false);
+    }
+  }, [hidden]);
+
+  if (hidden) return null;
 
   return (
     <>

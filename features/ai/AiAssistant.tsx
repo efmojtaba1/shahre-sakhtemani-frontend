@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { aiApi, type ChatMessage } from "@/lib/api/ai";
+import { isSupportHiddenOn } from "@/features/chat/HumanLiveChat";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,6 +21,8 @@ const SUGGESTIONS = [
 ];
 
 export function AiAssistant() {
+  const pathname = usePathname();
+  const hidden = isSupportHiddenOn(pathname);
   const [open, setOpen] = useState(false);
 
   // باز شدن از منوی پشتیبانی (لانچر مستقل حذف شد)
@@ -68,6 +72,13 @@ export function AiAssistant() {
       setBusy(false);
     }
   };
+
+  // صفحات احراز هویت: پنل چت هوشمند نمایش داده نمی‌شود
+  useEffect(() => {
+    if (hidden) setOpen(false);
+  }, [hidden]);
+
+  if (hidden) return null;
 
   return (
     <>

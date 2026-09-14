@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { authApi } from "@/lib/api/auth";
 import { setToken, toApiError, api } from "@/lib/api/client";
@@ -18,6 +18,9 @@ import {
  * - signup/first login via OTP; afterwards user upgrades to passkey (banner in account panel)
  * - login page shows "ورود با کلید عبور" only when the platform supports it
  */
+/** نتیجه prefetch گزینه‌های احراز (parse شدهٔ پاسخ /passkeys/authenticate/options) */
+export type PreparedPasskey = Promise<Awaited<ReturnType<typeof authApi.passkeyAuthenticateOptions>>>;
+
 export function usePasskey() {
   const queryClient = useQueryClient();
   const [supported, setSupported] = useState<boolean | null>(null);
@@ -31,6 +34,54 @@ export function usePasskey() {
     setToken(result.access_token ?? result.token ?? "");
     queryClient.invalidateQueries({ queryKey: ["me"] });
   };
+
+  /** گزینه‌های احراز از پیش گرفته‌شده (پیش‌گرم بیومتریک) — بدون هیچ loading در UI */
+  const [authPhase, setAuthPhase] = useState<"idle" | "options" | "webauthn" | "verify">("idle");
+  const optionsRef = useRef<{ key: string; promise: PreparedPasskey; at: number; resolved: boolean; failed: boolean } | null>(null);
+
+  /** prefetch در پس‌زمینه: با همین هویت گزینه‌ها را می‌گیرد تا کلیک کاربر بدون معطلی پردهٔ اثر انگشت را باز کند */
+  const prepare = useCallback((identity?: { phone?: string; email?: string }) => {
+    if (typeof window === "undefined") return;
+    const key = identity?.phone || identity?.email || "";
+    const cur = optionsRef.current;
+    // چالش ۱۰ دقیقه اعتبار دارد (PasskeyService::CACHE_TTL_MINUTES) — تا ۸ دقیقه همان را نگه دار
+    if (cur && cur.key === key && !cur.failed && Date.now() - cur.at < 8 * 60_000) return;
+    const entry = { key, at: Date.now(), resolved: false, failed: false, promise: null as unknown as PreparedPasskey };
+    const promise = authApi.passkeyAuthenticateOptions(identity).then(
+      (r) => {
+        entry.resolved = true;
+        return r;
+      },
+      (e) => {
+        entry.failed = true; // prefetch ناموفق (مثلاً شماره ناشناس) نباید کلیک بعدی را مسموم کند
+        throw e;
+      },
+    );
+    void promise.catch(() => undefined); // reject بی‌صاحب در پس‌زمینه نباشد
+    entry.promise = promise;
+    optionsRef.current = entry;
+  }, []);
+
+  /** گزینه‌های prefetch‌شدهٔ آماده موجود است؟ (کلیک در این حالت بدون هیچ لودینگ مستقیم پرده را باز می‌کند) */
+  const peekReady = useCallback((identity?: { phone?: string; email?: string }) => {
+    const key = identity?.phone || identity?.email || "";
+    const cur = optionsRef.current;
+    return !!cur && cur.key === key && cur.resolved && Date.now() - cur.at < 8 * 60_000;
+  }, []);
+
+  /** مصرف گزینه‌های prefetch‌شده (چالش یک‌بارمصرف است — بعد از برداشتن، کش خالی می‌شود) */
+  const takeOptions = useCallback(
+    (identity?: { phone?: string; email?: string }): PreparedPasskey => {
+      const key = identity?.phone || identity?.email || "";
+      const cur = optionsRef.current;
+      if (cur && cur.key === key && !cur.failed && Date.now() - cur.at < 8 * 60_000) {
+        optionsRef.current = null;
+        return cur.promise;
+      }
+      return authApi.passkeyAuthenticateOptions(identity);
+    },
+    [],
+  );
 
   const registerMutation = useMutation({
     mutationFn: async (identity?: { phone?: string; email?: string; name?: string }) => {
@@ -57,15 +108,27 @@ export function usePasskey() {
 
   const authenticateMutation = useMutation({
     mutationFn: async (args: { identity?: { phone?: string; email?: string }; conditional?: boolean; signal?: AbortSignal }) => {
-      // بک‌اند در options هویت (phone یا email) را می‌پذیرد — در حالت conditional بدون هویت (discoverable)
-      const options = await authApi.passkeyAuthenticateOptions(args.identity);
-      const assertion = args.conditional
-        ? await authenticatePasskeyConditional(options.publicKey, args.signal)
-        : await authenticatePasskey(options.publicKey);
-      return authApi.passkeyAuthenticate({
-        authentication_id: options.authentication_id,
-        credential: assertion,
-      });
+      // حالت conditional (پیشنهاد کیبورد) در پس‌زمینه اجرا می‌شود — هرگز نباید loading دکمه را درگیر کند
+      const silent = args.conditional === true;
+      try {
+        const ready = !silent && peekReady(args.identity);
+        // گزینه‌ها از prefetch مصرف می‌شوند؛ اگر آماده نبودند همان‌جا گرفته می‌شود (فقط این لحظه لودینگ دیده می‌شود)
+        const optionsPromise = takeOptions(args.identity);
+        if (!silent) setAuthPhase(ready ? "webauthn" : "options");
+        // بک‌اند در options هویت (phone یا email) را می‌پذیرد — در حالت conditional بدون هویت (discoverable)
+        const options = await optionsPromise;
+        if (!silent) setAuthPhase("webauthn"); // پردهٔ اثر انگشت باز می‌شود — لودینگ لازم نیست
+        const assertion = args.conditional
+          ? await authenticatePasskeyConditional(options.publicKey, args.signal)
+          : await authenticatePasskey(options.publicKey);
+        if (!silent) setAuthPhase("verify"); // تایید سرور — کوتاه
+        return await authApi.passkeyAuthenticate({
+          authentication_id: options.authentication_id,
+          credential: assertion,
+        });
+      } finally {
+        if (!silent) setAuthPhase("idle");
+      }
     },
     onSuccess: onSuccessAuth,
   });
@@ -114,6 +177,10 @@ export function usePasskey() {
     authenticate,
     isRegistering: registerMutation.isPending,
     isAuthenticating: authenticateMutation.isPending,
+    /** فاز فعلی ورود بیومتریک: options=در حال گرفتن چالش (لودینگ) | webauthn=پردهٔ اثر انگشت باز (بدون لودینگ) */
+    authPhase,
+    /** prefetch گزینه‌های احراز در پس‌زمینه — بدون هیچ feedback در UI */
+    prepare,
     /** Conditional UI (passkey autofill داخل input) پشتیبانی می‌شود؟ */
     conditionalSupported,
     /** شروع شنود conditional passkey — وقتی کاربر پیشنهاد کیبورد را تپ کرد resolve می‌شود */

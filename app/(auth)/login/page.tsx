@@ -86,11 +86,22 @@ function LoginPageInner() {
   };
 
   // شمارهٔ ذخیره‌شدهٔ همین دستگاه — پیش‌پر کردن فیلد تا ورود passkey بدون پنجرهٔ انتخاب باشد
+  // + prefetch گزینه‌های احراز در پس‌زمینه (بدون هیچ loading) تا کلیک، مستقیم پردهٔ اثر انگشت باز کند
   useEffect(() => {
     if (typeof window === "undefined") return;
     const saved = localStorage.getItem("last_login_phone");
     if (saved) setPhone(saved);
   }, []);
+  // prefetch گزینه‌های احراز در پس‌زمینه (بدون هیچ loading) تا کلیک، مستقیم پردهٔ اثر انگشت باز کند —
+  // فقط شماره کامل ۱۱ رقمی، با ۴۰۰ms دیبانس تا هر keystroke درخواست نزند
+  useEffect(() => {
+    if (!passkey.supported || tab !== "mobile") return;
+    const p = phone.replace(/\D/g, "");
+    if (!/^09\d{9}$/.test(p)) return;
+    const t = setTimeout(() => passkey.prepare({ phone: p }), 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phone, tab, passkey.supported]);
 
   // ورود با رمز عبور (موبایل یا ایمیل)
   const loginPassword = async () => {
@@ -140,9 +151,12 @@ function LoginPageInner() {
 
   // ورود با Passkey — با شماره: بک‌اند allowCredentials همان کاربر را می‌فرستد →
   // Chrome کلید همین دستگاه را مستقیم می‌شناسد و بدون پنجرهٔ «Use this passkey?» مستقیم اثر انگشت می‌آید.
+  const passkeyPhone = () =>
+    phone.trim() || (typeof window !== "undefined" ? localStorage.getItem("last_login_phone") ?? "" : "");
+
   const loginPasskey = async () => {
     setError(null);
-    const identityPhone = phone.trim() || (typeof window !== "undefined" ? localStorage.getItem("last_login_phone") : null) || "";
+    const identityPhone = passkeyPhone();
     if (!identityPhone) {
       setError("برای ورود مستقیم با اثر انگشت، اول شماره موبایل را وارد کن (یا از پیشنهاد کلید عبور بالای کیبورد استفاده کن).");
       return;
@@ -271,9 +285,15 @@ function LoginPageInner() {
             ادامه با حساب گوگل
           </GhostButton>
 
-          {/* Passkey — فقط وقتی دستگاه پشتیبانی کند */}
+          {/* Passkey — فقط وقتی دستگاه پشتیبانی کند.
+              لودینگ فقط وقتی نمایش داده می‌شود که بررسی وجود passkey هنوز کامل نشده باشد؛
+              وقتی آماده است (prefetch در پس‌زمینه) کلیک مستقیم پردهٔ اثر انگشت را باز می‌کند بدون هیچ اسپینری. */}
           {passkey.supported && (
-            <GhostButton onClick={loginPasskey} loading={passkey.isAuthenticating}>
+            <GhostButton
+              onClick={loginPasskey}
+              loading={passkey.authPhase === "options" || passkey.authPhase === "verify"}
+              disabled={passkey.authPhase !== "idle"}
+            >
               <svg
                 width="20"
                 height="20"
