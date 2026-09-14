@@ -85,6 +85,15 @@ export function AiAssistant() {
             <p className="text-sm font-bold">دستیار هوشمند ساختمان</p>
             <p className="text-[10px] opacity-80">پاسخ فوری به سوالات مصالح و ساخت‌وساز</p>
           </div>
+          <button
+            onClick={() => setOpen(false)}
+            aria-label="بستن چت هوشمند"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/30"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
         </div>
 
         {/* messages */}

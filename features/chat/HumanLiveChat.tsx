@@ -96,7 +96,7 @@ export function HumanLiveChat() {
 
   return (
     <>
-      {/* آیکون یکتای پشتیبانی — منوی: چت هوشمند / چت آنلاین / واتساپ / تماس */}
+      {/* آیکون یکتای پشتیبانی — منوی: چت هوشمند / واتساپ / تماس */}
       <button
         onClick={() => setMenuOpen((v) => !v)}
         aria-label="پشتیبانی"
@@ -113,7 +113,7 @@ export function HumanLiveChat() {
         )}
       </button>
 
-      {/* منوی پشتیبانی: چت هوشمند / چت آنلاین / واتساپ / تماس */}
+      {/* منوی پشتیبانی: چت هوشمند / واتساپ / تماس */}
       {menuOpen && !open && (
         <div className="fixed bottom-[10.5rem] left-5 z-50 w-60 overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-overlay)] md:bottom-[4.5rem]">
           <button
@@ -130,20 +130,6 @@ export function HumanLiveChat() {
               </svg>
             </span>
             چت هوشمند
-          </button>
-          <button
-            onClick={() => {
-              setMenuOpen(false);
-              setOpen(true);
-            }}
-            className="flex w-full items-center gap-3 border-t border-border-subtle/60 px-4 py-3.5 text-sm text-ink transition-colors hover:bg-surface-muted"
-          >
-            <span className="flex size-9 items-center justify-center rounded-full bg-brand/10 text-brand">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M21 12a8 8 0 01-8 8H4l1.5-3A8 8 0 1121 12z" />
-              </svg>
-            </span>
-            چت آنلاین
           </button>
           <a
             href={`https://wa.me/${STORE_PHONE_INTL}`}
