@@ -10,6 +10,7 @@ import { AccountShell } from "@/features/account/AccountShell";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
 import { FORM_CARD } from "@/components/ui/Form";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
+import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
 
 /**
  * Edit profile per Figma «edit-profile» + «User-Detail»:
@@ -125,12 +126,11 @@ export default function EditProfilePage() {
           <Field label="نام" value={name} onChange={(e) => setName(e.target.value)} />
           <Field label="نام خانوادگی" value={family} onChange={(e) => setFamily(e.target.value)} />
           <Field label="ایمیل" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Field
+          <AdminLocaleDateField
             label="تاریخ تولد (برای هدیه تولد 🎁)"
-            type="date"
-            dir="ltr"
             value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
+            onChange={(iso) => setBirthDate(iso)}
+            maxDate={new Date().toISOString().slice(0, 10)}
           />
           <Field label="شماره همراه" dir="ltr" value={data?.phone ?? "—"} readOnly className="opacity-70" />
 
