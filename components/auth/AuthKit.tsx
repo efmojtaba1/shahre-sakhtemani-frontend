@@ -245,7 +245,7 @@ export function Countdown({
   );
 }
 
-/** ثبت‌نام footer note with underline link */
+/** ثبت‌نام footer note — متن مصوب کاربر (۱۴۰۵/۰۶/۲۳): «ورود یا ثبت نام شما به منزله پذیرش قوانین شهر ساختمانی است.» */
 export function TermsNote({ onTerms }: { onTerms?: () => void }) {
   return (
     <p className="text-center text-sm leading-7 text-ink-secondary">
@@ -253,11 +253,7 @@ export function TermsNote({ onTerms }: { onTerms?: () => void }) {
       <button onClick={onTerms} className="font-bold text-brand underline">
         قوانین
       </button>{" "}
-      و{" "}
-      <button onClick={onTerms} className="font-bold text-brand underline">
-        تمامی قوانین
-      </button>{" "}
-      شهر ساختمانی خواهد بود!
+      شهر ساختمانی است.
     </p>
   );
 }

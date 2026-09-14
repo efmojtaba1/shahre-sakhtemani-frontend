@@ -158,7 +158,7 @@ function LoginPageInner() {
     setError(null);
     const identityPhone = passkeyPhone();
     if (!identityPhone) {
-      setError("برای ورود مستقیم با اثر انگشت، اول شماره موبایل را وارد کن (یا از پیشنهاد کلید عبور بالای کیبورد استفاده کن).");
+      setError("لطفا شماره همراه خود را وارد کنید");
       return;
     }
     try {
