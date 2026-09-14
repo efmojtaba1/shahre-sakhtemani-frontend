@@ -8,13 +8,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { api, getToken } from "@/lib/api/client";
 import { listenChat } from "@/lib/realtime/echo";
+import { isSupportHiddenOn } from "@/lib/supportVisibility";
 import { cn } from "@/lib/utils";
-
-/** مسیرهایی که ویجت پشتیبانی در آن‌ها نمایش داده نمی‌شود (صفحات احراز هویت) */
-export const HIDDEN_SUPPORT_PATHS = ["/login", "/register", "/recover", "/auth"];
-export function isSupportHiddenOn(pathname: string | null) {
-  return HIDDEN_SUPPORT_PATHS.some((p) => pathname === p || pathname?.startsWith(p + "/"));
-}
 
 interface ChatMsg {
   id: number;

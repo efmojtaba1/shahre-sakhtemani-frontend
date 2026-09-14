@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { aiApi, type ChatMessage } from "@/lib/api/ai";
-import { isSupportHiddenOn } from "@/features/chat/HumanLiveChat";
+import { isSupportHiddenOn } from "@/lib/supportVisibility";
 import { cn } from "@/lib/utils";
 
 /**
