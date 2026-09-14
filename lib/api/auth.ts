@@ -18,6 +18,8 @@ export interface AuthResult {
   access_token?: string;
   user?: AppUser;
   message?: string;
+  /** true = شماره تازه/تکمیل‌نشده — OTP ارسال شد، کاربر باید در صفحه ثبت‌نام نام و کد را کامل کند */
+  is_new?: boolean;
 }
 
 export interface AppUser {
@@ -41,8 +43,9 @@ export const authApi = {
   registerOrResetWithEmail: (data: { email: string; password?: string; password_confirmation?: string }) =>
     api.post<AuthResult>("/auth/register-email", data).then((r) => r.data),
 
-  /** تایید کد یکبار مصرف — بک‌اند { token, code } می‌خواهد (token از login-mobile برمی‌گردد) */
-  verifyOtp: (data: { token: string; code: string }) =>
+  /** تایید کد یکبار مصرف — بک‌اند { token, code } می‌خواهد (token از login-mobile برمی‌گردد).
+   *  در مسیر ثبت‌نام موبایل، نام و نام خانوادگی هم همین‌جا ذخیره می‌شوند. */
+  verifyOtp: (data: { token: string; code: string; first_name?: string; last_name?: string }) =>
     api.post<AuthResult>("/auth/verify-otp", data).then((r) => r.data),
 
   forgotPassword: (email: string) =>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AuthSheet, Field, PrimaryButton, GhostButton, OtpInput, Countdown, TermsNote, GoogleIcon } from "@/components/auth/AuthKit";
 import { authApi } from "@/lib/api/auth";
 import { setToken, toApiError } from "@/lib/api/client";
@@ -13,9 +13,13 @@ type Step = "method" | "details" | "otp";
  * Registration per Figma frames:
  * login-with-mobile (tab email) → Register-with-email → (کد تایید)
  * Register-with-mobile: نام + خانوادگی + موبایل + OTP + رمز/تکرار + ثبت نام
+ *
+ * ورود از /login با شمارهٔ ناشناس: بک‌اند is_new:true برمی‌گرداند، OTP همان لحظه ارسال شده،
+ * صفحه با ?mode=details + sessionStorage باز می‌شود تا کاربر فقط نام/نام‌خانوادگی و کد را بدهد.
  */
-export default function RegisterPage() {
+function RegisterPageInner() {
   const router = useRouter();
+  const params = useSearchParams();
   const passkey = usePasskey();
   const [tab, setTab] = useState<"mobile" | "email">("mobile");
   const [step, setStep] = useState<Step>("method");
@@ -31,9 +35,33 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // حالت «ادامهٔ ثبت‌نام از صفحه ورود»: OTP همین حالا ارسال شده — فقط نام/خانوادگی + کد لازم است
+  const [pendingReg, setPendingReg] = useState<{ phone: string; token: string } | null>(null);
+  useEffect(() => {
+    if (params.get("mode") !== "details") return;
+    try {
+      const raw = sessionStorage.getItem("city_pending_registration");
+      if (!raw) return;
+      const p = JSON.parse(raw) as { phone?: string; token?: string };
+      if (p?.phone && p?.token) {
+        setPhone(p.phone);
+        setOtpToken(p.token);
+        setPendingReg({ phone: p.phone, token: p.token });
+        setStep("details");
+      }
+    } catch {
+      /* payload خراب → حالت عادی */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const done = (token: string) => {
     setToken(token);
-    router.push("/");
+    sessionStorage.removeItem("city_pending_registration");
+    // مقصد بعد از ثبت‌نام: ?redirect= از صفحه ورود (فقط مسیر داخلی)
+    const red = params.get("redirect");
+    const target = red && red.startsWith("/") && !red.startsWith("//") ? red : "/";
+    router.push(target);
   };
 
   const sendOtp = async () => {
@@ -62,7 +90,13 @@ export default function RegisterPage() {
     setError(null);
     try {
       // real API: هر دو تب = verify-otp با { token, code } (توکن از مرحله ۱)
-      const res = await authApi.verifyOtp({ token: otpToken, code: otp });
+      // در حالت ثبت‌نام، نام و نام خانوادگی هم ذخیره می‌شوند (بک‌اند verifyOtp)
+      const res = await authApi.verifyOtp({
+        token: otpToken,
+        code: otp,
+        first_name: name.trim() || undefined,
+        last_name: family.trim() || undefined,
+      });
       done(res.token ?? res.access_token ?? "");
     } catch (e) {
       setError(toApiError(e).message);
@@ -74,8 +108,8 @@ export default function RegisterPage() {
   return (
     <AuthSheet
       title="شهر ساختمانی"
-      onBack={step !== "method" ? () => setStep("method") : undefined}
-      onClose={() => router.push("/")}
+      onBack={step !== "method" && !pendingReg ? () => setStep("method") : undefined}
+      onClose={() => (pendingReg ? router.push("/login") : router.push("/"))}
     >
       {step === "method" && (
         <div className="space-y-3">
@@ -150,11 +184,13 @@ export default function RegisterPage() {
               <span className="text-sm text-ink-secondary">کد تایید :</span>
               <div className="flex items-center gap-2">
                 <span className="num text-lg text-ink">{phone}</span>
-                <button onClick={() => setStep("method")} className="text-success" aria-label="ویرایش">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M17 3l4 4L8 20l-5 1 1-5L17 3z" />
-                  </svg>
-                </button>
+                {!pendingReg && (
+                  <button onClick={() => setStep("method")} className="text-success" aria-label="ویرایش">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M17 3l4 4L8 20l-5 1 1-5L17 3z" />
+                    </svg>
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -166,10 +202,25 @@ export default function RegisterPage() {
 
           {error && <p className="text-sm text-danger">{error}</p>}
 
-          {/* دریافت کد تایید (ایمیل) یا ارسال OTP */}
-          <PrimaryButton onClick={sendOtp} loading={busy} disabled={tab === "email" && !password}>
-            {tab === "mobile" ? "ارسال کد فعال سازی" : "ثبت نام"}
-          </PrimaryButton>
+          {pendingReg ? (
+            <>
+              {/* ادامهٔ ثبت‌نام از صفحه ورود: کد همین حالا ارسال شده — نام/خانوادگی + کد در همین صفحه */}
+              <OtpInput value={otp} onChange={setOtp} />
+              <Countdown seconds={119} prefix="تا ارسال مجدد کد" />
+              <PrimaryButton
+                onClick={submit}
+                loading={busy}
+                disabled={otp.length < 4 || !name.trim() || !family.trim()}
+              >
+                ثبت نام
+              </PrimaryButton>
+            </>
+          ) : (
+            /* دریافت کد تایید (ایمیل) یا ارسال OTP */
+            <PrimaryButton onClick={sendOtp} loading={busy} disabled={tab === "email" && !password}>
+              {tab === "mobile" ? "ارسال کد فعال سازی" : "ثبت نام"}
+            </PrimaryButton>
+          )}
         </div>
       )}
 
@@ -210,5 +261,19 @@ export default function RegisterPage() {
         </div>
       )}
     </AuthSheet>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-dvh items-center justify-center">
+          <span className="size-6 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+        </div>
+      }
+    >
+      <RegisterPageInner />
+    </Suspense>
   );
 }

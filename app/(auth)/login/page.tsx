@@ -125,6 +125,16 @@ function LoginPageInner() {
     try {
       // real API: POST /auth/login-mobile → sends OTP, returns { token } for verify step
       const res = await authApi.loginWithMobile(phone);
+      // شماره در دیتابیس نبود (کاربر جدید) → صفحه ثبت‌نام باز شود با همان OTP ارسالی
+      if (res.is_new) {
+        sessionStorage.setItem(
+          "city_pending_registration",
+          JSON.stringify({ phone: phone.trim(), token: res.token ?? "" }),
+        );
+        const red = params.get("redirect");
+        router.push(`/register?mode=details${red ? `&redirect=${encodeURIComponent(red)}` : ""}`);
+        return;
+      }
       setOtpToken(res.token ?? "");
       setStep("otp");
     } catch (e) {
