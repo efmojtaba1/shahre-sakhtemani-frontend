@@ -181,21 +181,37 @@ export async function authenticatePasskey(
     userVerification?: UserVerificationRequirement;
   };
 
-  const credential = (await navigator.credentials.get({
-    publicKey: {
-      challenge: bufferFromBase64Url(pk.challenge),
-      rpId: pk.rpId,
-      timeout: pk.timeout ?? 60_000,
-      allowCredentials: pk.allowCredentials?.map((c) => ({
-        type: c.type,
-        id: bufferFromBase64Url(c.id),
-        transports: c.transports as AuthenticatorTransport[] | undefined,
-      })),
-      userVerification: pk.userVerification ?? "required",
-    },
-  })) as PublicKeyCredential | null;
+  // اگر پردهٔ اثر انگشت باز شده باشد (برخورد > ۱.۵ ثانیه) و بعد خطا بدهد،
+  // یعنی کاربر خودش لغو کرده — نشانهٔ __dialogShown روی ارور می‌چسبد تا پیام گمراه‌کننده نیاید.
+  const t0 = performance.now();
+  let credential: PublicKeyCredential | null;
+  try {
+    credential = (await navigator.credentials.get({
+      publicKey: {
+        challenge: bufferFromBase64Url(pk.challenge),
+        rpId: pk.rpId,
+        timeout: pk.timeout ?? 60_000,
+        allowCredentials: pk.allowCredentials?.map((c) => ({
+          type: c.type,
+          id: bufferFromBase64Url(c.id),
+          transports: c.transports as AuthenticatorTransport[] | undefined,
+        })),
+        userVerification: pk.userVerification ?? "required",
+      },
+    })) as PublicKeyCredential | null;
+  } catch (e) {
+    if (e && typeof e === "object") {
+      // پردهٔ احراز هویت باز شده و بعد بسته شده ⇒ لغو توسط کاربر (نه «کلیدی روی دستگاه نیست»)
+      (e as { __userCancelled?: boolean }).__userCancelled = performance.now() - t0 > 1500;
+    }
+    throw e;
+  }
 
-  if (!credential) throw new Error("ورود با کلید عبور لغو شد");
+  if (!credential) {
+    const err = new Error("ورود با کلید عبور لغو شد");
+    (err as Error & { __userCancelled?: boolean }).__userCancelled = true;
+    throw err;
+  }
 
   const response = credential.response as AuthenticatorAssertionResponse;
   return {

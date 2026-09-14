@@ -7,6 +7,18 @@ import { authApi } from "@/lib/api/auth";
 import { setToken, toApiError } from "@/lib/api/client";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 
+/** آیا کاربر خودش پردهٔ اثر انگشت را لغو کرده؟ (نشانه‌ای که webauthn.ts روی خطا می‌گذارد) */
+function isUserCancelled(e: unknown): boolean {
+  const seen = new Set<unknown>();
+  let cur = e as { __userCancelled?: boolean; cause?: unknown } | null;
+  while (cur && typeof cur === "object" && !seen.has(cur)) {
+    if (cur.__userCancelled === true) return true;
+    seen.add(cur);
+    cur = cur.cause as typeof cur;
+  }
+  return false;
+}
+
 /** خطاهای خام WebAuthn/HTTP را به پیام کاربرپسند فارسی تبدیل می‌کند */
 function friendlyPasskeyError(e: unknown): string {
   const raw = toApiError(e).message || "";
@@ -142,6 +154,8 @@ function LoginPageInner() {
       };
       done(res.access_token ?? res.token ?? "");
     } catch (e) {
+      // کاربر خودش پردهٔ اثر انگشت را لغو کرده — هیچ پیامی نمایش داده نشود
+      if (isUserCancelled(e)) return;
       setError(friendlyPasskeyError(e) || passkey.error || "ورود بیومتریک ناموفق بود");
     }
   };
