@@ -52,6 +52,30 @@ function LoginPageInner() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // وضعیت حساب ایمیل: با تایپ ایمیل معتبر در پس‌زمینه بررسی می‌شود —
+  // known → فیلد رمز عبور نمایش داده می‌شود | new → دکمه «ادامه» به صفحه ثبت‌نام می‌رود
+  const [emailState, setEmailState] = useState<"idle" | "checking" | "known" | "new">("idle");
+  useEffect(() => {
+    if (tab !== "email") return;
+    const em = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+      setEmailState("idle");
+      return;
+    }
+    let cancelled = false;
+    setEmailState("checking");
+    const t = setTimeout(() => {
+      authApi
+        .lookupEmail(em)
+        .then((r) => !cancelled && setEmailState(r.exists ? "known" : "new"))
+        .catch(() => !cancelled && setEmailState("known")); // خطا → مثل کاربر قدیمی (رمز خواسته شود)
+    }, 450);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [email, tab]);
+
   // مقصد بعد از لاگین: ?redirect= یا sessionStorage (فروشگاه → /) — فقط مسیر داخلی
   const params = useSearchParams();
   const resolvePostLoginTarget = () => {
@@ -257,12 +281,13 @@ function LoginPageInner() {
             />
           )}
 
-          {/* رمز عبور (فقط تب ایمیل طبق فیگما؛ موبایل می‌رود مرحله بعد) */}
-          {tab === "email" && (
+          {/* رمز عبور فقط وقتی حساب ایمیل موجود است (بررسی پس‌زمینه‌ای lookup-email) */}
+          {tab === "email" && emailState === "known" && (
             <Field
               label="رمز عبور"
               type="password"
               dir="ltr"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -277,13 +302,34 @@ function LoginPageInner() {
                 ادامه
               </PrimaryButton>
             </>
+          ) : emailState === "new" ? (
+            <>
+              {/* ایمیل تازه‌است — مثل ثبت‌نام موبایل: مشخصات + کد تایید */}
+              <PrimaryButton
+                onClick={() =>
+                  router.push(
+                    `/register?mode=details&tab=email&email=${encodeURIComponent(email.trim())}${
+                      params.get("redirect") ? `&redirect=${encodeURIComponent(params.get("redirect")!)}` : ""
+                    }`,
+                  )
+                }
+              >
+                ادامه
+              </PrimaryButton>
+              <p className="text-center text-sm text-ink-secondary">
+                حسابی با این ایمیل پیدا نشد؛ برای ساخت حساب ادامه دهید.
+              </p>
+            </>
           ) : (
             <>
-              <PrimaryButton onClick={loginPassword} loading={busy} disabled={!email || !password}>
+              <PrimaryButton
+                onClick={loginPassword}
+                loading={busy}
+                disabled={!email || !password || emailState === "checking"}
+              >
                 ورود
               </PrimaryButton>
-              <div className="flex items-center justify-between text-sm font-bold text-brand">
-                <button onClick={() => router.push("/register")}>ثبت نام</button>
+              <div className="flex items-center justify-start text-sm font-bold text-brand">
                 <button onClick={() => router.push("/recover")}>فراموشی رمز عبور</button>
               </div>
             </>

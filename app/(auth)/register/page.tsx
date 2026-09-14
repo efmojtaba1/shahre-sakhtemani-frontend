@@ -35,10 +35,19 @@ function RegisterPageInner() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // حالت «ادامهٔ ثبت‌نام از صفحه ورود»: OTP همین حالا ارسال شده — فقط نام/خانوادگی + کد لازم است
+  // حالت «ادامهٔ ثبت‌نام از صفحه ورود» (موبایل: OTP ارسال‌شده | ایمیل: مشخصات+رمز)
   const [pendingReg, setPendingReg] = useState<{ phone: string; token: string } | null>(null);
+  const fromLogin = params.get("mode") === "details";
   useEffect(() => {
-    if (params.get("mode") !== "details") return;
+    if (!fromLogin) return;
+    // ورود با ایمیل تازه‌است (از /login): مشخصات + رمز → «ثبت نام» OTP می‌فرستد
+    const em = params.get("email");
+    if (params.get("tab") === "email" && em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+      setTab("email");
+      setEmail(em);
+      setStep("details");
+      return;
+    }
     try {
       const raw = sessionStorage.getItem("city_pending_registration");
       if (!raw) return;
@@ -65,13 +74,23 @@ function RegisterPageInner() {
   };
 
   const sendOtp = async () => {
+    if (!name.trim() || !family.trim()) {
+      setError("لطفا نام و نام خانوادگی خود را وارد کنید");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       // real API: login-mobile / register-email → returns { token } for verify step
       const res = tab === "mobile"
         ? await authApi.loginWithMobile(phone)
-        : await authApi.registerOrResetWithEmail({ email, password, password_confirmation: password2 });
+        : await authApi.registerOrResetWithEmail({
+            email,
+            password,
+            password_confirmation: password2,
+            first_name: name.trim(),
+            last_name: family.trim(),
+          });
       setOtpToken(res.token ?? "");
       setStep("otp");
     } catch (e) {
@@ -108,8 +127,8 @@ function RegisterPageInner() {
   return (
     <AuthSheet
       title="شهر ساختمانی"
-      onBack={step !== "method" && !pendingReg ? () => setStep("method") : undefined}
-      onClose={() => (pendingReg ? router.push("/login") : router.push("/"))}
+      onBack={step !== "method" && !fromLogin ? () => setStep("method") : undefined}
+      onClose={() => (fromLogin ? router.push("/login") : router.push("/"))}
     >
       {step === "method" && (
         <div className="space-y-3">
@@ -195,6 +214,15 @@ function RegisterPageInner() {
             </div>
           ) : (
             <>
+              {/* ایمیل از صفحه ورود آمده — قابل ویرایش نیست (مثل ردیف شماره موبایل) */}
+              {fromLogin ? (
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-ink-secondary">ایمیل :</span>
+                  <span dir="ltr" className="text-lg text-ink">{email}</span>
+                </div>
+              ) : (
+                <Field label="ایمیل" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />
+              )}
               <Field label="رمز عبور" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} />
               <Field label="تکرار رمز عبور" type="password" dir="ltr" value={password2} onChange={(e) => setPassword2(e.target.value)} />
             </>

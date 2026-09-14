@@ -31,8 +31,8 @@ export function AuthSheet({
           className,
         )}
       >
-        {/* scrollable content area only if it ever exceeds the sheet */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {/* scrollable content area only if it ever exceeds the sheet — بدون نوار اسکرول (قانون کاربر) */}
+        <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
           <div className="mx-auto mb-2 h-1.5 w-24 shrink-0 rounded-full bg-handle" />
 
           {/* header */}

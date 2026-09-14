@@ -39,8 +39,12 @@ export const authApi = {
   loginWithEmail: (data: { email: string; password: string }) =>
     api.post<AuthResult>("/auth/login-email", data).then((r) => r.data),
 
-  /** ثبت‌نام/بازیابی با ایمیل — بک‌اند قانون `confirmed` دارد: password_confirmation الزامی است */
-  registerOrResetWithEmail: (data: { email: string; password?: string; password_confirmation?: string }) =>
+  /** بررسی وجود حساب با ایمیل — exists=false یعنی کاربر جدید → فرم ثبت‌نام */
+  lookupEmail: (email: string) =>
+    api.post<{ status: string; exists: boolean }>("/auth/lookup-email", { email }).then((r) => r.data),
+
+  /** ثبت‌نام/بازیابی با ایمیل — بک‌اند قانون `confirmed` دارد: password_confirmation الزامی است؛ نام‌ها برای کاربر جدید */
+  registerOrResetWithEmail: (data: { email: string; password?: string; password_confirmation?: string; first_name?: string; last_name?: string }) =>
     api.post<AuthResult>("/auth/register-email", data).then((r) => r.data),
 
   /** تایید کد یکبار مصرف — بک‌اند { token, code } می‌خواهد (token از login-mobile برمی‌گردد).
