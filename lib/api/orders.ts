@@ -51,9 +51,13 @@ export const userApi = {
 
   walletTransactions: () =>
     api.get("/user/wallet/transactions").then((r) => r.data),
-  walletCharge: (amount: number, gateway: "zarinpal" | "zibal") =>
+  /** پاسخ: { action, inputs, method } — فرم auto-submit درگاه */
+  walletCharge: (amount: number, gateway: string) =>
     api
-      .post<{ redirect_url?: string }>("/user/wallet/charge", { amount, gateway })
+      .post<{ action: string; inputs: Record<string, string>; method: string }>(
+        "/user/wallet/charge",
+        { amount, gateway },
+      )
       .then((r) => r.data),
 
   profile: () => api.get("/user/profile").then((r) => r.data),

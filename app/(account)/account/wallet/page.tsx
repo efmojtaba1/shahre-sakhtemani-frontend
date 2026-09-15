@@ -1,8 +1,12 @@
 "use client";
 
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { userApi } from "@/lib/api/orders";
+import { WalletChargeModal } from "@/components/molecules/WalletChargeModal";
 import { formatPrice } from "@/lib/design-tokens";
+import { cn } from "@/lib/utils";
 import { AccountShell } from "@/features/account/AccountShell";
 
 /**
@@ -24,6 +28,28 @@ interface WalletData {
 const TYPE_LABEL = { deposit: "واریز", withdraw: "برداشت", purchase: "خرید" } as const;
 
 export default function WalletPage() {
+  return (
+    <Suspense fallback={null}>
+      <WalletInner />
+    </Suspense>
+  );
+}
+
+function WalletInner() {
+  const [chargeOpen, setChargeOpen] = useState(false);
+  const params = useSearchParams();
+  /** پیام بازگشت از درگاه: /account/wallet?payment=success|error&message=… */
+  const paymentResult = params.get("payment");
+  const paymentMessage = params.get("message");
+  useEffect(() => {
+    if (!paymentResult) return;
+    const t = setTimeout(() => {
+      // پاک‌سازی پارامترها تا با رفرش تکراری نشان داده نشود
+      window.history.replaceState(null, "", "/account/wallet");
+    }, 8000);
+    return () => clearTimeout(t);
+  }, [paymentResult]);
+
   const { data, isLoading, error } = useQuery<WalletData>({
     queryKey: ["wallet"],
     queryFn: async () => {
@@ -59,15 +85,25 @@ export default function WalletPage() {
         ) : null}
       </div>
 
+      {paymentResult && (
+        <div className={cn(
+          "mb-4 rounded-xl px-4 py-3 text-sm font-bold",
+          paymentResult === "success" ? "bg-success/10 text-success" : "bg-danger/10 text-danger",
+        )}>
+          {paymentMessage ?? (paymentResult === "success" ? "پرداخت با موفقیت انجام شد." : "پرداخت ناموفق بود.")}
+        </div>
+      )}
+
       {/* charge actions */}
       <div className="mb-6 flex flex-wrap gap-3">
-        <a
-          href="#charge"
+        <button
+          type="button"
+          onClick={() => setChargeOpen(true)}
           className="flex h-11 items-center gap-2 rounded-xl bg-success px-6 text-sm font-bold text-white transition-opacity hover:opacity-90"
         >
           <span className="text-lg">+</span>
           افزایش موجودی
-        </a>
+        </button>
         <button className="h-11 rounded-xl border border-border-subtle bg-white px-6 text-sm font-bold text-ink-secondary transition-colors hover:bg-surface-muted">
           برداشت از کیف پول
         </button>
@@ -114,6 +150,8 @@ export default function WalletPage() {
           <div className="p-8 text-center text-sm text-ink-muted">تراکنشی ثبت نشده است</div>
         )}
       </div>
+
+      <WalletChargeModal open={chargeOpen} onClose={() => setChargeOpen(false)} />
     </AccountShell>
   );
 }
