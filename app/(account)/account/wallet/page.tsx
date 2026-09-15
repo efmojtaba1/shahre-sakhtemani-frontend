@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { userApi } from "@/lib/api/orders";
+import { WalletWithdrawModal } from "@/components/molecules/WalletWithdrawModal";
 import { WalletChargeModal } from "@/components/molecules/WalletChargeModal";
 import { formatPrice } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
@@ -18,14 +19,14 @@ interface WalletData {
   blocked?: number;
   transactions: {
     id: number;
-    type: "deposit" | "withdraw" | "purchase";
+    type: "deposit" | "withdraw" | "purchase" | "credit" | "debit";
     amount: number;
     date: string;
     description?: string;
   }[];
 }
 
-const TYPE_LABEL = { deposit: "واریز", withdraw: "برداشت", purchase: "خرید" } as const;
+const TYPE_LABEL: Record<string, string> = { deposit: "واریز", withdraw: "برداشت", purchase: "خرید", credit: "واریز", debit: "برداشت" };
 
 export default function WalletPage() {
   return (
@@ -37,6 +38,7 @@ export default function WalletPage() {
 
 function WalletInner() {
   const [chargeOpen, setChargeOpen] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
   const params = useSearchParams();
   /** پیام بازگشت از درگاه: /account/wallet?payment=success|error&message=… */
   const paymentResult = params.get("payment");
@@ -54,10 +56,11 @@ function WalletInner() {
     queryKey: ["wallet"],
     queryFn: async () => {
       const tx = await userApi.walletTransactions();
-      // GET /user/wallet/transactions → { balance?, data: [...] } shape tolerant
+      // GET /user/wallet/transactions → { meta: { current_balance }, data: [...] } shape tolerant
       const d = tx as Record<string, unknown>;
+      const meta = (d.meta ?? {}) as Record<string, unknown>;
       return {
-        balance: Number(d.balance ?? 0),
+        balance: Number(d.balance ?? meta.current_balance ?? 0),
         blocked: Number(d.blocked ?? 0),
         transactions: (d.data ?? d.transactions ?? []) as WalletData["transactions"],
       };
@@ -104,7 +107,11 @@ function WalletInner() {
           <span className="text-lg">+</span>
           افزایش موجودی
         </button>
-        <button className="h-11 rounded-xl border border-border-subtle bg-white px-6 text-sm font-bold text-ink-secondary transition-colors hover:bg-surface-muted">
+        <button
+          type="button"
+          onClick={() => setWithdrawOpen(true)}
+          className="h-11 rounded-xl border border-border-subtle bg-white px-6 text-sm font-bold text-ink-secondary transition-colors hover:bg-surface-muted"
+        >
           برداشت از کیف پول
         </button>
       </div>
@@ -135,10 +142,10 @@ function WalletInner() {
               <tbody>
                 {data.transactions.map((t) => (
                   <tr key={t.id} className="border-t border-border-subtle/50">
-                    <td className={`px-4 py-3 font-bold ${t.type === "deposit" ? "text-success" : "text-danger"}`}>
+                    <td className={`px-4 py-3 font-bold ${t.type === "deposit" || t.type === "credit" ? "text-success" : "text-danger"}`}>
                       {TYPE_LABEL[t.type]}
                     </td>
-                    <td className="num px-4 py-3 text-ink-secondary">{t.date}</td>
+                    <td className="num px-4 py-3 text-ink-secondary">{(t as { date?: string; date_jalali?: string }).date ?? (t as { date_jalali?: string }).date_jalali ?? "—"}</td>
                     <td className="num px-4 py-3 font-bold text-ink">{formatPrice(t.amount)}</td>
                     <td className="px-4 py-3 text-ink-secondary">{t.description ?? "—"}</td>
                   </tr>
@@ -152,6 +159,7 @@ function WalletInner() {
       </div>
 
       <WalletChargeModal open={chargeOpen} onClose={() => setChargeOpen(false)} />
+      <WalletWithdrawModal open={withdrawOpen} onClose={() => setWithdrawOpen(false)} balance={balance} />
     </AccountShell>
   );
 }
