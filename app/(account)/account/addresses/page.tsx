@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { AccountShell } from "@/features/account/AccountShell";
 import { Field } from "@/components/auth/AuthKit";
+import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
+import type { ProvinceCityValue } from "@/lib/iran-locations/types";
 
 /**
  * Addresses per Figma «adresses» + «new-addrerss»/«edit-addrerss»:
@@ -32,19 +34,16 @@ const DEMO: Address[] = [
   },
 ];
 
-const PROVINCES = ["بوشهر", "تهران", "فارس", "اصفهان", "خوزستان"];
-const CITIES: Record<string, string[]> = {
-  بوشهر: ["بوشهر", "برازجان", "گناوه", "کنگان"],
-  تهران: ["تهران", "اسلامشهر", "ورامین", "پاکدشت"],
-  فارس: ["شیراز", "مرودشت", "کازرون"],
-  اصفهان: ["اصفهان", "کاشان", "خمینی‌شهر"],
-  خوزستان: ["اهواز", "آبادان", "ماهشهر"],
-};
-
 export default function AddressesPage() {
   const [list, setList] = useState<Address[]>(DEMO);
   const [editing, setEditing] = useState<Address | null>(null);
   const [open, setOpen] = useState(false);
+  const [loc, setLoc] = useState<ProvinceCityValue>({
+    provinceId: null,
+    provinceName: "",
+    cityName: "",
+    cityId: null,
+  });
 
   const startNew = () => {
     setEditing({
@@ -52,22 +51,42 @@ export default function AddressesPage() {
       title: "",
       receiver: "",
       phone: "",
-      province: "بوشهر",
-      city: "بوشهر",
+      province: "",
+      city: "",
       detail: "",
     });
+    setLoc({ provinceId: null, provinceName: "", cityName: "", cityId: null });
     setOpen(true);
   };
 
   const save = () => {
     if (!editing) return;
+    const merged: Address = {
+      ...editing,
+      province: loc.provinceName.trim(),
+      city: loc.cityName.trim(),
+    };
     setList((l) =>
-      editing.id ? l.map((a) => (a.id === editing.id ? editing : a)) : [...l, { ...editing, id: Date.now() }],
+      editing.id ? l.map((a) => (a.id === editing.id ? merged : a)) : [...l, { ...merged, id: Date.now() }],
     );
     setOpen(false);
   };
 
-  const remove = (id: number) => setList((l) => l.filter((a) => a.id !== id));
+  const remove = (id: number) => setList((l) => l.filter((a) => a.id === id));
+
+  async function startEdit(a: Address) {
+    setEditing(a);
+    // پر کردن نام‌ها و یافتن id استان برای لیست شهرها
+    const { findProvinceByName } = await import("@/lib/iran-locations");
+    const p = await findProvinceByName(a.province);
+    setLoc({
+      provinceId: p?.id ?? null,
+      provinceName: a.province,
+      cityName: a.city,
+      cityId: null,
+    });
+    setOpen(true);
+  }
 
   return (
     <AccountShell>
@@ -89,8 +108,7 @@ export default function AddressesPage() {
               <div className="flex gap-2 text-xs font-bold">
                 <button
                   onClick={() => {
-                    setEditing(a);
-                    setOpen(true);
+                    void startEdit(a);
                   }}
                   className="text-brand hover:underline"
                 >
@@ -131,33 +149,8 @@ export default function AddressesPage() {
               <Field label="نام گیرنده" value={editing.receiver} onChange={(e) => setEditing({ ...editing, receiver: e.target.value })} />
               <Field label="شماره همراه" dir="ltr" inputMode="numeric" value={editing.phone} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} />
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-2 block text-right text-sm text-ink-secondary">استان :</label>
-                  <select
-                    value={editing.province}
-                    onChange={(e) =>
-                      setEditing({ ...editing, province: e.target.value, city: CITIES[e.target.value][0] })
-                    }
-                    className="h-12 w-full rounded-2xl bg-field px-4 text-sm text-ink outline-none"
-                  >
-                    {PROVINCES.map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-2 block text-right text-sm text-ink-secondary">شهر :</label>
-                  <select
-                    value={editing.city}
-                    onChange={(e) => setEditing({ ...editing, city: e.target.value })}
-                    className="h-12 w-full rounded-2xl bg-field px-4 text-sm text-ink outline-none"
-                  >
-                    {(CITIES[editing.province] ?? []).map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                  </select>
-                </div>
+              <div className="[&_label]:text-right [&_label]:text-sm [&_label]:text-ink-secondary">
+                <ProvinceCityFields value={loc} onChange={setLoc} />
               </div>
 
               <Field label="آدرس کامل" value={editing.detail} onChange={(e) => setEditing({ ...editing, detail: e.target.value })} />

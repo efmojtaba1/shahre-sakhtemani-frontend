@@ -23,18 +23,20 @@ interface ProvinceCityFieldsProps {
   rowBreakpoint?: "sm" | "lg";
 }
 
-async function fetchProvinces(q?: string): Promise<IranProvince[]> {
-  const params = q ? `?q=${encodeURIComponent(q)}` : "";
-  const res = await fetch(`/api/locations/provinces${params}`);
+async function fetchProvinces(q?: string, locale = "fa"): Promise<IranProvince[]> {
+  const params = new URLSearchParams({ locale });
+  if (q) params.set("q", q);
+  const res = await fetch(`/api/locations/provinces?${params}`);
   const json = (await res.json()) as { data: IranProvince[] };
   return json.data ?? [];
 }
 
 async function fetchCities(
   provinceId: number,
-  q?: string
+  q?: string,
+  locale = "fa"
 ): Promise<IranCity[]> {
-  const params = new URLSearchParams({ province_id: String(provinceId) });
+  const params = new URLSearchParams({ province_id: String(provinceId), locale });
   if (q) params.set("q", q);
   const res = await fetch(`/api/locations/cities?${params}`);
   const json = (await res.json()) as { data: IranCity[] };
@@ -58,7 +60,7 @@ export function ProvinceCityFields({
   trailingField,
   rowBreakpoint = "sm",
 }: ProvinceCityFieldsProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [provinces, setProvinces] = useState<IranProvince[]>([]);
   const [cities, setCities] = useState<IranCity[]>([]);
   const [loadingProvinces, setLoadingProvinces] = useState(true);
@@ -67,9 +69,12 @@ export function ProvinceCityFields({
   useEffect(() => {
     let cancelled = false;
     setLoadingProvinces(true);
-    fetchProvinces()
+    fetchProvinces(undefined, locale)
       .then((data) => {
         if (!cancelled) setProvinces(data);
+      })
+      .catch(() => {
+        if (!cancelled) setProvinces([]);
       })
       .finally(() => {
         if (!cancelled) setLoadingProvinces(false);
@@ -77,17 +82,22 @@ export function ProvinceCityFields({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [locale]);
 
-  const loadCities = useCallback(async (provinceId: number) => {
-    setLoadingCities(true);
-    try {
-      const data = await fetchCities(provinceId);
-      setCities(data);
-    } finally {
-      setLoadingCities(false);
-    }
-  }, []);
+  const loadCities = useCallback(
+    async (provinceId: number) => {
+      setLoadingCities(true);
+      try {
+        const data = await fetchCities(provinceId, undefined, locale);
+        setCities(data);
+      } catch {
+        setCities([]);
+      } finally {
+        setLoadingCities(false);
+      }
+    },
+    [locale]
+  );
 
   useEffect(() => {
     if (!value.provinceId) {
