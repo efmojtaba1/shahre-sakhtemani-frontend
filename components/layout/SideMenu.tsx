@@ -37,7 +37,7 @@ export function SideMenu({ open, onClose }: { open: boolean; onClose: () => void
       />
       <aside
         className={cn(
-          "absolute inset-y-0 right-0 w-[85%] max-w-sm overflow-y-auto bg-white px-6 py-6 shadow-2xl transition-transform duration-300",
+          "absolute inset-y-0 right-0 w-[78%] max-w-sm overflow-y-auto bg-white px-5 py-6 shadow-2xl transition-transform duration-300 sm:w-[60%]",
           open ? "translate-x-0" : "translate-x-full",
         )}
       >

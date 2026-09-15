@@ -32,7 +32,7 @@ export function CartDrawer() {
       {/* panel — چپ (طبق فیگما: سبد از چپ وارد می‌شود) */}
       <aside
         className={cn(
-          "absolute inset-y-0 left-0 flex w-[431px] max-w-[92vw] flex-col bg-surface shadow-2xl transition-transform duration-300",
+          "absolute inset-y-0 left-0 flex w-[431px] max-w-[78vw] flex-col bg-surface shadow-2xl transition-transform duration-300",
           isOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
