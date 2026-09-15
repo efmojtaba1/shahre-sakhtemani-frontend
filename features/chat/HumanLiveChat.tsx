@@ -26,6 +26,18 @@ export function HumanLiveChat() {
   const hidden = isSupportHiddenOn(pathname);
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  /** وقتی باکس «دستیار هوشمند» باز است، دکمه پشتیبانی مخفی می‌شود (روی فرم چت نیفتد) */
+  const [aiChatOpen, setAiChatOpen] = useState(false);
+
+  useEffect(() => {
+    const onState = (e: Event) => {
+      const v = Boolean((e as CustomEvent).detail);
+      setAiChatOpen(v);
+      if (v) { setOpen(false); setMenuOpen(false); } // هم‌پوشانی دو پنل چت
+    };
+    window.addEventListener("city:ai-chat-state", onState);
+    return () => window.removeEventListener("city:ai-chat-state", onState);
+  }, []);
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -114,7 +126,10 @@ export function HumanLiveChat() {
       <button
         onClick={() => setMenuOpen((v) => !v)}
         aria-label="پشتیبانی"
-        className="fixed bottom-24 left-5 z-50 flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-[var(--shadow-overlay)] transition-transform hover:scale-105 md:bottom-8"
+        className={cn(
+          "fixed bottom-24 left-5 z-50 flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-[var(--shadow-overlay)] transition-transform hover:scale-105 md:bottom-8",
+          aiChatOpen && "hidden",
+        )}
       >
         {open || menuOpen ? (
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

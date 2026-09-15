@@ -31,6 +31,11 @@ export function AiAssistant() {
     window.addEventListener("city:open-ai-chat", onOpen);
     return () => window.removeEventListener("city:open-ai-chat", onOpen);
   }, []);
+
+  // اطلاع‌رسانی وضعیت باز/بسته به ویجت پشتیبانی → دکمه شناور پشت باکس چت نماند
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("city:ai-chat-state", { detail: open }));
+  }, [open]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
