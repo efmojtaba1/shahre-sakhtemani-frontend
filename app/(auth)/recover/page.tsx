@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AxiosError } from "axios";
 import { AuthSheet, Field, PrimaryButton, OtpInput } from "@/components/auth/AuthKit";
 import { authApi } from "@/lib/api/auth";
 import { toApiError } from "@/lib/api/client";
@@ -31,6 +32,18 @@ export default function RecoverPage() {
       setInfo(res.message ?? "کد تایید به ایمیل شما ارسال شد. لطفاً صندوق ورودی را بررسی کنید.");
       setStep("code");
     } catch (e) {
+      // حساب تأییدنشده: بک‌اند 403 می‌دهد ولی کد فعال‌سازی را هم ارسال و token برمی‌گرداند
+      // → همین‌جا در flow بازیابی ادامه می‌دهیم (با ثبت رمز جدید، حساب فعال می‌شود)
+      const ax = e as AxiosError<{ message?: string; token?: string }>;
+      if (ax.response?.status === 403 && ax.response.data?.token) {
+        setOtpToken(ax.response.data.token);
+        setInfo(
+          ax.response.data.message ??
+            "حساب شما هنوز تایید نشده بود؛ کد فعال‌سازی به ایمیل شما ارسال شد."
+        );
+        setStep("code");
+        return;
+      }
       setError(toApiError(e).message);
     } finally {
       setBusy(false);
