@@ -222,10 +222,11 @@ export function AdminMd3DatePicker({
 
       {mode === "edit" ? (
         <div className="space-y-2 px-3.5 py-2.5">
+          {/* ترتیب DOM: روز، ماه، سال — در RTL روز راست‌ترین و سال چپ‌ترین (کنوانسیون فارسی) */}
           <div className="grid grid-cols-3 gap-1.5">
             <label className="space-y-1 text-center">
               <span className="block text-[0.65rem] font-dana text-zinc-400">
-                {t("admin.flashSale.pickYear")}
+                {t("admin.flashSale.pickDay")}
               </span>
               <div className="w-full" dir="ltr">
                 <input
@@ -233,9 +234,9 @@ export function AdminMd3DatePicker({
                   inputMode="numeric"
                   dir="ltr"
                   style={{ textAlign: "center" }}
-                  value={ensureDigitsForLocale(yearField, locale)}
+                  value={ensureDigitsForLocale(dayField, locale)}
                   onChange={(e) =>
-                    setYearField(parseLocalizedDigits(e.target.value))
+                    setDayField(parseLocalizedDigits(e.target.value))
                   }
                   className={EDIT_NUMERIC_INPUT_CLASS}
                 />
@@ -261,7 +262,7 @@ export function AdminMd3DatePicker({
             </label>
             <label className="space-y-1 text-center">
               <span className="block text-[0.65rem] font-dana text-zinc-400">
-                {t("admin.flashSale.pickDay")}
+                {t("admin.flashSale.pickYear")}
               </span>
               <div className="w-full" dir="ltr">
                 <input
@@ -269,9 +270,9 @@ export function AdminMd3DatePicker({
                   inputMode="numeric"
                   dir="ltr"
                   style={{ textAlign: "center" }}
-                  value={ensureDigitsForLocale(dayField, locale)}
+                  value={ensureDigitsForLocale(yearField, locale)}
                   onChange={(e) =>
-                    setDayField(parseLocalizedDigits(e.target.value))
+                    setYearField(parseLocalizedDigits(e.target.value))
                   }
                   className={EDIT_NUMERIC_INPUT_CLASS}
                 />
