@@ -161,7 +161,7 @@ export default function SupplierPage() {
       {/* new product form (new-product / Edit-product frames) */}
       {creating && (
         <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
-          <div className="absolute inset-0 bg-black/70" onClick={() => setCreating(false)} />
+          <div className="absolute inset-0 cursor-pointer bg-black/70" onClick={() => setCreating(false)} />
           <div className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-white p-6 md:rounded-[28px]">
             <h2 className="mb-5 text-center font-display text-2xl text-title-indigo">محصول جدید</h2>
             <div className="space-y-3">

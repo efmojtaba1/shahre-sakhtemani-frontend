@@ -23,7 +23,7 @@ export function AuthSheet({
 }) {
   return (
     <div className="auth-desktop-center fixed inset-0 z-50 flex items-end justify-center">
-      <div className="absolute inset-0 bg-black/85" onClick={onClose} />
+      <div className="absolute inset-0 cursor-pointer bg-black/85" onClick={onClose} />
       <div
         className={cn(
           // no-scroll sheet: fit content, clamp to viewport, compact paddings

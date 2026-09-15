@@ -105,6 +105,26 @@ body {
   color: #fff;
 }
 
+/* ── کرسر pointer برای همه عناصر تعاملی (Tailwind v4 روی preflight دکمه‌ها را default کرده) ── */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  summary,
+  label:has(input:not([type="hidden"])),
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="submit"],
+  input[type="file"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
 /* ── Numbers: همیشه لاتین، جدول‌بندی‌شده، LTR ── */
 .num {
   font-family: var(--font-num);
