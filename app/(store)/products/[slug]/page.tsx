@@ -1,4 +1,5 @@
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { ProductBuyBox } from "@/components/organisms/shop/ProductBuyBox";
 import { ProductCardHome } from "@/features/products/ProductCardHome";
 import { productsApi, num, type Product } from "@/lib/api/products";
 import type { Metadata } from "next";
@@ -56,9 +57,10 @@ export async function generateMetadata({
     const res = await productsApi.single(slug);
     const p = ((res as { data?: Product }).data ?? (res as Product)) ?? null;
     if (p) {
+      const t = p.title ?? (p as { name?: string }).name ?? "محصول";
       return {
-        title: p.title,
-        description: `${p.title} — قیمت ${num(p.final_price) || num(p.price)} تومان | خرید عمده از شهر ساختمانی با ارسال سریع`,
+        title: t,
+        description: `${t} — قیمت ${num(p.final_price) || num(p.price)} تومان | خرید عمده از شهر ساختمانی با ارسال سریع`,
         alternates: { canonical: `/products/${slug}` },
       };
     }
@@ -81,8 +83,40 @@ export default async function ProductPage({
     product = null;
   }
 
-  const title = product?.title ?? "سیمان پورتلند تیپ ۲ تهران";
-  const price = num(product?.final_price) || 125_000;
+  const title = product?.title ?? (product as { name?: string } | null)?.name ?? "سیمان پورتلند تیپ ۲ تهران";
+  const ps = (product?.price_summary ?? {}) as { currency_toman?: { min_price?: number }; total_quantity?: number; is_available?: boolean };
+  const price = num(product?.final_price) || num(ps?.currency_toman?.min_price) || 125_000;
+  const stock =
+    num(product?.stock) ||
+    num(product?.quantity as number | string | undefined) ||
+    num(ps?.total_quantity) ||
+    (ps?.is_available === false ? 0 : 999);
+  const ptype = product?.type === "wholesale" ? ("wholesale" as const) : ("retail" as const);
+  const rawSteps = (product?.wholesale_steps ?? []) as unknown;
+  const steps = Array.isArray(rawSteps)
+    ? rawSteps.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0)
+    : [];
+  const stepMin = steps.length
+    ? Math.min(...steps)
+    : num(product?.min_order as number | string | undefined) || 1;
+  const rawImg = product?.image ?? product?.main_image ?? null;
+  const image = typeof rawImg === "string" ? rawImg : null;
+  const galleryImgs: string[] = [
+    image,
+    ...(Array.isArray(product?.gallery)
+      ? (product!.gallery as ({ url?: string } | string)[]).map((g) => (typeof g === "string" ? g : g?.url ?? ""))
+      : []),
+  ].filter((x): x is string => Boolean(x));
+  const hasReal = Boolean(product);
+  const specs: [string, string][] = [
+    ...(ptype === "wholesale"
+      ? ([["نوع خرید", "عمده‌فروشی"],
+          ["حداقل مقدار سفارش", formatPrice(stepMin)],
+          ["مقادیر قابل سفارش", steps.length ? steps.map((s) => formatPrice(s)).join(" ، ") : "—"]] as [string, string][])
+      : ([["نوع خرید", "خرده‌فروشی"],
+          ["حداقل مقدار سفارش", "۱"]] as [string, string][])),
+    ["ارسال", "۲ تا ۳ روز کاری بعد از ثبت سفارش"],
+  ];
 
   return (
     <div className="min-h-dvh bg-surface-muted pb-16">
@@ -92,7 +126,7 @@ export default async function ProductPage({
           data={productJsonLd({
             title: title,
             final_price: price,
-            image: GALLERY[0],
+            image: galleryImgs[0] ?? GALLERY[0],
             brand: product.brand ?? null,
             in_stock: product.in_stock ?? true,
           })}
@@ -138,12 +172,12 @@ export default async function ProductPage({
           {/* main image */}
           <div className="flex items-center justify-center rounded-2xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={GALLERY[0]} alt={title} className="max-h-[420px] object-contain" />
+            <img src={galleryImgs[0] ?? GALLERY[0]} alt={title} className="max-h-[420px] object-contain" />
           </div>
 
           {/* thumbs (left in RTL) */}
           <div className="flex gap-3 overflow-x-auto md:flex-col">
-            {GALLERY.slice(1).map((src) => (
+            {galleryImgs.slice(1, 5).map((src) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 key={src}
@@ -157,7 +191,7 @@ export default async function ProductPage({
 
         {/* specs card */}
         <div className="mt-4 divide-y divide-border-subtle/70 rounded-2xl bg-white px-6 py-2 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
-          {SPECS.map(([k, v]) => (
+          {specs.map(([k, v]) => (
             <div key={k} className="flex items-center justify-between py-3 text-sm">
               <span className="text-ink-secondary">{v}</span>
               <span className="font-bold text-ink">{k} :</span>
@@ -165,20 +199,17 @@ export default async function ProductPage({
           ))}
         </div>
 
-        {/* add-to-cart row */}
-        <div className="sticky bottom-4 z-30 mt-4 flex items-center gap-4 rounded-2xl bg-white/95 p-3 shadow-lg backdrop-blur md:static md:bg-transparent md:p-0 md:shadow-none">
-          <div className="flex items-center gap-2" dir="ltr">
-            <button className="flex size-12 items-center justify-center rounded-xl bg-field text-2xl text-ink-secondary">−</button>
-            <span className="num flex h-12 w-24 items-center justify-center rounded-xl border border-brand/40 bg-white text-lg font-bold">
-              ۲۴۰
-            </span>
-            <button className="flex size-12 items-center justify-center rounded-xl bg-field text-2xl text-ink-secondary">+</button>
-          </div>
-          <button className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand text-base font-bold text-white transition-colors hover:bg-brand-dark">
-            افزودن به سبد خرید
-            <span className="text-xl">+</span>
-          </button>
-        </div>
+        {/* add-to-cart row (real: wholesale = step picker ↑↓, retail = qty ±) */}
+        <ProductBuyBox
+          productId={product?.id ?? 0}
+          slug={slug}
+          title={title}
+          price={price}
+          image={image}
+          type={ptype}
+          steps={steps}
+          stock={stock}
+        />
 
         {/* intro video */}
         <div className="mt-6 overflow-hidden rounded-2xl shadow-[0_2px_10px_rgba(48,48,66,0.05)]">

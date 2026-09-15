@@ -2,11 +2,16 @@ import axios, { AxiosError } from "axios";
 
 /**
  * API client for the Laravel backend (ShahreSakhtemani).
- * All endpoints live under /api/v1 — see لیست دقیق API Endpointها.docx
+ * Client-side: relative `/backend` → Vercel rewrite → Laravel.
+ * Server-side (SSR): relative is impossible for axios → absolute BACKEND_ORIGIN/api.
  */
 
+const REL_URL = process.env.NEXT_PUBLIC_API_URL ?? "/backend";
+
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+  typeof window === "undefined" && REL_URL.startsWith("/")
+    ? `${process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:8899"}/api`
+    : REL_URL;
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
