@@ -171,3 +171,10 @@ body {
   border-color: #3f3f46;
 }
 .dark .bg-field::placeholder { color: #71717a; }
+
+/* ── Dark theme: پنل حساب کاربری (کارت‌های bg-white صفحات /account) ── */
+.dark .account-panel .bg-white { background-color: #27272a; color: #e4e4e7; }
+.dark .account-panel .text-ink { color: #f4f4f5; }
+.dark .account-panel .text-ink-secondary { color: #a1a1aa; }
+.dark .account-panel .border-gray-100\/80,
+.dark .account-panel .border-gray-200 { border-color: rgba(255, 255, 255, 0.1); }

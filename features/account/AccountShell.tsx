@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useTheme } from "@/hooks/useTheme";
 
 /**
  * Account panel shell per Figma account frames + ایده صفحات reference:
@@ -29,7 +30,7 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <div className="min-h-dvh bg-surface-muted">
+    <div className="account-panel min-h-dvh bg-surface-muted">
       {/* site header (same navy bar) */}
       <SiteBar />
 
@@ -37,12 +38,13 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
         {/* ── sidebar (right) ── */}
         <aside className="shrink-0 lg:w-64">
           {/* desktop menu */}
-          <nav className="hidden rounded-2xl bg-white py-2 shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:block">
+          <nav className="hidden flex-col rounded-2xl bg-white py-2 shadow-[0_2px_10px_rgba(48,48,66,0.05)] dark:bg-zinc-800 lg:flex">
             {MENU.map((m) => (
               <SidebarItem key={m.href} {...m} active={pathname === m.href} />
             ))}
-            <div className="mx-4 my-2 border-t border-border-subtle/60" />
+            <div className="mx-4 my-2 border-t border-border-subtle/60 dark:border-white/10" />
             <LogoutButton />
+            <ThemeAndBackRow />
           </nav>
 
           {/* mobile tab rail */}
@@ -63,6 +65,7 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
             <LogoutButton variant="chip" />
+            <ThemeChip />
           </nav>
         </aside>
 
@@ -70,6 +73,44 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
         <main className="min-w-0 flex-1">{children}</main>
       </div>
     </div>
+  );
+}
+
+/** ردیف «تم دارک + بازگشت به فروشگاه» — دقیقاً مثل انتهای سایدبار پنل ادمین */
+function ThemeAndBackRow() {
+  const { dark, toggle } = useTheme();
+  return (
+    <div className="mt-auto flex shrink-0 items-center justify-between gap-2 border-t border-border-subtle px-3 pb-1 pt-3 dark:border-white/10">
+      <button
+        type="button"
+        onClick={toggle}
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white"
+      >
+        <span aria-hidden>{dark ? "☀️" : "🌙"}</span>
+        {dark ? "تم روشن" : "تم دارک"}
+      </button>
+      <Link
+        href="/"
+        className="rounded-xl px-3 py-2 text-xs text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+      >
+        بازگشت به فروشگاه
+      </Link>
+    </div>
+  );
+}
+
+/** نسخه چیپ (نوار موبایل) */
+function ThemeChip() {
+  const { dark, toggle } = useTheme();
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-ink-secondary shadow-sm dark:bg-zinc-800 dark:text-zinc-300"
+    >
+      <span aria-hidden>{dark ? "☀️" : "🌙"}</span>
+      {dark ? "تم روشن" : "تم دارک"}
+    </button>
   );
 }
 
