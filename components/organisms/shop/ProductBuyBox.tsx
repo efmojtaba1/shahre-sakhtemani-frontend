@@ -87,11 +87,8 @@ export function ProductBuyBox({
                 <path d="M12 19V5M5 12l7-7 7 7" />
               </svg>
             </button>
-            <div className="flex h-12 w-28 flex-col items-center justify-center rounded-xl border border-brand/40 bg-white leading-none">
+            <div className="flex h-12 w-28 items-center justify-center rounded-xl border border-brand/40 bg-white">
               <span className="num text-lg font-bold text-ink">{formatPrice(qty)}</span>
-              <span className="mt-0.5 text-[9px] text-ink-muted">
-                {stepList.length > 1 ? `${stepIdx + 1} از ${stepList.length}` : "مقدار ثابت"}
-              </span>
             </div>
             {/* فلش پایین = مقدار مجاز قبلی */}
             <button
