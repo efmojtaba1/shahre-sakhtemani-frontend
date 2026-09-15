@@ -10,6 +10,27 @@ import { useCartStore } from "@/stores/cart";
 import { api, getToken } from "@/lib/api/client";
 import { useCompare } from "@/app/(store)/compare/page";
 
+/** علاقه‌مندی محلی (localStorage) — بدون لاگین هم کار می‌کند؛ با سرور همگام می‌شود */
+export const FAV_LOCAL_KEY = "shahre_sk_favorites";
+export function localFavorites(): number[] {
+  if (typeof window === "undefined") return [];
+  try {
+    return (JSON.parse(localStorage.getItem(FAV_LOCAL_KEY) ?? "[]") as unknown[]).map(Number).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+export function setLocalFavorite(id: number, on: boolean): number[] {
+  const cur = new Set(localFavorites());
+  if (on) cur.add(id); else cur.delete(id);
+  const next = [...cur];
+  try {
+    localStorage.setItem(FAV_LOCAL_KEY, JSON.stringify(next));
+  } catch { /* quota */ }
+  window.dispatchEvent(new Event("city-favorites-change"));
+  return next;
+}
+
 /**
  * کارت محصول — ساختار/استایل مطابق ProductCard کافه‌شاپ:
  * shell با min-h، ست اکشن‌های عمودی بالا-چپ (علاقه‌مندی/مقایسه)، چیپ درصد تخفیف بالا-راست،
@@ -52,21 +73,40 @@ export function ProductCardHome({
   const credit = Boolean(product.is_credit_sale);
   const inCompare = compareIds.includes(product.id);
 
-  // وضعیت علاقه‌مندی از سرور (فقط لاگین)
+  // وضعیت قلب: محلی (localStorage) بی‌درنگ؛ سرور (لاگین) در پس‌زمینه merge
+  useEffect(() => {
+    setFavorited(localFavorites().includes(product.id));
+    const onChange = () => setFavorited(localFavorites().includes(product.id));
+    window.addEventListener("city-favorites-change", onChange);
+    return () => window.removeEventListener("city-favorites-change", onChange);
+  }, [product.id]);
+
   useEffect(() => {
     if (!getToken() || !product.id) return;
     let dead = false;
     api
       .get("/user/favorites")
       .then((r) => {
-        const list = (r.data?.data ?? []) as { id?: number }[];
-        if (!dead) setFavorited(list.some((f) => Number(f.id) === product.id));
+        const ids = ((r.data?.data ?? []) as { id?: number }[])
+          .map((f) => Number(f.id))
+          .filter(Boolean);
+        if (dead) return;
+        // merge فقط وقتی که کاربر در این لحظه روی قلب این کارت نزده باشد (وگرنه race با toggle)
+        if (!pendingToggle.current) {
+          const merged = Array.from(new Set([...localFavorites(), ...ids]));
+          try {
+            localStorage.setItem(FAV_LOCAL_KEY, JSON.stringify(merged));
+          } catch { /* ignore */ }
+          window.dispatchEvent(new Event("city-favorites-change"));
+        }
       })
       .catch(() => void 0);
     return () => {
       dead = true;
     };
   }, [product.id]);
+
+  const pendingToggle = useRef(false);
 
   useEffect(() => () => { if (addedTimer.current) clearTimeout(addedTimer.current); }, []);
 
@@ -95,13 +135,19 @@ export function ProductCardHome({
     e.preventDefault();
     e.stopPropagation();
     const next = !favorited;
-    setFavorited(next);
-    if (!getToken()) return;
+    pendingToggle.current = true;
+    setLocalFavorite(product.id, next); // UI فوری و حتی بدون لاگین
+    if (!getToken()) {
+      pendingToggle.current = false;
+      return;
+    }
     try {
       if (next) await api.post("/user/favorites", { product_id: product.id });
       else await api.delete(`/user/favorites/${product.id}`);
     } catch {
-      setFavorited(!next);
+      setLocalFavorite(product.id, !next); // خطای سرور → برگشت
+    } finally {
+      setTimeout(() => (pendingToggle.current = false), 300);
     }
   };
 

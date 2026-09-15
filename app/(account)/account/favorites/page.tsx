@@ -1,24 +1,40 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api/client";
+import { api, getToken } from "@/lib/api/client";
+import { productsApi } from "@/lib/api/products";
 import { AccountShell } from "@/features/account/AccountShell";
-import { ProductCardHome } from "@/features/products/ProductCardHome";
+import { ProductCardHome, localFavorites, setLocalFavorite } from "@/features/products/ProductCardHome";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { Product } from "@/lib/api/products";
 
-/** Favorites per Figma «favorites»: grid of liked products with remove. */
+/** Favorites — ترکیب لیست سرور (کاربر لاگین) + لیست محلی (مهمان/localStorage). */
 export default function FavoritesPage() {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery<{ data: Product[] }>({
     queryKey: ["favorites"],
-    queryFn: () => api.get("/user/favorites").then((r) => r.data),
+    queryFn: async () => {
+      const server: Product[] = getToken()
+        ? ((await api.get("/user/favorites").then((r) => r.data?.data ?? []).catch(() => [])) as Product[])
+        : [];
+      const byId = new Map<number, Product>();
+      for (const p of server) if (p?.id) byId.set(Number(p.id), p);
+
+      const localIds = localFavorites().filter((id) => !byId.has(id));
+      if (localIds.length) {
+        // محصولات محلی که سرور ندارد (حالت مهمان) — از لیست فروشگاه پیدا کن
+        const all = await productsApi.list({ per_page: 100 }).catch(() => null);
+        for (const p of all?.data ?? []) if (localIds.includes(Number(p.id))) byId.set(Number(p.id), p);
+      }
+      return { data: [...byId.values()] };
+    },
     retry: false,
   });
 
   const remove = async (id: number) => {
-    await api.delete(`/user/favorites/${id}`).catch(() => null);
+    setLocalFavorite(id, false);
+    if (getToken()) await api.delete(`/user/favorites/${id}`).catch(() => null);
     qc.invalidateQueries({ queryKey: ["favorites"] });
   };
 
