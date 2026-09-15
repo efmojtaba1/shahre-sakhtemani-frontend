@@ -77,7 +77,7 @@ export function WalletChargeModal({ open, onClose }: { open: boolean; onClose: (
       {/* overlay */}
       <button aria-label="بستن" className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
 
-      <div className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:max-w-md sm:rounded-3xl dark:bg-zinc-900">
+      <div className="no-scrollbar relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:max-w-md sm:rounded-3xl dark:bg-zinc-900">
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-bold text-ink dark:text-zinc-100">افزایش موجودی</h2>
           <button onClick={onClose} aria-label="بستن" className="grid size-9 place-items-center rounded-full bg-surface-muted text-ink-secondary transition-colors hover:bg-surface-lavender dark:bg-zinc-800 dark:text-zinc-300">
