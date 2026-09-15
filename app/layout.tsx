@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { vazirmatn, morabba, robotoNum } from "@/lib/fonts";
 import { Providers } from "./Providers";
+import { SvgSprite } from "@/components/atoms/icons/SvgSprite";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/layout/CartDrawer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
@@ -25,6 +26,7 @@ export default function RootLayout({
         className={`${vazirmatn.variable} ${morabba.variable} ${robotoNum.variable} antialiased`}
       >
         <Providers>
+          <SvgSprite />
           <main className="min-h-screen">{children}</main>
           <Footer />
           <MobileBottomNav />
