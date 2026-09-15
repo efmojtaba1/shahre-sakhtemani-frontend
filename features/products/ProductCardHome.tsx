@@ -1,14 +1,37 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/design-tokens";
 import { num } from "@/lib/api/products";
 import type { Product } from "@/lib/api/products";
+import { useCartStore } from "@/stores/cart";
+import { api, getToken } from "@/lib/api/client";
+import { useCompare } from "@/app/(store)/compare/page";
 
 /**
- * Product card per Home.png: white rounded-2xl, heart top-right, green ۱۲٪ chip,
- * cement bag image, title, green old-price strikethrough + ۱۲۵,۰۰۰ تومان,
- * 5 yellow-outline stars + basket icon bottom-left.
+ * کارت محصول — ساختار/استایل مطابق ProductCard کافه‌شاپ:
+ * shell با min-h، ست اکشن‌های عمودی بالا-چپ (علاقه‌مندی/مقایسه)، چیپ درصد تخفیف بالا-راست،
+ * تصویر، نام ۲ خطی + تأمین‌کننده، ردیف قیمت (فعلی + خط‌خورده)، و پایین: امتیاز + دکمه
+ * «افزودن به سبد» که پس از کلیک تا ۲ ثانیه «به سبد اضافه شد ✓» نشان می‌دهد (همان انیمیشن).
+ *
+ * افزوده‌های شهر ساختمانی: بج «عمده» و بج «اعتباری» روی کارت.
  */
+
+const CARD_SHELL_CLASS =
+  "group relative flex h-full min-h-[17.5rem] flex-col rounded-2xl bg-white p-2.5 shadow-[0_2px_10px_rgba(48,48,66,0.05)] transition-shadow hover:shadow-[0_6px_20px_rgba(48,48,66,0.1)] dark:bg-zinc-700 sm:min-h-[18.5rem] lg:min-h-[20rem] lg:p-4";
+
+const SIDE_ACTION_BTN_CLASS =
+  "flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/80 backdrop-blur-sm transition-colors duration-200 dark:bg-zinc-800/70 lg:h-8 lg:w-8";
+
+const IMAGE_CLASS = "mx-auto h-28 w-28 object-contain sm:h-32 sm:w-32 lg:h-36 lg:w-36";
+
+const TITLE_BASE_CLASS =
+  "block min-h-[2.5rem] text-[13px] font-bold text-ink-secondary line-clamp-2 dark:text-white sm:min-h-[2.75rem] sm:text-sm lg:min-h-[3.25rem] lg:text-base";
+
+const SUPPLIER_CLASS = "mt-1 min-h-[1rem] truncate text-xs text-ink-muted";
+
 export function ProductCardHome({
   product,
   className,
@@ -16,63 +39,173 @@ export function ProductCardHome({
   product: Product;
   className?: string;
 }) {
+  const add = useCartStore((s) => s.add);
+  const { ids: compareIds, toggle: toggleCompare } = useCompare();
+  const [favorited, setFavorited] = useState(false);
+  const [added, setAdded] = useState(false);
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const price = num(product.final_price) || num(product.price);
+  const oldPrice = num(product.price);
+  const hasDiscount = num(product.discount_percent) > 0;
+  const wholesale = product.type === "wholesale";
+  const credit = Boolean(product.is_credit_sale);
+  const inCompare = compareIds.includes(product.id);
+
+  // وضعیت علاقه‌مندی از سرور (فقط لاگین)
+  useEffect(() => {
+    if (!getToken() || !product.id) return;
+    let dead = false;
+    api
+      .get("/user/favorites")
+      .then((r) => {
+        const list = (r.data?.data ?? []) as { id?: number }[];
+        if (!dead) setFavorited(list.some((f) => Number(f.id) === product.id));
+      })
+      .catch(() => void 0);
+    return () => {
+      dead = true;
+    };
+  }, [product.id]);
+
+  useEffect(() => () => { if (addedTimer.current) clearTimeout(addedTimer.current); }, []);
+
+  const handleAdd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const qty = wholesale
+      ? (Array.isArray(product.wholesale_steps) && Number(product.wholesale_steps[0])) || 1
+      : 1;
+    add(
+      {
+        productId: product.id,
+        slug: product.slug ?? "",
+        title: product.title ?? (product as { name?: string }).name ?? "",
+        price,
+        image: product.image ?? undefined,
+      },
+      qty,
+    );
+    setAdded(true);
+    if (addedTimer.current) clearTimeout(addedTimer.current);
+    addedTimer.current = setTimeout(() => setAdded(false), 2000);
+  };
+
+  const handleFavorite = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const next = !favorited;
+    setFavorited(next);
+    if (!getToken()) return;
+    try {
+      if (next) await api.post("/user/favorites", { product_id: product.id });
+      else await api.delete(`/user/favorites/${product.id}`);
+    } catch {
+      setFavorited(!next);
+    }
+  };
+
+  const handleCompare = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleCompare(product.id);
+  };
+
   return (
-    <div
-      className={cn(
-        "group relative flex flex-col rounded-2xl bg-white p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)] transition-shadow hover:shadow-[0_6px_20px_rgba(48,48,66,0.1)]",
-        className,
-      )}
-    >
-      <div className="mb-2 flex items-start justify-between">
-        <button aria-label="علاقه‌مندی" className="p-1 text-ink-faint hover:text-danger">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+    <article className={cn(CARD_SHELL_CLASS, className)}>
+      {/* اکشن‌های کناری — بالا-چپ مثل کافه‌شاپ */}
+      <div className="absolute top-1.5 left-1.5 z-10 flex flex-col items-center gap-2">
+        <button
+          type="button"
+          onClick={handleFavorite}
+          aria-label={favorited ? "حذف از علاقه‌مندی" : "افزودن به علاقه‌مندی"}
+          aria-pressed={favorited}
+          className={cn(
+            SIDE_ACTION_BTN_CLASS,
+            favorited
+              ? "text-danger"
+              : "text-ink-faint hover:text-danger dark:text-zinc-300",
+          )}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" className="lg:h-5 lg:w-5" fill={favorited ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7">
             <path d="M12 20.5s-7.5-4.7-9.3-9.4C1.4 7.9 3.6 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.6-1.8 4.7-9.3 9.4-9.3 9.4z" />
           </svg>
         </button>
-        {num(product.discount_percent) > 0 && (
-          <span className="num rounded-full bg-success px-2.5 py-1 text-xs font-bold text-white">
+        <button
+          type="button"
+          onClick={handleCompare}
+          aria-label={inCompare ? "رفتن به مقایسه" : "افزودن به مقایسه"}
+          className={cn(SIDE_ACTION_BTN_CLASS, inCompare ? "text-white bg-brand" : "text-ink-faint hover:text-brand dark:text-zinc-300")}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" className="lg:h-5 lg:w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M7 8 4 11l3 3M4 11h12M17 16l3-3-3-3M20 13H8" />
+          </svg>
+        </button>
+      </div>
+
+      {/* بج‌ها — بالا-راست */}
+      <div className="absolute top-1.5 right-2 z-10 flex flex-col items-end gap-1">
+        {hasDiscount && (
+          <span className="num rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-header-from">
             {product.discount_percent}٪
+          </span>
+        )}
+        {wholesale && (
+          <span className="flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold text-brand ring-1 ring-brand/25" title="فقط به‌صورت عمده و با مقادیر تعیین‌شده قابل سفارش">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+              <path d="M12 3 3 8l9 5 9-5-9-5ZM3 16l9 5 9-5M3 12l9 5 9-5" />
+            </svg>
+            عمده
+          </span>
+        )}
+        {credit && (
+          <span className="flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success ring-1 ring-success/25" title="امکان خرید اعتباری (نسیه)">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="6" width="18" height="13" rx="2.5" />
+              <path d="M3 10h18M16.5 15h1.5" />
+            </svg>
+            اعتباری
           </span>
         )}
       </div>
 
-      <Link href={`/products/${product.slug}`} className="mx-auto block aspect-square w-[70%]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={product.image ?? "/images/cement/Saveh-portland-T2.webp"}
-          alt={product.title}
-          className="h-full w-full object-contain transition-transform group-hover:scale-105"
-          loading="lazy"
-        />
-      </Link>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="relative pt-9">
+          <Link href={`/products/${product.slug}`} aria-label={product.title}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={product.image ?? "/images/cement/Saveh-portland-T2.webp"}
+              alt={product.title}
+              className={cn(IMAGE_CLASS, "transition-transform group-hover:scale-105")}
+              loading="lazy"
+            />
+          </Link>
+        </div>
 
-      <h3 className="mb-2 line-clamp-1 text-center text-[15px] font-bold text-ink-secondary">
-        <Link href={`/products/${product.slug}`}>{product.title}</Link>
-      </h3>
+        <h3 className={cn(TITLE_BASE_CLASS, "mt-2 text-center")}>
+          <Link href={`/products/${product.slug}`}>{product.title}</Link>
+        </h3>
+        <p className={cn(SUPPLIER_CLASS, "text-center")}>
+          {product.brand?.name ?? "\u00A0"}
+        </p>
 
-      <Link
-        href={`/products/${product.slug}#product-guide`}
-        className="mx-auto mb-2 flex w-fit items-center gap-1 text-xs text-brand hover:underline"
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M9.5 9.3a2.5 2.5 0 114.1 1.9c-.8.7-1.6 1.2-1.6 2.3M12 17h.01" />
-        </svg>
-        راهنمای خرید
-      </Link>
-
-      <div className="mb-2 flex items-center justify-center gap-2 text-sm" dir="rtl">
-        {num(product.price) > num(product.final_price) && (
-          <span className="num text-success line-through">{formatPrice(num(product.price))}</span>
-        )}
-        <span className="text-ink-muted">تومان</span>
-        <span className="num font-bold text-ink-secondary">{formatPrice(num(product.final_price) || num(product.price))}</span>
+        <div className="mt-auto flex min-w-0 flex-nowrap items-center justify-center gap-x-1.5 overflow-hidden py-3 sm:gap-x-2" dir="rtl">
+          <span className="num shrink-0 whitespace-nowrap text-sm font-bold text-success sm:text-base lg:text-base">
+            {formatPrice(price)}
+          </span>
+          <span className="shrink-0 text-[10px] text-ink-muted sm:text-xs">تومان</span>
+          {hasDiscount && oldPrice > price && (
+            <span className="num min-w-0 truncate whitespace-nowrap text-xs text-ink-faint line-through sm:text-sm">
+              {formatPrice(oldPrice)}
+            </span>
+          )}
+        </div>
       </div>
 
-      <div className="mt-auto flex items-center justify-between">
-        <div className="flex gap-0.5" dir="rtl">
+      <div className="flex w-full items-center justify-between gap-2">
+        <div className="order-1 flex shrink-0 gap-0.5" dir="rtl">
           {Array.from({ length: 5 }).map((_, i) => (
-            <svg key={i} width="16" height="16" viewBox="0 0 24 24"
+            <svg key={i} width="14" height="14" viewBox="0 0 24 24" className="lg:h-4 lg:w-4"
               fill={i < Math.round(num(product.rating) || 4) ? "#F5B301" : "none"}
               stroke="#F5B301" strokeWidth="1.6">
               <path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9L12 2.5z" />
@@ -80,15 +213,24 @@ export function ProductCardHome({
           ))}
         </div>
         <button
-          aria-label="افزودن به سبد"
-          className="text-ink-secondary transition-colors hover:text-brand"
+          type="button"
+          onClick={handleAdd}
+          className={cn(
+            "order-2 min-w-0 flex-1 rounded-full px-2.5 py-2 text-[11px] font-bold text-white transition-all sm:px-3",
+            added ? "bg-success active:scale-95" : "bg-brand hover:bg-brand-dark active:scale-95",
+          )}
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-            <path d="M4 7h16l-1.3 12.3a1.8 1.8 0 01-1.8 1.7H7.1a1.8 1.8 0 01-1.8-1.7L4 7z" />
-            <path d="M9 10V6a3 3 0 016 0v4" />
-          </svg>
+          <span className="inline-flex min-w-0 items-center justify-center gap-1 sm:gap-1.5">
+            <svg width="16" height="16" viewBox="0 0 24 24" className="block shrink-0 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 7h16l-1.3 12.3a1.8 1.8 0 01-1.8 1.7H7.1a1.8 1.8 0 01-1.8-1.7L4 7z" />
+              <path d="M9 10V6a3 3 0 016 0v4" />
+            </svg>
+            <span className="whitespace-nowrap text-[10px] leading-none sm:text-[11px]">
+              {added ? "به سبد اضافه شد ✓" : "افزودن به سبد"}
+            </span>
+          </span>
         </button>
       </div>
-    </div>
+    </article>
   );
 }

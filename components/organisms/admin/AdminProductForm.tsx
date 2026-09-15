@@ -389,6 +389,23 @@ export function AdminProductForm({
     },
     [mapPickerOpenProp, onMapPickerOpenChange]
   );
+  const primary0Price = variants[0]?.price;
+  const [saleType, setSaleType] = useState<"retail" | "wholesale">("retail");
+  const [stepsText, setStepsText] = useState(""); // «۲۴، ۴۸، ۹۶» — جداکننده فارسی/انگلیسی
+  const [creditSale, setCreditSale] = useState(false);
+  const [creditPrice, setCreditPrice] = useState("");
+
+  const steps = useMemo(
+    () =>
+      stepsText
+        .split(/[،,\s]+/)
+        .map((s) => parseInt(s.replace(/[^0-9۰-۹]/g, "").replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))), 10))
+        .filter((n) => Number.isFinite(n) && n > 0)
+        .sort((a, b) => a - b)
+        .filter((n, i, arr) => arr.indexOf(n) === i),
+    [stepsText],
+  );
+
   const [activeTab, setActiveTab] = useState(1);
   const [showPendingVariantErrors, setShowPendingVariantErrors] =
     useState(false);
@@ -424,6 +441,10 @@ export function AdminProductForm({
     const extra = product.catalog_extra;
     setName(extra?.name ?? product.name);
     setDescription(extra?.description ?? "");
+    setSaleType(product.type === "wholesale" ? "wholesale" : "retail");
+    setStepsText((product.wholesale_steps ?? []).join("، "));
+    setCreditSale(Boolean(product.is_credit_sale));
+    setCreditPrice(product.credit_price != null ? String(product.credit_price) : "");
     setCategoryId(
       extra?.category_id ??
         (product as { category?: { id?: number } }).category?.id ??
@@ -751,6 +772,10 @@ export function AdminProductForm({
       price: Number(primary?.price) || 0,
       stock: Number(primary?.stock) || 0,
       category_id: categoryId ?? undefined,
+      type: saleType,
+      wholesale_steps: saleType === "wholesale" ? steps : [],
+      is_credit_sale: creditSale,
+      credit_price: creditSale && Number(creditPrice) > 0 ? Number(creditPrice) : null,
       main_image,
       catalog_extra: {
         name: name.trim(),
@@ -802,6 +827,11 @@ export function AdminProductForm({
     }
     if (!categoryId) {
       setError(t("admin.catalog.categoryRequired"));
+      return;
+    }
+    if (saleType === "wholesale" && steps.length === 0) {
+      setActiveTab(2);
+      setError("برای محصول عمده‌فروشی حداقل یک «مقدار قابل سفارش» وارد کنید.");
       return;
     }
     if (shippingScope === "map" && !isValidShippingMapZone(shippingMapZone)) {
@@ -1240,6 +1270,87 @@ export function AdminProductForm({
                   loading={configLoading && !!categoryId}
                   required
                 />
+
+                {/* ── نوع عرضه: عمده/خرده + مقادیر قابل سفارش + فروش اعتباری ── */}
+                <div className={`${LABEL_TO_FIELD_CLASS} shrink-0`}>
+                  <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {([
+                      ["retail", "خرده‌فروشی", "کاربر هر مقداری وارد کند"],
+                      ["wholesale", "عمده‌فروشی", "فقط مقادیر تعریف‌شده قابل انتخاب"],
+                    ] as const).map(([val, label, hint]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setSaleType(val)}
+                        className={`rounded-xl border-2 p-3 text-right transition-all ${
+                          saleType === val
+                            ? "border-orange-400 bg-orange-300/10"
+                            : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
+                        }`}
+                      >
+                        <span className="block text-sm font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
+                        <span className="block mt-0.5 text-[11px] font-dana text-gray-400">{hint}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {saleType === "wholesale" && (
+                  <div className={`${LABEL_TO_FIELD_CLASS} shrink-0`}>
+                    <span className={FORM_FIELD_LABEL_CLASS}>مقادیر قابل سفارش (تعداد)</span>
+                    <input
+                      dir="rtl"
+                      value={stepsText}
+                      onChange={(e) => setStepsText(e.target.value)}
+                      placeholder="مثلاً ۲۴۰، ۴۸۰، ۷۲۰"
+                      className="h-11 w-full rounded-xl border border-gray-100 bg-gray-50 px-3 text-sm font-dana outline-none focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                    />
+                    {steps.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {steps.map((s) => (
+                          <span key={s} className="num rounded-lg bg-orange-300/20 px-2 py-0.5 text-xs font-dana-medium text-orange-600 dark:text-orange-300">
+                            {s.toLocaleString("en")}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="pt-1 text-[11px] text-red-500">
+                        حداقل یک مقدار وارد کنید — مشتری در فروشگاه فقط همین‌ها را می‌تواند انتخاب کند.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <label onClick={() => setCreditSale((v) => !v)} className={`${LABEL_TO_FIELD_CLASS} flex shrink-0 cursor-pointer items-center justify-between rounded-xl border border-gray-100 bg-gray-50/60 p-3 dark:border-white/10 dark:bg-zinc-800/40`}>
+                  <span>
+                    <span className="block text-sm font-dana-demibold text-zinc-700 dark:text-white">فروش اعتباری</span>
+                    <span className="block mt-0.5 text-[11px] font-dana text-gray-400">امکان خرید نسیه با قیمت جداگانه</span>
+                  </span>
+                  <span
+                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setCreditSale((v) => !v); }}
+                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${creditSale ? "bg-orange-400" : "bg-gray-300 dark:bg-zinc-600"}`}
+                  >
+                    <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${creditSale ? "left-0.5" : "right-0.5"}`} />
+                  </span>
+                </label>
+
+                {creditSale && (
+                  <div className={`${LABEL_TO_FIELD_CLASS} shrink-0`}>
+                    <span className={FORM_FIELD_LABEL_CLASS}>قیمت فروش اعتباری (تومان)</span>
+                    <input
+                      dir="ltr"
+                      inputMode="numeric"
+                      value={creditPrice}
+                      onChange={(e) => setCreditPrice(e.target.value.replace(/[^0-9]/g, ""))}
+                      placeholder="مثلاً 135000"
+                      className="num h-11 w-full rounded-xl border border-gray-100 bg-gray-50 px-3 text-sm outline-none focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                    />
+                    {Number(creditPrice) > 0 && Number(primary0Price) > 0 && Number(creditPrice) <= Number(primary0Price) && (
+                      <p className="pt-1 text-[11px] text-amber-600">قیمت اعتباری معمولاً از قیمت نقدی بالاتر است.</p>
+                    )}
+                  </div>
+                )}
 
                 {categoryId && !configLoading && fixedAttrs.length > 0 && (
                   <div className={LABEL_TO_FIELD_CLASS}>

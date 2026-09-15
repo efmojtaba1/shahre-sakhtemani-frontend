@@ -32,7 +32,12 @@ export async function uploadImage(
   formData.append("originalWidth", String(params.originalWidth ?? 0));
 
   try {
-    const res = await fetch("/api/upload", { method: "POST", body: formData });
+    // بک‌اند لاراول از طریق پروکسی next.config — همراه با توکن پنل
+    const { getToken } = await import("@/lib/api/client");
+    const headers: Record<string, string> = {};
+    const tok = getToken();
+    if (tok) headers.Authorization = `Bearer ${tok}`;
+    const res = await fetch("/backend/admin/uploads", { method: "POST", body: formData, headers });
     const data = (await res.json()) as ImageUploadResponse;
 
     if (!res.ok && data.success === false) {
@@ -60,33 +65,8 @@ export async function uploadImage(
 /**
  * حذف تصویر ذخیره‌شده از دیسک (مسیر /images/{category}/...)
  */
-export async function deleteImage(url: string): Promise<ImageDeleteResponse> {
-  try {
-    const res = await fetch("/api/upload", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
-    });
-    const data = (await res.json()) as ImageDeleteResponse;
-
-    if (!res.ok && data.success === false) {
-      return data;
-    }
-
-    if (!data.success) {
-      return {
-        success: false,
-        error: UPLOAD_ERROR_MESSAGES.DELETE_FAILED,
-        code: "DELETE_FAILED",
-      };
-    }
-
-    return data;
-  } catch {
-    return {
-      success: false,
-      error: UPLOAD_ERROR_MESSAGES.NETWORK_ERROR,
-      code: "NETWORK_ERROR",
-    };
-  }
+export async function deleteImage(_url: string): Promise<ImageDeleteResponse> {
+  // بک‌اند لاراول فعلاً endpoint حذف تصویر ندارد؛ حذف فقط از لیست فرم انجام می‌شود
+  // و فایل آپلودشده بی‌استفاده می‌ماند (بدون خطای شبکه در کنسول).
+  return { success: true };
 }
