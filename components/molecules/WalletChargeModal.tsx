@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { userApi } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/design-tokens";
@@ -27,7 +27,7 @@ export function submitGatewayForm(res: { action: string; inputs?: Record<string,
  * مودال «افزایش موجودی کیف پول» — انتخاب درگاه + مبلغ → auto-submit فرم درگاه.
  * پاسخ بک‌اند: { action, inputs, method } (RedirectionForm Shetabit/Multipay).
  */
-const QUICK_AMOUNTS = [50_000, 100_000, 200_000, 500_000];
+const QUICK_AMOUNTS = [500_000, 1_000_000, 5_000_000, 10_000_000, 50_000_000, 100_000_000];
 const MIN_AMOUNT = 10_000; // مطابق validate بک‌اند (تومان)
 
 const GATEWAYS = [
@@ -43,12 +43,38 @@ export function WalletChargeModal({ open, onClose }: { open: boolean; onClose: (
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  /** برگشت از درگاه با لغو/بک → حالت «در حال انتقال…» باید آزاد شود.
+   * pageshow(persisted): بازگشت از bfcache (FTER most browsers)
+   * unload هنگام فرستادن فرم درگاه: پرچم navigation می‌گذاریم؛ اگر بعدش
+   * دوباره visible شدیم یعنی کاربر برگشته (لغو/بک) و busy باید آزاد شود. */
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) { setBusy(false); setError(""); }
+    };
+    const onUnload = () => { if (busy) sessionStorage.setItem("city-wallet-navigating", "1"); };
+    const onVis = () => {
+      if (document.visibilityState === "visible" && sessionStorage.getItem("city-wallet-navigating")) {
+        sessionStorage.removeItem("city-wallet-navigating");
+        setBusy(false);
+        setError("");
+      }
+    };
+    window.addEventListener("pageshow", onShow);
+    window.addEventListener("beforeunload", onUnload);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("pageshow", onShow);
+      window.removeEventListener("beforeunload", onUnload);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [busy]);
+
   if (!open) return null;
 
   const sync = (raw: string) => {
     const digits = raw.replace(/[^\d]/g, "").replace(/^0+(?=\d)/, "");
     setText(digits);
-    setAmount(digits ? Math.min(Number(digits), 5_000_000) : 0);
+    setAmount(digits ? Math.min(Number(digits), 100_000_000) : 0);
   };
 
   const submit = async () => {
