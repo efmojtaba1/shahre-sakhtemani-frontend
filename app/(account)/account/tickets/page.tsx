@@ -67,10 +67,10 @@ export default function TicketsPage() {
       {view ? (
         <>
           <div className="mb-4 flex items-center justify-between">
+            <h1 className="text-lg font-bold text-ink-secondary">تیکت #{view.id}</h1>
             <button onClick={() => setView(null)} className="text-sm font-bold text-brand">
               → بازگشت به تیکت‌ها
             </button>
-            <h1 className="text-lg font-bold text-ink-secondary">تیکت #{view.id}</h1>
           </div>
 
           <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition-colors dark:border-white/10 dark:bg-zinc-800">
@@ -111,10 +111,10 @@ export default function TicketsPage() {
         /* ══ new ticket ══ */
         <>
           <div className="mb-4 flex items-center justify-between">
+            <h1 className="text-lg font-bold text-ink-secondary">تیکت جدید</h1>
             <button onClick={() => setCreating(false)} className="text-sm font-bold text-brand">
               → بازگشت به تیکت‌ها
             </button>
-            <h1 className="text-lg font-bold text-ink-secondary">تیکت جدید</h1>
           </div>
 
           <div className="max-w-lg space-y-3 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition-colors dark:border-white/10 dark:bg-zinc-800">
@@ -151,13 +151,13 @@ export default function TicketsPage() {
         /* ══ ticket list ══ */
         <>
           <div className="mb-4 flex items-center justify-between">
+            <h1 className="text-xl font-bold text-ink-secondary">تیکت‌های پشتیبانی</h1>
             <button
               onClick={() => setCreating(true)}
               className="rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark"
             >
               + تیکت جدید
             </button>
-            <h1 className="text-xl font-bold text-ink-secondary">تیکت‌های پشتیبانی</h1>
           </div>
 
           <div className="space-y-3">
