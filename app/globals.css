@@ -166,9 +166,15 @@ body {
 .dark input.bg-field,
 .dark textarea.bg-field,
 .dark select.bg-field {
-  background: #27272a;
+  background: #1f1f23;
   color: #e4e4e7;
-  border-color: #3f3f46;
+  border: 1px solid #3f3f46;
+}
+.dark input.bg-field:focus,
+.dark textarea.bg-field:focus,
+.dark select.bg-field:focus {
+  border-color: #fdba74;
+  box-shadow: 0 0 0 2px rgba(253, 186, 116, 0.2);
 }
 .dark .bg-field::placeholder { color: #71717a; }
 
