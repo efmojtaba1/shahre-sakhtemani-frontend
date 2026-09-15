@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { userApi } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/design-tokens";
+import { numberToPersianWords } from "@/lib/persian-words";
 import { cn } from "@/lib/utils";
 import { getToken } from "@/lib/api/client";
 
@@ -147,6 +148,11 @@ export function WalletChargeModal({ open, onClose }: { open: boolean; onClose: (
             />
             <span className="absolute left-5 top-1/2 -translate-y-1/2 text-sm text-ink-muted dark:text-zinc-500">تومان</span>
           </div>
+          {amount >= MIN_AMOUNT && (
+            <p className="mt-1.5 min-h-5 text-right text-xs leading-5 text-ink-muted dark:text-zinc-500">
+              {numberToPersianWords(amount) ? `معادل: ${numberToPersianWords(amount)} تومان` : ""}
+            </p>
+          )}
         </label>
 
         {/* gateways */}
