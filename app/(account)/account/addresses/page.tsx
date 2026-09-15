@@ -139,7 +139,7 @@ export default function AddressesPage() {
       {open && editing && (
         <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
           <div className="absolute inset-0 bg-black/70" onClick={() => setOpen(false)} />
-          <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-white p-6 md:rounded-[28px]">
+          <div className="no-scrollbar relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-white p-6 md:rounded-[28px]">
             <h2 className="mb-5 text-center font-display text-2xl text-title-indigo">
               {editing.id ? "ویرایش آدرس" : "آدرس جدید"}
             </h2>
