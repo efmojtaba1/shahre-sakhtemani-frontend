@@ -133,6 +133,16 @@ body {
   unicode-bidi: embed;
 }
 
+/* ── اسلایدر محدوده قیمت (پرت از کافه‌شاپ) — دستگیره دایره‌ای ── */
+.shop-price-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  background: var(--color-brand);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+
 /* ── Focus ring واحد (a11y) ── */
 :focus-visible {
   outline: 2px solid var(--color-brand);

@@ -14,9 +14,14 @@ export interface FilterAttribute {
   name: string;
   values: FilterAttributeValue[];
 }
+export interface PriceBounds {
+  min: number;
+  max: number;
+}
 export interface FilterOptions {
   brands: FilterBrand[];
   attributes: FilterAttribute[];
+  price_bounds?: PriceBounds;
 }
 
 export async function fetchFilterOptions(apiBase: string): Promise<FilterOptions> {

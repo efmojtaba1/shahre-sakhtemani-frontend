@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { PriceRangeSlider } from "@/components/molecules/shop/PriceRangeSlider";
 import type { FilterOptions, FilterAttribute } from "@/lib/api/filters";
 
 /**
@@ -19,6 +20,59 @@ const ATTR_LABELS: Record<string, string> = {
   weight: "وزن",
 };
 
+
+/** باید خارج از ProductsFilter تعریف شوند وگرنه هر رندرِ والد، درخت (و اسلایدرِ در حال درگ) را remount می‌کند */
+
+const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+    <div className="border-b border-border-subtle/60 py-4 last:border-0">
+      <p className="mb-3 text-sm font-bold text-ink">{title}</p>
+      {children}
+    </div>
+  );
+
+
+const Check = ({ checked, label, onClick }: { checked: boolean; label: string; onClick: () => void }) => (
+    <button onClick={onClick} className="flex w-full items-center gap-2.5 py-1.5 text-right">
+      <span
+        className={cn(
+          "flex size-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors",
+          checked ? "border-brand bg-brand" : "border-border-strong bg-white",
+        )}
+      >
+        {checked && (
+          <svg viewBox="0 0 12 12" className="size-3 text-white" fill="none">
+            <path d="M2 6.5 4.7 9 10 3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </span>
+      <span className={cn("text-xs", checked ? "font-bold text-ink" : "text-ink-secondary")}>{label}</span>
+    </button>
+  );
+
+
+const Accordion = ({ id, title, count, open, onToggle, children }: { id: string; title: string; count: number; open: boolean; onToggle: () => void; children: React.ReactNode }) => (
+    <div className="border-b border-border-subtle/60 last:border-0">
+      <button
+        onClick={onToggle}
+        className="flex w-full items-center justify-between py-4"
+      >
+        <span className="flex items-center gap-2 text-sm font-bold text-ink">
+          {title}
+          {count > 0 && <span className="num rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold text-brand">{count}</span>}
+        </span>
+        <svg
+          viewBox="0 0 16 16"
+          className={cn("size-4 text-ink-secondary transition-transform", open && "rotate-180")}
+          fill="none"
+        >
+          <path d="m3 6 5 5 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && <div className="pb-3">{children}</div>}
+    </div>
+  );
+
+
 function attrTitle(a: FilterAttribute): string {
   return ATTR_LABELS[a.name?.toLowerCase?.() ?? ""] ?? a.name ?? "ویژگی";
 }
@@ -33,6 +87,9 @@ export function ProductsFilter({
   const router = useRouter();
   const [minPrice, setMinPrice] = useState(sp.min_price ?? "");
   const [maxPrice, setMaxPrice] = useState(sp.max_price ?? "");
+
+  const minNum = Number(minPrice) || 0;
+  const maxNum = Number(maxPrice) || 0;
   const [open, setOpen] = useState<Record<string, boolean>>({ brand: true });
 
   const patch = (p: Record<string, string | undefined>) => {
@@ -43,6 +100,10 @@ export function ProductsFilter({
     q.delete("page");
     router.push(`/products${q.toString() ? `?${q}` : ""}`);
   };
+
+  const PRICE_MIN = options?.price_bounds?.min ?? 0;
+  const PRICE_MAX = options?.price_bounds?.max ?? 100_000_000;
+  const clampRange = (v: number) => Math.min(PRICE_MAX, Math.max(PRICE_MIN, v || PRICE_MIN));
 
   const applyPrice = () => {
     patch({ min_price: minPrice || undefined, max_price: maxPrice || undefined, page: undefined });
@@ -89,53 +150,6 @@ export function ProductsFilter({
   // ── وزن: بازه از لیست مقادیر ویژگی «وزن» (اگر بک‌اند attribute وزن دارد) یا ورودی دستی
   const hasWeightInput = !sp.min_weight && !sp.max_weight;
 
-  const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <div className="border-b border-border-subtle/60 py-4 last:border-0">
-      <p className="mb-3 text-sm font-bold text-ink">{title}</p>
-      {children}
-    </div>
-  );
-
-  const Check = ({ checked, label, onClick }: { checked: boolean; label: string; onClick: () => void }) => (
-    <button onClick={onClick} className="flex w-full items-center gap-2.5 py-1.5 text-right">
-      <span
-        className={cn(
-          "flex size-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors",
-          checked ? "border-brand bg-brand" : "border-border-strong bg-white",
-        )}
-      >
-        {checked && (
-          <svg viewBox="0 0 12 12" className="size-3 text-white" fill="none">
-            <path d="M2 6.5 4.7 9 10 3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        )}
-      </span>
-      <span className={cn("text-xs", checked ? "font-bold text-ink" : "text-ink-secondary")}>{label}</span>
-    </button>
-  );
-
-  const Accordion = ({ id, title, count, children }: { id: string; title: string; count: number; children: React.ReactNode }) => (
-    <div className="border-b border-border-subtle/60 last:border-0">
-      <button
-        onClick={() => setOpen((o) => ({ ...o, [id]: !o[id] }))}
-        className="flex w-full items-center justify-between py-4"
-      >
-        <span className="flex items-center gap-2 text-sm font-bold text-ink">
-          {title}
-          {count > 0 && <span className="num rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold text-brand">{count}</span>}
-        </span>
-        <svg
-          viewBox="0 0 16 16"
-          className={cn("size-4 text-ink-secondary transition-transform", open[id] && "rotate-180")}
-          fill="none"
-        >
-          <path d="m3 6 5 5 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-      {open[id] && <div className="pb-3">{children}</div>}
-    </div>
-  );
-
   return (
     <aside className="hidden w-[282px] shrink-0 lg:block">
       <div className="sticky top-32 rounded-2xl bg-white p-5 shadow-[0_1px_4px_rgba(112,112,143,0.12)]">
@@ -154,50 +168,23 @@ export function ProductsFilter({
           </p>
         </div>
 
-        {/* محدوده قیمت + اسلایدر — طرح فیگما */}
+        {/* محدوده قیمت — اسلایدر دقیقاً مثل کافه‌شاپ: کمترین چپ، بیشترین راست، نرم */}
         <Section title="محدوده قیمت">
-          <div className="mb-1 flex items-center justify-between text-xs">
-            <span className="text-ink-secondary">
-              از : <span className="num font-bold text-ink">{minPrice ? Number(minPrice).toLocaleString("en") : "۰"}</span> تومان
-            </span>
-          </div>
-          <div className="mb-4 flex items-center justify-end text-xs">
-            <span className="text-ink-secondary">
-              تا : <span className="num font-bold text-ink">{maxPrice ? Number(maxPrice).toLocaleString("en") : "۲۴۵,۰۰۰"}</span> تومان
-            </span>
-          </div>
-          {/* اسلایدر دوطرفه ساده: دو ورودی range */}
-          <div className="relative h-6">
-            <div className="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-field" />
-            <div
-              className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-brand"
-              style={{
-                right: `${Math.min(95, (Number(minPrice) / 250000) * 100)}%`,
-                left: `${100 - Math.min(100, Math.max(5, (Number(maxPrice || 245000) / 250000) * 100))}%`,
-              }}
-            />
-            <input
-              type="range" min={0} max={250000} step={5000}
-              value={minPrice || 0}
-              onChange={(e) => setMinPrice(e.target.value)}
-              className="pointer-events-none absolute inset-0 w-full appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-brand [&::-webkit-slider-thumb]:shadow"
-              aria-label="حداقل قیمت"
-            />
-            <input
-              type="range" min={0} max={250000} step={5000}
-              value={maxPrice || 245000}
-              onChange={(e) => setMaxPrice(e.target.value)}
-              className="pointer-events-none absolute inset-0 w-full appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-brand [&::-webkit-slider-thumb]:shadow"
-              aria-label="حداکثر قیمت"
-            />
-          </div>
-          <div className="mt-1 flex justify-between text-[10px] text-ink-muted">
-            <span>ارزان‌ترین</span>
-            <span>گران‌ترین</span>
-          </div>
+          <PriceRangeSlider
+            min={PRICE_MIN}
+            max={PRICE_MAX}
+            valueMin={clampRange(minNum)}
+            valueMax={clampRange(maxNum || PRICE_MAX)}
+            cheapestLabel="ارزان‌ترین"
+            expensiveLabel="گران‌ترین"
+            onChange={(lo, hi) => {
+              setMinPrice(String(lo));
+              setMaxPrice(String(hi === PRICE_MAX ? "" : hi));
+            }}
+          />
           <button
             onClick={applyPrice}
-            className="mt-3 h-10 w-full rounded-xl bg-field text-xs font-bold text-brand hover:bg-surface-lavender"
+            className="mt-1 h-10 w-full rounded-xl bg-field text-xs font-bold text-brand hover:bg-surface-lavender"
           >
             اعمال قیمت
           </button>
@@ -238,7 +225,7 @@ export function ProductsFilter({
 
         {/* برند — چک‌باکس چندانتخابی */}
         {options && options.brands.length > 0 && (
-          <Accordion id="brand" title="برند" count={selectedBrands.length}>
+          <Accordion id="brand" title="برند" count={selectedBrands.length} open={!!open["brand"]} onToggle={() => setOpen((o) => ({ ...o, brand: !o["brand"] }))}>
             {options.brands.map((b) => (
               <Check
                 key={b.id}
@@ -258,7 +245,7 @@ export function ProductsFilter({
               const id = `attr-${a.id}`;
               const count = a.values.filter((v) => selectedAttr.has(String(v.id))).length;
               return (
-                <Accordion key={a.id} id={id} title={attrTitle(a)} count={count}>
+                <Accordion key={a.id} id={id} title={attrTitle(a)} count={count} open={!!open[id]} onToggle={() => setOpen((o) => ({ ...o, [id]: !o[id] }))}>
                   {a.values.map((v) => (
                     <Check
                       key={v.id}
@@ -273,7 +260,7 @@ export function ProductsFilter({
 
         {/* وزن دستی (اگر attribute وزن در بک‌اند تعریف نشده باشد) */}
         {options && !options.attributes.some((a) => attrTitle(a) === "وزن") && (
-          <Accordion id="weight" title="وزن" count={sp.min_weight || sp.max_weight ? 1 : 0}>
+          <Accordion id="weight" title="وزن" count={sp.min_weight || sp.max_weight ? 1 : 0} open={!!open["weight"]} onToggle={() => setOpen((o) => ({ ...o, weight: !o["weight"] }))}>
             <div className="flex items-center gap-2">
               <input
                 value={sp.max_weight ?? ""}
