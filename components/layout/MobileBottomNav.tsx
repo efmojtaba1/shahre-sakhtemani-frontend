@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * نویگیشن پایین موبایل — دقیقاً طبق Footer.png فیگما:
- * [سبد خرید] [کاربر] [لوگوی CITY وسط] [چهارخانه] [همبرگر]
+ * راست→چپ: [همبرگر منو] [دسته‌بندی] [لوگوی CITY وسط] [حساب کاربری] [سبد خرید]
  * سبد از چپ باز می‌شود؛ منوها از راست (SideMenu).
  */
 export function MobileBottomNav() {
@@ -34,6 +34,48 @@ export function MobileBottomNav() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-white/95 backdrop-blur md:hidden"
       >
         <div className="mx-auto flex max-w-lg items-center justify-between px-5 pb-[max(env(safe-area-inset-bottom),0.6rem)] pt-2">
+          {/* منو */}
+          <button
+            onClick={() => setMenuOpen(true)}
+            aria-label="منو"
+            className="flex size-10 items-center justify-center text-ink-secondary transition-colors active:text-brand"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          {/* دسته‌بندی‌ها */}
+          <button
+            onClick={() => setMenuOpen(true)}
+            aria-label="دسته‌بندی محصولات"
+            className="flex size-10 items-center justify-center text-ink-secondary transition-colors active:text-brand"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <rect x="4" y="4" width="6.5" height="6.5" rx="2" />
+              <rect x="13.5" y="4" width="6.5" height="6.5" rx="2" />
+              <rect x="4" y="13.5" width="6.5" height="6.5" rx="2" />
+              <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" />
+            </svg>
+          </button>
+
+          {/* لوگو وسط */}
+          <Link href="/" aria-label="شهر ساختمانی" className="flex items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="شهر ساختمانی" className="h-11 w-auto" />
+          </Link>
+
+          {/* کاربر */}
+          <Link
+            href={userHref}
+            aria-label="حساب کاربری"
+            className="flex size-10 items-center justify-center text-ink-secondary transition-colors active:text-brand"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+              <circle cx="12" cy="8" r="3.4" />
+              <path d="M5 19.5c1.2-3 3.9-4.5 7-4.5s5.8 1.5 7 4.5" />
+            </svg>
+          </Link>
+
           {/* سبد خرید */}
           <button
             onClick={cartOpen}
@@ -52,48 +94,6 @@ export function MobileBottomNav() {
             )}
           </button>
 
-          {/* کاربر */}
-          <Link
-            href={userHref}
-            aria-label="حساب کاربری"
-            className="flex size-10 items-center justify-center text-ink-secondary transition-colors active:text-brand"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-              <circle cx="12" cy="8" r="3.4" />
-              <path d="M5 19.5c1.2-3 3.9-4.5 7-4.5s5.8 1.5 7 4.5" />
-            </svg>
-          </Link>
-
-          {/* لوگو وسط */}
-          <Link href="/" aria-label="شهر ساختمانی" className="flex items-center justify-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="شهر ساختمانی" className="h-11 w-auto" />
-          </Link>
-
-          {/* دسته‌بندی‌ها */}
-          <button
-            onClick={() => setMenuOpen(true)}
-            aria-label="دسته‌بندی محصولات"
-            className="flex size-10 items-center justify-center text-ink-secondary transition-colors active:text-brand"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-              <rect x="4" y="4" width="6.5" height="6.5" rx="2" />
-              <rect x="13.5" y="4" width="6.5" height="6.5" rx="2" />
-              <rect x="4" y="13.5" width="6.5" height="6.5" rx="2" />
-              <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" />
-            </svg>
-          </button>
-
-          {/* منو */}
-          <button
-            onClick={() => setMenuOpen(true)}
-            aria-label="منو"
-            className="flex size-10 items-center justify-center text-ink-secondary transition-colors active:text-brand"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          </button>
         </div>
       </nav>
 
