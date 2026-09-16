@@ -106,6 +106,12 @@ body {
 }
 
 /* ── کرسر pointer برای همه عناصر تعاملی (Tailwind v4 روی preflight دکمه‌ها را default کرده) ── */
+/* دقیقاً مثل کافیشاپ: ارتفاع مرجع پنل — فرم محصول (lg:h-[var(...)]) و سایدبار
+   روی همین می‌نشینند؛ اگر ست نشود گرید تصاویر محصول به ۲۴px جمع می‌شود. */
+:root {
+  --dashboard-sidebar-collapsed-height: min(516px, calc(100vh - 5rem));
+}
+
 @layer base {
   button:not(:disabled),
   [role="button"]:not(:disabled),
