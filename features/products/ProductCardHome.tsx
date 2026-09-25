@@ -144,6 +144,7 @@ export function ProductCardHome({
     try {
       if (next) await api.post("/user/favorites", { product_id: product.id });
       else await api.delete(`/user/favorites/${product.id}`);
+      window.dispatchEvent(new CustomEvent("city:favorites-changed"));
     } catch {
       setLocalFavorite(product.id, !next); // خطای سرور → برگشت
     } finally {

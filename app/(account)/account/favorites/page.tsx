@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, getToken } from "@/lib/api/client";
 import { productsApi } from "@/lib/api/products";
@@ -12,6 +13,13 @@ import type { Product } from "@/lib/api/products";
 /** Favorites — ترکیب لیست سرور (کاربر لاگین) + لیست محلی (مهمان/localStorage). */
 export default function FavoritesPage() {
   const qc = useQueryClient();
+  // وقتی کارت محصول در صفحه دیگری قلب می‌خورد → رفرش بی‌درنگ لیست
+  useEffect(() => {
+    const handler = () => qc.invalidateQueries({ queryKey: ["favorites"] });
+    window.addEventListener("city:favorites-changed", handler);
+    return () => window.removeEventListener("city:favorites-changed", handler);
+  }, [qc]);
+
   const { data, isLoading } = useQuery<{ data: Product[] }>({
     queryKey: ["favorites"],
     queryFn: async () => {
