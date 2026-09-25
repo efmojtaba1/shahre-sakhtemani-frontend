@@ -56,9 +56,11 @@ const SUPPLIER_CLASS = "mt-1 min-h-[1rem] truncate text-xs text-ink-muted";
 export function ProductCardHome({
   product,
   className,
+  isInFavoritesPage = false,
 }: {
   product: Product;
   className?: string;
+  isInFavoritesPage?: boolean;
 }) {
   const add = useCartStore((s) => s.add);
   const { ids: compareIds, toggle: toggleCompare } = useCompare();
@@ -162,22 +164,24 @@ export function ProductCardHome({
     <article className={cn(CARD_SHELL_CLASS, className)}>
       {/* اکشن‌های کناری — بالا-چپ مثل کافه‌شاپ */}
       <div className="absolute top-1.5 left-1.5 z-10 flex flex-col items-center gap-2">
-        <button
-          type="button"
-          onClick={handleFavorite}
-          aria-label={favorited ? "حذف از علاقه‌مندی" : "افزودن به علاقه‌مندی"}
-          aria-pressed={favorited}
-          className={cn(
-            SIDE_ACTION_BTN_CLASS,
-            favorited
-              ? "text-danger"
-              : "text-ink-faint hover:text-danger dark:text-zinc-300",
-          )}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" className="lg:h-5 lg:w-5" fill={favorited ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7">
-            <path d="M12 20.5s-7.5-4.7-9.3-9.4C1.4 7.9 3.6 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.6-1.8 4.7-9.3 9.4-9.3 9.4z" />
-          </svg>
-        </button>
+        {!isInFavoritesPage && (
+          <button
+            type="button"
+            onClick={handleFavorite}
+            aria-label={favorited ? "حذف از علاقه‌مندی" : "افزودن به علاقه‌مندی"}
+            aria-pressed={favorited}
+            className={cn(
+              SIDE_ACTION_BTN_CLASS,
+              favorited
+                ? "text-danger"
+                : "text-ink-faint hover:text-danger dark:text-zinc-300",
+            )}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" className="lg:h-5 lg:w-5" fill={favorited ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7">
+              <path d="M12 20.5s-7.5-4.7-9.3-9.4C1.4 7.9 3.6 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.6-1.8 4.7-9.3 9.4-9.3 9.4z" />
+            </svg>
+          </button>
+        )}
         <button
           type="button"
           onClick={handleCompare}

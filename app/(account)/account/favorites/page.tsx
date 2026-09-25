@@ -71,7 +71,7 @@ export default function FavoritesPage() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
           {items.map((p) => (
             <div key={p.id} className="relative">
-              <ProductCardHome product={p} />
+              <ProductCardHome product={p} isInFavoritesPage />
               <button
                 onClick={() => remove(p.id)}
                 aria-label="حذف از علاقه‌مندی"
