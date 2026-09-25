@@ -139,6 +139,7 @@ export function ProductCardHome({
     const next = !favorited;
     pendingToggle.current = true;
     setLocalFavorite(product.id, next); // UI فوری و حتی بدون لاگین
+    window.dispatchEvent(new CustomEvent("city:favorites-changed")); // پنل علاقه‌مندی‌ها بی‌درنگ همگام شود (حتی مهمان)
     if (!getToken()) {
       pendingToggle.current = false;
       return;

@@ -22,6 +22,8 @@ export default function FavoritesPage() {
 
   const { data, isLoading } = useQuery<{ data: Product[] }>({
     queryKey: ["favorites"],
+    staleTime: 0,
+    refetchOnMount: "always", // هر بار ورود به صفحه = واکشی تازه (رفع نمایش کهنه بعد از قلب‌کردن)
     queryFn: async () => {
       const server: Product[] = getToken()
         ? ((await api.get("/user/favorites").then((r) => r.data?.data ?? []).catch(() => [])) as Product[])
