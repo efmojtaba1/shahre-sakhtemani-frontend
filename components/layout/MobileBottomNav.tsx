@@ -27,6 +27,12 @@ export function MobileBottomNav() {
 
   const userHref = authed ? "/account" : "/login";
 
+  // پنل ادمین ناوبری موبایل خودش را دارد (AdminMobileNav) — این نوار فروشگاهی
+  // نباید روی صفحات /admin دیده شود.
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <>
       <nav

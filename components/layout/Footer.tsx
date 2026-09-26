@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
 
 /**
@@ -10,6 +11,9 @@ import { useI18n } from "@/lib/i18n";
  * 3) دسترسی سریع — 3 columns of links
  * 4) trust logos row (4 white cards)
  * 5) copyright + طراحی و توسعه
+ *
+ * روی پنل ادمین رندر نمی‌شود — غیر مرتبط با خرید و باعث می‌شود لبهٔ پایینی
+ * فرم‌ها از سایدبار پایین‌تر برود (صفحهٔ پنل بلندتر از viewport می‌شود).
  */
 
 const QUICK_LINKS: [string, string][] = [
@@ -43,6 +47,12 @@ const GUIDE_LINKS: [string, string][] = [
 
 export function Footer() {
   const { t } = useI18n();
+  const pathname = usePathname();
+
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <footer className="bg-gradient-to-b from-header-from to-[#1a1950] text-white">
       <div className="md:mx-auto md:max-w-[1440px] px-5 pb-8 pt-8">
