@@ -149,11 +149,11 @@ export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string
   const { dark, toggle } = useTheme();
 
   return (
-    <aside className="hidden lg:block w-full shrink-0 lg:w-64 lg:self-start">
+    <aside className="hidden lg:block w-full shrink-0 lg:w-64 lg:self-stretch">
       <div
         className={cn(
           SHELL,
-          "admin-sidebar-shell sticky top-4 flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] flex-col p-3",
+          "dashboard-sidebar-shell sticky top-4 flex h-full flex-col p-3 lg:min-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden",
         )}
       >
         <Link

@@ -220,3 +220,208 @@ body {
 .dark .account-panel .text-ink-secondary { color: #a1a1aa; }
 .dark .account-panel .border-gray-100\/80,
 .dark .account-panel .border-gray-200 { border-color: rgba(255, 255, 255, 0.1); }
+
+
+/* لیست‌های ادمین: اسکرول مخفی روی جدول؛ نوار اسکرول داخل ریل جدا */
+.admin-list-scroller-hidden {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    overflow-anchor: none;
+}
+
+.admin-list-scroller-hidden::-webkit-scrollbar {
+    display: none;
+}
+
+/* خط پایین هدر sticky هنگام اسکرول — pseudo-element روی خود سلول تا محو نشود */
+.admin-table-sticky-th::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background-color: rgb(229 231 235);
+    pointer-events: none;
+    z-index: 1;
+}
+
+html.dark .admin-table-sticky-th::after {
+    background-color: rgb(255 255 255 / 0.14);
+}
+
+/* وقتی لیست اسکرول دارد، ارتفاع ردیف‌ها طوری تنظیم می‌شود که آخرین ردیف قابل‌مشاهده کامل باشد */
+.admin-list-scroller-hidden.admin-list-rows-snapped table tbody tr {
+    height: var(--admin-list-row-height);
+}
+
+.admin-list-scroller-hidden.admin-list-rows-snapped table tbody td {
+    vertical-align: middle;
+    overflow: hidden;
+}
+
+@media (min-width: 1024px) {
+    .admin-list-scroller-hidden.admin-list-rows-snapped
+        .admin-locations-table
+        tbody
+        td.admin-location-name-col,
+    .admin-list-scroller-hidden.admin-list-rows-snapped
+        .admin-locations-table
+        tbody
+        td.admin-location-en-name-col {
+        overflow: visible;
+    }
+
+    .admin-list-scrollbar-rail-outer,
+    .admin-list-scrollbar-rail {
+        cursor: pointer;
+    }
+
+    .admin-list-scrollbar-rail {
+        scrollbar-width: thin;
+        scrollbar-color: #f4f4f5 transparent;
+        background: transparent;
+    }
+
+    .admin-list-scrollbar-rail::-webkit-scrollbar {
+        width: 9px;
+        cursor: pointer;
+    }
+
+    .admin-list-scrollbar-rail::-webkit-scrollbar-track {
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .admin-list-scrollbar-rail::-webkit-scrollbar-thumb {
+        background: #f4f4f5;
+        border-radius: 9999px;
+        cursor: pointer;
+    }
+
+    .admin-list-scrollbar-rail::-webkit-scrollbar-thumb:hover {
+        cursor: pointer;
+    }
+
+    .admin-list-scrollbar-rail-outer:hover .admin-list-scrollbar-rail {
+        scrollbar-color: rgb(251 146 60 / 0.38) transparent;
+    }
+
+    .admin-list-scrollbar-rail-outer:hover
+        .admin-list-scrollbar-rail::-webkit-scrollbar-thumb {
+        background: rgb(251 146 60 / 0.32);
+    }
+
+    .admin-list-scrollbar-rail-outer:hover
+        .admin-list-scrollbar-rail::-webkit-scrollbar-thumb:hover {
+        background: rgb(251 146 60 / 0.52);
+        cursor: pointer;
+    }
+
+    html.dark .admin-list-scrollbar-rail {
+        scrollbar-color: rgb(255 255 255 / 0.1) transparent;
+    }
+
+    html.dark .admin-list-scrollbar-rail::-webkit-scrollbar-thumb {
+        background: rgb(255 255 255 / 0.1);
+    }
+
+    html.dark .admin-list-scrollbar-rail-outer:hover .admin-list-scrollbar-rail {
+        scrollbar-color: rgb(253 186 116 / 0.28) transparent;
+    }
+
+    html.dark .admin-list-scrollbar-rail-outer:hover
+        .admin-list-scrollbar-rail::-webkit-scrollbar-thumb {
+        background: rgb(253 186 116 / 0.26);
+    }
+
+    html.dark .admin-list-scrollbar-rail-outer:hover
+        .admin-list-scrollbar-rail::-webkit-scrollbar-thumb:hover {
+        background: rgb(253 186 116 / 0.42);
+    }
+}
+
+/* جلوگیری از فلش فوتر هنگام لود checkout */
+.checkout-page-shell {
+    min-height: calc(100dvh - var(--site-header-mobile) - 10rem);
+}
+
+.checkout-page-shell--loading {
+    min-height: 100dvh;
+}
+
+body[data-checkout-loading="true"] footer {
+    visibility: hidden;
+}
+
+@media (min-width: 768px) {
+    .checkout-page-shell {
+        min-height: calc(100dvh - var(--site-header-desktop) - 10rem);
+    }
+}
+
+@keyframes admin-panel-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.admin-panel-fade-in {
+    animation: admin-panel-fade-in 0.3s ease-out;
+}
+
+/* نقشه نشان — انتخاب محدوده ارسال در فرم محصول */
+.admin-shipping-map-overlay .leaflet-container {
+    height: 100%;
+    width: 100%;
+    font-family: inherit;
+}
+
+.admin-shipping-map-overlay .leaflet-draw-toolbar a {
+    background-color: #fff;
+}
+
+/* سایدبار داشبورد: بدون نوار اسکرول */
+.dashboard-sidebar-shell,
+.dashboard-sidebar-nav {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.dashboard-sidebar-shell::-webkit-scrollbar,
+.dashboard-sidebar-nav::-webkit-scrollbar {
+    display: none;
+}
+
+/* لیست دراور سبد: اسکرول با موس/لمس، بدون نوار اسکرول */
+.cart-drawer-items {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.cart-drawer-items::-webkit-scrollbar {
+    display: none;
+}
+
+/* لیست‌های کشویی (استان، شهر، ویژگی‌ها و …): اسکرول بدون نوار */
+.dropdown-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.dropdown-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+/* خلاصه سفارش checkout: اسکرول بدون نوار */
+.checkout-summary-items {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    scrollbar-gutter: auto;
+}
+
+.checkout-summary-items::-webkit-scrollbar {
+    display: none;
+}

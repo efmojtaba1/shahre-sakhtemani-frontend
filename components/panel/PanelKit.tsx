@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AdminSidebar, AdminMobileNav } from "@/components/panel/AdminSidebar";
 import { cn } from "@/lib/utils";
+import { getDashboardSidebarCollapsedHeightCss } from "@/lib/dashboard-sidebar-metrics";
 
 /**
  * Panel layout patterns adapted from Coffeshop-NextJs (DashboardLayout +
@@ -18,14 +19,22 @@ export function PanelShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-dvh bg-surface-muted dark:bg-zinc-900">
+    <div
+      className="dashboard-shell min-h-dvh bg-surface-muted dark:bg-zinc-900"
+      style={
+        {
+          "--dashboard-sidebar-collapsed-height":
+            getDashboardSidebarCollapsedHeightCss(),
+        } as React.CSSProperties
+      }
+    >
       <AdminMobileNav title={title} />
 
-      <div className="container mx-auto flex flex-col gap-6 px-4 py-6 lg:flex-row lg:items-start lg:px-6">
+      <div className="container mx-auto flex flex-col gap-6 px-4 py-6 md:py-10 lg:flex-row lg:items-stretch lg:px-6">
         {/* sidebar — راست (RTL)، دارک، گروه‌بندی‌شده */}
         <AdminSidebar title={title} />
 
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1 lg:min-h-0">{children}</main>
       </div>
     </div>
   );
