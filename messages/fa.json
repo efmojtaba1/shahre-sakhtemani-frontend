@@ -615,7 +615,6 @@
     "roleTemplatesMore": "نقش‌های بیشتر",
     "roleTemplateAdmin": "ادمین",
     "roleTemplateCourier": "پیک",
-    "roleTemplateBarista": "باریستا",
     "roleTemplateSeller": "فروشنده",
     "roleTemplateMarketer": "بازاریاب",
     "roleTemplateWriter": "نویسنده",
@@ -919,7 +918,7 @@
       "supplier": "تأمین‌کننده"
     },
     "active": "فعال",
-    "inactive": "غیرفعال",
+    "inactive": "توقف انتشار",
     "yes": "بله",
     "no": "خیر",
     "name": "نام",
@@ -954,7 +953,6 @@
     "statusPending": "در انتظار",
     "statusUnpublished": "توقف انتشار",
     "statusOutOfStock": "اتمام موجودی",
-    "inactive": "توقف انتشار",
     "settingsPanel": {
       "title": "تنظیمات فروشگاه",
       "formSteps": "مراحل تنظیمات فروشگاه",

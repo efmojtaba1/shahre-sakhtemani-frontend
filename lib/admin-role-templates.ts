@@ -6,7 +6,6 @@
 export const ADMIN_ROLE_TEMPLATE_KEYS = [
   "admin.roleTemplateAdmin",
   "admin.roleTemplateCourier",
-  "admin.roleTemplateBarista",
   "admin.roleTemplateSeller",
   "admin.roleTemplateMarketer",
   "admin.roleTemplateWriter",
@@ -24,12 +23,11 @@ export const ADMIN_ROLE_TEMPLATE_MORE_KEYS = [
 export const ROLE_TEMPLATE_SLUGS: Record<string, string> = {
   "admin.roleTemplateAdmin": "admin",
   "admin.roleTemplateCourier": "courier",
-  "admin.roleTemplateBarista": "barista",
+  "admin.roleTemplateAccountant": "accountant",
+  "admin.roleTemplateSupport": "support",
   "admin.roleTemplateSeller": "seller",
   "admin.roleTemplateMarketer": "marketer",
   "admin.roleTemplateWriter": "writer",
-  "admin.roleTemplateAccountant": "accountant",
-  "admin.roleTemplateSupport": "support",
   "admin.roleTemplateWarehouse": "warehouse",
   "admin.roleTemplatePurchasing": "purchasing",
 };

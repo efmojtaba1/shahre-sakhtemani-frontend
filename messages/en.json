@@ -616,7 +616,6 @@
     "roleTemplatesMore": "More role suggestions",
     "roleTemplateAdmin": "Admin",
     "roleTemplateCourier": "Courier",
-    "roleTemplateBarista": "Barista",
     "roleTemplateSeller": "Sales associate",
     "roleTemplateMarketer": "Marketer",
     "roleTemplateWriter": "Writer",
@@ -921,7 +920,7 @@
       "supplier": "Supplier"
     },
     "active": "Active",
-    "inactive": "Inactive",
+    "inactive": "Unpublished",
     "yes": "Yes",
     "no": "No",
     "name": "Name",
@@ -956,7 +955,6 @@
     "statusPending": "Pending",
     "statusUnpublished": "Unpublished",
     "statusOutOfStock": "Out of stock",
-    "inactive": "Unpublished",
     "settingsPanel": {
       "title": "Shop settings",
       "formSteps": "Store settings steps",
