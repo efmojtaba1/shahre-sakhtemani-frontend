@@ -30,7 +30,7 @@ export function PanelShell({
     >
       <AdminMobileNav title={title} />
 
-      <div className="container mx-auto flex flex-col gap-6 px-4 py-6 md:py-10 lg:flex-row lg:items-stretch lg:px-6">
+      <div className="container mx-auto flex flex-col gap-6 px-4 py-6 md:py-10 lg:flex-row lg:items-start lg:px-6">
         {/* sidebar — راست (RTL)، دارک، گروه‌بندی‌شده */}
         <AdminSidebar title={title} />
 
