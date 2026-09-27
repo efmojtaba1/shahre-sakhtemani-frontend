@@ -24,6 +24,7 @@ import {
 import {
   useCatalogReadiness,
   useCategoryCatalogConfig,
+  useAdminShippingRules,
 } from "@/hooks/queries/use-admin-catalog-crud";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import { queryKeys } from "@/lib/query/keys";
@@ -346,6 +347,7 @@ export function AdminProductForm({
   const toggle = useToggleAdminProductStatus();
   const { data: readiness, isLoading: readinessLoading } =
     useCatalogReadiness();
+  const { data: shippingRules = [] } = useAdminShippingRules();
   const catalogFormLocked =
     !isEdit && (readinessLoading || !readiness?.ready);
   const { data: fetchedProduct, isLoading: productLoading } = useAdminProduct(
@@ -375,6 +377,8 @@ export function AdminProductForm({
   const [feeBasis, setFeeBasis] = useState<"per_unit" | "per_kg">("per_unit");
   const [feeAmount, setFeeAmount] = useState(0);
   const [packaging, setPackaging] = useState("box");
+  // قوانین ارسالِ قابل انتخاب (از فرم «قوانین ارسال»)
+  const [shippingRuleIds, setShippingRuleIds] = useState<number[]>([]);
   const [shippingScope, setShippingScope] = useState<"iran_all" | "map">(
     "iran_all"
   );
@@ -508,6 +512,11 @@ export function AdminProductForm({
     );
     if (extra?.shipping) {
       setShippingMethod(extra.shipping.method);
+      setShippingRuleIds(
+        Array.isArray(extra.shipping.shipping_rule_ids)
+          ? extra.shipping.shipping_rule_ids.filter((n) => typeof n === "number")
+          : []
+      );
       setFeeBasis(extra.shipping.fee_basis);
       setFeeAmount(extra.shipping.fee_amount ?? 0);
       setPackaging(extra.shipping.packaging_type);
@@ -814,6 +823,7 @@ export function AdminProductForm({
         })),
         shipping: {
           method: shippingMethod,
+          shipping_rule_ids: shippingRuleIds,
           fee_basis: feeBasis,
           fee_amount: feeAmount,
           packaging_type: packaging,
@@ -977,6 +987,18 @@ export function AdminProductForm({
       { id: "pickup", name: t("admin.catalog.shipPickup") },
     ],
     [t]
+  );
+
+  // گزینه‌های قابل تیک زدن از قوانین ارسال ثبت‌شده
+  const shippingRuleOptions = useMemo(
+    () =>
+      shippingRules
+        .filter((r) => r.is_active)
+        .map((r) => ({
+          id: r.id,
+          name: `${r.name}${r.fee ? ` — ${r.fee.toLocaleString("en")} تومان` : ""}`,
+        })),
+    [shippingRules]
   );
 
   const feeBasisOptions = useMemo(
@@ -1627,8 +1649,21 @@ export function AdminProductForm({
             <div className={SHIPPING_TAB_CLASS}>
               <div className="grid shrink-0 grid-cols-2 gap-4">
                 <div className="lg:col-span-2">
-                  <SearchableSelect
+                  <SearchableMultiSelect
                     label={t("admin.catalog.shippingMethod")}
+                    placeholder={t("admin.catalog.shippingRulesPlaceholder")}
+                    searchPlaceholder={t("admin.catalog.shippingRulesPlaceholder")}
+                    menuVariant="combobox"
+                    options={shippingRuleOptions}
+                    selectedIds={shippingRuleIds}
+                    onChange={(ids) => setShippingRuleIds(ids)}
+                    hint={t("admin.catalog.shippingRulesHint")}
+                  />
+                </div>
+
+                <div className="lg:col-span-2">
+                  <SearchableSelect
+                    label={t("admin.catalog.shippingCarrier")}
                     options={shippingMethodOptions}
                     value={
                       shippingMethodOptions.find((o) => o.id === shippingMethod)
@@ -1868,6 +1903,20 @@ export function AdminProductForm({
                   <dl className="flex flex-col gap-2 flex-1">
                     <SubmitSummaryRow
                       label={t("admin.catalog.shippingMethod")}
+                      value={
+                        shippingRuleIds.length > 0
+                          ? shippingRuleIds
+                              .map(
+                                (rid) =>
+                                  shippingRuleOptions.find((o) => o.id === rid)
+                                    ?.name ?? String(rid)
+                              )
+                              .join("، ")
+                          : summaryUnset
+                      }
+                    />
+                    <SubmitSummaryRow
+                      label={t("admin.catalog.shippingCarrier")}
                       value={
                         shippingMethodOptions.find(
                           (o) => o.id === shippingMethod
