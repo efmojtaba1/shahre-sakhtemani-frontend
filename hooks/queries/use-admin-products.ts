@@ -107,12 +107,18 @@ export function useToggleAdminProductStatus() {
       queryFetch<{ data: AdminProductRow }>(`/backend/admin/products/${id}/toggle-status`, { method: "POST" }),
     onSuccess: (res, id) => {
       const key = queryKeys.admin.product(String(id));
+      // بک‌اند is_active را برمی‌گرداند، نه status — نرمالایز می‌کنیم
+      const raw = res as unknown as { is_active?: boolean };
       const nextStatus: "active" | "inactive" | "pending" | "out_of_stock" =
-        res?.data?.status ?? "active";
+        raw.is_active === false
+          ? "inactive"
+          : raw.is_active === true
+            ? "active"
+            : (res?.data?.status ?? "active");
       // Optimistically update cache
       qc.setQueryData<AdminProductDetail>(key, (old) => {
         if (!old) return old;
-        return { ...old, status: nextStatus };
+        return { ...old, status: nextStatus, is_active: nextStatus === "active" };
       });
       qc.invalidateQueries({ queryKey: queryKeys.admin.products() });
       qc.invalidateQueries({ queryKey: queryKeys.admin.productsPending() });
