@@ -9,11 +9,17 @@ function bearerToken(): string | null {
 }
 
 export function withAuthHeader(headers?: HeadersInit): Record<string, string> {
+  const incoming = (headers as Record<string, string>) ?? {};
   const out: Record<string, string> = {
     Accept: "application/json",
-    "Content-Type": "application/json",
-    ...((headers as Record<string, string>) ?? {}),
+    ...incoming,
   };
+  // فقط وقتی Content-Type مشخص نشده (و FormData نیست) JSON تنظیم می‌کنیم.
+  // اگر بدنه FormData است، مرورگر خودش multipart را با boundary درست می‌سازد
+  // و نباید Content-Type دستی بزنیم.
+  if (!out["Content-Type"] && !out["content-type"]) {
+    out["Content-Type"] = "application/json";
+  }
   const token = bearerToken();
   if (token && !out.Authorization) out.Authorization = `Bearer ${token}`;
   return out;
