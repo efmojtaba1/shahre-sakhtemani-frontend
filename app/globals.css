@@ -163,10 +163,20 @@ body {
 }
 
 /* ── Focus ring واحد (a11y) ── */
-:focus-visible {
+/* input/textarea/select از این قانون مستثنی هستند — آن‌ها ring طلایی
+   Tailwind خود را دارند و رینگ آبی اضافی دور آن‌ها نمایش داده نمی‌شود */
+:focus-visible:not(input):not(textarea):not(select):not([contenteditable]) {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
   border-radius: var(--radius-control);
+}
+
+/* اطمینان اضافی: inputها نباید outline آبی پیش‌فرض مرورگر هم بگیرند */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[contenteditable]:focus-visible {
+  outline: none;
 }
 
 /* ── tjpc-style parallax — fixed فقط دسکتاپ (iOS janky) ── */
