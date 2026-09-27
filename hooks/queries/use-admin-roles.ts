@@ -73,7 +73,7 @@ export function useUpdateAdminRole() {
       permissionIds?: number[];
     }) =>
       queryFetch<{ data: MockRole }>(`/backend/admin/roles/${id}`, {
-        method: "PATCH",
+        method: "PUT",
         body: JSON.stringify(body),
       }),
     onSuccess: () => {

@@ -631,6 +631,7 @@
     "roleDeleted": "Role deleted.",
     "roleDeleteError": "Cannot delete this role",
     "systemRole": "system",
+    "superAdminReadonlyHint": "The Super Admin role is system-level and automatically receives every permission. It cannot be edited.",
     "permissionsAssignHint": "Enable or disable permissions for this role.",
     "permissionsForRole": "Permissions for “{role}”",
     "permissionsSaved": "Role permissions saved.",

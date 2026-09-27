@@ -10,6 +10,7 @@ import {
 } from "@/hooks/queries/use-admin-roles";
 import { focusInlineEditInput } from "@/lib/admin-inline-edit";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import type { MockRole } from "@/data/mock-panel-data";
 
 const PAGE_STACK_CLASS =
   "flex min-h-0 flex-col gap-3 max-lg:min-h-0 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border-subtle lg:bg-white lg:p-3 dark:lg:border-white/10 dark:lg:bg-zinc-900";
@@ -54,13 +55,38 @@ export function AdminRolePermissionsPanel({
 
   const role = roles.find((r) => r.id === roleId);
 
+  // نقش «مدیر ارشد» (super_admin) فقط‌خواندنی است: تمام دسترسی‌ها تیک خورده و
+  // تغییر نام یا ویرایش دسترسی‌ها برای آن غیرفعال است.
+  const isSuperAdmin = role?.name?.toLowerCase() === "super_admin";
+
+  // فهرست id دسترسی‌های نقش — API یک آرایه آبجکت Permission می‌فرستد
+  function resolvePermissionIds(r: MockRole | undefined): number[] {
+    if (!r) return [];
+    if (Array.isArray(r.permissionIds) && r.permissionIds.length) {
+      return r.permissionIds;
+    }
+    if (Array.isArray(r.permissions)) {
+      return r.permissions
+        .map((p) => (typeof p === "number" ? p : p.id))
+        .filter((id): id is number => typeof id === "number");
+    }
+    return [];
+  }
+
   useEffect(() => {
     if (role) {
       setEditLabel(role.label);
-      setChecked(new Set(role.permissionIds ?? []));
+      let ids = resolvePermissionIds(role);
+      // مدیر ارشد همیشه تمام دسترسی‌ها را دارد — اگر چیزی ثبت نشده بود،
+      // همه تیک بخورند (نمایش فقط‌خواندنی)
+      if (!ids.length && role.name?.toLowerCase() === "super_admin") {
+        ids = permissions.map((p) => p.id);
+      }
+      setChecked(new Set(ids));
       setEditingLabel(false);
     }
-  }, [role]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, permissions]);
 
   useLayoutEffect(() => {
     if (!editingLabel) return;
@@ -163,9 +189,14 @@ export function AdminRolePermissionsPanel({
                 : role.name}
             </p>
           </div>
+          {isSuperAdmin && (
+            <p className="shrink-0 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-dana text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+              {t("admin.superAdminReadonlyHint")}
+            </p>
+          )}
           <div className="flex items-stretch gap-2">
             <div className="min-w-0 flex-1">
-              {editingLabel ? (
+              {editingLabel && !isSuperAdmin ? (
                 <input
                   ref={labelInputRef}
                   value={editLabel}
@@ -185,6 +216,7 @@ export function AdminRolePermissionsPanel({
               className={EDIT_LABEL_BTN_CLASS}
               aria-label={t("admin.editRoleName")}
               aria-pressed={editingLabel}
+              disabled={isSuperAdmin}
             >
               <PencilIcon />
             </button>
@@ -200,14 +232,27 @@ export function AdminRolePermissionsPanel({
             <p className="text-sm font-dana text-gray-500">{t("common.loading")}</p>
           ) : (
             <ul className="grid grid-cols-4 gap-1.5 max-sm:grid-cols-1 sm:max-md:grid-cols-2 md:max-lg:grid-cols-3 lg:grid-cols-4">
-              {permissions.map((perm) => (
+              {permissions.map((perm) => {
+                const permChecked = isSuperAdmin
+                  ? true
+                  : checked.has(perm.id);
+                return (
                 <li key={perm.id}>
-                  <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-transparent px-2 py-2 transition-colors hover:border-gray-200/80 dark:hover:border-white/10">
+                  <label
+                    className={`flex items-start gap-3 rounded-lg border border-transparent px-2 py-2 transition-colors ${
+                      isSuperAdmin
+                        ? "cursor-not-allowed bg-gray-50 dark:bg-white/[0.03]"
+                        : "cursor-pointer hover:border-gray-200/80 dark:hover:border-white/10"
+                    }`}
+                  >
                     <input
                       type="checkbox"
-                      checked={checked.has(perm.id)}
-                      onChange={() => togglePermission(perm.id)}
-                      className="mt-1 cursor-pointer accent-orange-300"
+                      checked={permChecked}
+                      onChange={() => {
+                        if (!isSuperAdmin) togglePermission(perm.id);
+                      }}
+                      disabled={isSuperAdmin}
+                      className="mt-1 cursor-pointer accent-orange-300 disabled:cursor-not-allowed"
                     />
                     <span className="min-w-0">
                       <span className="block text-sm font-dana text-zinc-700 dark:text-white">
@@ -222,7 +267,8 @@ export function AdminRolePermissionsPanel({
                     </span>
                   </label>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </div>
@@ -232,14 +278,16 @@ export function AdminRolePermissionsPanel({
             <p className="text-xs font-dana text-emerald-600">{message}</p>
           )}
           {error && <p className="text-xs font-dana text-red-500">{error}</p>}
-          <button
-            type="button"
-            onClick={saveRole}
-            disabled={updateRole.isPending || permsLoading || !editLabel.trim()}
-            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
-          >
-            {updateRole.isPending ? t("common.saving") : t("common.save")}
-          </button>
+          {!isSuperAdmin && (
+            <button
+              type="button"
+              onClick={saveRole}
+              disabled={updateRole.isPending || permsLoading || !editLabel.trim()}
+              className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
+            >
+              {updateRole.isPending ? t("common.saving") : t("common.save")}
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -367,7 +367,9 @@ function RoleCard({
   t: ReturnType<typeof useLocale>["t"];
 }) {
   const permissionCount =
-    role.permissionIds?.length ?? role.permissions ?? 0;
+    role.permissionIds?.length ??
+    (Array.isArray(role.permissions) ? role.permissions.length : 0) ??
+    0;
 
   return (
     <article

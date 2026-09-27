@@ -1082,9 +1082,9 @@ export interface MockRole {
   id: number;
   name: string;
   label: string;
-  permissionIds: number[];
-  /** تعداد دسترسی — فقط نمایش */
-  permissions?: number;
+  permissionIds?: number[];
+  /** دسترسی‌های نقش — API یک آرایه از آبجکت‌های Permission می‌فرستد */
+  permissions?: MockPermission[] | number;
   isSystem?: boolean;
 }
 
