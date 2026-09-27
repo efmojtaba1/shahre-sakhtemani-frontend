@@ -131,10 +131,10 @@ export function normalizeAdminUser<T extends {
   const roles = anyUser.roles as unknown;
   const name =
     (anyUser.name as string | undefined) ??
-    [first ?? "", last ?? ""].filter(Boolean).join(" ").trim() ||
-    (anyUser.phone as string | undefined) ??
-    (anyUser.email as string | undefined) ??
-    "";
+    ([first ?? "", last ?? ""].filter(Boolean).join(" ").trim() ||
+      (anyUser.phone as string | undefined) ||
+      (anyUser.email as string | undefined) ||
+      "");
   const role =
     (anyUser.role as string | undefined) ??
     (Array.isArray(roles) && roles.length

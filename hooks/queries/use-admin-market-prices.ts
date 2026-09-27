@@ -1,0 +1,56 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query/keys";
+import { queryFetch } from "@/lib/query/fetcher";
+
+export interface AdminMarketPriceRow {
+  id?: number;
+  product: string;
+  unit?: string;
+  low?: number;
+  high?: number;
+  avg?: number;
+  our_price?: number;
+  trend?: "up" | "down" | "flat";
+  price_date?: string;
+}
+
+async function fetchMarketPrices(): Promise<AdminMarketPriceRow[]> {
+  try {
+    const res = await queryFetch<Record<string, unknown>>(
+      "/backend/admin/market-prices"
+    );
+    const payload = res?.data;
+    if (Array.isArray(payload)) return payload as AdminMarketPriceRow[];
+    if (payload && typeof payload === "object") {
+      const inner = (payload as { data?: unknown }).data;
+      if (Array.isArray(inner)) return inner as AdminMarketPriceRow[];
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+export function useAdminMarketPrices() {
+  return useQuery({
+    queryKey: queryKeys.admin.marketPrices(),
+    queryFn: fetchMarketPrices,
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useCreateMarketPrice() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Partial<AdminMarketPriceRow>) =>
+      queryFetch("/backend/admin/market-prices", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.marketPrices() });
+    },
+  });
+}

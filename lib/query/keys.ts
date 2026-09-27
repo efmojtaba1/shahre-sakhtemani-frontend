@@ -67,5 +67,7 @@ export const queryKeys = {
     shipments: () => ["admin", "shipments"] as const,
     auditLogs: () => ["admin", "auditLogs"] as const,
     settings: () => ["admin", "settings"] as const,
+    marketPrices: () => ["admin", "marketPrices"] as const,
+    analytics: () => ["admin", "analytics"] as const,
   },
 } as const;
