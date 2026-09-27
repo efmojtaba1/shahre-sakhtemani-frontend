@@ -392,6 +392,8 @@ export function AdminProductForm({
   const primary0Price = variants[0]?.price;
   const [saleType, setSaleType] = useState<"retail" | "wholesale">("retail");
   const [stepsText, setStepsText] = useState(""); // «۲۴، ۴۸، ۹۶» — جداکننده فارسی/انگلیسی
+  // ورود یکی‌یکیِ مقادیر قابل سفارش (باکس + دکمه «افزودن»)
+  const [stepInput, setStepInput] = useState("");
   const [creditSale, setCreditSale] = useState(false);
   const [creditPrice, setCreditPrice] = useState("");
 
@@ -405,6 +407,27 @@ export function AdminProductForm({
         .filter((n, i, arr) => arr.indexOf(n) === i),
     [stepsText],
   );
+
+  // افزودن یک مقدار قابل سفارش از طریق باکس جداگانه
+  function handleAddStep() {
+    const raw = stepInput.replace(/[^0-9۰-۹]/g, "");
+    if (!raw) return;
+    const n = parseInt(
+      raw.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))),
+      10,
+    );
+    if (!Number.isFinite(n) || n <= 0) return;
+    const next = [...steps, n]
+      .sort((a, b) => a - b)
+      .filter((v, i, arr) => arr.indexOf(v) === i);
+    setStepsText(next.join("، "));
+    setStepInput("");
+  }
+
+  // حذف یکی از مقادیر قابل سفارش
+  function handleRemoveStep(value: number) {
+    setStepsText(steps.filter((s) => s !== value).join("، "));
+  }
 
   const [activeTab, setActiveTab] = useState(1);
   const [showPendingVariantErrors, setShowPendingVariantErrors] =
@@ -1271,86 +1294,127 @@ export function AdminProductForm({
                   required
                 />
 
-                {/* ── نوع عرضه: عمده/خرده + مقادیر قابل سفارش + فروش اعتباری ── */}
-                <div className={`${LABEL_TO_FIELD_CLASS} shrink-0`}>
-                  <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه</span>
+                {/* ── نوع عرضه (نیمه راست) + فروش اعتباری (نیمه چپ) ── */}
+                <div className="shrink-0 space-y-1.5">
+                  <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه و فروش اعتباری</span>
                   <div className="grid grid-cols-2 gap-2">
-                    {([
-                      ["retail", "خرده‌فروشی", "کاربر هر مقداری وارد کند"],
-                      ["wholesale", "عمده‌فروشی", "فقط مقادیر تعریف‌شده قابل انتخاب"],
-                    ] as const).map(([val, label, hint]) => (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => setSaleType(val)}
-                        className={`rounded-xl border-2 p-3 text-right transition-all ${
-                          saleType === val
-                            ? "border-orange-400 bg-orange-300/10"
-                            : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
-                        }`}
-                      >
-                        <span className="block text-sm font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
-                        <span className="block mt-0.5 text-[11px] font-dana text-gray-400">{hint}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {saleType === "wholesale" && (
-                  <div className={`${LABEL_TO_FIELD_CLASS} shrink-0`}>
-                    <span className={FORM_FIELD_LABEL_CLASS}>مقادیر قابل سفارش (تعداد)</span>
-                    <input
-                      dir="rtl"
-                      value={stepsText}
-                      onChange={(e) => setStepsText(e.target.value)}
-                      placeholder="مثلاً ۲۴۰، ۴۸۰، ۷۲۰"
-                      className="h-11 w-full rounded-xl border border-gray-100 bg-gray-50 px-3 text-sm font-dana outline-none focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                    />
-                    {steps.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {steps.map((s) => (
-                          <span key={s} className="num rounded-lg bg-orange-300/20 px-2 py-0.5 text-xs font-dana-medium text-orange-600 dark:text-orange-300">
-                            {s.toLocaleString("en")}
-                          </span>
+                    {/* نیمه راست: انتخاب خرده‌فروشی / عمده‌فروشی — هر دکمه نصف عرض */}
+                    <div className="space-y-1.5">
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {([
+                          ["retail", "خرده‌فروشی", "هر مقدار"],
+                          ["wholesale", "عمده‌فروشی", "مقادیر مشخص"],
+                        ] as const).map(([val, label, hint]) => (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() => setSaleType(val)}
+                            className={`rounded-xl border-2 p-2.5 text-right transition-all ${
+                              saleType === val
+                                ? "border-orange-400 bg-orange-300/10"
+                                : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
+                            }`}
+                          >
+                            <span className="block text-xs font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
+                            <span className="block mt-0.5 text-[10px] font-dana text-gray-400">{hint}</span>
+                          </button>
                         ))}
                       </div>
-                    ) : (
-                      <p className="pt-1 text-[11px] text-red-500">
-                        حداقل یک مقدار وارد کنید — مشتری در فروشگاه فقط همین‌ها را می‌تواند انتخاب کند.
-                      </p>
-                    )}
-                  </div>
-                )}
 
-                <label onClick={() => setCreditSale((v) => !v)} className={`${LABEL_TO_FIELD_CLASS} flex shrink-0 cursor-pointer items-center justify-between rounded-xl border border-gray-100 bg-gray-50/60 p-3 dark:border-white/10 dark:bg-zinc-800/40`}>
-                  <span>
-                    <span className="block text-sm font-dana-demibold text-zinc-700 dark:text-white">فروش اعتباری</span>
-                    <span className="block mt-0.5 text-[11px] font-dana text-gray-400">امکان خرید نسیه با قیمت جداگانه</span>
-                  </span>
-                  <span
-                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setCreditSale((v) => !v); }}
-                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${creditSale ? "bg-orange-400" : "bg-gray-300 dark:bg-zinc-600"}`}
-                  >
-                    <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${creditSale ? "left-0.5" : "right-0.5"}`} />
-                  </span>
-                </label>
+                      {saleType === "wholesale" && (
+                        <div className="space-y-1.5">
+                          <span className="block text-[11px] font-dana text-gray-500 dark:text-gray-400">مقادیر قابل سفارش</span>
+                          {/* باکس ورود یکی‌یکی + دکمه «افزودن» */}
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              dir="ltr"
+                              inputMode="numeric"
+                              value={stepInput}
+                              onChange={(e) => setStepInput(e.target.value.replace(/[^0-9۰-۹]/g, ""))}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  handleAddStep();
+                                }
+                              }}
+                              placeholder="یک عدد وارد کنید"
+                              className="num h-10 min-w-0 flex-1 rounded-xl border border-gray-100 bg-gray-50 px-2.5 text-sm outline-none focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleAddStep}
+                              aria-label="افزودن مقدار قابل سفارش"
+                              className={ADMIN_SECONDARY_ACTION_CLASS}
+                            >
+                              <Icon name="plus" className="h-4 w-4 shrink-0" />
+                              <span>افزودن</span>
+                            </button>
+                          </div>
+                          {steps.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {steps.map((s) => (
+                                <button
+                                  key={s}
+                                  type="button"
+                                  onClick={() => handleRemoveStep(s)}
+                                  className="num group inline-flex items-center gap-1 rounded-lg bg-orange-300/20 px-2 py-0.5 text-xs font-dana-medium text-orange-600 transition-colors hover:bg-red-100 hover:text-red-600 dark:text-orange-300 dark:hover:bg-red-500/15 dark:hover:text-red-300"
+                                  aria-label={`حذف ${s.toLocaleString("en")}`}
+                                >
+                                  {s.toLocaleString("en")}
+                                  <Icon
+                                    name="trash"
+                                    className="h-3 w-3 shrink-0 opacity-50 transition-opacity group-hover:opacity-100"
+                                  />
+                                </button>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-[11px] text-red-500">
+                              حداقل یک مقدار وارد کنید — مشتری در فروشگاه فقط همین‌ها را می‌تواند انتخاب کند.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
 
-                {creditSale && (
-                  <div className={`${LABEL_TO_FIELD_CLASS} shrink-0`}>
-                    <span className={FORM_FIELD_LABEL_CLASS}>قیمت فروش اعتباری (تومان)</span>
-                    <input
-                      dir="ltr"
-                      inputMode="numeric"
-                      value={creditPrice}
-                      onChange={(e) => setCreditPrice(e.target.value.replace(/[^0-9]/g, ""))}
-                      placeholder="مثلاً 135000"
-                      className="num h-11 w-full rounded-xl border border-gray-100 bg-gray-50 px-3 text-sm outline-none focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                    />
-                    {Number(creditPrice) > 0 && Number(primary0Price) > 0 && Number(creditPrice) <= Number(primary0Price) && (
-                      <p className="pt-1 text-[11px] text-amber-600">قیمت اعتباری معمولاً از قیمت نقدی بالاتر است.</p>
-                    )}
+                    {/* نیمه چپ: فروش اعتباری — وقتی روشن شود نصف عرض شده و باکس قیمت کنارش ظاهر می‌شود */}
+                    <div
+                      className={`grid gap-1.5 ${creditSale ? "grid-cols-2" : "grid-cols-1"}`}
+                    >
+                      <label
+                        onClick={() => setCreditSale((v) => !v)}
+                        className="flex h-full min-w-0 cursor-pointer items-center justify-between rounded-xl border border-gray-100 bg-gray-50/60 p-2.5 dark:border-white/10 dark:bg-zinc-800/40"
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-xs font-dana-demibold text-zinc-700 dark:text-white">فروش اعتباری</span>
+                          <span className="block mt-0.5 text-[10px] font-dana text-gray-400">خرید نسیه با قیمت جداگانه</span>
+                        </span>
+                        <span
+                          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${creditSale ? "bg-orange-400" : "bg-gray-300 dark:bg-zinc-600"}`}
+                        >
+                          <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${creditSale ? "left-0.5" : "right-0.5"}`} />
+                        </span>
+                      </label>
+
+                      {creditSale && (
+                        <div className="min-w-0">
+                          <span className="block text-[11px] font-dana text-gray-500 dark:text-gray-400">قیمت اعتباری (تومان)</span>
+                          <input
+                            dir="ltr"
+                            inputMode="numeric"
+                            value={creditPrice}
+                            onChange={(e) => setCreditPrice(e.target.value.replace(/[^0-9]/g, ""))}
+                            placeholder="مثلاً 135000"
+                            className="num mt-1 h-10 w-full rounded-xl border border-gray-100 bg-gray-50 px-2.5 text-sm outline-none focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                          />
+                          {Number(creditPrice) > 0 && Number(primary0Price) > 0 && Number(creditPrice) <= Number(primary0Price) && (
+                            <p className="pt-1 text-[10px] text-amber-600">قیمت اعتباری معمولاً از قیمت نقدی بالاتر است.</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                )}
+                </div>
 
                 {categoryId && !configLoading && fixedAttrs.length > 0 && (
                   <div className={LABEL_TO_FIELD_CLASS}>
