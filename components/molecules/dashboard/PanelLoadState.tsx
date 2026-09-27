@@ -20,6 +20,7 @@ export function PanelLoadState({
   hasData,
   onRetry,
   errorMessageKey = "common.error",
+  emptyMessage,
   children,
 }: PanelLoadStateProps) {
   const { t } = useLocale();
@@ -28,7 +29,7 @@ export function PanelLoadState({
     return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
   }
 
-  if (isError || !hasData) {
+  if (isError) {
     return (
       <div className="space-y-3">
         <p className="font-dana text-red-500">{t(errorMessageKey)}</p>
@@ -42,6 +43,14 @@ export function PanelLoadState({
           </button>
         )}
       </div>
+    );
+  }
+
+  if (!hasData) {
+    return (
+      <p className="py-8 text-center text-sm font-dana text-gray-500">
+        {emptyMessage ?? t("common.noData")}
+      </p>
     );
   }
 
