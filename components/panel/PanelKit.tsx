@@ -22,11 +22,12 @@ export function PanelShell({
       className="dashboard-shell min-h-dvh bg-surface-muted dark:bg-zinc-900"
       style={
         {
-          // ارتفاع واقعی سایدبار پنل ادمین CITY — ثابت (calc(100dvh-2rem)).
-          // فرم‌ها/لیست‌ها باید همین ارتفاع را بگیرند تا لبهٔ پایین‌شان
-          // با لبهٔ پایین سایدبار هم‌تراز شود. این متغیر هم توسط
-          // ADMIN_SIDEBAR_MATCH_STACK_CLASS (فرم جزئیات/ایجاد) خوانده می‌شود.
-          "--dashboard-sidebar-collapsed-height": "calc(100dvh - 2rem)",
+          // ارتفاع واقعی سایدبار پنل ادمین CITY — ثابت. padding بالای صفحه
+          // md:py-10 است (40px بالا + 40px پایین) پس ارتفاع نما =
+          // calc(100dvh - 5rem). فرم‌ها همین مقدار را می‌گیرند تا لبهٔ
+          // پایین‌شان دقیقاً با لبهٔ پایین سایدبار و با همان فاصلهٔ بالا
+          // نسبت به لبهٔ نمایشگر قرار گیرد.
+          "--dashboard-sidebar-collapsed-height": "calc(100dvh - 5rem)",
         } as React.CSSProperties
       }
     >

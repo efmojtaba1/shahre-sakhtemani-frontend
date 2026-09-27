@@ -153,7 +153,7 @@ export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string
       <div
         className={cn(
           SHELL,
-          "dashboard-sidebar-shell sticky top-4 flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] flex-col p-3",
+          "dashboard-sidebar-shell lg:sticky lg:top-10 flex h-[calc(100dvh-5rem)] max-h-[calc(100dvh-5rem)] flex-col p-3",
         )}
       >
         <Link
