@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { AdminSidebar, AdminMobileNav } from "@/components/panel/AdminSidebar";
 import { cn } from "@/lib/utils";
-import { getDashboardSidebarCollapsedHeightCss } from "@/lib/dashboard-sidebar-metrics";
 
 /**
  * Panel layout patterns adapted from Coffeshop-NextJs (DashboardLayout +
@@ -23,8 +22,11 @@ export function PanelShell({
       className="dashboard-shell min-h-dvh bg-surface-muted dark:bg-zinc-900"
       style={
         {
-          "--dashboard-sidebar-collapsed-height":
-            getDashboardSidebarCollapsedHeightCss(),
+          // ارتفاع واقعی سایدبار پنل ادمین CITY — ثابت (calc(100dvh-2rem)).
+          // فرم‌ها/لیست‌ها باید همین ارتفاع را بگیرند تا لبهٔ پایین‌شان
+          // با لبهٔ پایین سایدبار هم‌تراز شود. این متغیر هم توسط
+          // ADMIN_SIDEBAR_MATCH_STACK_CLASS (فرم جزئیات/ایجاد) خوانده می‌شود.
+          "--dashboard-sidebar-collapsed-height": "calc(100dvh - 2rem)",
         } as React.CSSProperties
       }
     >
