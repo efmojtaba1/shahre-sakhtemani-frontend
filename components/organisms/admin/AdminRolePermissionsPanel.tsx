@@ -77,10 +77,11 @@ export function AdminRolePermissionsPanel({
     if (role) {
       setEditLabel(role.label);
       let ids = resolvePermissionIds(role);
-      // مدیر ارشد همیشه تمام دسترسی‌ها را دارد — اگر چیزی ثبت نشده بود،
-      // همه تیک بخورند (نمایش فقط‌خواندنی)
-      if (!ids.length && role.name?.toLowerCase() === "super_admin") {
-        ids = permissions.map((p) => p.id);
+      // مدیر ارشد همیشه تمام دسترسی‌ها را دارد — حتی اگر رابطه‌ای در
+      // دیتابیس ثبت نشده بود، نمایش فقط‌خواندنی همه را تیک می‌زند.
+      if (role.name?.toLowerCase() === "super_admin") {
+        const allIds = permissions.map((p) => p.id);
+        ids = Array.from(new Set([...ids, ...allIds]));
       }
       setChecked(new Set(ids));
       setEditingLabel(false);

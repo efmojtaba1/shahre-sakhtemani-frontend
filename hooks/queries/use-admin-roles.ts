@@ -16,13 +16,36 @@ export function useAdminRoles() {
     queryFn: async () => {
       try {
         const res = await queryFetch<{ data: MockRole[] }>("/backend/admin/roles");
-        return res.data?.length ? res.data : MOCK_ROLES;
+        if (res.data?.length) {
+          // API دسترسی‌ها را به‌صورت آرایه‌ای از آبجکت‌ها می‌فرستد؛
+          // پنل به permissionIds (آرایه id) و permissions (تعداد) نیاز دارد.
+          return res.data.map((r) => normalizeRole(r));
+        }
+        return MOCK_ROLES;
       } catch {
         return MOCK_ROLES;
       }
     },
     staleTime: 30 * 1000,
   });
+}
+
+/** تبدیل خروجی API به ساختاری که پنل انتظار دارد */
+function normalizeRole(role: MockRole): MockRole {
+  const perms = role.permissions;
+  if (Array.isArray(role.permissionIds) && role.permissionIds.length) {
+    return role;
+  }
+  if (Array.isArray(perms)) {
+    const ids = perms
+      .map((p) => (typeof p === "number" ? p : p.id))
+      .filter((id): id is number => typeof id === "number");
+    return { ...role, permissionIds: ids, permissions: ids.length };
+  }
+  if (typeof perms === "number") {
+    return { ...role, permissionIds: role.permissionIds ?? [] };
+  }
+  return { ...role, permissionIds: role.permissionIds ?? [], permissions: 0 };
 }
 
 export function useAdminPermissionsList() {
