@@ -62,9 +62,9 @@ export function parseOptionalCoord(
 
 export function parseOptionalPhone(
   value: string
-): number | undefined {
+): string | undefined {
   const trimmed = value.trim();
   if (!trimmed) return undefined;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : undefined;
+  // کد استان رشته‌ست (ممکن است با صفر شروع شود مثل 021)
+  return trimmed;
 }

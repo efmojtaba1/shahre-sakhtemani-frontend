@@ -15,7 +15,7 @@ export type AdminProvincePayload = {
   name: string;
   en_name?: string | null;
   ar_name?: string | null;
-  phone_code?: number | null;
+  phone_code?: string | null;
   lat?: string | number | null;
   lon?: string | number | null;
 };

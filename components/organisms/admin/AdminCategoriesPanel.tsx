@@ -269,7 +269,7 @@ function CategoryBrowseTable({
   const [focusedRootId, setFocusedRootId] = useState<number | null>(null);
 
   return (
-    <div className="list-scroll-x overflow-x-auto rounded-none border-0">
+    <div className="list-scroll-x shrink-0 overflow-x-auto rounded-none border-0">
         <table className="w-full min-w-[20rem] text-sm font-dana text-start">
           <tbody>
             {tree.map((root) => (
