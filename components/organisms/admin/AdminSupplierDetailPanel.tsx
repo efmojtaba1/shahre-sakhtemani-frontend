@@ -41,7 +41,7 @@ interface AdminSupplierDetailPanelProps {
 type SupplierDocument = { label: string; url: string };
 
 const PAGE_STACK_CLASS =
-  "space-y-3 lg:sticky lg:top-4 lg:flex lg:flex-col lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden lg:gap-2";
+  "space-y-3 lg:sticky lg:top-4 lg:flex lg:flex-col lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden lg:gap-2 lg:rounded-2xl lg:border lg:border-border-subtle lg:bg-white lg:p-3 dark:lg:border-white/10 dark:lg:bg-zinc-900";
 const PANEL_CLASS =
   "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
 const DIVIDER_CLASS = "border-gray-100 dark:border-white/10";

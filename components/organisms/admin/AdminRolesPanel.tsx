@@ -24,7 +24,7 @@ import {
 } from "@/lib/admin-role-templates";
 
 const SIDEBAR_MATCH_STACK_CLASS =
-  "flex min-h-0 flex-col gap-3 max-lg:min-h-0 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden";
+  "flex min-h-0 flex-col gap-3 max-lg:min-h-0 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border-subtle lg:bg-white lg:p-3 dark:lg:border-white/10 dark:lg:bg-zinc-900";
 
 const ROLES_PANEL_RING_CLASS =
   "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden rounded-2xl border border-gray-100 p-4 dark:border-white/10";
