@@ -77,6 +77,19 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-duration-fast: 150ms;
   --animate-duration-base: 300ms;
+
+  /* ── Admin action buttons (Coffeshop port) — تأیید/رد/فعال/غیرفعال/بن ── */
+  --color-admin-action-border: rgb(229 231 235 / 0.8);
+  --color-admin-action-text: rgb(107 114 128);
+  --color-admin-action-success-border-hover: rgb(52 211 153 / 0.5);
+  --color-admin-action-success-text-hover: rgb(5 150 105);
+  --color-admin-action-warning-border-hover: rgb(251 191 36 / 0.55);
+  --color-admin-action-warning-text-hover: rgb(217 119 6);
+  --color-admin-action-danger-border-hover: rgb(252 165 165 / 0.55);
+  --color-admin-action-danger-text-hover: rgb(239 68 68);
+  --color-admin-action-neutral-border-hover: rgb(253 186 116 / 0.5);
+  --color-admin-action-neutral-text-hover: rgb(234 88 12);
+
 }
 
 /* ── Base ── */
@@ -424,4 +437,79 @@ body[data-checkout-loading="true"] footer {
 
 .checkout-summary-items::-webkit-scrollbar {
     display: none;
+}
+
+.dark {
+  /* Admin action buttons — مقادیر تاریک */
+  --color-admin-action-border: rgb(255 255 255 / 0.1);
+  --color-admin-action-text: rgb(209 213 219);
+  --color-admin-action-success-text-hover: rgb(52 211 153);
+  --color-admin-action-warning-text-hover: rgb(251 191 36);
+  --color-admin-action-danger-text-hover: rgb(248 113 113);
+  --color-admin-action-neutral-text-hover: rgb(253 186 116);
+}
+
+/* دکمه outline عملیات پنل ادمین — کلاس‌ها: admin-action-btn + variant */
+@layer components {
+    /* دکمه outline عملیات پنل ادمین — کلاس‌ها: admin-action-btn + variant */
+    .admin-action-btn {
+        display: inline-flex;
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0.75rem;
+        border-width: 1px;
+        border-style: solid;
+        border-color: var(--color-admin-action-border);
+        padding-inline: 0.75rem;
+        padding-block: 0.5rem;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        font-family: var(--font-dana), ui-sans-serif, sans-serif;
+        color: var(--color-admin-action-text);
+        transition-property: color, border-color, background-color;
+        transition-duration: 150ms;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .admin-action-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    .admin-action-btn--static:disabled {
+        cursor: default;
+        opacity: 1;
+        border-color: var(--color-admin-action-success-border-hover);
+        color: var(--color-admin-action-success-text-hover);
+    }
+
+    .admin-action-btn--success:hover:not(:disabled) {
+        border-color: var(--color-admin-action-success-border-hover);
+        color: var(--color-admin-action-success-text-hover);
+    }
+
+    .admin-action-btn--warning:hover:not(:disabled) {
+        border-color: var(--color-admin-action-warning-border-hover);
+        color: var(--color-admin-action-warning-text-hover);
+    }
+
+    .admin-action-btn--danger:hover:not(:disabled) {
+        border-color: var(--color-admin-action-danger-border-hover);
+        color: var(--color-admin-action-danger-text-hover);
+    }
+
+    .admin-action-btn--neutral:hover:not(:disabled) {
+        border-color: var(--color-admin-action-neutral-border-hover);
+        color: var(--color-admin-action-neutral-text-hover);
+    }
+
+    .admin-action-btn--grow {
+        min-width: 0;
+        flex: 1 1 0%;
+    }
+
+    .admin-action-btn--shrink {
+        flex-shrink: 0;
+    }
 }

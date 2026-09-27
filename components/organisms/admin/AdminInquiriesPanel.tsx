@@ -1,0 +1,213 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { queryFetch } from "@/lib/query/fetcher";
+import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
+import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState";
+import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
+
+/** استعلام قیمت محصول — فیلدهای واقعی بک‌اند */
+interface AdminInquiry {
+  id: number;
+  sale_type: string | null;
+  product: string | null;
+  spec: string | null;
+  qty: number | null;
+  unit: string | null;
+  name: string | null;
+  phone: string | null;
+  status: string | null;
+  admin_note: string | null;
+  created_at: string | null;
+}
+
+const STATUS_LABEL: Record<string, { fa: string; cls: string }> = {
+  new: { fa: "جدید", cls: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" },
+  contacted: { fa: "تماس گرفته شد", cls: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" },
+  done: { fa: "تکمیل شد", cls: "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300" },
+};
+
+async function fetchInquiries(q: string): Promise<AdminInquiry[]> {
+  const res = await queryFetch<{ data: AdminInquiry[] }>(
+    `/backend/admin/shop-inquiries${q ? `?search=${encodeURIComponent(q)}` : ""}`
+  );
+  const data = res?.data;
+  return Array.isArray(data) ? data : [];
+}
+
+export default function AdminInquiriesPanel() {
+  const { formatDateTime } = useLocale();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const { data: inquiries = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ["admin-inquiries", searchQuery],
+    queryFn: () => fetchInquiries(searchQuery),
+  });
+
+  const filtered = useMemo(() => {
+    if (!searchQuery.trim()) return inquiries;
+    const q = searchQuery.trim().toLowerCase();
+    return inquiries.filter((r) =>
+      [r.name, r.phone, r.product, r.sale_type, r.spec]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q))
+    );
+  }, [inquiries, searchQuery]);
+
+  const columns = [
+    {
+      key: "id",
+      header: "#",
+      align: "center" as const,
+      className: "max-lg:px-2",
+      render: (r: AdminInquiry) => (
+        <span className="num text-ink-muted">{r.id}</span>
+      ),
+    },
+    {
+      key: "product",
+      header: "محصول",
+      align: "start" as const,
+      className: "max-w-0 w-[28%] max-lg:px-2 lg:max-w-none lg:w-auto",
+      render: (r: AdminInquiry) => (
+        <span className="block truncate text-orange-300" title={r.product ?? ""}>
+          {r.product || "—"}
+        </span>
+      ),
+    },
+    {
+      key: "qty",
+      header: "مقدار",
+      align: "center" as const,
+      className: "hidden lg:table-cell",
+      render: (r: AdminInquiry) =>
+        r.qty ? (
+          <span className="num">
+            {Number(r.qty).toLocaleString("fa-IR")} {r.unit || ""}
+          </span>
+        ) : (
+          "—"
+        ),
+    },
+    {
+      key: "sale_type",
+      header: "نوع فروش",
+      align: "center" as const,
+      className: "hidden lg:table-cell",
+      render: (r: AdminInquiry) =>
+        r.sale_type === "wholesale"
+          ? "عمده"
+          : r.sale_type === "retail"
+            ? "خرده"
+            : "—",
+    },
+    {
+      key: "name",
+      header: "نام مشتری",
+      align: "start" as const,
+      className: "hidden md:table-cell",
+      render: (r: AdminInquiry) => <span>{r.name || "—"}</span>,
+    },
+    {
+      key: "phone",
+      header: "تلفن",
+      align: "center" as const,
+      className: "hidden lg:table-cell",
+      render: (r: AdminInquiry) => (
+        <span dir="ltr" className="num inline-block">
+          {r.phone || "—"}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: "وضعیت",
+      align: "center" as const,
+      className: "max-lg:px-2",
+      render: (r: AdminInquiry) => {
+        const st = STATUS_LABEL[r.status ?? "new"] ?? STATUS_LABEL.new;
+        return (
+          <span
+            className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-bold ${st.cls}`}
+          >
+            {st.fa}
+          </span>
+        );
+      },
+    },
+    {
+      key: "created",
+      header: "تاریخ",
+      align: "center" as const,
+      className: "hidden xl:table-cell",
+      render: (r: AdminInquiry) =>
+        r.created_at ? (
+          <span className="num text-xs text-ink-muted">
+            {formatDateTime ? formatDateTime(r.created_at) : r.created_at}
+          </span>
+        ) : (
+          "—"
+        ),
+    },
+    {
+      key: "actions",
+      header: "عملیات",
+      align: "center" as const,
+      className: "max-lg:px-2",
+      render: (r: AdminInquiry) => (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <a
+            href={`tel:${r.phone}`}
+            className={ADMIN_PRINT_ICON_BTN_CLASS}
+            title={r.phone || ""}
+            aria-label="تماس"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z" />
+            </svg>
+          </a>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <PanelLoadState
+      isLoading={isLoading}
+      isError={isError}
+      hasData={inquiries.length > 0}
+      onRetry={() => refetch()}
+      errorMessageKey="common.error"
+    >
+      <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+            {"استعلام‌ها"}
+          </h2>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="جستجوی نام / محصول / تلفن..."
+            className="w-full max-w-[16rem] rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-zinc-700 outline-none transition-colors focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+          />
+        </div>
+        <AdminListWithScrollbarRail contentKey={`inquiries-${filtered.length}`}>
+          <DataTable
+            columns={columns}
+            data={filtered}
+            emptyMessage="استعلامی ثبت نشده است"
+            wrapperClassName="rounded-none border-0"
+            scrollable={false}
+            stickyHeader
+            tableClassName="min-w-0 w-full"
+          />
+        </AdminListWithScrollbarRail>
+      </div>
+    </PanelLoadState>
+  );
+}

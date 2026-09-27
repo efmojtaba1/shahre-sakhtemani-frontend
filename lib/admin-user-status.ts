@@ -103,8 +103,29 @@ export function normalizeAdminUser<T extends {
   const account_status =
     user.account_status ??
     accountStatusFromFlags(user.is_active, user.is_banned ?? false);
+  // بک‌اند first_name/last_name و roles[] می‌فرستد؛ پنل نام کامل و نقش را از
+  // همین‌ها می‌سازد (برای ردیف‌هایی که فقط name/role دارند هم معکوس کار می‌کند).
+  const anyUser = user as Record<string, unknown>;
+  const first = anyUser.first_name as string | undefined;
+  const last = anyUser.last_name as string | undefined;
+  const roles = anyUser.roles as unknown;
+  const name =
+    (anyUser.name as string | undefined) ??
+    [first ?? "", last ?? ""].filter(Boolean).join(" ").trim() ||
+    (anyUser.phone as string | undefined) ??
+    (anyUser.email as string | undefined) ??
+    "";
+  const role =
+    (anyUser.role as string | undefined) ??
+    (Array.isArray(roles) && roles.length
+      ? typeof roles[0] === "string"
+        ? (roles[0] as string)
+        : String((roles[0] as { name?: string })?.name ?? (roles[0] as { slug?: string })?.slug ?? "customer")
+      : (anyUser.is_admin ? "admin" : "customer"));
   return {
     ...user,
+    name,
+    role,
     account_status,
     is_active: account_status === "active",
   };
