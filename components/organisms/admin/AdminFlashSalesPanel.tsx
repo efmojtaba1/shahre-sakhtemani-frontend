@@ -97,7 +97,13 @@ export function AdminFlashSalesPanel() {
           const sale = resolveFlashSaleForProduct(flashSales, r.name);
           if (!sale) return "—";
           return formatMoney(
-            computeFlashSalePrice(r.price, sale.discount_percent)
+            computeFlashSalePrice(
+              r.price,
+              sale.discount_type === "fixed"
+                ? (sale.discount_amount ?? 0)
+                : sale.discount_percent,
+              sale.discount_type ?? "percent"
+            )
           );
         },
       },
@@ -239,7 +245,13 @@ export function AdminFlashSalesPanel() {
           if (!sale) {
             return <span className="text-sm font-dana text-gray-400">—</span>;
           }
-          const amount = computeFlashSalePrice(row.price, sale.discount_percent);
+          const amount = computeFlashSalePrice(
+            row.price,
+            sale.discount_type === "fixed"
+              ? (sale.discount_amount ?? 0)
+              : sale.discount_percent,
+            sale.discount_type ?? "percent"
+          );
           return (
             <>
               <span className="inline-block lg:hidden" dir="ltr">

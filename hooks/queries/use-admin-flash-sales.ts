@@ -10,7 +10,9 @@ export function useCreateFlashSale() {
   return useMutation({
     mutationFn: async (body: {
       product_name: string;
+      discount_type?: "percent" | "fixed";
       discount_percent: number;
+      discount_amount?: number;
       sale_quantity: number;
       starts_at: string;
       ends_at: string;
@@ -45,7 +47,9 @@ export function useUpdateFlashSale() {
       ...body
     }: {
       id: number;
+      discount_type?: "percent" | "fixed";
       discount_percent: number;
+      discount_amount?: number;
       sale_quantity: number;
       starts_at: string;
       ends_at: string;

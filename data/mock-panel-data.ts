@@ -814,10 +814,17 @@ export const MOCK_BLOG_POSTS: MockBlogPost[] = [
   },
 ];
 
+export type FlashSaleDiscountType = "percent" | "fixed";
+
 export interface MockFlashSale {
   id: number;
   product_name: string;
+  /** نوع تخفیف: درصدی یا مبلغی */
+  discount_type?: FlashSaleDiscountType;
+  /** درصد تخفیف (وقتی نوع = percent) */
   discount_percent: number;
+  /** مبلغ تخفیف به تومان (وقتی نوع = fixed) */
+  discount_amount?: number;
   sale_quantity: number;
   sold_quantity: number;
   starts_at: string;

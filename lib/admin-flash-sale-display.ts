@@ -92,13 +92,36 @@ export function hasFlashSaleForProduct(
   return resolveFlashSaleForProduct(sales, productName) !== undefined;
 }
 
-/** قیمت پس از اعمال درصد تخفیف فروش ویژه — رند به عدد صحیح */
+/**
+ * قیمت فروش ویژه را بر اساس نوع تخفیف محاسبه می‌کند.
+ * - percent: درصدی از قیمت اصلی کم می‌شود.
+ * - fixed:   مبلغ ثابت (به واحد پولی محصول) کم می‌شود.
+ *
+ * رند به عدد صحیح و هرگز کمتر از صفر نمی‌شود.
+ */
 export function computeFlashSalePrice(
+  productPrice: number,
+  discountOrPercent: number,
+  discountType: "percent" | "fixed" = "percent"
+): number {
+  const base = Math.round(productPrice);
+  if (base <= 0) return 0;
+
+  if (discountType === "fixed") {
+    const amount = Math.round(discountOrPercent);
+    if (amount <= 0) return base;
+    return Math.max(0, base - amount);
+  }
+
+  const pct = Math.min(99, Math.max(0, Math.round(discountOrPercent)));
+  if (pct <= 0) return base;
+  return Math.round((base * (100 - pct)) / 100);
+}
+
+/** wrapper قدیمی — فقط برای.percent */
+export function computeFlashSalePercentPrice(
   productPrice: number,
   discountPercent: number
 ): number {
-  const pct = Math.min(99, Math.max(0, Math.round(discountPercent)));
-  const base = Math.round(productPrice);
-  if (base <= 0 || pct <= 0) return base;
-  return Math.round((base * (100 - pct)) / 100);
+  return computeFlashSalePrice(productPrice, discountPercent, "percent");
 }

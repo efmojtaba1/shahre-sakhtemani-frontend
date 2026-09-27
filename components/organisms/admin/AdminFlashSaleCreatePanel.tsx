@@ -2,17 +2,29 @@
 
 import { useMemo, useState } from "react";
 import { Input } from "@/components/atoms/Input";
+import { MoneyInput } from "@/components/atoms/MoneyInput";
 import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
+import { AdminLocaleTimeField } from "@/components/molecules/admin/AdminLocaleTimeField";
+import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
   useCreateFlashSale,
   useUpdateFlashSale,
 } from "@/hooks/queries/use-admin-flash-sales";
-import { computeFlashSalePrice } from "@/lib/admin-flash-sale-display";
+import {
+  computeFlashSalePrice,
+} from "@/lib/admin-flash-sale-display";
 import { formatAmountDigits } from "@/lib/i18n/format";
-import { compareIsoGregorian } from "@/lib/i18n/locale-date-picker";
-import type { MockFlashSale } from "@/data/mock-panel-data";
+import {
+  combineDiscountCodeDateTime,
+  compareDiscountCodeRange,
+  splitDiscountCodeDateTime,
+} from "@/lib/discount-code-datetime";
+import type {
+  FlashSaleDiscountType,
+  MockFlashSale,
+} from "@/data/mock-panel-data";
 import type { AdminProductRow } from "@/types/admin-product";
 import {
   ADMIN_USER_CREATE_ACTION_BUTTON_CLASS,
@@ -28,6 +40,11 @@ interface AdminFlashSaleCreatePanelProps {
   onSaved: () => void;
 }
 
+const TYPE_OPTIONS: { id: FlashSaleDiscountType; nameKey: string }[] = [
+  { id: "percent", nameKey: "admin.flashSale.typePercent" },
+  { id: "fixed", nameKey: "admin.flashSale.typeFixed" },
+];
+
 export function AdminFlashSaleCreatePanel({
   product,
   existingSale,
@@ -40,19 +57,56 @@ export function AdminFlashSaleCreatePanel({
   const update = useUpdateFlashSale();
   const isPending = create.isPending || update.isPending;
 
-  const [discountPercent, setDiscountPercent] = useState(() =>
-    existingSale ? String(existingSale.discount_percent) : ""
+  // نوع تخفیف: درصدی یا مبلغی
+  const [discountType, setDiscountType] = useState<FlashSaleDiscountType>(
+    () => {
+      const fromSale = existingSale?.discount_type;
+      if (fromSale === "percent" || fromSale === "fixed") return fromSale;
+      // fallback: اگر فروش قدیمی ثبت شده ولی نوع نداشته، درصدی در نظر گرفته می‌شود
+      return "percent";
+    }
   );
+
+  // درصد تخفیف (وقتی نوع = percent)
+  const [discountPercent, setDiscountPercent] = useState(() =>
+    existingSale ? String(existingSale.discount_percent ?? "") : ""
+  );
+
+  // مبلغ تخفیف (وقتی نوع = fixed) — به واحد پولی نمایش
+  const [discountAmount, setDiscountAmount] = useState(() => {
+    const raw = existingSale?.discount_amount;
+    if (raw == null) return 0;
+    return Math.round(convert(raw));
+  });
+
   const [saleQuantity, setSaleQuantity] = useState(() =>
     existingSale ? String(existingSale.sale_quantity) : ""
   );
-  const [startsAt, setStartsAt] = useState(() => existingSale?.starts_at ?? "");
-  const [endsAt, setEndsAt] = useState(() => existingSale?.ends_at ?? "");
+
+  const [startsAt, setStartsAt] = useState(() => {
+    if (!existingSale) return "";
+    return splitDiscountCodeDateTime(existingSale.starts_at).date;
+  });
+  const [startsAtTime, setStartsAtTime] = useState(() => {
+    if (!existingSale) return "";
+    return splitDiscountCodeDateTime(existingSale.starts_at).time;
+  });
+  const [endsAt, setEndsAt] = useState(() => {
+    if (!existingSale) return "";
+    return splitDiscountCodeDateTime(existingSale.ends_at).date;
+  });
+  const [endsAtTime, setEndsAtTime] = useState(() => {
+    if (!existingSale) return "23:59";
+    return splitDiscountCodeDateTime(existingSale.ends_at).time;
+  });
+
   const [fieldErrors, setFieldErrors] = useState<{
     discount?: string;
     sale_quantity?: string;
     starts_at?: string;
+    starts_at_time?: string;
     ends_at?: string;
+    ends_at_time?: string;
   }>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [stockExceededMessage, setStockExceededMessage] = useState<string | null>(
@@ -65,6 +119,8 @@ export function AdminFlashSaleCreatePanel({
   const startsAtRequired = t("admin.flashSale.startsAtRequired");
   const endsAtRequired = t("admin.flashSale.endsAtRequired");
   const endsBeforeStart = t("admin.flashSale.endsBeforeStart");
+  const invalidDiscount = t("admin.flashSale.invalidDiscount");
+  const invalidFixedDiscount = t("admin.flashSale.invalidFixedDiscount");
 
   function validateSaleQuantity(raw: string): string | undefined {
     if (!raw.trim()) return undefined;
@@ -92,21 +148,48 @@ export function AdminFlashSaleCreatePanel({
     if (
       nextStartsAt.trim() &&
       nextEndsAt.trim() &&
-      compareIsoGregorian(nextStartsAt, nextEndsAt) > 0
+      compareDiscountCodeRange(
+        combineDiscountCodeDateTime(nextStartsAt, startsAtTime),
+        combineDiscountCodeDateTime(nextEndsAt, endsAtTime)
+      ) > 0
     ) {
       dateErrors.ends_at = endsBeforeStart;
     }
     return dateErrors;
   }
 
-  const flashSalePriceAmount = useMemo(() => {
-    if (!discountPercent.trim()) return null;
-    const discount = Number(discountPercent);
-    if (Number.isNaN(discount) || discount < 1 || discount > 99) {
-      return null;
+  // مقدار عددی تخفیف جاری (بر اساس نوع انتخاب‌شده)
+  const currentDiscountValue = useMemo(() => {
+    if (discountType === "fixed") {
+      const amount = Math.round(discountAmount);
+      return Number.isFinite(amount) && amount > 0 ? amount : 0;
     }
-    return computeFlashSalePrice(displayUnitPrice, discount);
-  }, [discountPercent, displayUnitPrice]);
+    const pct = Number(discountPercent);
+    if (discountPercent.trim() === "" || Number.isNaN(pct)) return 0;
+    return pct;
+  }, [discountType, discountPercent, discountAmount]);
+
+  const isDiscountValid = useMemo(() => {
+    if (discountType === "fixed") {
+      return Math.round(discountAmount) > 0;
+    }
+    const pct = Number(discountPercent);
+    return (
+      discountPercent.trim() !== "" &&
+      !Number.isNaN(pct) &&
+      pct >= 1 &&
+      pct <= 99
+    );
+  }, [discountType, discountPercent, discountAmount]);
+
+  const flashSalePriceAmount = useMemo(() => {
+    if (!isDiscountValid) return null;
+    return computeFlashSalePrice(
+      displayUnitPrice,
+      currentDiscountValue,
+      discountType
+    );
+  }, [isDiscountValid, currentDiscountValue, displayUnitPrice, discountType]);
 
   const flashSalePriceLabel =
     flashSalePriceAmount == null
@@ -115,7 +198,9 @@ export function AdminFlashSaleCreatePanel({
 
   const originalPriceLabel = formatAmountDigits(displayUnitPrice, locale);
   const priceUnitSuffix = ` (${unitLabel})`;
-  const discountLabel = `${t("admin.discount")} (${t("admin.discountCode.percentShort")})`;
+  const discountLabel = `${t("admin.discount")} (${t(
+    "admin.flashSale.typePercent"
+  )})`;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -124,16 +209,25 @@ export function AdminFlashSaleCreatePanel({
       discount?: string;
       sale_quantity?: string;
       starts_at?: string;
+      starts_at_time?: string;
       ends_at?: string;
+      ends_at_time?: string;
     } = {};
-    const discount = Number(discountPercent);
-    if (
-      !discountPercent.trim() ||
-      Number.isNaN(discount) ||
-      discount < 1 ||
-      discount > 99
-    ) {
-      errors.discount = t("admin.flashSale.invalidDiscount");
+
+    if (discountType === "fixed") {
+      if (Math.round(discountAmount) <= 0) {
+        errors.discount = invalidFixedDiscount;
+      }
+    } else {
+      const discount = Number(discountPercent);
+      if (
+        !discountPercent.trim() ||
+        Number.isNaN(discount) ||
+        discount < 1 ||
+        discount > 99
+      ) {
+        errors.discount = invalidDiscount;
+      }
     }
 
     const qty = Number(saleQuantity);
@@ -157,10 +251,13 @@ export function AdminFlashSaleCreatePanel({
     if (stockExceededMessage || Object.keys(errors).length > 0) return;
 
     const payload = {
-      discount_percent: discount,
+      discount_type: discountType,
+      discount_percent: discountType === "percent" ? Number(discountPercent) : 0,
+      discount_amount:
+        discountType === "fixed" ? Math.round(discountAmount) : 0,
       sale_quantity: qty,
-      starts_at: startsAt,
-      ends_at: endsAt,
+      starts_at: combineDiscountCodeDateTime(startsAt, startsAtTime),
+      ends_at: combineDiscountCodeDateTime(endsAt, endsAtTime),
       is_active: true,
     };
 
@@ -222,6 +319,84 @@ export function AdminFlashSaleCreatePanel({
                   contentCenter
                 />
               </div>
+
+              {/* نوع تخفیف: درصدی / مبلغی */}
+              <div className="min-w-0">
+                <SearchableSelect
+                  label={t("admin.flashSale.discountType")}
+                  value={discountType}
+                  options={TYPE_OPTIONS.map((opt) => ({
+                    id: opt.id,
+                    name: t(opt.nameKey),
+                  }))}
+                  onChange={(next) => {
+                    setDiscountType(next as FlashSaleDiscountType);
+                    if (fieldErrors.discount) {
+                      setFieldErrors((p) => ({ ...p, discount: undefined }));
+                    }
+                  }}
+                  trailingIcon="percent"
+                  contentCenter
+                  error={fieldErrors.discount}
+                  inlineError
+                  onErrorDismiss={() =>
+                    setFieldErrors((p) => ({ ...p, discount: undefined }))
+                  }
+                />
+              </div>
+
+              {/* مقدار تخفیف — درصدی یا مبلغی */}
+              {discountType === "fixed" ? (
+                <div className="min-w-0">
+                  <MoneyInput
+                    label={`${t("admin.flashSale.discountAmount")} (${unitLabel})`}
+                    value={discountAmount}
+                    onChange={(value) => {
+                      setDiscountAmount(value);
+                      if (fieldErrors.discount) {
+                        setFieldErrors((p) => ({ ...p, discount: undefined }));
+                      }
+                    }}
+                    dir="ltr"
+                    min={0}
+                    error={fieldErrors.discount}
+                    inlineError
+                    contentCenter
+                    onErrorDismiss={() =>
+                      setFieldErrors((p) => ({ ...p, discount: undefined }))
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="min-w-0">
+                  <Input
+                    label={discountLabel}
+                    type="number"
+                    dir="ltr"
+                    inputMode="numeric"
+                    min={1}
+                    max={99}
+                    value={discountPercent}
+                    error={fieldErrors.discount}
+                    inlineError
+                    inlineErrorOverlay={Boolean(
+                      fieldErrors.discount && discountPercent.trim()
+                    )}
+                    contentCenter
+                    onErrorDismiss={() =>
+                      setFieldErrors((p) => ({ ...p, discount: undefined }))
+                    }
+                    onChange={(e) => {
+                      const next = e.target.value.replace(/\D/g, "").slice(0, 2);
+                      setDiscountPercent(next);
+                      if (fieldErrors.discount) {
+                        setFieldErrors((p) => ({ ...p, discount: undefined }));
+                      }
+                    }}
+                  />
+                </div>
+              )}
+
               <div className="min-w-0">
                 <Input
                   label={t("admin.flashSale.saleQuantity")}
@@ -273,33 +448,8 @@ export function AdminFlashSaleCreatePanel({
                   </p>
                 )}
               </div>
-              <div className="min-w-0">
-                <Input
-                  label={discountLabel}
-                  type="number"
-                  dir="ltr"
-                  inputMode="numeric"
-                  min={1}
-                  max={99}
-                  value={discountPercent}
-                  error={fieldErrors.discount}
-                  inlineError
-                  inlineErrorOverlay={Boolean(
-                    fieldErrors.discount && discountPercent.trim()
-                  )}
-                  contentCenter
-                  onErrorDismiss={() =>
-                    setFieldErrors((p) => ({ ...p, discount: undefined }))
-                  }
-                  onChange={(e) => {
-                    const next = e.target.value.replace(/\D/g, "").slice(0, 2);
-                    setDiscountPercent(next);
-                    if (fieldErrors.discount) {
-                      setFieldErrors((p) => ({ ...p, discount: undefined }));
-                    }
-                  }}
-                />
-              </div>
+
+              {/* قیمت فروش ویژه — خودکار محاسبه می‌شود */}
               <div className="col-span-2 min-w-0 lg:col-span-1">
                 <Input
                   label={`${t("admin.flashSale.price")}${priceUnitSuffix}`}
@@ -311,6 +461,7 @@ export function AdminFlashSaleCreatePanel({
               </div>
             </div>
 
+            {/* تاریخ و ساعت شروع */}
             <div className="grid shrink-0 grid-cols-2 gap-2">
               <AdminLocaleDateField
                 label={t("admin.flashSale.startsAt")}
@@ -321,13 +472,6 @@ export function AdminFlashSaleCreatePanel({
                   setFieldErrors((p) => {
                     const merged = { ...p };
                     if (next.trim()) delete merged.starts_at;
-                    if (next.trim() && endsAt.trim()) {
-                      if (compareIsoGregorian(next, endsAt) > 0) {
-                        merged.ends_at = endsBeforeStart;
-                      } else if (merged.ends_at === endsBeforeStart) {
-                        delete merged.ends_at;
-                      }
-                    }
                     return merged;
                   });
                 }}
@@ -339,8 +483,31 @@ export function AdminFlashSaleCreatePanel({
                   setFieldErrors((p) => ({ ...p, starts_at: undefined }))
                 }
               />
+              <AdminLocaleTimeField
+                label={t("admin.flashSale.startsAtTime")}
+                contentCenter
+                value={startsAtTime}
+                error={fieldErrors.starts_at_time}
+                inlineError
+                onErrorDismiss={() =>
+                  setFieldErrors((p) => ({ ...p, starts_at_time: undefined }))
+                }
+                onChange={(startsAtTime) => {
+                  setStartsAtTime(startsAtTime);
+                  if (fieldErrors.starts_at_time) {
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      starts_at_time: undefined,
+                    }));
+                  }
+                }}
+              />
+            </div>
+
+            {/* تاریخ و ساعت پایان */}
+            <div className="grid shrink-0 grid-cols-2 gap-2">
               <AdminLocaleDateField
-                label={t("admin.ends")}
+                label={t("admin.flashSale.endsAt")}
                 trailingIcon="calendar-clock"
                 value={endsAt}
                 onChange={(next) => {
@@ -348,13 +515,6 @@ export function AdminFlashSaleCreatePanel({
                   setFieldErrors((p) => {
                     const merged = { ...p };
                     if (next.trim()) delete merged.ends_at;
-                    if (startsAt.trim() && next.trim()) {
-                      if (compareIsoGregorian(startsAt, next) > 0) {
-                        merged.ends_at = endsBeforeStart;
-                      } else if (merged.ends_at === endsBeforeStart) {
-                        delete merged.ends_at;
-                      }
-                    }
                     return merged;
                   });
                 }}
@@ -366,8 +526,28 @@ export function AdminFlashSaleCreatePanel({
                   setFieldErrors((p) => ({ ...p, ends_at: undefined }))
                 }
               />
+              <AdminLocaleTimeField
+                label={t("admin.flashSale.endsAtTime")}
+                contentCenter
+                value={endsAtTime}
+                error={fieldErrors.ends_at_time}
+                inlineError
+                onErrorDismiss={() =>
+                  setFieldErrors((p) => ({ ...p, ends_at_time: undefined }))
+                }
+                onChange={(endsAtTime) => {
+                  setEndsAtTime(endsAtTime);
+                  if (fieldErrors.ends_at_time) {
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      ends_at_time: undefined,
+                    }));
+                  }
+                }}
+              />
             </div>
           </div>
+
           <div
             className={`mt-auto w-full shrink-0 border-t pt-2 ${ADMIN_USER_DIVIDER_CLASS}`}
           >
