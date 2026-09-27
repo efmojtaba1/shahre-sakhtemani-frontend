@@ -5,6 +5,7 @@ import { queryKeys } from "@/lib/query/keys";
 import { queryFetch } from "@/lib/query/fetcher";
 import {
   normalizeAdminUser,
+  ACCOUNT_STATUS_TO_API,
   type AdminUserAccountStatus,
 } from "@/lib/admin-user-status";
 import {
@@ -74,12 +75,13 @@ export function useUpdateAdminUserStatus() {
       userId: number;
       status: AdminUserAccountStatus;
     }) => {
+      // بک‌اند مسیر change-status است و عدد می‌پذیرد (0/1/2)
       const data = await queryFetch<{ data: MockAdminUser }>(
-        `/backend/admin/users/${userId}/status`,
+        `/backend/admin/users/${userId}/change-status`,
         {
-          method: "PATCH",
+          method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status }),
+          body: JSON.stringify({ status: ACCOUNT_STATUS_TO_API[status] }),
         }
       );
       return normalizeAdminUser(data.data);

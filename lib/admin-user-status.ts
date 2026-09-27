@@ -6,6 +6,22 @@ export const ADMIN_USER_ACCOUNT_STATUSES: AdminUserAccountStatus[] = [
   "banned",
 ];
 
+/**
+ * بک‌اند وضعیت کاربر را عدد می‌پذیرد و می‌فرستد:
+ * 0 = غیرفعال (inactive) · 1 = فعال (active) · 2 = مسدود (banned)
+ */
+export const ACCOUNT_STATUS_TO_API: Record<AdminUserAccountStatus, number> = {
+  active: 1,
+  inactive: 0,
+  banned: 2,
+};
+
+export const ACCOUNT_STATUS_FROM_API: Record<number, AdminUserAccountStatus> = {
+  0: "inactive",
+  1: "active",
+  2: "banned",
+};
+
 /** کلیدواژه‌های اضافی برای جستجوی وضعیت (علاوه بر برچسب محلی) */
 export const ADMIN_USER_STATUS_SEARCH_ALIASES: Record<
   AdminUserAccountStatus,
@@ -100,12 +116,16 @@ export function normalizeAdminUser<T extends {
   account_status?: AdminUserAccountStatus;
   is_banned?: boolean;
 }>(user: T): T & { account_status: AdminUserAccountStatus; is_active: boolean } {
+  const anyUser = user as Record<string, unknown>;
+  // بک‌اند فیلد عددی status (0/1/2) و status_text می‌فرستد.
+  const numericStatus = typeof anyUser.status === "number" ? anyUser.status : undefined;
   const account_status =
     user.account_status ??
-    accountStatusFromFlags(user.is_active, user.is_banned ?? false);
+    (numericStatus != null && ACCOUNT_STATUS_FROM_API[numericStatus]
+      ? ACCOUNT_STATUS_FROM_API[numericStatus]
+      : accountStatusFromFlags(user.is_active, user.is_banned ?? false));
   // بک‌اند first_name/last_name و roles[] می‌فرستد؛ پنل نام کامل و نقش را از
   // همین‌ها می‌سازد (برای ردیف‌هایی که فقط name/role دارند هم معکوس کار می‌کند).
-  const anyUser = user as Record<string, unknown>;
   const first = anyUser.first_name as string | undefined;
   const last = anyUser.last_name as string | undefined;
   const roles = anyUser.roles as unknown;

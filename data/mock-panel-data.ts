@@ -461,7 +461,8 @@ export interface MockAdminUser {
   email: string;
   role: string;
   account_status: AdminUserAccountStatus;
-  is_active: boolean;
+  /** بک‌اند این فیلد را نمی‌فرستد — از status عددی ساخته می‌شود */
+  is_active?: boolean;
   mobile?: string;
   created_at?: string;
   province?: string;
