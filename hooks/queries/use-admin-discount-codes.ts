@@ -140,6 +140,7 @@ export function useUpdateDiscountCode() {
           ...(body.ends_at != null
             ? { end_date: splitDiscountCodeDateTime(body.ends_at).date }
             : {}),
+          ...(body.is_active != null ? { is_active: body.is_active } : {}),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
