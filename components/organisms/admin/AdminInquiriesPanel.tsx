@@ -32,11 +32,18 @@ const STATUS_LABEL: Record<string, { fa: string; cls: string }> = {
 };
 
 async function fetchInquiries(q: string): Promise<AdminInquiry[]> {
-  const res = await queryFetch<{ data: AdminInquiry[] }>(
+  const res = await queryFetch<Record<string, unknown>>(
     `/backend/admin/shop-inquiries${q ? `?search=${encodeURIComponent(q)}` : ""}`
   );
   const data = res?.data;
-  return Array.isArray(data) ? data : [];
+  // data مستقیماً آرایه است
+  if (Array.isArray(data)) return data as AdminInquiry[];
+  // صفحه‌بندی لاراول: data.data
+  if (data && typeof data === "object") {
+    const inner = (data as { data?: unknown }).data;
+    if (Array.isArray(inner)) return inner as AdminInquiry[];
+  }
+  return [];
 }
 
 export default function AdminInquiriesPanel() {

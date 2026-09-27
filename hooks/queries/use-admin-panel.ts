@@ -115,8 +115,24 @@ export function useAdminCatalog<T>(key: readonly string[], path: string) {
     queryKey: key,
     queryFn: async () => {
       try {
-        const res = await queryFetch<{ data: T[] }>(path);
-        return res.data ?? [];
+        const res = await queryFetch<Record<string, unknown>>(path);
+        const payload = res?.data;
+
+        // حالت ۱: data مستقیماً یک آرایه است
+        if (Array.isArray(payload)) return payload as T[];
+
+        // حالت ۲: صفحه‌بندی لاراول — data.data و data.current_page
+        if (payload && typeof payload === "object") {
+          const inner = (payload as { data?: unknown }).data;
+          if (Array.isArray(inner)) return inner as T[];
+          // حالت ۳: { status, data: { data: [...] } }
+          const nested = (payload as { data?: { data?: unknown } }).data;
+          if (nested && typeof nested === "object") {
+            const inner2 = (nested as { data?: unknown }).data;
+            if (Array.isArray(inner2)) return inner2 as T[];
+          }
+        }
+        return [];
       } catch {
         return [];
       }
