@@ -21,6 +21,7 @@ import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-style
 import {
   ADMIN_ROLE_TEMPLATE_KEYS,
   ADMIN_ROLE_TEMPLATE_MORE_KEYS,
+  ROLE_TEMPLATE_SLUGS,
 } from "@/lib/admin-role-templates";
 
 const SIDEBAR_MATCH_STACK_CLASS =
@@ -55,6 +56,7 @@ export function AdminRolesPanel() {
   const createPermission = useCreateAdminPermission();
   const deleteRole = useDeleteAdminRole();
   const [label, setLabel] = useState("");
+  const [roleName, setRoleName] = useState("");
   const [selectedRoleId, setSelectedRoleId] = useState<number | null>(null);
   const [showCreatePermission, setShowCreatePermission] = useState(false);
   const [showMoreRoleTemplates, setShowMoreRoleTemplates] = useState(false);
@@ -129,8 +131,12 @@ export function AdminRolesPanel() {
       return;
     }
     try {
-      await createRole.mutateAsync({ label: trimmed });
+      await createRole.mutateAsync({
+        label: trimmed,
+        name: roleName.trim() || undefined,
+      });
       setLabel("");
+      setRoleName("");
     } catch (err) {
       const apiMessage =
         err instanceof Error && err.message ? err.message : "";
@@ -229,6 +235,7 @@ export function AdminRolesPanel() {
                   type="button"
                   onClick={() => {
                     setLabel(templateLabel);
+                    setRoleName(ROLE_TEMPLATE_SLUGS[key] ?? "");
                     setLabelError(null);
                   }}
                   className={TEMPLATE_CHIP_CLASS}
@@ -259,13 +266,14 @@ export function AdminRolesPanel() {
                     type="button"
                     onClick={() => {
                       setLabel(templateLabel);
+                      setRoleName(ROLE_TEMPLATE_SLUGS[key] ?? "");
                       setLabelError(null);
                     }}
                     className={TEMPLATE_CHIP_CLASS}
                   >
                     {templateLabel}
                   </button>
-                );
+                  );
               })}
           </div>
 
@@ -284,6 +292,16 @@ export function AdminRolesPanel() {
                   setLabelError(null);
                   setLabelErrorFading(false);
                 }}
+              />
+            </div>
+            <div className="min-w-0 flex-1 sm:max-w-[14rem]">
+              <Input
+                label={t("admin.roleName")}
+                value={roleName}
+                onChange={(e) => setRoleName(e.target.value)}
+                placeholder={t("admin.roleNamePlaceholder")}
+                className={PLAIN_FIELD_CLASS}
+                dir="ltr"
               />
             </div>
             <Button
