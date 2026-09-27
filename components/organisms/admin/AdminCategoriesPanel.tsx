@@ -837,6 +837,7 @@ export function AdminCategoriesPanel() {
 
       <AdminListWithScrollbarRail
         contentKey={`${searchQuery}-${tree.length}-${categorySearchResults.length}`}
+        snapRows={false}
       >
         {isSearching ? (
           <CategorySearchResults

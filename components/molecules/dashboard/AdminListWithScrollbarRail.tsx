@@ -104,6 +104,15 @@ interface AdminListWithScrollbarRailProps {
   listRingClassName?: string;
   /** اسکرول به انتهای محتوا — مناسب گفتگو/تیکت */
   scrollToEnd?: boolean;
+  /**
+   * قفل کردن ارتفاع ردیف‌ها برای جا گرفتن دقیق N ردیف کامل در viewport.
+   * فقط برای جداول ساده با ردیف‌های هم‌ارتفاع (مثلاً کاربران، سفارش‌ها).
+   * برای جداول درختی (دسته‌بندی‌ها) که ارتفاع ردیف‌ها متفاوت است،
+   * باید false باشد وگرنه ردیفِ والدِ بازشده باعث می‌شود ارتفاع همهٔ
+   * ردیف‌ها بزرگ‌تر از حد طبیعی در نظر گرفته شود و یک اسکرول‌بار اضافه
+   * ظاهر شود.
+   */
+  snapRows?: boolean;
 }
 
 /**
@@ -114,6 +123,7 @@ export function AdminListWithScrollbarRail({
   contentKey,
   listRingClassName = "",
   scrollToEnd = false,
+  snapRows = true,
 }: AdminListWithScrollbarRailProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -148,7 +158,7 @@ export function AdminListWithScrollbarRail({
     const el = contentRef.current;
     if (!el) return;
 
-    if (!window.matchMedia("(min-width: 1024px)").matches) {
+    if (!window.matchMedia("(min-width: 1024px)").matches || !snapRows) {
       clearRowSnap(el);
       naturalRowHeightRef.current = null;
       updateSpacerHeight();
@@ -159,7 +169,7 @@ export function AdminListWithScrollbarRail({
     snapTableRowHeights(el, naturalRowHeightRef);
     updateSpacerHeight();
     scrollContentToEnd();
-  }, [scrollContentToEnd, updateSpacerHeight]);
+  }, [scrollContentToEnd, updateSpacerHeight, snapRows]);
 
   useLayoutEffect(() => {
     naturalRowHeightRef.current = null;
@@ -171,6 +181,12 @@ export function AdminListWithScrollbarRail({
 
     const observer = new ResizeObserver(syncRowHeights);
     observer.observe(el);
+
+    // محتوای درختی (دسته‌بندی‌ها): expand/collapse زیرمجموعه‌ها ارتفاع
+    // اسکرول را تغییر می‌دهد، اما چون اندازهٔ خود اسکرولر ثابت است
+    // ResizeObserver بالا شلیک نمی‌کند. به اولین فرزند هم گوش می‌دهیم.
+    const inner = el.firstElementChild as HTMLElement | null;
+    if (inner) observer.observe(inner);
 
     const frame = requestAnimationFrame(() => {
       syncRowHeights();
