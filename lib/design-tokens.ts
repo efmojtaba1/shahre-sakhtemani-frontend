@@ -55,6 +55,26 @@ export function formatPrice(value: number): string {
   return new Intl.NumberFormat("en-US").format(value);
 }
 
+/**
+ * جداکنندهٔ سه‌رقمی برای فیلدهای ورودی خام (`<input>` بدون MoneyInput).
+ * فقط ارقام را نگه می‌دارد و با کاما جدا می‌کند؛ برای onChange استفاده شود.
+ *
+ * @example
+ * value={priceText}
+ * onChange={(e) => setPriceText(formatPriceInput(e.target.value))}
+ */
+export function formatPriceInput(input: string): string {
+  const digits = input.replace(/[^\d]/g, "");
+  if (!digits) return "";
+  return new Intl.NumberFormat("en-US").format(Number(digits));
+}
+
+/** پارس کردن مقدار فرمت‌شده (با کاما) به عدد — برای ارسال به API */
+export function parsePriceInput(input: string): number {
+  const digits = String(input ?? "").replace(/[^\d]/g, "");
+  return digits ? Number(digits) : 0;
+}
+
 /** تاریخ شمسی — با verta سمت بک‌اند هماهنگ */
 export function formatJalali(date: Date | string): string {
   const d = typeof date === "string" ? new Date(date) : date;

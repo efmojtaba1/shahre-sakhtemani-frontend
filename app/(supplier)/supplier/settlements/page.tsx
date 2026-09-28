@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PanelShell, PanelCard, PanelTable, StatusBadge, type PanelColumn } from "@/components/panel/PanelKit";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { supplierApi, type SupplierSettlement } from "@/lib/api/supplier";
+import { formatPriceInput } from "@/lib/design-tokens";
 
 /** Supplier — تسویه حساب‌ها (مرحله ۵): لیست + درخواست تسویه جدید. */
 export default function SupplierSettlementsPage() {
@@ -58,7 +59,7 @@ export default function SupplierSettlementsPage() {
             dir="ltr"
             inputMode="numeric"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => setAmount(formatPriceInput(e.target.value))}
             className="num h-11 flex-1 rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none"
           />
           <button

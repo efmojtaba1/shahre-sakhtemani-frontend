@@ -7,6 +7,7 @@ import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { MoneyInput } from "@/components/atoms/MoneyInput";
+import { formatPriceInput } from "@/lib/design-tokens";
 import { Textarea } from "@/components/atoms/Textarea";
 import { Button } from "@/components/atoms/Button";
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
@@ -808,7 +809,7 @@ export function AdminProductForm({
       type: saleType,
       wholesale_steps: saleType === "wholesale" ? steps : [],
       is_credit_sale: creditSale,
-      credit_price: creditSale && Number(creditPrice) > 0 ? Number(creditPrice) : null,
+      credit_price: creditSale && Number(creditPrice.replace(/[^0-9]/g, "")) > 0 ? Number(creditPrice.replace(/[^0-9]/g, "")) : null,
       main_image,
       catalog_extra: {
         name: name.trim(),
@@ -1426,11 +1427,11 @@ export function AdminProductForm({
                             dir="ltr"
                             inputMode="numeric"
                             value={creditPrice}
-                            onChange={(e) => setCreditPrice(e.target.value.replace(/[^0-9]/g, ""))}
+                            onChange={(e) => setCreditPrice(formatPriceInput(e.target.value))}
                             placeholder="مثلاً 135000"
                             className="num mt-1 h-10 w-full rounded-xl border border-gray-100 bg-gray-50 px-2.5 text-sm outline-none focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                           />
-                          {Number(creditPrice) > 0 && Number(primary0Price) > 0 && Number(creditPrice) <= Number(primary0Price) && (
+                          {Number(creditPrice.replace(/[^0-9]/g, "")) > 0 && Number(primary0Price) > 0 && Number(creditPrice.replace(/[^0-9]/g, "")) <= Number(primary0Price) && (
                             <p className="pt-1 text-[10px] text-amber-600">قیمت اعتباری معمولاً از قیمت نقدی بالاتر است.</p>
                           )}
                         </div>

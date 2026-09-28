@@ -6,6 +6,7 @@ import { PanelShell, PanelCard, PanelTable, StatusBadge, type PanelColumn } from
 import { EmptyState } from "@/components/ui/EmptyState";
 import { supplierApi, type SupplierProduct } from "@/lib/api/supplier";
 import { useImageUpload } from "@/lib/upload/prepare-image";
+import { formatPriceInput } from "@/lib/design-tokens";
 
 /** Supplier — محصولات من (مرحله ۵): لیست + ثبت محصول جدید (نیاز به تایید ادمین). */
 export default function SupplierProductsPage() {
@@ -81,12 +82,12 @@ export default function SupplierProductsPage() {
             <p className="text-xs text-ink-muted">محصول پس از تایید ادمین در فروشگاه نمایش داده می‌شود.</p>
             <input placeholder="نام محصول" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
             <div className="grid gap-3 sm:grid-cols-2">
-              <input placeholder="قیمت (تومان)" dir="ltr" inputMode="numeric" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
+              <input placeholder="قیمت (تومان)" dir="ltr" inputMode="numeric" value={form.price} onChange={(e) => setForm({ ...form, price: formatPriceInput(e.target.value) })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
               <input placeholder="شناسه دسته‌بندی" dir="ltr" inputMode="numeric" value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
             </div>
             <textarea placeholder="توضیحات" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 p-3 text-sm outline-none" />
             <div className="grid gap-3 sm:grid-cols-3">
-              <input placeholder="قیمت پیشنهادی فروش (تومان)" dir="ltr" inputMode="numeric" value={form.suggested_price} onChange={(e) => setForm({ ...form, suggested_price: e.target.value })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
+              <input placeholder="قیمت پیشنهادی فروش (تومان)" dir="ltr" inputMode="numeric" value={form.suggested_price} onChange={(e) => setForm({ ...form, suggested_price: formatPriceInput(e.target.value) })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
               <input placeholder="موجودی کالا" dir="ltr" inputMode="numeric" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
               <input placeholder="کد انبارداری" dir="ltr" value={form.warehouse_code} onChange={(e) => setForm({ ...form, warehouse_code: e.target.value })} className="h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
             </div>

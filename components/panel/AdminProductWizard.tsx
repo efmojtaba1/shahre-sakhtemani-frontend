@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatusBadge } from "@/components/panel/PanelKit";
 import { AdminProductMediaPanel } from "@/components/panel/AdminProductMediaPanel";
 import { adminApi } from "@/lib/api/admin";
+import { formatPriceInput } from "@/lib/design-tokens";
 
 /**
  * AdminProductWizard — الگوی کافیشاپ AdminProductForm:
@@ -214,7 +215,7 @@ export function AdminProductWizard({
                   dir="ltr"
                   inputMode="numeric"
                   value={form.price}
-                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  onChange={(e) => setForm({ ...form, price: formatPriceInput(e.target.value) })}
                   className={INPUT + " num"}
                 />
               </label>

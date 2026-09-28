@@ -8,6 +8,7 @@ import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanel
 import { Button } from "@/components/atoms/Button";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
+import { formatPriceInput } from "@/lib/design-tokens";
 import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
   useAdminMarketPrices,
@@ -168,7 +169,7 @@ export function AdminMarketPricesPanel() {
             dir="ltr"
             inputMode="numeric"
             value={form.low}
-            onChange={(e) => setForm({ ...form, low: e.target.value })}
+            onChange={(e) => setForm({ ...form, low: formatPriceInput(e.target.value) })}
             className={`num ${inputCls}`}
           />
           <input
@@ -176,7 +177,7 @@ export function AdminMarketPricesPanel() {
             dir="ltr"
             inputMode="numeric"
             value={form.avg}
-            onChange={(e) => setForm({ ...form, avg: e.target.value })}
+            onChange={(e) => setForm({ ...form, avg: formatPriceInput(e.target.value) })}
             className={`num ${inputCls}`}
           />
           <input
@@ -184,7 +185,7 @@ export function AdminMarketPricesPanel() {
             dir="ltr"
             inputMode="numeric"
             value={form.high}
-            onChange={(e) => setForm({ ...form, high: e.target.value })}
+            onChange={(e) => setForm({ ...form, high: formatPriceInput(e.target.value) })}
             className={`num ${inputCls}`}
           />
           <input
@@ -192,7 +193,7 @@ export function AdminMarketPricesPanel() {
             dir="ltr"
             inputMode="numeric"
             value={form.our_price}
-            onChange={(e) => setForm({ ...form, our_price: e.target.value })}
+            onChange={(e) => setForm({ ...form, our_price: formatPriceInput(e.target.value) })}
             className={`num ${inputCls}`}
           />
           <select
