@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Icon } from "@/components/atoms/Icon";
+import { AdminImagePreviewModal } from "@/components/molecules/admin/AdminImagePreviewModal";
 import { Input } from "@/components/atoms/Input";
 import { MoneyInput } from "@/components/atoms/MoneyInput";
 import { formatPriceInput } from "@/lib/design-tokens";
@@ -369,6 +370,7 @@ export function AdminProductForm({
   const [description, setDescription] = useState("");
   const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([]);
   const [mainImageIndex, setMainImageIndex] = useState(0);
+  const [previewImageSrc, setPreviewImageSrc] = useState<string | null>(null);
   const [imageUploading, setImageUploading] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [categoryId, setCategoryId] = useState<number | null>(null);
@@ -1219,6 +1221,15 @@ export function AdminProductForm({
                                 ? "border-orange-400"
                                 : "border-gray-100 dark:border-white/10"
                             }`}
+                            onClick={() => setPreviewImageSrc(galleryImageSrc(p))}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setPreviewImageSrc(galleryImageSrc(p));
+                              }
+                            }}
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
@@ -1260,7 +1271,10 @@ export function AdminProductForm({
                                 </span>
                               </div>
                             )}
-                            <label className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] font-dana py-1 text-center cursor-pointer">
+                            <label
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] font-dana py-1 text-center cursor-pointer"
+                            >
                               <input
                                 type="radio"
                                 name="mainImage"
@@ -1274,7 +1288,10 @@ export function AdminProductForm({
                             </label>
                             <button
                               type="button"
-                              onClick={() => removeGalleryImage(i)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeGalleryImage(i);
+                              }}
                               className="absolute top-1 left-1 rounded-full bg-red-500 text-white text-xs px-1.5 py-0.5 cursor-pointer"
                             >
                               ×
@@ -2003,6 +2020,13 @@ export function AdminProductForm({
           />
         )}
       </div>
+
+      {/* بزرگنمایی تصویر انتخاب‌شده */}
+      <AdminImagePreviewModal
+        open={previewImageSrc !== null}
+        src={previewImageSrc}
+        onClose={() => setPreviewImageSrc(null)}
+      />
     </form>
   );
 }
