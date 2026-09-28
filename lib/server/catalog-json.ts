@@ -90,9 +90,7 @@ export function parseProductCatalogExtra(
       obj.shipping && typeof obj.shipping === "object"
         ? (obj.shipping as AdminProductCatalogExtra["shipping"])
         : {
-            method: "",
-            fee_basis: "per_unit",
-            fee_amount: 0,
+            shipping_rule_ids: [],
             packaging_type: "",
             scope: "iran_all",
           },

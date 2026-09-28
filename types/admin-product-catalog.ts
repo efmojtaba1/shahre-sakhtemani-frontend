@@ -21,10 +21,7 @@ export type AdminProductShippingMapZone =
 
 /** ارسال و بسته‌بندی */
 export interface AdminProductShippingDraft {
-  method: string;
   shipping_rule_ids: number[];
-  fee_basis: "per_unit" | "per_kg";
-  fee_amount: number;
   packaging_type: string;
   scope: "iran_all" | "map";
   map_zone?: AdminProductShippingMapZone | null;

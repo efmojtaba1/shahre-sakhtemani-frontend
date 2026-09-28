@@ -379,9 +379,6 @@ export function AdminProductForm({
   const [variants, setVariants] = useState<AdminProductVariantDraft[]>([
     newVariantRow(),
   ]);
-  const [shippingMethod, setShippingMethod] = useState("post");
-  const [feeBasis, setFeeBasis] = useState<"per_unit" | "per_kg">("per_unit");
-  const [feeAmount, setFeeAmount] = useState(0);
   const [packaging, setPackaging] = useState("box");
   // قوانین ارسالِ قابل انتخاب (از فرم «قوانین ارسال»)
   const [shippingRuleIds, setShippingRuleIds] = useState<number[]>([]);
@@ -517,14 +514,11 @@ export function AdminProductForm({
           })()
     );
     if (extra?.shipping) {
-      setShippingMethod(extra.shipping.method);
       setShippingRuleIds(
         Array.isArray(extra.shipping.shipping_rule_ids)
           ? extra.shipping.shipping_rule_ids.filter((n) => typeof n === "number")
           : []
       );
-      setFeeBasis(extra.shipping.fee_basis);
-      setFeeAmount(extra.shipping.fee_amount ?? 0);
       setPackaging(extra.shipping.packaging_type);
       setShippingScope(extra.shipping.scope);
       setShippingMapZone(extra.shipping.map_zone ?? null);
@@ -828,10 +822,7 @@ export function AdminProductForm({
           stock: Number(v.stock) || 0,
         })),
         shipping: {
-          method: shippingMethod,
           shipping_rule_ids: shippingRuleIds,
-          fee_basis: feeBasis,
-          fee_amount: feeAmount,
           packaging_type: packaging,
           scope: shippingScope,
           map_zone:
@@ -986,15 +977,6 @@ export function AdminProductForm({
 
   const summaryUnset = t("admin.catalog.summaryNotSet");
 
-  const shippingMethodOptions = useMemo(
-    () => [
-      { id: "post", name: t("admin.catalog.shipPost") },
-      { id: "courier", name: t("admin.catalog.shipCourier") },
-      { id: "pickup", name: t("admin.catalog.shipPickup") },
-    ],
-    [t]
-  );
-
   // گزینه‌های قابل تیک زدن از قوانین ارسال ثبت‌شده
   const shippingRuleOptions = useMemo(
     () =>
@@ -1005,14 +987,6 @@ export function AdminProductForm({
           name: `${r.name}${r.fee ? ` — ${r.fee.toLocaleString("en")} تومان` : ""}`,
         })),
     [shippingRules]
-  );
-
-  const feeBasisOptions = useMemo(
-    () => [
-      { id: "per_unit", name: t("admin.catalog.perUnit") },
-      { id: "per_kg", name: t("admin.catalog.perKg") },
-    ],
-    [t]
   );
 
   const packagingOptions = useMemo(
@@ -1698,41 +1672,6 @@ export function AdminProductForm({
 
                 <div className="lg:col-span-2">
                   <SearchableSelect
-                    label={t("admin.catalog.shippingCarrier")}
-                    options={shippingMethodOptions}
-                    value={
-                      shippingMethodOptions.find((o) => o.id === shippingMethod)
-                        ?.name ?? ""
-                    }
-                    selectedId={shippingMethod}
-                    onChange={(_name, id) =>
-                      setShippingMethod(id != null ? String(id) : "post")
-                    }
-                  />
-                </div>
-
-                <SearchableSelect
-                  label={t("admin.catalog.feeBasis")}
-                  options={feeBasisOptions}
-                  value={
-                    feeBasisOptions.find((o) => o.id === feeBasis)?.name ?? ""
-                  }
-                  selectedId={feeBasis}
-                  onChange={(_name, id) =>
-                    setFeeBasis(id === "per_kg" ? "per_kg" : "per_unit")
-                  }
-                />
-                <MoneyInput
-                  label={t("admin.catalog.shippingCost", unitVars)}
-                  placeholder=""
-                  showUnitAdornment={false}
-                  className={VARIANT_NUMERIC_CENTER_CLASS}
-                  value={feeAmount}
-                  onChange={setFeeAmount}
-                />
-
-                <div className="lg:col-span-2">
-                  <SearchableSelect
                     label={t("admin.catalog.packagingType")}
                     options={packagingOptions}
                     value={
@@ -1947,29 +1886,6 @@ export function AdminProductForm({
                                     ?.name ?? String(rid)
                               )
                               .join("، ")
-                          : summaryUnset
-                      }
-                    />
-                    <SubmitSummaryRow
-                      label={t("admin.catalog.shippingCarrier")}
-                      value={
-                        shippingMethodOptions.find(
-                          (o) => o.id === shippingMethod
-                        )?.name ?? summaryUnset
-                      }
-                    />
-                    <SubmitSummaryRow
-                      label={t("admin.catalog.feeBasis")}
-                      value={
-                        feeBasisOptions.find((o) => o.id === feeBasis)?.name ??
-                        summaryUnset
-                      }
-                    />
-                    <SubmitSummaryRow
-                      label={t("admin.catalog.shippingCost", unitVars)}
-                      value={
-                        feeAmount > 0
-                          ? formatMoneyDisplay(feeAmount)
                           : summaryUnset
                       }
                     />
