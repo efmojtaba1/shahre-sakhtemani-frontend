@@ -1321,7 +1321,7 @@ export function AdminProductForm({
                 {/* ── نوع عرضه (نیمه راست) + فروش اعتباری (نیمه چپ) ── */}
                 <div className="shrink-0 space-y-1.5">
                   <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه و فروش اعتباری</span>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2 items-start">
                     {/* نیمه راست: انتخاب خرده‌فروشی / عمده‌فروشی — هر دکمه نصف عرض */}
                     <div className="space-y-1.5">
                       <div className="grid grid-cols-2 gap-1.5">
@@ -1403,11 +1403,11 @@ export function AdminProductForm({
 
                     {/* نیمه چپ: فروش اعتباری — وقتی روشن شود نصف عرض شده و باکس قیمت کنارش ظاهر می‌شود */}
                     <div
-                      className={`grid gap-1.5 ${creditSale ? "grid-cols-2" : "grid-cols-1"}`}
+                      className={`grid gap-1.5 content-between ${creditSale ? "grid-cols-2" : "grid-cols-1"}`}
                     >
                       <label
                         onClick={() => setCreditSale((v) => !v)}
-                        className="flex h-full min-w-0 cursor-pointer items-center justify-between rounded-xl border border-gray-100 bg-gray-50/60 p-2.5 dark:border-white/10 dark:bg-zinc-800/40"
+                        className="flex min-h-[3.25rem] min-w-0 cursor-pointer items-center justify-between rounded-xl border border-gray-100 bg-gray-50/60 p-2.5 dark:border-white/10 dark:bg-zinc-800/40"
                       >
                         <span className="min-w-0">
                           <span className="block text-xs font-dana-demibold text-zinc-700 dark:text-white">فروش اعتباری</span>
