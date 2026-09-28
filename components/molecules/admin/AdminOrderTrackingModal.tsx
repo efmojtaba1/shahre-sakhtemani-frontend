@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -240,6 +241,23 @@ export function AdminOrderTrackingModal({
                 autoComplete="off"
                 spellCheck={false}
                 autoFocus
+                trailingSlot={
+                  isBarcodeDetectorSupported() ? (
+                    <button
+                      type="button"
+                      onClick={() => void startCameraScan()}
+                      disabled={isSubmitting}
+                      aria-label={t("admin.trackingModal.scanBarcode")}
+                      title={t("admin.trackingModal.scanBarcode")}
+                      className="flex items-center justify-center rounded-lg p-1 text-zinc-500 transition-colors hover:text-orange-300 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:text-orange-200"
+                    >
+                      <Icon
+                        name="barcode-scanner"
+                        className="h-5 w-5 shrink-0"
+                      />
+                    </button>
+                  ) : null
+                }
               />
               <button
                 type="button"
