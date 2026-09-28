@@ -301,57 +301,55 @@ export function AdminOrderDetailPanel({
 
   return (
     <div className={ADMIN_PANEL_INNER_FILL_CLASS}>
-      <div className="flex shrink-0 items-center justify-between gap-4">
-        <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
-          {t(profileTitleKey)}
-        </h1>
-        <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
-          <AdminBackIcon />
-          <span>{t(backLabelKey)}</span>
-        </button>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
+            {t(profileTitleKey)}
+          </h1>
+          <span
+            dir="ltr"
+            className="inline-block min-w-0 truncate font-dana-medium text-sm tabular-nums text-zinc-600 dark:text-gray-300"
+          >
+            {order.order_number}
+          </span>
+          {order.created_at && (
+            <span className="text-sm font-dana font-normal text-gray-500 dark:text-gray-400">
+              {dateParts[0]}
+              <span dir="ltr" className="inline-block tabular-nums">
+                {orderDate}
+              </span>
+              {dateParts[1]}
+            </span>
+          )}
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5">
+          <AdminOrderStatusActions
+            orderId={order.id}
+            status={orderStatus}
+            onError={(msg) => setStatusMessage(msg)}
+            onSuccess={() => setStatusMessage(t("admin.statusSaved"))}
+          />
+          <StatusBadge status={orderStatus} />
+          <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
+            <AdminBackIcon />
+            <span>{t(backLabelKey)}</span>
+          </button>
+        </div>
       </div>
 
-      <div className={PANEL_CLASS}>
-        <div
-          className={`mx-4 mt-4 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b pb-3 sm:mx-5 ${DIVIDER_CLASS}`}
+      {statusMessage && (
+        <p
+          className={`shrink-0 text-sm font-dana ${
+            statusMessage === t("admin.statusSaved")
+              ? "text-emerald-600"
+              : "text-red-500"
+          }`}
         >
-          <h2 className="min-w-0 font-dana-demibold text-lg text-zinc-700 dark:text-white">
-            <span dir="ltr" className="inline-block tabular-nums">
-              {order.order_number}
-            </span>
-            {order.created_at && (
-              <span className="mx-3 text-sm font-dana font-normal text-gray-500 dark:text-gray-400">
-                {dateParts[0]}
-                <span dir="ltr" className="inline-block tabular-nums">
-                  {orderDate}
-                </span>
-                {dateParts[1]}
-              </span>
-            )}
-          </h2>
-          <div className="flex shrink-0 flex-wrap items-center gap-3">
-            <AdminOrderStatusActions
-              orderId={order.id}
-              status={orderStatus}
-              onError={(msg) => setStatusMessage(msg)}
-              onSuccess={() => setStatusMessage(t("admin.statusSaved"))}
-            />
-            <StatusBadge status={orderStatus} />
-          </div>
-        </div>
+          {statusMessage}
+        </p>
+      )}
 
-        {statusMessage && (
-          <p
-            className={`mx-4 shrink-0 text-sm font-dana sm:mx-5 ${
-              statusMessage === t("admin.statusSaved")
-                ? "text-emerald-600"
-                : "text-red-500"
-            }`}
-          >
-            {statusMessage}
-          </p>
-        )}
-
+      <div className={PANEL_CLASS}>
         <nav
           className={`flex shrink-0 gap-2 border-b px-4 pt-3 pb-3 sm:px-5 ${DIVIDER_CLASS}`}
           aria-label={t("admin.orderTabsLabel")}
