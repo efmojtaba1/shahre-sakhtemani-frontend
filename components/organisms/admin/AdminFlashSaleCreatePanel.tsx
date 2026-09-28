@@ -324,17 +324,15 @@ export function AdminFlashSaleCreatePanel({
               <div className="min-w-0">
                 <SearchableSelect
                   label={t("admin.flashSale.discountType")}
-                  value={discountType}
+                  searchable={false}
                   options={TYPE_OPTIONS.map((opt) => ({
                     id: opt.id,
                     name: t(opt.nameKey),
                   }))}
-                  onChange={(next) => {
-                    setDiscountType(next as FlashSaleDiscountType);
-                    if (fieldErrors.discount) {
-                      setFieldErrors((p) => ({ ...p, discount: undefined }));
-                    }
-                  }}
+                  value={
+                    TYPE_OPTIONS.find((o) => o.id === discountType)?.name ?? ""
+                  }
+                  selectedId={discountType}
                   trailingIcon="percent"
                   contentCenter
                   error={fieldErrors.discount}
@@ -342,6 +340,13 @@ export function AdminFlashSaleCreatePanel({
                   onErrorDismiss={() =>
                     setFieldErrors((p) => ({ ...p, discount: undefined }))
                   }
+                  onChange={(_name, id) => {
+                    if (id !== "percent" && id !== "fixed") return;
+                    setDiscountType(id);
+                    if (fieldErrors.discount) {
+                      setFieldErrors((p) => ({ ...p, discount: undefined }));
+                    }
+                  }}
                 />
               </div>
 
