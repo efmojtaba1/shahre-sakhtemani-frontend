@@ -211,8 +211,26 @@ function CategoryTableRow({
 
   return (
     <tr className="border-t border-gray-100 dark:border-white/10 transition-opacity duration-300 hover:bg-gray-50/60 dark:hover:bg-zinc-800/40">
-      <td className="px-5 py-3 align-top text-zinc-700 dark:text-white">
-        <div className="flex items-start justify-between gap-3">
+      <td className="relative px-5 py-3 align-top text-zinc-700 dark:text-white">
+        {isFocused && hasChildren && (
+          <div className="mt-2">
+            <ul className="space-y-0.5">
+              {children.map((child, index) => (
+                <CategoryTreeNodeInline
+                  key={child.id}
+                  cat={child}
+                  depth={1}
+                  onEdit={onEdit}
+                  duplicateNames={duplicateNames}
+                  isLast={index === children.length - 1}
+                  expandAll
+                />
+              ))}
+            </ul>
+          </div>
+        )}
+        {/* هدر دسته — به‌صورت sticky روی بالا می‌چسبد تا فلش برگشت هنگام اسکرول در دسترس بماند */}
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 bg-white/80 backdrop-blur-sm dark:bg-zinc-900/80">
           <button
             type="button"
             onClick={() => onEdit(cat)}
@@ -236,23 +254,6 @@ function CategoryTableRow({
             </button>
           ) : null}
         </div>
-        {isFocused && hasChildren && (
-          <div className="mt-2">
-            <ul className="space-y-0.5">
-              {children.map((child, index) => (
-                <CategoryTreeNodeInline
-                  key={child.id}
-                  cat={child}
-                  depth={1}
-                  onEdit={onEdit}
-                  duplicateNames={duplicateNames}
-                  isLast={index === children.length - 1}
-                  expandAll
-                />
-              ))}
-            </ul>
-          </div>
-        )}
       </td>
     </tr>
   );
@@ -882,7 +883,7 @@ export function AdminCategoriesPanel() {
       </div>
 
       <AdminListWithScrollbarRail
-        contentKey={`${searchQuery}-${tree.length}-${categorySearchResults.length}`}
+        contentKey={`${searchQuery}-${tree.length}-${categorySearchResults.length}-focus-${focusedRootId ?? "none"}`}
         snapRows={false}
       >
         {isSearching ? (
