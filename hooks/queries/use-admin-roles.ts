@@ -88,16 +88,18 @@ export function useUpdateAdminRole() {
   return useMutation({
     mutationFn: ({
       id,
-      ...body
+      payload,
     }: {
       id: number;
-      label?: string;
-      name?: string;
-      permissionIds?: number[];
+      payload: {
+        label?: string;
+        name?: string;
+        permissionIds?: number[];
+      };
     }) =>
       queryFetch<{ data: MockRole }>(`/backend/admin/roles/${id}`, {
         method: "PUT",
-        body: JSON.stringify(body),
+        body: JSON.stringify(payload),
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.roles() });
