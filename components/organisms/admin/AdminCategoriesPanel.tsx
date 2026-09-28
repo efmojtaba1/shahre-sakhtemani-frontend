@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -554,6 +555,7 @@ function CategoryEditPanel({
   path,
   tree,
   attrOptions,
+  returnTo,
   onBack,
   onSaved,
 }: {
@@ -561,10 +563,13 @@ function CategoryEditPanel({
   path: Category[];
   tree: Category[];
   attrOptions: { id: number; name: string }[];
+  /** مسیر بازگشت — وقتی از فرم محصول آمده‌ایم، دکمهٔ ادامه به این مسیر می‌رود */
+  returnTo?: string | null;
   onBack: () => void;
   onSaved: () => void;
 }) {
   const { t } = useLocale();
+  const router = useRouter();
   const update = useUpdateCategory();
   const selection = getCategoryAttributeSelection(category);
   const [editName, setEditName] = useState(categoryDisplayName(category));
@@ -597,11 +602,11 @@ function CategoryEditPanel({
   const selectedParentName =
     parentOptions.find((o) => Number(o.id) === selectedParentId)?.name ?? "";
 
-  async function handleSave() {
+  async function handleSave(): Promise<boolean> {
     setEditError("");
     if (!editName.trim()) {
       setEditError(t("admin.validation.nameRequired"));
-      return;
+      return false;
     }
     try {
       await update.mutateAsync({
@@ -613,10 +618,12 @@ function CategoryEditPanel({
         variant_attribute_ids: editVariantIds,
       });
       onSaved();
+      return true;
     } catch (err) {
       setEditError(
         mutationErrorMessage(err, t("common.error"), t("admin.requestTimeout"))
       );
+      return false;
     }
   }
 
@@ -696,6 +703,22 @@ function CategoryEditPanel({
             >
               {t("common.cancel")}
             </button>
+            {returnTo && (
+              <button
+                type="button"
+                disabled={update.isPending}
+                onClick={async () => {
+                  // ویژگی‌ها را ذخیره می‌کند سپس به فرم محصول برمی‌گردد
+                  const ok = await handleSave();
+                  if (ok) router.push(returnTo);
+                }}
+                className={`${ADMIN_ACTION_SUCCESS} admin-action-btn--grow min-w-28 bg-orange-300 hover:bg-orange-400 dark:bg-orange-300/90`}
+              >
+                {update.isPending
+                  ? t("common.saving")
+                  : t("admin.catalog.continueProductForm")}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -720,6 +743,28 @@ export function AdminCategoriesPanel() {
   const [editingCategoryId, setEditingCategoryId] = useState<number | null>(
     null
   );
+  const searchParams = useSearchParams();
+
+  // پشتیبانی از باز شدن مستقیم حالت ویرایش یک دسته (مثلاً از فرم محصول)
+  // ?edit=<categoryId>&returnTo=<encoded path>
+  const editParam = searchParams.get("edit");
+  const returnTo = searchParams.get("returnTo");
+
+  useEffect(() => {
+    if (!editParam || panelView !== "list") return;
+    const id = Number(editParam);
+    if (Number.isFinite(id) && id > 0 && tree.some((c) => c.id === id)) {
+      setEditingCategoryId(id);
+      setPanelView("edit");
+    }
+    // پاک کردن پارامتر از URL بدون reload
+    if (typeof window !== "undefined" && returnTo) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("edit");
+      window.history.replaceState(null, "", url);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editParam, tree]);
 
   const attrOptions = useMemo(
     () => attributes.map((a) => ({ id: a.id, name: a.name })),
@@ -801,6 +846,7 @@ export function AdminCategoriesPanel() {
           path={editingPath}
           tree={tree}
           attrOptions={attrOptions}
+          returnTo={returnTo}
           onBack={closeEdit}
           onSaved={() => {
             closeEdit();

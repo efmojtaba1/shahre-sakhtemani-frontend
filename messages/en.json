@@ -843,6 +843,8 @@
       "removeVariant": "Remove variant",
       "clearVariantFields": "Clear fields for this variant",
       "noCategoryAttributes": "No attributes assigned to this category yet.",
+      "defineCategoryAttributes": "Define attributes for this category",
+      "continueProductForm": "Continue product form",
       "shippingMethod": "Shipping method",
       "shippingCarrier": "Supported via",
       "shippingRulesPlaceholder": "Search and select shipping rules…",

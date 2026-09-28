@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminImagePreviewModal } from "@/components/molecules/admin/AdminImagePreviewModal";
@@ -346,6 +346,7 @@ export function AdminProductForm({
   const { t, locale, dir } = useLocale();
   const { unitVars, formatMoney: formatMoneyDisplay } = useCurrency();
   const router = useRouter();
+  const pathname = usePathname();
   const create = useCreateAdminProduct();
   const update = useUpdateAdminProduct(productId);
   const toggle = useToggleAdminProductStatus();
@@ -1494,9 +1495,23 @@ export function AdminProductForm({
                   !configLoading &&
                   fixedAttrs.length === 0 &&
                   variantAttrs.length === 0 && (
-                    <p className="text-sm font-dana text-amber-600">
-                      {t("admin.catalog.noCategoryAttributes")}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <p className="text-sm font-dana text-amber-600">
+                        {t("admin.catalog.noCategoryAttributes")}
+                      </p>
+                      <Link
+                        href={{
+                          pathname: "/admin/categories",
+                          query: {
+                            edit: categoryId,
+                            returnTo: pathname,
+                          },
+                        }}
+                        className="text-sm font-dana-medium text-orange-300 underline underline-offset-2 hover:text-orange-400"
+                      >
+                        {t("admin.catalog.defineCategoryAttributes")}
+                      </Link>
+                    </div>
                   )}
               </div>
 
