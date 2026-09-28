@@ -23,7 +23,7 @@ const inputCls =
  * قیمت روز بازار — لیست + ورود دستی.
  */
 export function AdminMarketPricesPanel() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { formatMoney } = useCurrency();
   const { data: rows = [], isLoading } = useAdminMarketPrices();
   const create = useCreateMarketPrice();
@@ -169,7 +169,7 @@ export function AdminMarketPricesPanel() {
             dir="ltr"
             inputMode="numeric"
             value={form.low}
-            onChange={(e) => setForm({ ...form, low: formatPriceInput(e.target.value) })}
+            onChange={(e) => setForm({ ...form, low: formatPriceInput(e.target.value, locale) })}
             className={`num ${inputCls}`}
           />
           <input
@@ -177,7 +177,7 @@ export function AdminMarketPricesPanel() {
             dir="ltr"
             inputMode="numeric"
             value={form.avg}
-            onChange={(e) => setForm({ ...form, avg: formatPriceInput(e.target.value) })}
+            onChange={(e) => setForm({ ...form, avg: formatPriceInput(e.target.value, locale) })}
             className={`num ${inputCls}`}
           />
           <input
@@ -185,7 +185,7 @@ export function AdminMarketPricesPanel() {
             dir="ltr"
             inputMode="numeric"
             value={form.high}
-            onChange={(e) => setForm({ ...form, high: formatPriceInput(e.target.value) })}
+            onChange={(e) => setForm({ ...form, high: formatPriceInput(e.target.value, locale) })}
             className={`num ${inputCls}`}
           />
           <input
@@ -193,7 +193,7 @@ export function AdminMarketPricesPanel() {
             dir="ltr"
             inputMode="numeric"
             value={form.our_price}
-            onChange={(e) => setForm({ ...form, our_price: formatPriceInput(e.target.value) })}
+            onChange={(e) => setForm({ ...form, our_price: formatPriceInput(e.target.value, locale) })}
             className={`num ${inputCls}`}
           />
           <select

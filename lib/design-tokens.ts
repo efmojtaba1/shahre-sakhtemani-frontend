@@ -58,20 +58,41 @@ export function formatPrice(value: number): string {
 /**
  * جداکنندهٔ سه‌رقمی برای فیلدهای ورودی خام (`<input>` بدون MoneyInput).
  * فقط ارقام را نگه می‌دارد و با کاما جدا می‌کند؛ برای onChange استفاده شود.
+ * ارقام بر اساس locale نمایش داده می‌شوند (fa → فارسی، ar → عربی-هندی).
  *
  * @example
  * value={priceText}
- * onChange={(e) => setPriceText(formatPriceInput(e.target.value))}
+ * onChange={(e) => setPriceText(formatPriceInput(e.target.value, locale))}
  */
-export function formatPriceInput(input: string): string {
-  const digits = input.replace(/[^\d]/g, "");
+export function formatPriceInput(input: string, locale?: string): string {
+  // نرمال‌سازی ارقام فارسی (۰-۹) و عربی (٠-٩) به لاتین قبل از پارس
+  const normalized = input
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+  const digits = normalized.replace(/[^\d]/g, "");
   if (!digits) return "";
-  return new Intl.NumberFormat("en-US").format(Number(digits));
+  const formatted = new Intl.NumberFormat("en-US").format(Number(digits));
+  if (locale === "fa") return ensurePersianDigits(formatted);
+  if (locale === "ar") return ensureArabicIndicDigits(formatted);
+  return formatted;
+}
+
+/** تبدیل ارقام لاتین به فارسی (۰۱۲۳۴۵۶۷۸۹) */
+function ensurePersianDigits(text: string): string {
+  return text.replace(/[0-9]/g, (d) => String.fromCharCode(0x06f0 + Number(d)));
+}
+
+/** تبدیل ارقام لاتین به عربی-هندی (٠١٢٣) */
+function ensureArabicIndicDigits(text: string): string {
+  return text.replace(/[0-9]/g, (d) => String.fromCharCode(0x0660 + Number(d)));
 }
 
 /** پارس کردن مقدار فرمت‌شده (با کاما) به عدد — برای ارسال به API */
 export function parsePriceInput(input: string): number {
-  const digits = String(input ?? "").replace(/[^\d]/g, "");
+  const normalized = String(input ?? "")
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+  const digits = normalized.replace(/[^\d]/g, "");
   return digits ? Number(digits) : 0;
 }
 

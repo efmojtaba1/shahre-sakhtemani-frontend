@@ -215,7 +215,7 @@ export function AdminProductWizard({
                   dir="ltr"
                   inputMode="numeric"
                   value={form.price}
-                  onChange={(e) => setForm({ ...form, price: formatPriceInput(e.target.value) })}
+                  onChange={(e) => setForm({ ...form, price: formatPriceInput(e.target.value, "fa") })}
                   className={INPUT + " num"}
                 />
               </label>

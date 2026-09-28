@@ -1427,7 +1427,7 @@ export function AdminProductForm({
                             dir="ltr"
                             inputMode="numeric"
                             value={creditPrice}
-                            onChange={(e) => setCreditPrice(formatPriceInput(e.target.value))}
+                            onChange={(e) => setCreditPrice(formatPriceInput(e.target.value, locale))}
                             placeholder="مثلاً 135000"
                             className="num mt-1 h-10 w-full rounded-xl border border-gray-100 bg-gray-50 px-2.5 text-sm outline-none focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                           />
