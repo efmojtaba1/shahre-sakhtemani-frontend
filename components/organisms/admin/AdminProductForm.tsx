@@ -1311,6 +1311,30 @@ export function AdminProductForm({
                   required
                 />
 
+                {/* پیام کمبود ویژگی — مستقیماً زیر فیلد دسته‌بندی */}
+                {categoryId &&
+                  !configLoading &&
+                  fixedAttrs.length === 0 &&
+                  variantAttrs.length === 0 && (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-500/30 dark:bg-amber-500/10">
+                      <p className="text-sm font-dana text-amber-600 dark:text-amber-400">
+                        {t("admin.catalog.noCategoryAttributes")}
+                      </p>
+                      <Link
+                        href={{
+                          pathname: "/admin/categories",
+                          query: {
+                            edit: categoryId,
+                            returnTo: pathname,
+                          },
+                        }}
+                        className="text-sm font-dana-medium text-orange-300 underline underline-offset-2 hover:text-orange-400"
+                      >
+                        {t("admin.catalog.defineCategoryAttributes")}
+                      </Link>
+                    </div>
+                  )}
+
                 {/* ── نوع عرضه (نیمه راست) + فروش اعتباری (نیمه چپ) ── */}
                 <div className="shrink-0 space-y-1.5">
                   <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه و فروش اعتباری</span>
@@ -1465,28 +1489,6 @@ export function AdminProductForm({
                   </div>
                 )}
 
-                {categoryId &&
-                  !configLoading &&
-                  fixedAttrs.length === 0 &&
-                  variantAttrs.length === 0 && (
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <p className="text-sm font-dana text-amber-600">
-                        {t("admin.catalog.noCategoryAttributes")}
-                      </p>
-                      <Link
-                        href={{
-                          pathname: "/admin/categories",
-                          query: {
-                            edit: categoryId,
-                            returnTo: pathname,
-                          },
-                        }}
-                        className="text-sm font-dana-medium text-orange-300 underline underline-offset-2 hover:text-orange-400"
-                      >
-                        {t("admin.catalog.defineCategoryAttributes")}
-                      </Link>
-                    </div>
-                  )}
               </div>
 
               {categoryId && !configLoading && (

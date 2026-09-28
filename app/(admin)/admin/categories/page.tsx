@@ -1,11 +1,15 @@
 import { Suspense } from "react";
-import { AdminCategoriesPanel } from "@/components/organisms/admin/AdminCategoriesPanel";
+import { AdminCategoriesPanelWithQuery } from "@/components/organisms/admin/AdminCategoriesPanel";
 
+/**
+ * useSearchParams در Next.js ۱۵ نیازمند Suspense است؛ در غیر این صورت
+ * کل صفحه در زمان prerender خطای client-side می‌دهد.
+ * wrapper فقط یک لایه نازک است که searchParams را می‌خواند.
+ */
 export default function Page() {
-  // useSearchParams نیازمند Suspense است (در غیر این صورت Next.js کل صفحه را از رندر استاتیک خارج می‌کند)
   return (
     <Suspense fallback={null}>
-      <AdminCategoriesPanel />
+      <AdminCategoriesPanelWithQuery />
     </Suspense>
   );
 }

@@ -263,13 +263,17 @@ function CategoryBrowseTable({
   tree,
   onEdit,
   duplicateNames,
+  focusedRootId,
+  onFocus,
+  onBack,
 }: {
   tree: Category[];
   onEdit: (cat: Category) => void;
   duplicateNames: Set<string>;
+  focusedRootId: number | null;
+  onFocus: (id: number) => void;
+  onBack: () => void;
 }) {
-  const [focusedRootId, setFocusedRootId] = useState<number | null>(null);
-
   return (
     <div className="list-scroll-x shrink-0 overflow-x-clip rounded-none border-0">
         <table className="w-full min-w-0 text-sm font-dana text-start">
@@ -282,8 +286,8 @@ function CategoryBrowseTable({
                 duplicateNames={duplicateNames}
                 isFocused={focusedRootId === root.id}
                 isHidden={focusedRootId != null && focusedRootId !== root.id}
-                onFocus={() => setFocusedRootId(root.id)}
-                onBack={() => setFocusedRootId(null)}
+                onFocus={() => onFocus(root.id)}
+                onBack={onBack}
               />
             ))}
           </tbody>
@@ -727,7 +731,27 @@ function CategoryEditPanel({
   );
 }
 
-export function AdminCategoriesPanel() {
+/**
+ * wrapper که searchParams را می‌خواند و در اختیار پنل می‌گذارد.
+ * این کامپوننت باید داخل Suspense رندر شود (الزام useSearchParams در Next.js ۱۵).
+ */
+export function AdminCategoriesPanelWithQuery() {
+  const searchParams = useSearchParams();
+  return (
+    <AdminCategoriesPanel
+      initialEditId={searchParams.get("edit")}
+      returnTo={searchParams.get("returnTo")}
+    />
+  );
+}
+
+export function AdminCategoriesPanel({
+  initialEditId,
+  returnTo,
+}: {
+  initialEditId?: string | null;
+  returnTo?: string | null;
+} = {}) {
   const { t } = useLocale();
   const { data: tree = [], isLoading, isError, refetch } =
     useAdminCatalog<Category>(
@@ -744,22 +768,32 @@ export function AdminCategoriesPanel() {
   const [editingCategoryId, setEditingCategoryId] = useState<number | null>(
     null
   );
-  const searchParams = useSearchParams();
+  const [focusedRootId, setFocusedRootId] = useState<number | null>(null);
 
   // پشتیبانی از باز شدن مستقیم حالت ویرایش یک دسته (مثلاً از فرم محصول)
   // ?edit=<categoryId>&returnTo=<encoded path>
-  const editParam = searchParams.get("edit");
-  const returnTo = searchParams.get("returnTo");
+  const editParam = initialEditId;
 
   useEffect(() => {
     if (!editParam || panelView !== "list") return;
     const id = Number(editParam);
-    if (Number.isFinite(id) && id > 0 && tree.some((c) => c.id === id)) {
+    if (!Number.isFinite(id) || id <= 0) {
+      // پارامتر نامعتبر است — پاکش می‌کنیم
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("edit");
+        window.history.replaceState(null, "", url);
+      }
+      return;
+    }
+    // تا زمانی که tree لود نشده صبر می‌کنیم (در غیر این صورت edit از دست می‌رود)
+    if (tree.length === 0) return;
+    if (tree.some((c) => c.id === id)) {
       setEditingCategoryId(id);
       setPanelView("edit");
     }
-    // پاک کردن پارامتر از URL بدون reload
-    if (typeof window !== "undefined" && returnTo) {
+    // پاک کردن پارامتر از URL بدون reload — فقط بعد از تلاش برای باز کردن
+    if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       url.searchParams.delete("edit");
       window.history.replaceState(null, "", url);
@@ -897,6 +931,9 @@ export function AdminCategoriesPanel() {
             tree={tree}
             onEdit={startEdit}
             duplicateNames={duplicateCategoryNames}
+            focusedRootId={focusedRootId}
+            onFocus={setFocusedRootId}
+            onBack={() => setFocusedRootId(null)}
           />
         ) : (
           <p className="py-8 text-center text-sm font-dana text-gray-500">
