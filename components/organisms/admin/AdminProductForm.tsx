@@ -129,11 +129,12 @@ const SPECS_TAB_CLASS = "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden";
 const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
   "!min-h-[7rem] !max-h-[7rem] shrink-0 py-2 text-sm leading-snug";
 
-/** گرید تصاویر — موبایل: ۳ ستون مربعی؛ دسکتاپ: یک ردیف با پر کردن ارتفاع تب */
+/** گرید تصاویر — موبایل: ۳ ستون مربعی؛ دسکتاپ: ردیفی با اندازهٔ حداقل
+ *  برای هر بندانگشتی تا با افزودن تصاویر، خیلی کوچک نشوند. */
 const PRODUCT_IMAGE_GRID_CLASS =
-  "grid min-h-0 flex-1 max-lg:auto-rows-min max-lg:grid-cols-3 max-lg:gap-2 max-lg:content-start sm:max-lg:gap-3 lg:grid-cols-5 lg:grid-rows-1 lg:items-center lg:gap-3 lg:content-normal";
+  "grid min-h-0 flex-1 max-lg:auto-rows-min max-lg:grid-cols-3 max-lg:gap-2 max-lg:content-start sm:max-lg:gap-3 lg:auto-rows-min lg:grid-flow-col lg:grid-cols-none lg:items-start lg:gap-3 lg:content-normal";
 const PRODUCT_IMAGE_CELL_SHELL =
-  "flex w-full max-lg:items-stretch max-lg:justify-center lg:h-full lg:min-h-0 lg:items-center lg:justify-center";
+  "flex w-full max-lg:items-stretch max-lg:justify-center lg:h-24 lg:w-24 lg:shrink-0 lg:items-center lg:justify-center";
 const PRODUCT_IMAGE_CELL_INNER =
   "relative aspect-square min-h-0 overflow-hidden rounded-xl border-2 max-lg:w-full lg:h-full lg:max-h-full lg:w-auto lg:max-w-full";
 

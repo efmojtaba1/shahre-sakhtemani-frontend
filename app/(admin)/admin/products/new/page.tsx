@@ -1,5 +1,5 @@
-import { AdminProductCreateWizard } from "@/components/organisms/admin/AdminProductCreateWizard";
+import { AdminProductCreatePanel } from "@/components/organisms/admin/AdminProductCreatePanel";
 
 export default function Page() {
-  return <AdminProductCreateWizard />;
+  return <AdminProductCreatePanel />;
 }
