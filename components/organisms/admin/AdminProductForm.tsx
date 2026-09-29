@@ -1491,7 +1491,7 @@ export function AdminProductForm({
                     <span className={FORM_FIELD_LABEL_CLASS}>
                       {t("admin.catalog.fixedAttributes")}
                     </span>
-                    <div className="grid grid-cols-3 gap-4 lg:grid-cols-5 lg:gap-3">
+                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-3">
                       {fixedAttrs.map((attr) => (
                         <div key={attr.id} className="min-w-0">
                           <SearchableMultiSelect
