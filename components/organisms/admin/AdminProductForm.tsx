@@ -1316,8 +1316,9 @@ export function AdminProductForm({
               <div className="flex shrink-0 flex-col gap-3">
                 {/* ── ردیف اول: دسته‌بندی (نیمه راست) + نوع عرضه (نیمه چپ) ── */}
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
-                  {/* نیمه راست: فیلد دسته‌بندی + هشدار داخل پرانتز + آیکون تعریف ویژگی */}
-                  <div className="relative min-w-0">
+                  {/* نیمه راست: فیلد دسته‌بندی (90%) + دکمه تعریف ویژگی (10%) */}
+                  <div className="flex items-end gap-2">
+                    <div className="relative min-w-0 flex-[9]">
                     <SearchableSelect
                       label={
                         <>
@@ -1345,6 +1346,7 @@ export function AdminProductForm({
                       loading={configLoading && !!categoryId}
                       required
                     />
+                    </div>
 
                     {categoryId &&
                       !configLoading &&
@@ -1362,7 +1364,7 @@ export function AdminProductForm({
                           aria-label={t(
                             "admin.catalog.defineCategoryAttributes"
                           )}
-                          className="absolute bottom-2 left-2 z-10 flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                          className="flex flex-[1] shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
                         >
                           <Icon name="cog-6-tooth" className="h-5 w-5 shrink-0" />
                         </Link>
@@ -1398,9 +1400,9 @@ export function AdminProductForm({
 
                 </div>
                 {/* ── ردیف دوم: فروش اعتباری + مقادیر قابل سفارش (عمده) ── */}
-                <div className="grid grid-cols-1 gap-3 lg:gap-4">
-                  {/* نیمه راست: فروش اعتباری */}
-                  <div className={saleType === "wholesale" ? "lg:col-span-1" : "lg:col-span-2"}>
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+                  {/* نیمه راست: فروش اعتباری — عرض کامل در خرده‌فروشی، نصف در عمده‌فروشی */}
+                  <div className={saleType === "wholesale" ? "" : "lg:col-span-2"}>
                     <div className="shrink-0">
                       <label
                         onClick={() => setCreditSale((v) => !v)}
