@@ -1503,7 +1503,7 @@ export function AdminProductForm({
                     <p className="text-[10px] font-dana text-gray-400 dark:text-gray-500">
                       {t("admin.catalog.filterableAttributesHint")}
                     </p>
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-3">
+                    <div className="grid grid-cols-3 gap-4 lg:grid-cols-5 lg:gap-3">
                       {filterableAttrs.map((attr) => (
                         <div key={attr.id} className="min-w-0">
                           <SearchableMultiSelect
