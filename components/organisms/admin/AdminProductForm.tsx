@@ -925,14 +925,6 @@ export function AdminProductForm({
   }
 
   const fixedAttrs = catalogConfig?.fixed_attributes ?? [];
-  const filterableAttrs = useMemo(
-    () => fixedAttrs.filter((a) => a.is_filterable),
-    [fixedAttrs]
-  );
-  const nonFilterableFixedAttrs = useMemo(
-    () => fixedAttrs.filter((a) => !a.is_filterable),
-    [fixedAttrs]
-  );
   const variantAttrs = catalogConfig?.variant_attributes ?? [];
   const valueMap = catalogConfig?.values ?? {};
 
@@ -1494,52 +1486,13 @@ export function AdminProductForm({
 
 
 
-                {/* ویژگی‌های قابل فیلتر — زیر فروش اعتباری، بالای تنوع‌ها */}
-                {categoryId && !configLoading && filterableAttrs.length > 0 && (
-                  <div className={LABEL_TO_FIELD_CLASS}>
-                    <span className={FORM_FIELD_LABEL_CLASS}>
-                      {t("admin.catalog.filterableAttributes")}
-                    </span>
-                    <p className="text-[10px] font-dana text-gray-400 dark:text-gray-500">
-                      {t("admin.catalog.filterableAttributesHint")}
-                    </p>
-                    <div className="grid grid-cols-3 gap-4 lg:grid-cols-5 lg:gap-3">
-                      {filterableAttrs.map((attr) => (
-                        <div key={attr.id} className="min-w-0">
-                          <SearchableMultiSelect
-                            label={attr.name}
-                            placeholder={t(
-                              "admin.catalog.filterableAttributesPlaceholder"
-                            )}
-                            searchPlaceholder={t(
-                              "admin.catalog.filterableAttributesPlaceholder"
-                            )}
-                            menuVariant="combobox"
-                            options={valueOptions(attr.id, valueMap)}
-                            selectedIds={fixedValues[attr.id] ?? []}
-                            onChange={(ids) =>
-                              setFixedValues((prev) => ({
-                                ...prev,
-                                [attr.id]: ids,
-                              }))
-                            }
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* سایر ویژگی‌های ثابت (غیرقابل فیلتر) */}
-                {categoryId &&
-                  !configLoading &&
-                  nonFilterableFixedAttrs.length > 0 && (
+                {categoryId && !configLoading && fixedAttrs.length > 0 && (
                   <div className={LABEL_TO_FIELD_CLASS}>
                     <span className={FORM_FIELD_LABEL_CLASS}>
                       {t("admin.catalog.fixedAttributes")}
                     </span>
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-3">
-                      {nonFilterableFixedAttrs.map((attr) => (
+                    <div className="grid grid-cols-3 gap-4 lg:grid-cols-5 lg:gap-3">
+                      {fixedAttrs.map((attr) => (
                         <div key={attr.id} className="min-w-0">
                           <SearchableMultiSelect
                             label={attr.name}
