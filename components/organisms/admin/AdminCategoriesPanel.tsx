@@ -717,7 +717,7 @@ function CategoryEditPanel({
                   const ok = await handleSave();
                   if (ok) router.push(returnTo);
                 }}
-                className={`${ADMIN_ACTION_SUCCESS} admin-action-btn--grow min-w-28 bg-orange-300 hover:bg-orange-400 dark:bg-orange-300/90`}
+                className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} admin-action-btn--grow min-h-[38px] min-w-28 justify-center py-2 hover:bg-orange-300/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`}
               >
                 {update.isPending
                   ? t("common.saving")

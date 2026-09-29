@@ -3,7 +3,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createPortal } from "react-dom";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminImagePreviewModal } from "@/components/molecules/admin/AdminImagePreviewModal";
@@ -190,8 +189,6 @@ const PRODUCT_TABS = [
 
 const SUBMIT_PRODUCT_BUTTON_CLASS = ADMIN_USER_CREATE_ACTION_BUTTON_CLASS;
 
-const HEADER_SUBMIT_BUTTON_CLASS = `${ADMIN_USER_SECONDARY_ACTION_CLASS} min-h-[38px] disabled:cursor-not-allowed disabled:opacity-50`;
-
 const SUBMIT_SUMMARY_SECTION_CLASS =
   "flex flex-col gap-2 border-t border-gray-100 pt-3 first:border-t-0 first:pt-0 dark:border-white/10";
 
@@ -274,8 +271,6 @@ function getVariantFieldErrors(
 export interface AdminProductFormProps {
   mode: "create" | "edit";
   productId?: string;
-  /** شناسه المانی که دکمه ثبت بالای فرم در آن رندر می‌شود */
-  submitSlotId?: string;
   /** از پنل والد — جلوگیری از fetch تکراری */
   product?: AdminProductDetail | null;
   /** وضعیت باز بودن انتخابگر نقشه (کنترل از والد برای دکمه بالای صفحه) */
@@ -346,7 +341,6 @@ export function AdminProductSecondaryNavAction({
 export function AdminProductForm({
   mode,
   productId = "",
-  submitSlotId,
   product: productProp,
   mapPickerOpen: mapPickerOpenProp,
   onMapPickerOpenChange,
@@ -444,7 +438,12 @@ export function AdminProductForm({
     setStepsText(steps.filter((s) => s !== value).join("، "));
   }
 
-  const [activeTab, setActiveTab] = useState(1);
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window === "undefined") return 1;
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    const n = tab ? Number(tab) : NaN;
+    return Number.isFinite(n) && n >= 1 && n <= 4 ? n : 1;
+  });
   const [showPendingVariantErrors, setShowPendingVariantErrors] =
     useState(false);
   const [error, setError] = useState("");
@@ -1357,7 +1356,7 @@ export function AdminProductForm({
                             pathname: "/admin/categories",
                             query: {
                               edit: categoryId,
-                              returnTo: pathname,
+                              returnTo: `${pathname}?tab=${activeTab}`,
                             },
                           }}
                           title={t("admin.catalog.defineCategoryAttributes")}
@@ -2017,52 +2016,6 @@ export function AdminProductForm({
         onClose={() => setPreviewImageSrc(null)}
       />
     </form>
-    {submitSlotId && (
-      <ProductFormHeaderSubmitPortal
-        slotId={submitSlotId}
-        disabled={isSaving || !readiness?.ready || catalogFormLocked}
-        saving={isSaving}
-        label={
-          isSaving
-            ? t("common.saving")
-            : isEdit
-              ? t("common.save")
-              : t("admin.catalog.createProduct")
-        }
-      />
-    )}
     </>
-  );
-}
-
-/** دکمه ثبت را داخل المان بالای فرم (خارج از تگ form) رندر می‌کند. */
-function ProductFormHeaderSubmitPortal({
-  slotId,
-  disabled,
-  saving,
-  label,
-}: {
-  slotId: string;
-  disabled: boolean;
-  saving: boolean;
-  label: string;
-}) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  if (!mounted) return null;
-  const slot =
-    typeof document !== "undefined" ? document.getElementById(slotId) : null;
-  if (!slot) return null;
-  return createPortal(
-    <button
-      type="submit"
-      form={PRODUCT_FORM_ID}
-      disabled={disabled}
-      aria-busy={saving}
-      className={HEADER_SUBMIT_BUTTON_CLASS}
-    >
-      {label}
-    </button>,
-    slot
   );
 }
