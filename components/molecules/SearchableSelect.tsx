@@ -28,7 +28,7 @@ export interface SearchableSelectOption {
 }
 
 interface SearchableSelectProps {
-  label: string;
+  label: React.ReactNode;
   placeholder?: string;
   searchPlaceholder?: string;
   options: SearchableSelectOption[];

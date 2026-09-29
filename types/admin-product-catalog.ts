@@ -2,6 +2,8 @@
 export interface AdminProductVariantDraft {
   sku: string;
   price: number;
+  /** قیمت اعتباری/نسیه این تنوع — فقط وقتی فروش اعتباری فعال باشد */
+  credit_price?: number | null;
   stock: number;
   /** attributeId → valueId */
   attribute_values: Record<number, number>;
