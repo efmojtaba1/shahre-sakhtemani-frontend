@@ -1490,7 +1490,21 @@ export function AdminProductForm({
                     <span className={FORM_FIELD_LABEL_CLASS}>
                       {t("admin.catalog.fixedAttributes")}
                     </span>
-                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-3">
+                    <div
+                      className={
+                        // توزیع عرض فرم بین ویژگی‌های ثابت:
+                        // موبایل: ۱ ویژگی → تمام‌عرض، ۲+ ویژگی → ۲ ستون
+                        // دسکتاپ: تا ۴ ستون مساوی، بیشتر → همان ۴ ستون می‌شکند
+                        (
+                          {
+                            1: "grid grid-cols-1 gap-4 lg:grid-cols-1 lg:gap-3",
+                            2: "grid grid-cols-2 gap-4 lg:grid-cols-2 lg:gap-3",
+                            3: "grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-3",
+                          } as Record<number, string>
+                        )[fixedAttrs.length] ??
+                        "grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-3"
+                      }
+                    >
                       {fixedAttrs.map((attr) => (
                         <div key={attr.id} className="min-w-0">
                           <SearchableMultiSelect
