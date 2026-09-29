@@ -22,6 +22,7 @@ export function AdminProductCreatePanel() {
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.catalog.createProduct")}
         </h2>
+        <div id="product-submit-slot" className="hidden sm:block" />
         <AdminProductSecondaryNavAction
           mapPickerOpen={mapPickerOpen}
           onCloseMapPicker={() => setMapPickerOpen(false)}
@@ -30,6 +31,7 @@ export function AdminProductCreatePanel() {
 
       <AdminProductForm
         mode="create"
+        submitSlotId="product-submit-slot"
         mapPickerOpen={mapPickerOpen}
         onMapPickerOpenChange={setMapPickerOpen}
       />

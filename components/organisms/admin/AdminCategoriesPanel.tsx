@@ -788,7 +788,8 @@ export function AdminCategoriesPanel({
     }
     // تا زمانی که tree لود نشده صبر می‌کنیم (در غیر این صورت edit از دست می‌رود)
     if (tree.length === 0) return;
-    if (tree.some((c) => c.id === id)) {
+    // جستجو در تمام سطوح درخت (زیرمجموعه‌ها) — نه فقط ریشه‌ها
+    if (findCategoryInTree(tree, id)) {
       setEditingCategoryId(id);
       setPanelView("edit");
     }

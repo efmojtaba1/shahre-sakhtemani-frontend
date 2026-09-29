@@ -44,6 +44,7 @@ export function AdminProductEditPanel({ productId }: AdminProductEditPanelProps)
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.editProduct")}
         </h2>
+        <div id="product-submit-slot" className="hidden sm:block" />
         <AdminProductSecondaryNavAction
           mapPickerOpen={mapPickerOpen}
           onCloseMapPicker={() => setMapPickerOpen(false)}
@@ -55,6 +56,7 @@ export function AdminProductEditPanel({ productId }: AdminProductEditPanelProps)
 
       <AdminProductForm
         mode="edit"
+        submitSlotId="product-submit-slot"
         productId={productId}
         mapPickerOpen={mapPickerOpen}
         onMapPickerOpenChange={setMapPickerOpen}
