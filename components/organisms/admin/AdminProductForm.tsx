@@ -267,6 +267,7 @@ function getVariantFieldErrors(
     sku: !row.sku.trim() ? msg.sku : undefined,
     price: row.price <= 0 ? msg.price : undefined,
     stock: row.stock <= 0 ? msg.stock : undefined,
+    credit_price: undefined,
   };
 }
 
@@ -967,6 +968,7 @@ export function AdminProductForm({
         sku: undefined,
         price: undefined,
         stock: undefined,
+        credit_price: undefined,
       };
     }
     return getVariantFieldErrors(pendingVariantRow, variantAttrs, {
@@ -1390,14 +1392,14 @@ export function AdminProductForm({
                           key={val}
                           type="button"
                           onClick={() => setSaleType(val)}
-                          className={`rounded-xl border-2 p-2.5 text-right transition-all ${
+                          className={`flex min-h-[42px] flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-2 text-center transition-all ${
                             saleType === val
                               ? "border-orange-400 bg-orange-300/10"
                               : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
                           }`}
                         >
-                          <span className="block text-xs font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
-                          <span className="block mt-0.5 text-[10px] font-dana text-gray-400">{hint}</span>
+                          <span className="text-xs font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
+                          <span className="text-[10px] font-dana text-gray-400">({hint})</span>
                         </button>
                       ))}
                     </div>
@@ -1670,25 +1672,26 @@ export function AdminProductForm({
                 </div>
                 {creditSale && (
                   <div className={VARIANT_FIELD_CLASS}>
-                    <Input
-                      label="قیمت اعتباری"
+                    <MoneyInput
+                      label={t("admin.catalog.variantCreditPrice", unitVars)}
                       placeholder=""
-                      dir="ltr"
-                      inputMode="numeric"
-                      quantitySpinners
+                      showUnitAdornment={false}
                       className={VARIANT_NUMERIC_CENTER_CLASS}
-                      value={
-                        row.credit_price ? String(row.credit_price) : ""
-                      }
-                      onChange={(e) =>
+                      value={row.credit_price ?? 0}
+                      onChange={(price) =>
                         updateVariant(vi, {
-                          credit_price:
-                            Number(e.target.value.replace(/[^0-9۰-۹]/g, "")
-                              .replace(/[۰-۹]/g, (d) =>
-                                String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))
-                              )) || null,
+                          credit_price: price > 0 ? price : null,
                         })
                       }
+                      error={
+                        vi === pendingVariantIndex && showPendingVariantErrors
+                          ? pendingVariantFieldErrors.credit_price
+                          : undefined
+                      }
+                      inlineError={
+                        vi === pendingVariantIndex && showPendingVariantErrors
+                      }
+                      onErrorDismiss={() => setShowPendingVariantErrors(false)}
                     />
                   </div>
                 )}

@@ -838,6 +838,7 @@
       "variantStockRequired": "Enter stock quantity",
       "pricePlaceholder": "Enter price in {unit}",
       "variantPrice": "Price ({unit})",
+      "variantCreditPrice": "Credit price ({unit})",
       "stockPlaceholder": "50",
       "warehouseSku": "Warehouse SKU",
       "warehouseSkuMobile": "Warehouse ID",
