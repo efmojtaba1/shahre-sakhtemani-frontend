@@ -1352,9 +1352,9 @@ export function AdminProductForm({
                           aria-label={t(
                             "admin.catalog.defineCategoryAttributes"
                           )}
-                          className="absolute left-1 top-7 flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                          className="absolute bottom-2 left-2 z-10 flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
                         >
-                          <Icon name="cog-6-tooth" className="h-4 w-4 shrink-0" />
+                          <Icon name="cog-6-tooth" className="h-5 w-5 shrink-0" />
                         </Link>
                       )}
                   </div>
@@ -1384,82 +1384,96 @@ export function AdminProductForm({
                       ))}
                     </div>
 
-                        {saleType === "wholesale" && (
-                            <div className="space-y-1.5">
-                              <span className="block text-[11px] font-dana text-gray-500 dark:text-gray-400">مقادیر قابل سفارش</span>
-                              {/* باکس ورود یکی‌یکی + دکمه «افزودن» */}
-                              <div className="flex items-center gap-1.5">
-                                <input
-                                  dir="ltr"
-                                  inputMode="numeric"
-                                  value={stepInput}
-                                  onChange={(e) => setStepInput(e.target.value.replace(/[^0-9۰-۹]/g, ""))}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") {
-                                      e.preventDefault();
-                                      handleAddStep();
-                                    }
-                                  }}
-                                  placeholder="یک عدد وارد کنید"
-                                  className="num h-10 min-w-0 flex-1 rounded-xl border border-gray-100 bg-gray-50 px-2.5 text-sm outline-none focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={handleAddStep}
-                                  aria-label="افزودن مقدار قابل سفارش"
-                                  className={ADMIN_SECONDARY_ACTION_CLASS}
-                                >
-                                  <Icon name="plus" className="h-4 w-4 shrink-0" />
-                                  <span>افزودن</span>
-                                </button>
-                              </div>
-                              {steps.length > 0 ? (
-                                <div className="flex flex-wrap gap-1.5">
-                                  {steps.map((s) => (
-                                    <button
-                                      key={s}
-                                      type="button"
-                                      onClick={() => handleRemoveStep(s)}
-                                      className="num group inline-flex items-center gap-1 rounded-lg bg-orange-300/20 px-2 py-0.5 text-xs font-dana-medium text-orange-600 transition-colors hover:bg-red-100 hover:text-red-600 dark:text-orange-300 dark:hover:bg-red-500/15 dark:hover:text-red-300"
-                                      aria-label={`حذف ${s.toLocaleString("en")}`}
-                                    >
-                                      {s.toLocaleString("en")}
-                                      <Icon
-                                        name="trash"
-                                        className="h-3 w-3 shrink-0 opacity-50 transition-opacity group-hover:opacity-100"
-                                      />
-                                    </button>
-                                  ))}
-                                </div>
-                              ) : (
-                                <p className="text-[11px] text-red-500">
-                                  حداقل یک مقدار وارد کنید — مشتری در فروشگاه فقط همین‌ها را می‌تواند انتخاب کند.
-                                </p>
-                              )}
-                          </div>
-                      )}
-                </div>
                 </div>
 
-                {/* ── ردیف دوم: فروش اعتباری (عرض کامل) ── */}
-                <div className="shrink-0">
-                  <label
-                    onClick={() => setCreditSale((v) => !v)}
-                    className="flex min-h-[3.25rem] w-full cursor-pointer items-center justify-between rounded-xl border border-gray-100 bg-gray-50/60 p-3 dark:border-white/10 dark:bg-zinc-800/40"
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-xs font-dana-demibold text-zinc-700 dark:text-white">فروش اعتباری</span>
-                      <span className="block mt-0.5 text-[10px] font-dana text-gray-400">
-                        خرید نسیه با قیمت جداگانه — قیمت اعتباری هر تنوع در بخش «تنوع‌های قابل ثبت» وارد می‌شود
-                      </span>
-                    </span>
-                    <span
-                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${creditSale ? "bg-orange-400" : "bg-gray-300 dark:bg-zinc-600"}`}
-                    >
-                      <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${creditSale ? "left-0.5" : "right-0.5"}`} />
-                    </span>
-                  </label>
                 </div>
+                {/* ── ردیف دوم: فروش اعتباری + مقادیر قابل سفارش (عمده) ── */}
+                <div className="grid grid-cols-1 gap-3 lg:gap-4">
+                  {/* نیمه راست: فروش اعتباری */}
+                  <div className={saleType === "wholesale" ? "lg:col-span-1" : "lg:col-span-2"}>
+                    <div className="shrink-0">
+                      <label
+                        onClick={() => setCreditSale((v) => !v)}
+                        className={`flex min-h-[3.25rem] w-full cursor-pointer items-center justify-between rounded-xl border p-3 transition-colors ${
+                          creditSale
+                            ? "border-orange-300 bg-orange-300/10 dark:border-orange-500/30 dark:bg-orange-500/10"
+                            : "border-gray-100 bg-gray-50/60 dark:border-white/10 dark:bg-zinc-800/40"
+                        }`}
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-xs font-dana-demibold text-zinc-700 dark:text-white">فروش اعتباری</span>
+                          <span className="block mt-0.5 text-[10px] font-dana text-gray-400">
+                            خرید نسیه با قیمت جداگانه — قیمت اعتباری هر تنوع در بخش «تنوع‌های قابل ثبت» وارد می‌شود
+                          </span>
+                        </span>
+                        <span
+                          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${creditSale ? "bg-orange-400" : "bg-gray-300 dark:bg-zinc-600"}`}
+                        >
+                          <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${creditSale ? "left-0.5" : "right-0.5"}`} />
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* نیمه چپ: ورود مقادیر قابل سفارش — فقط در حالت عمده‌فروشی */}
+                  {saleType === "wholesale" && (
+                    <div className="min-w-0 space-y-1.5 lg:col-span-1">
+                      <span className="block text-[11px] font-dana text-gray-500 dark:text-gray-400">مقادیر قابل سفارش</span>
+                      {/* باکس ورود یکی‌یکی + دکمه «افزودن» */}
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          dir="ltr"
+                          inputMode="numeric"
+                          value={stepInput}
+                          onChange={(e) => setStepInput(e.target.value.replace(/[^0-9۰-۹]/g, ""))}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleAddStep();
+                            }
+                          }}
+                          placeholder="یک عدد وارد کنید"
+                          className="num h-10 min-w-0 flex-1 rounded-xl border border-gray-100 bg-gray-50 px-2.5 text-sm outline-none focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddStep}
+                          aria-label="افزودن مقدار قابل سفارش"
+                          className={ADMIN_SECONDARY_ACTION_CLASS}
+                        >
+                          <Icon name="plus" className="h-4 w-4 shrink-0" />
+                          <span>افزودن</span>
+                        </button>
+                      </div>
+                      {steps.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {steps.map((s) => (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() => handleRemoveStep(s)}
+                              className="num group inline-flex items-center gap-1 rounded-lg bg-orange-300/20 px-2 py-0.5 text-xs font-dana-medium text-orange-600 transition-colors hover:bg-red-100 hover:text-red-600 dark:text-orange-300 dark:hover:bg-red-500/15 dark:hover:text-red-300"
+                              aria-label={`حذف ${s.toLocaleString("en")}`}
+                            >
+                              {s.toLocaleString("en")}
+                              <Icon
+                                name="trash"
+                                className="h-3 w-3 shrink-0 opacity-50 transition-opacity group-hover:opacity-100"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-red-500">
+                          حداقل یک مقدار وارد کنید — مشتری در فروشگاه فقط همین‌ها را می‌تواند انتخاب کند.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+
+
                 {categoryId && !configLoading && fixedAttrs.length > 0 && (
                   <div className={LABEL_TO_FIELD_CLASS}>
                     <span className={FORM_FIELD_LABEL_CLASS}>
@@ -1491,8 +1505,8 @@ export function AdminProductForm({
                     </div>
                   </div>
                 )}
-
               </div>
+
 
               {categoryId && !configLoading && (
                 <div
@@ -1967,10 +1981,10 @@ export function AdminProductForm({
               </div>
             </div>
           )}
+
         </div>
         </div>
         )}
-
         {mapPickerOpen && !catalogFormLocked && (
           <AdminProductShippingMapOverlay
             initialZone={shippingMapZone}
@@ -1981,8 +1995,8 @@ export function AdminProductForm({
             }}
           />
         )}
-      </div>
 
+      </div>
       {/* بزرگنمایی تصویر انتخاب‌شده */}
       <AdminImagePreviewModal
         open={previewImageSrc !== null}
