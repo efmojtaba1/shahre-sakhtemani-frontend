@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -16,6 +17,7 @@ import {
   useUpdateCategory,
 } from "@/hooks/queries/use-admin-catalog-crud";
 import { mutationErrorMessage } from "@/lib/query/mutation-error";
+import { queryFetch } from "@/lib/query/fetcher";
 import { queryKeys } from "@/lib/query/keys";
 import {
   ADMIN_ACTION_NEUTRAL,
@@ -575,6 +577,7 @@ function CategoryEditPanel({
 }) {
   const { t } = useLocale();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const update = useUpdateCategory();
   const selection = getCategoryAttributeSelection(category);
   const [editName, setEditName] = useState(categoryDisplayName(category));
@@ -715,7 +718,22 @@ function CategoryEditPanel({
                 onClick={async () => {
                   // ویژگی‌ها را ذخیره می‌کند سپس به فرم محصول برمی‌گردد
                   const ok = await handleSave();
-                  if (ok) router.push(returnTo);
+                  if (!ok) return;
+                  // کانفیگ کاتالوگ دسته را پیش از ناوبری prefetch می‌کنیم تا
+                  // ویژگی‌های ثابت/تنوع‌ساز در فرم محصول بدون وقفهٔ شبکه لود شوند
+                  // (handleSave آن را invalid کرده، پس حالا تازه از سرور می‌خوانیم).
+                  try {
+                    await queryClient.prefetchQuery({
+                      queryKey: ["admin", "categoryCatalog", category.id] as const,
+                      queryFn: () =>
+                        queryFetch(
+                          `/backend/admin/categories/${category.id}/catalog-config`
+                        ).then((r) => (r as { data: unknown }).data),
+                    });
+                  } catch {
+                    // اگر prefetch ناموفق بود، ناوبری همچنان انجام می‌شود
+                  }
+                  router.push(returnTo);
                 }}
                 className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} admin-action-btn--grow min-h-[38px] min-w-28 justify-center py-2 hover:bg-orange-300/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`}
               >
