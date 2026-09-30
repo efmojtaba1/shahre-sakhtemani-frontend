@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminImagePreviewModal } from "@/components/molecules/admin/AdminImagePreviewModal";
@@ -350,6 +350,7 @@ export function AdminProductForm({
   const { unitVars, formatMoney: formatMoneyDisplay } = useCurrency();
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const create = useCreateAdminProduct();
   const update = useUpdateAdminProduct(productId);
   const toggle = useToggleAdminProductStatus();
@@ -444,6 +445,17 @@ export function AdminProductForm({
     const n = tab ? Number(tab) : NaN;
     return Number.isFinite(n) && n >= 1 && n <= 4 ? n : 1;
   });
+  // همگام‌سازی تب فعال با پارامتر ?tab= URL — هنگام بازگشت از صفحهٔ ویرایش
+  // دسته‌بندی (دکمهٔ «ادامه ویرایش محصول») تب درست بازیابی شود.
+  // useState initializer فقط در mount اول اجرا می‌شود و در ناوبری کلاینت-side
+  // ممکن است دیر اجرا شود یا اصلاً اجرا نشود، این effect هر تغییر URL را دنبال می‌کند.
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    const n = tab ? Number(tab) : NaN;
+    if (Number.isFinite(n) && n >= 1 && n <= 4) {
+      setActiveTab(n);
+    }
+  }, [searchParams]);
   const [showPendingVariantErrors, setShowPendingVariantErrors] =
     useState(false);
   const [error, setError] = useState("");
