@@ -440,8 +440,10 @@ export function AdminProductForm({
   }
 
   const [activeTab, setActiveTab] = useState(() => {
-    if (typeof window === "undefined") return 1;
-    const tab = new URLSearchParams(window.location.search).get("tab");
+    // در ناوبری کلاینت-side، searchParams در اولین رندر مقدار درست را دارد
+    // (برخلاف window.location.search که ممکن است هنوز آپدیت نشده باشد و
+    // باعث فلش زدن به تب اول شود).
+    const tab = searchParams.get("tab");
     const n = tab ? Number(tab) : NaN;
     return Number.isFinite(n) && n >= 1 && n <= 4 ? n : 1;
   });
