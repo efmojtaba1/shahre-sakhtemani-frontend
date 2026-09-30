@@ -610,7 +610,7 @@ function CategoryEditPanel({
   const selectedParentName =
     parentOptions.find((o) => Number(o.id) === selectedParentId)?.name ?? "";
 
-  async function handleSave(): Promise<boolean> {
+  async function handleSave(options?: { stayInEditPanel?: boolean }): Promise<boolean> {
     setEditError("");
     if (!editName.trim()) {
       setEditError(t("admin.validation.nameRequired"));
@@ -625,7 +625,13 @@ function CategoryEditPanel({
         filterable_attribute_ids: editFilterableIds,
         variant_attribute_ids: editVariantIds,
       });
-      onSaved();
+      // در مسیر «ادامه ویرایش محصول» پنل ادیت را نمی‌بندیم تا صفحهٔ لیست
+      // دسته‌بندی‌ها برای یک لحظه نمایان نشود — ناوبری بلافاصله پس از این انجام می‌شود.
+      if (!options?.stayInEditPanel) {
+        onSaved();
+      } else {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.admin.categories() });
+      }
       return true;
     } catch (err) {
       setEditError(
@@ -717,7 +723,7 @@ function CategoryEditPanel({
                 disabled={update.isPending}
                 onClick={async () => {
                   // ویژگی‌ها را ذخیره می‌کند سپس به فرم محصول برمی‌گردد
-                  const ok = await handleSave();
+                  const ok = await handleSave({ stayInEditPanel: true });
                   if (!ok) return;
                   // کانفیگ کاتالوگ دسته را پیش از ناوبری prefetch می‌کنیم تا
                   // ویژگی‌های ثابت/تنوع‌ساز در فرم محصول بدون وقفهٔ شبکه لود شوند
