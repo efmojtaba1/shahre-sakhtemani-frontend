@@ -45,6 +45,9 @@ function invalidateCatalog(qc: ReturnType<typeof useQueryClient>) {
   qc.invalidateQueries({ queryKey: queryKeys.admin.tags() });
   qc.invalidateQueries({ queryKey: queryKeys.admin.attributes() });
   qc.invalidateQueries({ queryKey: queryKeys.admin.categories() });
+  // کانفیگ کاتالوگ هر دسته به.pivot وابسته است — هنگام تغییر ویژگی‌های
+  // تنوع‌ساز/ثابت باید invalidate شود تا فرم محصول بدون رفرش دادهٔ تازه بگیرد
+  qc.invalidateQueries({ queryKey: ["admin", "categoryCatalog"] });
   qc.invalidateQueries({ queryKey: ["admin", "shippingRules"] });
   qc.invalidateQueries({ queryKey: ["admin", "catalog", "readiness"] });
 }
