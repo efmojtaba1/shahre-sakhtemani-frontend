@@ -38,6 +38,8 @@ export interface MoneyInputProps
   labelAlign?: "start" | "center" | "end";
   fillHeight?: boolean;
   inputClassName?: string;
+  /** مخفی کردن لیبل (ارتفاع آن حذف می‌شود) — برای ردیف‌های تکراری در جدول */
+  hideLabel?: boolean;
 }
 
 function useLgDown() {

@@ -46,6 +46,8 @@ interface SearchableSelectProps {
   menuVariant?: "combobox" | "panel";
   /** نمایش باکس جستجو داخل منو — پیش‌فرض true */
   searchable?: boolean;
+  /** مخفی کردن لیبل (ارتفاع آن حذف می‌شود) — برای ردیف‌های تکراری در جدول */
+  hideLabel?: boolean;
 }
 
 const TRIGGER_CLASS =
@@ -92,6 +94,7 @@ export function SearchableSelect({
   onErrorDismiss,
   menuVariant = "combobox",
   searchable = true,
+  hideLabel = false,
 }: SearchableSelectProps) {
   const { dir: localeDir } = useLocale();
   const listId = useId();
@@ -327,11 +330,13 @@ export function SearchableSelect({
     );
 
   return (
-    <div ref={rootRef} className="relative space-y-1.5">
-      <label className="block text-sm font-dana-medium text-zinc-700 dark:text-white">
-        {label}
-        {required && <span className="text-red-500 mr-1">*</span>}
-      </label>
+    <div ref={rootRef} className={`relative ${hideLabel ? "" : "space-y-1.5"}`}>
+      {!hideLabel && (
+        <label className="block text-sm font-dana-medium text-zinc-700 dark:text-white">
+          {label}
+          {required && <span className="text-red-500 mr-1">*</span>}
+        </label>
+      )}
 
       {menuVariant === "panel" ? (
         <button

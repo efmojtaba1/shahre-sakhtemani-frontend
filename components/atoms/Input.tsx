@@ -56,6 +56,8 @@ interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "dir"> 
   quantitySpinners?: boolean;
   /** Enter به فیلد بعدی برود (Tab بومی مرورگر) */
   enterAdvancesFocus?: boolean;
+  /** مخفی کردن لیبل (ارتفاع آن حذف می‌شود) — برای ردیف‌های تکراری در جدول */
+  hideLabel?: boolean;
 }
 
 const FIELD_BOXED_CLASS =
@@ -111,6 +113,7 @@ export function Input({
   keepInlineErrorWhileEditing = false,
   quantitySpinners = false,
   enterAdvancesFocus = true,
+  hideLabel = false,
   ...props
 }: InputProps) {
   const { dir: localeDir } = useLocale();
@@ -189,24 +192,26 @@ export function Input({
 
   return (
     <div
-      className={`${rootSpacing} ${
+      className={`${hideLabel ? "" : rootSpacing} ${
         fillHeight ? "flex h-full min-h-0 flex-col" : ""
       }`}
     >
-      <label
-        htmlFor={inputId}
-        className={`block shrink-0 font-dana-medium text-zinc-700 dark:text-white ${
-          variant === "linear" ? "text-xs" : "text-sm"
-        } ${
-          labelAlign === "center"
-            ? "text-center"
-            : labelAlign === "end"
-              ? "text-end"
-              : "text-start"
-        }`}
-      >
-        {label}
-      </label>
+      {!hideLabel && (
+        <label
+          htmlFor={inputId}
+          className={`block shrink-0 font-dana-medium text-zinc-700 dark:text-white ${
+            variant === "linear" ? "text-xs" : "text-sm"
+          } ${
+            labelAlign === "center"
+              ? "text-center"
+              : labelAlign === "end"
+                ? "text-end"
+                : "text-start"
+          }`}
+        >
+          {label}
+        </label>
+      )}
       <div
         className={`relative ${useAdornmentLayout ? adornedWrapClass : linearWrapClass} ${
           fillHeight ? "flex min-h-0 flex-1 flex-col" : ""

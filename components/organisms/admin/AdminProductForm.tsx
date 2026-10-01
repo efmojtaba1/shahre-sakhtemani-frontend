@@ -271,7 +271,7 @@ function newVariantRow(): AdminProductVariantDraft {
 }
 
 const VARIANT_ROW_CLASS =
-  "admin-product-variant-row grid min-w-0 items-end gap-1 max-lg:[grid-template-columns:repeat(var(--variant-mobile-cols),minmax(0,1fr))] max-lg:[&_label]:truncate max-lg:[&_label]:text-xs max-lg:[&_input]:px-2 max-lg:[&_input]:py-2 max-lg:[&_input]:text-xs max-lg:[&_button]:min-h-[38px] max-lg:[&_button]:px-2 max-lg:[&_button]:text-xs lg:[grid-template-columns:repeat(var(--variant-desktop-cols),minmax(0,1fr))] lg:gap-3";
+  "admin-product-variant-row grid min-w-0 items-end gap-1 max-lg:[grid-template-columns:repeat(var(--variant-mobile-cols),minmax(0,1fr))] max-lg:[&_label]:truncate max-lg:[&_label]:text-xs max-lg:[&_input]:px-2 max-lg:[&_input]:py-1.5 max-lg:[&_input]:text-xs max-lg:[&_button]:min-h-[34px] max-lg:[&_button]:px-2 max-lg:[&_button]:text-xs lg:[grid-template-columns:repeat(var(--variant-desktop-cols),minmax(0,1fr))] lg:gap-2 lg:[&_input]:py-1.5 lg:[&_button]:min-h-[38px]";
 
 const VARIANT_FIELD_CLASS = "min-w-0 w-full";
 
@@ -1614,10 +1614,7 @@ export function AdminProductForm({
 
 
                 {categoryId && !configLoading && fixedAttrs.length > 0 && (
-                  <div className={LABEL_TO_FIELD_CLASS}>
-                    <span className={FORM_FIELD_LABEL_CLASS}>
-                      {t("admin.catalog.fixedAttributes")}
-                    </span>
+                  <div className="space-y-2">
                     <div
                       className={
                         // توزیع عرض فرم بین ویژگی‌های ثابت:
@@ -1669,7 +1666,7 @@ export function AdminProductForm({
                     {variantsSectionLabel}
                   </span>
                   <div
-                    className={`${SCROLL_NO_BAR_CLASS} flex flex-col gap-3`}
+                    className={`${SCROLL_NO_BAR_CLASS} flex flex-col gap-2`}
                   >
             {variants.map((row, vi) => (
               <div
@@ -1687,7 +1684,10 @@ export function AdminProductForm({
                 {variantAttrs.map((attr) => (
                   <div key={`${vi}-${attr.id}`} className={VARIANT_ATTR_FIELD_CLASS}>
                     <SearchableSelect
-                      label={attr.name}
+                      // لیبل فقط در ردیف اول نشان داده می‌شود تا ردیف‌های
+                      // بعدی فشرده‌تر باشند و جا برای چند تنوع باز بماند
+                      label={vi === 0 ? attr.name : ""}
+                      hideLabel={vi !== 0}
                       options={valueOptions(attr.id, valueMap)}
                       value={
                         valueOptions(attr.id, valueMap).find(
@@ -1718,15 +1718,20 @@ export function AdminProductForm({
                 <div className={VARIANT_FIELD_CLASS}>
                   <Input
                     label={
-                      <>
-                        <span className="lg:hidden">
-                          {t("admin.catalog.warehouseSkuMobile")}
-                        </span>
-                        <span className="hidden lg:inline">
-                          {t("admin.catalog.warehouseSku")}
-                        </span>
-                      </>
+                      vi === 0 ? (
+                        <>
+                          <span className="lg:hidden">
+                            {t("admin.catalog.warehouseSkuMobile")}
+                          </span>
+                          <span className="hidden lg:inline">
+                            {t("admin.catalog.warehouseSku")}
+                          </span>
+                        </>
+                      ) : (
+                        ""
+                      )
                     }
+                    hideLabel={vi !== 0}
                     placeholder={t("admin.catalog.warehouseSkuPlaceholder")}
                     dir="ltr"
                     value={row.sku}
@@ -1747,7 +1752,8 @@ export function AdminProductForm({
                 </div>
                 <div className={VARIANT_FIELD_CLASS}>
                   <MoneyInput
-                    label={t("admin.catalog.variantPrice", unitVars)}
+                    label={vi === 0 ? t("admin.catalog.variantPrice", unitVars) : ""}
+                    hideLabel={vi !== 0}
                     placeholder=""
                     showUnitAdornment={false}
                     className={VARIANT_NUMERIC_CENTER_CLASS}
@@ -1767,7 +1773,8 @@ export function AdminProductForm({
                 {creditSale && (
                   <div className={VARIANT_FIELD_CLASS}>
                     <MoneyInput
-                      label={t("admin.catalog.variantCreditPrice", unitVars)}
+                      label={vi === 0 ? t("admin.catalog.variantCreditPrice", unitVars) : ""}
+                      hideLabel={vi !== 0}
                       placeholder=""
                       showUnitAdornment={false}
                       className={VARIANT_NUMERIC_CENTER_CLASS}
@@ -1792,7 +1799,8 @@ export function AdminProductForm({
                 <div className={VARIANT_STOCK_ROW_CLASS}>
                   <div className="min-w-0 flex-1">
                     <Input
-                      label={t("admin.stock")}
+                      label={vi === 0 ? t("admin.stock") : ""}
+                      hideLabel={vi !== 0}
                       dir="ltr"
                       type="number"
                       quantitySpinners
@@ -1817,7 +1825,7 @@ export function AdminProductForm({
                   <button
                     type="button"
                     onClick={() => handleVariantTrash(vi)}
-                    className="flex h-[38px] w-7 shrink-0 cursor-pointer items-center justify-center p-0.5 text-gray-400 transition-colors hover:text-red-500 lg:h-[42px] lg:w-10 lg:p-1"
+                    className="flex h-[34px] w-7 shrink-0 cursor-pointer items-center justify-center p-0.5 text-gray-400 transition-colors hover:text-red-500 lg:h-[38px] lg:w-10 lg:p-1"
                     aria-label={
                       variants.length <= 1
                         ? t("admin.catalog.clearVariantFields")
