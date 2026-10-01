@@ -184,7 +184,8 @@ const SPECS_TAB_CLASS =
   // فشرده‌سازی فیلدهای این تب: همهٔ inputها، textareaها و دکمهٔ
   // انتخابِ دسته‌بندی کم‌ارتفاع‌تر شوند تا جا برای چند تنوع باز بماند.
   "[&_input]:py-1.5 [&_textarea]:py-1.5 " +
-  "[&_input[role='combobox']]:min-h-[38px] [&_input[role='combobox']]:py-1.5";
+  // همهٔ inputها (از جمله comboboxهای تنوع‌ساز) هم‌ارتفاع شوند.
+  "[&_input]:min-h-[34px]";
 
 /** توضیحات: ۴.۵rem + حدود دو خط (~۲.۵rem) */
 const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
@@ -276,7 +277,7 @@ function newVariantRow(): AdminProductVariantDraft {
 }
 
 const VARIANT_ROW_CLASS =
-  "admin-product-variant-row grid min-w-0 items-end gap-1 max-lg:[grid-template-columns:repeat(var(--variant-mobile-cols),minmax(0,1fr))] max-lg:[&_label]:truncate max-lg:[&_label]:text-xs max-lg:[&_input]:px-2 max-lg:[&_input]:py-1.5 max-lg:[&_input]:text-xs max-lg:[&_button]:min-h-[34px] max-lg:[&_button]:px-2 max-lg:[&_button]:text-xs lg:[grid-template-columns:repeat(var(--variant-desktop-cols),minmax(0,1fr))] lg:gap-2 lg:[&_input]:py-1.5 lg:[&_button]:min-h-[38px]";
+  "admin-product-variant-row grid min-w-0 items-end gap-1 max-lg:[grid-template-columns:repeat(var(--variant-mobile-cols),minmax(0,1fr))] max-lg:[&_label]:truncate max-lg:[&_label]:text-xs max-lg:[&_input]:px-2 max-lg:[&_input]:py-1.5 max-lg:[&_input]:text-xs max-lg:[&_button]:min-h-[34px] max-lg:[&_button]:px-2 max-lg:[&_button]:text-xs lg:[grid-template-columns:repeat(var(--variant-desktop-cols),minmax(0,1fr))] lg:gap-2 lg:[&_input]:py-1.5 lg:[&_button]:min-h-[34px]";
 
 const VARIANT_FIELD_CLASS = "min-w-0 w-full";
 
@@ -1829,7 +1830,7 @@ export function AdminProductForm({
                   <button
                     type="button"
                     onClick={() => handleVariantTrash(vi)}
-                    className="flex h-[34px] w-7 shrink-0 cursor-pointer items-center justify-center p-0.5 text-gray-400 transition-colors hover:text-red-500 lg:h-[38px] lg:w-10 lg:p-1"
+                    className="flex h-[34px] w-7 shrink-0 cursor-pointer items-center justify-center p-0.5 text-gray-400 transition-colors hover:text-red-500 lg:h-[34px] lg:w-10 lg:p-1"
                     aria-label={
                       variants.length <= 1
                         ? t("admin.catalog.clearVariantFields")
