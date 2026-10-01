@@ -1509,21 +1509,20 @@ export function AdminProductForm({
                     <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه</span>
                     <div className="grid grid-cols-2 gap-1.5">
                       {([
-                        ["retail", "خرده‌فروشی", "هر مقدار"],
-                        ["wholesale", "عمده‌فروشی", "مقادیر مشخص"],
-                      ] as const).map(([val, label, hint]) => (
+                        ["retail", "خرده‌فروشی"],
+                        ["wholesale", "عمده‌فروشی"],
+                      ] as const).map(([val, label]) => (
                         <button
                           key={val}
                           type="button"
                           onClick={() => setSaleType(val)}
-                          className={`flex min-h-[38px] flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-2 text-center transition-all ${
+                          className={`flex min-h-[38px] flex-col items-center justify-center rounded-xl border-2 px-2 text-center transition-all ${
                             saleType === val
                               ? "border-orange-400 bg-orange-300/10"
                               : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
                           }`}
                         >
-                          <span className="text-xs font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
-                          <span className="text-[10px] font-dana text-gray-400">({hint})</span>
+                          <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
                         </button>
                       ))}
                     </div>
