@@ -1215,7 +1215,7 @@ export function AdminProductForm({
           aria-hidden={mapPickerOpen}
         >
         <nav
-          className="flex shrink-0 items-center gap-2 px-4 pt-3 pb-0"
+          className="flex shrink-0 items-center gap-2 px-4 pt-2 pb-0"
           aria-label={t("admin.catalog.productFormSteps")}
         >
           {PRODUCT_TABS.map((tab, idx) => (
@@ -1227,7 +1227,7 @@ export function AdminProductForm({
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 aria-current={activeTab === tab.id ? "step" : undefined}
-                className={`flex-1 cursor-pointer rounded-xl py-2 text-center text-sm font-dana-medium transition-all ${
+                className={`flex-1 cursor-pointer rounded-xl py-1.5 text-center text-sm font-dana-medium transition-all ${
                   activeTab === tab.id
                     ? PRODUCT_TAB_ACTIVE_CLASS
                     : PRODUCT_TAB_IDLE_CLASS
