@@ -1878,7 +1878,11 @@ export function AdminProductForm({
                     options={shippingRuleOptions}
                     selectedIds={shippingRuleIds}
                     onChange={(ids) => setShippingRuleIds(ids)}
-                    hint={t("admin.catalog.shippingRulesHint")}
+                    hint={
+                      shippingRuleIds.length === 0
+                        ? t("admin.catalog.shippingRulesHint")
+                        : undefined
+                    }
                   />
                 </div>
 
