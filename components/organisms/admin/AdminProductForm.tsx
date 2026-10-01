@@ -1538,7 +1538,7 @@ export function AdminProductForm({
                     <div className="shrink-0">
                       <label
                         onClick={() => setCreditSale((v) => !v)}
-                        className={`flex min-h-[3rem] w-full cursor-pointer items-center justify-between rounded-xl border p-2.5 transition-colors ${
+                        className={`flex min-h-[2.5rem] w-full cursor-pointer items-center justify-between rounded-xl border p-2 transition-colors ${
                           creditSale
                             ? "border-orange-300 bg-orange-300/10 dark:border-orange-500/30 dark:bg-orange-500/10"
                             : "border-gray-100 bg-gray-50/60 dark:border-white/10 dark:bg-zinc-800/40"
@@ -1577,13 +1577,13 @@ export function AdminProductForm({
                             }
                           }}
                           placeholder="یک عدد وارد کنید"
-                          className="num h-10 min-w-0 flex-1 rounded-xl border border-gray-100 bg-gray-50 px-2.5 text-sm outline-none focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                          className="num h-9 min-w-0 flex-1 rounded-xl border border-gray-100 bg-gray-50 px-2.5 text-sm outline-none focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />
                         <button
                           type="button"
                           onClick={handleAddStep}
                           aria-label="افزودن مقدار قابل سفارش"
-                          className={ADMIN_SECONDARY_ACTION_CLASS}
+                          className={`${ADMIN_SECONDARY_ACTION_CLASS} h-9 py-1`}
                         >
                           <Icon name="plus" className="h-4 w-4 shrink-0" />
                           <span>افزودن</span>
