@@ -52,6 +52,58 @@ import { prepareImageForUpload } from "@/lib/upload/prepare-image-client";
 
 const MAX_IMAGES = 5;
 
+/**
+ * کلید ذخیرهٔ پیش‌نویس فرم محصول در sessionStorage.
+ * وقتی کاربر از فرم محصول به صفحهٔ ویرایش دسته‌بندی می‌رود و برمی‌گردد،
+ * انتخاب‌هایش (نوع عرضه، فروش اعتباری، نام، توضیحات و …) از بین نروند.
+ * کلید برای حالت ایجاد (new) و هر محصول ویرایشی جدا است.
+ */
+const DRAFT_KEY = "product-form-draft";
+
+/** محتوای پیش‌نویس فرم محصول — فقط فیلدهایی که کاربر وارد کرده */
+type ProductFormDraft = {
+  name: string;
+  description: string;
+  saleType: "retail" | "wholesale";
+  creditSale: boolean;
+  stepsText: string;
+  categoryId: number | null;
+  fixedValues: Record<number, number[]>;
+  variants: AdminProductVariantDraft[];
+  activeTab: number;
+};
+
+/** نوشتن پیش‌نویس در sessionStorage (در محیط کلاینت) */
+function saveProductDraft(scope: string, draft: ProductFormDraft) {
+  if (typeof window === "undefined") return;
+  try {
+    const all = JSON.parse(
+      window.sessionStorage.getItem(DRAFT_KEY) ?? "{}"
+    ) as Record<string, ProductFormDraft>;
+    all[scope] = draft;
+    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(all));
+  } catch {
+    // فضای ذخیره‌سازی در دسترس نیست — نادیده می‌گیریم
+  }
+}
+
+/** خواندن پیش‌نویس و سپس حذف آن (یک‌بار مصرف) */
+function consumeProductDraft(scope: string): ProductFormDraft | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const all = JSON.parse(
+      window.sessionStorage.getItem(DRAFT_KEY) ?? "{}"
+    ) as Record<string, ProductFormDraft>;
+    const draft = all[scope];
+    if (!draft) return null;
+    delete all[scope];
+    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(all));
+    return draft;
+  } catch {
+    return null;
+  }
+}
+
 type GalleryImage = {
   id: string;
   /** آدرس نمایش: blob یا مسیر ذخیره‌شده */
@@ -351,6 +403,9 @@ export function AdminProductForm({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  // scope پیش‌نویس: «new» برای ایجاد، آی‌دی محصول برای ویرایش
+  const draftScope = isEdit ? productId : "new";
+  const draftRestoreRef = useRef<ProductFormDraft | null>(null);
   const create = useCreateAdminProduct();
   const update = useUpdateAdminProduct(productId);
   const toggle = useToggleAdminProductStatus();
@@ -371,18 +426,33 @@ export function AdminProductForm({
 
   const hydratedRef = useRef(false);
   const gallerySyncedProductIdRef = useRef<string | null>(null);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+
+  // ── بازیابی پیش‌نویس (یک‌بار، قبل از تعریف stateها) ──
+  // اگر کاربر از این فرم به صفحهٔ ویرایش دسته‌بندی رفته و برگشته باشد،
+  // انتخاب‌های قبلی‌اش را قبل از رندر بازیابی می‌کنیم.
+  if (!draftRestoreRef.current) {
+    draftRestoreRef.current = consumeProductDraft(draftScope);
+  }
+  const restoredDraft = draftRestoreRef.current;
+
+  const [name, setName] = useState(restoredDraft?.name ?? "");
+  const [description, setDescription] = useState(
+    restoredDraft?.description ?? ""
+  );
   const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([]);
   const [mainImageIndex, setMainImageIndex] = useState(0);
   const [previewImageSrc, setPreviewImageSrc] = useState<string | null>(null);
   const [imageUploading, setImageUploading] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
-  const [categoryId, setCategoryId] = useState<number | null>(null);
-  const [fixedValues, setFixedValues] = useState<Record<number, number[]>>({});
-  const [variants, setVariants] = useState<AdminProductVariantDraft[]>([
-    newVariantRow(),
-  ]);
+  const [categoryId, setCategoryId] = useState<number | null>(
+    restoredDraft?.categoryId ?? null
+  );
+  const [fixedValues, setFixedValues] = useState<Record<number, number[]>>(
+    restoredDraft?.fixedValues ?? {}
+  );
+  const [variants, setVariants] = useState<AdminProductVariantDraft[]>(
+    restoredDraft?.variants?.length ? restoredDraft.variants : [newVariantRow()]
+  );
   const [packaging, setPackaging] = useState("box");
   // قوانین ارسالِ قابل انتخاب (از فرم «قوانین ارسال»)
   const [shippingRuleIds, setShippingRuleIds] = useState<number[]>([]);
@@ -401,11 +471,15 @@ export function AdminProductForm({
     [mapPickerOpenProp, onMapPickerOpenChange]
   );
   const primary0Price = variants[0]?.price;
-  const [saleType, setSaleType] = useState<"retail" | "wholesale">("retail");
-  const [stepsText, setStepsText] = useState(""); // «۲۴، ۴۸، ۹۶» — جداکننده فارسی/انگلیسی
+  const [saleType, setSaleType] = useState<"retail" | "wholesale">(
+    restoredDraft?.saleType ?? "retail"
+  );
+  const [stepsText, setStepsText] = useState(restoredDraft?.stepsText ?? ""); // «۲۴، ۴۸، ۹۶» — جداکننده فارسی/انگلیسی
   // ورود یکی‌یکیِ مقادیر قابل سفارش (باکس + دکمه «افزودن»)
   const [stepInput, setStepInput] = useState("");
-  const [creditSale, setCreditSale] = useState(false);
+  const [creditSale, setCreditSale] = useState(
+    restoredDraft?.creditSale ?? false
+  );
 
   const steps = useMemo(
     () =>
@@ -442,7 +516,10 @@ export function AdminProductForm({
   const [activeTab, setActiveTab] = useState(() => {
     // در ناوبری کلاینت-side، searchParams در اولین رندر مقدار درست را دارد
     // (برخلاف window.location.search که ممکن است هنوز آپدیت نشده باشد و
-    // باعث فلش زدن به تب اول شود).
+    // باعث فلش زدن به تب اول شود). اما اگر پیش‌نویسی موجود است (بازگشت از
+    // ویرایش دسته‌بندی) تب همان‌جا حفظ می‌شود.
+    const draftTab = restoredDraft?.activeTab;
+    if (draftTab && draftTab >= 1 && draftTab <= 4) return draftTab;
     const tab = searchParams.get("tab");
     const n = tab ? Number(tab) : NaN;
     return Number.isFinite(n) && n >= 1 && n <= 4 ? n : 1;
@@ -489,25 +566,45 @@ export function AdminProductForm({
 
   useEffect(() => {
     if (!isEdit || !product || hydratedRef.current) return;
+    // اگر پیش‌نویسی برای این محصول ذخیره شده (بازگشت از ویرایش دسته‌بندی)،
+    // مقادیر کاربر را بازنویسی نمی‌کنیم — فقط تنظیماتی که از سرور می‌آیند
+    // و کاربر در این فرم تغییر نمی‌دهد (گالری) همگام می‌شوند.
+    const skipFieldHydration = draftRestoreRef.current !== null;
     const extra = product.catalog_extra;
-    setName(extra?.name ?? product.name);
-    setDescription(extra?.description ?? "");
-    setSaleType(product.type === "wholesale" ? "wholesale" : "retail");
-    setStepsText((product.wholesale_steps ?? []).join("، "));
-    setCreditSale(Boolean(product.is_credit_sale));
-    setCategoryId(
-      extra?.category_id ??
-        (product as { category?: { id?: number } }).category?.id ??
-        product.category_id ??
-        null
-    );
+    if (!skipFieldHydration) {
+      setName(extra?.name ?? product.name);
+      setDescription(extra?.description ?? "");
+      setSaleType(product.type === "wholesale" ? "wholesale" : "retail");
+      setStepsText((product.wholesale_steps ?? []).join("، "));
+      setCreditSale(Boolean(product.is_credit_sale));
+      setCategoryId(
+        extra?.category_id ??
+          (product as { category?: { id?: number } }).category?.id ??
+          product.category_id ??
+          null
+      );
+    } else {
+      setCategoryId(
+        restoredDraft?.categoryId ??
+          extra?.category_id ??
+          (product as { category?: { id?: number } }).category?.id ??
+          product.category_id ??
+          null
+      );
+    }
     setFixedValues(
-      normalizeFixedAttributeValues(extra?.fixed_attribute_values)
+      skipFieldHydration
+        ? (restoredDraft?.fixedValues ?? {})
+        : normalizeFixedAttributeValues(extra?.fixed_attribute_values)
     );
     setVariants(
-      extra?.variants?.length
-        ? extra.variants.map((v) => ({ ...v }))
-        : (() => {
+      skipFieldHydration
+        ? (restoredDraft?.variants?.length
+            ? restoredDraft.variants
+            : [newVariantRow()])
+        : extra?.variants?.length
+          ? extra.variants.map((v) => ({ ...v }))
+          : (() => {
             // بک‌اند product تخت ندارد؛ از variations/price_summary بساز
             const vars = (product.variations ?? []) as Array<{
               sku?: string;
@@ -570,6 +667,8 @@ export function AdminProductForm({
 
   useEffect(() => {
     if (isEdit) return;
+    // فقط وقتی دسته واقعاً عوض می‌شود (نه در برگشت از پیش‌نویس) تنوع‌ها را ریست کن
+    if (restoredDraft?.categoryId === categoryId) return;
     setFixedValues({});
     setVariants([newVariantRow()]);
     setShowPendingVariantErrors(false);
@@ -1373,6 +1472,21 @@ export function AdminProductForm({
                               returnTo: `${pathname}?tab=${activeTab}`,
                             },
                           }}
+                          // پیش از خروج، انتخاب‌های کاربر را ذخیره می‌کنیم تا
+                          // پس از بازگشت از ویرایش دسته‌بندی حفظ شوند
+                          onClick={() =>
+                            saveProductDraft(draftScope, {
+                              name,
+                              description,
+                              saleType,
+                              creditSale,
+                              stepsText,
+                              categoryId,
+                              fixedValues,
+                              variants,
+                              activeTab,
+                            })
+                          }
                           title={t("admin.catalog.defineCategoryAttributes")}
                           aria-label={t(
                             "admin.catalog.defineCategoryAttributes"
