@@ -1839,7 +1839,7 @@ export function AdminProductForm({
                   >
                     <Icon
                       name="trash"
-                      className="h-5 w-5 shrink-0 lg:h-9 lg:w-9"
+                      className="h-4 w-4 shrink-0 lg:h-7 lg:w-7"
                     />
                   </button>
                 </div>
