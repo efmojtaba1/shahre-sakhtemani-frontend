@@ -179,7 +179,12 @@ const FORM_PANEL_CLASS =
 const TAB_CONTENT_CLASS =
   "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
-const SPECS_TAB_CLASS = "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden";
+const SPECS_TAB_CLASS =
+  "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden " +
+  // فشرده‌سازی فیلدهای این تب: همهٔ inputها، textareaها و دکمهٔ
+  // انتخابِ دسته‌بندی کم‌ارتفاع‌تر شوند تا جا برای چند تنوع باز بماند.
+  "[&_input]:py-1.5 [&_textarea]:py-1.5 " +
+  "[&_input[role='combobox']]:min-h-[38px] [&_input[role='combobox']]:py-1.5";
 
 /** توضیحات: ۴.۵rem + حدود دو خط (~۲.۵rem) */
 const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
@@ -1427,9 +1432,9 @@ export function AdminProductForm({
 
           {activeTab === 2 && (
             <div className={SPECS_TAB_CLASS}>
-              <div className="flex shrink-0 flex-col gap-3">
+              <div className="flex shrink-0 flex-col gap-2">
                 {/* ── ردیف اول: دسته‌بندی (نیمه راست) + نوع عرضه (نیمه چپ) ── */}
-                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+                <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
                   {/* نیمه راست: فیلد دسته‌بندی (90%) + دکمه تعریف ویژگی (10%) */}
                   <div className="flex items-end gap-2">
                     <div className="relative min-w-0 flex-[9]">
@@ -1491,7 +1496,7 @@ export function AdminProductForm({
                           aria-label={t(
                             "admin.catalog.defineCategoryAttributes"
                           )}
-                          className="flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                          className="flex h-[38px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
                         >
                           <Icon name="cog-6-tooth" className="h-5 w-5 shrink-0" />
                         </Link>
@@ -1511,7 +1516,7 @@ export function AdminProductForm({
                           key={val}
                           type="button"
                           onClick={() => setSaleType(val)}
-                          className={`flex min-h-[42px] flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-2 text-center transition-all ${
+                          className={`flex min-h-[38px] flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-2 text-center transition-all ${
                             saleType === val
                               ? "border-orange-400 bg-orange-300/10"
                               : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
@@ -1527,13 +1532,13 @@ export function AdminProductForm({
 
                 </div>
                 {/* ── ردیف دوم: فروش اعتباری + مقادیر قابل سفارش (عمده) ── */}
-                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+                <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
                   {/* نیمه راست: فروش اعتباری — عرض کامل در خرده‌فروشی، نصف در عمده‌فروشی */}
                   <div className={saleType === "wholesale" ? "" : "lg:col-span-2"}>
                     <div className="shrink-0">
                       <label
                         onClick={() => setCreditSale((v) => !v)}
-                        className={`flex min-h-[3.25rem] w-full cursor-pointer items-center justify-between rounded-xl border p-3 transition-colors ${
+                        className={`flex min-h-[3rem] w-full cursor-pointer items-center justify-between rounded-xl border p-2.5 transition-colors ${
                           creditSale
                             ? "border-orange-300 bg-orange-300/10 dark:border-orange-500/30 dark:bg-orange-500/10"
                             : "border-gray-100 bg-gray-50/60 dark:border-white/10 dark:bg-zinc-800/40"
@@ -1622,12 +1627,12 @@ export function AdminProductForm({
                         // دسکتاپ: تا ۴ ستون مساوی، بیشتر → همان ۴ ستون می‌شکند
                         (
                           {
-                            1: "grid grid-cols-1 gap-4 lg:grid-cols-1 lg:gap-3",
-                            2: "grid grid-cols-2 gap-4 lg:grid-cols-2 lg:gap-3",
-                            3: "grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-3",
+                            1: "grid grid-cols-1 gap-2 lg:grid-cols-1 lg:gap-2",
+                            2: "grid grid-cols-2 gap-2 lg:grid-cols-2 lg:gap-2",
+                            3: "grid grid-cols-2 gap-2 lg:grid-cols-3 lg:gap-2",
                           } as Record<number, string>
                         )[fixedAttrs.length] ??
-                        "grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-3"
+                        "grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-2"
                       }
                     >
                       {fixedAttrs.map((attr) => (
