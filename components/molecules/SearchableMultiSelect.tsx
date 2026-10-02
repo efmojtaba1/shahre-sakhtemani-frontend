@@ -28,6 +28,12 @@ interface SearchableMultiSelectProps {
   selectedBelowHint?: boolean;
   /** combobox: جستجو در خود فیلد | panel: دکمه + جستجوی جدا داخل منو */
   menuVariant?: "combobox" | "panel";
+  /**
+   * عنصری (مثلاً دکمهٔ افزودن) که در کنار خود فیلد، در یک ردیف افقی
+   * قرار می‌گیرد. برخلاف قرار دادن دکمه بیرون کامپوننت، این عنصر همیشه
+   * با خود فیلد هم‌تراز می‌ماند و به پایین hint/chips کشیده نمی‌شود.
+   */
+  trailingAccessory?: ReactNode;
 }
 
 const TRIGGER_CLASS =
@@ -61,6 +67,7 @@ export function SearchableMultiSelect({
   hint,
   selectedBelowHint = false,
   menuVariant = "panel",
+  trailingAccessory,
 }: SearchableMultiSelectProps) {
   const { dir: localeDir } = useLocale();
   const listId = useId();
@@ -291,9 +298,10 @@ export function SearchableMultiSelect({
       <label className="block text-sm font-dana-medium text-zinc-700 dark:text-white">
         {label}
       </label>
-      <div className="relative">
-        {chevronButton}
-        {isCombobox ? (
+      <div className={trailingAccessory ? "flex items-start gap-2" : undefined}>
+        <div className="relative flex-1">
+          {chevronButton}
+          {isCombobox ? (
           <input
             ref={inputRef}
             type="text"
@@ -385,6 +393,8 @@ export function SearchableMultiSelect({
             )}
           </>
         )}
+        </div>
+        {trailingAccessory ?? null}
       </div>
       {comboboxMenu}
       {!showChipsBelow && selectedChips}

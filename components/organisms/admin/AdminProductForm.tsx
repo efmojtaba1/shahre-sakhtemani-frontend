@@ -1926,40 +1926,34 @@ export function AdminProductForm({
                 </div>
 
                 <div className="lg:col-span-2">
-                  <div className="flex items-end gap-2">
-                    <div className="relative min-w-0 flex-1">
-                      <SearchableMultiSelect
-                        label={t("admin.catalog.packagingType")}
-                        placeholder={t(
-                          "admin.catalog.packagingPlaceholder"
-                        )}
-                        searchPlaceholder={t(
-                          "admin.catalog.packagingPlaceholder"
-                        )}
-                        menuVariant="combobox"
-                        options={packagingOptions}
-                        selectedIds={packagingIds}
-                        onChange={(ids) => setPackagingIds(ids)}
-                        hint={
-                          packagingIds.length === 0
-                            ? t("admin.catalog.packagingHint")
-                            : undefined
-                        }
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewPackagingName("");
-                        setPackagingModalOpen(true);
-                      }}
-                      title={t("admin.catalog.addPackaging")}
-                      aria-label={t("admin.catalog.addPackaging")}
-                      className="flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
-                    >
-                      <Icon name="plus" className="h-5 w-5 shrink-0" />
-                    </button>
-                  </div>
+                  <SearchableMultiSelect
+                    label={t("admin.catalog.packagingType")}
+                    placeholder={t("admin.catalog.packagingPlaceholder")}
+                    searchPlaceholder={t("admin.catalog.packagingPlaceholder")}
+                    menuVariant="combobox"
+                    options={packagingOptions}
+                    selectedIds={packagingIds}
+                    onChange={(ids) => setPackagingIds(ids)}
+                    hint={
+                      packagingIds.length === 0
+                        ? t("admin.catalog.packagingHint")
+                        : undefined
+                    }
+                    trailingAccessory={
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewPackagingName("");
+                          setPackagingModalOpen(true);
+                        }}
+                        title={t("admin.catalog.addPackaging")}
+                        aria-label={t("admin.catalog.addPackaging")}
+                        className="flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                      >
+                        <Icon name="plus" className="h-5 w-5 shrink-0" />
+                      </button>
+                    }
+                  />
                 </div>
               </div>
 
