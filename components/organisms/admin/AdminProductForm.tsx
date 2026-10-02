@@ -2267,7 +2267,7 @@ export function AdminProductForm({
               </div>
 
               {/* باتم ثبت */}
-              <div className="shrink-0 flex flex-col gap-2 border-t border-gray-100 dark:border-white/10 pt-3">
+              <div className="shrink-0 flex flex-col gap-2 pt-3">
                 {error && (
                   <p className="text-sm font-dana text-red-500">{error}</p>
                 )}
