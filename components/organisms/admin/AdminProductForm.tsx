@@ -1545,7 +1545,7 @@ export function AdminProductForm({
                         <span className="min-w-0">
                           <span className="block text-xs font-dana-demibold text-zinc-700 dark:text-white">فروش اعتباری</span>
                           <span className="block mt-0.5 text-[10px] font-dana text-gray-400">
-                            خرید نسیه با قیمت جداگانه — قیمت اعتباری هر تنوع در بخش «تنوع‌های قابل ثبت» وارد می‌شود
+                            قیمت فروش اعتباری هر تنوع در بخش «تنوع‌های قابل ثبت» وارد می‌شود
                           </span>
                         </span>
                         <span
