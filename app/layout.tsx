@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { vazirmatn, morabba, robotoNum } from "@/lib/fonts";
 import { Providers } from "./Providers";
+import { AppToastContainer } from "@/components/providers/AppToastContainer";
 import { SvgSprite } from "@/components/atoms/icons/SvgSprite";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/layout/CartDrawer";
@@ -31,6 +32,7 @@ export default function RootLayout({
           <Footer />
           <MobileBottomNav />
           <CartDrawer />
+          <AppToastContainer />
         </Providers>
       </body>
     </html>

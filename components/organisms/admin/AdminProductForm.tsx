@@ -30,6 +30,7 @@ import {
   useAdminPackagingTypes,
   useCreatePackagingType,
 } from "@/hooks/queries/use-admin-catalog-crud";
+import { appToast } from "@/lib/toast";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import { queryKeys } from "@/lib/query/keys";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
@@ -570,9 +571,6 @@ export function AdminProductForm({
   }, [searchParams]);
   const [showPendingVariantErrors, setShowPendingVariantErrors] =
     useState(false);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-
   const categoryOptions = useMemo(
     () =>
       flattenCategoryOptions(tree).map((c) => ({
@@ -747,7 +745,7 @@ export function AdminProductForm({
       });
 
       if (!result.success) {
-        setError(result.error);
+        appToast.error(result.error);
         setGalleryImages((prev) => {
           const target = prev.find((p) => p.id === item.id);
           if (target && isBlobUrl(target.url)) URL.revokeObjectURL(target.url);
@@ -778,7 +776,7 @@ export function AdminProductForm({
         );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("common.error"));
+      appToast.error(err instanceof Error ? err.message : t("common.error"));
       setGalleryImages((prev) => {
         const target = prev.find((p) => p.id === item.id);
         if (target && isBlobUrl(target.url)) URL.revokeObjectURL(target.url);
@@ -797,7 +795,6 @@ export function AdminProductForm({
     if (!picked.length) return;
 
     setImageUploading(true);
-    setError("");
 
     const placeholders: GalleryImage[] = picked.map((file) => {
       const id =
@@ -862,12 +859,11 @@ export function AdminProductForm({
     if (diskUrl) {
       const result = await deleteImage(diskUrl);
       if (!result.success) {
-        setError(result.error);
+        appToast.error(result.error);
         return;
       }
     }
 
-    setError("");
     if (isBlobUrl(removed.url)) URL.revokeObjectURL(removed.url);
 
     const nextImages = galleryImagesRef.current.filter((_, i) => i !== index);
@@ -954,7 +950,7 @@ export function AdminProductForm({
         },
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("common.error"));
+      appToast.error(err instanceof Error ? err.message : t("common.error"));
     }
   }
 
@@ -1043,37 +1039,35 @@ export function AdminProductForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
-    setMessage("");
     if (!readiness?.ready) {
-      setError(t("admin.catalog.completeSetupFirst"));
+      appToast.error(t("admin.catalog.completeSetupFirst"));
       return;
     }
     if (!name.trim()) {
-      setError(t("admin.catalog.nameRequired"));
+      appToast.error(t("admin.catalog.nameRequired"));
       return;
     }
     if (!categoryId) {
-      setError(t("admin.catalog.categoryRequired"));
+      appToast.error(t("admin.catalog.categoryRequired"));
       return;
     }
     if (saleType === "wholesale" && steps.length === 0) {
       setActiveTab(2);
-      setError("برای محصول عمده‌فروشی حداقل یک «مقدار قابل سفارش» وارد کنید.");
+      appToast.error("برای محصول عمده‌فروشی حداقل یک «مقدار قابل سفارش» وارد کنید.");
       return;
     }
     if (shippingScope === "map" && !isValidShippingMapZone(shippingMapZone)) {
       setActiveTab(3);
-      setError(t("admin.catalog.mapScopeRequired"));
+      appToast.error(t("admin.catalog.mapScopeRequired"));
       return;
     }
     const primary = variants[0];
     if (!primary?.sku.trim()) {
-      setError(t("admin.catalog.skuRequired"));
+      appToast.error(t("admin.catalog.skuRequired"));
       return;
     }
     if (galleryImages.some((p) => p.uploading)) {
-      setError(t("admin.catalog.imageOptimizingWait"));
+      appToast.error(t("admin.catalog.imageOptimizingWait"));
       return;
     }
 
@@ -1088,7 +1082,7 @@ export function AdminProductForm({
           is_active: product?.status === "active",
         });
         setGalleryImages(image_urls.map((url) => ({ id: url, url })));
-        setMessage(t("admin.productEdit.saved"));
+        appToast.success(t("admin.productEdit.saved"));
       } else {
         const res = (await create.mutateAsync({
           ...body,
@@ -1099,7 +1093,7 @@ export function AdminProductForm({
         router.push(id ? `/admin/products/${id}/edit` : "/admin/products");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("common.error"));
+      appToast.error(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setImageUploading(false);
     }
@@ -2268,13 +2262,6 @@ export function AdminProductForm({
 
               {/* باتم ثبت */}
               <div className="shrink-0 flex flex-col gap-2 pt-3">
-                {error && (
-                  <p className="text-sm font-dana text-red-500">{error}</p>
-                )}
-                {message && (
-                  <p className="text-sm font-dana text-emerald-600">{message}</p>
-                )}
-
                 <button
                   type="submit"
                   disabled={isSaving || !readiness?.ready}
