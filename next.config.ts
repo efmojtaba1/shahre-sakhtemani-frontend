@@ -17,6 +17,13 @@ const nextConfig: NextConfig = {
         source: "/backend/:path*",
         destination: `${BACKEND}/api/:path*`,
       },
+      // فایل‌های آپلودشده: روی هاست، docroot به Laravel public/ اشاره
+      // نمی‌کند و مسیر استاتیک uploads/* همیشه ۴۰۴ می‌شود. این پروکسی
+      // فایل‌ها را از طریق route عمومی لاراول سرو می‌کند.
+      {
+        source: "/uploads/:path*",
+        destination: `${BACKEND}/api/uploads/:path*`,
+      },
     ];
   },
 };
