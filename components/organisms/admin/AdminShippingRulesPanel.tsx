@@ -20,6 +20,9 @@ import {
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
+import {
+  ADMIN_USER_CREATE_ACTION_BUTTON_CLASS,
+} from "@/lib/admin-user-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import type { MockShippingRule } from "@/data/mock-panel-data";
 import { formatAmountDigits } from "@/lib/i18n/format";
@@ -204,26 +207,14 @@ export function AdminShippingRulesPanel() {
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.catalog.shippingRules")}
         </h2>
-        <div className="flex flex-wrap items-center gap-2">
-          {returnTo ? (
-            <button
-              type="button"
-              onClick={() => router.push(returnTo)}
-              className={ADMIN_SECONDARY_ACTION_CLASS}
-            >
-              <AdminBackIcon />
-              <span>{t("admin.catalog.continueProductForm")}</span>
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={openCreate}
-            className={ADMIN_SECONDARY_ACTION_CLASS}
-          >
-            <Icon name="plus" className="h-4 w-4 shrink-0" />
-            <span>{t("admin.catalog.addRule")}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={openCreate}
+          className={ADMIN_SECONDARY_ACTION_CLASS}
+        >
+          <Icon name="plus" className="h-4 w-4 shrink-0" />
+          <span>{t("admin.catalog.addRule")}</span>
+        </button>
       </div>
 
       <div className="shrink-0">
@@ -248,6 +239,19 @@ export function AdminShippingRulesPanel() {
           compact
         />
       </AdminListWithScrollbarRail>
+
+      {returnTo ? (
+        <div className="mt-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => router.push(returnTo)}
+            className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
+          >
+            <AdminBackIcon />
+            <span>{t("admin.catalog.continueProductForm")}</span>
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
