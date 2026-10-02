@@ -209,9 +209,11 @@ const SPECS_TAB_CLASS =
   // شوند تا جا برای چند تنوع باز بماند (تنظیم ارتفاع فیلد خاص جدا است).
   "[&_input]:py-1.5 [&_textarea]:py-1.5";
 
-/** توضیحات: ۴.۵rem + حدود دو خط (~۲.۵rem) */
+/** توضیحات: ۴.۵rem + حدود دو خط (~۲.۵rem)
+ *  pe-3: در RTL اسکرول‌بار سمت چپ می‌افتد (padding-inline-end)؛
+ *  این فاصله، متن را از بردر و اسکرول‌بار جدا نگه می‌دارد. */
 const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
-  "scrollbar-ghost !min-h-[7rem] !max-h-[7rem] shrink-0 py-2 text-sm leading-snug";
+  "scrollbar-ghost !min-h-[7rem] !max-h-[7rem] shrink-0 py-2 pe-3 text-sm leading-snug";
 
 /** گرید تصاویر — موبایل: ۳ ستون مربعی؛ دسکتاپ: یک ردیف افقی ۵ تایی
  *  (مثل کافیشاپ) — دکمهٔ افزودن به‌عنوان فرزند آخر، همیشه در موقعیت
