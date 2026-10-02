@@ -1958,7 +1958,7 @@ export function AdminProductForm({
             <div className={SPECS_TAB_CLASS}>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 min-h-0">
                 {/* ستون ۱: مشخصات */}
-                <div className="rounded-2xl p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
+                <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-orange-300/15 flex items-center justify-center">
                       <Icon name="cube" className="w-4 h-4 text-orange-300" />
@@ -1995,7 +1995,7 @@ export function AdminProductForm({
                 </div>
 
                 {/* ستون ۲: دسته‌بندی */}
-                <div className="rounded-2xl p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
+                <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-orange-300/15 flex items-center justify-center">
                       <Icon name="rectangle-stack" className="w-4 h-4 text-orange-300" />
@@ -2081,7 +2081,7 @@ export function AdminProductForm({
                 </div>
 
                 {/* ستون ۳: ارسال */}
-                <div className="rounded-2xl p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
+                <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-orange-300/15 flex items-center justify-center">
                       <Icon name="truck" className="w-4 h-4 text-orange-300" />
@@ -2091,32 +2091,20 @@ export function AdminProductForm({
                     </h4>
                   </div>
                   <dl className="flex flex-col gap-2 flex-1">
-                    {/* هر روش ارسال در یک ردیف جداگانه و راست‌چین */}
-                    <div className="flex flex-col gap-0.5">
-                      <dt className="shrink-0 text-sm font-dana-medium text-gray-500 dark:text-gray-400">
-                        {t("admin.catalog.shippingMethod")}
-                      </dt>
-                      {shippingRuleIds.length > 0 ? (
-                        <div
-                          dir={dir}
-                          className="flex flex-col gap-2"
-                        >
-                          {shippingRuleIds.map((rid) => (
-                            <span
-                              key={rid}
-                              className="text-xs font-dana text-zinc-700 dark:text-white"
-                            >
-                              {shippingRuleOptions.find((o) => o.id === rid)
-                                ?.name ?? String(rid)}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <dd className="text-sm font-dana text-zinc-700 dark:text-white sm:text-end">
-                          {summaryUnset}
-                        </dd>
-                      )}
-                    </div>
+                    <SubmitSummaryRow
+                      label={t("admin.catalog.shippingMethod")}
+                      value={
+                        shippingRuleIds.length > 0
+                          ? shippingRuleIds
+                              .map(
+                                (rid) =>
+                                  shippingRuleOptions.find((o) => o.id === rid)
+                                    ?.name ?? String(rid)
+                              )
+                              .join("، ")
+                          : summaryUnset
+                      }
+                    />
                     <SubmitSummaryRow
                       label={t("admin.catalog.packagingType")}
                       value={
@@ -2142,7 +2130,7 @@ export function AdminProductForm({
               </div>
 
               {/* باتم ثبت */}
-              <div className="shrink-0 flex flex-col gap-2 pt-3">
+              <div className="shrink-0 flex flex-col gap-2 border-t border-gray-100 dark:border-white/10 pt-3">
                 {error && (
                   <p className="text-sm font-dana text-red-500">{error}</p>
                 )}
