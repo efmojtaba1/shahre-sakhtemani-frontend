@@ -784,12 +784,14 @@
       "accordion": {
         "specs": "مشخصات و تصاویر",
         "category": "دسته‌بندی و ویژگی‌ها",
+        "productVariants": "تنوع‌های محصول",
         "shipping": "ارسال و بسته‌بندی",
         "submit": "ثبت محصول"
       },
       "accordionMobile": {
         "specs": "مشخصات",
         "category": "دسته‌بندی",
+        "productVariants": "تنوع‌ها",
         "shipping": "نحوه ارسال"
       },
       "attributesAndVariants": "ویژگی‌ها و تنوع‌ها",

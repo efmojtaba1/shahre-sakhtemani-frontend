@@ -580,36 +580,36 @@ html.dark .scrollbar-ghost::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.55);
 }
 
-/* موفقیت — سبز پیش‌فرض با opacity ۲۵٪ */
+/* موفقیت — سبز پیش‌فرض با شفافیت ملایم */
 .Toastify__toast-theme--colored.Toastify__toast--success {
-    background: rgb(7 188 12 / 0.25);
+    background: rgb(7 188 12 / 0.16);
     color: rgb(22 101 8);
 }
 .Toastify__toast-theme--colored.Toastify__toast--success .Toastify__close-button {
     color: rgb(22 101 8);
 }
 
-/* خطا — قرمز پیش‌فرض با opacity ۲۵٪ */
+/* خطا — قرمز پیش‌فرض با شفافیت ملایم */
 .Toastify__toast-theme--colored.Toastify__toast--error {
-    background: hsl(6 78% 57% / 0.25);
+    background: hsl(6 78% 57% / 0.16);
     color: rgb(153 27 27);
 }
 .Toastify__toast-theme--colored.Toastify__toast--error .Toastify__close-button {
     color: rgb(153 27 27);
 }
 
-/* اطلاعات — آبی پیش‌فرض با opacity ۲۵٪ */
+/* اطلاعات — آبی پیش‌فرض با شفافیت ملایم */
 .Toastify__toast-theme--colored.Toastify__toast--info {
-    background: rgb(52 152 219 / 0.25);
+    background: rgb(52 152 219 / 0.16);
     color: rgb(30 58 138);
 }
 .Toastify__toast-theme--colored.Toastify__toast--info .Toastify__close-button {
     color: rgb(30 58 138);
 }
 
-/* هشدار — زرد پیش‌فرض با opacity ۳۰٪ (زرد روشن‌تر است) */
+/* هشدار — زرد پیش‌فرض با شفافیت ملایم */
 .Toastify__toast-theme--colored.Toastify__toast--warning {
-    background: rgb(241 196 15 / 0.3);
+    background: rgb(241 196 15 / 0.2);
     color: rgb(146 64 14);
 }
 .Toastify__toast-theme--colored.Toastify__toast--warning .Toastify__close-button {

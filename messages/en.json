@@ -899,12 +899,14 @@
       "accordion": {
         "specs": "Details & images",
         "category": "Category & attributes",
+        "productVariants": "Product variants",
         "shipping": "Shipping & packaging",
         "submit": "Submit product"
       },
       "accordionMobile": {
         "specs": "Details",
         "category": "Category",
+        "productVariants": "Variants",
         "shipping": "Shipping"
       },
       "attributesAndVariants": "Attributes & variants",

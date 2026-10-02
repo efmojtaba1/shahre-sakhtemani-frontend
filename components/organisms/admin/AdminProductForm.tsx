@@ -263,10 +263,15 @@ const PRODUCT_TABS = [
   },
   {
     id: 3,
+    labelKey: "admin.catalog.accordion.productVariants",
+    mobileLabelKey: "admin.catalog.accordionMobile.productVariants",
+  },
+  {
+    id: 4,
     labelKey: "admin.catalog.accordion.shipping",
     mobileLabelKey: "admin.catalog.accordionMobile.shipping",
   },
-  { id: 4, labelKey: "admin.catalog.accordion.submit" },
+  { id: 5, labelKey: "admin.catalog.accordion.submit" },
 ] as const;
 
 const SUBMIT_PRODUCT_BUTTON_CLASS = ADMIN_USER_CREATE_ACTION_BUTTON_CLASS;
@@ -292,6 +297,51 @@ function SubmitSummaryRow({
       <dd className="text-sm font-dana text-zinc-700 dark:text-white sm:text-end">
         {value}
       </dd>
+    </div>
+  );
+}
+
+/**
+ * دکمه‌های «قبلی/بعدی» در انتهای فرم — بین تب‌ها جابه‌جا می‌شود.
+ * در تب اول فقط «بعدی» نشان داده می‌شود؛ در بقیه هر دو نمایش داده می‌شوند.
+ */
+function TabNavButtons({
+  current,
+  onGo,
+  t,
+}: {
+  current: number;
+  onGo: (tab: number) => void;
+  t: (key: string, vars?: Record<string, string | number>) => string;
+}) {
+  const prev = current - 1;
+  const next = current + 1;
+  const hasPrev = prev >= 1;
+  const hasNext = next <= 5;
+  return (
+    <div className="shrink-0 grid grid-cols-2 gap-2 pt-3">
+      {hasPrev ? (
+        <button
+          type="button"
+          onClick={() => onGo(prev)}
+          className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}
+        >
+          {t("common.prevTab")}
+        </button>
+      ) : null}
+      {hasNext ? (
+        <button
+          type="button"
+          onClick={() => onGo(next)}
+          className={
+            hasPrev
+              ? `${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`
+              : ADMIN_USER_CREATE_ACTION_BUTTON_CLASS
+          }
+        >
+          {t("common.nextTab")}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -555,10 +605,10 @@ export function AdminProductForm({
     // باعث فلش زدن به تب اول شود). اما اگر پیش‌نویسی موجود است (بازگشت از
     // ویرایش دسته‌بندی) تب همان‌جا حفظ می‌شود.
     const draftTab = restoredDraft?.activeTab;
-    if (draftTab && draftTab >= 1 && draftTab <= 4) return draftTab;
+    if (draftTab && draftTab >= 1 && draftTab <= 5) return draftTab;
     const tab = searchParams.get("tab");
     const n = tab ? Number(tab) : NaN;
-    return Number.isFinite(n) && n >= 1 && n <= 4 ? n : 1;
+    return Number.isFinite(n) && n >= 1 && n <= 5 ? n : 1;
   });
   // همگام‌سازی تب فعال با پارامتر ?tab= URL — هنگام بازگشت از صفحهٔ ویرایش
   // دسته‌بندی (دکمهٔ «ادامه ویرایش محصول») تب درست بازیابی شود.
@@ -567,7 +617,7 @@ export function AdminProductForm({
   useEffect(() => {
     const tab = searchParams.get("tab");
     const n = tab ? Number(tab) : NaN;
-    if (Number.isFinite(n) && n >= 1 && n <= 4) {
+    if (Number.isFinite(n) && n >= 1 && n <= 5) {
       setActiveTab(n);
     }
   }, [searchParams]);
@@ -1059,7 +1109,7 @@ export function AdminProductForm({
       return;
     }
     if (shippingScope === "map" && !isValidShippingMapZone(shippingMapZone)) {
-      setActiveTab(3);
+      setActiveTab(4);
       appToast.error(t("admin.catalog.mapScopeRequired"));
       return;
     }
@@ -1494,6 +1544,7 @@ export function AdminProductForm({
                   )}
                 </div>
               </div>
+              <TabNavButtons current={1} onGo={setActiveTab} t={t} />
             </div>
           )}
 
@@ -1599,31 +1650,7 @@ export function AdminProductForm({
                 </div>
                 {/* ── ردیف دوم: فروش اعتباری + مقادیر قابل سفارش (عمده) ── */}
                 <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
-                  {/* نیمه راست: فروش اعتباری — عرض کامل در خرده‌فروشی، نصف در عمده‌فروشی */}
-                  <div className={`self-start ${saleType === "wholesale" ? "" : "lg:col-span-2"}`}>
-                    <div className="shrink-0">
-                      <label
-                        onClick={() => setCreditSale((v) => !v)}
-                        className={`flex h-[60px] w-full cursor-pointer items-center justify-between rounded-xl border p-2 transition-colors ${
-                          creditSale
-                            ? "border-orange-300 bg-orange-300/10 dark:border-orange-500/30 dark:bg-orange-500/10"
-                            : "border-gray-100 bg-gray-50/60 dark:border-white/10 dark:bg-zinc-800/40"
-                        }`}
-                      >
-                        <span className="min-w-0">
-                          <span className="block text-xs font-dana-demibold text-zinc-700 dark:text-white">فروش اعتباری</span>
-                          <span className="block mt-0.5 text-[10px] font-dana text-gray-400">
-                            قیمت فروش اعتباری هر تنوع در بخش «تنوع‌های قابل ثبت» وارد می‌شود
-                          </span>
-                        </span>
-                        <span
-                          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${creditSale ? "bg-orange-400" : "bg-gray-300 dark:bg-zinc-600"}`}
-                        >
-                          <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${creditSale ? "left-0.5" : "right-0.5"}`} />
-                        </span>
-                      </label>
-                    </div>
-                  </div>
+
 
                   {/* نیمه چپ: ورود مقادیر قابل سفارش — فقط در حالت عمده‌فروشی */}
                   {saleType === "wholesale" && (
@@ -1729,6 +1756,39 @@ export function AdminProductForm({
               </div>
 
 
+              <TabNavButtons current={2} onGo={setActiveTab} t={t} />
+            </div>
+          )}
+
+          {activeTab === 3 && (
+            <div className={SHIPPING_TAB_CLASS}>
+              <div className="shrink-0">
+                  {/* نیمه راست: فروش اعتباری — عرض کامل در خرده‌فروشی، نصف در عمده‌فروشی */}
+                  <div className={`self-start ${saleType === "wholesale" ? "" : "lg:col-span-2"}`}>
+                    <div className="shrink-0">
+                      <label
+                        onClick={() => setCreditSale((v) => !v)}
+                        className={`flex h-[60px] w-full cursor-pointer items-center justify-between rounded-xl border p-2 transition-colors ${
+                          creditSale
+                            ? "border-orange-300 bg-orange-300/10 dark:border-orange-500/30 dark:bg-orange-500/10"
+                            : "border-gray-100 bg-gray-50/60 dark:border-white/10 dark:bg-zinc-800/40"
+                        }`}
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-xs font-dana-demibold text-zinc-700 dark:text-white">فروش اعتباری</span>
+                          <span className="block mt-0.5 text-[10px] font-dana text-gray-400">
+                            قیمت فروش اعتباری هر تنوع در بخش «تنوع‌های قابل ثبت» وارد می‌شود
+                          </span>
+                        </span>
+                        <span
+                          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${creditSale ? "bg-orange-400" : "bg-gray-300 dark:bg-zinc-600"}`}
+                        >
+                          <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${creditSale ? "left-0.5" : "right-0.5"}`} />
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+              </div>
               {categoryId && !configLoading && (
                 <div
                   className={`${LABEL_TO_FIELD_CLASS} flex min-h-0 flex-1 flex-col overflow-hidden`}
@@ -1929,10 +1989,11 @@ export function AdminProductForm({
                   </div>
                 </div>
               )}
+              <TabNavButtons current={3} onGo={setActiveTab} t={t} />
             </div>
           )}
 
-          {activeTab === 3 && (
+          {activeTab === 4 && (
             <div className={SHIPPING_TAB_CLASS}>
               <div className="grid shrink-0 grid-cols-2 gap-4">
                 <div className="lg:col-span-2">
@@ -2063,10 +2124,11 @@ export function AdminProductForm({
                     </p>
                   )}
               </div>
+              <TabNavButtons current={4} onGo={setActiveTab} t={t} />
             </div>
           )}
 
-          {activeTab === 4 && (
+          {activeTab === 5 && (
             <div className={SPECS_TAB_CLASS}>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 min-h-0">
                 {/* ستون ۱: مشخصات */}
@@ -2281,6 +2343,7 @@ export function AdminProductForm({
                       : t("admin.catalog.createProduct")}
                 </button>
               </div>
+              <TabNavButtons current={5} onGo={setActiveTab} t={t} />
             </div>
           )}
 
