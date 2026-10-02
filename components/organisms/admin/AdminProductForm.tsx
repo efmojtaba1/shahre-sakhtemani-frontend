@@ -1098,10 +1098,10 @@ export function AdminProductForm({
       return names.join(", ");
     }
     // قاعدهٔ فارسی: ۱ ویژگی بدون جداکننده، ۲ ویژگی با «و»،
-    // ۳ ویژگی و بیشتر: ویرگول بین موارد و «و» بین دو مورد آخر
+    // ۳ ویژگی و بیشتر: ویرگول با فاصلهٔ دور آن و «و» بین دو مورد آخر
     if (names.length === 1) return names[0];
     if (names.length === 2) return `${names[0]} و ${names[1]}`;
-    return `${names.slice(0, -1).join("، ")} و ${names[names.length - 1]}`;
+    return `${names.slice(0, -1).join(" ، ")} و ${names[names.length - 1]}`;
   }, [variantAttrs, locale]);
 
   const variantsSectionLabel = useMemo(() => {
