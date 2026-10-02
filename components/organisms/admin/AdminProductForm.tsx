@@ -2080,6 +2080,15 @@ export function AdminProductForm({
                     </h4>
                   </div>
                   <div className="flex flex-col gap-3 flex-1">
+                    {/* دسته‌بندی */}
+                    <div className="flex flex-col gap-0.5">
+                      <dt className="text-xs font-dana-medium text-gray-500 dark:text-gray-400">
+                        {t("admin.categories")}
+                      </dt>
+                      <dd className="text-sm font-dana text-zinc-700 dark:text-white">
+                        {selectedCategoryName || summaryUnset}
+                      </dd>
+                    </div>
                     <div className="flex flex-col gap-0.5">
                       <dt className="text-xs font-dana-medium text-gray-500 dark:text-gray-400">
                         {t("admin.catalog.productName")}
@@ -2106,27 +2115,17 @@ export function AdminProductForm({
                   </div>
                 </div>
 
-                {/* ستون ۲: دسته‌بندی */}
+                {/* ستون ۲: ویژگی‌ها و تنوع‌ها */}
                 <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3 min-h-0 overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-orange-300/15 flex items-center justify-center">
                       <Icon name="rectangle-stack" className="w-4 h-4 text-orange-300" />
                     </div>
                     <h4 className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
-                      {t("admin.catalog.accordion.category")}
+                      {t("admin.catalog.attributesAndVariants")}
                     </h4>
                   </div>
                   <div className="flex flex-col gap-3 flex-1">
-                    {/* دسته‌بندی */}
-                    <div className="flex flex-col gap-0.5">
-                      <dt className="text-xs font-dana-medium text-gray-500 dark:text-gray-400">
-                        {t("admin.categories")}
-                      </dt>
-                      <dd className="text-sm font-dana text-zinc-700 dark:text-white">
-                        {selectedCategoryName || summaryUnset}
-                      </dd>
-                    </div>
-
                     {/* ویژگی‌های ثابت */}
                     {fixedAttrs.length > 0 && (
                       <div className="flex flex-col gap-2">
@@ -2229,15 +2228,21 @@ export function AdminProductForm({
                         <dt className="shrink-0 text-xs font-dana-medium text-gray-500 dark:text-gray-400">
                           {t("admin.catalog.packagingType")}
                         </dt>
-                        {packagingIds.map((pid) => (
-                          <span
-                            key={pid}
-                            className="text-sm font-dana text-zinc-700 dark:text-white"
-                          >
-                            {packagingOptions.find((o) => o.id === pid)?.name ??
-                              String(pid)}
-                          </span>
-                        ))}
+                        <div className="flex flex-wrap gap-1">
+                          {packagingIds.map((pid) => {
+                            const pkgName =
+                              packagingOptions.find((o) => o.id === pid)?.name ??
+                              String(pid);
+                            return (
+                              <span
+                                key={pid}
+                                className="inline-flex items-center rounded-full bg-orange-300/15 px-2 py-0.5 text-[11px] font-dana text-orange-700 dark:text-orange-300"
+                              >
+                                {pkgName}
+                              </span>
+                            );
+                          })}
+                        </div>
                       </div>
                     ) : (
                       <SubmitSummaryRow

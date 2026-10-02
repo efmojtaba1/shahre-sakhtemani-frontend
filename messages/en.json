@@ -906,6 +906,7 @@
         "category": "Category",
         "shipping": "Shipping"
       },
+      "attributesAndVariants": "Attributes & variants",
       "productFormSteps": "Product form steps",
       "step": {
         "categories": "Categories",
