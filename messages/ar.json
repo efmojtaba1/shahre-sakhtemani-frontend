@@ -869,12 +869,14 @@
       "accordion": {
         "specs": "المواصفات والصور",
         "category": "التصنيف والسمات",
+        "productVariants": "تنويعات المنتج",
         "shipping": "الشحن والتغليف",
         "submit": "تسجيل المنتج"
       },
       "accordionMobile": {
         "specs": "المواصفات",
         "category": "التصنيف",
+        "productVariants": "التنويعات",
         "shipping": "الشحن"
       },
       "productFormSteps": "مراحل نموذج المنتج",

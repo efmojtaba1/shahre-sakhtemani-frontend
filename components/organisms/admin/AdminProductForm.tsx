@@ -245,10 +245,10 @@ const SHIPPING_SCOPE_OPTION_IDLE =
   "border-gray-200 text-zinc-500 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/20 dark:text-gray-400 dark:hover:text-orange-200";
 
 const PRODUCT_TAB_ACTIVE_CLASS =
-  "bg-orange-300 text-zinc-800 dark:text-zinc-900";
+  "min-w-0 whitespace-nowrap bg-orange-300 text-zinc-800 dark:text-zinc-900";
 
 const PRODUCT_TAB_IDLE_CLASS =
-  "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
+  "min-w-0 whitespace-nowrap bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
 
 const PRODUCT_TABS = [
   {
@@ -319,27 +319,31 @@ function TabNavButtons({
   const hasPrev = prev >= 1;
   const hasNext = next <= 5;
   return (
-    <div className="shrink-0 grid grid-cols-2 gap-2 pt-3">
+    <div
+      className={`mt-auto grid shrink-0 gap-2 pt-3 ${
+        hasPrev ? "grid-cols-2" : "grid-cols-1"
+      }`}
+    >
       {hasPrev ? (
         <button
           type="button"
           onClick={() => onGo(prev)}
           className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}
         >
-          {t("common.prevTab")}
+          {t("common.previous")}
         </button>
       ) : null}
       {hasNext ? (
-        <button
-          type="button"
-          onClick={() => onGo(next)}
-          className={
-            hasPrev
-              ? `${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`
-              : ADMIN_USER_CREATE_ACTION_BUTTON_CLASS
-          }
-        >
-          {t("common.nextTab")}
+          <button
+            type="button"
+            onClick={() => onGo(next)}
+            className={
+              hasPrev
+                ? `${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`
+                : `${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`
+            }
+          >
+          {t("common.continue")}
         </button>
       ) : null}
     </div>
@@ -1344,7 +1348,9 @@ export function AdminProductForm({
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 aria-current={activeTab === tab.id ? "step" : undefined}
-                className={`flex-1 cursor-pointer rounded-xl py-1.5 text-center text-sm font-dana-medium transition-all ${
+                className={`flex-1 cursor-pointer rounded-xl px-2 py-1.5 text-center text-sm font-dana-medium transition-all ${
+                  tab.id <= 2 ? "lg:flex-[1.35]" : ""
+                } ${
                   activeTab === tab.id
                     ? PRODUCT_TAB_ACTIVE_CLASS
                     : PRODUCT_TAB_IDLE_CLASS
@@ -1551,12 +1557,10 @@ export function AdminProductForm({
           {activeTab === 2 && (
             <div className={SPECS_TAB_CLASS}>
               <div className="flex shrink-0 flex-col gap-2">
-                {/* ── ردیف اول: دسته‌بندی (نیمه راست) + نوع عرضه (نیمه چپ) ── */}
-                <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
-                  {/* نیمه راست: فیلد دسته‌بندی (90%) + دکمه تعریف ویژگی (10%) */}
-                  <div className="flex items-end gap-2">
-                    <div className="relative min-w-0 flex-[9] [&_input]:min-h-[38px]">
-                    <SearchableSelect
+                {/* ردیف دسته‌بندی: انتخاب دسته و ویرایش ویژگی‌ها هم‌عرض فرم */}
+                <div className="flex items-end gap-2">
+                  <div className="relative min-w-0 flex-1 [&_input]:min-h-[38px]">
+                  <SearchableSelect
                       label={
                         <>
                           {t("admin.category")}
@@ -1583,11 +1587,11 @@ export function AdminProductForm({
                       loading={configLoading && !!categoryId}
                       required
                     />
-                    </div>
+                  </div>
 
-                    {categoryId &&
-                      !configLoading && (
-                        <Link
+                  {categoryId &&
+                    !configLoading && (
+                      <Link
                           href={{
                             pathname: "/admin/categories",
                             query: {
@@ -1619,36 +1623,33 @@ export function AdminProductForm({
                           <Icon name="pencil-square" className="h-5 w-5 shrink-0" />
                         </Link>
                       )}
-                  </div>
+                </div>
 
-                  {/* نیمه چپ: انتخاب خرده‌فروشی / عمده‌فروشی */}
-                  <div className="min-w-0 space-y-1.5">
-
-                    <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه</span>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {([
-                        ["retail", "خرده‌فروشی"],
-                        ["wholesale", "عمده‌فروشی"],
-                      ] as const).map(([val, label]) => (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() => setSaleType(val)}
-                          className={`flex min-h-[38px] flex-col items-center justify-center rounded-xl border-2 px-2 text-center transition-all ${
-                            saleType === val
-                              ? "border-orange-400 bg-orange-300/10"
-                              : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
-                          }`}
-                        >
-                          <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
-                        </button>
+                {/* نوع عرضه در ردیف مستقل */}
+                <div className="min-w-0 space-y-1.5">
+                  <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه</span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {([
+                      ["retail", "خرده‌فروشی"],
+                      ["wholesale", "عمده‌فروشی"],
+                    ] as const).map(([val, label]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setSaleType(val)}
+                        className={`flex min-h-[38px] flex-col items-center justify-center rounded-xl border-2 px-2 text-center transition-all ${
+                          saleType === val
+                            ? "border-orange-400 bg-orange-300/10"
+                            : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
+                        }`}
+                      >
+                        <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
+                      </button>
                       ))}
-                    </div>
-
+                  </div>
                 </div>
 
-                </div>
-                {/* ── ردیف دوم: فروش اعتباری + مقادیر قابل سفارش (عمده) ── */}
+                {/* ── ردیف دوم: مقادیر قابل سفارش (عمده) ── */}
                 <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
 
 
@@ -2329,12 +2330,18 @@ export function AdminProductForm({
                 </div>
               </div>
 
-              {/* باتم ثبت */}
-              <div className="shrink-0 flex flex-col gap-2 pt-3">
+              <div className="mt-auto grid shrink-0 grid-cols-2 gap-2 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(4)}
+                  className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}
+                >
+                  {t("common.previous")}
+                </button>
                 <button
                   type="submit"
                   disabled={isSaving || !readiness?.ready}
-                  className={SUBMIT_PRODUCT_BUTTON_CLASS}
+                  className={`${SUBMIT_PRODUCT_BUTTON_CLASS} w-full justify-center`}
                 >
                   {isSaving
                     ? t("common.saving")
@@ -2343,7 +2350,6 @@ export function AdminProductForm({
                       : t("admin.catalog.createProduct")}
                 </button>
               </div>
-              <TabNavButtons current={5} onGo={setActiveTab} t={t} />
             </div>
           )}
 
