@@ -189,7 +189,7 @@ const SPECS_TAB_CLASS =
 
 /** توضیحات: ۴.۵rem + حدود دو خط (~۲.۵rem) */
 const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
-  "!min-h-[7rem] !max-h-[7rem] shrink-0 py-2 text-sm leading-snug";
+  "scrollbar-ghost !min-h-[7rem] !max-h-[7rem] shrink-0 py-2 text-sm leading-snug";
 
 /** گرید تصاویر — موبایل: ۳ ستون مربعی؛ دسکتاپ: یک ردیف افقی ۵ تایی
  *  (مثل کافیشاپ) — دکمهٔ افزودن به‌عنوان فرزند آخر، همیشه در موقعیت

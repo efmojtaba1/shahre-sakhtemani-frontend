@@ -449,6 +449,33 @@ body[data-checkout-loading="true"] footer {
     display: none;
 }
 
+/* اسکرول‌بار بدون بک‌گراند — فقط-thumb (فیلد توضیحات محصول و …) */
+.scrollbar-ghost {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(228 228 231 / 0.9) transparent;
+}
+
+.scrollbar-ghost::-webkit-scrollbar {
+    width: 8px;
+}
+
+.scrollbar-ghost::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.scrollbar-ghost::-webkit-scrollbar-thumb {
+    background: rgb(228 228 231 / 0.9);
+    border-radius: 9999px;
+}
+
+html.dark .scrollbar-ghost {
+    scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+}
+
+html.dark .scrollbar-ghost::-webkit-scrollbar-thumb {
+    background: rgb(255 255 255 / 0.16);
+}
+
 .dark {
   /* Admin action buttons — مقادیر تاریک */
   --color-admin-action-border: rgb(255 255 255 / 0.1);
