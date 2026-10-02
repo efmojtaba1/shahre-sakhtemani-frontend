@@ -54,7 +54,7 @@ const TRIGGER_CLASS =
   "w-full min-h-[42px] rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 px-4 py-2.5 text-start text-sm font-dana text-zinc-700 dark:text-white cursor-pointer outline-none focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 transition-all";
 
 const FIELD_CLASS =
-  "w-full rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 px-4 py-2.5 text-sm font-dana text-zinc-700 dark:text-white placeholder:text-gray-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 outline-none transition-all";
+  "w-full cursor-pointer focus:cursor-text rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 px-4 py-2.5 text-sm font-dana text-zinc-700 dark:text-white placeholder:text-gray-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 outline-none transition-all";
 
 const PANEL_SEARCH_CLASS =
   "w-full rounded-lg border border-gray-200 dark:border-white/10 bg-transparent px-3 py-2 text-sm font-dana text-zinc-700 dark:text-white placeholder:text-gray-400 outline-none focus:border-orange-300";
