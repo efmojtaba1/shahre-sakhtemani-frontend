@@ -831,6 +831,7 @@
       "clearVariantFields": "خالی کردن فیلدهای این تنوع",
       "noCategoryAttributes": "برای این دسته هنوز ویژگی تعریف نشده.",
       "defineCategoryAttributes": "تعریف ویژگی‌های این دسته",
+      "editCategoryAttributes": "ویرایش ویژگی‌های این دسته",
       "continueProductForm": "ادامه ویرایش محصول",
       "shippingMethod": "نحوه ارسال",
       "shippingFeePlaceholder": "تعرفه ارسال را به {unit} وارد کنید",

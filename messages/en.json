@@ -850,6 +850,7 @@
       "clearVariantFields": "Clear fields for this variant",
       "noCategoryAttributes": "No attributes assigned to this category yet.",
       "defineCategoryAttributes": "Define attributes for this category",
+      "editCategoryAttributes": "Edit attributes for this category",
       "continueProductForm": "Continue product form",
       "shippingMethod": "Shipping method",
       "shippingFeePlaceholder": "Enter shipping fee in {unit}",

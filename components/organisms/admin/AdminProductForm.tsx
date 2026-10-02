@@ -1559,13 +1559,13 @@ export function AdminProductForm({
                               activeTab,
                             })
                           }
-                          title={t("admin.catalog.defineCategoryAttributes")}
+                          title={t("admin.catalog.editCategoryAttributes")}
                           aria-label={t(
-                            "admin.catalog.defineCategoryAttributes"
+                            "admin.catalog.editCategoryAttributes"
                           )}
                           className="flex h-[38px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
                         >
-                          <Icon name="cog-6-tooth" className="h-5 w-5 shrink-0" />
+                          <Icon name="pencil-square" className="h-5 w-5 shrink-0" />
                         </Link>
                       )}
                   </div>
