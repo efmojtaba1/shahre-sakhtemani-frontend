@@ -1536,7 +1536,7 @@ export function AdminProductForm({
                     <div className="shrink-0">
                       <label
                         onClick={() => setCreditSale((v) => !v)}
-                        className={`flex h-[52px] w-full cursor-pointer items-center justify-between rounded-xl border p-2 transition-colors ${
+                        className={`flex h-[60px] w-full cursor-pointer items-center justify-between rounded-xl border p-2 transition-colors ${
                           creditSale
                             ? "border-orange-300 bg-orange-300/10 dark:border-orange-500/30 dark:bg-orange-500/10"
                             : "border-gray-100 bg-gray-50/60 dark:border-white/10 dark:bg-zinc-800/40"
