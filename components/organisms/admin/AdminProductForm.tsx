@@ -185,7 +185,7 @@ const SPECS_TAB_CLASS =
   // انتخابِ دسته‌بندی کم‌ارتفاع‌تر شوند تا جا برای چند تنوع باز بماند.
   "[&_input]:py-1.5 [&_textarea]:py-1.5 " +
   // همهٔ inputها (از جمله comboboxهای تنوع‌ساز) هم‌ارتفاع شوند.
-  "[&_input]:min-h-[34px]";
+  "[&_input]:min-h-[38px]";
 
 /** توضیحات: ۴.۵rem + حدود دو خط (~۲.۵rem) */
 const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
@@ -1497,7 +1497,7 @@ export function AdminProductForm({
                           aria-label={t(
                             "admin.catalog.defineCategoryAttributes"
                           )}
-                          className="flex h-[34px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                          className="flex h-[38px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
                         >
                           <Icon name="cog-6-tooth" className="h-5 w-5 shrink-0" />
                         </Link>
