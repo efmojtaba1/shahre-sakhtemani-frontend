@@ -927,6 +927,13 @@ export interface MockShippingRule {
   sort_order: number;
 }
 
+export interface MockPackagingType {
+  id: number;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
 export const MOCK_SHIPPING_RULES: MockShippingRule[] = [
   {
     id: 1,

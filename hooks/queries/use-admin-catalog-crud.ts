@@ -40,6 +40,17 @@ export function useAdminShippingRules() {
   });
 }
 
+export function useAdminPackagingTypes() {
+  return useQuery({
+    queryKey: ["admin", "packagingTypes"] as const,
+    queryFn: () =>
+      queryFetch<{ data: MockPackagingType[] }>( "/backend/admin/packaging-types").then(
+        (r) => r.data ?? []
+      ),
+    staleTime: 30_000,
+  });
+}
+
 function invalidateCatalog(qc: ReturnType<typeof useQueryClient>) {
   qc.invalidateQueries({ queryKey: queryKeys.admin.brands() });
   qc.invalidateQueries({ queryKey: queryKeys.admin.tags() });
@@ -348,6 +359,20 @@ export function useUpdateShippingRule() {
         body: JSON.stringify(body),
       }),
     onSuccess: () => invalidateCatalog(qc),
+  });
+}
+
+export function useCreatePackagingType() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string; is_active?: boolean }) =>
+      adminWrite("/backend/admin/packaging-types", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "packagingTypes"] });
+    },
   });
 }
 

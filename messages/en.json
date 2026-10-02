@@ -854,6 +854,8 @@
       "shippingRulesPlaceholder": "Search and select shipping rules…",
       "shippingRulesHint": "Select the shipping methods allowed for this product (searchable, multi-select).",
       "packagingType": "Packaging",
+      "packagingPlaceholder": "Select packaging types…",
+      "packagingHint": "Select one or more packaging types",
       "packBox": "Box",
       "packEnvelope": "Envelope",
       "packFragile": "Fragile",

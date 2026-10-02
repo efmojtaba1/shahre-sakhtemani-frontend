@@ -836,6 +836,8 @@
       "shippingRulesPlaceholder": "قوانین ارسال را جستجو و انتخاب کنید…",
       "shippingRulesHint": "روش‌های ارسالی که برای این محصول مجاز هستند را انتخاب کنید (قابل جستجو و چندانتخابی).",
       "packagingType": "نوع بسته‌بندی",
+      "packagingPlaceholder": "انتخاب انواع بسته‌بندی…",
+      "packagingHint": "یک یا چند نوع بسته‌بندی را انتخاب کنید",
       "packBox": "جعبه",
       "packEnvelope": "پاکت",
       "packFragile": "شکننده",
