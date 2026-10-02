@@ -786,6 +786,8 @@
       "shippingHint": "Shipping fees by weight (g) and quantity ranges.",
       "shippingRules": "Shipping rules",
       "addRule": "Add rule",
+      "addShippingRule": "Add new shipping rule",
+      "continueProductForm": "Continue product form",
       "createShippingRuleTitle": "Create shipping rule",
       "editShippingRuleTitle": "Edit shipping rule",
       "shippingRulesSearchPlaceholder": "Search by name, weight, quantity, or fee…",

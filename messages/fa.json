@@ -879,6 +879,8 @@
       "shippingHint": "تعرفه ارسال بر اساس بازه وزن (گرم) و تعداد.",
       "shippingRules": "تعرفه‌های ارسال",
       "addRule": "افزودن تعرفه",
+      "addShippingRule": "افزودن قانون ارسال جدید",
+      "continueProductForm": "ادامه ایجاد/ویرایش محصول",
       "createShippingRuleTitle": "ایجاد تعرفه ارسال",
       "editShippingRuleTitle": "ویرایش تعرفه ارسال",
       "shippingRulesSearchPlaceholder": "جستجو بر اساس نام، وزن، تعداد یا هزینه…",

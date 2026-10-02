@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Icon } from "@/components/atoms/Icon";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
@@ -25,6 +27,9 @@ import { formatAmountDigits } from "@/lib/i18n/format";
 export function AdminShippingRulesPanel() {
   const { t, locale } = useLocale();
   const { formatMoney, unitLabel } = useCurrency();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const returnTo = searchParams.get("returnTo");
   const { data: rules = [], isLoading, isError, refetch } =
     useAdminShippingRules();
   const remove = useDeleteShippingRule();
@@ -199,14 +204,26 @@ export function AdminShippingRulesPanel() {
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.catalog.shippingRules")}
         </h2>
-        <button
-          type="button"
-          onClick={openCreate}
-          className={ADMIN_SECONDARY_ACTION_CLASS}
-        >
-          <Icon name="plus" className="h-4 w-4 shrink-0" />
-          <span>{t("admin.catalog.addRule")}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {returnTo ? (
+            <button
+              type="button"
+              onClick={() => router.push(returnTo)}
+              className={ADMIN_SECONDARY_ACTION_CLASS}
+            >
+              <AdminBackIcon />
+              <span>{t("admin.catalog.continueProductForm")}</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={openCreate}
+            className={ADMIN_SECONDARY_ACTION_CLASS}
+          >
+            <Icon name="plus" className="h-4 w-4 shrink-0" />
+            <span>{t("admin.catalog.addRule")}</span>
+          </button>
+        </div>
       </div>
 
       <div className="shrink-0">

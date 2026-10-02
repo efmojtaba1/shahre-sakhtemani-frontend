@@ -1953,6 +1953,36 @@ export function AdminProductForm({
                         ? t("admin.catalog.shippingRulesHint")
                         : undefined
                     }
+                    trailingAccessory={
+                      <Link
+                        href={{
+                          pathname: "/admin/shipping-rules",
+                          query: {
+                            returnTo: `${pathname}?tab=${activeTab}`,
+                          },
+                        }}
+                        // پیش از خروج، انتخاب‌های کاربر را ذخیره می‌کنیم تا
+                        // پس از بازگشت از فرم قوانین ارسال حفظ شوند
+                        onClick={() =>
+                          saveProductDraft(draftScope, {
+                            name,
+                            description,
+                            saleType,
+                            creditSale,
+                            stepsText,
+                            categoryId,
+                            fixedValues,
+                            variants,
+                            activeTab,
+                          })
+                        }
+                        title={t("admin.catalog.addShippingRule")}
+                        aria-label={t("admin.catalog.addShippingRule")}
+                        className="flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                      >
+                        <Icon name="plus" className="h-5 w-5 shrink-0" />
+                      </Link>
+                    }
                   />
                 </div>
 
