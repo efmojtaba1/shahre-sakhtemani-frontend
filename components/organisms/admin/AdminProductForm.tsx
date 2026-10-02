@@ -1532,10 +1532,11 @@ export function AdminProductForm({
                 {/* ── ردیف دوم: فروش اعتباری + مقادیر قابل سفارش (عمده) ── */}
                 <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
                   {/* نیمه راست: فروش اعتباری — عرض کامل در خرده‌فروشی، نصف در عمده‌فروشی */}
-                  <div className={`flex ${saleType === "wholesale" ? "" : "lg:col-span-2"}`}>
-                    <label
+                  <div className={saleType === "wholesale" ? "" : "lg:col-span-2"}>
+                    <div className="shrink-0">
+                      <label
                         onClick={() => setCreditSale((v) => !v)}
-                        className={`flex h-full min-h-[2.5rem] w-full cursor-pointer items-center justify-between rounded-xl border p-2 transition-colors ${
+                        className={`flex min-h-[2.5rem] w-full cursor-pointer items-center justify-between rounded-xl border p-2 transition-colors ${
                           creditSale
                             ? "border-orange-300 bg-orange-300/10 dark:border-orange-500/30 dark:bg-orange-500/10"
                             : "border-gray-100 bg-gray-50/60 dark:border-white/10 dark:bg-zinc-800/40"
@@ -1553,6 +1554,7 @@ export function AdminProductForm({
                           <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${creditSale ? "left-0.5" : "right-0.5"}`} />
                         </span>
                       </label>
+                    </div>
                   </div>
 
                   {/* نیمه چپ: ورود مقادیر قابل سفارش — فقط در حالت عمده‌فروشی */}
