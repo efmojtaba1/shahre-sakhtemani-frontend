@@ -1004,6 +1004,37 @@ export function AdminProductForm({
     setMapPickerOpen(true);
   }
 
+  /**
+   * افزودن نوع بسته‌بندی جدید به سرور و انتخاب آن در فرم
+   *
+   * توجه: این تابع از داخل مودالی فراخوانی می‌شود که درون <form> اصلی
+   * قرار دارد. بنابراین از submit کردن مودال جلوگیری می‌کنیم تا فرم
+   * محصول به اشتباه submit نشود.
+   */
+  function submitNewPackaging() {
+    const name = newPackagingName.trim();
+    if (!name) return;
+    createPackagingType.mutate(
+      { name },
+      {
+        onSuccess: (res) => {
+          const created =
+            (res as { data?: { id?: number } })?.data?.id ??
+            (res as { id?: number })?.id;
+          if (typeof created === "number") {
+            setPackagingIds((prev) =>
+              prev.includes(created) ? prev : [...prev, created]
+            );
+          }
+          setPackagingModalOpen(false);
+        },
+        onError: () => {
+          // مودال باز می‌ماند تا کاربر خطا را ببیند و دوباره تلاش کند
+        },
+      }
+    );
+  }
+
   function selectIranShipping() {
     setShippingScope("iran_all");
     setShippingMapZone(null);
@@ -2270,24 +2301,7 @@ export function AdminProductForm({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const name = newPackagingName.trim();
-                if (!name) return;
-                createPackagingType.mutate(
-                  { name },
-                  {
-                    onSuccess: (res) => {
-                      const created =
-                        (res as { data?: { id?: number } })?.data?.id ??
-                        (res as { id?: number })?.id;
-                      if (typeof created === "number") {
-                        setPackagingIds((prev) =>
-                          prev.includes(created) ? prev : [...prev, created]
-                        );
-                      }
-                      setPackagingModalOpen(false);
-                    },
-                  }
-                );
+                submitNewPackaging();
               }}
               className="space-y-4"
             >
@@ -2307,8 +2321,12 @@ export function AdminProductForm({
                   {t("common.cancel")}
                 </button>
                 <button
-                  type="submit"
+                  type="button"
                   disabled={newPackagingName.trim() === ""}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    submitNewPackaging();
+                  }}
                   className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-dana-demibold text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {t("admin.catalog.addPackagingSubmit")}
