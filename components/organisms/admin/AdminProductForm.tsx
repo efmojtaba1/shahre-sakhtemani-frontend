@@ -181,11 +181,9 @@ const TAB_CONTENT_CLASS =
 
 const SPECS_TAB_CLASS =
   "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden " +
-  // فشرده‌سازی فیلدهای این تب: همهٔ inputها، textareaها و دکمهٔ
-  // انتخابِ دسته‌بندی کم‌ارتفاع‌تر شوند تا جا برای چند تنوع باز بماند.
-  "[&_input]:py-1.5 [&_textarea]:py-1.5 " +
-  // همهٔ inputها (از جمله comboboxهای تنوع‌ساز) هم‌ارتفاع شوند.
-  "[&_input]:min-h-[38px]";
+  // فشرده‌سازی فیلدهای این تب: همهٔ inputها و textareaها کم‌ارتفاع‌تر
+  // شوند تا جا برای چند تنوع باز بماند (تنظیم ارتفاع فیلد خاص جدا است).
+  "[&_input]:py-1.5 [&_textarea]:py-1.5";
 
 /** توضیحات: ۴.۵rem + حدود دو خط (~۲.۵rem) */
 const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
@@ -1438,7 +1436,7 @@ export function AdminProductForm({
                 <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
                   {/* نیمه راست: فیلد دسته‌بندی (90%) + دکمه تعریف ویژگی (10%) */}
                   <div className="flex items-end gap-2">
-                    <div className="relative min-w-0 flex-[9]">
+                    <div className="relative min-w-0 flex-[9] [&_input]:min-h-[38px]">
                     <SearchableSelect
                       label={
                         <>
