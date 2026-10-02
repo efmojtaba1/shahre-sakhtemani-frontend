@@ -20,7 +20,7 @@ export function AppToastContainer() {
       closeOnClick
       pauseOnHover
       draggable
-      theme="light"
+      theme="colored"
       rtl
     />
   );
