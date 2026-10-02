@@ -2091,20 +2091,27 @@ export function AdminProductForm({
                     </h4>
                   </div>
                   <dl className="flex flex-col gap-2 flex-1">
-                    <SubmitSummaryRow
-                      label={t("admin.catalog.shippingMethod")}
-                      value={
-                        shippingRuleIds.length > 0
-                          ? shippingRuleIds
-                              .map(
-                                (rid) =>
-                                  shippingRuleOptions.find((o) => o.id === rid)
-                                    ?.name ?? String(rid)
-                              )
-                              .join("، ")
-                          : summaryUnset
-                      }
-                    />
+                    {shippingRuleIds.length > 0 ? (
+                      <div dir={dir} className="flex flex-col gap-1.5">
+                        <dt className="shrink-0 text-xs font-dana-medium text-gray-500 dark:text-gray-400">
+                          {t("admin.catalog.shippingMethod")}
+                        </dt>
+                        {shippingRuleIds.map((rid) => (
+                          <span
+                            key={rid}
+                            className="text-sm font-dana text-zinc-700 dark:text-white"
+                          >
+                            {shippingRuleOptions.find((o) => o.id === rid)
+                              ?.name ?? String(rid)}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <SubmitSummaryRow
+                        label={t("admin.catalog.shippingMethod")}
+                        value={summaryUnset}
+                      />
+                    )}
                     <SubmitSummaryRow
                       label={t("admin.catalog.packagingType")}
                       value={
