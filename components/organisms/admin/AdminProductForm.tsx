@@ -479,6 +479,13 @@ export function AdminProductForm({
     restoredDraft?.variants?.length ? restoredDraft.variants : [newVariantRow()]
   );
   const [packaging, setPackaging] = useState("box");
+  /** بسته‌بندی‌های اضافه‌شده توسط کاربر در این فرم */
+  const [customPackaging, setCustomPackaging] = useState<
+    { id: string; name: string }[]
+  >([]);
+  /** نام بسته‌بندی جدید در حال وارد شدن */
+  const [newPackagingName, setNewPackagingName] = useState("");
+  const [packagingModalOpen, setPackagingModalOpen] = useState(false);
   // قوانین ارسالِ قابل انتخاب (از فرم «قوانین ارسال»)
   const [shippingRuleIds, setShippingRuleIds] = useState<number[]>([]);
   const [shippingScope, setShippingScope] = useState<"iran_all" | "map">(
@@ -668,6 +675,20 @@ export function AdminProductForm({
           : []
       );
       setPackaging(extra.shipping.packaging_type);
+      // اگر محصول از قبل با یک بسته‌بندی سفارشی ذخیره شده، آن را به
+      // گزینه‌ها اضافه می‌کنیم تا در فرم قابل نمایش باشد
+      const loadedType = extra.shipping.packaging_type;
+      if (
+        typeof loadedType === "string" &&
+        loadedType.startsWith("custom_") &&
+        typeof extra.shipping.packaging_name === "string"
+      ) {
+        setCustomPackaging((prev) =>
+          prev.some((p) => p.id === loadedType)
+            ? prev
+            : [...prev, { id: loadedType, name: extra.shipping.packaging_name }]
+        );
+      }
       setShippingScope(extra.shipping.scope);
       setShippingMapZone(extra.shipping.map_zone ?? null);
     }
@@ -978,6 +999,10 @@ export function AdminProductForm({
         shipping: {
           shipping_rule_ids: shippingRuleIds,
           packaging_type: packaging,
+          // برای بسته‌بندی‌های سفارشی، نام را هم می‌فرستیم تا هنگام
+          // ویرایش دوباره محصول قابل نمایش باشد
+          packaging_name:
+            packagingOptions.find((o) => o.id === packaging)?.name ?? null,
           scope: shippingScope,
           map_zone:
             shippingScope === "map" ? shippingMapZone : null,
@@ -1157,8 +1182,9 @@ export function AdminProductForm({
       { id: "box", name: t("admin.catalog.packBox") },
       { id: "envelope", name: t("admin.catalog.packEnvelope") },
       { id: "fragile", name: t("admin.catalog.packFragile") },
+      ...customPackaging,
     ],
-    [t]
+    [t, customPackaging]
   );
 
   const selectedCategoryName =
@@ -1914,18 +1940,34 @@ export function AdminProductForm({
                 </div>
 
                 <div className="lg:col-span-2">
-                  <SearchableSelect
-                    label={t("admin.catalog.packagingType")}
-                    options={packagingOptions}
-                    value={
-                      packagingOptions.find((o) => o.id === packaging)?.name ??
-                      ""
-                    }
-                    selectedId={packaging}
-                    onChange={(_name, id) =>
-                      setPackaging(id != null ? String(id) : "box")
-                    }
-                  />
+                  <div className="flex items-end gap-2">
+                    <div className="relative min-w-0 flex-1">
+                      <SearchableSelect
+                        label={t("admin.catalog.packagingType")}
+                        options={packagingOptions}
+                        value={
+                          packagingOptions.find((o) => o.id === packaging)
+                            ?.name ?? ""
+                        }
+                        selectedId={packaging}
+                        onChange={(_name, id) =>
+                          setPackaging(id != null ? String(id) : "box")
+                        }
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewPackagingName("");
+                        setPackagingModalOpen(true);
+                      }}
+                      title={t("admin.catalog.addPackaging")}
+                      aria-label={t("admin.catalog.addPackaging")}
+                      className="flex h-[38px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                    >
+                      <Icon name="plus" className="h-5 w-5 shrink-0" />
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -2208,6 +2250,62 @@ export function AdminProductForm({
         src={previewImageSrc}
         onClose={() => setPreviewImageSrc(null)}
       />
+
+      {/* افزودن نوع بسته‌بندی جدید */}
+      {packagingModalOpen ? (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("admin.catalog.addPackagingTitle")}
+          onClick={() => setPackagingModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl dark:bg-zinc-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="mb-4 font-dana-demibold text-base text-zinc-800 dark:text-white">
+              {t("admin.catalog.addPackagingTitle")}
+            </h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const name = newPackagingName.trim();
+                if (!name) return;
+                const id = `custom_${Date.now()}`;
+                setCustomPackaging((prev) => [...prev, { id, name }]);
+                setPackaging(id);
+                setPackagingModalOpen(false);
+              }}
+              className="space-y-4"
+            >
+              <Input
+                label={t("admin.catalog.addPackagingNameLabel")}
+                placeholder={t("admin.catalog.addPackagingPlaceholder")}
+                value={newPackagingName}
+                onChange={(e) => setNewPackagingName(e.target.value)}
+                autoFocus
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPackagingModalOpen(false)}
+                  className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-dana text-zinc-600 transition-colors hover:bg-gray-50 dark:border-white/10 dark:text-zinc-300 dark:hover:bg-white/5"
+                >
+                  {t("common.cancel")}
+                </button>
+                <button
+                  type="submit"
+                  disabled={newPackagingName.trim() === ""}
+                  className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-dana-demibold text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {t("admin.catalog.addPackagingSubmit")}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </form>
     </>
   );
