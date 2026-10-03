@@ -41,8 +41,9 @@ export function AdminProductEditPanel({ productId }: AdminProductEditPanelProps)
   return (
     <div className={ADMIN_PRODUCT_PAGE_STACK_CLASS}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+        <h2 className="min-w-0 truncate text-lg font-morabba-medium text-zinc-700 dark:text-white" title={`${t("admin.editProduct")}: ${product.name}`}>
           {t("admin.editProduct")}
+          <span className="ms-2 font-dana text-sm font-medium text-zinc-500 dark:text-gray-300">{product.name}</span>
         </h2>
         <AdminProductSecondaryNavAction
           mapPickerOpen={mapPickerOpen}

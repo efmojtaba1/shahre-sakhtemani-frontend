@@ -14,7 +14,6 @@ import { Button } from "@/components/atoms/Button";
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { normalizeFixedAttributeValues } from "@/lib/admin-fixed-attribute-values";
-import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
@@ -274,6 +273,11 @@ const PRODUCT_TABS = [
   { id: 5, labelKey: "admin.catalog.accordion.submit" },
 ] as const;
 
+const PRODUCT_TAB_TEXT = {
+  previous: { fa: "قبلی", en: "Previous", ar: "السابق" },
+  continue: { fa: "ادامه", en: "Continue", ar: "متابعة" },
+} as const;
+
 const SUBMIT_PRODUCT_BUTTON_CLASS = ADMIN_USER_CREATE_ACTION_BUTTON_CLASS;
 
 const SUBMIT_SUMMARY_SECTION_CLASS =
@@ -308,11 +312,11 @@ function SubmitSummaryRow({
 function TabNavButtons({
   current,
   onGo,
-  t,
+  locale,
 }: {
   current: number;
   onGo: (tab: number) => void;
-  t: (key: string, vars?: Record<string, string | number>) => string;
+  locale: "fa" | "en" | "ar";
 }) {
   const prev = current - 1;
   const next = current + 1;
@@ -330,7 +334,7 @@ function TabNavButtons({
           onClick={() => onGo(prev)}
           className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}
         >
-          {t("common.previous")}
+          {PRODUCT_TAB_TEXT.previous[locale]}
         </button>
       ) : null}
       {hasNext ? (
@@ -343,7 +347,7 @@ function TabNavButtons({
                 : `${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`
             }
           >
-          {t("common.continue")}
+          {PRODUCT_TAB_TEXT.continue[locale]}
         </button>
       ) : null}
     </div>
@@ -1348,9 +1352,7 @@ export function AdminProductForm({
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 aria-current={activeTab === tab.id ? "step" : undefined}
-                className={`flex-1 cursor-pointer rounded-xl px-2 py-1.5 text-center text-sm font-dana-medium transition-all ${
-                  tab.id <= 2 ? "lg:flex-[1.35]" : ""
-                } ${
+                className={`min-w-0 flex-1 cursor-pointer whitespace-nowrap rounded-xl px-2 py-1.5 text-center text-sm font-dana-medium transition-all ${
                   activeTab === tab.id
                     ? PRODUCT_TAB_ACTIVE_CLASS
                     : PRODUCT_TAB_IDLE_CLASS
@@ -1374,26 +1376,6 @@ export function AdminProductForm({
               </button>
             </Fragment>
           ))}
-          {isEdit && product && (
-            <>
-              <span className="w-px h-4 shrink-0 bg-gray-200 dark:bg-white/10" aria-hidden />
-              <div className="flex-1 flex items-center justify-center">
-                <StatusBadge
-                  status={product.status ?? "pending"}
-                  label={
-                    product.status === "active"
-                      ? t("admin.statusPublished")
-                      : product.status === "inactive"
-                        ? t("admin.statusUnpublished")
-                        : product.status === "out_of_stock"
-                          ? t("admin.statusOutOfStock")
-                          : t("admin.statusPending")
-                  }
-                  className="px-3 py-1 text-sm"
-                />
-              </div>
-            </>
-          )}
         </nav>
 
         <div className={TAB_CONTENT_CLASS}>
@@ -1550,7 +1532,7 @@ export function AdminProductForm({
                   )}
                 </div>
               </div>
-              <TabNavButtons current={1} onGo={setActiveTab} t={t} />
+              <TabNavButtons current={1} onGo={setActiveTab} locale={locale} />
             </div>
           )}
 
@@ -1625,39 +1607,11 @@ export function AdminProductForm({
                       )}
                 </div>
 
-                {/* نوع عرضه در ردیف مستقل */}
-                <div className="min-w-0 space-y-1.5">
-                  <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه</span>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {([
-                      ["retail", "خرده‌فروشی"],
-                      ["wholesale", "عمده‌فروشی"],
-                    ] as const).map(([val, label]) => (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => setSaleType(val)}
-                        className={`flex min-h-[38px] flex-col items-center justify-center rounded-xl border-2 px-2 text-center transition-all ${
-                          saleType === val
-                            ? "border-orange-400 bg-orange-300/10"
-                            : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
-                        }`}
-                      >
-                        <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
-                      </button>
-                      ))}
-                  </div>
-                </div>
-
-                {/* ── ردیف دوم: مقادیر قابل سفارش (عمده) ── */}
-                <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
-
-
-                  {/* نیمه چپ: ورود مقادیر قابل سفارش — فقط در حالت عمده‌فروشی */}
+                {/* نوع عرضه و مقادیر قابل سفارش: در عمده‌فروشی مقادیر چپ و گزینه‌ها راست */}
+                <div className={`grid grid-cols-1 gap-2 lg:gap-3 ${saleType === "wholesale" ? "lg:grid-cols-2" : "lg:grid-cols-1"}`}>
                   {saleType === "wholesale" && (
-                    <div className="min-w-0 space-y-1.5 lg:col-span-1">
+                    <div className="min-w-0 space-y-1.5 lg:order-1">
                       <span className="block text-[11px] font-dana text-gray-500 dark:text-gray-400">مقادیر قابل سفارش</span>
-                      {/* باکس ورود یکی‌یکی + دکمه «افزودن» */}
                       <div className="flex items-center gap-1.5">
                         <input
                           dir="ltr"
@@ -1694,10 +1648,7 @@ export function AdminProductForm({
                               aria-label={`حذف ${s.toLocaleString("en")}`}
                             >
                               {s.toLocaleString("en")}
-                              <Icon
-                                name="trash"
-                                className="h-3 w-3 shrink-0 opacity-50 transition-opacity group-hover:opacity-100"
-                              />
+                              <Icon name="trash" className="h-3 w-3 shrink-0 opacity-50 transition-opacity group-hover:opacity-100" />
                             </button>
                           ))}
                         </div>
@@ -1708,6 +1659,29 @@ export function AdminProductForm({
                       )}
                     </div>
                   )}
+
+                  <div className={`min-w-0 space-y-1.5 ${saleType === "wholesale" ? "lg:order-2" : "lg:col-span-1"}`}>
+                    <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه</span>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {([
+                        ["retail", "خرده‌فروشی"],
+                        ["wholesale", "عمده‌فروشی"],
+                      ] as const).map(([val, label]) => (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => setSaleType(val)}
+                          className={`flex h-[60px] min-w-0 flex-col items-center justify-center rounded-xl border-2 px-2 text-center transition-all ${
+                            saleType === val
+                              ? "border-orange-400 bg-orange-300/10"
+                              : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
+                          }`}
+                        >
+                          <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
 
@@ -1757,7 +1731,7 @@ export function AdminProductForm({
               </div>
 
 
-              <TabNavButtons current={2} onGo={setActiveTab} t={t} />
+              <TabNavButtons current={2} onGo={setActiveTab} locale={locale} />
             </div>
           )}
 
@@ -1990,7 +1964,7 @@ export function AdminProductForm({
                   </div>
                 </div>
               )}
-              <TabNavButtons current={3} onGo={setActiveTab} t={t} />
+              <TabNavButtons current={3} onGo={setActiveTab} locale={locale} />
             </div>
           )}
 
@@ -2125,7 +2099,7 @@ export function AdminProductForm({
                     </p>
                   )}
               </div>
-              <TabNavButtons current={4} onGo={setActiveTab} t={t} />
+              <TabNavButtons current={4} onGo={setActiveTab} locale={locale} />
             </div>
           )}
 
@@ -2336,7 +2310,7 @@ export function AdminProductForm({
                   onClick={() => setActiveTab(4)}
                   className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}
                 >
-                  {t("common.previous")}
+                  {PRODUCT_TAB_TEXT.previous[locale]}
                 </button>
                 <button
                   type="submit"
