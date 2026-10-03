@@ -273,11 +273,6 @@ const PRODUCT_TABS = [
   { id: 5, labelKey: "admin.catalog.accordion.submit" },
 ] as const;
 
-const PRODUCT_TAB_TEXT = {
-  previous: { fa: "قبلی", en: "Previous", ar: "السابق" },
-  continue: { fa: "ادامه", en: "Continue", ar: "متابعة" },
-} as const;
-
 const SUBMIT_PRODUCT_BUTTON_CLASS = ADMIN_USER_CREATE_ACTION_BUTTON_CLASS;
 
 const SUBMIT_SUMMARY_SECTION_CLASS =
@@ -312,11 +307,11 @@ function SubmitSummaryRow({
 function TabNavButtons({
   current,
   onGo,
-  locale,
+  t,
 }: {
   current: number;
   onGo: (tab: number) => void;
-  locale: "fa" | "en" | "ar";
+  t: (key: string, vars?: Record<string, string | number>) => string;
 }) {
   const prev = current - 1;
   const next = current + 1;
@@ -334,7 +329,7 @@ function TabNavButtons({
           onClick={() => onGo(prev)}
           className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}
         >
-          {PRODUCT_TAB_TEXT.previous[locale]}
+          {t("common.previous")}
         </button>
       ) : null}
       {hasNext ? (
@@ -347,7 +342,7 @@ function TabNavButtons({
                 : `${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`
             }
           >
-          {PRODUCT_TAB_TEXT.continue[locale]}
+          {t("common.continue")}
         </button>
       ) : null}
     </div>
@@ -1532,7 +1527,7 @@ export function AdminProductForm({
                   )}
                 </div>
               </div>
-              <TabNavButtons current={1} onGo={setActiveTab} locale={locale} />
+              <TabNavButtons current={1} onGo={setActiveTab} t={t} />
             </div>
           )}
 
@@ -1731,7 +1726,7 @@ export function AdminProductForm({
               </div>
 
 
-              <TabNavButtons current={2} onGo={setActiveTab} locale={locale} />
+              <TabNavButtons current={2} onGo={setActiveTab} t={t} />
             </div>
           )}
 
@@ -1964,7 +1959,7 @@ export function AdminProductForm({
                   </div>
                 </div>
               )}
-              <TabNavButtons current={3} onGo={setActiveTab} locale={locale} />
+              <TabNavButtons current={3} onGo={setActiveTab} t={t} />
             </div>
           )}
 
@@ -2099,7 +2094,7 @@ export function AdminProductForm({
                     </p>
                   )}
               </div>
-              <TabNavButtons current={4} onGo={setActiveTab} locale={locale} />
+              <TabNavButtons current={4} onGo={setActiveTab} t={t} />
             </div>
           )}
 
@@ -2310,7 +2305,7 @@ export function AdminProductForm({
                   onClick={() => setActiveTab(4)}
                   className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}
                 >
-                  {PRODUCT_TAB_TEXT.previous[locale]}
+                  {t("common.previous")}
                 </button>
                 <button
                   type="submit"
