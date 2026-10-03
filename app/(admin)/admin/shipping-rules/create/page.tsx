@@ -1,7 +1,7 @@
-import { AdminShippingRuleCreatePanel } from "@/components/organisms/admin/AdminShippingRuleCreatePanel";
+import { redirect } from "next/navigation";
 
 export const metadata = { title: "قانون ارسال جدید" };
 
 export default function Page() {
-  return <AdminShippingRuleCreatePanel />;
+  redirect("/admin/shipping-rules");
 }

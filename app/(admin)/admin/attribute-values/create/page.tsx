@@ -1,7 +1,7 @@
-import { AdminAttributeValueCreatePanel } from "@/components/organisms/admin/AdminAttributeValueCreatePanel";
+import { redirect } from "next/navigation";
 
 export const metadata = { title: "مقدار ویژگی جدید" };
 
 export default function Page() {
-  return <AdminAttributeValueCreatePanel />;
+  redirect("/admin/attributes");
 }

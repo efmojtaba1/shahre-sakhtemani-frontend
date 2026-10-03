@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
-import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
@@ -71,7 +71,7 @@ export function AdminPostsPanel() {
           .includes(searchQuery.trim().toLowerCase())
   );
 
-  const columns = [
+  const columns: DataTableColumn<AdminPost>[] = [
     {
       key: "title",
       header: "عنوان مقاله",
@@ -124,7 +124,7 @@ export function AdminPostsPanel() {
     {
       key: "actions",
       header: "عملیات",
-      className: adminTableActionsRowClass,
+      className: adminTableActionsRowClass(false),
       render: (p: AdminPost) => (
         <div className="flex items-center justify-center gap-2">
           <button

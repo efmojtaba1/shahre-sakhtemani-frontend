@@ -17,7 +17,7 @@ function nextRoleId(): number {
 export function listAdminRolesDetailed(): MockRole[] {
   return mem.roles.map((r) => ({
     ...r,
-    permissions: r.permissionIds.length,
+    permissions: (r.permissionIds ?? []).length,
   }));
 }
 
@@ -80,7 +80,7 @@ export function createAdminRole(input: {
     isSystem: false,
   };
   mem.roles.push(role);
-  return { ...role, permissions: role.permissionIds.length };
+  return { ...role, permissions: (role.permissionIds ?? []).length };
 }
 
 export function updateAdminRole(
@@ -98,7 +98,7 @@ export function updateAdminRole(
   }
   if (input.label) role.label = input.label.trim();
   if (input.permissionIds) role.permissionIds = [...input.permissionIds];
-  return { ...role, permissions: role.permissionIds.length };
+  return { ...role, permissions: (role.permissionIds ?? []).length };
 }
 
 export function deleteAdminRole(id: number): void {

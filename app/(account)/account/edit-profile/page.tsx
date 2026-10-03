@@ -196,7 +196,7 @@ export default function EditProfilePage() {
                   setChangeErr(null);
                   try {
                     if (emailStep === "idle") {
-                      const payload: Record<string, string> = { email: newEmail };
+                      const payload: { email: string; password?: string; password_confirmation?: string } = { email: newEmail };
                       if (needPassword) {
                         payload.password = newPassword;
                         payload.password_confirmation = newPassword2;

@@ -141,7 +141,7 @@ export function formatOptionalCell(
 }
 
 export function hasPhoneCode(
-  rows: Array<{ phone_code?: number | null }>
+  rows: Array<{ phone_code?: string | number | null }>
 ): boolean {
   return rows.some((r) => r.phone_code != null && r.phone_code !== undefined);
 }

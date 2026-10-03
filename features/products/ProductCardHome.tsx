@@ -8,7 +8,7 @@ import { num } from "@/lib/api/products";
 import type { Product } from "@/lib/api/products";
 import { useCartStore } from "@/stores/cart";
 import { api, getToken } from "@/lib/api/client";
-import { useCompare } from "@/app/(store)/compare/page";
+import { useCompare } from "@/hooks/use-compare";
 
 /** علاقه‌مندی محلی (localStorage) — بدون لاگین هم کار می‌کند؛ با سرور همگام می‌شود */
 export const FAV_LOCAL_KEY = "shahre_sk_favorites";

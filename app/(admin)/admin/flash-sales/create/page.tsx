@@ -1,7 +1,7 @@
-import { AdminFlashSaleCreatePanel } from "@/components/organisms/admin/AdminFlashSaleCreatePanel";
+import { redirect } from "next/navigation";
 
 export const metadata = { title: "فروش ویژه جدید" };
 
 export default function Page() {
-  return <AdminFlashSaleCreatePanel />;
+  redirect("/admin/flash-sales");
 }

@@ -86,7 +86,6 @@ export function AdminRolePermissionsPanel({
       setChecked(new Set(ids));
       setEditingLabel(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, permissions]);
 
   useLayoutEffect(() => {
@@ -122,8 +121,10 @@ export function AdminRolePermissionsPanel({
     try {
       await updateRole.mutateAsync({
         id: roleId,
-        label: editLabel.trim(),
-        permissionIds: Array.from(checked),
+        payload: {
+          label: editLabel.trim(),
+          permissionIds: Array.from(checked),
+        },
       });
       setEditingLabel(false);
       setMessage(t("admin.roleSaved"));

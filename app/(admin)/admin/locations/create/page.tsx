@@ -1,7 +1,7 @@
-import { AdminLocationFormPanel } from "@/components/organisms/admin/AdminLocationFormPanel";
+import { redirect } from "next/navigation";
 
 export const metadata = { title: "موقعیت جدید" };
 
 export default function Page() {
-  return <AdminLocationFormPanel />;
+  redirect("/admin/locations");
 }

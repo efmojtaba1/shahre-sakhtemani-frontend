@@ -1,7 +1,5 @@
-import { AdminDiscountCodeCreatePanel } from "@/components/organisms/admin/AdminDiscountCodeCreatePanel";
-
-export const metadata = { title: "کد تخفیف جدید" };
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <AdminDiscountCodeCreatePanel />;
+  redirect("/admin/discount-codes");
 }

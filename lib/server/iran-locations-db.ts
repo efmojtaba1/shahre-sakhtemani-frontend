@@ -256,7 +256,7 @@ export async function persistIranLocationsToDatabase(
             faName: p.name, // تصحیح فیلد به faName
             enName: p.en_name ?? null,
             arName: p.ar_name ?? null,
-            phoneCode: p.phone_code ?? null,
+            phoneCode: p.phone_code == null ? null : Number(p.phone_code),
             lat: coordToString(p.lat),
             lon: coordToString(p.lon),
           },
@@ -264,7 +264,7 @@ export async function persistIranLocationsToDatabase(
             faName: p.name, // تصحیح فیلد به faName
             enName: p.en_name ?? null,
             arName: p.ar_name ?? null,
-            phoneCode: p.phone_code ?? null,
+            phoneCode: p.phone_code == null ? null : Number(p.phone_code),
             lat: coordToString(p.lat),
             lon: coordToString(p.lon),
           },

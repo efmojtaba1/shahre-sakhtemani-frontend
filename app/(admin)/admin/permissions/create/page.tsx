@@ -1,7 +1,7 @@
-import { AdminPermissionCreatePanel } from "@/components/organisms/admin/AdminPermissionCreatePanel";
+import { redirect } from "next/navigation";
 
 export const metadata = { title: "دسترسی جدید" };
 
 export default function Page() {
-  return <AdminPermissionCreatePanel />;
+  redirect("/admin/roles");
 }

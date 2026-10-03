@@ -329,12 +329,8 @@ export function AdminFlashSaleCreatePanel({
                     id: opt.id,
                     name: t(opt.nameKey),
                   }))}
-                  value={
-                    TYPE_OPTIONS.find((o) => o.id === discountType)?.name ?? ""
-                  }
+                  value={t(TYPE_OPTIONS.find((o) => o.id === discountType)?.nameKey ?? "admin.flashSale.typePercent")}
                   selectedId={discountType}
-                  trailingIcon="percent"
-                  contentCenter
                   error={fieldErrors.discount}
                   inlineError
                   onErrorDismiss={() =>

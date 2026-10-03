@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DataTable } from "@/components/molecules/dashboard/DataTable";
-import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
+import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { Button } from "@/components/atoms/Button";
@@ -23,9 +22,9 @@ const inputCls =
  * قیمت روز بازار — لیست + ورود دستی.
  */
 export function AdminMarketPricesPanel() {
-  const { t, locale } = useLocale();
+  const { locale } = useLocale();
   const { formatMoney } = useCurrency();
-  const { data: rows = [], isLoading } = useAdminMarketPrices();
+  const { data: rows = [] } = useAdminMarketPrices();
   const create = useCreateMarketPrice();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -43,15 +42,17 @@ export function AdminMarketPricesPanel() {
   const num = (v: string) =>
     v.trim() === "" ? undefined : Number(v.replace(/[^\d]/g, ""));
 
-  const filtered = rows.filter((r) =>
-    !searchQuery.trim()
-      ? true
-      : String(r.product ?? "")
-          .toLowerCase()
-          .includes(searchQuery.trim().toLowerCase())
-  );
+  const filtered = rows
+    .filter((r) =>
+      !searchQuery.trim()
+        ? true
+        : String(r.product ?? "")
+            .toLowerCase()
+            .includes(searchQuery.trim().toLowerCase())
+    )
+    .map((row, index) => ({ ...row, id: row.id ?? index }));
 
-  const columns = [
+  const columns: DataTableColumn<AdminMarketPriceRow & { id: number }>[] = [
     {
       key: "product",
       header: "کالا",
@@ -226,13 +227,11 @@ export function AdminMarketPricesPanel() {
         placeholder="جستجوی کالا..."
       />
 
-      <AdminListWithScrollbarRail>
+      <AdminListWithScrollbarRail contentKey={`market-prices-${filtered.length}`}>
         <DataTable
           columns={columns}
           data={filtered}
-          isLoading={isLoading}
           emptyMessage="قیمتی یافت نشد"
-          rowKey={(r) => r.id ?? r.product}
         />
       </AdminListWithScrollbarRail>
     </div>

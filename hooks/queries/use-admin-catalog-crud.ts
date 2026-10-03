@@ -5,9 +5,8 @@ import type {
   CatalogReadiness,
   MockAttribute,
   MockAttributeValueRow,
-  MockBrand,
+  MockPackagingType,
   MockShippingRule,
-  MockTag,
 } from "@/data/mock-panel-data";
 import { patchCategoryInTree } from "@/lib/admin-category-tree";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";

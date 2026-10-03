@@ -112,7 +112,7 @@ export function adminUserStatusActionLabel(
 }
 
 export function normalizeAdminUser<T extends {
-  is_active: boolean;
+  is_active?: boolean;
   account_status?: AdminUserAccountStatus;
   is_banned?: boolean;
 }>(user: T): T & { account_status: AdminUserAccountStatus; is_active: boolean } {
@@ -123,7 +123,7 @@ export function normalizeAdminUser<T extends {
     user.account_status ??
     (numericStatus != null && ACCOUNT_STATUS_FROM_API[numericStatus]
       ? ACCOUNT_STATUS_FROM_API[numericStatus]
-      : accountStatusFromFlags(user.is_active, user.is_banned ?? false));
+            : accountStatusFromFlags(user.is_active ?? false, user.is_banned ?? false));
   // بک‌اند first_name/last_name و roles[] می‌فرستد؛ پنل نام کامل و نقش را از
   // همین‌ها می‌سازد (برای ردیف‌هایی که فقط name/role دارند هم معکوس کار می‌کند).
   const first = anyUser.first_name as string | undefined;

@@ -153,7 +153,7 @@ export default function SupplierRegisterPage() {
                     {docFile && (
                       <p className="mt-2 text-xs text-ink-secondary">
                         فایل انتخاب‌شده: {docFile.name}
-                        {docUpload.compressing && " — در حال فشرده‌سازی..."}
+                        {docUpload.busy && " — در حال آماده‌سازی..."}
                       </p>
                     )}
                   </div>

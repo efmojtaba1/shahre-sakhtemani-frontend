@@ -1,9 +1,8 @@
-import { use } from "react";
-import { AdminUserDetailPanel } from "@/components/organisms/admin/AdminUserDetailPanel";
+import { redirect } from "next/navigation";
 
 export const metadata = { title: "جزئیات کاربر" };
 
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  return <AdminUserDetailPanel id={Number(id)} />;
+  void params;
+  redirect("/admin/users");
 }

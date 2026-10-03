@@ -1,43 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCompare } from "@/hooks/use-compare";
 import Link from "next/link";
 import { useCartStore } from "@/stores/cart";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { formatPrice } from "@/lib/design-tokens";
 import type { Product } from "@/lib/api/products";
-
-/**
- * مقایسه محصولات per UX doc line 375 + sivanland —
- * up to 4 products side-by-side: price/specs/stars/actions.
- * Selection: از localStorage (compare store) — کاربر از کارت محصول اضافه می‌کند.
- */
-const KEY = "shahre_sk_compare";
-
-export function useCompare() {
-  const [ids, setIds] = useState<number[]>([]);
-
-  useEffect(() => {
-    try {
-      setIds(JSON.parse(localStorage.getItem(KEY) ?? "[]"));
-    } catch {
-      setIds([]);
-    }
-  }, []);
-
-  const toggle = (id: number) => {
-    setIds((prev) => {
-      const next = prev.includes(id)
-        ? prev.filter((x) => x !== id)
-        : [...prev, id].slice(-4);
-      localStorage.setItem(KEY, JSON.stringify(next));
-      window.dispatchEvent(new Event("compare-change"));
-      return next;
-    });
-  };
-
-  return { ids, toggle };
-}
 
 const DEMO: Product[] = [
   { id: 1, slug: "saveh-t2", title: "سیمان پورتلند تیپ ۲ ساوه", price: 145_000, final_price: 125_000, discount_percent: 12, rating: 4, in_stock: true, image: "/images/cement/Saveh-portland-T2.webp", brand: { id: 1, name: "ساوه" }, specs: { عیار: "۳۲۵", وزن: "۵۰kg", نوع: "پاکتی", محل: "خشک" } },
@@ -90,7 +58,7 @@ export default function ComparePage() {
                         <button
                           onClick={() => {
                             const next = ids.filter((x) => x !== p.id);
-                            localStorage.setItem(KEY, JSON.stringify(next));
+                            localStorage.setItem("shahre_sk_compare", JSON.stringify(next));
                             window.dispatchEvent(new Event("compare-change"));
                             location.reload();
                           }}

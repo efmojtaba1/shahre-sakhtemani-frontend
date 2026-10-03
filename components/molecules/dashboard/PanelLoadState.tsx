@@ -8,6 +8,7 @@ interface PanelLoadStateProps {
   hasData: boolean;
   onRetry?: () => void;
   errorMessageKey?: string;
+  emptyMessage?: React.ReactNode;
   children: React.ReactNode;
 }
 
