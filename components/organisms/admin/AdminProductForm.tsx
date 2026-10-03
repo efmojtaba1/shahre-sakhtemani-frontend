@@ -244,10 +244,10 @@ const SHIPPING_SCOPE_OPTION_IDLE =
   "border-gray-200 text-zinc-500 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/20 dark:text-gray-400 dark:hover:text-orange-200";
 
 const PRODUCT_TAB_ACTIVE_CLASS =
-  "min-w-0 whitespace-nowrap bg-orange-300 text-zinc-800 dark:text-zinc-900";
+  "min-w-0 whitespace-nowrap overflow-hidden text-ellipsis bg-orange-300 text-zinc-800 dark:text-zinc-900";
 
 const PRODUCT_TAB_IDLE_CLASS =
-  "min-w-0 whitespace-nowrap bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
+  "min-w-0 whitespace-nowrap overflow-hidden text-ellipsis bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
 
 const PRODUCT_TABS = [
   {
@@ -272,6 +272,11 @@ const PRODUCT_TABS = [
   },
   { id: 5, labelKey: "admin.catalog.accordion.submit" },
 ] as const;
+
+const PRODUCT_TAB_TEXT = {
+  previous: { fa: "قبلی", en: "Back", ar: "السابق" },
+  continue: { fa: "ادامه", en: "Continue", ar: "متابعة" },
+} as const;
 
 const SUBMIT_PRODUCT_BUTTON_CLASS = ADMIN_USER_CREATE_ACTION_BUTTON_CLASS;
 
@@ -307,11 +312,11 @@ function SubmitSummaryRow({
 function TabNavButtons({
   current,
   onGo,
-  t,
+  locale,
 }: {
   current: number;
   onGo: (tab: number) => void;
-  t: (key: string, vars?: Record<string, string | number>) => string;
+  locale: "fa" | "en" | "ar";
 }) {
   const prev = current - 1;
   const next = current + 1;
@@ -319,7 +324,7 @@ function TabNavButtons({
   const hasNext = next <= 5;
   return (
     <div
-      className={`mt-auto grid shrink-0 gap-2 pt-3 ${
+      className={`mt-auto grid min-w-0 shrink-0 gap-2 pt-3 ${
         hasPrev ? "grid-cols-2" : "grid-cols-1"
       }`}
     >
@@ -329,7 +334,7 @@ function TabNavButtons({
           onClick={() => onGo(prev)}
           className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}
         >
-          {t("common.previous")}
+          {PRODUCT_TAB_TEXT.previous[locale]}
         </button>
       ) : null}
       {hasNext ? (
@@ -342,7 +347,7 @@ function TabNavButtons({
                 : `${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`
             }
           >
-          {t("common.continue")}
+          {PRODUCT_TAB_TEXT.continue[locale]}
         </button>
       ) : null}
     </div>
@@ -1527,7 +1532,7 @@ export function AdminProductForm({
                   )}
                 </div>
               </div>
-              <TabNavButtons current={1} onGo={setActiveTab} t={t} />
+              <TabNavButtons current={1} onGo={setActiveTab} locale={locale} />
             </div>
           )}
 
@@ -1726,7 +1731,7 @@ export function AdminProductForm({
               </div>
 
 
-              <TabNavButtons current={2} onGo={setActiveTab} t={t} />
+              <TabNavButtons current={2} onGo={setActiveTab} locale={locale} />
             </div>
           )}
 
@@ -1959,7 +1964,7 @@ export function AdminProductForm({
                   </div>
                 </div>
               )}
-              <TabNavButtons current={3} onGo={setActiveTab} t={t} />
+              <TabNavButtons current={3} onGo={setActiveTab} locale={locale} />
             </div>
           )}
 
@@ -2094,7 +2099,7 @@ export function AdminProductForm({
                     </p>
                   )}
               </div>
-              <TabNavButtons current={4} onGo={setActiveTab} t={t} />
+              <TabNavButtons current={4} onGo={setActiveTab} locale={locale} />
             </div>
           )}
 
@@ -2305,7 +2310,7 @@ export function AdminProductForm({
                   onClick={() => setActiveTab(4)}
                   className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}
                 >
-                  {t("common.previous")}
+                  {PRODUCT_TAB_TEXT.previous[locale]}
                 </button>
                 <button
                   type="submit"
