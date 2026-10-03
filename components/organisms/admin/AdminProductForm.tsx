@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -8,9 +8,7 @@ import { Icon } from "@/components/atoms/Icon";
 import { AdminImagePreviewModal } from "@/components/molecules/admin/AdminImagePreviewModal";
 import { Input } from "@/components/atoms/Input";
 import { MoneyInput } from "@/components/atoms/MoneyInput";
-import { formatPriceInput } from "@/lib/design-tokens";
 import { Textarea } from "@/components/atoms/Textarea";
-import { Button } from "@/components/atoms/Button";
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { normalizeFixedAttributeValues } from "@/lib/admin-fixed-attribute-values";
@@ -19,7 +17,6 @@ import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
   useAdminProduct,
   useCreateAdminProduct,
-  useToggleAdminProductStatus,
   useUpdateAdminProduct,
 } from "@/hooks/queries/use-admin-products";
 import {
@@ -33,7 +30,7 @@ import { appToast } from "@/lib/toast";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import { queryKeys } from "@/lib/query/keys";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
-import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS, ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { flattenCategoryOptions } from "@/lib/admin-category-tree";
 import type { MockAttributeValueRow } from "@/data/mock-panel-data";
 import type { Category } from "@/types/models";
@@ -280,12 +277,6 @@ const PRODUCT_TAB_TEXT = {
 
 const SUBMIT_PRODUCT_BUTTON_CLASS = ADMIN_USER_CREATE_ACTION_BUTTON_CLASS;
 
-const SUBMIT_SUMMARY_SECTION_CLASS =
-  "flex flex-col gap-2 border-t border-gray-100 pt-3 first:border-t-0 first:pt-0 dark:border-white/10";
-
-const SUBMIT_SUMMARY_HEADING_CLASS =
-  "text-xs font-dana-medium uppercase tracking-wide text-orange-400/90 dark:text-orange-300/80";
-
 function SubmitSummaryRow({
   label,
   value,
@@ -496,7 +487,6 @@ export function AdminProductForm({
   const draftRestoreRef = useRef<ProductFormDraft | null>(null);
   const create = useCreateAdminProduct();
   const update = useUpdateAdminProduct(productId);
-  const toggle = useToggleAdminProductStatus();
   const { data: readiness, isLoading: readinessLoading } =
     useCatalogReadiness();
   const { data: shippingRules = [] } = useAdminShippingRules();
@@ -564,7 +554,6 @@ export function AdminProductForm({
     },
     [mapPickerOpenProp, onMapPickerOpenChange]
   );
-  const primary0Price = variants[0]?.price;
   const [saleType, setSaleType] = useState<"retail" | "wholesale">(
     restoredDraft?.saleType ?? "retail"
   );
@@ -743,7 +732,16 @@ export function AdminProductForm({
       setShippingMapZone(extra.shipping.map_zone ?? null);
     }
     hydratedRef.current = true;
-  }, [isEdit, product]);
+  }, [
+    isEdit,
+    product,
+    restoredDraft?.categoryId,
+    restoredDraft?.fixedValues,
+    restoredDraft?.variants,
+    restoredDraft?.saleType,
+    restoredDraft?.stepsText,
+    restoredDraft?.creditSale,
+  ]);
 
   useEffect(() => {
     if (!isEdit || !product) return;
@@ -768,7 +766,7 @@ export function AdminProductForm({
     setFixedValues({});
     setVariants([newVariantRow()]);
     setShowPendingVariantErrors(false);
-  }, [categoryId, isEdit]);
+  }, [categoryId, isEdit, restoredDraft?.categoryId]);
 
   const galleryImagesRef = useRef(galleryImages);
   galleryImagesRef.current = galleryImages;
@@ -1159,9 +1157,18 @@ export function AdminProductForm({
     }
   }
 
-  const fixedAttrs = catalogConfig?.fixed_attributes ?? [];
-  const variantAttrs = catalogConfig?.variant_attributes ?? [];
-  const valueMap = catalogConfig?.values ?? {};
+  const fixedAttrs = useMemo(
+    () => catalogConfig?.fixed_attributes ?? [],
+    [catalogConfig?.fixed_attributes]
+  );
+  const variantAttrs = useMemo(
+    () => catalogConfig?.variant_attributes ?? [],
+    [catalogConfig?.variant_attributes]
+  );
+  const valueMap = useMemo(
+    () => catalogConfig?.values ?? {},
+    [catalogConfig?.values]
+  );
 
   const variantAttributesLabel = useMemo(() => {
     if (variantAttrs.length === 0) return "";
@@ -1261,26 +1268,6 @@ export function AdminProductForm({
   const selectedCategoryName =
     categoryOptions.find((o) => o.id === categoryId)?.name ?? "";
 
-  const fixedAttributesSummary = useMemo(() => {
-    if (!fixedAttrs.length) return "";
-    const sep = locale === "fa" || locale === "ar" ? " · " : " · ";
-    return fixedAttrs
-      .map((attr) => {
-        const valIds = fixedValues[attr.id] ?? [];
-        const labels = valIds
-          .map(
-            (valId) =>
-              valueOptions(attr.id, valueMap).find((o) => o.id === valId)?.name
-          )
-          .filter(Boolean) as string[];
-        return labels.length
-          ? `${attr.name}: ${labels.join(locale === "fa" || locale === "ar" ? "، " : ", ")}`
-          : null;
-      })
-      .filter(Boolean)
-      .join(sep);
-  }, [fixedAttrs, fixedValues, valueMap, locale]);
-
   const variantsSummaryLines = useMemo(() => {
     return variants.map((row) => {
       const attrParts = variantAttrs
@@ -1308,7 +1295,6 @@ export function AdminProductForm({
     return `${text.slice(0, 120)}…`;
   }, [description, summaryUnset]);
   const imageCount = galleryImages.length;
-  const isPending = isEdit && product?.status === "pending";
   const isSaving =
     imageUploading || (isEdit ? update.isPending : create.isPending);
 
@@ -1607,9 +1593,9 @@ export function AdminProductForm({
                       )}
                 </div>
 
-                {/* نوع عرضه و مقادیر قابل سفارش: در عمده‌فروشی مقادیر چپ و گزینه‌ها راست */}
-                <div className={`grid grid-cols-1 gap-2 lg:gap-3 ${saleType === "wholesale" ? "lg:grid-cols-2" : "lg:grid-cols-1"}`}>
-                  {saleType === "wholesale" && (
+                {/* نوع عرضه و مقادیر قابل سفارش: چیدمان وابسته به نوع فروش */}
+                {saleType === "wholesale" ? (
+                  <div className="grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
                     <div className="min-w-0 space-y-1.5 lg:order-1">
                       <span className="block text-[11px] font-dana text-gray-500 dark:text-gray-400">مقادیر قابل سفارش</span>
                       <div className="flex items-center gap-1.5">
@@ -1658,9 +1644,31 @@ export function AdminProductForm({
                         </p>
                       )}
                     </div>
-                  )}
-
-                  <div className={`min-w-0 space-y-1.5 ${saleType === "wholesale" ? "lg:order-2" : "lg:col-span-1"}`}>
+                    <div className="min-w-0 space-y-1.5 lg:order-2">
+                      <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه</span>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {([
+                          ["retail", "خرده‌فروشی"],
+                          ["wholesale", "عمده‌فروشی"],
+                        ] as const).map(([val, label]) => (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() => setSaleType(val)}
+                            className={`flex h-[60px] min-w-0 flex-col items-center justify-center rounded-xl border-2 px-2 text-center transition-all ${
+                              saleType === val
+                                ? "border-orange-400 bg-orange-300/10"
+                                : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
+                            }`}
+                          >
+                            <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="min-w-0 space-y-1.5">
                     <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه</span>
                     <div className="grid grid-cols-2 gap-1.5">
                       {([
@@ -1682,7 +1690,7 @@ export function AdminProductForm({
                       ))}
                     </div>
                   </div>
-                </div>
+                )}
 
 
 

@@ -702,22 +702,7 @@ function CategoryEditPanel({
             </div>
           </div>
           <div className={`mt-auto shrink-0 ${adminTableActionsRowClass(false)}`}>
-            <button
-              type="button"
-              disabled={update.isPending}
-              onClick={() => void handleSave()}
-              className={`${ADMIN_ACTION_SUCCESS} admin-action-btn--grow min-w-28`}
-            >
-              {update.isPending ? t("common.saving") : t("common.save")}
-            </button>
-            <button
-              type="button"
-              onClick={onBack}
-              className={`${ADMIN_ACTION_NEUTRAL} admin-action-btn--grow min-w-28`}
-            >
-              {t("common.cancel")}
-            </button>
-            {returnTo && (
+            {returnTo ? (
               <button
                 type="button"
                 disabled={update.isPending}
@@ -725,9 +710,6 @@ function CategoryEditPanel({
                   // ویژگی‌ها را ذخیره می‌کند سپس به فرم محصول برمی‌گردد
                   const ok = await handleSave({ stayInEditPanel: true });
                   if (!ok) return;
-                  // کانفیگ کاتالوگ دسته را پیش از ناوبری prefetch می‌کنیم تا
-                  // ویژگی‌های ثابت/تنوع‌ساز در فرم محصول بدون وقفهٔ شبکه لود شوند
-                  // (handleSave آن را invalid کرده، پس حالا تازه از سرور می‌خوانیم).
                   try {
                     await queryClient.prefetchQuery({
                       queryKey: ["admin", "categoryCatalog", category.id] as const,
@@ -747,6 +729,24 @@ function CategoryEditPanel({
                   ? t("common.saving")
                   : t("admin.catalog.continueProductForm")}
               </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={update.isPending}
+                  onClick={() => void handleSave()}
+                  className={`${ADMIN_ACTION_SUCCESS} admin-action-btn--grow min-w-28`}
+                >
+                  {update.isPending ? t("common.saving") : t("common.save")}
+                </button>
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className={`${ADMIN_ACTION_NEUTRAL} admin-action-btn--grow min-w-28`}
+                >
+                  {t("common.cancel")}
+                </button>
+              </>
             )}
           </div>
         </div>
