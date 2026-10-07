@@ -1596,7 +1596,7 @@ export function AdminProductForm({
                 {/* نوع عرضه و مقادیر قابل سفارش: چیدمان وابسته به نوع فروش */}
                 {saleType === "wholesale" ? (
                   <div className="grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
-                    <div className="min-w-0 space-y-1.5 lg:order-1">
+                    <div className="min-w-0 space-y-1.5 lg:order-2">
                       <span className="block text-[11px] font-dana text-gray-500 dark:text-gray-400">مقادیر قابل سفارش</span>
                       <div className="flex items-center gap-1.5">
                         <input
@@ -1644,7 +1644,7 @@ export function AdminProductForm({
                         </p>
                       )}
                     </div>
-                    <div className="min-w-0 space-y-1.5 lg:order-2">
+                    <div className="min-w-0 space-y-1.5 lg:order-1">
                       <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه</span>
                       <div className="grid grid-cols-2 gap-1.5">
                         {([
