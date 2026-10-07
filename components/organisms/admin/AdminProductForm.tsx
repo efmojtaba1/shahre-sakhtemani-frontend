@@ -200,7 +200,7 @@ const TAB_CONTENT_CLASS =
   "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 const SPECS_TAB_CLASS =
-  "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden " +
+  "flex min-h-0 flex-1 flex-col gap-2 overflow-hidden " +
   // فشرده‌سازی فیلدهای این تب: همهٔ inputها و textareaها کم‌ارتفاع‌تر
   // شوند تا جا برای چند تنوع باز بماند (تنظیم ارتفاع فیلد خاص جدا است).
   "[&_input]:py-1.5 [&_textarea]:py-1.5";
@@ -217,7 +217,7 @@ const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
 const PRODUCT_IMAGE_GRID_CLASS =
   "grid min-h-0 flex-1 max-lg:auto-rows-min max-lg:grid-cols-3 max-lg:gap-2 max-lg:content-start sm:max-lg:gap-3 lg:grid-cols-5 lg:grid-rows-1 lg:items-center lg:gap-3 lg:content-normal";
 const PRODUCT_IMAGE_CELL_SHELL =
-  "flex w-full max-lg:items-stretch max-lg:justify-center lg:h-24 lg:w-24 lg:shrink-0 lg:items-center lg:justify-center";
+  "flex w-full max-lg:items-stretch max-lg:justify-center lg:h-20 lg:w-20 lg:shrink-0 lg:items-center lg:justify-center";
 const PRODUCT_IMAGE_CELL_INNER =
   "relative aspect-square min-h-0 overflow-hidden rounded-xl border-2 max-lg:w-full lg:h-full lg:max-h-full lg:w-auto lg:max-w-full";
 
