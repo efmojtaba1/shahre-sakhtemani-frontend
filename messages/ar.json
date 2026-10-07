@@ -663,7 +663,6 @@
     "printShippingLabelShort": "طباعة الملصق",
     "printShippingLabelShortMobile": "ملصق",
     "printAllShippingLabels": "طباعة ملصقات كل الطلبات",
-    "printAllShippingLabelsMobile": "ملصقات الكل",
     "printShippingLabelsTitle": "ملصقات الشحن",
     "printShippingLabelsAt": "تاريخ الطباعة: {date}",
     "printShippingLabelsPreviewHint": "معاينة ملصق الشحن — انقر «طباعة» أو استخدم قائمة طباعة المتصفح.",

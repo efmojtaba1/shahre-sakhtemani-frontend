@@ -40,7 +40,6 @@ import {
   type AdminTableListColumn,
 } from "@/lib/admin-table-list-export";
 import { orderNeedsShippingLabelAction } from "@/lib/admin-order-status";
-import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { formatAmountDigits } from "@/lib/i18n/format";
 import type { MockAdminOrder } from "@/data/mock-panel-data";
 
@@ -459,24 +458,15 @@ export function AdminOrdersPanel({
           )}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {showShippingLabelColumn && ordersNeedingLabelAction.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => void handlePrintAllShippingLabels()}
-              disabled={labelPrintPending}
-              className={ADMIN_SECONDARY_ACTION_CLASS}
-            >
-              <AdminPrintIcon className="h-4 w-4 shrink-0" />
-              <span className="lg:hidden">{t("admin.printAllShippingLabelsMobile")}</span>
-              <span className="hidden lg:inline">{t("admin.printAllShippingLabels")}</span>
-            </button>
-          ) : null}
           <AdminListExportActions
           disabled={exportDisabled}
           onPrint={handlePrintList}
           onExportPdf={handleExportPdf}
           onExportExcel={handleExportExcel}
           printAriaLabel={t("admin.printOrdersList")}
+          onPrintAllLabels={showShippingLabelColumn && ordersNeedingLabelAction.length > 0 ? () => void handlePrintAllShippingLabels() : undefined}
+          printAllLabelsAriaLabel={t("admin.printAllShippingLabels")}
+          printAllLabelsPending={labelPrintPending}
           />
         </div>
       </div>

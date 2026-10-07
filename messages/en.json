@@ -687,7 +687,6 @@
     "printShippingLabelShort": "Print label",
     "printShippingLabelShortMobile": "Label",
     "printAllShippingLabels": "Print all shipping labels",
-    "printAllShippingLabelsMobile": "All labels",
     "printShippingLabelsTitle": "Shipping labels",
     "printShippingLabelsAt": "Printed: {date}",
     "printShippingLabelsPreviewHint": "Shipping label preview — click Print or use your browser print menu.",

@@ -687,7 +687,6 @@
     "printShippingLabelShort": "چاپ لیبل",
     "printShippingLabelShortMobile": "لیبل",
     "printAllShippingLabels": "چاپ لیبل همه سفارش‌ها",
-    "printAllShippingLabelsMobile": "لیبل کلی",
     "printShippingLabelsTitle": "لیبل‌های ارسال",
     "printShippingLabelsAt": "تاریخ چاپ: {date}",
     "printShippingLabelsPreviewHint": "پیش‌نمایش لیبل ارسال — برای چاپ روی دکمه «چاپ» کلیک کنید یا از منوی مرورگر استفاده کنید.",
