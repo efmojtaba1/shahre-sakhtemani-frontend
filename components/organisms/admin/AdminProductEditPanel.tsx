@@ -45,7 +45,7 @@ export function AdminProductEditPanel({ productId }: AdminProductEditPanelProps)
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <h2 className="min-w-0 truncate text-lg font-morabba-medium text-zinc-700 dark:text-white" title={`${t("admin.editProduct")}: ${product.name}`}>
             {t("admin.editProduct")}
-            <span className="ms-2 font-dana text-sm font-medium text-zinc-500 dark:text-gray-300">{product.name}</span>
+            <span className="ms-2 me-2 font-dana text-sm font-medium text-zinc-500 dark:text-gray-300">{product.name}</span>
           </h2>
           <StatusBadge status={product.status ?? "pending"} className="shrink-0" />
         </div>
