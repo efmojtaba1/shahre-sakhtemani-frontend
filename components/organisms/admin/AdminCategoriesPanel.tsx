@@ -214,6 +214,33 @@ function CategoryTableRow({
   return (
     <tr className="border-t border-gray-100 dark:border-white/10 transition-opacity duration-300 hover:bg-gray-50/60 dark:hover:bg-zinc-800/40">
       <td className="relative px-5 py-3 align-top text-zinc-700 dark:text-white">
+        {/* هدر دسته — به‌صورت sticky روی بالا می‌چسبد تا فلش برگشت هنگام اسکرول در دسترس بماند */}
+        <div className="sticky top-0 z-10 -mx-2 -mt-2 mb-2 rounded-lg border border-orange-300/40 bg-orange-300/15 px-2 py-2.5 backdrop-blur-sm dark:border-orange-300/25 dark:bg-orange-300/10">
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => onEdit(cat)}
+              className="min-w-0 flex-1 truncate text-start text-sm font-dana-demibold transition-colors hover:text-orange-300 cursor-pointer"
+            >
+              {categoryAdminListLabel(cat, duplicateNames)}
+            </button>
+            {hasChildren ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (isFocused) onBack();
+                  else onFocus();
+                }}
+                aria-expanded={isFocused}
+                aria-label={t("admin.catalog.backToCategoriesList")}
+                className={CATEGORY_EXPAND_BTN_CLASS}
+              >
+                <CategoryExpandIcon expanded={isFocused} />
+              </button>
+            ) : null}
+          </div>
+        </div>
         {isFocused && hasChildren && (
           <div className="mt-2">
             <ul className="space-y-0.5">
@@ -231,31 +258,6 @@ function CategoryTableRow({
             </ul>
           </div>
         )}
-        {/* هدر دسته — به‌صورت sticky روی بالا می‌چسبد تا فلش برگشت هنگام اسکرول در دسترس بماند */}
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 bg-white/80 backdrop-blur-sm dark:bg-zinc-900/80">
-          <button
-            type="button"
-            onClick={() => onEdit(cat)}
-            className="min-w-0 flex-1 truncate text-start text-sm font-dana-demibold transition-colors hover:text-orange-300 cursor-pointer"
-          >
-            {categoryAdminListLabel(cat, duplicateNames)}
-          </button>
-          {hasChildren ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isFocused) onBack();
-                else onFocus();
-              }}
-              aria-expanded={isFocused}
-              aria-label={t("admin.catalog.backToCategoriesList")}
-              className={CATEGORY_EXPAND_BTN_CLASS}
-            >
-              <CategoryExpandIcon expanded={isFocused} />
-            </button>
-          ) : null}
-        </div>
       </td>
     </tr>
   );
