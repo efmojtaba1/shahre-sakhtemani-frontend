@@ -897,13 +897,17 @@
         "category": "Category & attributes",
         "productVariants": "Product variants",
         "shipping": "Shipping & packaging",
-        "submit": "Submit product"
+        "submit": "Submit product",
+        "productName": "Name & Description",
+        "images": "Images"
       },
       "accordionMobile": {
         "specs": "Details",
         "category": "Category",
         "productVariants": "Variants",
-        "shipping": "Shipping"
+        "shipping": "Shipping",
+        "productName": "Name & Description",
+        "images": "Images"
       },
       "attributesAndVariants": "Attributes & variants",
       "productFormSteps": "Product form steps",

@@ -19,6 +19,8 @@ interface TextareaProps
   /** در گرید فرم — هم‌ارتفاع با فیلدهای هم‌ردیف */
   fillHeight?: boolean;
   enterAdvancesFocus?: boolean;
+  /** ref بیرونی به عنصر textarea (مثلاً برای ریل اسکرول بیرونی) */
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
 }
 
 const FIELD_CLASS =
@@ -44,13 +46,19 @@ export function Textarea({
   placeholder,
   fillHeight = false,
   enterAdvancesFocus = true,
+  inputRef,
   ...props
 }: TextareaProps) {
   const { dir: localeDir } = useLocale();
   const inputId = id ?? props.name;
   const [isEditing, setIsEditing] = useState(false);
-  const { ref, dir: fieldDir, rtlClass, rtlListenerProps, wrapOnChange, wrapOnBlur } =
+  const { ref: rtlRef, dir: fieldDir, rtlClass, rtlListenerProps, wrapOnChange, wrapOnBlur } =
     useRtlTextField<HTMLTextAreaElement>(localeDir, dir, value);
+
+  const setRefs = (el: HTMLTextAreaElement | null) => {
+    rtlRef.current = el;
+    if (typeof inputRef !== "undefined") inputRef.current = el;
+  };
   const controlledValue = value ?? "";
   const isEmpty = !String(controlledValue).trim();
   const showInvalid = Boolean(error) && inlineError && isEmpty && !isEditing;
@@ -79,7 +87,7 @@ export function Textarea({
       <textarea
         {...props}
         {...rtlListenerProps}
-        ref={ref}
+        ref={setRefs}
         id={inputId}
         dir={fieldDir}
         suppressHydrationWarning

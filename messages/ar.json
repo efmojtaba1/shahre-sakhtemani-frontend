@@ -869,13 +869,17 @@
         "category": "التصنيف والسمات",
         "productVariants": "تنويعات المنتج",
         "shipping": "الشحن والتغليف",
-        "submit": "تسجيل المنتج"
+        "submit": "تسجيل المنتج",
+        "productName": "الاسم والوصف",
+        "images": "الصور"
       },
       "accordionMobile": {
         "specs": "المواصفات",
         "category": "التصنيف",
         "productVariants": "التنويعات",
-        "shipping": "الشحن"
+        "shipping": "طريقة الشحن",
+        "productName": "الاسم والوصف",
+        "images": "الصور"
       },
       "productFormSteps": "مراحل نموذج المنتج",
       "productName": "اسم المنتج",
