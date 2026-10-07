@@ -302,25 +302,28 @@ export function AdminOrderDetailPanel({
   return (
     <div className={ADMIN_PANEL_INNER_FILL_CLASS}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
-            {t(profileTitleKey)}
-          </h1>
-          <span
-            dir="ltr"
-            className="inline-block min-w-0 truncate font-dana-medium text-sm tabular-nums text-zinc-600 dark:text-gray-300"
-          >
-            {order.order_number}
-          </span>
-          {order.created_at && (
-            <span className="text-sm font-dana font-normal text-gray-500 dark:text-gray-400">
-              {dateParts[0]}
-              <span dir="ltr" className="inline-block tabular-nums">
-                {orderDate}
-              </span>
-              {dateParts[1]}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
+              {t(profileTitleKey)}
+            </h1>
+            <span
+              dir="ltr"
+              className="inline-block min-w-0 truncate font-dana-medium text-sm tabular-nums text-zinc-600 dark:text-gray-300"
+            >
+              {order.order_number}
             </span>
-          )}
+            {order.created_at && (
+              <span className="text-sm font-dana font-normal text-gray-500 dark:text-gray-400">
+                {dateParts[0]}
+                <span dir="ltr" className="inline-block tabular-nums">
+                  {orderDate}
+                </span>
+                {dateParts[1]}
+              </span>
+            )}
+          </div>
+          <StatusBadge status={orderStatus} className="shrink-0" />
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5">
           <AdminOrderStatusActions
@@ -329,7 +332,6 @@ export function AdminOrderDetailPanel({
             onError={(msg) => setStatusMessage(msg)}
             onSuccess={() => setStatusMessage(t("admin.statusSaved"))}
           />
-          <StatusBadge status={orderStatus} />
           <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
             <AdminBackIcon />
             <span>{t(backLabelKey)}</span>

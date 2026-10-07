@@ -776,7 +776,7 @@
       "createCategoryTitle": "Add new category",
       "backToAddCategory": "Back to add category",
       "backToCategoriesList": "Back to category list",
-      "editCategoryAttributes": "Edit attributes",
+      "editCategoryAttributes": "Edit attributes for this category",
       "editCategoryTitleFor": "Attributes for «{name}»",
       "noFixedAttributes": "No fixed attributes",
       "noVariantAttributes": "No variant attributes",
@@ -849,8 +849,6 @@
       "clearVariantFields": "Clear fields for this variant",
       "noCategoryAttributes": "No attributes assigned to this category yet.",
       "defineCategoryAttributes": "Define attributes for this category",
-      "editCategoryAttributes": "Edit attributes for this category",
-      "continueProductForm": "Continue product form",
       "shippingMethod": "Shipping method",
       "shippingFeePlaceholder": "Enter shipping fee in {unit}",
       "shippingRulesPlaceholder": "Search and select shipping rules…",
@@ -870,7 +868,6 @@
       "shippingScope": "Delivery area",
       "scopeIran": "All Iran",
       "scopeMap": "Select from map",
-      "mapPlaceholder": "Tap “Select from map” to draw a delivery area.",
       "mapPickerTitle": "Delivery area on map",
       "continueProductRegistration": "Continue product registration",
       "mapDrawHint": "Use the tools on the left to draw a polygon or circle.",
@@ -1062,7 +1059,9 @@
     },
     "mobile": "Mobile",
     "address": "Address",
-    "customerLabel": "Customer"
+    "customerLabel": "Customer",
+    "orderActionShip": "Ship Order",
+    "orderActionCancel": "Cancel Order"
   },
   "dashboard": {
     "title": {

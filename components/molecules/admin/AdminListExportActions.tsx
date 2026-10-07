@@ -59,7 +59,7 @@ export function AdminListExportActions({
           aria-label={printAriaLabel}
           title={printAriaLabel}
         >
-          <Icon name="queue-list" className="h-6 w-6" />
+          <Icon name="list" className="h-6 w-6" flipInRtl />
         </button>
       ) : null}
       <button

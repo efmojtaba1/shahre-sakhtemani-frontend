@@ -249,7 +249,7 @@ export function AdminOrderTrackingModal({
                       disabled={isSubmitting}
                       aria-label={t("admin.trackingModal.scanBarcode")}
                       title={t("admin.trackingModal.scanBarcode")}
-                      className="flex items-center justify-center rounded-lg p-1 text-zinc-500 transition-colors hover:text-orange-300 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:text-orange-200"
+                      className="flex h-[38px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
                     >
                       <Icon
                         name="barcode-scanner"

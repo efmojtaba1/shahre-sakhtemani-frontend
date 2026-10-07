@@ -738,7 +738,7 @@
       "supplier": "المورد"
     },
     "active": "نشط",
-    "inactive": "غير نشط",
+    "inactive": "متوقف عن النشر",
     "yes": "نعم",
     "no": "لا",
     "name": "الاسم",
@@ -773,7 +773,6 @@
     "statusPending": "قيد الانتظار",
     "statusUnpublished": "متوقف عن النشر",
     "statusOutOfStock": "نفدت الكمية",
-    "inactive": "متوقف عن النشر",
     "settingsPanel": {
       "title": "إعدادات المتجر",
       "formSteps": "مراحل إعدادات المتجر",
@@ -962,7 +961,9 @@
     },
     "mobile": "الجوال",
     "address": "العنوان",
-    "customerLabel": "العميل"
+    "customerLabel": "العميل",
+    "orderActionShip": "إرسال الطلب",
+    "orderActionCancel": "إلغاء الطلب"
   },
   "dashboard": {
     "title": {

@@ -51,9 +51,9 @@ export function adminOrderStatusActionLabel(
 ): string {
   switch (targetStatus) {
     case "cancelled":
-      return t("common.cancel");
+      return t("admin.orderActionCancel");
     case "shipped":
-      return t("status.shipped");
+      return t("admin.orderActionShip");
     default:
       return t(`status.${targetStatus}`);
   }

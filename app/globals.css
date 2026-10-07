@@ -3,6 +3,9 @@
 /* Dark mode: class strategy (ThemeSwitcher toggles .dark on <html>) */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* RTL: روی [dir="rtl"] (html فارسی/عربی) اعمال می‌شود */
+@custom-variant rtl (&:where([dir="rtl"] *));
+
 /* ════════════════════════════════════════════════════════════
    CITY — Design Tokens v2 (Phase 1: Foundations)
    Source of truth: CITY-redesign-strategy.md
@@ -580,38 +583,38 @@ html.dark .scrollbar-ghost::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.55);
 }
 
-/* موفقیت — سبز پیش‌فرض با شفافیت ملایم */
+/* موفقیت — سبز پیش‌فرض، ملایم اما خوانا */
 .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--success {
-    background: rgb(7 188 12 / 0.16);
-    color: rgb(22 101 8);
+    background: rgb(7 188 12 / 0.28);
+    color: #fff;
 }
 .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--success .Toastify__close-button {
-    color: rgb(22 101 8);
+    color: #fff;
 }
 
-/* خطا — قرمز پیش‌فرض با شفافیت ملایم */
+/* خطا — قرمز پیش‌فرض، ملایم اما خوانا */
 .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--error {
-    background: hsl(6 78% 57% / 0.16);
-    color: rgb(153 27 27);
+    background: hsl(6 78% 57% / 0.28);
+    color: #fff;
 }
 .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--error .Toastify__close-button {
-    color: rgb(153 27 27);
+    color: #fff;
 }
 
-/* اطلاعات — آبی پیش‌فرض با شفافیت ملایم */
+/* اطلاعات — آبی پیش‌فرض، ملایم اما خوانا */
 .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--info {
-    background: rgb(52 152 219 / 0.16);
-    color: rgb(30 58 138);
+    background: rgb(52 152 219 / 0.28);
+    color: #fff;
 }
 .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--info .Toastify__close-button {
-    color: rgb(30 58 138);
+    color: #fff;
 }
 
-/* هشدار — زرد پیش‌فرض با شفافیت ملایم */
+/* هشدار — زرد پیش‌فرض، ملایم اما خوانا */
 .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--warning {
-    background: rgb(241 196 15 / 0.2);
-    color: rgb(146 64 14);
+    background: rgb(241 196 15 / 0.32);
+    color: #fff;
 }
 .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--warning .Toastify__close-button {
-    color: rgb(146 64 14);
+    color: #fff;
 }

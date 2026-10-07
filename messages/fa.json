@@ -776,7 +776,7 @@
       "createCategoryTitle": "ثبت دسته‌بندی جدید",
       "backToAddCategory": "بازگشت به ثبت دسته",
       "backToCategoriesList": "بازگشت به لیست دسته‌ها",
-      "editCategoryAttributes": "ویرایش ویژگی‌ها",
+      "editCategoryAttributes": "ویرایش ویژگی‌های این دسته",
       "editCategoryTitleFor": "ویژگی‌های دسته «{name}»",
       "noFixedAttributes": "بدون ویژگی ثابت",
       "noVariantAttributes": "بدون ویژگی تنوع‌ساز",
@@ -832,8 +832,7 @@
       "clearVariantFields": "خالی کردن فیلدهای این تنوع",
       "noCategoryAttributes": "برای این دسته هنوز ویژگی تعریف نشده.",
       "defineCategoryAttributes": "تعریف ویژگی‌های این دسته",
-      "editCategoryAttributes": "ویرایش ویژگی‌های این دسته",
-      "continueProductForm": "ادامه ویرایش محصول",
+      "continueProductForm": "ادامه ایجاد/ویرایش محصول",
       "shippingMethod": "نحوه ارسال",
       "shippingFeePlaceholder": "تعرفه ارسال را به {unit} وارد کنید",
       "shippingRulesPlaceholder": "قوانین ارسال را جستجو و انتخاب کنید…",
@@ -853,7 +852,6 @@
       "shippingScope": "محدوده ارسال",
       "scopeIran": "سراسر ایران",
       "scopeMap": "انتخاب از روی نقشه",
-      "mapPlaceholder": "برای تعیین محدوده روی دکمه «انتخاب از روی نقشه» بزنید.",
       "mapPickerTitle": "انتخاب محدوده ارسال",
       "continueProductRegistration": "ادامه ی ثبت محصول",
       "mapDrawHint": "با ابزارهای سمت چپ نقشه، چندضلعی یا دایره بکشید.",
@@ -883,7 +881,6 @@
       "shippingRules": "تعرفه‌های ارسال",
       "addRule": "افزودن تعرفه",
       "addShippingRule": "افزودن قانون ارسال جدید",
-      "continueProductForm": "ادامه ایجاد/ویرایش محصول",
       "createShippingRuleTitle": "ایجاد تعرفه ارسال",
       "editShippingRuleTitle": "ویرایش تعرفه ارسال",
       "shippingRulesSearchPlaceholder": "جستجو بر اساس نام، وزن، تعداد یا هزینه…",
@@ -1061,7 +1058,9 @@
     },
     "mobile": "موبایل",
     "address": "آدرس",
-    "customerLabel": "مشتری"
+    "customerLabel": "مشتری",
+    "orderActionShip": "ارسال سفارش",
+    "orderActionCancel": "لغو سفارش"
   },
   "dashboard": {
     "title": {

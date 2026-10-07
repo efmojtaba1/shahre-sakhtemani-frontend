@@ -234,7 +234,7 @@ const FORM_FIELD_LABEL_CLASS =
 const LABEL_TO_FIELD_CLASS = "space-y-1.5";
 
 const SHIPPING_SCOPE_OPTION_BASE =
-  "flex min-h-[42px] w-full flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border bg-white px-3 outline-none transition-all focus-visible:border-orange-300 focus-visible:ring-2 focus-visible:ring-orange-300/20 dark:bg-zinc-800";
+  "flex min-h-[84px] w-full flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border bg-white px-3 outline-none transition-all focus-visible:border-orange-300 focus-visible:ring-2 focus-visible:ring-orange-300/20 dark:bg-zinc-800";
 const SHIPPING_SCOPE_OPTION_ACTIVE =
   "border-orange-300 bg-orange-300/20 text-orange-300 dark:border-orange-300/50 dark:text-orange-200";
 const SHIPPING_SCOPE_OPTION_IDLE =
@@ -2096,9 +2096,6 @@ export function AdminProductForm({
                     </span>
                   </button>
                 </div>
-                <p className="shrink-0 pt-2 text-sm font-dana text-gray-500">
-                  {t("admin.catalog.mapPlaceholder")}
-                </p>
                 {shippingScope === "map" &&
                   isValidShippingMapZone(shippingMapZone) && (
                     <p className="shrink-0 text-sm font-dana text-emerald-600 dark:text-emerald-400">
