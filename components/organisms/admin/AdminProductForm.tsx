@@ -1528,14 +1528,14 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
                 required
               />
               <div className="flex items-end gap-2">
-                <div className="relative min-w-0 flex-1 [&_input]:min-h-[38px]">
+                <div className="relative min-w-0 flex-1 [&_input]:min-h-[38px] [&_input]:border-gray-100 [&_input]:bg-gray-50/60 [&_input]:text-zinc-500 dark:[&_input]:border-white/10 dark:[&_input]:bg-zinc-700/40 dark:[&_input]:text-gray-300">
                   <Input
                     label={t("admin.barcode")}
                     value={product?.barcode ?? ""}
                     readOnly
                     dir="ltr"
                     placeholder={t("admin.barcodeAutoGenerate")}
-                    className="cursor-not-allowed bg-gray-50 text-zinc-500 dark:bg-zinc-700/50 dark:text-gray-400"
+                    className="cursor-not-allowed"
                   />
                 </div>
                 {product?.barcode ? (

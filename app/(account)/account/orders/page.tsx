@@ -19,6 +19,8 @@ interface Order {
   total: number;
   date: string;
   items_count: number;
+  /** بارکد یکتای سفارش — از Shop/OrderResource می‌آید */
+  barcode?: string | null;
 }
 
 const TABS = [
@@ -104,6 +106,14 @@ export default function OrdersPage() {
                 <span>
                   <span className="num">{o.items_count}</span> قلم کالا
                 </span>
+                {o.barcode ? (
+                  <span
+                    className="num rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 py-1 font-mono text-[11px] text-ink-muted"
+                    dir="ltr"
+                  >
+                    {o.barcode}
+                  </span>
+                ) : null}
                 <span className="num text-ink-muted">#{o.id}</span>
               </div>
               <Link
