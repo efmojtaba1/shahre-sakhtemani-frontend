@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { authApi } from "@/lib/api/auth";
 import { setToken, toApiError, api } from "@/lib/api/client";
+import { deviceDisplayName } from "@/lib/device-name";
 import { useQuery } from "@tanstack/react-query";
 import {
   authenticatePasskey,
@@ -88,6 +89,8 @@ export function usePasskey() {
       // Backend (PasskeyAuthController) requires identity to bind the credential
       const options = await authApi.passkeyRegisterOptions(identity);
       const credential = await registerPasskey(options.publicKey);
+      // نام خودکار دستگاه برای لیست کلیدها — کاربر می‌فهمد هر کلید کدام دستگاه است
+      const label = deviceDisplayName(identity?.name);
       // رجیستری محلی دستگاه — برای پاک‌سازی محلی هنگام حذف کلید از پنل
       try {
         const REG = "city_passkey_ids";
@@ -101,6 +104,7 @@ export function usePasskey() {
         registration_id: options.registration_id,
         credential,
         ...identity,
+        name: label,
       });
     },
     onSuccess: onSuccessAuth,

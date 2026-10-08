@@ -103,13 +103,10 @@ export default function BiometricLoginPage() {
 
   // نرمال‌سازی base64url برای مقایسه (حذف padding + یکسان‌سازی حروف) — فرمت localStorage (مرورگر) با فرمت سرور ممکن است فرق کند
   const normB64 = (s: string) => s.replace(/=+$/, "").replace(/-/g, "+").replace(/_/g, "/");
+  const deviceHasCredentialId = (credId?: string) =>
+    !!credId && localIds.some((lid) => normB64(lid) === normB64(credId));
   const deviceHasKey =
-    rows.length > 0 &&
-    rows.some(
-      (k) =>
-        k.credential_id &&
-        localIds.some((lid) => normB64(lid) === normB64(k.credential_id as string)),
-    );
+    rows.length > 0 && rows.some((k) => deviceHasCredentialId(k.credential_id));
 
   return (
     <AccountShell>
@@ -176,11 +173,18 @@ export default function BiometricLoginPage() {
             <p className="mt-2 text-xs text-ink-muted">هنوز کلیدی ثبت نشده است.</p>
           ) : (
             <ul className="mt-3 divide-y divide-gray-100 dark:divide-white/10">
-              {rows.map((k) => (
+              {rows.map((k) => {
+                const isThisDevice = deviceHasCredentialId(k.credential_id);
+                return (
                 <li key={k.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-ink">
                       {k.name || `کلید عبور #${k.id}`}
+                      {isThisDevice && (
+                        <span className="ms-1.5 inline-block rounded-full bg-brand/10 px-2 py-0.5 align-middle text-[10px] font-bold text-brand">
+                          این دستگاه
+                        </span>
+                      )}
                     </p>
                     <p className="text-[11px] text-ink-muted">
                       ساخته: {faDate(k.created_at)} • آخرین استفاده: {faDate(k.last_used_at)}
@@ -194,7 +198,8 @@ export default function BiometricLoginPage() {
                     {deletingId === k.id ? "..." : "حذف"}
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
           <p className="mt-2 text-[11px] leading-4 text-ink-muted">
