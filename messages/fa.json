@@ -28,7 +28,8 @@
     "amountWithUnit": "{amount} {unit}",
     "updating": "به‌روزرسانی…",
     "retry": "تلاش مجدد",
-    "saving": "در حال ذخیره…"
+    "saving": "در حال ذخیره…",
+    "clear": "پاک کردن"
   },
   "currency": {
     "units": {
@@ -1064,7 +1065,19 @@
     "address": "آدرس",
     "customerLabel": "مشتری",
     "orderActionShip": "ارسال سفارش",
-    "orderActionCancel": "لغو سفارش"
+    "orderActionCancel": "لغو سفارش",
+    "barcode": "بارکد",
+    "barcodeAutoGenerate": "بارکد بصورت خودکار ساخته می‌شود",
+    "bulkShipTitle": "ارسال گروهی سفارش‌ها",
+    "bulkShipHint": "بارکد هر سفارش را با بارکدخوان یا دوربین اسکن کنید تا به لیست اضافه شود. پس از تکمیل، همه را یکجا به «ارسال شده» تغییر دهید.",
+    "bulkShipScanPlaceholder": "بارکد را اسکن یا وارد کنید…",
+    "bulkShipScannedList": "سفارش‌های اسکن‌شده",
+    "bulkShipEmpty": "هنوز سفارشی اسکن نشده است.",
+    "bulkShipSubmit": "ارسال گروهی سفارش",
+    "bulkShipSuccess": "{count} سفارش با موفقیت ارسال شد.",
+    "bulkShipOrderNotFound": "سفارشی با این بارکد پیدا نشد.",
+    "bulkShipAlreadyShipped": "این سفارش قبلاً ارسال شده است.",
+    "bulkShipDuplicate": "این سفارش قبلاً به لیست اضافه شده است."
   },
   "dashboard": {
     "title": {

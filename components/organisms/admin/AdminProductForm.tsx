@@ -1527,6 +1527,23 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
                 onChange={(e) => setName(e.target.value)}
                 required
               />
+              <div className="flex items-end gap-2">
+                <div className="relative min-w-0 flex-1 [&_input]:min-h-[38px]">
+                  <Input
+                    label={t("admin.barcode")}
+                    value={product?.barcode ?? ""}
+                    readOnly
+                    dir="ltr"
+                    placeholder={t("admin.barcodeAutoGenerate")}
+                    className="cursor-not-allowed bg-gray-50 text-zinc-500 dark:bg-zinc-700/50 dark:text-gray-400"
+                  />
+                </div>
+                {product?.barcode ? (
+                  <div className="flex h-[38px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 dark:border-white/10">
+                    <Icon name="barcode-scanner" className="h-5 w-5 shrink-0" />
+                  </div>
+                ) : null}
+              </div>
               <TextareaScrollbarRail contentKey={description}>
                 {(textareaRef) => (
                   <Textarea

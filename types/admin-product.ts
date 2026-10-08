@@ -23,6 +23,7 @@ export interface AdminProductDetail extends AdminProductRow {
   /** پاسخ واقعی بک‌اند Laravel (ProductResource) */
   is_active?: boolean;
   type?: string;
+  barcode?: string | null;
   wholesale_steps?: number[] | null;
   is_credit_sale?: boolean;
   credit_price?: number | null;

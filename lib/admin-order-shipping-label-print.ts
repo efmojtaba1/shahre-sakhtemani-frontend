@@ -11,6 +11,7 @@ import type { LocaleCode } from "@/types";
 function toLabelRow(order: AdminOrderDetail): ShippingLabelRow {
   return {
     order_number: order.order_number,
+    barcode: order.barcode,
     customer: order.customer,
     shipping_address: order.shipping_address,
     recipient_mobile: order.recipient_mobile,

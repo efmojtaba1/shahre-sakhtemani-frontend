@@ -1028,6 +1028,7 @@ export const MOCK_REVIEWS: MockReview[] = [
 export interface MockAdminOrder {
   id: number;
   order_number: string;
+  barcode?: string;
   customer: string;
   total: number;
   status: string;
@@ -1038,6 +1039,7 @@ export const MOCK_ADMIN_ORDERS: MockAdminOrder[] = [
   {
     id: 1,
     order_number: "GC-1403-501",
+    barcode: "6290100010017",
     customer: "علی رضایی",
     total: 350000,
     status: "processing",
@@ -1046,10 +1048,20 @@ export const MOCK_ADMIN_ORDERS: MockAdminOrder[] = [
   {
     id: 2,
     order_number: "GC-1403-502",
+    barcode: "6290100010024",
     customer: "مریم احمدی",
     total: 520000,
     status: "shipped",
     created_at: "2025-09-14",
+  },
+  {
+    id: 3,
+    order_number: "GC-1403-503",
+    barcode: "6290100010031",
+    customer: "حسین کریمی",
+    total: 1280000,
+    status: "processing",
+    created_at: "2025-09-16",
   },
 ];
 

@@ -29,7 +29,8 @@
     "amountWithUnit": "{amount} {unit}",
     "updating": "Updating…",
     "retry": "Retry",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "clear": "Clear"
   },
   "currency": {
     "units": {
@@ -1065,7 +1066,19 @@
     "address": "Address",
     "customerLabel": "Customer",
     "orderActionShip": "Ship Order",
-    "orderActionCancel": "Cancel Order"
+    "orderActionCancel": "Cancel Order",
+    "barcode": "Barcode",
+    "barcodeAutoGenerate": "Barcode is generated automatically",
+    "bulkShipTitle": "Bulk ship orders",
+    "bulkShipHint": "Scan each order's barcode with a scanner or camera to add it to the list, then mark them all as shipped at once.",
+    "bulkShipScanPlaceholder": "Scan or type the barcode…",
+    "bulkShipScannedList": "Scanned orders",
+    "bulkShipEmpty": "No order scanned yet.",
+    "bulkShipSubmit": "Bulk ship orders",
+    "bulkShipSuccess": "{count} orders were shipped successfully.",
+    "bulkShipOrderNotFound": "No order found with this barcode.",
+    "bulkShipAlreadyShipped": "This order has already been shipped.",
+    "bulkShipDuplicate": "This order is already in the list."
   },
   "dashboard": {
     "title": {

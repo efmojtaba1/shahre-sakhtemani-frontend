@@ -139,6 +139,11 @@ export function AdminOrdersPanel({
         dir: "ltr",
         value: (r) => r.order_number,
       },
+      {
+        header: t("admin.barcode"),
+        dir: "ltr",
+        value: (r) => r.barcode ?? "—",
+      },
       { header: t("admin.customer"), value: (r) => r.customer },
       {
         header: t("admin.amount"),
@@ -190,6 +195,7 @@ export function AdminOrdersPanel({
       mobileTitle: t("admin.shippingLabelMobile"),
       addressTitle: t("admin.shippingLabelAddress"),
       orderNumberTitle: t("admin.orderNumber"),
+      barcodeTitle: t("admin.barcode"),
       trackingTitle: t("admin.shippingLabelTracking"),
       itemsTitle: t("admin.shippingLabelItemsCount"),
       noAddress: t("admin.shippingLabelNoAddress"),
@@ -285,6 +291,20 @@ export function AdminOrdersPanel({
         render: (r: MockAdminOrder) => (
           <span className="inline-block text-orange-300 max-lg:block max-lg:max-w-full max-lg:truncate max-lg:text-xs">
             {r.order_number}
+          </span>
+        ),
+      },
+      {
+        key: "barcode",
+        header: t("admin.barcode"),
+        align: "start" as const,
+        className: "max-lg:hidden lg:px-3 lg:py-2",
+        render: (r: MockAdminOrder) => (
+          <span
+            dir="ltr"
+            className="inline-block font-dana tabular-nums text-zinc-500 dark:text-gray-400 lg:text-xs"
+          >
+            {r.barcode ?? "—"}
           </span>
         ),
       },
@@ -458,6 +478,15 @@ export function AdminOrdersPanel({
           )}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => router.push("/admin/orders/bulk-ship")}
+            aria-label={t("admin.bulkShipTitle")}
+            title={t("admin.bulkShipTitle")}
+            className="flex h-[38px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+          >
+            <Icon name="truck-checklist" className="h-6 w-6 shrink-0" />
+          </button>
           <AdminListExportActions
           disabled={exportDisabled}
           onPrint={handlePrintList}

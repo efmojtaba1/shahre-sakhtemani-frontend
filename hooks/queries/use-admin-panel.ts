@@ -92,6 +92,21 @@ export function useUpdateAdminOrderStatus() {
   });
 }
 
+export function useBulkShipOrders() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ orderIds }: { orderIds: number[] }) =>
+      queryFetch("/backend/admin/orders/bulk-ship", {
+        method: "POST",
+        body: JSON.stringify({ order_ids: orderIds }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.orders() });
+      qc.invalidateQueries({ queryKey: queryKeys.admin.shipments() });
+    },
+  });
+}
+
 export function useAdminShipments() {
   return useQuery({
     queryKey: queryKeys.admin.shipments(),

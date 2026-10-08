@@ -4,6 +4,7 @@ import type { MockAdminOrder } from "@/data/mock-panel-data";
 export interface PrintOrdersLabels {
   title: string;
   orderNumber: string;
+  barcode: string;
   customer: string;
   amount: string;
   status: string;
@@ -29,12 +30,13 @@ export function printAdminOrdersList(
 ): void {
   const tableRows =
     rows.length === 0
-      ? `<tr><td colspan="5" style="text-align:center;padding:16px;color:#666">${escapeHtml(labels.empty)}</td></tr>`
+      ? `<tr><td colspan="6" style="text-align:center;padding:16px;color:#666">${escapeHtml(labels.empty)}</td></tr>`
       : rows
           .map(
             (row) => `
         <tr>
           <td dir="ltr">${escapeHtml(row.order_number)}</td>
+          <td dir="ltr">${escapeHtml(row.barcode ?? "—")}</td>
           <td>${escapeHtml(row.customer)}</td>
           <td dir="ltr">${escapeHtml(formatAmount(row.total))}</td>
           <td>${escapeHtml(statusLabel(row.status))}</td>
@@ -66,6 +68,7 @@ export function printAdminOrdersList(
     <thead>
       <tr>
         <th>${escapeHtml(labels.orderNumber)}</th>
+        <th>${escapeHtml(labels.barcode)}</th>
         <th>${escapeHtml(labels.customer)}</th>
         <th>${escapeHtml(labels.amount)}</th>
         <th>${escapeHtml(labels.status)}</th>

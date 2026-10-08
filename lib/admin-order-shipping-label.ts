@@ -3,6 +3,7 @@ import type { LocaleCode } from "@/types";
 
 export interface ShippingLabelRow {
   order_number: string;
+  barcode?: string | null;
   customer: string;
   shipping_address?: string | null;
   recipient_mobile?: string | null;
@@ -21,6 +22,7 @@ export interface ShippingLabelPrintLabels {
   orderNumberTitle: string;
   trackingTitle: string;
   itemsTitle: string;
+  barcodeTitle: string;
   noAddress: string;
   noTracking: string;
   printNow: string;
@@ -173,6 +175,10 @@ function buildLabelHtml(
         <div class="field">
           <p class="field-label">${escapeAdminListHtml(labels.orderNumberTitle)}</p>
           <p class="field-value ltr">${displayField(row.order_number)}</p>
+        </div>
+        <div class="field">
+          <p class="field-label">${escapeAdminListHtml(labels.barcodeTitle)}</p>
+          <p class="field-value ltr">${displayField(row.barcode)}</p>
         </div>
         <div class="field">
           <p class="field-label">${escapeAdminListHtml(labels.trackingTitle)}</p>
