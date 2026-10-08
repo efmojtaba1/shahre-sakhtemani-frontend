@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
-import { AdminAttributeValueCreatePanel } from "@/components/organisms/admin/AdminAttributeValueCreatePanel";
+import { AdminAttributeValueCreateModal } from "@/components/molecules/admin/AdminAttributeValueCreateModal";
 import { AdminAttributeValuesSection } from "@/components/organisms/admin/AdminAttributeValuesSection";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
@@ -15,7 +15,6 @@ import type { MockAttribute } from "@/data/mock-panel-data";
 import { filterCatalogBySearch } from "@/lib/admin-catalog-search";
 import { isDuplicateAttributeValue } from "@/lib/admin-attribute-values";
 import {
-  ADMIN_PANEL_FADE_OVERLAY_CLASS,
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
@@ -108,28 +107,22 @@ export function AdminAttributeValuesPanel({
     );
   }
 
-  if (showCreate) {
-    return (
-      <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
-        <AdminAttributeValueCreatePanel
-          title={t("admin.attributeValues.createValueTitle", {
-            name: attribute.name,
-          })}
-          submitLabel={t("admin.attributeValues.addValue")}
-          onBack={() => setShowCreate(false)}
-          onCreated={() => setShowCreate(false)}
-          onCreate={async (value) => {
-            await create.mutateAsync({ value });
-          }}
-          isPending={create.isPending}
-          isDuplicate={(value) => isDuplicateAttributeValue(values, value)}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+      <AdminAttributeValueCreateModal
+        open={showCreate}
+        title={t("admin.attributeValues.createValueTitle", {
+          name: attribute.name,
+        })}
+        submitLabel={t("admin.attributeValues.addValue")}
+        onClose={() => setShowCreate(false)}
+        onCreated={() => setShowCreate(false)}
+        onCreate={async (value) => {
+          await create.mutateAsync({ value });
+        }}
+        isPending={create.isPending}
+        isDuplicate={(value) => isDuplicateAttributeValue(values, value)}
+      />
       <div className="flex shrink-0 items-center justify-between gap-3">
         <h2 className="min-w-0 truncate font-morabba-medium text-lg text-zinc-700 dark:text-white">
           {t("admin.attributeValues.titleFor", { name: attribute.name })}
