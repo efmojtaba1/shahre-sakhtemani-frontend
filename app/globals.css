@@ -556,8 +556,10 @@ html.dark .scrollbar-ghost::-webkit-scrollbar-thumb {
 
 /* ═══════════ Toast (react-toastify) ═══════════
  * هماهنگی با تم پروژه: فونت دانا و شعاع لبه.
- * theme="colored" با همان رنگ‌های پیش‌فرض، ولی opacity کمتر
- * تا ملایم‌تر باشند. متن تیره برای خوانایی روی پس‌زمینهٔ روشن.
+ * theme="colored" در دو حالت:
+ *  • روشن: پس‌زمینهٔ رنگیِ روشنِ مات + متن تیره (کنتراست بالا)
+ *  • تیره: پس‌زمینهٔ رنگی با opacity + متن سفید
+ * آیکون‌ها currentColor هستند، پس رنگ متن رنگ آن‌ها را هم می‌چرخاند.
  */
 .Toastify__toast-container {
     font-family: var(--font-dana, inherit);
@@ -575,46 +577,113 @@ html.dark .scrollbar-ghost::-webkit-scrollbar-thumb {
     font-family: var(--font-dana, inherit);
 }
 
+.Toastify__toast-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
 .Toastify__close-button {
     opacity: 0.7;
 }
 
-.Toastify__progress-bar {
+/* پروگرس‌بار: در تم تیره سفید نیمه‌شفاف، در روشن تیره (روی پس‌زمینه روشن) */
+html.dark .Toastify__progress-bar {
     background: rgba(255, 255, 255, 0.55);
 }
+html:not(.dark) .Toastify__progress-bar {
+    background: rgba(15, 23, 42, 0.35);
+}
 
-/* موفقیت — سبز پیش‌فرض، ملایم اما خوانا */
-.Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--success {
+/* ── حالت تاریک ─────────────────────────────── */
+html.dark .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--success {
     background: rgb(7 188 12 / 0.28);
     color: #fff;
 }
-.Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--success .Toastify__close-button {
+html.dark .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--success .Toastify__close-button {
     color: #fff;
 }
+html.dark .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--success .Toastify__progress-bar {
+    background: rgba(255, 255, 255, 0.55);
+}
 
-/* خطا — قرمز پیش‌فرض، ملایم اما خوانا */
-.Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--error {
+html.dark .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--error {
     background: hsl(6 78% 57% / 0.28);
     color: #fff;
 }
-.Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--error .Toastify__close-button {
+html.dark .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--error .Toastify__close-button {
     color: #fff;
 }
+html.dark .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--error .Toastify__progress-bar {
+    background: rgba(255, 255, 255, 0.55);
+}
 
-/* اطلاعات — آبی پیش‌فرض، ملایم اما خوانا */
-.Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--info {
+html.dark .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--info {
     background: rgb(52 152 219 / 0.28);
     color: #fff;
 }
-.Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--info .Toastify__close-button {
+html.dark .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--info .Toastify__close-button {
     color: #fff;
 }
+html.dark .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--info .Toastify__progress-bar {
+    background: rgba(255, 255, 255, 0.55);
+}
 
-/* هشدار — زرد پیش‌فرض، ملایم اما خوانا */
-.Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--warning {
+html.dark .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--warning {
     background: rgb(241 196 15 / 0.32);
     color: #fff;
 }
-.Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--warning .Toastify__close-button {
+html.dark .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--warning .Toastify__close-button {
     color: #fff;
+}
+html.dark .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--warning .Toastify__progress-bar {
+    background: rgba(255, 255, 255, 0.55);
+}
+
+/* ── حالت روشن ─────────────────────────────── */
+html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--success {
+    background: rgb(220 252 231);
+    color: rgb(22 101 8);
+    border: 1px solid rgb(134 239 172);
+}
+html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--success .Toastify__close-button {
+    color: rgb(22 101 8);
+}
+html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--success .Toastify__progress-bar {
+    background: rgb(22 101 8 / 0.45);
+}
+
+html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--error {
+    background: rgb(254 226 226);
+    color: rgb(153 27 27);
+    border: 1px solid rgb(252 165 165);
+}
+html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--error .Toastify__close-button {
+    color: rgb(153 27 27);
+}
+html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--error .Toastify__progress-bar {
+    background: rgb(153 27 27 / 0.45);
+}
+
+html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--info {
+    background: rgb(219 234 254);
+    color: rgb(30 58 138);
+    border: 1px solid rgb(147 197 253);
+}
+html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--info .Toastify__close-button {
+    color: rgb(30 58 138);
+}
+html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--info .Toastify__progress-bar {
+    background: rgb(30 58 138 / 0.45);
+}
+
+html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--warning {
+    background: rgb(254 249 195);
+    color: rgb(146 64 14);
+    border: 1px solid rgb(250 204 21);
+}
+html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--warning .Toastify__close-button {
+    color: rgb(146 64 14);
+}
+html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--warning .Toastify__progress-bar {
+    background: rgb(146 64 14 / 0.45);
 }
