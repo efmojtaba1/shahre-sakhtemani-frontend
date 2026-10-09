@@ -105,13 +105,13 @@ export function TextareaScrollbarRail({
       </div>
       <div
         ref={outerRef}
-        className="admin-list-scrollbar-rail-outer group hidden w-[11px] shrink-0 overflow-hidden rounded-full lg:flex"
+        className="admin-list-scrollbar-rail-outer group hidden w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10 lg:flex"
         aria-hidden
       >
         <div
           ref={railRef}
           onScroll={syncFromRail}
-          className="admin-list-scrollbar-rail min-h-0 w-[6px] overflow-y-auto overflow-x-hidden"
+          className="admin-list-scrollbar-rail min-h-0 w-[9px] flex-1 overflow-y-auto overflow-x-hidden lg:overscroll-contain"
         >
           <div ref={spacerRef} className="w-px shrink-0" aria-hidden />
         </div>
