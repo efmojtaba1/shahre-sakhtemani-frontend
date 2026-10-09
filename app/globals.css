@@ -280,6 +280,15 @@ html.dark .admin-table-sticky-th::after {
     height: var(--admin-list-row-height);
 }
 
+/* ردیف والدِ بازشدهٔ دسته‌بندی زیرمجموعه‌ها را در خود جای می‌دهد و
+   نباید ارتفاع ثابت (snap) بگیرد. */
+.admin-list-scroller-hidden.admin-list-rows-snapped
+    table
+    tbody
+    tr:not(.admin-category-root-row) {
+    height: auto;
+}
+
 .admin-list-scroller-hidden.admin-list-rows-snapped table tbody td {
     vertical-align: middle;
     overflow: hidden;

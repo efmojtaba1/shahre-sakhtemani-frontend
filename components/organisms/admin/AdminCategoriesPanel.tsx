@@ -185,10 +185,10 @@ function CategoryTreeNodeInline({
   );
 }
 
-/** ارتفاع ثابت ردیف‌های ریشهٔ جدول دسته‌بندی — شبیه snapRows جداول ادمین،
- *  تا آخرین ردیفِ قابل‌نمایش هم‌ارتفاع بقیه باشد (نه نصفه بریده شده).
- *  ردیف والدِ بازشده چون زیرمجموعه‌ها را در خود جای می‌دهد auto می‌ماند. */
-const ROOT_ROW_HEIGHT_CLASS = "h-[47px]";
+/** ارتفاع ثابت ردیف‌های ریشهٔ جدول دسته‌بندی — فقط کلاسی برای نشانه‌گذاری
+ *  ردیف‌های عادی؛ ارتفاع واقعی از admin-list-rows-snapped (snapRows) می‌آید.
+ *  ردیف والدِ بازشده چون زیرمجموعه‌ها را در خود جای می‌دهد نباید snap شود. */
+const ROOT_ROW_CLASS = "admin-category-root-row";
 
 function CategoryTableRow({
   cat,
@@ -219,7 +219,7 @@ function CategoryTableRow({
   return (
     <tr
       className={`border-t border-gray-100 dark:border-white/10 transition-opacity duration-300 ${
-        isFocused ? "" : ROOT_ROW_HEIGHT_CLASS
+        isFocused ? "" : ROOT_ROW_CLASS
       } ${isFocused ? "" : "hover:bg-gray-50/60 dark:hover:bg-zinc-800/40"}`}
     >
       <td className="relative px-5 py-3.5 align-middle text-zinc-700 dark:text-white">
@@ -975,7 +975,8 @@ export function AdminCategoriesPanel({
 
       <AdminListWithScrollbarRail
         contentKey={`${searchQuery}-${tree.length}-${categorySearchResults.length}-focus-${focusedRootId ?? "none"}`}
-        snapRows={false}
+        snapRows
+        rowSelector="tbody tr.admin-category-root-row"
       >
         {isSearching ? (
           <CategorySearchResults

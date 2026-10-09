@@ -19,8 +19,11 @@ function clearRowSnap(scroller: HTMLDivElement) {
   scroller.style.removeProperty("--admin-list-header-height");
 }
 
-function measureNaturalRowHeight(table: HTMLTableElement): number {
-  const rows = table.querySelectorAll("tbody tr");
+function measureNaturalRowHeight(
+  table: HTMLTableElement,
+  rowSelector = "tbody tr"
+): number {
+  const rows = table.querySelectorAll(rowSelector);
   if (rows.length === 0) return 0;
 
   let max = 0;
@@ -34,7 +37,8 @@ function measureNaturalRowHeight(table: HTMLTableElement): number {
 
 function snapTableRowHeights(
   scroller: HTMLDivElement,
-  naturalRowHeightCache: { current: number | null }
+  naturalRowHeightCache: { current: number | null },
+  rowSelector = "tbody tr"
 ) {
   const table = scroller.querySelector("table");
   if (!table) {
@@ -45,17 +49,23 @@ function snapTableRowHeights(
 
   const thead = table.querySelector("thead");
   const tbody = table.querySelector("tbody");
-  if (!thead || !tbody) return;
+  if (!tbody) return;
 
-  const rowCount = tbody.querySelectorAll("tr").length;
-  if (rowCount === 0) return;
+  const rowCount = tbody.querySelectorAll(rowSelector).length;
+  if (rowCount === 0) {
+    if (scroller.classList.contains("admin-list-rows-snapped")) {
+      clearRowSnap(scroller);
+      naturalRowHeightCache.current = null;
+    }
+    return;
+  }
 
   const viewportHeight = scroller.clientHeight;
-  const headerHeight = thead.getBoundingClientRect().height;
+  const headerHeight = thead ? thead.getBoundingClientRect().height : 0;
   const isSnapped = scroller.classList.contains("admin-list-rows-snapped");
 
   if (!isSnapped || naturalRowHeightCache.current == null) {
-    naturalRowHeightCache.current = measureNaturalRowHeight(table);
+    naturalRowHeightCache.current = measureNaturalRowHeight(table, rowSelector);
   }
 
   const naturalRowHeight = naturalRowHeightCache.current;
@@ -66,7 +76,7 @@ function snapTableRowHeights(
 
   if (!needsScroll) {
     if (isSnapped) clearRowSnap(scroller);
-    naturalRowHeightCache.current = measureNaturalRowHeight(table);
+    naturalRowHeightCache.current = measureNaturalRowHeight(table, rowSelector);
     return;
   }
 
@@ -113,6 +123,12 @@ interface AdminListWithScrollbarRailProps {
    * ظاهر شود.
    */
   snapRows?: boolean;
+  /**
+   * انتخابگر ردیف‌هایی که باید ارتفاع آن‌ها snap شود. برای جداولی که
+   * ردیف‌های متغیرالارتفاع (مثل دسته‌بندی درختی) دارند، فقط ردیف‌های
+   * هم‌ارتفاع را انتخاب می‌کند.
+   */
+  rowSelector?: string;
 }
 
 /**
@@ -124,6 +140,7 @@ export function AdminListWithScrollbarRail({
   listRingClassName = "",
   scrollToEnd = false,
   snapRows = true,
+  rowSelector = "tbody tr",
 }: AdminListWithScrollbarRailProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -166,7 +183,7 @@ export function AdminListWithScrollbarRail({
       return;
     }
 
-    snapTableRowHeights(el, naturalRowHeightRef);
+    snapTableRowHeights(el, naturalRowHeightRef, rowSelector);
     updateSpacerHeight();
     scrollContentToEnd();
   }, [scrollContentToEnd, updateSpacerHeight, snapRows]);
