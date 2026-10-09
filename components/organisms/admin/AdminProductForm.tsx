@@ -335,7 +335,7 @@ function TabNavButtons({
 }
 
 function newVariantRow(): AdminProductVariantDraft {
-  return { sku: "", price: 0, credit_price: null, stock: 0, attribute_values: {} };
+  return { sku: "", price: 0, credit_price: null, stock: 0, reorder_point: 0, attribute_values: {} };
 }
 
 const VARIANT_ROW_CLASS =
@@ -693,6 +693,7 @@ export function AdminProductForm({
               credit_price?: number | null;
               final_price?: number;
               quantity?: number;
+              reorder_point?: number;
             }>;
             if (vars.length) {
               return vars.map((v) => ({
@@ -703,6 +704,7 @@ export function AdminProductForm({
                     ? Number(v.credit_price) || null
                     : null,
                 stock: Number(v.quantity ?? product.stock ?? 0) || 0,
+                reorder_point: Number(v.reorder_point ?? 0) || 0,
                 attribute_values: {},
               }));
             }
@@ -1832,9 +1834,9 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
                 style={
                   {
                     ["--variant-mobile-cols" as string]:
-                      variantAttrs.length + (creditSale ? 4 : 3),
+                      variantAttrs.length + (creditSale ? 5 : 4),
                     ["--variant-desktop-cols" as string]:
-                      variantAttrs.length + (creditSale ? 4 : 3),
+                      variantAttrs.length + (creditSale ? 5 : 4),
                   } as React.CSSProperties
                 }
               >
@@ -1977,6 +1979,23 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
                         vi === pendingVariantIndex && showPendingVariantErrors
                       }
                       onErrorDismiss={() => setShowPendingVariantErrors(false)}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      label={vi === 0 ? t("admin.catalog.reorderPoint") : ""}
+                      hideLabel={vi !== 0}
+                      dir="ltr"
+                      type="number"
+                      min={0}
+                      quantitySpinners
+                      className={VARIANT_NUMERIC_CENTER_CLASS}
+                      value={(row.reorder_point ?? 0) === 0 ? "" : String(row.reorder_point ?? 0)}
+                      onChange={(e) =>
+                        updateVariant(vi, {
+                          reorder_point: Math.max(0, Number(e.target.value) || 0),
+                        })
+                      }
                     />
                   </div>
                   <button

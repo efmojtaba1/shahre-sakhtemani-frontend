@@ -149,6 +149,11 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
         icon: "clock-fading",
       },
       {
+        href: "/admin/purchase-list",
+        labelKey: "dashboard.nav.purchaseList",
+        icon: "shopping-cart",
+      },
+      {
         href: "/admin/reviews",
         labelKey: "dashboard.nav.reviews",
         icon: "star",

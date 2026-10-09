@@ -5,6 +5,8 @@ export interface AdminProductVariantDraft {
   /** قیمت اعتباری/نسیه این تنوع — فقط وقتی فروش اعتباری فعال باشد */
   credit_price?: number | null;
   stock: number;
+  /** نقطه سفارش — وقتی موجودی زیر این مقدار برود، محصول وارد لیست خرید می‌شود */
+  reorder_point?: number;
   /** attributeId → valueId */
   attribute_values: Record<number, number>;
 }

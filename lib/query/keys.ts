@@ -45,6 +45,7 @@ export const queryKeys = {
     order: (orderNumber: string) => ["admin", "order", orderNumber] as const,
     products: () => ["admin", "products"] as const,
     productsPending: () => ["admin", "products", "pending"] as const,
+    purchaseList: () => ["admin", "purchase-list"] as const,
     product: (id: number | string) => ["admin", "product", id] as const,
     brands: () => ["admin", "brands"] as const,
     categories: () => ["admin", "categories"] as const,

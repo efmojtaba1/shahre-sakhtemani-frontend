@@ -30,7 +30,9 @@
     "updating": "جاري التحديث…",
     "retry": "إعادة المحاولة",
     "saving": "جاري الحفظ…",
-    "clear": "مسح"
+    "clear": "مسح",
+    "belowReorderPoint": "أقل من نقطة الطلب",
+    "belowReorderPointDesc": "المنتجات التي وصل مخزونها إلى نقطة إعادة الطلب ويجب شراؤها."
   },
   "currency": {
     "units": {
@@ -936,7 +938,8 @@
       "imageOptimizingShort": "جارٍ التحسين",
       "imageOptimizingWait": "يرجى الانتظار حتى ينتهي تحسين الصور.",
       "mainImage": "رئيسية",
-      "setAsMain": "تعيين كرئيسية"
+      "setAsMain": "تعيين كرئيسية",
+      "reorderPoint": "نقطة إعادة الطلب"
     },
     "backToList": "العودة للقائمة",
     "editProduct": "تعديل المنتج",
@@ -981,7 +984,24 @@
     "bulkShipSuccess": "تم إرسال {count} طلب بنجاح.",
     "bulkShipOrderNotFound": "لم يتم العثور على طلب بهذا الباركود.",
     "bulkShipAlreadyShipped": "تم إرسال هذا الطلب بالفعل.",
-    "bulkShipDuplicate": "هذا الطلب موجود بالفعل في القائمة."
+    "bulkShipDuplicate": "هذا الطلب موجود بالفعل في القائمة.",
+    "admin.purchaseListTitle": "قائمة الشراء",
+    "admin.purchaseListSubtitle": "{count} عنصر أقل من نقطة الطلب — إجمالي النقص {shortage} وحدة",
+    "admin.purchaseListSearchPlaceholder": "ابحث عن المنتج أو SKU أو التنويع…",
+    "admin.purchaseListEmpty": "لا يوجد شيء أقل من نقطة الطلب. جميع المنتجات لديها مخزون كافٍ.",
+    "admin.purchaseListEmptySearch": "لا توجد عناصر تطابق بحثك.",
+    "admin.purchaseListLoadError": "فشل تحميل قائمة الشراء.",
+    "admin.purchaseListColProduct": "المنتج",
+    "admin.purchaseListColCategory": "التصنيف",
+    "admin.purchaseListColVariant": "التنويع",
+    "admin.purchaseListColSku": "SKU",
+    "admin.purchaseListColStock": "المخزون الحالي",
+    "admin.purchaseListColReorder": "نقطة إعادة الطلب",
+    "admin.purchaseListColShortage": "النقص",
+    "admin.purchaseListColPrice": "سعر الشراء ({unit})",
+    "admin.purchaseListPrintTitle": "قائمة شراء المنتجات",
+    "admin.purchaseListPrintAt": "تاريخ الطباعة: {date}",
+    "admin.printPurchaseList": "طباعة قائمة الشراء"
   },
   "dashboard": {
     "title": {
@@ -1038,7 +1058,8 @@
         "coupons": "الكوبونات والخصومات",
         "support": "الدعم",
         "system": "النظام"
-      }
+      },
+      "purchaseList": "قائمة الشراء"
     }
   },
   "club": {

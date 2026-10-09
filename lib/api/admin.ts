@@ -3,6 +3,7 @@
  * همه متدها Bearer token را از interceptor می‌گیرند.
  */
 import { api } from "@/lib/api/client";
+import type { PurchaseListItem } from "@/types/admin-product";
 
 export interface Paginated<T> {
   data: T[];
@@ -175,3 +176,14 @@ export interface AdminRole {
   name?: string;
   [k: string]: unknown;
 }
+
+// ── Purchase list (لیست خرید — تنوع‌های زیر نقطه سفارش) ──
+export const adminPurchaseListApi = {
+  list: (params?: Record<string, string | number>) =>
+    api
+      .get<{ data: PurchaseListItem[]; meta: { total: number; current_page: number; last_page: number } }>(
+        "/admin/purchase-list",
+        { params },
+      )
+      .then((r) => r.data),
+};

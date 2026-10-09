@@ -30,7 +30,9 @@
     "updating": "Updating…",
     "retry": "Retry",
     "saving": "Saving…",
-    "clear": "Clear"
+    "clear": "Clear",
+    "belowReorderPoint": "Below reorder point",
+    "belowReorderPointDesc": "Products whose stock has reached the reorder point and need to be purchased."
   },
   "currency": {
     "units": {
@@ -920,7 +922,8 @@
         "attributes": "Attributes",
         "attribute_values": "Attribute values",
         "shipping_rules": "Shipping rules"
-      }
+      },
+      "reorderPoint": "Reorder point"
     },
     "dashboard": {
       "users": "Users",
@@ -1079,7 +1082,24 @@
     "bulkShipSuccess": "{count} orders were shipped successfully.",
     "bulkShipOrderNotFound": "No order found with this barcode.",
     "bulkShipAlreadyShipped": "This order has already been shipped.",
-    "bulkShipDuplicate": "This order is already in the list."
+    "bulkShipDuplicate": "This order is already in the list.",
+    "admin.purchaseListTitle": "Purchase list",
+    "admin.purchaseListSubtitle": "{count} items below reorder point — {shortage} units short in total",
+    "admin.purchaseListSearchPlaceholder": "Search product, SKU or variant…",
+    "admin.purchaseListEmpty": "Nothing is below the reorder point. All products have enough stock.",
+    "admin.purchaseListEmptySearch": "No items match your search.",
+    "admin.purchaseListLoadError": "Failed to load the purchase list.",
+    "admin.purchaseListColProduct": "Product",
+    "admin.purchaseListColCategory": "Category",
+    "admin.purchaseListColVariant": "Variant",
+    "admin.purchaseListColSku": "SKU",
+    "admin.purchaseListColStock": "Current stock",
+    "admin.purchaseListColReorder": "Reorder point",
+    "admin.purchaseListColShortage": "Shortage",
+    "admin.purchaseListColPrice": "Purchase price ({unit})",
+    "admin.purchaseListPrintTitle": "Product purchase list",
+    "admin.purchaseListPrintAt": "Printed on: {date}",
+    "admin.printPurchaseList": "Print purchase list"
   },
   "dashboard": {
     "title": {
@@ -1136,7 +1156,8 @@
         "coupons": "Coupons & discounts",
         "support": "Support",
         "system": "System"
-      }
+      },
+      "purchaseList": "Purchase list"
     }
   },
   "club": {

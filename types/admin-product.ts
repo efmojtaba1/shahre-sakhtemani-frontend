@@ -56,3 +56,25 @@ export type {
   AdminProductShippingDraft,
   AdminProductVariantDraft,
 };
+
+/** آیتم لیست خرید — تنوعی که موجودی‌اش زیر نقطه سفارش است */
+export interface PurchaseListItem {
+  id: number;
+  product_id: number;
+  sku: string;
+  price: number;
+  quantity: number;
+  reorder_point: number;
+  is_active: boolean;
+  product: {
+    id: number;
+    name: string;
+    slug: string;
+    category?: { id: number; name: string } | null;
+  } | null;
+  attribute_values?: Array<{
+    id: number;
+    value: string;
+    attribute?: { id: number; name: string } | null;
+  }>;
+}

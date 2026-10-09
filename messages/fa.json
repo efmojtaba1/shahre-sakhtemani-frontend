@@ -29,7 +29,9 @@
     "updating": "به‌روزرسانی…",
     "retry": "تلاش مجدد",
     "saving": "در حال ذخیره…",
-    "clear": "پاک کردن"
+    "clear": "پاک کردن",
+    "belowReorderPoint": "محصولات زیر نقطه سفارش",
+    "belowReorderPointDesc": "محصولاتی که موجودی آن‌ها به نقطه سفارش رسیده و باید خریداری شوند."
   },
   "currency": {
     "units": {
@@ -919,7 +921,8 @@
         "attributes": "ویژگی‌ها",
         "attribute_values": "مقادیر ویژگی‌ها",
         "shipping_rules": "تعرفه ارسال"
-      }
+      },
+      "reorderPoint": "نقطه سفارش"
     },
     "dashboard": {
       "users": "کاربران",
@@ -1078,7 +1081,24 @@
     "bulkShipSuccess": "{count} سفارش با موفقیت ارسال شد.",
     "bulkShipOrderNotFound": "سفارشی با این بارکد پیدا نشد.",
     "bulkShipAlreadyShipped": "این سفارش قبلاً ارسال شده است.",
-    "bulkShipDuplicate": "این سفارش قبلاً به لیست اضافه شده است."
+    "bulkShipDuplicate": "این سفارش قبلاً به لیست اضافه شده است.",
+    "admin.purchaseListTitle": "لیست خرید",
+    "admin.purchaseListSubtitle": "{count} قلم زیر نقطه سفارش — مجموعاً {shortage} عدد کمبود",
+    "admin.purchaseListSearchPlaceholder": "جستجوی محصول، SKU یا تنوع…",
+    "admin.purchaseListEmpty": "موردی زیر نقطه سفارش نیست. همه محصولات موجودی کافی دارند.",
+    "admin.purchaseListEmptySearch": "موردی مطابق جستجو یافت نشد.",
+    "admin.purchaseListLoadError": "خطا در بارگیری لیست خرید.",
+    "admin.purchaseListColProduct": "محصول",
+    "admin.purchaseListColCategory": "دسته‌بندی",
+    "admin.purchaseListColVariant": "تنوع",
+    "admin.purchaseListColSku": "SKU",
+    "admin.purchaseListColStock": "موجودی فعلی",
+    "admin.purchaseListColReorder": "نقطه سفارش",
+    "admin.purchaseListColShortage": "کمبود",
+    "admin.purchaseListColPrice": "قیمت خرید ({unit})",
+    "admin.purchaseListPrintTitle": "لیست خرید محصولات",
+    "admin.purchaseListPrintAt": "تاریخ چاپ: {date}",
+    "admin.printPurchaseList": "چاپ لیست خرید"
   },
   "dashboard": {
     "title": {
@@ -1135,7 +1155,8 @@
         "coupons": "کوپن‌ها و تخفیف‌ها",
         "support": "پشتیبانی",
         "system": "سیستم"
-      }
+      },
+      "purchaseList": "لیست خرید"
     }
   },
   "club": {
