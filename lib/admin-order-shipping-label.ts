@@ -1,4 +1,6 @@
 import { escapeAdminListHtml } from "@/lib/admin-table-list-document";
+import { generateBarcode128Svg } from "@/lib/generate-barcode-128";
+import { generateQrDataUrl } from "@/lib/generate-qr";
 import type { LocaleCode } from "@/types";
 
 export interface ShippingLabelRow {
@@ -122,6 +124,31 @@ const LABEL_STYLES = `
     padding-top: 10px;
     border-top: 1px solid #e4e4e7;
   }
+  .barcode-block {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1px solid #e4e4e7;
+    border-radius: 8px;
+  }
+  .barcode-block .barcode-linear {
+    flex: 1;
+    min-width: 0;
+  }
+  .barcode-block .barcode-linear svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .barcode-block .qr {
+    width: 88px;
+    height: 88px;
+    flex: none;
+    image-rendering: pixelated;
+  }
   @media print {
     .no-print { display: none !important; }
     .sheet { padding: 0; }
@@ -138,10 +165,41 @@ function displayField(value?: string | number | null, fallback = "—"): string 
   return text ? escapeAdminListHtml(text) : fallback;
 }
 
-function buildLabelHtml(
+/**
+ * ساخت بلاک بارکد قابل اسکن برای یک لیبل.
+ *
+ * شامل دو نماد:
+ *  - Code128 خطی: برای بارکدخوان‌های سخت‌افزاری (خط تیره در Code128 حفظ می‌شود).
+ *  - QR: برای دوربین گوشی (رشته کامل بدون حذف کاراکتر).
+ *
+ * هر دو نماد مقدار یکسانی را برمی‌گردانند که با اسکنر داخلی پروژه
+ * (BarcodeDetector) و با کد بارکد دیتابیس تطابق دارد.
+ */
+async function buildBarcodeBlock(
+  barcode: string | undefined | null
+): Promise<string> {
+  const value = barcode?.trim();
+  if (!value) return "";
+
+  const barcodeSvg = generateBarcode128Svg(value) ?? "";
+  const qrDataUrl = await generateQrDataUrl(value, { size: 320, margin: 1 });
+  const qrHtml = qrDataUrl
+    ? `<img class="qr" src="${qrDataUrl}" alt="QR ${escapeAdminListHtml(
+        value
+      )}" width="88" height="88" />`
+    : "";
+
+  return `
+      <div class="barcode-block">
+        <div class="barcode-linear">${barcodeSvg}</div>
+        ${qrHtml}
+      </div>`;
+}
+
+async function buildLabelHtml(
   row: ShippingLabelRow,
   labels: ShippingLabelPrintLabels
-): string {
+): Promise<string> {
   const address = row.shipping_address?.trim()
     ? escapeAdminListHtml(row.shipping_address.trim())
     : escapeAdminListHtml(labels.noAddress);
@@ -179,7 +237,7 @@ function buildLabelHtml(
         <div class="field">
           <p class="field-label">${escapeAdminListHtml(labels.barcodeTitle)}</p>
           <p class="field-value ltr">${displayField(row.barcode)}</p>
-        </div>
+        </div>${await buildBarcodeBlock(row.barcode)}
         <div class="field">
           <p class="field-label">${escapeAdminListHtml(labels.trackingTitle)}</p>
           <p class="field-value ltr">${tracking}</p>
@@ -192,11 +250,11 @@ function buildLabelHtml(
     </article>`;
 }
 
-export function buildShippingLabelsPrintHtml(options: {
+export async function buildShippingLabelsPrintHtml(options: {
   rows: ShippingLabelRow[];
   labels: ShippingLabelPrintLabels;
   locale: LocaleCode;
-}): string {
+}): Promise<string> {
   const { rows, labels, locale } = options;
   const dir = locale === "fa" || locale === "ar" ? "rtl" : "ltr";
   const lang = locale;
@@ -211,7 +269,9 @@ export function buildShippingLabelsPrintHtml(options: {
 
   const labelsHtml =
     rows.length > 0
-      ? rows.map((row) => buildLabelHtml(row, labels)).join("")
+      ? (await Promise.all(rows.map((row) => buildLabelHtml(row, labels)))).join(
+          ""
+        )
       : `<p style="text-align:center;font-family:Tahoma,Arial,sans-serif;color:#71717a;">${escapeAdminListHtml(labels.empty)}</p>`;
 
   return `<!DOCTYPE html>

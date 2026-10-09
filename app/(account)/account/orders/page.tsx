@@ -7,6 +7,7 @@ import { userApi } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/design-tokens";
 import { AccountShell } from "@/features/account/AccountShell";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { QrImage } from "@/components/atoms/QrImage";
 import { cn } from "@/lib/utils";
 
 /**
@@ -107,11 +108,18 @@ export default function OrdersPage() {
                   <span className="num">{o.items_count}</span> قلم کالا
                 </span>
                 {o.barcode ? (
-                  <span
-                    className="num rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 py-1 font-mono text-[11px] text-ink-muted"
-                    dir="ltr"
-                  >
-                    {o.barcode}
+                  <span className="flex items-center gap-2">
+                    <QrImage
+                      value={o.barcode}
+                      size={40}
+                      className="rounded-md border border-gray-100 bg-white p-1"
+                    />
+                    <span
+                      className="num rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 py-1 font-mono text-[11px] text-ink-muted"
+                      dir="ltr"
+                    >
+                      {o.barcode}
+                    </span>
                   </span>
                 ) : null}
                 <span className="num text-ink-muted">#{o.id}</span>

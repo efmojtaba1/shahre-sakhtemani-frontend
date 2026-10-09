@@ -34,12 +34,12 @@ async function fetchOrderDetail(
   }
 }
 
-export function openShippingLabelsPrintPreview(
+export async function openShippingLabelsPrintPreview(
   rows: ShippingLabelRow[],
   labels: ShippingLabelPrintLabels,
   locale: LocaleCode
-): void {
-  const html = buildShippingLabelsPrintHtml({ rows, labels, locale });
+): Promise<void> {
+  const html = await buildShippingLabelsPrintHtml({ rows, labels, locale });
   openHtmlPreview(html);
 }
 
