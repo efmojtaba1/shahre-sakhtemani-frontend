@@ -215,7 +215,13 @@ function CategoryTableRow({
     <tr className="border-t border-gray-100 dark:border-white/10 transition-opacity duration-300 hover:bg-gray-50/60 dark:hover:bg-zinc-800/40">
       <td className="relative px-5 py-3 align-top text-zinc-700 dark:text-white">
         {/* هدر دسته — به‌صورت sticky روی بالا می‌چسبد تا فلش برگشت هنگام اسکرول در دسترس بماند */}
-        <div className="sticky top-0 z-10 -mx-2 -mt-2 mb-2 rounded-lg border border-orange-300/40 bg-orange-300/15 px-2 py-2.5 backdrop-blur-sm dark:border-orange-300/25 dark:bg-orange-300/10">
+        <div
+          className={
+            isFocused
+              ? "sticky top-0 z-10 -mx-2 -mt-2 mb-2 rounded-lg border border-orange-300/40 bg-orange-300/15 px-2 py-2.5 backdrop-blur-sm dark:border-orange-300/25 dark:bg-orange-300/10"
+              : "-mx-2 -mt-2 mb-2 px-2 py-2.5"
+          }
+        >
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
