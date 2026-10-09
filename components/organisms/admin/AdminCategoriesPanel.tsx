@@ -227,8 +227,8 @@ function CategoryTableRow({
         <div
           className={
             isFocused
-              ? "sticky top-0 z-10 -mx-5 -my-3.5 rounded-lg border border-orange-300/40 bg-orange-300/15 px-5 py-2.5 backdrop-blur-sm dark:border-orange-300/25 dark:bg-orange-300/10"
-              : "-mx-5 -my-3.5 px-5 py-2.5"
+              ? "sticky top-0 z-20 rounded-xl border border-orange-300/40 bg-orange-300/15 px-2 py-2.5 backdrop-blur-sm dark:border-orange-300/25 dark:bg-orange-300/10"
+              : "px-2 py-2.5"
           }
         >
           <div className="flex items-center justify-between gap-3">
