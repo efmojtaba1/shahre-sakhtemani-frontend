@@ -185,6 +185,11 @@ function CategoryTreeNodeInline({
   );
 }
 
+/** ارتفاع ثابت ردیف‌های ریشهٔ جدول دسته‌بندی — شبیه snapRows جداول ادمین،
+ *  تا آخرین ردیفِ قابل‌نمایش هم‌ارتفاع بقیه باشد (نه نصفه بریده شده).
+ *  ردیف والدِ بازشده چون زیرمجموعه‌ها را در خود جای می‌دهد auto می‌ماند. */
+const ROOT_ROW_HEIGHT_CLASS = "h-[47px]";
+
 function CategoryTableRow({
   cat,
   onEdit,
@@ -212,14 +217,18 @@ function CategoryTableRow({
   }
 
   return (
-    <tr className="border-t border-gray-100 dark:border-white/10 transition-opacity duration-300 hover:bg-gray-50/60 dark:hover:bg-zinc-800/40">
+    <tr
+      className={`border-t border-gray-100 dark:border-white/10 transition-opacity duration-300 ${
+        isFocused ? "" : ROOT_ROW_HEIGHT_CLASS
+      } ${isFocused ? "" : "hover:bg-gray-50/60 dark:hover:bg-zinc-800/40"}`}
+    >
       <td className="relative px-5 py-3.5 align-middle text-zinc-700 dark:text-white">
         {/* هدر دسته — به‌صورت sticky روی بالا می‌چسبد تا فلش برگشت هنگام اسکرول در دسترس بماند */}
         <div
           className={
             isFocused
-              ? "sticky top-0 z-10 -mx-2 -my-3.5 rounded-lg border border-orange-300/40 bg-orange-300/15 px-2 py-2.5 backdrop-blur-sm dark:border-orange-300/25 dark:bg-orange-300/10"
-              : "-mx-2 -my-3.5 px-2 py-2.5"
+              ? "sticky top-0 z-10 -mx-5 -my-3.5 rounded-lg border border-orange-300/40 bg-orange-300/15 px-5 py-2.5 backdrop-blur-sm dark:border-orange-300/25 dark:bg-orange-300/10"
+              : "-mx-5 -my-3.5 px-5 py-2.5"
           }
         >
           <div className="flex items-center justify-between gap-3">
