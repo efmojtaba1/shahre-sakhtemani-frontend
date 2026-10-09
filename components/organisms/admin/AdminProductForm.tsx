@@ -242,10 +242,10 @@ const SHIPPING_SCOPE_OPTION_IDLE =
   "border-gray-200 text-zinc-500 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/20 dark:text-gray-400 dark:hover:text-orange-200";
 
 const PRODUCT_TAB_ACTIVE_CLASS =
-  "min-w-0 whitespace-nowrap overflow-hidden text-ellipsis bg-orange-300 text-zinc-800 dark:text-zinc-900";
+  "bg-orange-300 text-zinc-800 dark:text-zinc-900";
 
 const PRODUCT_TAB_IDLE_CLASS =
-  "min-w-0 whitespace-nowrap overflow-hidden text-ellipsis bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
+  "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
 
 const PRODUCT_TABS = [
   {
@@ -625,6 +625,18 @@ export function AdminProductForm({
       setActiveTab(n);
     }
   }, [searchParams]);
+
+  // اسکرول خودکار تب فعال به داخل ناحیهٔ قابل‌دیدن نوار تب‌ها
+  // (نوار تب‌ها horizontally scrollable است تا متن کامل هر تب دیده شود).
+  const activeTabRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  }, [activeTab]);
+
   const [showPendingVariantErrors, setShowPendingVariantErrors] =
     useState(false);
   const categoryOptions = useMemo(
@@ -1479,23 +1491,24 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
           aria-hidden={mapPickerOpen}
         >
         <nav
-          className="flex shrink-0 items-center gap-2 px-4 pt-2 pb-0"
+          className="no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto px-4 pt-2 pb-1"
           aria-label={t("admin.catalog.productFormSteps")}
         >
           {PRODUCT_TABS.map((tab, idx) => (
             <Fragment key={tab.id}>
               {idx > 0 && (
-                <span className="w-px h-4 shrink-0 bg-gray-200 dark:bg-white/10" aria-hidden />
+                <span className="h-4 w-px shrink-0 bg-gray-200 dark:bg-white/10" aria-hidden />
               )}
               <button
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 aria-current={activeTab === tab.id ? "step" : undefined}
-                className={`min-w-0 flex-1 cursor-pointer whitespace-nowrap rounded-xl px-2 py-1.5 text-center text-sm font-dana-medium transition-all ${
+                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-3 py-1.5 text-center text-sm font-dana-medium transition-all ${
                   activeTab === tab.id
                     ? PRODUCT_TAB_ACTIVE_CLASS
                     : PRODUCT_TAB_IDLE_CLASS
                 }`}
+                ref={activeTab === tab.id ? activeTabRef : undefined}
               >
                 {"mobileLabelKey" in tab ? (
                   <>
