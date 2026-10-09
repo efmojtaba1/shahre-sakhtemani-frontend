@@ -308,6 +308,8 @@ interface CategoryAttributeFieldsProps {
   onFilterableIdsChange: (ids: number[]) => void;
   onVariantIdsChange: (ids: number[]) => void;
   allAttrOptions: { id: number; name: string }[];
+  /** ویژگی‌ها برای این دسته اجباری هستند (یعنی زیردسته است) */
+  attributesRequired?: boolean;
 }
 
 function CategoryAttributeFields({
@@ -318,6 +320,7 @@ function CategoryAttributeFields({
   onFilterableIdsChange,
   onVariantIdsChange,
   allAttrOptions,
+  attributesRequired = true,
 }: CategoryAttributeFieldsProps) {
   const { t } = useLocale();
 
@@ -333,13 +336,17 @@ function CategoryAttributeFields({
     onVariantIdsChange(pruned.variantIds);
   }
 
-  const attributesRequired = attributeIds.length === 0;
+  const noAttributesSelected = attributeIds.length === 0;
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-3">
       <div className="min-w-0">
         <SearchableMultiSelect
-          label={t("admin.catalog.categoryAttributes")}
+          label={
+            attributesRequired
+              ? t("admin.catalog.categoryAttributesRequired")
+              : t("admin.catalog.categoryAttributes")
+          }
           placeholder={t("admin.catalog.categoryAttributesPlaceholder")}
           searchPlaceholder={t("admin.catalog.categoryAttributesPlaceholder")}
           menuVariant="combobox"
@@ -354,9 +361,9 @@ function CategoryAttributeFields({
           placeholder={t("admin.catalog.categoryFilterableAttributesPlaceholder")}
           searchPlaceholder={t("admin.catalog.categoryFilterableAttributesPlaceholder")}
           menuVariant="combobox"
-          disabled={attributesRequired}
+          disabled={noAttributesSelected}
           disabledClickMessage={
-            attributesRequired
+            noAttributesSelected
               ? t("admin.catalog.categorySelectAttributesFirst")
               : undefined
           }
@@ -371,7 +378,7 @@ function CategoryAttributeFields({
           placeholder={t("admin.catalog.categoryVariantAttributesPlaceholder")}
           searchPlaceholder={t("admin.catalog.categoryVariantAttributesPlaceholder")}
           menuVariant="combobox"
-          disabled={attributesRequired}
+          disabled={noAttributesSelected}
           options={selectedAttrOptions}
           selectedIds={variantIds}
           onChange={onVariantIdsChange}
@@ -541,6 +548,7 @@ function CategoryCreatePanel({
                 onFilterableIdsChange={setFilterableIds}
                 onVariantIdsChange={setVariantIds}
                 allAttrOptions={attrOptions}
+                attributesRequired={Boolean(parentId)}
               />
             </div>
           </div>
@@ -700,6 +708,7 @@ function CategoryEditPanel({
                 onFilterableIdsChange={setEditFilterableIds}
                 onVariantIdsChange={setEditVariantIds}
                 allAttrOptions={attrOptions}
+                attributesRequired={editParentId !== ""}
               />
             </div>
           </div>

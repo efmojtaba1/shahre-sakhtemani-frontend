@@ -749,6 +749,7 @@
       "categoriesHint": "Tree structure for product categories.",
       "categoriesHintExtended": "Enter the category name and assign fixed and variant attributes.",
       "categoryAttributes": "Select attributes",
+      "categoryAttributesRequired": "Select attributes (required)",
       "categorySelectAttributesFirst": "Select attributes first",
       "categoryAttributesPlaceholder": "Select product attributes…",
       "categoryAttributesHint": "Choose all attributes that apply to products in this category.",

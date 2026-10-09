@@ -833,6 +833,7 @@
     },
     "catalog": {
       "categoryAttributes": "اختيار السمات",
+      "categoryAttributesRequired": "اختيار السمات (إلزامي)",
       "categorySelectAttributesFirst": "اختر السمات أولاً",
       "categoryAttributesPlaceholder": "اختر سمات المنتج…",
       "categoryAttributesHint": "اختر جميع السمات التي تنطبق على منتجات هذا التصنيف.",

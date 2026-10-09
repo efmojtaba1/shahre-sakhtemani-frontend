@@ -749,6 +749,7 @@
       "categoriesHint": "ساختار درختی دسته‌بندی محصولات.",
       "categoriesHintExtended": "نام دسته را وارد کنید و ویژگی‌های ثابت و تنوع‌ساز را برای آن مشخص کنید.",
       "categoryAttributes": "انتخاب ویژگی‌ها",
+      "categoryAttributesRequired": "انتخاب ویژگی‌ها (اجباری)",
       "categorySelectAttributesFirst": "ابتدا ویژگی‌ها را انتخاب کنید",
       "categoryAttributesPlaceholder": "انتخاب ویژگی‌های محصول…",
       "categoryAttributesHint": "تمام ویژگی های این دسته بندی",
