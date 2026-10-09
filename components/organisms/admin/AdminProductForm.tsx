@@ -1280,12 +1280,12 @@ export function AdminProductForm({
           return label ? `${attr.name} ${label}` : null;
         })
         .filter(Boolean) as string[];
-      const attrStr = attrParts.join(" ");
+      const attrStr = attrParts.join("، ");
       const priceStr =
         row.price > 0
           ? `:   ${formatMoneyDisplay(row.price)}`
           : "";
-      return `${attrStr}${priceStr}`;
+      return `- ${attrStr}${priceStr}`;
     });
   }, [variants, variantAttrs, valueMap, formatMoneyDisplay]);
 
@@ -1517,7 +1517,7 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
             <div className={SPECS_TAB_CLASS}>
               {/* ردیف اول: نام محصول (حداکثر فضا) + بارکد (فقط به اندازهٔ نیاز) */}
               <div className="flex shrink-0 items-end gap-2">
-                <div className="relative min-w-0 flex-1">
+                <div className="relative min-w-0 flex-1 [&_input]:min-h-[38px]">
                   <Input
                     label={t("admin.catalog.productName")}
                     placeholder={t("admin.catalog.productNamePlaceholder")}
@@ -2256,7 +2256,7 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
 
                     {/* تنوع‌های محصول */}
                     <SubmitSummaryRow
-                      label={variantsSectionLabel}
+                      label={t("admin.catalog.variantsProductLabelFallback")}
                       value={t("admin.catalog.summaryVariantsCount", {
                         count: variants.length,
                       })}
@@ -2266,7 +2266,7 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
                         {variantsSummaryLines.map((line, lineIndex) => (
                           <div
                             key={`variant-summary-${lineIndex}`}
-                            className="text-xs font-dana text-zinc-600 dark:text-gray-300 whitespace-nowrap"
+                            className="text-xs font-dana text-zinc-600 dark:text-gray-300"
                           >
                             {line}
                           </div>
