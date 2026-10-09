@@ -31,6 +31,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     icon: "🛒",
     items: [
       { href: "/admin/products", label: "محصولات", icon: "📦" },
+      { href: "/admin/purchase-list", label: "لیست خرید", icon: "🛍" },
       { href: "/admin/product-pending", label: "در انتظار تایید", icon: "⏳" },
       { href: "/admin/orders", label: "سفارش‌ها", icon: "🧾" },
       { href: "/admin/shipments", label: "مرسولات", icon: "🚚" },

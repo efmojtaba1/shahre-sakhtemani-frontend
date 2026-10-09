@@ -339,13 +339,13 @@ function newVariantRow(): AdminProductVariantDraft {
 }
 
 const VARIANT_ROW_CLASS =
-  "admin-product-variant-row grid min-w-0 items-end gap-1 max-lg:[grid-template-columns:repeat(var(--variant-mobile-cols),minmax(0,1fr))] max-lg:[&_label]:truncate max-lg:[&_label]:text-xs max-lg:[&_input]:px-2 max-lg:[&_input]:py-1.5 max-lg:[&_input]:text-xs max-lg:[&_button]:min-h-[34px] max-lg:[&_button]:px-2 max-lg:[&_button]:text-xs lg:[grid-template-columns:repeat(var(--variant-desktop-cols),minmax(0,1fr))] lg:gap-2 lg:[&_input]:py-1.5 lg:[&_button]:min-h-[34px]";
+  "admin-product-variant-row grid min-w-0 items-end gap-1 max-lg:grid-cols-2 max-lg:[&_label]:truncate max-lg:[&_label]:text-xs max-lg:[&_input]:px-2 max-lg:[&_input]:py-1.5 max-lg:[&_input]:text-xs max-lg:[&_button]:min-h-[34px] max-lg:[&_button]:px-2 max-lg:[&_button]:text-xs lg:[grid-template-columns:repeat(var(--variant-field-cols),minmax(0,1fr))_auto] lg:gap-2 lg:[&_input]:py-1.5 lg:[&_button]:min-h-[34px]";
 
 const VARIANT_FIELD_CLASS = "min-w-0 w-full";
 
 const VARIANT_ATTR_FIELD_CLASS = "min-w-0 w-full";
 
-const VARIANT_STOCK_ROW_CLASS = "flex min-w-0 w-full items-end gap-1";
+const VARIANT_TRASH_CELL_CLASS = "flex min-w-0 items-end justify-center";
 
 const VARIANT_NUMERIC_CENTER_CLASS =
   "field-text-center text-center placeholder:text-center";
@@ -1833,9 +1833,7 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
                 className={VARIANT_ROW_CLASS}
                 style={
                   {
-                    ["--variant-mobile-cols" as string]:
-                      variantAttrs.length + (creditSale ? 5 : 4),
-                    ["--variant-desktop-cols" as string]:
+                    ["--variant-field-cols" as string]:
                       variantAttrs.length + (creditSale ? 5 : 4),
                   } as React.CSSProperties
                 }
@@ -1955,49 +1953,49 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
                     />
                   </div>
                 )}
-                <div className={VARIANT_STOCK_ROW_CLASS}>
-                  <div className="min-w-0 flex-1">
-                    <Input
-                      label={vi === 0 ? t("admin.stock") : ""}
-                      hideLabel={vi !== 0}
-                      dir="ltr"
-                      type="number"
-                      quantitySpinners
-                      className={VARIANT_NUMERIC_CENTER_CLASS}
-                      value={row.stock === 0 ? "" : String(row.stock)}
-                      onChange={(e) =>
-                        updateVariant(vi, {
-                          stock: Number(e.target.value) || 0,
-                        })
-                      }
-                      error={
-                        vi === pendingVariantIndex && showPendingVariantErrors
-                          ? pendingVariantFieldErrors.stock
-                          : undefined
-                      }
-                      inlineError={
-                        vi === pendingVariantIndex && showPendingVariantErrors
-                      }
-                      onErrorDismiss={() => setShowPendingVariantErrors(false)}
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <Input
-                      label={vi === 0 ? t("admin.catalog.reorderPoint") : ""}
-                      hideLabel={vi !== 0}
-                      dir="ltr"
-                      type="number"
-                      min={0}
-                      quantitySpinners
-                      className={VARIANT_NUMERIC_CENTER_CLASS}
-                      value={(row.reorder_point ?? 0) === 0 ? "" : String(row.reorder_point ?? 0)}
-                      onChange={(e) =>
-                        updateVariant(vi, {
-                          reorder_point: Math.max(0, Number(e.target.value) || 0),
-                        })
-                      }
-                    />
-                  </div>
+                <div className={VARIANT_FIELD_CLASS}>
+                  <Input
+                    label={vi === 0 ? t("admin.stock") : ""}
+                    hideLabel={vi !== 0}
+                    dir="ltr"
+                    type="number"
+                    quantitySpinners
+                    className={VARIANT_NUMERIC_CENTER_CLASS}
+                    value={row.stock === 0 ? "" : String(row.stock)}
+                    onChange={(e) =>
+                      updateVariant(vi, {
+                        stock: Number(e.target.value) || 0,
+                      })
+                    }
+                    error={
+                      vi === pendingVariantIndex && showPendingVariantErrors
+                        ? pendingVariantFieldErrors.stock
+                        : undefined
+                    }
+                    inlineError={
+                      vi === pendingVariantIndex && showPendingVariantErrors
+                    }
+                    onErrorDismiss={() => setShowPendingVariantErrors(false)}
+                  />
+                </div>
+                <div className={VARIANT_FIELD_CLASS}>
+                  <Input
+                    label={vi === 0 ? t("admin.catalog.reorderPoint") : ""}
+                    hideLabel={vi !== 0}
+                    dir="ltr"
+                    type="number"
+                    min={0}
+                    quantitySpinners
+                    className={VARIANT_NUMERIC_CENTER_CLASS}
+                    value={(row.reorder_point ?? 0) === 0 ? "" : String(row.reorder_point ?? 0)}
+                    onChange={(e) =>
+                      updateVariant(vi, {
+                        reorder_point: Math.max(0, Number(e.target.value) || 0),
+                      })
+                    }
+                  />
+                </div>
+                <div className={VARIANT_TRASH_CELL_CLASS}>
                   <button
                     type="button"
                     onClick={() => handleVariantTrash(vi)}
