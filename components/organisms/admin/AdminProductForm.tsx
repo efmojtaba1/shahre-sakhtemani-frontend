@@ -7,6 +7,7 @@ import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminImagePreviewModal } from "@/components/molecules/admin/AdminImagePreviewModal";
 import { Input } from "@/components/atoms/Input";
+import { QrImage } from "@/components/atoms/QrImage";
 import { MoneyInput } from "@/components/atoms/MoneyInput";
 import { Textarea } from "@/components/atoms/Textarea";
 import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail";
@@ -1272,24 +1273,20 @@ export function AdminProductForm({
     categoryOptions.find((o) => o.id === categoryId)?.name ?? "";
 
   const variantsSummaryLines = useMemo(() => {
+    const trimmedName = name.trim();
     return variants.map((row) => {
-      const attrParts = variantAttrs
+      const valueParts = variantAttrs
         .map((attr) => {
           const valId = row.attribute_values[attr.id];
-          const label = valueOptions(attr.id, valueMap).find(
-            (o) => o.id === valId
-          )?.name;
-          return label ? `${attr.name} ${label}` : null;
+          return valueOptions(attr.id, valueMap).find((o) => o.id === valId)
+            ?.name;
         })
         .filter(Boolean) as string[];
-      const attrStr = attrParts.join("، ");
-      const priceStr =
-        row.price > 0
-          ? `:   ${formatMoneyDisplay(row.price)}`
-          : "";
-      return `- ${attrStr}${priceStr}`;
+      const attrStr = [trimmedName, ...valueParts].filter(Boolean).join(" ");
+      const priceStr = row.price > 0 ? formatMoneyDisplay(row.price) : "";
+      return `- ${attrStr}${priceStr ? ` :  ${priceStr}` : ""}`;
     });
-  }, [variants, variantAttrs, valueMap, formatMoneyDisplay]);
+  }, [name, variants, variantAttrs, valueMap, formatMoneyDisplay]);
 
   const descriptionSummary = useMemo(() => {
     const text = description.trim();
@@ -1544,6 +1541,15 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
                       ) : undefined
                     }
                   />
+                  {product?.barcode ? (
+                    <div className="absolute -left-1 top-0 translate-x-[-100%] rtl:translate-x-[100%]">
+                      <QrImage
+                        value={product.barcode}
+                        size={88}
+                        className="hidden rounded-lg border border-gray-100 bg-white p-1.5 shadow-sm xl:block"
+                      />
+                    </div>
+                  ) : null}
                 </div>
               </div>
               <TextareaScrollbarRail contentKey={description} className="min-h-0 flex-1">
