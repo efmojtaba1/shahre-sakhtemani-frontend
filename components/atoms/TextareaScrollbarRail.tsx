@@ -99,7 +99,7 @@ export function TextareaScrollbarRail({
   }, []);
 
   return (
-    <div className={`flex min-h-0 items-start gap-1 ${className}`}>
+    <div className={`flex min-h-0 items-stretch gap-1 ${className}`}>
       <div ref={contentRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {children(textareaRef)}
       </div>
