@@ -213,13 +213,13 @@ function CategoryTableRow({
 
   return (
     <tr className="border-t border-gray-100 dark:border-white/10 transition-opacity duration-300 hover:bg-gray-50/60 dark:hover:bg-zinc-800/40">
-      <td className="relative px-5 py-3 align-top text-zinc-700 dark:text-white">
+      <td className="relative px-5 py-3.5 align-middle text-zinc-700 dark:text-white">
         {/* هدر دسته — به‌صورت sticky روی بالا می‌چسبد تا فلش برگشت هنگام اسکرول در دسترس بماند */}
         <div
           className={
             isFocused
-              ? "sticky top-0 z-10 -mx-2 -mt-2 mb-2 rounded-lg border border-orange-300/40 bg-orange-300/15 px-2 py-2.5 backdrop-blur-sm dark:border-orange-300/25 dark:bg-orange-300/10"
-              : "-mx-2 -mt-2 mb-2 px-2 py-2.5"
+              ? "sticky top-0 z-10 -mx-2 -my-3.5 rounded-lg border border-orange-300/40 bg-orange-300/15 px-2 py-2.5 backdrop-blur-sm dark:border-orange-300/25 dark:bg-orange-300/10"
+              : "-mx-2 -my-3.5 px-2 py-2.5"
           }
         >
           <div className="flex items-center justify-between gap-3">
@@ -452,11 +452,14 @@ function CategorySearchResults({
 function CategoryCreatePanel({
   tree,
   attrOptions,
+  defaultParentId,
   onBack,
   onCreated,
 }: {
   tree: Category[];
   attrOptions: { id: number; name: string }[];
+  /** دستهٔ والدی که کاربر از داخل آن روی «افزودن دسته» کلیک کرده است */
+  defaultParentId?: number | null;
   onBack: () => void;
   onCreated: () => void;
 }) {
@@ -464,7 +467,9 @@ function CategoryCreatePanel({
   const create = useCreateCategory();
 
   const [name, setName] = useState("");
-  const [parentId, setParentId] = useState("");
+  const [parentId, setParentId] = useState(
+    defaultParentId != null ? String(defaultParentId) : ""
+  );
   const [attributeIds, setAttributeIds] = useState<number[]>([]);
   const [filterableIds, setFilterableIds] = useState<number[]>([]);
   const [variantIds, setVariantIds] = useState<number[]>([]);
@@ -908,6 +913,7 @@ export function AdminCategoriesPanel({
         <CategoryCreatePanel
           tree={tree}
           attrOptions={attrOptions}
+          defaultParentId={focusedRootId}
           onBack={() => setPanelView("list")}
           onCreated={() => setPanelView("list")}
         />

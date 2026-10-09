@@ -9,6 +9,7 @@ import type { Product } from "@/lib/api/products";
 import { useCartStore } from "@/stores/cart";
 import { api, getToken } from "@/lib/api/client";
 import { useCompare } from "@/hooks/use-compare";
+import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 
 /** علاقه‌مندی محلی (localStorage) — بدون لاگین هم کار می‌کند؛ با سرور همگام می‌شود */
 export const FAV_LOCAL_KEY = "shahre_sk_favorites";
@@ -75,6 +76,13 @@ export function ProductCardHome({
   const credit = Boolean(product.is_credit_sale);
   const inCompare = compareIds.includes(product.id);
 
+  // API لیست محصولات فیلد main_image را می‌فرستد؛ Demo/API قدیمی image.
+  // آدرس مطلق uploads → مسیر نسبی پروکسی‌شده (next.config rewrite).
+  const image = uploadedDisplayUrl(
+    product.image ?? (product.main_image as string | null) ?? "",
+  );
+  const title = product.title ?? (product as { name?: string }).name ?? "";
+
   // وضعیت قلب: محلی (localStorage) بی‌درنگ؛ سرور (لاگین) در پس‌زمینه merge
   useEffect(() => {
     setFavorited(localFavorites().includes(product.id));
@@ -124,7 +132,7 @@ export function ProductCardHome({
         slug: product.slug ?? "",
         title: product.title ?? (product as { name?: string }).name ?? "",
         price,
-        image: product.image ?? undefined,
+        image: image ?? undefined,
       },
       qty,
     );
@@ -223,11 +231,11 @@ export function ProductCardHome({
 
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="relative pt-9">
-          <Link href={`/products/${product.slug}`} aria-label={product.title}>
+          <Link href={`/products/${product.slug}`} aria-label={title}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={product.image ?? "/images/cement/Saveh-portland-T2.webp"}
-              alt={product.title}
+              src={image || "/images/cement/Saveh-portland-T2.webp"}
+              alt={title}
               className={cn(IMAGE_CLASS, "transition-transform group-hover:scale-105")}
               loading="lazy"
             />
@@ -235,7 +243,7 @@ export function ProductCardHome({
         </div>
 
         <h3 className={cn(TITLE_BASE_CLASS, "mt-2 text-center")}>
-          <Link href={`/products/${product.slug}`}>{product.title}</Link>
+          <Link href={`/products/${product.slug}`}>{title}</Link>
         </h3>
         <p className={cn(SUPPLIER_CLASS, "text-center")}>
           {product.brand?.name ?? "\u00A0"}

@@ -6,7 +6,7 @@ import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminCatalogTableActions } from "@/components/molecules/admin/AdminCatalogTableActions";
-import { AdminCatalogNameCreatePanel } from "@/components/organisms/admin/AdminCatalogNameCreatePanel";
+import { AdminCatalogNameCreateModal } from "@/components/molecules/admin/AdminCatalogNameCreateModal";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import {
@@ -18,7 +18,6 @@ import { queryKeys } from "@/lib/query/keys";
 import type { MockTag } from "@/data/mock-panel-data";
 import { filterCatalogBySearch } from "@/lib/admin-catalog-search";
 import {
-  ADMIN_PANEL_FADE_OVERLAY_CLASS,
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
@@ -150,25 +149,19 @@ export function AdminTagsPanel() {
     );
   }
 
-  if (showCreate) {
-    return (
-      <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
-        <AdminCatalogNameCreatePanel
-          title={t("admin.createTagTitle")}
-          submitLabel={t("admin.addTag")}
-          onBack={() => setShowCreate(false)}
-          onCreated={() => setShowCreate(false)}
-          onCreate={async (name) => {
-            await create.mutateAsync({ name });
-          }}
-          isPending={create.isPending}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+      <AdminCatalogNameCreateModal
+        open={showCreate}
+        title={t("admin.createTagTitle")}
+        submitLabel={t("admin.addTag")}
+        onClose={() => setShowCreate(false)}
+        onCreated={() => setShowCreate(false)}
+        onCreate={async (name) => {
+          await create.mutateAsync({ name });
+        }}
+        isPending={create.isPending}
+      />
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.tags")}

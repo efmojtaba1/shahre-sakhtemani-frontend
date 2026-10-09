@@ -153,6 +153,8 @@ export function AdminAttributeValueCreateModal({
               inlineError
               onErrorDismiss={() => setFieldError("")}
               disabled={isPending}
+              // Enter باید فرم را ثبت کند، نه فوکوس را به دکمه بعدی ببرد
+              enterAdvancesFocus={false}
               onChange={(e) => {
                 setValue(e.target.value);
                 if (fieldError) setFieldError("");

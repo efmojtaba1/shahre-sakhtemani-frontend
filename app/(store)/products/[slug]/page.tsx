@@ -5,6 +5,7 @@ import { productsApi, num, type Product } from "@/lib/api/products";
 import type { Metadata } from "next";
 import { productJsonLd, JsonLd } from "@/lib/seo";
 import { formatPrice } from "@/lib/design-tokens";
+import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import Link from "next/link";
 
 /**
@@ -100,11 +101,13 @@ export default async function ProductPage({
     ? Math.min(...steps)
     : num(product?.min_order as number | string | undefined) || 1;
   const rawImg = product?.image ?? product?.main_image ?? null;
-  const image = typeof rawImg === "string" ? rawImg : null;
+  const image = typeof rawImg === "string" ? uploadedDisplayUrl(rawImg) : null;
   const galleryImgs: string[] = [
     image,
     ...(Array.isArray(product?.gallery)
-      ? (product!.gallery as ({ url?: string } | string)[]).map((g) => (typeof g === "string" ? g : g?.url ?? ""))
+      ? (product!.gallery as ({ url?: string } | string)[]).map((g) =>
+          typeof g === "string" ? uploadedDisplayUrl(g) : uploadedDisplayUrl(g?.url ?? ""),
+        )
       : []),
   ].filter((x): x is string => Boolean(x));
   const hasReal = Boolean(product);
