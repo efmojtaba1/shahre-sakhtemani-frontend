@@ -186,11 +186,12 @@ const SPECS_TAB_CLASS =
   // شوند تا جا برای چند تنوع باز بماند (تنظیم ارتفاع فیلد خاص جدا است).
   "[&_input]:py-1.5 [&_textarea]:py-1.5";
 
-/** توضیحات: ارتفاع ثابت + اسکرول‌بار بیرون از باکس
+/** توضیحات: اشغال کامل فضای باقی‌ماندهٔ تب + اسکرول‌بار بیرون از باکس
  *  (مثل ریل اسکرول جدول سفارشات — خطی، نازک، در سمت چپ در RTL).
- *  اسکرول‌بار خود textarea پنهان است؛ ریل خارجی کار اسکرول را انجام می‌دهد. */
+ *  اسکرول‌بار خود textarea پنهان است؛ ریل خارجی کار اسکرول را انجام می‌دهد.
+ *  ارتفاع از fillHeight می‌آید (flex-1 در ظرف چیدمان). */
 const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
-  "no-scrollbar !min-h-[7rem] !max-h-[7rem] shrink-0 py-2 pe-1 text-sm leading-snug";
+  "no-scrollbar min-h-0 w-full flex-1 py-2 pe-1 text-sm leading-snug";
 
 /** گرید تصاویر — موبایل: ۳ ستون مربعی؛ دسکتاپ: یک ردیف افقی ۵ تایی
  *  (مثل کافیشاپ) — دکمهٔ افزودن به‌عنوان فرزند آخر، همیشه در موقعیت
@@ -1513,15 +1514,18 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
         <div className={TAB_CONTENT_CLASS}>
           {activeTab === 1 && (
             <div className={SPECS_TAB_CLASS}>
-              <Input
-                label={t("admin.catalog.productName")}
-                placeholder={t("admin.catalog.productNamePlaceholder")}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-              <div className="flex items-end gap-2">
-                <div className="relative min-w-0 flex-1 [&_input]:min-h-[38px] [&_input]:border-gray-100 [&_input]:bg-gray-50/60 [&_input]:text-zinc-500 dark:[&_input]:border-white/10 dark:[&_input]:bg-zinc-700/40 dark:[&_input]:text-gray-300">
+              {/* ردیف اول: نام محصول (حداکثر فضا) + بارکد (فقط به اندازهٔ نیاز) */}
+              <div className="flex shrink-0 items-end gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <Input
+                    label={t("admin.catalog.productName")}
+                    placeholder={t("admin.catalog.productNamePlaceholder")}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="relative w-44 shrink-0 [&_input]:min-h-[38px] [&_input]:border-gray-100 [&_input]:bg-gray-50/60 [&_input]:text-zinc-500 dark:[&_input]:border-white/10 dark:[&_input]:bg-zinc-700/40 dark:[&_input]:text-gray-300">
                   <Input
                     label={t("admin.barcode")}
                     value={product?.barcode ?? ""}
@@ -1529,15 +1533,17 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
                     dir="ltr"
                     placeholder={t("admin.barcodeAutoGenerate")}
                     className="cursor-not-allowed"
+                    trailingSlot={
+                      product?.barcode ? (
+                        <span className="flex items-center justify-center text-gray-400">
+                          <Icon name="barcode-scanner" className="h-5 w-5 shrink-0" />
+                        </span>
+                      ) : undefined
+                    }
                   />
                 </div>
-                {product?.barcode ? (
-                  <div className="flex h-[38px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 dark:border-white/10">
-                    <Icon name="barcode-scanner" className="h-5 w-5 shrink-0" />
-                  </div>
-                ) : null}
               </div>
-              <TextareaScrollbarRail contentKey={description}>
+              <TextareaScrollbarRail contentKey={description} className="min-h-0 flex-1">
                 {(textareaRef) => (
                   <Textarea
                     inputRef={textareaRef}
@@ -1545,6 +1551,7 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
                     placeholder={t("admin.catalog.productDescriptionHint")}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
+                    fillHeight
                     className={PRODUCT_DESCRIPTION_TEXTAREA_CLASS}
                   />
                 )}

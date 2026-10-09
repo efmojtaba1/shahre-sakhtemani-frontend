@@ -6,6 +6,8 @@ interface TextareaScrollbarRailProps {
   children: (ref: React.RefObject<HTMLTextAreaElement | null>) => ReactNode;
   /** بازسازی ارتفاع ریل هنگام تغییر محتوا (مقدار متن فیلد) */
   contentKey?: string;
+  /** کلاس اضافه روی ظرف بیرونی (مثلاً برای اشغال کردن فضای باقی‌مانده) */
+  className?: string;
 }
 
 /**
@@ -19,6 +21,7 @@ interface TextareaScrollbarRailProps {
 export function TextareaScrollbarRail({
   children,
   contentKey,
+  className = "",
 }: TextareaScrollbarRailProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -96,8 +99,8 @@ export function TextareaScrollbarRail({
   }, []);
 
   return (
-    <div className="flex min-h-0 items-start gap-1">
-      <div ref={contentRef} className="min-w-0 flex-1 overflow-hidden">
+    <div className={`flex min-h-0 items-start gap-1 ${className}`}>
+      <div ref={contentRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {children(textareaRef)}
       </div>
       <div
