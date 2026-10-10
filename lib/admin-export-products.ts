@@ -22,19 +22,27 @@ export function downloadAdminProductsExcel(
   formatAmount: (price: number) => string,
   filename = "products-list.xlsx"
 ): void {
-  const sheetData: (string | number)[][] = [
-    [labels.name, labels.sku, labels.price, labels.stock, labels.status],
-    ...rows.map((row) => [
+  const hasBarcode = Boolean(labels.barcode) && rows.some((row) => row.barcode);
+
+  const headerRow = hasBarcode
+    ? [labels.barcode as string, labels.name, labels.sku, labels.price, labels.stock, labels.status]
+    : [labels.name, labels.sku, labels.price, labels.stock, labels.status];
+
+  const dataRows = rows.map((row) => {
+    const base = [
       row.name,
       row.sku,
       formatAdminListPriceText(formatAmount(row.price), locale),
       row.stock,
       statusLabel(row.status),
-    ]),
-  ];
+    ];
+    return hasBarcode ? [row.barcode ?? "", ...base] : base;
+  });
+
+  const sheetData: (string | number)[][] = [headerRow, ...dataRows];
 
   if (rows.length === 0) {
-    sheetData.push([labels.empty, "", "", "", ""]);
+    sheetData.push([labels.empty, ...headerRow.slice(1).map(() => "")]);
   }
 
   const worksheet = XLSX.utils.aoa_to_sheet(sheetData);

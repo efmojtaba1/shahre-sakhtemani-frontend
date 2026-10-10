@@ -1,0 +1,311 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useCurrency } from "@/components/providers/CurrencyProvider";
+import { generateQrDataUrl } from "@/lib/generate-qr";
+import { generateBarcode128Svg } from "@/lib/generate-barcode-128";
+import type { PosOrder } from "@/types/pos";
+
+interface Props {
+  order: PosOrder | null;
+  open: boolean;
+  onClose: () => void;
+}
+
+/**
+ * مدال پیش‌نمایش و چاپ فاکتور فروش حضوری
+ *
+ * از pipeline بارکد پروژه استفاده می‌کند:
+ *  - QR (دوربین موبایل) → lib/generate-qr.ts
+ *  - Code128 (اسکنر لیزری) → lib/generate-barcode-128.ts
+ */
+export function PosInvoicePrint({ order, open, onClose }: Props) {
+  const { locale } = useLocale();
+  const { formatMoney } = useCurrency();
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [barcodeSvg, setBarcodeSvg] = useState<string | null>(null);
+
+  // مسیرسازی RTL برای چاپ فارسی
+  const dir = locale === "en" ? "ltr" : "rtl";
+
+  useEffect(() => {
+    if (!open || !order) return;
+
+    let cancelled = false;
+    (async () => {
+      const qr = await generateQrDataUrl(order.barcode, { size: 120, margin: 1 });
+      if (!cancelled) setQrUrl(qr);
+    })();
+
+    const svg = generateBarcode128Svg(order.barcode, {
+      width: 1.6,
+      height: 40,
+      fontSize: 11,
+      margin: 4,
+    });
+    setBarcodeSvg(svg);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, order]);
+
+  // کلید ESC برای بستن
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [open, onClose]);
+
+  if (!open || !order) return null;
+
+  const items = order.items ?? [];
+  const paid = (order.payments ?? []).reduce((s, p) => s + (p.amount ?? 0), 0);
+  const remaining = (order.final_amount ?? 0) - paid;
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 print:static print:p-0 print:bg-white"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        dir={dir}
+        className="flex max-h-[90vh] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl bg-white text-zinc-900 shadow-2xl print:max-h-none print:max-w-none print:rounded-none print:shadow-none dark:bg-zinc-900 dark:text-zinc-100"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* هدر مودال — در چاپ مخفی است */}
+        <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3 print:hidden dark:border-zinc-700">
+          <h3 className="text-sm font-bold">پیش‌نمایش فاکتور</h3>
+          <button
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            aria-label="بستن"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* بدنه قابل چاپ */}
+        <div className="overflow-y-auto px-6 py-5 print:overflow-visible">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-extrabold tracking-tight">
+                فروشگاه شهر ساختمانی
+              </h2>
+              <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                فاکتور فروش حضوری
+              </p>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              {qrUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={qrUrl} alt="QR فاکتور" className="h-[72px] w-[72px]" />
+              ) : null}
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-dashed border-zinc-300 py-3 text-[11px] dark:border-zinc-600">
+            <div>
+              <span className="text-zinc-500 dark:text-zinc-400">شماره فاکتور: </span>
+              <span className="font-bold">{order.order_number}</span>
+            </div>
+            <div>
+              <span className="text-zinc-500 dark:text-zinc-400">تاریخ: </span>
+              <span>{order.created_at}</span>
+            </div>
+            <div>
+              <span className="text-zinc-500 dark:text-zinc-400">صندوق‌دار: </span>
+              <span>{order.pos_operator?.name ?? "—"}</span>
+            </div>
+            <div>
+              <span className="text-zinc-500 dark:text-zinc-400">وضعیت پرداخت: </span>
+              <span className="font-bold">
+                {order.payment_status === "paid"
+                  ? "پرداخت‌شده"
+                  : order.payment_status === "partially_paid"
+                    ? "نسیه (باقی‌مانده)"
+                    : "در انتظار"}
+              </span>
+            </div>
+          </div>
+
+          {/* اطلاعات خریدار */}
+          {order.sold_to ? (
+            <div className="mt-3 rounded-lg bg-zinc-50 px-3 py-2 text-[11px] dark:bg-zinc-800">
+              <div className="font-bold">اطلاعات خریدار</div>
+              <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
+                <div>نام: {order.sold_to.name ?? "—"}</div>
+                <div>تلفن: {order.sold_to.phone ?? "—"}</div>
+                {order.sold_to.national_code ? (
+                  <div>کد ملی: {order.sold_to.national_code}</div>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {/* اقلام */}
+          <table className="mt-4 w-full border-collapse text-[11px]">
+            <thead>
+              <tr className="border-b border-zinc-300 dark:border-zinc-600">
+                <th className="py-1.5 text-start font-bold">کالا</th>
+                <th className="py-1.5 text-center font-bold">تعداد</th>
+                <th className="py-1.5 text-end font-bold">قیمت واحد</th>
+                <th className="py-1.5 text-end font-bold">تخفیف</th>
+                <th className="py-1.5 text-end font-bold">مبلغ کل</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((it) => (
+                <tr
+                  key={it.id}
+                  className="border-b border-zinc-100 dark:border-zinc-800"
+                >
+                  <td className="py-1.5 text-start">
+                    <div className="font-medium">{it.product_name}</div>
+                    {it.variation_name ? (
+                      <div className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                        {it.variation_name}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td className="py-1.5 text-center tabular-nums">{it.quantity}</td>
+                  <td className="py-1.5 text-end tabular-nums">
+                    {formatMoney(it.unit_price)}
+                  </td>
+                  <td className="py-1.5 text-end tabular-nums text-rose-600">
+                    {it.discount_amount
+                      ? `- ${formatMoney(it.discount_amount)}`
+                      : "—"}
+                  </td>
+                  <td className="py-1.5 text-end font-bold tabular-nums">
+                    {formatMoney(it.total_price)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {/* جمع‌بندی */}
+          <div className="mt-3 space-y-1.5 text-[11px]">
+            <div className="flex justify-between">
+              <span className="text-zinc-500 dark:text-zinc-400">جمع کالاها</span>
+              <span className="tabular-nums">
+                {formatMoney(order.total_items_amount)}
+              </span>
+            </div>
+            {order.total_discount_amount ? (
+              <div className="flex justify-between text-rose-600">
+                <span>تخفیف کل فاکتور</span>
+                <span className="tabular-nums">
+                  - {formatMoney(order.total_discount_amount)}
+                </span>
+              </div>
+            ) : null}
+            {order.tax_amount ? (
+              <div className="flex justify-between">
+                <span className="text-zinc-500 dark:text-zinc-400">
+                  مالیات ({order.tax_rate}%)
+                </span>
+                <span className="tabular-nums">{formatMoney(order.tax_amount)}</span>
+              </div>
+            ) : null}
+            <div className="flex justify-between border-t border-zinc-300 pt-1.5 text-sm font-extrabold dark:border-zinc-600">
+              <span>مبلغ نهایی</span>
+              <span className="tabular-nums">
+                {formatMoney(order.final_amount)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-zinc-500 dark:text-zinc-400">پرداخت‌شده</span>
+              <span className="tabular-nums text-emerald-600">
+                {formatMoney(paid)}
+              </span>
+            </div>
+            {remaining > 0 ? (
+              <div className="flex justify-between font-bold text-rose-600">
+                <span>باقی‌مانده (نسیه)</span>
+                <span className="tabular-nums">{formatMoney(remaining)}</span>
+              </div>
+            ) : null}
+          </div>
+
+          {/* روش‌های پرداخت */}
+          {(order.payments ?? []).length > 0 ? (
+            <div className="mt-3 text-[11px]">
+              <div className="font-bold">روش پرداخت</div>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {order.payments.map((p, i) => (
+                  <span
+                    key={i}
+                    className="rounded-full bg-zinc-100 px-2 py-0.5 dark:bg-zinc-800"
+                  >
+                    {PAYMENT_LABELS[p.method] ?? p.method}: {formatMoney(p.amount)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* بارکد خطی قابل اسکن با اسکنر لیزری */}
+          <div className="mt-5 flex flex-col items-center gap-1">
+            {barcodeSvg ? (
+              <div
+                className="max-w-full overflow-hidden"
+                dangerouslySetInnerHTML={{ __html: barcodeSvg }}
+              />
+            ) : null}
+            <div className="text-[10px] text-zinc-500 dark:text-zinc-400">
+              {order.barcode}
+            </div>
+          </div>
+
+          {order.invoice ? (
+            <div className="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-center text-[11px] text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+              فاکتور رسمی شماره {order.invoice.invoice_number} صادر شد
+            </div>
+          ) : null}
+
+          <p className="mt-4 text-center text-[10px] text-zinc-400 dark:text-zinc-500">
+            با تشکر از خرید شما — کالاهای فروخته‌شده قابل بازگشت نیستند
+          </p>
+        </div>
+
+        {/* فوتر مودال — در چاپ مخفی است */}
+        <div className="flex items-center justify-end gap-2 border-t border-zinc-200 px-5 py-3 print:hidden dark:border-zinc-700">
+          <button
+            onClick={onClose}
+            className="rounded-lg px-4 py-2 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            بستن
+          </button>
+          <button
+            onClick={handlePrint}
+            className="rounded-lg bg-orange-500 px-4 py-2 text-xs font-bold text-white transition hover:bg-orange-600"
+          >
+            چاپ فاکتور
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const PAYMENT_LABELS: Record<string, string> = {
+  cash: "نقدی",
+  pos: "کارتخوان",
+  card_to_card: "کارت‌به‌کارت",
+  wallet: "کیف پول",
+  credit: "نسیه",
+  online: "آنلاین",
+  cod: "پرداخت در محل",
+};

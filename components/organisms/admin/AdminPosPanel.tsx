@@ -1,0 +1,818 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "react-toastify";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useCurrency } from "@/components/providers/CurrencyProvider";
+import { Button } from "@/components/atoms/Button";
+import { Icon } from "@/components/atoms/Icon";
+import { Input } from "@/components/atoms/Input";
+import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
+import {
+  usePosProductSearch,
+  useCreatePosSale,
+  usePosOrders,
+  useAddPosPayment,
+} from "@/hooks/queries/use-pos";
+import type {
+  PosCartItem,
+  PosCreateSalePayload,
+  PosOrder,
+  PosPaymentMethod,
+  PosSearchProduct,
+} from "@/types/pos";
+
+const PANEL_CLASS =
+  "flex min-h-[calc(100vh-7rem)] flex-col gap-4 lg:flex-row";
+
+const COLUMN_CLASS =
+  "flex w-full flex-col gap-3 rounded-3xl border border-gray-100 bg-white/80 p-4 shadow-sm shadow-black/5 dark:border-white/10 dark:bg-zinc-900/60 lg:w-1/2";
+
+/**
+ * روش‌های پرداخت قابل انتخاب در صندوق فروش
+ */
+const PAYMENT_METHODS: { value: PosPaymentMethod; labelKey: string }[] = [
+  { value: "cash", labelKey: "admin.posMethodCash" },
+  { value: "pos", labelKey: "admin.posMethodPos" },
+  { value: "card_to_card", labelKey: "admin.posMethodCardToCard" },
+  { value: "wallet", labelKey: "admin.posMethodWallet" },
+];
+
+interface PaymentRow {
+  method: PosPaymentMethod;
+  amount: number;
+  reference: string;
+}
+
+/**
+ * پنل فروش حضوری (POS) — جستجوی محصول، سبد خرید، ثبت فاکتور و چاپ
+ */
+export function AdminPosPanel() {
+  const { t } = useLocale();
+  const { formatMoney } = useCurrency();
+
+  // ── state ──
+  const [search, setSearch] = useState("");
+  const [cart, setCart] = useState<PosCartItem[]>([]);
+  const [saleType, setSaleType] = useState<"cash" | "credit">("cash");
+  const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
+    { method: "cash", amount: 0, reference: "" },
+  ]);
+  const [customer, setCustomer] = useState({
+    name: "",
+    phone: "",
+    nationalCode: "",
+  });
+  const [issueInvoice, setIssueInvoice] = useState(false);
+  const [lastOrder, setLastOrder] = useState<PosOrder | null>(null);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [printOrder, setPrintOrder] = useState<PosOrder | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // ── queries ──
+  const { data: searchResults = [], isFetching: searching } =
+    usePosProductSearch(search);
+  const { data: posOrdersData } = usePosOrders({ per_page: 10 });
+  const recentOrders = posOrdersData?.data ?? [];
+
+  const createSale = useCreatePosSale();
+  const addPayment = useAddPosPayment();
+
+  // ── محاسبات سبد ──
+  const cartTotals = useMemo(() => {
+    let subtotal = 0;
+    let discount = 0;
+    for (const item of cart) {
+      const gross = item.unitPrice * item.qty;
+      let rowDiscount = 0;
+      if (item.discount > 0) {
+        if (item.discountType === "percent") {
+          rowDiscount = (gross * Math.min(item.discount, 100)) / 100;
+        } else {
+          rowDiscount = Math.min(item.discount, gross);
+        }
+      }
+      subtotal += gross;
+      discount += rowDiscount;
+    }
+    const taxable = Math.max(subtotal - discount, 0);
+    const taxRate = 0; // مالیات از تنظیمات بک‌اند اعمال می‌شود
+    const tax = (taxable * taxRate) / 100;
+    const final = taxable + tax;
+    const paid = paymentRows.reduce((sum, p) => sum + (p.amount || 0), 0);
+    return { subtotal, discount, tax, final, paid, due: Math.max(final - paid, 0) };
+  }, [cart, paymentRows]);
+
+  // ── افزودن محصول به سبد ──
+  const addToCart = useCallback(
+    (product: PosSearchProduct, variationId?: number) => {
+      const variation =
+        product.variations.find((v) => v.id === variationId) ??
+        product.variations[0];
+      if (!variation) return;
+
+      setCart((prev) => {
+        const existing = prev.find((c) => c.variationId === variation.id);
+        if (existing) {
+          if (existing.qty >= variation.quantity) {
+            toast.error(t("admin.posInsufficientStock"));
+            return prev;
+          }
+          return prev.map((c) =>
+            c.variationId === variation.id ? { ...c, qty: c.qty + 1 } : c
+          );
+        }
+        const useCredit =
+          saleType === "credit" &&
+          product.is_credit_sale &&
+          variation.credit_price !== null &&
+          variation.credit_price !== undefined;
+        return [
+          ...prev,
+          {
+            variationId: variation.id,
+            productId: product.id,
+            name: product.name,
+            variationName: variation.name,
+            unitLabel: product.unit_label,
+            price: variation.price,
+            creditPrice: variation.credit_price,
+            maxQty: variation.quantity,
+            isCreditSale: product.is_credit_sale,
+            qty: 1,
+            discount: 0,
+            discountType: "amount",
+            unitPrice: useCredit
+              ? (variation.credit_price as number)
+              : variation.final_price,
+          },
+        ];
+      });
+      setSearch("");
+      // فوکوس مجدد روی جستجو برای اسکن سریع
+      setTimeout(() => searchInputRef.current?.focus(), 0);
+    },
+    [saleType, t]
+  );
+
+  // ── Enter روی اولین نتیجه ──
+  const handleSearchKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && searchResults.length > 0) {
+      e.preventDefault();
+      addToCart(searchResults[0]);
+    }
+  };
+
+  // ── آپدیت خط سبد ──
+  const updateCartItem = (variationId: number, patch: Partial<PosCartItem>) => {
+    setCart((prev) =>
+      prev.map((c) => (c.variationId === variationId ? { ...c, ...patch } : c))
+    );
+  };
+
+  const removeCartItem = (variationId: number) => {
+    setCart((prev) => prev.filter((c) => c.variationId !== variationId));
+  };
+
+  // ── تغییر نوع فروش (نقدی/امانی) ──
+  const handleSaleTypeChange = (type: "cash" | "credit") => {
+    setSaleType(type);
+    setCart((prev) =>
+      prev.map((c) => {
+        const useCredit =
+          type === "credit" && c.isCreditSale && c.creditPrice !== null;
+        return {
+          ...c,
+          unitPrice: useCredit ? (c.creditPrice as number) : c.price,
+        };
+      })
+    );
+  };
+
+  // ── مدیریت ردیف‌های پرداخت ──
+  const updatePaymentRow = (idx: number, patch: Partial<PaymentRow>) => {
+    setPaymentRows((prev) =>
+      prev.map((p, i) => (i === idx ? { ...p, ...patch } : p))
+    );
+  };
+
+  const addPaymentRow = () => {
+    setPaymentRows((prev) => [
+      ...prev,
+      { method: "cash", amount: 0, reference: "" },
+    ]);
+  };
+
+  const removePaymentRow = (idx: number) => {
+    setPaymentRows((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  // ── ثبت فروش ──
+  const handleSubmit = () => {
+    if (cart.length === 0) {
+      toast.error(t("admin.posCartEmpty"));
+      return;
+    }
+    if (issueInvoice && !customer.nationalCode.trim()) {
+      toast.error(t("admin.posIssueInvoiceHint"));
+      return;
+    }
+
+    // اعتبارسنجی موجودی
+    for (const item of cart) {
+      if (item.qty > item.maxQty) {
+        toast.error(`${t("admin.posInsufficientStock")} — ${item.name}`);
+        return;
+      }
+    }
+
+    const payload: PosCreateSalePayload = {
+      customer: {
+        name: customer.name.trim() || undefined,
+        first_name: customer.name.trim().split(" ")[0] || undefined,
+        last_name:
+          customer.name.trim().split(" ").slice(1).join(" ") || undefined,
+        phone: customer.phone.trim() || undefined,
+        national_code: customer.nationalCode.trim() || undefined,
+      },
+      items: cart.map((c) => ({
+        variation_id: c.variationId,
+        quantity: c.qty,
+        unit_price: c.unitPrice,
+        discount: c.discount || undefined,
+        discount_type: c.discountType,
+      })),
+      payments: paymentRows
+        .filter((p) => p.amount > 0)
+        .map((p) => ({
+          method: p.method,
+          amount: p.amount,
+          reference: p.reference.trim() || undefined,
+        })),
+      sale_type: saleType,
+      issue_invoice: issueInvoice,
+    };
+
+    createSale.mutate(payload, {
+      onSuccess: (order) => {
+        toast.success(t("admin.posSuccessMessage"));
+        setLastOrder(order);
+        setShowSuccessModal(true);
+        // پاکسازی
+        setCart([]);
+        setCustomer({ name: "", phone: "", nationalCode: "" });
+        setPaymentRows([{ method: "cash", amount: 0, reference: "" }]);
+        setIssueInvoice(false);
+      },
+      onError: (err) => {
+        toast.error(err.message || t("admin.posFailedMessage"));
+      },
+    });
+  };
+
+  // ── چاپ فاکتور ──
+  const handlePrint = (order: PosOrder) => {
+    setPrintOrder(order);
+  };
+
+  // فوکوس اولیه روی جستجو (آماده برای اسکنر)
+  useEffect(() => {
+    searchInputRef.current?.focus();
+  }, []);
+
+  return (
+    <div className={PANEL_CLASS}>
+      {/* ───────── ستون جستجو + فاکتورهای اخیر ───────── */}
+      <div className={COLUMN_CLASS}>
+        <h2 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
+          {t("admin.posTitle")}
+        </h2>
+
+        <AdminPanelSearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder={t("admin.posSearchPlaceholder")}
+          inputClassName="font-dana"
+        />
+        <p className="text-xs text-gray-400">
+          {t("admin.posSearchHint")}
+        </p>
+
+        {/* نتایج جستجو */}
+        <div className="flex flex-col gap-2">
+          {searching && (
+            <div className="py-4 text-center text-sm text-gray-400">
+              در حال جستجو...
+            </div>
+          )}
+          {!searching && search.trim() && searchResults.length === 0 && (
+            <div className="py-4 text-center text-sm text-gray-400">
+              {t("admin.posNoResults")}
+            </div>
+          )}
+          {searchResults.map((product) => (
+            <div
+              key={product.id}
+              className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-3 transition hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800/60"
+            >
+              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gray-50 dark:bg-zinc-700">
+                {product.main_image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={product.main_image}
+                    alt={product.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : null}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-dana-medium text-sm text-zinc-700 dark:text-white">
+                  {product.name}
+                </div>
+                <div className="truncate text-xs text-gray-400">
+                  {product.category_name} • بارکد: {product.barcode ?? "—"}
+                </div>
+                {product.variations.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {product.variations.slice(0, 3).map((v) => (
+                      <span
+                        key={v.id}
+                        className="rounded-md bg-gray-50 px-1.5 py-0.5 text-[11px] text-gray-500 dark:bg-zinc-700 dark:text-gray-300"
+                      >
+                        {v.name || "پیش‌فرض"} • {formatMoney(v.final_price)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <Button
+                variant="primary"
+                className="shrink-0 px-3 py-2 text-xs"
+                onClick={() => addToCart(product)}
+              >
+                افزودن
+              </Button>
+            </div>
+          ))}
+        </div>
+
+        {/* فاکتورهای اخیر */}
+        <div className="mt-2 border-t border-gray-100 pt-3 dark:border-white/10">
+          <h3 className="mb-2 font-dana-demibold text-sm text-zinc-700 dark:text-white">
+            {t("admin.posRecentSales")}
+          </h3>
+          <div className="flex flex-col gap-1.5">
+            {recentOrders.length === 0 && (
+              <p className="text-xs text-gray-400">فاکتوری ثبت نشده است</p>
+            )}
+            {recentOrders.map((order) => (
+              <button
+                key={order.id}
+                type="button"
+                onClick={() => handlePrint(order)}
+                className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 px-3 py-2 text-right transition hover:border-orange-200 dark:border-white/10 dark:hover:border-orange-300/30"
+              >
+                <div className="min-w-0">
+                  <span className="block truncate text-sm font-dana-medium text-zinc-700 dark:text-white">
+                    {order.order_number}
+                  </span>
+                  <span className="block text-xs text-gray-400">
+                    {order.sold_to?.name ?? "بدون نام"} •{" "}
+                    {order.created_at_jalali}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
+                    {formatMoney(order.final_amount)}
+                  </span>
+                  <span
+                    className={
+                      "rounded-md px-1.5 py-0.5 text-[11px] " +
+                      (order.payment_status === "paid"
+                        ? "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300"
+                        : order.payment_status === "partially_paid"
+                        ? "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                        : "bg-gray-50 text-gray-500 dark:bg-zinc-700 dark:text-gray-300")
+                    }
+                  >
+                    {order.payment_status_label}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ───────── ستون سبد خرید + پرداخت ───────── */}
+      <div className={COLUMN_CLASS}>
+        <h2 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
+          {t("admin.posCartEmpty").includes("خالی")
+            ? "سبد خرید حضوری"
+            : t("admin.posCartEmpty")}
+        </h2>
+
+        {/* اقلام سبد */}
+        <div className="flex flex-col gap-2">
+          {cart.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-gray-200 py-8 text-center text-sm text-gray-400 dark:border-white/10">
+              {t("admin.posCartEmpty")}
+            </div>
+          )}
+          {cart.map((item) => (
+            <div
+              key={item.variationId}
+              className="rounded-2xl border border-gray-100 bg-white p-3 dark:border-white/10 dark:bg-zinc-800/60"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="block truncate font-dana-medium text-sm text-zinc-700 dark:text-white">
+                    {item.name}
+                  </span>
+                  <span className="block text-xs text-gray-400">
+                    {item.variationName || "تنوع پیش‌فرض"} • موجودی:{" "}
+                    {item.maxQty}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeCartItem(item.variationId)}
+                  className="shrink-0 text-red-400 transition hover:text-red-600"
+                  aria-label={t("admin.posRemove")}
+                >
+                  <Icon name="trash" className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-end gap-2">
+                {/* تعداد */}
+                <div className="w-24">
+                  <Input
+                    label={t("admin.posQty")}
+                    type="number"
+                    min={1}
+                    max={item.maxQty}
+                    value={item.qty}
+                    onChange={(e) =>
+                      updateCartItem(item.variationId, {
+                        qty: Math.max(
+                          1,
+                          Math.min(Number(e.target.value), item.maxQty)
+                        ),
+                      })
+                    }
+                  />
+                </div>
+                {/* قیمت واحد */}
+                <div className="w-32">
+                  <Input
+                    label={t("admin.posPrice")}
+                    type="number"
+                    min={0}
+                    value={item.unitPrice}
+                    onChange={(e) =>
+                      updateCartItem(item.variationId, {
+                        unitPrice: Math.max(0, Number(e.target.value)),
+                      })
+                    }
+                  />
+                </div>
+                {/* تخفیف */}
+                <div className="w-28">
+                  <Input
+                    label={t("admin.posDiscount")}
+                    type="number"
+                    min={0}
+                    value={item.discount}
+                    onChange={(e) =>
+                      updateCartItem(item.variationId, {
+                        discount: Math.max(0, Number(e.target.value)),
+                      })
+                    }
+                  />
+                </div>
+                {/* نوع تخفیف */}
+                <div className="w-24">
+                  <label className="mb-1 block text-xs text-gray-400">
+                    نوع تخفیف
+                  </label>
+                  <select
+                    value={item.discountType}
+                    onChange={(e) =>
+                      updateCartItem(item.variationId, {
+                        discountType: e.target.value as "amount" | "percent",
+                      })
+                    }
+                    className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  >
+                    <option value="amount">تومان</option>
+                    <option value="percent">درصد</option>
+                  </select>
+                </div>
+                {/* جمع خط */}
+                <div className="flex-1 text-left">
+                  <label className="mb-1 block text-xs text-gray-400">
+                    {t("admin.posTotal")}
+                  </label>
+                  <span className="font-dana-demibold text-sm text-zinc-700 dark:text-white">
+                    {formatMoney(
+                      item.unitPrice * item.qty -
+                        (item.discountType === "percent"
+                          ? (item.unitPrice *
+                              item.qty *
+                              Math.min(item.discount, 100)) /
+                            100
+                          : Math.min(
+                              item.discount,
+                              item.unitPrice * item.qty
+                            ))
+                    )}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* نوع فروش */}
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-500 dark:text-gray-300">
+            {t("admin.posSaleType")}:
+          </span>
+          <div className="flex gap-1.5">
+            {(["cash", "credit"] as const).map((type) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => handleSaleTypeChange(type)}
+                className={
+                  "rounded-xl px-4 py-2 text-sm transition " +
+                  (saleType === type
+                    ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
+                    : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
+                }
+              >
+                {type === "cash"
+                  ? t("admin.posSaleTypeCash")
+                  : t("admin.posSaleTypeCredit")}
+              </button>
+            ))}
+          </div>
+          {saleType === "credit" &&
+            cart.some((c) => !c.isCreditSale) && (
+              <span className="text-xs text-amber-600 dark:text-amber-400">
+                {t("admin.posCreditPriceAlert")}
+              </span>
+            )}
+        </div>
+
+        {/* اطلاعات خریدار */}
+        <div className="rounded-2xl border border-gray-100 p-3 dark:border-white/10">
+          <h3 className="mb-2 font-dana-demibold text-sm text-zinc-700 dark:text-white">
+            {t("admin.posCustomer")}
+          </h3>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Input
+              label={t("admin.posCustomerName")}
+              value={customer.name}
+              onChange={(e) =>
+                setCustomer((c) => ({ ...c, name: e.target.value }))
+              }
+            />
+            <Input
+              label={t("admin.posCustomerPhone")}
+              value={customer.phone}
+              onChange={(e) =>
+                setCustomer((c) => ({ ...c, phone: e.target.value }))
+              }
+            />
+            <Input
+              label={t("admin.posCustomerNationalCode")}
+              value={customer.nationalCode}
+              onChange={(e) =>
+                setCustomer((c) => ({ ...c, nationalCode: e.target.value }))
+              }
+            />
+          </div>
+        </div>
+
+        {/* پرداخت‌ها */}
+        <div className="rounded-2xl border border-gray-100 p-3 dark:border-white/10">
+          <h3 className="mb-2 font-dana-demibold text-sm text-zinc-700 dark:text-white">
+            {t("admin.posPayments")}
+          </h3>
+          <div className="flex flex-col gap-2">
+            {paymentRows.map((row, idx) => (
+              <div key={idx} className="flex flex-wrap items-end gap-2">
+                <div className="w-32">
+                  <label className="mb-1 block text-xs text-gray-400">
+                    {t("admin.posPayments")}
+                  </label>
+                  <select
+                    value={row.method}
+                    onChange={(e) =>
+                      updatePaymentRow(idx, {
+                        method: e.target.value as PosPaymentMethod,
+                      })
+                    }
+                    className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  >
+                    {PAYMENT_METHODS.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {t(m.labelKey)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="w-32">
+                  <Input
+                    label={t("admin.posPaymentAmount")}
+                    type="number"
+                    min={0}
+                    value={row.amount}
+                    onChange={(e) =>
+                      updatePaymentRow(idx, {
+                        amount: Math.max(0, Number(e.target.value)),
+                      })
+                    }
+                  />
+                </div>
+                <div className="flex-1">
+                  <Input
+                    label={t("admin.posPaymentReference")}
+                    value={row.reference}
+                    onChange={(e) =>
+                      updatePaymentRow(idx, { reference: e.target.value })
+                    }
+                  />
+                </div>
+                {paymentRows.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removePaymentRow(idx)}
+                    className="shrink-0 text-red-400 transition hover:text-red-600"
+                    aria-label={t("admin.posRemove")}
+                  >
+                    <Icon name="trash" className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={addPaymentRow}
+            className="mt-2 flex items-center gap-1 text-sm text-teal-600 transition hover:text-teal-700 dark:text-emerald-400"
+          >
+            <span className="text-lg leading-none">+</span>
+            {t("admin.posAddPaymentRow")}
+          </button>
+        </div>
+
+        {/* جمع‌بندی */}
+        <div className="rounded-2xl border border-gray-100 bg-gray-50/50 p-3 dark:border-white/10 dark:bg-zinc-800/40">
+          <div className="flex flex-col gap-1.5 text-sm">
+            <div className="flex justify-between text-gray-500 dark:text-gray-300">
+              <span>{t("admin.posSubtotal")}</span>
+              <span>{formatMoney(cartTotals.subtotal)}</span>
+            </div>
+            {cartTotals.discount > 0 && (
+              <div className="flex justify-between text-red-500">
+                <span>{t("admin.posDiscountTotal")}</span>
+                <span>{formatMoney(cartTotals.discount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between border-t border-gray-100 pt-1.5 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
+              <span>{t("admin.posFinal")}</span>
+              <span>{formatMoney(cartTotals.final)}</span>
+            </div>
+            {cartTotals.paid > 0 && (
+              <div className="flex justify-between text-green-600 dark:text-green-400">
+                <span>{t("admin.posPaid")}</span>
+                <span>{formatMoney(cartTotals.paid)}</span>
+              </div>
+            )}
+            {cartTotals.due > 0 && (
+              <div className="flex justify-between text-amber-600 dark:text-amber-400">
+                <span>{t("admin.posDue")}</span>
+                <span>{formatMoney(cartTotals.due)}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* صدور فاکتور رسمی */}
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-700 dark:text-white">
+          <input
+            type="checkbox"
+            checked={issueInvoice}
+            onChange={(e) => setIssueInvoice(e.target.checked)}
+            className="h-4 w-4 accent-teal-600 dark:accent-emerald-500"
+          />
+          <span>{t("admin.posIssueInvoice")}</span>
+          <span className="text-xs text-gray-400">
+            {t("admin.posIssueInvoiceHint")}
+          </span>
+        </label>
+
+        {/* دکمه ثبت */}
+        <Button
+          variant="primary"
+          fullWidth
+          disabled={createSale.isPending || cart.length === 0}
+          onClick={handleSubmit}
+          className="py-4"
+        >
+          {createSale.isPending ? t("admin.posSubmitting") : t("admin.posSubmit")}
+        </Button>
+      </div>
+
+      {/* ───────── مودال موفقیت ───────── */}
+      {showSuccessModal && lastOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
+            <div className="mb-4 text-center">
+              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
+                <svg
+                  className="h-7 w-7 text-green-600 dark:text-green-400"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M5 13l4 4L19 7"
+                  />
+                </svg>
+              </div>
+              <h3 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
+                {t("admin.posSuccessMessage")}
+              </h3>
+              <p className="mt-1 text-sm text-gray-400">
+                {t("admin.posInvoice")}: {lastOrder.order_number}
+              </p>
+            </div>
+            <div className="mb-4 flex flex-col gap-1 rounded-2xl bg-gray-50 p-3 text-sm dark:bg-zinc-800/60">
+              <div className="flex justify-between">
+                <span className="text-gray-500 dark:text-gray-300">
+                  {t("admin.posFinal")}
+                </span>
+                <span className="font-dana-demibold">
+                  {formatMoney(lastOrder.final_amount)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500 dark:text-gray-300">
+                  {t("admin.posPaid")}
+                </span>
+                <span className="font-dana-demibold text-green-600 dark:text-green-400">
+                  {formatMoney(lastOrder.paid_amount)}
+                </span>
+              </div>
+              {lastOrder.due_amount > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500 dark:text-gray-300">
+                    {t("admin.posDue")}
+                  </span>
+                  <span className="font-dana-demibold text-amber-600 dark:text-amber-400">
+                    {formatMoney(lastOrder.due_amount)}
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => handlePrint(lastOrder)}
+              >
+                {t("admin.posPrintInvoice")}
+              </Button>
+              <Button
+                variant="primary"
+                className="flex-1"
+                onClick={() => {
+                  setShowSuccessModal(false);
+                  setLastOrder(null);
+                  searchInputRef.current?.focus();
+                }}
+              >
+                {t("admin.posSubmit")} جدید
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* مدال پیش‌نمایش و چاپ فاکتور */}
+      <PosInvoicePrint
+        order={printOrder}
+        open={!!printOrder}
+        onClose={() => setPrintOrder(null)}
+      />
+    </div>
+  );
+}

@@ -1,3 +1,4 @@
+import { generateBarcode128Svg } from "@/lib/generate-barcode-128";
 import type { LocaleCode } from "@/types";
 import type { AdminProductRow } from "@/types/admin-product";
 
@@ -142,6 +143,8 @@ export interface AdminProductsListColumnLabels {
   stock: string;
   status: string;
   empty: string;
+  /** ستون بارکد — اختیاری؛ فقط اگر products بارکد داشته باشند نمایش داده می‌شود */
+  barcode?: string;
 }
 
 export function buildAdminProductsListTableRowsHtml(
@@ -151,22 +154,62 @@ export function buildAdminProductsListTableRowsHtml(
   statusLabel: (status: AdminProductRow["status"]) => string,
   formatAmount: (price: number) => string
 ): string {
+  const hasBarcode = rows.some((row) => row.barcode);
+
   if (rows.length === 0) {
-    return `<tr><td colspan="5" style="text-align:center;padding:16px;color:#666">${escapeAdminListHtml(labels.empty)}</td></tr>`;
+    return `<tr><td colspan="${hasBarcode ? 6 : 5}" style="text-align:center;padding:16px;color:#666">${escapeAdminListHtml(labels.empty)}</td></tr>`;
   }
 
   return rows
-    .map(
-      (row) => `
+    .map((row) => {
+      const barcodeCell = hasBarcode
+        ? buildProductBarcodeCellHtml(row.barcode)
+        : "";
+      return `
         <tr>
           <td>${escapeAdminListHtml(row.name)}</td>
           <td dir="ltr" class="col-sku">${escapeAdminListHtml(row.sku ?? "")}</td>
                     ${buildAdminListPriceCell(formatAmount(row.price ?? 0), locale)}
                     <td dir="ltr" class="col-stock">${escapeAdminListHtml(String(row.stock ?? 0))}</td>
-          <td class="col-status">${escapeAdminListHtml(statusLabel(row.status))}</td>
-        </tr>`
-    )
+          <td class="col-status">${escapeAdminListHtml(statusLabel(row.status))}</td>${barcodeCell}
+        </tr>`;
+    })
     .join("");
+}
+
+/** سلول بارکد محصول برای خروجی چاپ/PDF */
+function buildProductBarcodeCellHtml(barcode?: string | null): string {
+  const text = (barcode ?? "").trim();
+  if (!text) {
+    return `<td dir="ltr" class="col-barcode" style="color:#9ca3af">—</td>`;
+  }
+  const svg = generateBarcode128Svg(text, {
+    height: 34,
+    width: 1.6,
+    fontSize: 10,
+    margin: 2,
+    displayValue: true,
+  });
+  if (!svg) {
+    return `<td dir="ltr" class="col-barcode">${escapeAdminListHtml(text)}</td>`;
+  }
+  const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  return `<td dir="ltr" class="col-barcode"><img src="${dataUrl}" alt="${escapeAdminListHtml(text)}" style="max-height:52px;width:auto" /></td>`;
+}
+
+export function buildAdminProductsListHeaderHtml(
+  labels: AdminProductsListColumnLabels,
+  hasBarcode: boolean
+): string {
+  const barcodeHeader = labels.barcode ?? "بارکد";
+  return `<tr>
+            <th>${escapeAdminListHtml(labels.name)}</th>
+            <th class="col-sku">${escapeAdminListHtml(labels.sku)}</th>
+            <th class="col-price">${escapeAdminListHtml(labels.price)}</th>
+            <th class="col-stock">${escapeAdminListHtml(labels.stock)}</th>
+            <th class="col-status">${escapeAdminListHtml(labels.status)}</th>
+            ${hasBarcode ? `<th class="col-barcode">${escapeAdminListHtml(barcodeHeader)}</th>` : ""}
+          </tr>`;
 }
 
 export function buildAdminProductsListDocumentHtml(options: {
@@ -187,6 +230,8 @@ export function buildAdminProductsListDocumentHtml(options: {
     options.statusLabel,
     options.formatAmount
   );
+  const hasBarcode = options.rows.some((row) => row.barcode);
+  const headerCells = buildAdminProductsListHeaderHtml(options.labels, hasBarcode);
 
   return `<!DOCTYPE html>
 <html lang="${options.locale === "fa" ? "fa" : "en"}" dir="${options.locale === "fa" ? "rtl" : "ltr"}">
@@ -203,13 +248,7 @@ export function buildAdminProductsListDocumentHtml(options: {
     <div class="table-wrap">
       <table>
         <thead>
-          <tr>
-            <th>${escapeAdminListHtml(options.labels.name)}</th>
-            <th class="col-sku">${escapeAdminListHtml(options.labels.sku)}</th>
-            <th class="col-price">${escapeAdminListHtml(options.labels.price)}</th>
-            <th class="col-stock">${escapeAdminListHtml(options.labels.stock)}</th>
-            <th class="col-status">${escapeAdminListHtml(options.labels.status)}</th>
-          </tr>
+          ${headerCells}
         </thead>
         <tbody>${tableRows}</tbody>
       </table>

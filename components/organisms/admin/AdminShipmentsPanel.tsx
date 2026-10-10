@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { BarcodeImage } from "@/components/atoms/BarcodeImage";
 import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { renderAdminOrderStatusFilterChipLabel } from "@/components/molecules/admin/AdminOrderStatusFilterChipLabel";
@@ -143,6 +144,12 @@ export function AdminShipmentsPanel({
   const exportColumns = useMemo((): AdminTableListColumn<MockShipment>[] => {
     return [
       {
+        header: t("admin.barcode"),
+        dir: "ltr",
+        barcode: true,
+        value: (r) => r.barcode ?? "",
+      },
+      {
         header: t("admin.shipmentOrder"),
         dir: "ltr",
         value: (r) => r.order_number,
@@ -227,6 +234,29 @@ export function AdminShipmentsPanel({
     }
 
     return [
+      {
+        key: "barcode",
+        header: t("admin.barcode"),
+        align: "start" as const,
+        className: "max-lg:hidden lg:px-3 lg:py-2",
+        render: (r: MockShipment) =>
+          r.barcode ? (
+            <BarcodeImage
+              value={r.barcode}
+              height={30}
+              width={1.4}
+              fontSize={9}
+              className="inline-block max-w-[140px]"
+            />
+          ) : (
+            <span
+              dir="ltr"
+              className="inline-block font-dana tabular-nums text-zinc-500 dark:text-gray-400 lg:text-xs"
+            >
+              —
+            </span>
+          ),
+      },
       {
         key: "order_number",
         header: t("admin.shipmentOrder"),

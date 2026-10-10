@@ -15,6 +15,8 @@ export interface AdminProductRow {
   main_image: string | null;
   category_id: number | null;
   supplier_id: number | null;
+  /** بارکد محصول — از بک‌اند ProductResource می‌آید */
+  barcode?: string | null;
 }
 
 /** پاسخ GET محصول — شامل متادیتای ویزارد در حالت mock */

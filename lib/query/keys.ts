@@ -70,5 +70,9 @@ export const queryKeys = {
     settings: () => ["admin", "settings"] as const,
     marketPrices: () => ["admin", "marketPrices"] as const,
     analytics: () => ["admin", "analytics"] as const,
+    posProducts: (q: string) => ["admin", "pos", "products", q] as const,
+    posOrders: (params?: Record<string, unknown>) =>
+      ["admin", "pos", "orders", params ?? {}] as const,
+    posOrder: (id: number | string) => ["admin", "pos", "order", id] as const,
   },
 } as const;

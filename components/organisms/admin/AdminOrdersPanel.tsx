@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdminPrintIcon } from "@/components/atoms/icons/AdminPrintIcon";
-import { Icon } from "@/components/atoms/Icon";
+import { BarcodeImage } from "@/components/atoms/BarcodeImage";
+import { DeliveryTruckIcon } from "@/components/atoms/icons/DeliveryTruckIcon";
 import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { renderAdminOrderStatusFilterChipLabel } from "@/components/molecules/admin/AdminOrderStatusFilterChipLabel";
@@ -17,6 +18,7 @@ import {
   type AdminOrderDetailTabId,
 } from "@/components/organisms/admin/AdminOrderDetailPanel";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { useAdminOrders } from "@/hooks/queries/use-admin-panel";
 import {
@@ -143,7 +145,8 @@ export function AdminOrdersPanel({
       {
         header: t("admin.barcode"),
         dir: "ltr",
-        value: (r) => r.barcode ?? "—",
+        barcode: true,
+        value: (r) => r.barcode ?? "",
       },
       { header: t("admin.customer"), value: (r) => r.customer },
       {
@@ -290,8 +293,16 @@ export function AdminOrdersPanel({
         align: "start" as const,
         className: "max-lg:w-[26%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
         render: (r: MockAdminOrder) => (
-          <span className="inline-block text-orange-300 max-lg:block max-lg:max-w-full max-lg:truncate max-lg:text-xs">
-            {r.order_number}
+          <span className="inline-flex items-center gap-1.5 text-orange-300 max-lg:flex max-lg:max-w-full max-lg:truncate max-lg:text-xs">
+            <span className="max-lg:truncate">{r.order_number}</span>
+            {r.channel === "pickup" && (
+              <span
+                className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400"
+                title={t("admin.pos.pickupTagTitle")}
+              >
+                {t("admin.pos.pickup")}
+              </span>
+            )}
           </span>
         ),
       },
@@ -300,14 +311,23 @@ export function AdminOrdersPanel({
         header: t("admin.barcode"),
         align: "start" as const,
         className: "max-lg:hidden lg:px-3 lg:py-2",
-        render: (r: MockAdminOrder) => (
-          <span
-            dir="ltr"
-            className="inline-block font-dana tabular-nums text-zinc-500 dark:text-gray-400 lg:text-xs"
-          >
-            {r.barcode ?? "—"}
-          </span>
-        ),
+        render: (r: MockAdminOrder) =>
+          r.barcode ? (
+            <BarcodeImage
+              value={r.barcode}
+              height={30}
+              width={1.4}
+              fontSize={9}
+              className="inline-block max-w-[140px]"
+            />
+          ) : (
+            <span
+              dir="ltr"
+              className="inline-block font-dana tabular-nums text-zinc-500 dark:text-gray-400 lg:text-xs"
+            >
+              —
+            </span>
+          ),
       },
       {
         key: "customer",
@@ -484,9 +504,9 @@ export function AdminOrdersPanel({
             onClick={() => router.push("/admin/orders/bulk-ship")}
             aria-label={t("admin.bulkShipTitle")}
             title={t("admin.bulkShipTitle")}
-            className="flex h-[38px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+            className={ADMIN_PRINT_ICON_BTN_CLASS}
           >
-            <Icon name="truck-checklist" className="h-6 w-6 shrink-0" />
+            <DeliveryTruckIcon className="h-6 w-6" />
           </button>
           <AdminListExportActions
           disabled={exportDisabled}

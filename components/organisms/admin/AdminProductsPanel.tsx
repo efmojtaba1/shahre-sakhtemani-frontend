@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/atoms/Icon";
+import { BarcodeImage } from "@/components/atoms/BarcodeImage";
 import { CheckListIcon } from "@/components/atoms/icons/CheckListIcon";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
@@ -81,6 +82,7 @@ export function AdminProductsPanel() {
       price: t("admin.price"),
       stock: t("admin.stock"),
       status: t("admin.status"),
+      barcode: t("admin.barcode"),
       empty: t("common.noData"),
       exportedAt,
       metaLine: exportedAt,
@@ -160,6 +162,30 @@ export function AdminProductsPanel() {
   }
 
   const columns = [
+    {
+      key: "barcode",
+      header: t("admin.barcode"),
+      align: "start" as const,
+      className:
+        "hidden lg:table-cell lg:w-[14%] lg:min-w-0 lg:max-w-[14%] lg:px-3 lg:py-2",
+      render: (row: AdminProductRow) =>
+        row.barcode ? (
+          <BarcodeImage
+            value={row.barcode}
+            height={30}
+            width={1.4}
+            fontSize={9}
+            className="inline-block max-w-[130px]"
+          />
+        ) : (
+          <span
+            dir="ltr"
+            className="inline-block font-dana tabular-nums text-zinc-500 dark:text-gray-400 lg:text-xs"
+          >
+            —
+          </span>
+        ),
+    },
     {
       key: "name",
       header: t("admin.name"),

@@ -1,4 +1,5 @@
 import { openHtmlPreview } from "@/lib/open-html-preview";
+import { generateBarcode128Svg } from "@/lib/generate-barcode-128";
 import type { MockAdminOrder } from "@/data/mock-panel-data";
 
 export interface PrintOrdersLabels {
@@ -21,6 +22,29 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/**
+ * ساخت HTML سلول بارکد (تصویر Code128 به‌صورت SVG data URL).
+ * اگر مقدار خالی باشد، یک خط تیره نمایش می‌دهد.
+ */
+function buildBarcodeCellHtml(value?: string | null): string {
+  const text = (value ?? "").trim();
+  if (!text) {
+    return `<td dir="ltr" style="color:#9ca3af">—</td>`;
+  }
+  const svg = generateBarcode128Svg(text, {
+    height: 34,
+    width: 1.6,
+    fontSize: 10,
+    margin: 2,
+    displayValue: true,
+  });
+  if (!svg) {
+    return `<td dir="ltr">${escapeHtml(text)}</td>`;
+  }
+  const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  return `<td dir="ltr" class="col-center"><img src="${dataUrl}" alt="${escapeHtml(text)}" style="max-height:52px;width:auto" /></td>`;
+}
+
 /** باز کردن پنجره چاپ برای لیست سفارشات فیلترشده */
 export function printAdminOrdersList(
   rows: MockAdminOrder[],
@@ -36,7 +60,7 @@ export function printAdminOrdersList(
             (row) => `
         <tr>
           <td dir="ltr">${escapeHtml(row.order_number)}</td>
-          <td dir="ltr">${escapeHtml(row.barcode ?? "—")}</td>
+          ${buildBarcodeCellHtml(row.barcode)}
           <td>${escapeHtml(row.customer)}</td>
           <td dir="ltr">${escapeHtml(formatAmount(row.total))}</td>
           <td>${escapeHtml(statusLabel(row.status))}</td>

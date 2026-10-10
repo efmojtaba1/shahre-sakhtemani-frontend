@@ -1029,6 +1029,7 @@ export interface MockAdminOrder {
   id: number;
   order_number: string;
   barcode?: string;
+  channel?: "online" | "pickup";
   customer: string;
   total: number;
   status: string;
@@ -1163,6 +1164,7 @@ export interface MockShipment {
   customer: string;
   province: string;
   city: string;
+  barcode?: string;
 }
 
 export const MOCK_SHIPMENTS: MockShipment[] = [
@@ -1176,6 +1178,7 @@ export const MOCK_SHIPMENTS: MockShipment[] = [
     customer: "مریم احمدی",
     province: "تهران",
     city: "تهران",
+    barcode: "6290100010024",
   },
   {
     id: 3,
@@ -1187,6 +1190,7 @@ export const MOCK_SHIPMENTS: MockShipment[] = [
     customer: "حسین کریمی",
     province: "اصفهان",
     city: "اصفهان",
+    barcode: "6290100010031",
   },
 ];
 

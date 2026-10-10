@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { DeliveryTruckIcon } from "@/components/atoms/icons/DeliveryTruckIcon";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
@@ -314,8 +315,7 @@ export function AdminBulkShipPanel() {
     <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Icon
-            name="truck-checklist"
+          <DeliveryTruckIcon
             className="h-8 w-8 shrink-0 text-orange-300"
           />
           <div>

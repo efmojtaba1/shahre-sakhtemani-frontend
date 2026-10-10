@@ -1,0 +1,152 @@
+/**
+ * انواع ماژول فروش حضوری (POS) — متناظر با PosSearchResource / PosOrderResource بک‌اند
+ */
+
+export interface PosProductVariation {
+  id: number;
+  sku: string;
+  name: string;
+  price: number;
+  final_price: number;
+  credit_price: number | null;
+  quantity: number;
+  is_active: boolean;
+  has_discount: boolean;
+}
+
+export interface PosSearchProduct {
+  id: number;
+  name: string;
+  slug: string;
+  barcode: string | null;
+  main_image: string | null;
+  unit_label: string | null;
+  is_credit_sale: boolean;
+  category_name: string | null;
+  supplier_name: string | null;
+  variations: PosProductVariation[];
+}
+
+export type PosPaymentMethod =
+  | "online"
+  | "wallet"
+  | "card_to_card"
+  | "cod"
+  | "cash"
+  | "pos"
+  | "credit";
+
+export interface PosPaymentInput {
+  method: PosPaymentMethod;
+  amount: number;
+  reference?: string;
+}
+
+export interface PosCartItem {
+  variationId: number;
+  productId: number;
+  name: string;
+  variationName: string;
+  unitLabel: string | null;
+  price: number;
+  creditPrice: number | null;
+  maxQty: number;
+  isCreditSale: boolean;
+  qty: number;
+  discount: number;
+  discountType: "amount" | "percent";
+  /** قیمت واحد نهایی انتخاب‌شده (دستی یا خودکار) */
+  unitPrice: number;
+}
+
+export interface PosOrderPayment {
+  id: number;
+  amount: number;
+  method: PosPaymentMethod;
+  method_label: string;
+  reference_id: string | null;
+  created_at: string;
+}
+
+export interface PosOrderItem {
+  id: number;
+  product_id: number;
+  variation_id: number;
+  product_name: string;
+  variation_name: string;
+  quantity: number;
+  unit_price: number;
+  discount_amount: number;
+  total_price: number;
+}
+
+export interface PosInvoice {
+  id: number;
+  invoice_number: string;
+  serial_number: number;
+  buyer_full_name: string;
+  buyer_national_code: string;
+  buyer_phone: string;
+  tax_rate: number;
+  tax_amount: number;
+  status: string;
+  status_label: string;
+}
+
+export interface PosOrder {
+  id: number;
+  order_number: string;
+  barcode: string;
+  channel: string;
+  channel_label: string;
+  status: string;
+  status_label: string;
+  payment_status: string;
+  payment_status_label: string;
+  payment_method: string | null;
+  payment_method_label: string | null;
+  total_items_amount: number;
+  total_discount_amount: number;
+  total_shipping_amount: number;
+  tax_rate: number;
+  tax_amount: number;
+  final_amount: number;
+  paid_amount: number;
+  due_amount: number;
+  sold_to: {
+    name?: string;
+    phone?: string;
+    national_code?: string;
+  } | null;
+  receiver_name: string | null;
+  receiver_phone: string | null;
+  pos_operator: { id: number; name: string } | null;
+  created_at: string;
+  created_at_jalali: string;
+  invoice: PosInvoice | null;
+  items: PosOrderItem[];
+  payments: PosOrderPayment[];
+}
+
+export interface PosCreateSalePayload {
+  customer?: {
+    name?: string;
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+    national_code?: string;
+  };
+  items: {
+    variation_id: number;
+    quantity: number;
+    unit_price?: number | null;
+    discount?: number;
+    discount_type?: "amount" | "percent";
+  }[];
+  payments?: PosPaymentInput[];
+  sale_type?: "cash" | "credit";
+  discount_amount?: number;
+  tax_rate?: number;
+  issue_invoice?: boolean;
+  note?: string;
+}

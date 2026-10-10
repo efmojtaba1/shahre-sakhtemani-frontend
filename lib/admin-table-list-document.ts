@@ -1,3 +1,4 @@
+import { generateBarcode128Svg } from "@/lib/generate-barcode-128";
 import type { LocaleCode } from "@/types";
 
 export const ADMIN_TABLE_LIST_BODY_PADDING_PX = 50;
@@ -89,6 +90,41 @@ export interface AdminTableListColumn<T> {
   dir?: "ltr";
   align?: "center";
   value: (row: T) => string;
+  /**
+   * اگر ستون یک بارکد تصویری باشد، مقدار آن به‌جای متن به‌صورت
+   * یک <img> با بارکد Code128 رندر می‌شود.
+   *
+   * `value` همچنان مقدار عددی بارکد را برمی‌گرداند (برای Excel).
+   */
+  barcode?: boolean;
+  /** ارتفاع خطوط بارکد به پیکسل — فقط با barcode:true */
+  barcodeHeight?: number;
+  /** ضخامت خطوط بارکد — فقط با barcode:true */
+  barcodeWidth?: number;
+}
+
+/**
+ * ساخت HTML سلول بارکد (تصویر Code128 به‌صورت SVG data URL).
+ *
+ * در جستجوی آنلاین جا نمی‌گیرد — باید قبل از رندر ساخته شود.
+ */
+function buildBarcodeCellHtml(value: string, height: number, barWidth: number): string {
+  const text = value.trim();
+  if (!text) {
+    return `<td dir="ltr" style="color:#9ca3af">—</td>`;
+  }
+  const svg = generateBarcode128Svg(text, {
+    height,
+    width: barWidth,
+    fontSize: 10,
+    margin: 2,
+    displayValue: true,
+  });
+  if (!svg) {
+    return `<td dir="ltr">${escapeAdminListHtml(text)}</td>`;
+  }
+  const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  return `<td dir="ltr" class="col-center"><img src="${dataUrl}" alt="${escapeAdminListHtml(text)}" style="max-height:${height + 18}px;width:auto" /></td>`;
 }
 
 export function buildAdminTableListTableRowsHtml<T>(
@@ -104,6 +140,13 @@ export function buildAdminTableListTableRowsHtml<T>(
     .map((row) => {
       const cells = columns
         .map((col) => {
+          if (col.barcode) {
+            return buildBarcodeCellHtml(
+              col.value(row),
+              col.barcodeHeight ?? 34,
+              col.barcodeWidth ?? 1.6
+            );
+          }
           const classAttr =
             col.align === "center" ? ' class="col-center"' : "";
           const dirAttr = col.dir === "ltr" ? ' dir="ltr"' : "";
