@@ -1,4 +1,4 @@
-import { generateBarcode128Svg } from "@/lib/generate-barcode-128";
+import { generateBarcodeSvg } from "@/lib/generate-barcode";
 import type { LocaleCode } from "@/types";
 
 export const ADMIN_TABLE_LIST_BODY_PADDING_PX = 50;
@@ -92,7 +92,7 @@ export interface AdminTableListColumn<T> {
   value: (row: T) => string;
   /**
    * اگر ستون یک بارکد تصویری باشد، مقدار آن به‌جای متن به‌صورت
-   * یک <img> با بارکد Code128 رندر می‌شود.
+   * یک <img> با بارکد خطی رندر می‌شود.
    *
    * `value` همچنان مقدار عددی بارکد را برمی‌گرداند (برای Excel).
    */
@@ -104,7 +104,7 @@ export interface AdminTableListColumn<T> {
 }
 
 /**
- * ساخت HTML سلول بارکد (تصویر Code128 به‌صورت SVG data URL).
+ * ساخت HTML سلول بارکد (تصویر خطی به‌صورت SVG data URL).
  *
  * در جستجوی آنلاین جا نمی‌گیرد — باید قبل از رندر ساخته شود.
  */
@@ -113,7 +113,7 @@ function buildBarcodeCellHtml(value: string, height: number, barWidth: number): 
   if (!text) {
     return `<td dir="ltr" style="color:#9ca3af">—</td>`;
   }
-  const svg = generateBarcode128Svg(text, {
+  const svg = generateBarcodeSvg(text, {
     height,
     width: barWidth,
     fontSize: 10,

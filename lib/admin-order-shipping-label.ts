@@ -1,5 +1,5 @@
 import { escapeAdminListHtml } from "@/lib/admin-table-list-document";
-import { generateBarcode128Svg } from "@/lib/generate-barcode-128";
+import { generateBarcodeSvg } from "@/lib/generate-barcode";
 import { generateQrDataUrl } from "@/lib/generate-qr";
 import type { LocaleCode } from "@/types";
 
@@ -169,8 +169,10 @@ function displayField(value?: string | number | null, fallback = "—"): string 
  * ساخت بلاک بارکد قابل اسکن برای یک لیبل.
  *
  * شامل دو نماد:
- *  - Code128 خطی: برای بارکدخوان‌های سخت‌افزاری (خط تیره در Code128 حفظ می‌شود).
+ *  - خطی (EAN-13 برای محصول / Code128 برای کدهای دیگر): برای بارکدخوان‌های سخت‌افزاری.
  *  - QR: برای دوربین گوشی (رشته کامل بدون حذف کاراکتر).
+ *
+ * انتخاب نماد خطی خودکار است: ۱۳ رقم → EAN-13، در غیر این صورت Code128.
  *
  * هر دو نماد مقدار یکسانی را برمی‌گردانند که با اسکنر داخلی پروژه
  * (BarcodeDetector) و با کد بارکد دیتابیس تطابق دارد.
@@ -181,7 +183,7 @@ async function buildBarcodeBlock(
   const value = barcode?.trim();
   if (!value) return "";
 
-  const barcodeSvg = generateBarcode128Svg(value) ?? "";
+  const barcodeSvg = generateBarcodeSvg(value) ?? "";
   const qrDataUrl = await generateQrDataUrl(value, { size: 320, margin: 1 });
   const qrHtml = qrDataUrl
     ? `<img class="qr" src="${qrDataUrl}" alt="QR ${escapeAdminListHtml(

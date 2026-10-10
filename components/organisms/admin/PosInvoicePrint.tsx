@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { generateQrDataUrl } from "@/lib/generate-qr";
-import { generateBarcode128Svg } from "@/lib/generate-barcode-128";
+import { generateBarcodeSvg } from "@/lib/generate-barcode";
 import type { PosOrder } from "@/types/pos";
 
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
  *
  * از pipeline بارکد پروژه استفاده می‌کند:
  *  - QR (دوربین موبایل) → lib/generate-qr.ts
- *  - Code128 (اسکنر لیزری) → lib/generate-barcode-128.ts
+ *  - EAN-13/Code128 (اسکنر لیزری) → lib/generate-barcode.ts
  */
 export function PosInvoicePrint({ order, open, onClose }: Props) {
   const { locale } = useLocale();
@@ -38,7 +38,7 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
       if (!cancelled) setQrUrl(qr);
     })();
 
-    const svg = generateBarcode128Svg(order.barcode, {
+    const svg = generateBarcodeSvg(order.barcode, {
       width: 1.6,
       height: 40,
       fontSize: 11,

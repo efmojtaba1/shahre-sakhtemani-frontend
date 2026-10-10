@@ -1,4 +1,4 @@
-import { generateBarcode128Svg } from "@/lib/generate-barcode-128";
+import { generateBarcodeSvg } from "@/lib/generate-barcode";
 import type { LocaleCode } from "@/types";
 import type { AdminProductRow } from "@/types/admin-product";
 
@@ -183,7 +183,7 @@ function buildProductBarcodeCellHtml(barcode?: string | null): string {
   if (!text) {
     return `<td dir="ltr" class="col-barcode" style="color:#9ca3af">—</td>`;
   }
-  const svg = generateBarcode128Svg(text, {
+  const svg = generateBarcodeSvg(text, {
     height: 34,
     width: 1.6,
     fontSize: 10,

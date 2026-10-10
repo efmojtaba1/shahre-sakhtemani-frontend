@@ -1,5 +1,5 @@
 import { openHtmlPreview } from "@/lib/open-html-preview";
-import { generateBarcode128Svg } from "@/lib/generate-barcode-128";
+import { generateBarcodeSvg } from "@/lib/generate-barcode";
 import type { MockAdminOrder } from "@/data/mock-panel-data";
 
 export interface PrintOrdersLabels {
@@ -23,7 +23,7 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * ساخت HTML سلول بارکد (تصویر Code128 به‌صورت SVG data URL).
+ * ساخت HTML سلول بارکد (تصویر خطی به‌صورت SVG data URL).
  * اگر مقدار خالی باشد، یک خط تیره نمایش می‌دهد.
  */
 function buildBarcodeCellHtml(value?: string | null): string {
@@ -31,7 +31,7 @@ function buildBarcodeCellHtml(value?: string | null): string {
   if (!text) {
     return `<td dir="ltr" style="color:#9ca3af">—</td>`;
   }
-  const svg = generateBarcode128Svg(text, {
+  const svg = generateBarcodeSvg(text, {
     height: 34,
     width: 1.6,
     fontSize: 10,

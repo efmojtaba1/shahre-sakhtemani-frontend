@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { generateBarcode128DataUrl } from "@/lib/generate-barcode-128";
+import { generateBarcodeDataUrl } from "@/lib/generate-barcode";
 
 interface BarcodeImageProps {
   /** مقدار بارکد (مثلاً «۶۲۹۰۱۰۰۰۰۱۰۱۷») */
@@ -18,7 +18,7 @@ interface BarcodeImageProps {
 }
 
 /**
- * تصویر بارکد خطی Code128 — برای نمایش داخل سلول جداول.
+ * تصویر بارکد خطی (EAN-13 برای محصول / Code128 برای کدهای دیگر) — برای نمایش داخل سلول جداول.
  *
  * مقدار خالی چیزی رندر نمی‌کند (null).
  */
@@ -37,7 +37,7 @@ export function BarcodeImage({
       setSrc(null);
       return;
     }
-    const url = generateBarcode128DataUrl(value, {
+    const url = generateBarcodeDataUrl(value, {
       height,
       width,
       fontSize,
