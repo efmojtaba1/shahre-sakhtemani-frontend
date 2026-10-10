@@ -2,6 +2,7 @@
 
 import { Icon } from "@/components/atoms/Icon";
 import { AdminPrintIcon } from "@/components/atoms/icons/AdminPrintIcon";
+import { CheckListIcon } from "@/components/atoms/icons/CheckListIcon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
@@ -59,7 +60,7 @@ export function AdminListExportActions({
           aria-label={printAriaLabel}
           title={printAriaLabel}
         >
-          <Icon name="list" className="h-6 w-6" flipInRtl />
+          <CheckListIcon className="h-6 w-6" />
         </button>
       ) : null}
       <button

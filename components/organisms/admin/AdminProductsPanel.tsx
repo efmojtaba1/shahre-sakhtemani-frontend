@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/atoms/Icon";
-import { AdminPrintIcon } from "@/components/atoms/icons/AdminPrintIcon";
+import { CheckListIcon } from "@/components/atoms/icons/CheckListIcon";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -275,7 +275,7 @@ export function AdminProductsPanel() {
             aria-label={t("admin.printProductsList")}
             title={t("admin.printProductsList")}
           >
-            <AdminPrintIcon className="h-6 w-6" />
+            <CheckListIcon className="h-6 w-6" />
           </button>
           <button
             type="button"
