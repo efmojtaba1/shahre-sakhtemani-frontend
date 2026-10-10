@@ -1,6 +1,7 @@
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ProductBuyBox } from "@/components/organisms/shop/ProductBuyBox";
 import { ProductCardHome } from "@/features/products/ProductCardHome";
+import { QrImageServer } from "@/components/atoms/QrImage";
 import { productsApi, num, type Product } from "@/lib/api/products";
 import type { Metadata } from "next";
 import { productJsonLd, JsonLd } from "@/lib/seo";
@@ -93,6 +94,8 @@ export default async function ProductPage({
     num(ps?.total_quantity) ||
     (ps?.is_available === false ? 0 : 999);
   const ptype = product?.type === "wholesale" ? ("wholesale" as const) : ("retail" as const);
+  const barcode =
+    (product?.barcode as string | null | undefined)?.trim() || null;
   const rawSteps = (product?.wholesale_steps ?? []) as unknown;
   const steps = Array.isArray(rawSteps)
     ? rawSteps.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0)
@@ -200,6 +203,22 @@ export default async function ProductPage({
               <span className="font-bold text-ink">{k} :</span>
             </div>
           ))}
+          {barcode ? (
+            <div className="flex items-center justify-between gap-4 py-3">
+              <QrImageServer
+                value={barcode}
+                size={72}
+                className="shrink-0 rounded-lg border border-border-subtle bg-white p-1.5"
+              />
+              <div className="flex flex-col items-end gap-1">
+                <span className="text-xs text-ink-faint">بارکد محصول (قابل اسکن)</span>
+                <span dir="ltr" className="num font-mono text-sm font-bold text-ink-secondary">
+                  {barcode}
+                </span>
+              </div>
+              <span className="font-bold text-ink">بارکد :</span>
+            </div>
+          ) : null}
         </div>
 
         {/* add-to-cart row (real: wholesale = step picker ↑↓, retail = qty ±) */}

@@ -10,6 +10,7 @@ import { useCartStore } from "@/stores/cart";
 import { api, getToken } from "@/lib/api/client";
 import { useCompare } from "@/hooks/use-compare";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
+import { QrImage } from "@/components/atoms/QrImage";
 
 /** علاقه‌مندی محلی (localStorage) — بدون لاگین هم کار می‌کند؛ با سرور همگام می‌شود */
 export const FAV_LOCAL_KEY = "shahre_sk_favorites";
@@ -82,6 +83,8 @@ export function ProductCardHome({
     product.image ?? (product.main_image as string | null) ?? "",
   );
   const title = product.title ?? (product as { name?: string }).name ?? "";
+  const barcode =
+    (product.barcode as string | null | undefined)?.trim() || null;
 
   // وضعیت قلب: محلی (localStorage) بی‌درنگ؛ سرور (لاگین) در پس‌زمینه merge
   useEffect(() => {
@@ -205,6 +208,13 @@ export function ProductCardHome({
 
       {/* بج‌ها — بالا-راست */}
       <div className="absolute top-1.5 right-2 z-10 flex flex-col items-end gap-1">
+        {barcode ? (
+          <QrImage
+            value={barcode}
+            size={40}
+            className="rounded-md border border-gray-100 bg-white p-0.5 shadow-sm"
+          />
+        ) : null}
         {hasDiscount && (
           <span className="num rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-header-from">
             {product.discount_percent}٪

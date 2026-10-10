@@ -10,6 +10,7 @@ import { userExtrasApi } from "@/lib/api/user-extras";
 import { AccountShell } from "@/features/account/AccountShell";
 import { TrackingMap } from "@/features/account/TrackingMap";
 import { StatusBadge, PanelTable, type PanelColumn } from "@/components/panel/PanelKit";
+import { QrImage } from "@/components/atoms/QrImage";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,6 +23,7 @@ interface OrderDetail {
   status: string;
   created_at?: string;
   total?: number | string;
+  barcode?: string | null;
   items?: {
     id: number;
     title?: string;
@@ -85,6 +87,22 @@ export default function OrderDetailPage() {
           → بازگشت
         </button>
       </div>
+
+      {order?.barcode ? (
+        <div className="mb-4 flex items-center gap-4 rounded-2xl bg-white p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
+          <QrImage
+            value={order.barcode}
+            size={72}
+            className="shrink-0 rounded-lg border border-gray-100 bg-white p-1.5"
+          />
+          <div className="flex flex-col gap-1">
+            <span className="text-xs text-ink-faint">بارکد سفارش (قابل اسکن)</span>
+            <span dir="ltr" className="num font-mono text-sm font-bold text-ink-secondary">
+              {order.barcode}
+            </span>
+          </div>
+        </div>
+      ) : null}
 
       {/* status timeline */}
       <div className="mb-4 rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">

@@ -44,3 +44,28 @@ export function QrImage({ value, size = 96, className }: QrImageProps) {
     />
   );
 }
+
+/**
+ * نسخهٔ سرور-ساید QR: چون صفحهٔ محصول یک Server Component است و
+ * نمی‌توان useEffect گذاشت، QR را در build/runtime سرور تولید می‌کنیم.
+ */
+export async function QrImageServer({
+  value,
+  size = 96,
+  className,
+}: QrImageProps) {
+  const src = await generateQrDataUrl(value, { size: size * 2 });
+  if (!src) return null;
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={value}
+      width={size}
+      height={size}
+      className={className}
+      style={{ imageRendering: "pixelated" }}
+    />
+  );
+}
