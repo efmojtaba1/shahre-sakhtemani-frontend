@@ -7,6 +7,7 @@ import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDocumentPreviewModal";
 import { AdminOrderStatusActions } from "@/components/molecules/admin/AdminOrderStatusActions";
+import { AdminShipmentItemsModal } from "@/components/molecules/admin/AdminShipmentItemsModal";
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -553,15 +554,18 @@ function SupplierShipmentsStatusTable({
   onSupplierClick: (supplierId: number) => void;
 }) {
   const { t } = useLocale();
+  const [itemsRow, setItemsRow] = useState<AdminSupplierShipmentStatus | null>(
+    null
+  );
 
   const columns = useMemo(
     () => [
       {
         key: "supplier_name",
-        header: t("admin.shipmentSupplier"),
+        header: t("admin.supplierShipmentColSupplier"),
         align: "start" as const,
         className:
-          "max-lg:w-[38%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[30%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) => (
           <button
             type="button"
@@ -574,10 +578,10 @@ function SupplierShipmentsStatusTable({
       },
       {
         key: "status",
-        header: t("admin.status"),
+        header: t("admin.supplierShipmentColStatus"),
         align: "center" as const,
         className:
-          "max-lg:w-[32%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[26%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) =>
           row.status === "shipped" ? (
             <>
@@ -599,7 +603,7 @@ function SupplierShipmentsStatusTable({
         header: t("admin.trackingCode"),
         align: "center" as const,
         className:
-          "max-lg:w-[30%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[24%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) =>
           row.tracking_code ? (
             <span
@@ -611,6 +615,24 @@ function SupplierShipmentsStatusTable({
           ) : (
             <span className="text-gray-400">—</span>
           ),
+      },
+      {
+        key: "items",
+        header: t("admin.supplierShipmentColItems"),
+        align: "center" as const,
+        className:
+          "max-lg:w-[20%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+        render: (row: AdminSupplierShipmentStatus) => (
+          <button
+            type="button"
+            onClick={() => setItemsRow(row)}
+            aria-label={t("admin.supplierShipmentViewItems")}
+            title={t("admin.supplierShipmentViewItems")}
+            className="inline-flex min-h-[32px] cursor-pointer items-center justify-center rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 text-xs font-dana-medium text-zinc-600 transition-colors hover:border-orange-300/55 hover:text-orange-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:text-orange-300 max-lg:text-[11px]"
+          >
+            {t("admin.supplierShipmentViewItems")}
+          </button>
+        ),
       },
     ],
     [t, onSupplierClick]
@@ -631,6 +653,14 @@ function SupplierShipmentsStatusTable({
         compact
         tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-0"
         wrapperClassName="rounded-xl border border-gray-100 dark:border-white/10"
+      />
+
+      <AdminShipmentItemsModal
+        open={itemsRow != null}
+        title={itemsRow?.supplier_name ?? ""}
+        subtitle={itemsRow?.tracking_code ?? null}
+        items={itemsRow?.items ?? []}
+        onClose={() => setItemsRow(null)}
       />
     </div>
   );

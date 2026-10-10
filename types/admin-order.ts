@@ -7,11 +7,20 @@ export interface AdminOrderItem {
   unit_price: number;
 }
 
+export interface AdminSupplierShipmentItem {
+  name: string;
+  variation_name?: string | null;
+  quantity: number;
+  unit_price: number;
+}
+
 export interface AdminSupplierShipmentStatus {
   supplier_id: number;
+  shipment_id?: number | null;
   supplier_name: string;
   status: "pending" | "shipped";
   tracking_code?: string | null;
+  items?: AdminSupplierShipmentItem[];
 }
 
 export interface AdminOrderDetail extends MockAdminOrder {
