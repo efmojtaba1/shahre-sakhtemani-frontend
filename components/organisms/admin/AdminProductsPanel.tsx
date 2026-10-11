@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "react-toastify";
 import { Icon } from "@/components/atoms/Icon";
-import { BarcodeImage } from "@/components/atoms/BarcodeImage";
 import { CheckListIcon } from "@/components/atoms/icons/CheckListIcon";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
@@ -165,35 +164,11 @@ export function AdminProductsPanel() {
 
   const columns = [
     {
-      key: "barcode",
-      header: t("admin.barcode"),
-      align: "start" as const,
-      className:
-        "hidden lg:table-cell lg:w-[20%] lg:min-w-0 lg:max-w-[20%] lg:px-3 lg:py-2",
-      render: (row: AdminProductRow) =>
-        row.barcode ? (
-          <BarcodeImage
-            value={row.barcode}
-            height={30}
-            width={1.4}
-            fontSize={9}
-            className="inline-block max-w-[170px]"
-          />
-        ) : (
-          <span
-            dir="ltr"
-            className="inline-block font-dana tabular-nums text-zinc-500 dark:text-gray-400 lg:text-xs"
-          >
-            —
-          </span>
-        ),
-    },
-    {
       key: "name",
       header: t("admin.name"),
       align: "start" as const,
       className:
-        "max-lg:w-[45%] max-lg:min-w-0 max-lg:px-2 lg:w-[46%] lg:min-w-0 lg:max-w-[46%] lg:overflow-hidden lg:whitespace-nowrap lg:!ps-4",
+        "max-lg:w-[45%] max-lg:min-w-0 max-lg:px-2 lg:w-[52%] lg:min-w-0 lg:max-w-[52%] lg:overflow-hidden lg:whitespace-nowrap lg:!ps-4",
       render: (row: AdminProductRow) => (
         <Link
           href={`/admin/products/${row.id}/edit`}
