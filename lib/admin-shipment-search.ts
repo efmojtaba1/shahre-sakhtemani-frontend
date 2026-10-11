@@ -31,6 +31,7 @@ export function filterAdminShipments(
     const haystack = normalizeAdminSearchText(
       [
         row.order_number,
+        row.barcode,
         row.customer,
         row.supplier,
         row.tracking,
@@ -40,7 +41,7 @@ export function filterAdminShipments(
         statusText,
       ]
         .filter(Boolean)
-        .join(" ")
+      .join(" ")
     );
     return haystack.includes(q);
   });

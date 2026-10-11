@@ -1160,7 +1160,11 @@
       "pickup": "In-store",
       "pickupTagTitle": "This order was placed in-store (POS)"
     },
-    "orderItemsTotal": "Items Total"
+    "orderItemsTotal": "Items Total",
+    "barcodeScanTitle": "Scan barcode or QR",
+    "barcodeScanScanning": "Scanning...",
+    "barcodeScanUnsupported": "Your browser doesn't support barcode scanning",
+    "barcodeScanSuccess": "Barcode scanned successfully"
   },
   "dashboard": {
     "title": {

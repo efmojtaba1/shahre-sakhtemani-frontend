@@ -26,7 +26,7 @@ import { toast } from "react-toastify";
 
 const SCAN_INPUT_ID = "bulk-ship-barcode-input";
 const SUBMIT_CLASS =
-  "inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-xl bg-orange-300 px-4 py-2 text-sm font-dana-medium text-zinc-800 transition-all hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-900";
+  "inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-300 px-5 py-2.5 text-sm font-dana-medium text-zinc-800 transition-all hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-900";
 
 /**
  * فقط سفارش‌هایی قابل‌اسکن هستند که هنوز ارسال نشده‌اند
@@ -44,7 +44,6 @@ export function AdminBulkShipPanel() {
   const bulkShip = useBulkShipOrders();
 
   const [scannedIds, setScannedIds] = useState<number[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
@@ -76,18 +75,15 @@ export function AdminBulkShipPanel() {
       if (!code) return;
       const found = ordersByCode.get(code);
       if (!found) {
-        setError(t("admin.bulkShipOrderNotFound"));
         toast.error(t("admin.bulkShipOrderNotFound"));
         focusScanInput();
         return;
       }
       if (!isScannable(found)) {
-        setError(t("admin.bulkShipAlreadyShipped"));
         toast.warning(t("admin.bulkShipAlreadyShipped"));
         focusScanInput();
         return;
       }
-      setError(null);
       setScannedIds((prev) => {
         if (prev.includes(found.id)) {
           toast.info(t("admin.bulkShipDuplicate"));
@@ -105,9 +101,8 @@ export function AdminBulkShipPanel() {
 
   async function startCameraScan() {
     if (bulkShip.isPending || scanning) return;
-    setError(null);
     if (!isBarcodeDetectorSupported()) {
-      setError(t("admin.trackingModal.barcodeUnsupported"));
+      toast.error(t("admin.trackingModal.barcodeUnsupported"));
       return;
     }
     try {
@@ -136,7 +131,7 @@ export function AdminBulkShipPanel() {
         cameraStreamRef.current = null;
       }
       setScanning(false);
-      setError(t("admin.trackingModal.cameraDenied"));
+      toast.error(t("admin.trackingModal.cameraDenied"));
     }
   }
 
@@ -339,7 +334,7 @@ export function AdminBulkShipPanel() {
 
       <div className="shrink-0">
         <div className="flex items-stretch gap-2">
-          <div className="relative min-w-0 flex-1 [&_input]:min-h-[38px]">
+          <div className="relative min-w-0 flex-1 [&_input]:min-h-11">
             <label
               htmlFor={SCAN_INPUT_ID}
               className="mb-1.5 block text-sm font-dana-medium text-zinc-700 dark:text-white"
@@ -356,7 +351,7 @@ export function AdminBulkShipPanel() {
               placeholder={t("admin.bulkShipScanPlaceholder")}
               onKeyDown={handleKeyDown}
               disabled={scanning}
-              className="min-h-[38px] w-full rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 disabled:opacity-50 dark:border-white/20 dark:bg-zinc-800 dark:text-white"
+              className="min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 disabled:opacity-50 dark:border-white/20 dark:bg-zinc-800 dark:text-white"
             />
           </div>
           <div className="flex shrink-0 items-end">
@@ -366,7 +361,7 @@ export function AdminBulkShipPanel() {
                 onClick={stopCameraScan}
                 aria-label={t("admin.trackingModal.stopScan")}
                 title={t("admin.trackingModal.stopScan")}
-                className="flex h-[38px] w-10 shrink-0 items-center justify-center rounded-xl border border-red-200 text-red-500 transition-colors hover:bg-red-100 dark:border-red-500/20 dark:hover:bg-red-500/15"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-200 text-red-500 transition-colors hover:bg-red-100 dark:border-red-500/20 dark:hover:bg-red-500/15"
               >
                 <Icon name="x-mark" className="h-5 w-5 shrink-0" />
               </button>
@@ -377,7 +372,7 @@ export function AdminBulkShipPanel() {
                 disabled={bulkShip.isPending}
                 aria-label={t("admin.trackingModal.scanBarcode")}
                 title={t("admin.trackingModal.scanBarcode")}
-                className="flex h-[38px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
               >
                 <Icon
                   name="barcode-scanner"
@@ -388,12 +383,6 @@ export function AdminBulkShipPanel() {
           </div>
         </div>
       </div>
-
-      {error ? (
-        <p className="shrink-0 text-sm font-dana text-red-500" role="alert">
-          {error}
-        </p>
-      ) : null}
 
       {scanning ? (
         <p className="shrink-0 text-sm font-dana text-orange-300">
@@ -438,6 +427,7 @@ export function AdminBulkShipPanel() {
           disabled={scannedIds.length === 0 || bulkShip.isPending}
           className={SUBMIT_CLASS}
         >
+          <DeliveryTruckIcon className="h-5 w-5 shrink-0" />
           {bulkShip.isPending
             ? t("common.loading")
             : t("admin.bulkShipSubmit", { count: scannedIds.length })}

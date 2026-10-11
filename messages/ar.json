@@ -1062,7 +1062,11 @@
       "pickup": "حضوري",
       "pickupTagTitle": "تم تسجيل هذا الطلب في المتجر"
     },
-    "orderItemsTotal": "إجمالي الأصناف"
+    "orderItemsTotal": "إجمالي الأصناف",
+    "barcodeScanTitle": "مسح الباركود أو رمز QR",
+    "barcodeScanScanning": "جارٍ المسح...",
+    "barcodeScanUnsupported": "متصفحك لا يدعم مسح الباركود",
+    "barcodeScanSuccess": "تم مسح الباركود بنجاح"
   },
   "dashboard": {
     "title": {

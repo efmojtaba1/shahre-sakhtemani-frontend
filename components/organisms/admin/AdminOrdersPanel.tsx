@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "react-toastify";
 import { AdminPrintIcon } from "@/components/atoms/icons/AdminPrintIcon";
-import { BarcodeImage } from "@/components/atoms/BarcodeImage";
 import { DeliveryTruckIcon } from "@/components/atoms/icons/DeliveryTruckIcon";
 import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
+import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { renderAdminOrderStatusFilterChipLabel } from "@/components/molecules/admin/AdminOrderStatusFilterChipLabel";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -288,29 +289,6 @@ export function AdminOrdersPanel({
   const columns = useMemo(() => {
     const baseColumns = [
       {
-        key: "barcode",
-        header: t("admin.barcode"),
-        align: "start" as const,
-        className: "min-w-0 px-1 py-2 whitespace-nowrap",
-        render: (r: MockAdminOrder) =>
-          r.barcode ? (
-            <BarcodeImage
-              value={r.barcode}
-              height={30}
-              width={1.4}
-              fontSize={9}
-              className="inline-block max-w-[120px] max-lg:max-w-[88px]"
-            />
-          ) : (
-            <span
-              dir="ltr"
-              className="inline-block font-dana tabular-nums text-zinc-500 dark:text-gray-400 lg:text-xs"
-            >
-              —
-            </span>
-          ),
-      },
-      {
         key: "order_number",
         header: t("admin.orderNumber"),
         align: "start" as const,
@@ -510,6 +488,14 @@ export function AdminOrdersPanel({
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder={t("admin.ordersSearchPlaceholder")}
+          scanButton={
+            <AdminBarcodeScanButton
+              onScan={(code) => {
+                setSearchQuery(code);
+                toast.success(t("admin.barcodeScanSuccess"));
+              }}
+            />
+          }
           trailing={
             <AdminPanelSearchStatusFilters
               filters={ADMIN_ORDER_STATUS_FILTERS}

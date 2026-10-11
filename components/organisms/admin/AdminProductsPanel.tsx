@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { toast } from "react-toastify";
 import { Icon } from "@/components/atoms/Icon";
 import { BarcodeImage } from "@/components/atoms/BarcodeImage";
 import { CheckListIcon } from "@/components/atoms/icons/CheckListIcon";
@@ -9,6 +10,7 @@ import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
+import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
@@ -337,6 +339,14 @@ export function AdminProductsPanel() {
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder={t("admin.productsSearchPlaceholder")}
+          scanButton={
+            <AdminBarcodeScanButton
+              onScan={(code) => {
+                setSearchQuery(code);
+                toast.success(t("admin.barcodeScanSuccess"));
+              }}
+            />
+          }
           trailing={
             <AdminPanelSearchStatusFilters
               filters={PRODUCT_STATUS_FILTERS}

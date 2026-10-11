@@ -1159,7 +1159,11 @@
       "pickup": "حضوری",
       "pickupTagTitle": "این سفارش به‌صورت حضوری در فروشگاه ثبت شده است"
     },
-    "orderItemsTotal": "جمع کل اقلام"
+    "orderItemsTotal": "جمع کل اقلام",
+    "barcodeScanTitle": "اسکن بارکد یا QR",
+    "barcodeScanScanning": "در حال اسکن...",
+    "barcodeScanUnsupported": "مرورگر شما از اسکن بارکد پشتیبانی نمی‌کند",
+    "barcodeScanSuccess": "بارکد با موفقیت اسکن شد"
   },
   "dashboard": {
     "title": {

@@ -21,7 +21,7 @@ export function filterAdminProducts(
   return products.filter((row) => {
     const localizedStatus = statusLabel?.(row.status) ?? row.status;
     const haystack = normalizeAdminSearchText(
-      [row.name, row.sku, row.slug, row.status, localizedStatus]
+      [row.name, row.sku, row.barcode, row.slug, row.status, localizedStatus]
         .filter(Boolean)
         .join(" ")
     );

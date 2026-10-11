@@ -34,6 +34,7 @@ export function filterAdminOrders(
     const haystack = normalizeAdminSearchText(
       [
         order.order_number,
+        order.barcode,
         order.customer,
         order.status,
         statusText,
