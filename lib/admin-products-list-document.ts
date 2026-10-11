@@ -181,7 +181,7 @@ export function buildAdminProductsListTableRowsHtml(
 function buildProductBarcodeCellHtml(barcode?: string | null): string {
   const text = (barcode ?? "").trim();
   if (!text) {
-    return `<td dir="ltr" class="col-barcode" style="color:#9ca3af">—</td>`;
+    return `<td dir="ltr" class="col-barcode" style="text-align:center;color:#9ca3af">—</td>`;
   }
   const svg = generateBarcodeSvg(text, {
     height: 34,
@@ -191,10 +191,10 @@ function buildProductBarcodeCellHtml(barcode?: string | null): string {
     displayValue: true,
   });
   if (!svg) {
-    return `<td dir="ltr" class="col-barcode">${escapeAdminListHtml(text)}</td>`;
+    return `<td dir="ltr" class="col-barcode" style="text-align:center">${escapeAdminListHtml(text)}</td>`;
   }
   const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  return `<td dir="ltr" class="col-barcode"><img src="${dataUrl}" alt="${escapeAdminListHtml(text)}" style="max-height:52px;width:auto" /></td>`;
+  return `<td dir="ltr" class="col-barcode" style="text-align:center"><img src="${dataUrl}" alt="${escapeAdminListHtml(text)}" style="max-height:52px;width:auto" /></td>`;
 }
 
 export function buildAdminProductsListHeaderHtml(
@@ -208,7 +208,7 @@ export function buildAdminProductsListHeaderHtml(
             <th class="col-price">${escapeAdminListHtml(labels.price)}</th>
             <th class="col-stock">${escapeAdminListHtml(labels.stock)}</th>
             <th class="col-status">${escapeAdminListHtml(labels.status)}</th>
-            ${hasBarcode ? `<th class="col-barcode">${escapeAdminListHtml(barcodeHeader)}</th>` : ""}
+            ${hasBarcode ? `<th class="col-barcode" style="text-align:center">${escapeAdminListHtml(barcodeHeader)}</th>` : ""}
           </tr>`;
 }
 
