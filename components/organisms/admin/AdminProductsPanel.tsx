@@ -167,7 +167,7 @@ export function AdminProductsPanel() {
       header: t("admin.barcode"),
       align: "start" as const,
       className:
-        "hidden lg:table-cell lg:w-[14%] lg:min-w-0 lg:max-w-[14%] lg:px-3 lg:py-2",
+        "hidden lg:table-cell lg:w-[18%] lg:min-w-0 lg:max-w-[18%] lg:px-3 lg:py-2",
       render: (row: AdminProductRow) =>
         row.barcode ? (
           <BarcodeImage
@@ -175,7 +175,7 @@ export function AdminProductsPanel() {
             height={30}
             width={1.4}
             fontSize={9}
-            className="inline-block max-w-[130px]"
+            className="inline-block max-w-[170px]"
           />
         ) : (
           <span
@@ -191,7 +191,7 @@ export function AdminProductsPanel() {
       header: t("admin.name"),
       align: "start" as const,
       className:
-        "max-lg:w-[45%] max-lg:min-w-0 max-lg:px-2 lg:w-[54%] lg:min-w-0 lg:max-w-[54%] lg:overflow-hidden lg:whitespace-nowrap lg:!ps-4",
+        "max-lg:w-[45%] max-lg:min-w-0 max-lg:px-2 lg:w-[48%] lg:min-w-0 lg:max-w-[48%] lg:overflow-hidden lg:whitespace-nowrap lg:!ps-4",
       render: (row: AdminProductRow) => (
         <Link
           href={`/admin/products/${row.id}/edit`}
@@ -207,7 +207,7 @@ export function AdminProductsPanel() {
       header: "SKU",
       align: "center" as const,
       className:
-        "hidden lg:table-cell lg:w-[12%] lg:min-w-0 lg:max-w-[12%] lg:overflow-hidden lg:whitespace-nowrap",
+        "hidden lg:table-cell lg:w-[16%] lg:min-w-0 lg:max-w-[16%] lg:overflow-hidden lg:whitespace-nowrap",
       render: (row: AdminProductRow) => (
         <span
           dir="ltr"
@@ -260,7 +260,7 @@ export function AdminProductsPanel() {
       header: t("admin.status"),
       align: "center" as const,
       className:
-        "max-lg:w-[20%] max-lg:min-w-0 max-lg:px-1 lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:!pe-7",
+        "max-lg:w-[20%] max-lg:min-w-0 max-lg:px-1 lg:w-[10%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:!pe-7",
       render: (row: AdminProductRow) => (
         <span className="mx-auto inline-flex max-w-full justify-center">
           <StatusBadge
