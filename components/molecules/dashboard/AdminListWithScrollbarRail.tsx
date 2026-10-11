@@ -19,20 +19,40 @@ function clearRowSnap(scroller: HTMLDivElement) {
   scroller.style.removeProperty("--admin-list-header-height");
 }
 
+/**
+ * ارتفاع بصری طبیعی یک ردیف.
+ * برای محاسبه از فاصلهٔ بین لبهٔ بالایی اولین ردیف تا لبهٔ بالایی ردیف
+ * بعدی استفاده می‌شود تا borderها (حتی در border-collapse) و سایر
+ * جزئیات رندر به طور کامل لحاظ شوند.
+ */
 function measureNaturalRowHeight(
-  table: HTMLTableElement,
+  tbody: HTMLTableSectionElement,
   rowSelector = "tbody tr"
 ): number {
-  const rows = table.querySelectorAll(rowSelector);
+  const rows = Array.from(tbody.querySelectorAll(rowSelector)) as HTMLTableRowElement[];
   if (rows.length === 0) return 0;
 
-  let max = 0;
-  rows.forEach((row, index) => {
-    if (index < 3) {
-      max = Math.max(max, row.getBoundingClientRect().height);
+  // ارتفاع بصری = فاصلهٔ بین لبهٔ بالایی دو ردیف متوالی. این روش شامل
+  // borderها (حتی در border-collapse) و سایر جزئیات رندر می‌شود.
+  // delta بین دو ردیف متوالی ترجیح داده می‌شود؛ rect.height در
+  // border-collapse ممکن است borderها را حساب نکند.
+  const heights: number[] = [];
+  const limit = Math.min(rows.length, 4);
+  for (let i = 0; i < limit; i++) {
+    const rect = rows[i].getBoundingClientRect();
+    if (i + 1 < rows.length) {
+      const next = rows[i + 1].getBoundingClientRect();
+      const delta = next.top - rect.top;
+      if (delta > 0) {
+        heights.push(delta);
+        continue;
+      }
     }
-  });
-  return max || rows[0]!.getBoundingClientRect().height;
+    heights.push(rect.height);
+  }
+  // در صورت وجود delta معتبر، از max استفاده می‌شود؛ در غیر این صورت
+  // rect.height آخرین ردیف معیار است.
+  return Math.max(...heights);
 }
 
 function snapTableRowHeights(
@@ -65,7 +85,7 @@ function snapTableRowHeights(
   const isSnapped = scroller.classList.contains("admin-list-rows-snapped");
 
   if (!isSnapped || naturalRowHeightCache.current == null) {
-    naturalRowHeightCache.current = measureNaturalRowHeight(table, rowSelector);
+    naturalRowHeightCache.current = measureNaturalRowHeight(tbody, rowSelector);
   }
 
   const naturalRowHeight = naturalRowHeightCache.current;
@@ -88,7 +108,7 @@ function snapTableRowHeights(
   // بزرگ شدن بیش از حدِ آن‌ها می‌شود، snap اعمال نمی‌شود.
   if (!needsScroll && snappedRowHeight > naturalRowHeight * 1.15) {
     if (isSnapped) clearRowSnap(scroller);
-    naturalRowHeightCache.current = measureNaturalRowHeight(table, rowSelector);
+    naturalRowHeightCache.current = measureNaturalRowHeight(tbody, rowSelector);
     return;
   }
 
@@ -196,6 +216,10 @@ export function AdminListWithScrollbarRail({
   }, [scrollContentToEnd, updateSpacerHeight, snapRows]);
 
   useLayoutEffect(() => {
+    // پاک کردن snap قبل از اندازه‌گیری مجدد؛ در غیر این صورت
+    // getBoundingClientRect روی ردیف‌های snapped، ارتفاع snapped را
+    // برمی‌گرداند و naturalRowHeight اشتباه محاسبه می‌شود.
+    if (contentRef.current) clearRowSnap(contentRef.current);
     naturalRowHeightRef.current = null;
     lastSpacerHeightRef.current = 0;
     syncRowHeights();
