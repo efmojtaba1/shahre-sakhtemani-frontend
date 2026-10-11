@@ -167,7 +167,7 @@ export function AdminProductsPanel() {
       header: t("admin.barcode"),
       align: "start" as const,
       className:
-        "hidden lg:table-cell lg:w-[18%] lg:min-w-0 lg:max-w-[18%] lg:px-3 lg:py-2",
+        "hidden lg:table-cell lg:w-[20%] lg:min-w-0 lg:max-w-[20%] lg:px-3 lg:py-2",
       render: (row: AdminProductRow) =>
         row.barcode ? (
           <BarcodeImage
@@ -191,7 +191,7 @@ export function AdminProductsPanel() {
       header: t("admin.name"),
       align: "start" as const,
       className:
-        "max-lg:w-[45%] max-lg:min-w-0 max-lg:px-2 lg:w-[48%] lg:min-w-0 lg:max-w-[48%] lg:overflow-hidden lg:whitespace-nowrap lg:!ps-4",
+        "max-lg:w-[45%] max-lg:min-w-0 max-lg:px-2 lg:w-[46%] lg:min-w-0 lg:max-w-[46%] lg:overflow-hidden lg:whitespace-nowrap lg:!ps-4",
       render: (row: AdminProductRow) => (
         <Link
           href={`/admin/products/${row.id}/edit`}
