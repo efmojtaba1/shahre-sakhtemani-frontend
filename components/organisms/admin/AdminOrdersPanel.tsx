@@ -484,29 +484,31 @@ export function AdminOrdersPanel({
         </div>
       </div>
       <div className="shrink-0">
-        <AdminPanelSearchBar
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholder={t("admin.ordersSearchPlaceholder")}
-          trailing={
-            <>
-              <AdminBarcodeScanButton
-                size="lg"
-                onScan={(code) => {
-                  setSearchQuery(code);
-                  toast.success(t("admin.barcodeScanSuccess"));
-                }}
-              />
-              <AdminPanelSearchStatusFilters
-                filters={ADMIN_ORDER_STATUS_FILTERS}
-                value={statusFilter}
-                onChange={setStatusFilter}
-                getLabel={statusFilterLabel}
-                ariaLabel={t("admin.status")}
-              />
-            </>
-          }
-        />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <AdminPanelSearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder={t("admin.ordersSearchPlaceholder")}
+              trailing={
+                <AdminPanelSearchStatusFilters
+                  filters={ADMIN_ORDER_STATUS_FILTERS}
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  getLabel={statusFilterLabel}
+                  ariaLabel={t("admin.status")}
+                />
+              }
+            />
+          </div>
+          <AdminBarcodeScanButton
+            size="lg"
+            onScan={(code) => {
+              setSearchQuery(code);
+              toast.success(t("admin.barcodeScanSuccess"));
+            }}
+          />
+        </div>
       </div>
       <AdminListWithScrollbarRail
         contentKey={`${statusFilter}-${searchQuery}-${filteredOrders.length}`}

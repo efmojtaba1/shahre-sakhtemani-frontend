@@ -74,23 +74,24 @@ function snapTableRowHeights(
   const totalContentHeight = headerHeight + naturalRowHeight * rowCount;
   const needsScroll = totalContentHeight > viewportHeight + ROW_SNAP_TOLERANCE_PX;
 
-  if (!needsScroll) {
+  const bodyHeight = viewportHeight - headerHeight;
+  if (bodyHeight <= 0) return;
+
+  // تعداد ردیف‌های قابل‌مشاهده: وقتی ردیف‌ها از ظرفیت viewport کمتر هستند،
+  // از تعداد واقعی استفاده می‌شود تا لبهٔ پایینی آخرین ردیف با لبهٔ پایینی
+  // جدول مماس شود (فضای خالیِ پایین بین همهٔ ردیف‌ها تقسیم می‌شود).
+  const fullRowCount = Math.max(1, Math.floor(bodyHeight / naturalRowHeight));
+  const visibleRowCount = Math.min(rowCount, fullRowCount);
+  const snappedRowHeight = bodyHeight / visibleRowCount;
+
+  // اگر ردیف‌ها آن‌قدر کم باشند که کشیدن برای پر کردن viewport باعث
+  // بزرگ شدن بیش از حدِ آن‌ها می‌شود، snap اعمال نمی‌شود.
+  if (!needsScroll && snappedRowHeight > naturalRowHeight * 1.15) {
     if (isSnapped) clearRowSnap(scroller);
     naturalRowHeightCache.current = measureNaturalRowHeight(table, rowSelector);
     return;
   }
 
-  const bodyHeight = viewportHeight - headerHeight;
-  if (bodyHeight <= 0) return;
-
-  // تعداد ردیف‌ها طوری انتخاب می‌شود که لبهٔ پایینی آخرین ردیفِ قابل‌مشاهده
-  // دقیقاً با لبهٔ پایینی جدول مماس شود. اگر باقی‌مانده بیشتر از نصف یک ردیف
-  // باشد، یک ردیف دیگر جا می‌گیرد و ارتفاع همهٔ ردیف‌ها به نسبت تقسیم می‌شود
-  // (به‌جای اینکه فضای اضافه پایین جدول خالی بماند).
-  const remainder = bodyHeight % naturalRowHeight;
-  const visibleRowCount =
-    remainder > 0.5 ? Math.ceil(bodyHeight / naturalRowHeight) : Math.floor(bodyHeight / naturalRowHeight);
-  const snappedRowHeight = bodyHeight / Math.max(1, visibleRowCount);
   const rowHeightValue = `${snappedRowHeight}px`;
   const headerHeightValue = `${headerHeight}px`;
 
