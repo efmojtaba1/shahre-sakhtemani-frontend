@@ -1061,7 +1061,8 @@
     "pos": {
       "pickup": "حضوري",
       "pickupTagTitle": "تم تسجيل هذا الطلب في المتجر"
-    }
+    },
+    "orderItemsTotal": "إجمالي الأصناف"
   },
   "dashboard": {
     "title": {

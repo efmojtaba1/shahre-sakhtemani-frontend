@@ -1159,7 +1159,8 @@
     "pos": {
       "pickup": "In-store",
       "pickupTagTitle": "This order was placed in-store (POS)"
-    }
+    },
+    "orderItemsTotal": "Items Total"
   },
   "dashboard": {
     "title": {

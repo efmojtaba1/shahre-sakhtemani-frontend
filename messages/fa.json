@@ -1158,7 +1158,8 @@
     "pos": {
       "pickup": "حضوری",
       "pickupTagTitle": "این سفارش به‌صورت حضوری در فروشگاه ثبت شده است"
-    }
+    },
+    "orderItemsTotal": "جمع کل اقلام"
   },
   "dashboard": {
     "title": {

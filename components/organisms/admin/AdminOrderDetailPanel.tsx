@@ -192,6 +192,16 @@ export function AdminOrderDetailPanel({
     [order?.items]
   );
 
+  // جمع کل اقلام سفارش (unit_price × quantity)
+  const orderItemsTotal = useMemo(
+    () =>
+      (order?.items ?? []).reduce(
+        (sum: number, item: AdminOrderItem) => sum + item.unit_price * item.quantity,
+        0
+      ),
+    [order?.items]
+  );
+
   const orderItemColumns = useMemo(
     () => [
       {
@@ -537,6 +547,19 @@ export function AdminOrderDetailPanel({
                     wrapperClassName="rounded-none border-0"
                   />
                 </AdminListWithScrollbarRail>
+              </div>
+
+              {/* جمع کل اقلام در پایین فرم */}
+              <div className="flex shrink-0 items-center justify-end gap-2 border-t border-dashed border-zinc-200 px-1 pt-3 dark:border-white/10">
+                <span className="text-sm font-dana text-zinc-500 dark:text-gray-400">
+                  {t("admin.orderItemsTotal")}
+                </span>
+                <span
+                  dir="ltr"
+                  className="font-dana-demibold text-base tabular-nums text-orange-400 dark:text-orange-300"
+                >
+                  {formatMoney(orderItemsTotal)}
+                </span>
               </div>
             </div>
           )}
