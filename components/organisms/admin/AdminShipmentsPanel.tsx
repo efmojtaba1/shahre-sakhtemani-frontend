@@ -238,7 +238,7 @@ export function AdminShipmentsPanel({
         key: "barcode",
         header: t("admin.barcode"),
         align: "start" as const,
-        className: "max-lg:hidden lg:px-3 lg:py-2",
+        className: "min-w-0 px-1 py-2 whitespace-nowrap",
         render: (r: MockShipment) =>
           r.barcode ? (
             <BarcodeImage
@@ -246,7 +246,7 @@ export function AdminShipmentsPanel({
               height={30}
               width={1.4}
               fontSize={9}
-              className="inline-block max-w-[140px]"
+              className="inline-block max-w-[120px] max-lg:max-w-[88px]"
             />
           ) : (
             <span
@@ -261,7 +261,7 @@ export function AdminShipmentsPanel({
         key: "order_number",
         header: t("admin.shipmentOrder"),
         align: "start" as const,
-        className: "max-lg:w-[32%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+        className: "min-w-0 px-1 py-2 whitespace-nowrap max-lg:w-[32%] max-lg:text-xs",
         render: (r: MockShipment) => (
           <span className="inline-block text-orange-300 max-lg:block max-lg:max-w-full max-lg:truncate max-lg:text-xs">
             {r.order_number}
@@ -273,7 +273,7 @@ export function AdminShipmentsPanel({
         header: t("admin.customer"),
         align: "start" as const,
         className:
-          "max-lg:w-0 max-lg:max-w-0 max-lg:min-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
+          "min-w-0 px-1 py-2 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
         render: (r: MockShipment) => (
           <button
             type="button"
@@ -292,7 +292,7 @@ export function AdminShipmentsPanel({
         header: t("admin.shipmentDestinationProvince"),
         align: "start" as const,
         className:
-          "max-lg:w-0 max-lg:max-w-0 max-lg:min-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
+          "min-w-0 px-1 py-2 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
         render: (r: MockShipment) => (
           <span className="max-lg:hidden lg:inline">{r.province}</span>
         ),
@@ -302,7 +302,7 @@ export function AdminShipmentsPanel({
         header: t("admin.shipmentDestinationCity"),
         align: "start" as const,
         className:
-          "max-lg:w-0 max-lg:max-w-0 max-lg:min-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
+          "min-w-0 px-1 py-2 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
         render: (r: MockShipment) => (
           <span className="max-lg:hidden lg:inline">{r.city}</span>
         ),
@@ -311,7 +311,7 @@ export function AdminShipmentsPanel({
         key: "tracking",
         header: t("admin.shipmentTracking"),
         align: "center" as const,
-        className: "max-lg:w-[38%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+        className: "min-w-0 px-1 py-2 whitespace-nowrap max-lg:w-[38%] max-lg:text-xs",
         render: (r: MockShipment) => (
           <span
             dir="ltr"
@@ -326,7 +326,7 @@ export function AdminShipmentsPanel({
         header: t("admin.status"),
         align: "center" as const,
         className:
-          "max-lg:w-[30%] max-lg:min-w-0 max-lg:max-w-[30%] max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-0.5 max-lg:py-2 max-lg:text-xs lg:w-[7.25rem] lg:min-w-[7.25rem] lg:max-w-[7.25rem] lg:shrink-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-1",
+          "min-w-0 whitespace-nowrap max-lg:w-[30%] max-lg:overflow-hidden max-lg:px-0.5 max-lg:py-2 max-lg:text-xs lg:w-[7.25rem] lg:min-w-[7.25rem] lg:max-w-[7.25rem] lg:shrink-0 lg:overflow-hidden lg:px-1",
         render: (r: MockShipment) => (
           <>
             <span className="flex min-w-0 justify-center lg:hidden">
