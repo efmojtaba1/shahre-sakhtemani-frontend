@@ -288,12 +288,35 @@ export function AdminOrdersPanel({
   const columns = useMemo(() => {
     const baseColumns = [
       {
+        key: "barcode",
+        header: t("admin.barcode"),
+        align: "start" as const,
+        className: "min-w-0 px-1 py-2 whitespace-nowrap",
+        render: (r: MockAdminOrder) =>
+          r.barcode ? (
+            <BarcodeImage
+              value={r.barcode}
+              height={30}
+              width={1.4}
+              fontSize={9}
+              className="inline-block max-w-[120px] max-lg:max-w-[88px]"
+            />
+          ) : (
+            <span
+              dir="ltr"
+              className="inline-block font-dana tabular-nums text-zinc-500 dark:text-gray-400 lg:text-xs"
+            >
+              —
+            </span>
+          ),
+      },
+      {
         key: "order_number",
         header: t("admin.orderNumber"),
         align: "start" as const,
-        className: "max-lg:w-[26%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+        className: "min-w-0 px-1 py-2 whitespace-nowrap",
         render: (r: MockAdminOrder) => (
-          <span className="inline-flex items-center gap-1.5 text-orange-300 max-lg:flex max-lg:max-w-full max-lg:truncate max-lg:text-xs">
+          <span className="inline-flex items-center gap-1.5 text-orange-300 max-lg:max-w-full max-lg:truncate max-lg:text-xs">
             <span className="max-lg:truncate">{r.order_number}</span>
             {r.channel === "pickup" && (
               <span
@@ -307,34 +330,11 @@ export function AdminOrdersPanel({
         ),
       },
       {
-        key: "barcode",
-        header: t("admin.barcode"),
-        align: "start" as const,
-        className: "max-lg:hidden lg:px-3 lg:py-2",
-        render: (r: MockAdminOrder) =>
-          r.barcode ? (
-            <BarcodeImage
-              value={r.barcode}
-              height={30}
-              width={1.4}
-              fontSize={9}
-              className="inline-block max-w-[140px]"
-            />
-          ) : (
-            <span
-              dir="ltr"
-              className="inline-block font-dana tabular-nums text-zinc-500 dark:text-gray-400 lg:text-xs"
-            >
-              —
-            </span>
-          ),
-      },
-      {
         key: "customer",
         header: t("admin.customer"),
         align: "start" as const,
         className:
-          "max-lg:w-0 max-lg:max-w-0 max-lg:min-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
+          "min-w-0 px-1 py-2 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
         render: (r: MockAdminOrder) => (
           <span className="inline-block text-orange-300 max-lg:hidden lg:inline">
             {r.customer}
@@ -343,19 +343,9 @@ export function AdminOrdersPanel({
       },
       {
         key: "total",
-        header: (
-          <>
-            <span className="hidden lg:inline">{t("admin.amount")}</span>
-            <span className="flex flex-col items-center gap-0.5 leading-tight lg:hidden">
-              <span>{t("admin.amount")}</span>
-              <span className="text-[10px] font-dana font-normal text-gray-500 dark:text-gray-400">
-                ({unitLabel})
-              </span>
-            </span>
-          </>
-        ),
+        header: t("admin.amount"),
         align: "center" as const,
-        className: "max-lg:w-[20%] max-lg:min-w-0 max-lg:whitespace-normal max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+        className: "min-w-0 whitespace-nowrap max-lg:w-[20%] max-lg:px-1 max-lg:py-2 max-lg:text-xs",
         render: (r: MockAdminOrder) => (
           <>
             <span className="inline-block lg:hidden" dir="ltr">
@@ -369,7 +359,7 @@ export function AdminOrdersPanel({
         key: "status",
         header: t("admin.status"),
         align: "center" as const,
-        className: "max-lg:w-[17%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2",
+        className: "min-w-0 whitespace-nowrap max-lg:w-[16%] max-lg:px-0.5 max-lg:py-2",
         render: (r: MockAdminOrder) =>
           r.status === "processing" ? (
             <>
@@ -395,7 +385,7 @@ export function AdminOrdersPanel({
         key: "date",
         header: t("admin.date"),
         align: "center" as const,
-        className: "max-lg:w-[15%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
+        className: "min-w-0 whitespace-nowrap max-lg:w-[15%] max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
         render: (r: MockAdminOrder) => (
           <span dir="ltr" className="inline-block tabular-nums max-lg:text-[10px]">
             {formatDate(r.created_at)}
@@ -410,14 +400,9 @@ export function AdminOrdersPanel({
       ...baseColumns,
       {
         key: "shipping_label",
-        header: (
-          <>
-            <span className="hidden lg:inline">{t("admin.shippingLabelColumn")}</span>
-            <span className="lg:hidden">{t("admin.printShippingLabelShortMobile")}</span>
-          </>
-        ),
+        header: t("admin.shippingLabelColumn"),
         align: "center" as const,
-        className: "max-lg:w-[18%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:whitespace-nowrap",
+        className: "min-w-0 whitespace-nowrap max-lg:w-[17%] max-lg:px-0.5 max-lg:py-2",
         render: (r: MockAdminOrder) =>
           orderNeedsShippingLabelAction(r) ? (
             <button
@@ -427,13 +412,13 @@ export function AdminOrdersPanel({
                 void handlePrintShippingLabel(r.order_number);
               }}
               disabled={labelPrintPending}
-              className={`${ADMIN_ACTION_NEUTRAL} inline-flex max-lg:w-full max-lg:justify-center max-lg:gap-0.5 max-lg:px-1 max-lg:py-1 max-lg:text-[10px] max-lg:leading-tight items-center gap-0.5`}
+              className={`${ADMIN_ACTION_NEUTRAL} inline-flex items-center gap-0.5 whitespace-nowrap max-lg:w-full max-lg:justify-center max-lg:px-1 max-lg:py-1 max-lg:text-[10px] max-lg:leading-tight`}
               aria-label={t("admin.printShippingLabel")}
               title={t("admin.printShippingLabel")}
             >
               <AdminPrintIcon className="h-4 w-4 shrink-0 max-lg:h-3.5 max-lg:w-3.5" />
-              <span className="lg:hidden">{t("admin.printShippingLabelShortMobile")}</span>
-              <span className="hidden lg:inline">{t("admin.printShippingLabelShort")}</span>
+              <span className="lg:hidden whitespace-nowrap">{t("admin.printShippingLabelShortMobile")}</span>
+              <span className="hidden lg:inline whitespace-nowrap">{t("admin.printShippingLabelShort")}</span>
             </button>
           ) : (
             <span className="text-gray-400">—</span>
