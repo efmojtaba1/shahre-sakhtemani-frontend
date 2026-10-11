@@ -1066,7 +1066,8 @@
     "barcodeScanTitle": "مسح الباركود أو رمز QR",
     "barcodeScanScanning": "جارٍ المسح...",
     "barcodeScanUnsupported": "متصفحك لا يدعم مسح الباركود",
-    "barcodeScanSuccess": "تم مسح الباركود بنجاح"
+    "barcodeScanSuccess": "تم مسح الباركود بنجاح",
+    "barcodeScanHint": "ضع الباركود أو رمز QR داخل الإطار"
   },
   "dashboard": {
     "title": {

@@ -1164,7 +1164,8 @@
     "barcodeScanTitle": "Scan barcode or QR",
     "barcodeScanScanning": "Scanning...",
     "barcodeScanUnsupported": "Your browser doesn't support barcode scanning",
-    "barcodeScanSuccess": "Barcode scanned successfully"
+    "barcodeScanSuccess": "Barcode scanned successfully",
+    "barcodeScanHint": "Place the barcode or QR inside the frame"
   },
   "dashboard": {
     "title": {

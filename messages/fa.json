@@ -1163,7 +1163,8 @@
     "barcodeScanTitle": "اسکن بارکد یا QR",
     "barcodeScanScanning": "در حال اسکن...",
     "barcodeScanUnsupported": "مرورگر شما از اسکن بارکد پشتیبانی نمی‌کند",
-    "barcodeScanSuccess": "بارکد با موفقیت اسکن شد"
+    "barcodeScanSuccess": "بارکد با موفقیت اسکن شد",
+    "barcodeScanHint": "بارکد یا QR را داخل قاب وسط قرار دهید"
   },
   "dashboard": {
     "title": {
