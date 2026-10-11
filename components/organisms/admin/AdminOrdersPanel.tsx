@@ -488,22 +488,23 @@ export function AdminOrdersPanel({
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder={t("admin.ordersSearchPlaceholder")}
-          scanButton={
-            <AdminBarcodeScanButton
-              onScan={(code) => {
-                setSearchQuery(code);
-                toast.success(t("admin.barcodeScanSuccess"));
-              }}
-            />
-          }
           trailing={
-            <AdminPanelSearchStatusFilters
-              filters={ADMIN_ORDER_STATUS_FILTERS}
-              value={statusFilter}
-              onChange={setStatusFilter}
-              getLabel={statusFilterLabel}
-              ariaLabel={t("admin.status")}
-            />
+            <>
+              <AdminBarcodeScanButton
+                size="lg"
+                onScan={(code) => {
+                  setSearchQuery(code);
+                  toast.success(t("admin.barcodeScanSuccess"));
+                }}
+              />
+              <AdminPanelSearchStatusFilters
+                filters={ADMIN_ORDER_STATUS_FILTERS}
+                value={statusFilter}
+                onChange={setStatusFilter}
+                getLabel={statusFilterLabel}
+                ariaLabel={t("admin.status")}
+              />
+            </>
           }
         />
       </div>

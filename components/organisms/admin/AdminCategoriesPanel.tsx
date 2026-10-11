@@ -222,7 +222,7 @@ function CategoryTableRow({
         isFocused ? "" : ROOT_ROW_CLASS
       } ${isFocused ? "" : "hover:bg-gray-50/60 dark:hover:bg-zinc-800/40"}`}
     >
-      <td className="relative px-5 py-2.5 align-middle text-zinc-700 dark:text-white">
+      <td className="relative px-5 py-3.5 align-middle text-zinc-700 dark:text-white">
         {/* هدر دسته — به‌صورت sticky روی بالا می‌چسبد تا فلش برگشت هنگام اسکرول در دسترس بماند */}
         <div
           className={

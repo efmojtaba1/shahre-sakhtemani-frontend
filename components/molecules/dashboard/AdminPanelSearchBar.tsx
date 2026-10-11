@@ -14,8 +14,6 @@ interface AdminPanelSearchBarProps {
   placeholder?: string;
   /** دکمه‌ها یا فیلترها — سمت چپ نوار (inline-end در RTL) */
   trailing?: ReactNode;
-  /** دکمه اسکن بارکد/QR — قبل از trailing نمایش داده می‌شود */
-  scanButton?: ReactNode;
   /** کلاس اضافه روی input جستجو */
   inputClassName?: string;
 }
@@ -28,7 +26,6 @@ export function AdminPanelSearchBar({
   onChange,
   placeholder,
   trailing,
-  scanButton,
   inputClassName = "",
 }: AdminPanelSearchBarProps) {
   const { t, dir: localeDir } = useLocale();
@@ -68,11 +65,6 @@ export function AdminPanelSearchBar({
           className={`h-full w-full border-0 bg-transparent ps-12 pe-3 text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${rtlClass} ${inputClassName}`.trim()}
         />
       </div>
-      {scanButton ? (
-        <div className="flex shrink-0 items-center border-s border-gray-200/80 ps-1.5 dark:border-white/10">
-          {scanButton}
-        </div>
-      ) : null}
       {trailing ? (
         <div className="flex shrink-0 items-center gap-1.5 border-s border-gray-200/80 px-2 dark:border-white/10">
           {trailing}

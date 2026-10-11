@@ -84,11 +84,13 @@ function snapTableRowHeights(
   if (bodyHeight <= 0) return;
 
   // تعداد ردیف‌ها طوری انتخاب می‌شود که لبهٔ پایینی آخرین ردیفِ قابل‌مشاهده
-  // دقیقاً با لبهٔ پایینی جدول مماس شود. اگر باقی‌مانده وجود داشته باشد،
-  // یک ردیف دیگر جا می‌گیرد و ارتفاع همهٔ ردیف‌ها به نسبت تقسیم می‌شود
+  // دقیقاً با لبهٔ پایینی جدول مماس شود. اگر باقی‌مانده بیشتر از نصف یک ردیف
+  // باشد، یک ردیف دیگر جا می‌گیرد و ارتفاع همهٔ ردیف‌ها به نسبت تقسیم می‌شود
   // (به‌جای اینکه فضای اضافه پایین جدول خالی بماند).
-  const visibleRowCount = Math.max(1, Math.ceil(bodyHeight / naturalRowHeight));
-  const snappedRowHeight = bodyHeight / visibleRowCount;
+  const remainder = bodyHeight % naturalRowHeight;
+  const visibleRowCount =
+    remainder > 0.5 ? Math.ceil(bodyHeight / naturalRowHeight) : Math.floor(bodyHeight / naturalRowHeight);
+  const snappedRowHeight = bodyHeight / Math.max(1, visibleRowCount);
   const rowHeightValue = `${snappedRowHeight}px`;
   const headerHeightValue = `${headerHeight}px`;
 

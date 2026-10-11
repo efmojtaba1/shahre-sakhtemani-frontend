@@ -7,8 +7,10 @@ import { isBarcodeDetectorSupported, scanBarcodeFromCamera } from "@/lib/barcode
 interface AdminBarcodeScanButtonProps {
   /** مقدار اسکن‌شده به این تابع پاس داده می‌شود */
   onScan: (value: string) => void;
-  /** پیام اختیاری برای پشتیبانی‌نشده‌بودن */
+  /** کلاس اضافه روی دکمه */
   className?: string;
+  /** اندازه دکمه: lg برای کنار نوار جستجو (h-12)، md داخل نوار */
+  size?: "md" | "lg";
 }
 
 /**
@@ -20,6 +22,7 @@ interface AdminBarcodeScanButtonProps {
 export function AdminBarcodeScanButton({
   onScan,
   className = "",
+  size = "md",
 }: AdminBarcodeScanButtonProps) {
   const { t } = useLocale();
   const [scanning, setScanning] = useState(false);
@@ -83,6 +86,11 @@ export function AdminBarcodeScanButton({
     }
   }
 
+  const sizeClass =
+    size === "lg"
+      ? "h-12 w-12 rounded-2xl border border-gray-200/80 bg-white/95 shadow-sm shadow-black/5 hover:bg-orange-100 dark:border-white/10 dark:bg-zinc-800/95 dark:hover:bg-orange-500/15"
+      : "h-8 w-8 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10";
+
   return (
     <button
       type="button"
@@ -96,7 +104,7 @@ export function AdminBarcodeScanButton({
             : t("admin.barcodeScanTitle")
       }
       aria-label={t("admin.barcodeScanTitle")}
-      className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-orange-500 disabled:cursor-wait disabled:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${className}`.trim()}
+      className={`relative flex shrink-0 items-center justify-center text-gray-400 transition-colors hover:text-orange-500 disabled:cursor-wait disabled:text-orange-500 dark:text-gray-300 dark:hover:text-orange-300 ${sizeClass} ${className}`.trim()}
     >
       {scanning ? (
         // spinner
