@@ -19,7 +19,8 @@ import {
 import { formatAmountDigits } from "@/lib/i18n/format";
 import {
   isBarcodeDetectorSupported,
-  scanBarcodeFromCamera,
+  startCameraScan,
+  type ScanHandle,
 } from "@/lib/barcode-detector";
 import type { MockAdminOrder } from "@/data/mock-panel-data";
 import { toast } from "react-toastify";
@@ -47,6 +48,8 @@ export function AdminBulkShipPanel() {
   const [scanning, setScanning] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
+  const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
+  const scanHandleRef = useRef<ScanHandle | null>(null);
 
   const ordersByCode = useMemo(() => {
     const map = new Map<string, MockAdminOrder>();
@@ -112,32 +115,34 @@ export function AdminBulkShipPanel() {
       });
       cameraStreamRef.current = stream;
       setScanning(true);
-      const video = document.createElement("video");
+
+      await new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 0);
+      });
+
+      const video = cameraVideoRef.current;
+      if (!video) throw new Error("video_unavailable");
+
       video.srcObject = stream;
       await video.play();
-      const code = await scanBarcodeFromCamera(
-        video,
-        new AbortController().signal
-      );
-      stream.getTracks().forEach((track) => track.stop());
-      cameraStreamRef.current = null;
-      setScanning(false);
-      if (code) addScannedCode(code);
+
+      scanHandleRef.current = startCameraScan(video, (code) => {
+        stopCameraScan();
+        addScannedCode(code);
+      });
     } catch {
-      if (cameraStreamRef.current) {
-        cameraStreamRef.current
-          .getTracks()
-          .forEach((track) => track.stop());
-        cameraStreamRef.current = null;
-      }
-      setScanning(false);
+      stopCameraScan();
       toast.error(t("admin.trackingModal.cameraDenied"));
     }
   }
 
   function stopCameraScan() {
+    scanHandleRef.current?.stop();
+    scanHandleRef.current = null;
     if (cameraStreamRef.current) {
-      cameraStreamRef.current.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current
+        .getTracks()
+        .forEach((track) => track.stop());
       cameraStreamRef.current = null;
     }
     setScanning(false);
@@ -385,9 +390,19 @@ export function AdminBulkShipPanel() {
       </div>
 
       {scanning ? (
-        <p className="shrink-0 text-sm font-dana text-orange-300">
-          {t("admin.trackingModal.scanningHint")}
-        </p>
+        <div className="space-y-2">
+          <div className="overflow-hidden rounded-xl border border-gray-200 bg-black dark:border-white/10">
+            <video
+              ref={cameraVideoRef}
+              className="aspect-[4/3] w-full object-cover"
+              playsInline
+              muted
+            />
+          </div>
+          <p className="text-sm font-dana text-orange-300">
+            {t("admin.trackingModal.scanningHint")}
+          </p>
+        </div>
       ) : null}
 
       <div className="flex shrink-0 items-center justify-between">

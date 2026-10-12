@@ -7,7 +7,8 @@ import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   isBarcodeDetectorSupported,
-  scanBarcodeFromCamera,
+  startCameraScan as startCameraScanZX,
+  type ScanHandle,
 } from "@/lib/barcode-detector";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 
@@ -33,7 +34,7 @@ export function AdminOrderTrackingModal({
   const [scanning, setScanning] = useState(false);
   const trackingInputId = "admin-order-tracking-code";
   const videoRef = useRef<HTMLVideoElement>(null);
-  const scanAbortRef = useRef<AbortController | null>(null);
+  const scanHandleRef = useRef<ScanHandle | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
@@ -84,8 +85,8 @@ export function AdminOrderTrackingModal({
   }, [open, scanning, isSubmitting, trackingInputId]);
 
   function stopCameraScan() {
-    scanAbortRef.current?.abort();
-    scanAbortRef.current = null;
+    scanHandleRef.current?.stop();
+    scanHandleRef.current = null;
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     setScanning(false);
@@ -119,24 +120,20 @@ export function AdminOrderTrackingModal({
       video.srcObject = stream;
       await video.play();
 
-      const controller = new AbortController();
-      scanAbortRef.current = controller;
-
-      const code = await scanBarcodeFromCamera(video, controller.signal);
-      stopCameraScan();
-      setTrackingCode(code);
-      onSubmit(code.trim());
+      scanHandleRef.current = startCameraScanZX(video, (code) => {
+        stopCameraScan();
+        setTrackingCode(code);
+        onSubmit(code.trim());
+      });
     } catch (err) {
       stopCameraScan();
       if (err instanceof Error) {
-        if (err.message === "BARCODE_UNSUPPORTED") {
-          setError(t("admin.trackingModal.barcodeUnsupported"));
-        } else if (
+        if (
           err.name === "NotAllowedError" ||
           err.name === "PermissionDeniedError"
         ) {
           setError(t("admin.trackingModal.cameraDenied"));
-        } else if (err.message !== "BARCODE_SCAN_ABORTED") {
+        } else {
           setError(t("admin.trackingModal.barcodeUnsupported"));
         }
       }

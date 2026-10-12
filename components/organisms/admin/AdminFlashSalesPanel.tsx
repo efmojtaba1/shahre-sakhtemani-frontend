@@ -5,6 +5,8 @@ import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
+import { toast } from "react-toastify";
 import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminFlashSaleCreatePanel } from "@/components/organisms/admin/AdminFlashSaleCreatePanel";
@@ -403,20 +405,31 @@ export function AdminFlashSalesPanel() {
       </div>
 
       <div className="shrink-0 space-y-2">
-        <AdminPanelSearchBar
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholder={t("admin.flashSale.searchPlaceholder")}
-          trailing={
-            <AdminPanelSearchStatusFilters
-              filters={FLASH_SALE_LIST_FILTERS}
-              value={listFilter}
-              onChange={setListFilter}
-              getLabel={listFilterLabel}
-              ariaLabel={t("admin.flashSale.listFilter")}
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <AdminPanelSearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder={t("admin.flashSale.searchPlaceholder")}
+              trailing={
+                <AdminPanelSearchStatusFilters
+                  filters={FLASH_SALE_LIST_FILTERS}
+                  value={listFilter}
+                  onChange={setListFilter}
+                  getLabel={listFilterLabel}
+                  ariaLabel={t("admin.flashSale.listFilter")}
+                />
+              }
             />
-          }
-        />
+          </div>
+          <AdminBarcodeScanButton
+            size="lg"
+            onScan={(code) => {
+              setSearchQuery(code);
+              toast.success(t("admin.barcodeScanSuccess"));
+            }}
+          />
+        </div>
         {isFetching && (
           <p className="text-sm font-dana text-gray-500">{t("common.updating")}</p>
         )}

@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { isBarcodeDetectorSupported, detectOneFrame } from "@/lib/barcode-detector";
+import {
+  isBarcodeDetectorSupported,
+  startCameraScan,
+  type DetectStats,
+  type ScanHandle,
+} from "@/lib/barcode-detector";
 
 interface AdminBarcodeScanButtonProps {
   /** مقدار اسکن‌شده به این تابع پاس داده می‌شود */
@@ -15,14 +20,15 @@ interface AdminBarcodeScanButtonProps {
 }
 
 /**
- * دکمه اسکن بارکد/QR با دوربین — از BarcodeDetector API مرورگر استفاده می‌کند.
+ * دکمه اسکن بارکد/QR با دوربین.
  *
- * مرورگر باید BarcodeDetector را پشتیبانی کند (Chrome/Edge).
- * مرورگرهای بدون پشتیبانی: دکمه پیام اخطار نشان می‌دهد.
+ * از ZXing (barcode reader خالص جاوااسکریپت) استفاده می‌کند، نه از
+ * BarcodeDetector بومی مرورگر — بنابراین روی همه مرورگرها از جمله
+ * iOS Safari کار می‌کند و رفتار آن بین دستگاه‌ها یکسان است.
  *
  * نکته مهم: حلقهٔ اسکن داخل یک مودال تمام‌صفحه با `<video>` نمایش‌داده‌شده
  * اجرا می‌شود. اگر ویدیو به DOM متصل نباشد، در مرورگرهای موبایل مقداری
- * رندر نمی‌شود (readStatus روی 0 می‌ماند) و هیچ بارکی خوانده نمی‌شود.
+ * رندر نمی‌شود و هیچ بارکی خوانده نمی‌شود.
  */
 export function AdminBarcodeScanButton({
   onScan,
@@ -33,11 +39,16 @@ export function AdminBarcodeScanButton({
   const [scanning, setScanning] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [debugInfo, setDebugInfo] = useState<string | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const scanHandleRef = useRef<ScanHandle | null>(null);
   const onScanRef = useRef(onScan);
+  const statsRef = useRef<DetectStats>({
+    attempts: 0,
+    errors: 0,
+    lastError: null,
+    engine: "none",
+  });
 
   // نگه‌داری آخرین onScan بدون باز کردن مجدد دوربین
   useEffect(() => {
@@ -45,21 +56,20 @@ export function AdminBarcodeScanButton({
   }, [onScan]);
 
   const stopCameraScan = useCallback(() => {
-    abortRef.current?.abort();
-    abortRef.current = null;
+    scanHandleRef.current?.stop();
+    scanHandleRef.current = null;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
     setScanning(false);
-    setDebugInfo(null);
   }, []);
 
   // توقف دوربین در unmount
   useEffect(() => {
     setMounted(true);
     return () => {
-      abortRef.current?.abort();
+      scanHandleRef.current?.stop();
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
@@ -73,38 +83,18 @@ export function AdminBarcodeScanButton({
     const video = videoRef.current;
     if (!video) return;
 
-    const controller = new AbortController();
-    abortRef.current = controller;
-    let closed = false;
-    let attempts = 0;
-
-    (async () => {
-      try {
-        await video.play();
-        while (!closed && !controller.signal.aborted) {
-          const code = await detectOneFrame(video);
-          if (closed) return;
-          attempts += 1;
-          setDebugInfo(
-            `w=${video.videoWidth}x h=${video.videoHeight} rs=${video.readyState} attempts=${attempts}`,
-          );
-          if (code) {
-            stopCameraScan();
-            onScanRef.current(code);
-            return;
-          }
-        }
-      } catch {
-        if (closed) return;
+    const handle = startCameraScan(
+      video,
+      (value) => {
         stopCameraScan();
-        setUnsupported(true);
-        setTimeout(() => setUnsupported(false), 3000);
-      }
-    })();
+        onScanRef.current(value);
+      },
+      statsRef.current,
+    );
+    scanHandleRef.current = handle;
 
     return () => {
-      closed = true;
-      controller.abort();
+      handle.stop();
     };
   }, [scanning, stopCameraScan]);
 
@@ -269,13 +259,6 @@ export function AdminBarcodeScanButton({
               <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-8 text-center font-dana text-xs text-white/80">
                 {t("admin.barcodeScanHint")}
               </p>
-
-              {/* دیباگ موقت: اندازه ویدیو و تعداد تلاش‌ها */}
-              {debugInfo ? (
-                <p className="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 rounded bg-black/70 px-2 py-1 font-mono text-[10px] text-white/90">
-                  {debugInfo}
-                </p>
-              ) : null}
             </div>,
             document.body,
           )

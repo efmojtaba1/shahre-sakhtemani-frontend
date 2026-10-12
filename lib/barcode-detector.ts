@@ -11,90 +11,88 @@ const BARCODE_FORMATS = [
 ] as const;
 
 export function isBarcodeDetectorSupported(): boolean {
-  return typeof window !== "undefined" && "BarcodeDetector" in window;
+  // ZXing یک کتابخانهٔ خالص جاوااسکریپت است و به API بومی BarcodeDetector
+  // وابسته نیست، بنابراین روی همهٔ مرورگرها (از جمله iOS Safari) در دسترس است.
+  return typeof window !== "undefined" && typeof document !== "undefined";
 }
 
-type Detector = {
-  detect: (source: ImageBitmapSource) => Promise<Array<{ rawValue: string }>>;
+export type DetectStats = {
+  /** تعداد کل فریم‌های بررسی‌شده */
+  attempts: number;
+  /** تعداد دفعاتی که detect خطا داد */
+  errors: number;
+  /** آخرین خطای رخ‌داده */
+  lastError: string | null;
 };
 
-function createDetector(): Detector {
-  const DetectorCtor = (
-    window as unknown as {
-      BarcodeDetector: new (options?: { formats?: string[] }) => Detector;
-    }
-  ).BarcodeDetector;
+export type ScanHandle = {
+  /** توقف کامل موتور و آزادسازی منابع */
+  stop: () => void;
+};
 
-  // برخی دستگاه‌ها با کل فرمت‌های لیست مشکل دارند (مثلاً itf را نمی‌شناسند)
-  // و constructor خطا می‌دهد. در آن حالت detector بدون محدودیت فرمت ساخته می‌شود
-  // تا از تمام فرمت‌های پشتیبانی‌شدهٔ دستگاه استفاده کنیم.
-  try {
-    return new DetectorCtor({ formats: [...BARCODE_FORMATS] });
-  } catch {
-    return new DetectorCtor();
-  }
-}
-
-async function detectFrame(
-  detector: Detector,
+/**
+ * شروع اسکن مداوم دوربین با ZXing.
+ *
+ * برخلاف BarcodeDetector بومی مرورگر، ZXing یک کتابخانهٔ خالص جاوااسکریپت
+ * است و روی همهٔ پلتفرم‌ها (از جمله iOS Safari) کار می‌کند. تصویر مستقیماً
+ * از عنصر <video> خوانده می‌شود، بنابراین ویدیو باید به DOM متصل باشد.
+ *
+ * مقدار اسکن‌شده به محض شناسایی به `onDetected` داده می‌شود.
+ * برای توقف، تابع `stop` از handle برگشتی صدا زده شود.
+ */
+export function startCameraScan(
   video: HTMLVideoElement,
-): Promise<string | null> {
-  try {
-    const codes = await detector.detect(video);
-    return codes[0]?.rawValue?.trim() || null;
-  } catch {
-    // برخی مرورگرهای موبایل نمونهٔ <video> را مستقیماً نمی‌پذیرند.
-    // در این حالت فریم جاری روی canvas کشیده و canvas به detect داده می‌شود.
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    if (!canvas.width || !canvas.height) return null;
-    canvas.getContext("2d")?.drawImage(video, 0, 0);
-    const codes = await detector.detect(canvas);
-    return codes[0]?.rawValue?.trim() || null;
-  }
+  onDetected: (value: string) => void,
+  stats?: DetectStats,
+): ScanHandle {
+  let stopped = false;
+  let active = false;
+
+  const run = async () => {
+    const { BrowserMultiFormatReader } = await import("@zxing/browser");
+    if (stopped) return;
+
+    const reader = new BrowserMultiFormatReader(undefined, {
+      delayBetweenScanAttempts: 100,
+      delayBetweenScanSuccess: 200,
+    });
+    active = true;
+
+    while (!stopped) {
+      try {
+        const result = await reader.decodeFromVideoElement(video);
+        const value = result?.getText?.().trim();
+        if (stats) stats.attempts += 1;
+        if (value) {
+          onDetected(value);
+          return;
+        }
+      } catch (err) {
+        if (stats) {
+          stats.errors += 1;
+          stats.lastError = String(err).slice(0, 160);
+        }
+        // NotFoundException زنجیره‌ای است — حلقه ادامه پیدا می‌کند
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 100));
+    }
+    active = false;
+  };
+
+  void run();
+
+  return {
+    stop: () => {
+      stopped = true;
+      active = false;
+    },
+  };
 }
 
 /**
- * یک فریم از ویدیو را بررسی می‌کند و مقدار بارکد را برمی‌گرداند.
- * برخلاف حلقهٔ داخلی، این تابع فقط یک‌بار detect را صدا می‌زند تا
- * فراخوان بتواند وضعیت را بین تلاش‌ها به‌روزرسانی کند.
+ * لیست فرمت‌هایی که موتور اسکن برای آن‌ها پیکربندی شده است.
+ * (برای نمایش دیباگ و ابزارهای توسعه.)
  */
-export async function detectOneFrame(
-  video: HTMLVideoElement,
-): Promise<string | null> {
-  if (!isBarcodeDetectorSupported()) {
-    throw new Error("BARCODE_UNSUPPORTED");
-  }
-
-  // HAVE_CURRENT_DATA (2) کافی است؛ موبایل گاهی هرگز به HAVE_ENOUGH_DATA (4)
-  // نمی‌رسد و در نتیجه detect اصلاً اجرا نمی‌شد.
-  if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth) {
-    return null;
-  }
-
-  return detectFrame(createDetector(), video);
-}
-
-export async function scanBarcodeFromCamera(
-  video: HTMLVideoElement,
-  signal: AbortSignal,
-): Promise<string> {
-  if (!isBarcodeDetectorSupported()) {
-    throw new Error("BARCODE_UNSUPPORTED");
-  }
-
-  const detector = createDetector();
-
-  while (!signal.aborted) {
-    // HAVE_CURRENT_DATA (2) کافی است؛ موبایل گاهی هرگز به HAVE_ENOUGH_DATA (4)
-    // نمی‌رسد و در نتیجه detect اصلاً اجرا نمی‌شد.
-    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0) {
-      const value = await detectFrame(detector, video);
-      if (value) return value;
-    }
-    await new Promise((resolve) => window.setTimeout(resolve, 100));
-  }
-
-  throw new Error("BARCODE_SCAN_ABORTED");
+export function getConfiguredFormats(): readonly string[] {
+  return BARCODE_FORMATS;
 }
