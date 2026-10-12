@@ -295,7 +295,7 @@ function CategoryBrowseTable({
 }) {
   return (
     <div className="list-scroll-x shrink-0 overflow-x-clip rounded-none border-0">
-        <table className="w-full min-w-0 text-sm font-dana text-start">
+        <table className="admin-category-tree w-full min-w-0 text-sm font-dana text-start">
           <tbody>
             {tree.map((root) => (
               <CategoryTableRow

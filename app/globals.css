@@ -282,8 +282,12 @@ html.dark .admin-table-sticky-th::after {
 
 /* ردیف والدِ بازشدهٔ دسته‌بندی زیرمجموعه‌ها را در خود جای می‌دهد و
    نباید ارتفاع ثابت (snap) بگیرد. */
+/* این قانون فقط برای جداول درختی دسته‌بندی است (کلاس admin-category-tree)
+   تا ردیفِ والدِ بازشده snap نگیرد. بدون این کلاس، tr:not(.admin-category-root-row)
+   روی جداول ساده (تگ/برند/ویژگی/محصول) هم اعمال می‌شود و snap آن‌ها
+   را از کار می‌اندازد. */
 .admin-list-scroller-hidden.admin-list-rows-snapped
-    table
+    table.admin-category-tree
     tbody
     tr:not(.admin-category-root-row) {
     height: auto;
