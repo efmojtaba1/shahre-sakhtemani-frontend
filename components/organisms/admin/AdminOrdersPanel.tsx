@@ -461,7 +461,7 @@ export function AdminOrdersPanel({
             </p>
           )}
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-nowrap">
           <button
             type="button"
             onClick={() => router.push("/admin/orders/bulk-ship")}
@@ -472,14 +472,14 @@ export function AdminOrdersPanel({
             <DeliveryTruckIcon className="h-6 w-auto" />
           </button>
           <AdminListExportActions
-          disabled={exportDisabled}
-          onPrint={handlePrintList}
-          onExportPdf={handleExportPdf}
-          onExportExcel={handleExportExcel}
-          printAriaLabel={t("admin.printOrdersList")}
-          onPrintAllLabels={showShippingLabelColumn && ordersNeedingLabelAction.length > 0 ? () => void handlePrintAllShippingLabels() : undefined}
-          printAllLabelsAriaLabel={t("admin.printAllShippingLabels")}
-          printAllLabelsPending={labelPrintPending}
+            disabled={exportDisabled}
+            onPrint={handlePrintList}
+            onExportPdf={handleExportPdf}
+            onExportExcel={handleExportExcel}
+            printAriaLabel={t("admin.printOrdersList")}
+            onPrintAllLabels={showShippingLabelColumn && ordersNeedingLabelAction.length > 0 ? () => void handlePrintAllShippingLabels() : undefined}
+            printAllLabelsAriaLabel={t("admin.printAllShippingLabels")}
+            printAllLabelsPending={labelPrintPending}
           />
         </div>
       </div>

@@ -50,7 +50,7 @@ export function AdminListExportActions({
   const printLabelDisabled = disabled || printAllLabelsPending;
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-nowrap lg:[&>button]:!flex-nowrap">
       {onPrintAllLabels ? (
         <button
           type="button"
