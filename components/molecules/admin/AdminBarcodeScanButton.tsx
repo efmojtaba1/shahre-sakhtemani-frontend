@@ -47,7 +47,6 @@ export function AdminBarcodeScanButton({
     attempts: 0,
     errors: 0,
     lastError: null,
-    engine: "none",
   });
 
   // نگه‌داری آخرین onScan بدون باز کردن مجدد دوربین
@@ -83,18 +82,28 @@ export function AdminBarcodeScanButton({
     const video = videoRef.current;
     if (!video) return;
 
-    const handle = await startCameraScan(
-      video,
-      (value) => {
-        stopCameraScan();
-        onScanRef.current(value);
-      },
-      statsRef.current,
-    );
-    scanHandleRef.current = handle;
+    let handle: ScanHandle | null = null;
+    let cancelled = false;
+
+    void (async () => {
+      handle = await startCameraScan(
+        video,
+        (value) => {
+          stopCameraScan();
+          onScanRef.current(value);
+        },
+        statsRef.current,
+      );
+      if (cancelled) {
+        handle.stop();
+        return;
+      }
+      scanHandleRef.current = handle;
+    })();
 
     return () => {
-      handle.stop();
+      cancelled = true;
+      handle?.stop();
     };
   }, [scanning, stopCameraScan]);
 

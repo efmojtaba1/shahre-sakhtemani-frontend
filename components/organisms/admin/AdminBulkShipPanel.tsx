@@ -19,7 +19,7 @@ import {
 import { formatAmountDigits } from "@/lib/i18n/format";
 import {
   isBarcodeDetectorSupported,
-  startCameraScan,
+  startCameraScan as startCameraScanZX,
   type ScanHandle,
 } from "@/lib/barcode-detector";
 import type { MockAdminOrder } from "@/data/mock-panel-data";
@@ -126,7 +126,7 @@ export function AdminBulkShipPanel() {
       video.srcObject = stream;
       await video.play();
 
-      scanHandleRef.current = await startCameraScan(video, (code) => {
+      scanHandleRef.current = await startCameraScanZX(video, (code) => {
         stopCameraScan();
         addScannedCode(code);
       });
