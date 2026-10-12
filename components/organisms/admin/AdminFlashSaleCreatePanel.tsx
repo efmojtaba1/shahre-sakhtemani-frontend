@@ -297,11 +297,12 @@ export function AdminFlashSaleCreatePanel({
             <p className="shrink-0 text-sm font-dana text-red-500">{submitError}</p>
           )}
           <div className="flex min-h-0 flex-1 flex-col gap-3">
-            <div className="grid shrink-0 grid-cols-2 gap-2 lg:grid-cols-3">
-              <div className="col-span-2 min-w-0 lg:col-span-1">
+            <div className="grid shrink-0 grid-cols-6 gap-2 lg:grid-cols-12">
+              {/* ردیف اول: نام محصول (دو برابر قیمت اصلی) + قیمت اصلی */}
+              <div className="col-span-4 min-w-0 lg:col-span-8">
                 <Input label={t("admin.product")} value={product.name} readOnly />
               </div>
-              <div className="min-w-0">
+              <div className="col-span-2 min-w-0 lg:col-span-4">
                 <Input
                   label={`${t("admin.flashSale.originalPrice")}${priceUnitSuffix}`}
                   value={originalPriceLabel}
@@ -310,7 +311,9 @@ export function AdminFlashSaleCreatePanel({
                   contentCenter
                 />
               </div>
-              <div className="min-w-0">
+
+              {/* ردیف دوم: موجودی، نوع تخفیف، مقدار تخفیف، تعداد — مساوی */}
+              <div className="col-span-3 min-w-0 lg:col-span-3">
                 <Input
                   label={t("admin.stock")}
                   value={String(product.stock)}
@@ -321,7 +324,7 @@ export function AdminFlashSaleCreatePanel({
               </div>
 
               {/* نوع تخفیف: درصدی / مبلغی */}
-              <div className="min-w-0">
+              <div className="col-span-3 min-w-0 lg:col-span-3">
                 <SearchableSelect
                   label={t("admin.flashSale.discountType")}
                   searchable={false}
@@ -348,7 +351,7 @@ export function AdminFlashSaleCreatePanel({
 
               {/* مقدار تخفیف — درصدی یا مبلغی */}
               {discountType === "fixed" ? (
-                <div className="min-w-0">
+                <div className="col-span-3 min-w-0 lg:col-span-3">
                   <MoneyInput
                     label={`${t("admin.flashSale.discountAmount")} (${unitLabel})`}
                     value={discountAmount}
@@ -369,7 +372,7 @@ export function AdminFlashSaleCreatePanel({
                   />
                 </div>
               ) : (
-                <div className="min-w-0">
+                <div className="col-span-3 min-w-0 lg:col-span-3">
                   <Input
                     label={discountLabel}
                     type="number"
@@ -398,7 +401,7 @@ export function AdminFlashSaleCreatePanel({
                 </div>
               )}
 
-              <div className="min-w-0">
+              <div className="col-span-3 min-w-0 lg:col-span-3">
                 <Input
                   label={t("admin.flashSale.saleQuantity")}
                   type="number"
@@ -451,7 +454,7 @@ export function AdminFlashSaleCreatePanel({
               </div>
 
               {/* قیمت فروش ویژه — خودکار محاسبه می‌شود */}
-              <div className="col-span-2 min-w-0 lg:col-span-1">
+              <div className="col-span-6 min-w-0 lg:col-span-4">
                 <Input
                   label={`${t("admin.flashSale.price")}${priceUnitSuffix}`}
                   value={flashSalePriceLabel}
