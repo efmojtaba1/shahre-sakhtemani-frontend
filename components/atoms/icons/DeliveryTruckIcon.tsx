@@ -9,5 +9,5 @@ interface DeliveryTruckIconProps {
  * @see svg-sprite.content.ts → symbol#delivery-truck
  */
 export function DeliveryTruckIcon({ className = "h-5 w-5 shrink-0" }: DeliveryTruckIconProps) {
-  return <Icon name="delivery-truck" className={className} />;
+  return <Icon name="delivery-truck" className={className} viewBox="0 0 1083 729" />;
 }
