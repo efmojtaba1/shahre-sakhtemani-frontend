@@ -136,7 +136,7 @@ export function GhostButton({
     <button
       disabled={props.disabled || loading}
       className={cn(
-        "flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-brand/40 bg-white",
+        "flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-brand/60 bg-white",
         "text-lg font-bold text-brand transition-colors hover:bg-brand/5",
         className,
       )}
@@ -200,7 +200,7 @@ export function OtpInput({
           className={cn(
             "size-14 rounded-2xl bg-field text-center text-xl font-bold text-brand outline-none",
             "focus:ring-2 focus:ring-brand/50",
-            i === focusIdx ? "ring-2 ring-ink-faint" : "",
+            i === focusIdx ? "ring-2 ring-ink-faint" : "ring-1 ring-inset ring-border-subtle",
           )}
         />
       ))}

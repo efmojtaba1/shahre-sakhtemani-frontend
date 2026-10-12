@@ -242,11 +242,13 @@ function LoginPageInner() {
       {step === "method" && (
         <div className="space-y-3">
           {/* tab switcher — mobile/email */}
-          <div className="flex rounded-2xl bg-field p-1">
+          <div className="flex rounded-2xl bg-field p-1 ring-1 ring-inset ring-border-subtle">
             <button
               onClick={() => setTab("mobile")}
               className={`h-12 flex-1 rounded-xl text-base font-bold transition-all ${
-                tab === "mobile" ? "bg-white text-brand shadow" : "text-ink-secondary"
+                tab === "mobile"
+                  ? "bg-white text-brand shadow ring-1 ring-border-subtle"
+                  : "text-ink-secondary"
               }`}
             >
               شماره همراه
@@ -254,7 +256,9 @@ function LoginPageInner() {
             <button
               onClick={() => setTab("email")}
               className={`h-12 flex-1 rounded-xl text-base font-bold transition-all ${
-                tab === "email" ? "bg-white text-brand shadow" : "text-ink-secondary"
+                tab === "email"
+                  ? "bg-white text-brand shadow ring-1 ring-border-subtle"
+                  : "text-ink-secondary"
               }`}
             >
               ایمیل و رمزعبور

@@ -219,6 +219,21 @@ select:focus-visible,
   .auth-desktop-center > div:last-child { border-radius: 28px !important; }
 }
 
+/* ── Field inputs: کادر خوانا در لایت‌مود ──
+   در لایت‌مود bg-field (#ebedf9) تقریباً هم‌رنگ پس‌زمینه صفحه (#f8f8fb) است
+   و ورودی بی‌کادر می‌ماند؛ در دارک‌مود قانون پایین کادر تیره را می‌گذارد. */
+input.bg-field,
+textarea.bg-field,
+select.bg-field {
+  border: 1px solid var(--color-border-subtle);
+}
+input.bg-field:focus,
+textarea.bg-field:focus,
+select.bg-field:focus {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 2px rgba(90, 87, 214, 0.18);
+}
+
 /* ── Dark theme global overrides (admin panels) ── */
 .dark body {
   background: #18181b;

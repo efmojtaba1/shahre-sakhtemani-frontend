@@ -1083,8 +1083,6 @@
     "bulkShipScanPlaceholder": "Scan or type the barcode…",
     "bulkShipScannedList": "Scanned orders",
     "bulkShipEmpty": "No order scanned yet.",
-    "bulkShipSubmit": "Bulk ship orders",
-    "bulkShipSuccess": "{count} orders were shipped successfully.",
     "bulkShipOrderNotFound": "No order found with this barcode.",
     "bulkShipAlreadyShipped": "This order has already been shipped.",
     "bulkShipDuplicate": "This order is already in the list.",

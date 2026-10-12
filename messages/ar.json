@@ -985,8 +985,6 @@
     "bulkShipScanPlaceholder": "امسح أو اكتب الباركود…",
     "bulkShipScannedList": "الطلبات الممسوحة",
     "bulkShipEmpty": "لم يتم مسح أي طلب بعد.",
-    "bulkShipSubmit": "الإرسال الجماعي للطلبات",
-    "bulkShipSuccess": "تم إرسال {count} طلب بنجاح.",
     "bulkShipOrderNotFound": "لم يتم العثور على طلب بهذا الباركود.",
     "bulkShipAlreadyShipped": "تم إرسال هذا الطلب بالفعل.",
     "bulkShipDuplicate": "هذا الطلب موجود بالفعل في القائمة.",

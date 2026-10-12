@@ -1082,8 +1082,6 @@
     "bulkShipScanPlaceholder": "بارکد را اسکن یا وارد کنید…",
     "bulkShipScannedList": "سفارش‌های اسکن‌شده",
     "bulkShipEmpty": "هنوز سفارشی اسکن نشده است.",
-    "bulkShipSubmit": "ارسال گروهی سفارش",
-    "bulkShipSuccess": "{count} سفارش با موفقیت ارسال شد.",
     "bulkShipOrderNotFound": "سفارشی با این بارکد پیدا نشد.",
     "bulkShipAlreadyShipped": "این سفارش قبلاً ارسال شده است.",
     "bulkShipDuplicate": "این سفارش قبلاً به لیست اضافه شده است.",
