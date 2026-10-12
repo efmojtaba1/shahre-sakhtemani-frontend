@@ -41,6 +41,7 @@ export function AdminBarcodeScanButton({
   const [mounted, setMounted] = useState(false);
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const scanFrameRef = useRef<HTMLDivElement | null>(null);
   const scanHandleRef = useRef<ScanHandle | null>(null);
   const onScanRef = useRef(onScan);
   const statsRef = useRef<DetectStats>({
@@ -93,6 +94,11 @@ export function AdminBarcodeScanButton({
           onScanRef.current(value);
         },
         statsRef.current,
+        {
+          // فقط منطقهٔ قاب سفید وسط صفحه decode می‌شود تا بارکدهای
+          // بالا/پایین در یک ستون از برچسب‌ها به اشتباه خوانده نشوند.
+          getFrameEl: () => scanFrameRef.current,
+        },
       );
       if (cancelled) {
         handle.stop();
@@ -233,7 +239,10 @@ export function AdminBarcodeScanButton({
 
               {/* قاب اسکن وسط تصویر */}
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div className="h-56 w-72 max-w-[80vw] rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)]" />
+                <div
+                  ref={scanFrameRef}
+                  className="h-56 w-72 max-w-[80vw] rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)]"
+                />
               </div>
 
               {/* هدر: عنوان و دکمهٔ بستن */}

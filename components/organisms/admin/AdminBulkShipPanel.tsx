@@ -126,7 +126,7 @@ export function AdminBulkShipPanel() {
       video.srcObject = stream;
       await video.play();
 
-      scanHandleRef.current = runCameraScan(video, (code) => {
+      scanHandleRef.current = await runCameraScan(video, (code) => {
         stopCameraScan();
         addScannedCode(code);
       });
