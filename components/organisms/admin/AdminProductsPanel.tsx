@@ -310,31 +310,28 @@ export function AdminProductsPanel() {
       </div>
 
       <div className="shrink-0 space-y-2">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <AdminPanelSearchBar
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder={t("admin.productsSearchPlaceholder")}
-              trailing={
-                <AdminPanelSearchStatusFilters
-                  filters={PRODUCT_STATUS_FILTERS}
-                  value={statusFilter}
-                  onChange={setStatusFilter}
-                  getLabel={statusFilterLabel}
-                  ariaLabel={t("admin.productsStatusFilter")}
-                />
-              }
-            />
-          </div>
-          <AdminBarcodeScanButton
-            size="lg"
-            onScan={(code) => {
-              setSearchQuery(code);
-              toast.success(t("admin.barcodeScanSuccess"));
-            }}
-          />
-        </div>
+        <AdminPanelSearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={t("admin.productsSearchPlaceholder")}
+          trailing={
+            <>
+              <AdminBarcodeScanButton
+                onScan={(code) => {
+                  setSearchQuery(code);
+                  toast.success(t("admin.barcodeScanSuccess"));
+                }}
+              />
+              <AdminPanelSearchStatusFilters
+                filters={PRODUCT_STATUS_FILTERS}
+                value={statusFilter}
+                onChange={setStatusFilter}
+                getLabel={statusFilterLabel}
+                ariaLabel={t("admin.productsStatusFilter")}
+              />
+            </>
+          }
+        />
         {isFetching && (
           <p className="text-sm font-dana text-gray-500">{t("common.updating")}</p>
         )}

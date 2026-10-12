@@ -382,31 +382,28 @@ export function AdminShipmentsPanel({
         />
       </div>
       <div className="shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <AdminPanelSearchBar
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder={t("admin.shipmentsSearchPlaceholder")}
-              trailing={
-                <AdminPanelSearchStatusFilters
-                  filters={ADMIN_SHIPMENT_STATUS_FILTERS}
-                  value={statusFilter}
-                  onChange={setStatusFilter}
-                  getLabel={statusFilterLabel}
-                  ariaLabel={t("admin.status")}
-                />
-              }
-            />
-          </div>
-          <AdminBarcodeScanButton
-            size="lg"
-            onScan={(code) => {
-              setSearchQuery(code);
-              toast.success(t("admin.barcodeScanSuccess"));
-            }}
-          />
-        </div>
+        <AdminPanelSearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={t("admin.shipmentsSearchPlaceholder")}
+          trailing={
+            <>
+              <AdminBarcodeScanButton
+                onScan={(code) => {
+                  setSearchQuery(code);
+                  toast.success(t("admin.barcodeScanSuccess"));
+                }}
+              />
+              <AdminPanelSearchStatusFilters
+                filters={ADMIN_SHIPMENT_STATUS_FILTERS}
+                value={statusFilter}
+                onChange={setStatusFilter}
+                getLabel={statusFilterLabel}
+                ariaLabel={t("admin.status")}
+              />
+            </>
+          }
+        />
       </div>
       <AdminListWithScrollbarRail
         contentKey={`${statusFilter}-${searchQuery}-${filteredShipments.length}`}

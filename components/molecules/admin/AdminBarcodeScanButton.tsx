@@ -151,7 +151,7 @@ export function AdminBarcodeScanButton({
   const sizeClass =
     size === "lg"
       ? "h-12 w-12 rounded-2xl border border-gray-200/80 bg-white/95 shadow-sm shadow-black/5 hover:bg-orange-100 dark:border-white/10 dark:bg-zinc-800/95 dark:hover:bg-orange-500/15"
-      : "h-8 w-8 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10";
+      : "h-8 w-8 rounded-lg hover:text-orange-500";
 
   return (
     <>
@@ -193,7 +193,7 @@ export function AdminBarcodeScanButton({
         ) : (
           // barcode-scan icon
           <svg
-            className="h-5 w-5"
+            className="h-6 w-6"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
