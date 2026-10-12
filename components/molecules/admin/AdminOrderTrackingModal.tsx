@@ -120,7 +120,7 @@ export function AdminOrderTrackingModal({
       video.srcObject = stream;
       await video.play();
 
-      scanHandleRef.current = startCameraScanZX(video, (code) => {
+      scanHandleRef.current = await startCameraScanZX(video, (code) => {
         stopCameraScan();
         setTrackingCode(code);
         onSubmit(code.trim());

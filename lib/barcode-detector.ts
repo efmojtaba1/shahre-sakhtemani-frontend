@@ -40,32 +40,48 @@ export type ScanHandle = {
  * مقدار اسکن‌شده به محض شناسایی به `onDetected` داده می‌شود.
  * برای توقف، تابع `stop` از handle برگشتی صدا زده شود.
  */
-export function startCameraScan(
+export async function startCameraScan(
   video: HTMLVideoElement,
   onDetected: (value: string) => void,
   stats?: DetectStats,
-): ScanHandle {
+): Promise<ScanHandle> {
   let stopped = false;
-  let active = false;
 
-  const run = async () => {
-    const { BrowserMultiFormatReader } = await import("@zxing/browser");
-    if (stopped) return;
+  const { BrowserMultiFormatReader } = await import("@zxing/browser");
+  if (stopped) {
+    return { stop: () => { stopped = true; } };
+  }
 
-    const reader = new BrowserMultiFormatReader(undefined, {
-      delayBetweenScanAttempts: 100,
-      delayBetweenScanSuccess: 200,
-    });
-    active = true;
+  const reader = new BrowserMultiFormatReader(undefined, {
+    delayBetweenScanAttempts: 100,
+    delayBetweenScanSuccess: 200,
+  });
 
+  // canvas کشیده می‌شود تا تصویر فریم برای decode آماده شود.
+  // این روش روی همه دستگاه‌ها کار می‌کند و نیازی به API بومی ندارد.
+  const canvas = document.createElement("canvas");
+
+  const loop = async () => {
     while (!stopped) {
       try {
-        const result = await reader.decodeFromVideoElement(video);
-        const value = result?.getText?.().trim();
-        if (stats) stats.attempts += 1;
-        if (value) {
-          onDetected(value);
-          return;
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        if (vw > 0 && vh > 0 && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+          if (canvas.width !== vw || canvas.height !== vh) {
+            canvas.width = vw;
+            canvas.height = vh;
+          }
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.drawImage(video, 0, 0, vw, vh);
+            const result = await reader.decodeFromCanvas(canvas);
+            const value = result?.getText?.().trim();
+            if (stats) stats.attempts += 1;
+            if (value) {
+              onDetected(value);
+              return;
+            }
+          }
         }
       } catch (err) {
         if (stats) {
@@ -76,15 +92,13 @@ export function startCameraScan(
       }
       await new Promise((resolve) => window.setTimeout(resolve, 100));
     }
-    active = false;
   };
 
-  void run();
+  void loop();
 
   return {
     stop: () => {
       stopped = true;
-      active = false;
     },
   };
 }

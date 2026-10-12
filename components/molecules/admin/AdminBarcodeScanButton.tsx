@@ -83,7 +83,7 @@ export function AdminBarcodeScanButton({
     const video = videoRef.current;
     if (!video) return;
 
-    const handle = startCameraScan(
+    const handle = await startCameraScan(
       video,
       (value) => {
         stopCameraScan();
