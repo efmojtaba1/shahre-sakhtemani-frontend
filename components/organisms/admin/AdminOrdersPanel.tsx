@@ -469,7 +469,7 @@ export function AdminOrdersPanel({
             title={t("admin.bulkShipTitle")}
             className={ADMIN_PRINT_ICON_BTN_CLASS}
           >
-            <DeliveryTruckIcon className="h-6 w-6" />
+            <DeliveryTruckIcon className="h-6 w-auto" />
           </button>
           <AdminListExportActions
           disabled={exportDisabled}
