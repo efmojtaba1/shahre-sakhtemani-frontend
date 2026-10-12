@@ -17,6 +17,8 @@ import {
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { formatAmountDigits } from "@/lib/i18n/format";
+import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
+import { AdminBarcodeScanModal } from "@/components/molecules/admin/AdminBarcodeScanModal";
 import type { MockAdminOrder } from "@/data/mock-panel-data";
 import { toast } from "react-toastify";
 
@@ -40,6 +42,7 @@ export function AdminBulkShipPanel() {
   const [shippedOrders, setShippedOrders] = useState<ShippedOrder[]>([]);
   const [trackingModalOpen, setTrackingModalOpen] = useState(false);
   const [trackingOrder, setTrackingOrder] = useState<MockAdminOrder | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const ordersByCode = useMemo(() => {
@@ -111,6 +114,10 @@ export function AdminBulkShipPanel() {
     },
     [ordersByCode, shippedOrders, t, focusScanInput]
   );
+
+  function handleCameraScan(code: string) {
+    addScannedCode(code);
+  }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key !== "Enter") return;
@@ -307,6 +314,15 @@ export function AdminBulkShipPanel() {
               className="min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 disabled:opacity-50 dark:border-white/20 dark:bg-zinc-800 dark:text-white"
             />
           </div>
+          <div className="flex shrink-0 items-end">
+            <AdminBarcodeScanButton
+              size="lg"
+              onScan={(code) => {
+                setScanOpen(false);
+                handleCameraScan(code);
+              }}
+            />
+          </div>
         </div>
       </div>
 
@@ -351,6 +367,11 @@ export function AdminBulkShipPanel() {
           }
         }}
         onSubmit={handleTrackingSubmit}
+      />
+      <AdminBarcodeScanModal
+        open={scanOpen}
+        onScan={handleCameraScan}
+        onClose={() => setScanOpen(false)}
       />
     </div>
   );

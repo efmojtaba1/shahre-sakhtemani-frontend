@@ -1,14 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
+import { AdminBarcodeScanModal } from "@/components/molecules/admin/AdminBarcodeScanModal";
+import { isBarcodeDetectorSupported } from "@/lib/barcode-detector";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import {
-  isBarcodeDetectorSupported,
-  startCameraScan,
-  type DetectStats,
-  type ScanHandle,
-} from "@/lib/barcode-detector";
 
 interface AdminBarcodeScanButtonProps {
   /** مقدار اسکن‌شده به این تابع پاس داده می‌شود */
@@ -22,13 +17,9 @@ interface AdminBarcodeScanButtonProps {
 /**
  * دکمه اسکن بارکد/QR با دوربین.
  *
- * از ZXing (barcode reader خالص جاوااسکریپت) استفاده می‌کند، نه از
- * BarcodeDetector بومی مرورگر — بنابراین روی همه مرورگرها از جمله
- * iOS Safari کار می‌کند و رفتار آن بین دستگاه‌ها یکسان است.
- *
- * نکته مهم: حلقهٔ اسکن داخل یک مودال تمام‌صفحه با `<video>` نمایش‌داده‌شده
- * اجرا می‌شود. اگر ویدیو به DOM متصل نباشد، در مرورگرهای موبایل مقداری
- * رندر نمی‌شود و هیچ بارکی خوانده نمی‌شود.
+ * کل منطق دوربین در `AdminBarcodeScanModal` قرار دارد — این دکمه فقط
+ * مودال را باز می‌کند. دوربین در داخل یک portal تمام‌صفحه باز می‌شود
+ * تا مرورگرهای موبایل فریم‌ها را به درستی رندر کنند.
  */
 export function AdminBarcodeScanButton({
   onScan,
@@ -36,127 +27,22 @@ export function AdminBarcodeScanButton({
   size = "md",
 }: AdminBarcodeScanButtonProps) {
   const { t } = useLocale();
-  const [scanning, setScanning] = useState(false);
+  const [open, setOpen] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const streamRef = useRef<MediaStream | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const scanFrameRef = useRef<HTMLDivElement | null>(null);
-  const scanHandleRef = useRef<ScanHandle | null>(null);
-  const onScanRef = useRef(onScan);
-  const statsRef = useRef<DetectStats>({
-    attempts: 0,
-    errors: 0,
-    lastError: null,
-  });
 
-  // نگه‌داری آخرین onScan بدون باز کردن مجدد دوربین
-  useEffect(() => {
-    onScanRef.current = onScan;
-  }, [onScan]);
-
-  const stopCameraScan = useCallback(() => {
-    scanHandleRef.current?.stop();
-    scanHandleRef.current = null;
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-    setScanning(false);
-  }, []);
-
-  // توقف دوربین در unmount
-  useEffect(() => {
-    setMounted(true);
-    return () => {
-      scanHandleRef.current?.stop();
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-      }
-    };
-  }, []);
-
-  // شروع حلقهٔ اسکن وقتی ویدیو به DOM متصل شد
-  useEffect(() => {
-    if (!scanning) return;
-    const video = videoRef.current;
-    if (!video) return;
-
-    let handle: ScanHandle | null = null;
-    let cancelled = false;
-
-    void (async () => {
-      handle = await startCameraScan(
-        video,
-        (value) => {
-          stopCameraScan();
-          onScanRef.current(value);
-        },
-        statsRef.current,
-        {
-          // فقط منطقهٔ قاب سفید وسط صفحه decode می‌شود تا بارکدهای
-          // بالا/پایین در یک ستون از برچسب‌ها به اشتباه خوانده نشوند.
-          getFrameEl: () => scanFrameRef.current,
-        },
-      );
-      if (cancelled) {
-        handle.stop();
-        return;
-      }
-      scanHandleRef.current = handle;
-    })();
-
-    return () => {
-      cancelled = true;
-      handle?.stop();
-    };
-  }, [scanning, stopCameraScan]);
-
-  async function handleScan() {
-    if (scanning) {
-      stopCameraScan();
-      return;
-    }
-
+  function handleScan() {
     if (!isBarcodeDetectorSupported()) {
       setUnsupported(true);
       setTimeout(() => setUnsupported(false), 3000);
       return;
     }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
-        audio: false,
-      });
-      streamRef.current = stream;
-      setScanning(true);
-
-      // اتصال استریم به عنصر <video> که در مودال رندر می‌شود.
-      // این کار باید بعد از setScanning انجام شود تا effect بالا متصل
-      // گردن و حلقهٔ detect شروع به کار کند.
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          const video = videoRef.current;
-          if (video) {
-            video.srcObject = stream;
-            void video.play().catch(() => undefined);
-          }
-          resolve();
-        });
-      });
-    } catch {
-      stopCameraScan();
-      setUnsupported(true);
-      setTimeout(() => setUnsupported(false), 3000);
-    }
+    setOpen(true);
   }
 
   const sizeClass =
     size === "lg"
       ? "h-12 w-12 rounded-2xl border border-gray-200/80 bg-white/95 shadow-sm shadow-black/5 hover:bg-orange-100 dark:border-white/10 dark:bg-zinc-800/95 dark:hover:bg-orange-500/15"
-      : "h-8 w-8 rounded-lg hover:text-orange-500";
+      : "h-8 w-8 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10";
 
   return (
     <>
@@ -166,14 +52,14 @@ export function AdminBarcodeScanButton({
         title={
           unsupported
             ? t("admin.barcodeScanUnsupported")
-            : scanning
+            : open
               ? t("admin.barcodeScanScanning")
               : t("admin.barcodeScanTitle")
         }
         aria-label={t("admin.barcodeScanTitle")}
         className={`relative flex shrink-0 items-center justify-center text-gray-400 transition-colors hover:text-orange-500 disabled:cursor-wait disabled:text-orange-500 dark:text-gray-300 dark:hover:text-orange-300 ${sizeClass} ${className}`.trim()}
       >
-        {scanning ? (
+        {open ? (
           // spinner
           <svg
             className="h-4 w-4 animate-spin"
@@ -198,7 +84,7 @@ export function AdminBarcodeScanButton({
         ) : (
           // barcode-scan icon
           <svg
-            className="h-6 w-6"
+            className="h-5 w-5"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -214,73 +100,14 @@ export function AdminBarcodeScanButton({
         )}
       </button>
 
-      {mounted && scanning
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80"
-              role="dialog"
-              aria-modal="true"
-              aria-label={t("admin.barcodeScanTitle")}
-            >
-              {/* محیط دوربین — تصویر دوربین کل صفحه را می‌پوشاند */}
-              <div className="absolute inset-0 overflow-hidden bg-black">
-                <video
-                  ref={videoRef}
-                  className="h-full w-full object-cover"
-                  autoPlay
-                  playsInline
-                  muted
-                  // جلوگیری از خطای مرورگر برای اکستنشن‌ها/خواننده‌های صفحه
-                  {...({ controls: false } as Record<string, unknown>)}
-                />
-                {/* لایهٔ تیرهٔ اطراف قاب اسکن برای خوانایی بهتر */}
-                <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/10" />
-              </div>
-
-              {/* قاب اسکن وسط تصویر */}
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div
-                  ref={scanFrameRef}
-                  className="h-56 w-72 max-w-[80vw] rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)]"
-                />
-              </div>
-
-              {/* هدر: عنوان و دکمهٔ بستن */}
-              <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 bg-gradient-to-b from-black/70 to-transparent px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1rem)]">
-                <p className="font-dana-demibold text-sm text-white">
-                  {t("admin.barcodeScanScanning")}
-                </p>
-                <button
-                  type="button"
-                  onClick={stopCameraScan}
-                  aria-label={t("common.close")}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
-                >
-                  <svg
-                    className="h-5 w-5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M6 18 18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
-              </div>
-
-              {/* راهنمای پایین صفحه */}
-              <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-8 text-center font-dana text-xs text-white/80">
-                {t("admin.barcodeScanHint")}
-              </p>
-            </div>,
-            document.body,
-          )
-        : null}
+      <AdminBarcodeScanModal
+        open={open}
+        onScan={(value) => {
+          setOpen(false);
+          onScan(value);
+        }}
+        onClose={() => setOpen(false)}
+      />
     </>
   );
 }
