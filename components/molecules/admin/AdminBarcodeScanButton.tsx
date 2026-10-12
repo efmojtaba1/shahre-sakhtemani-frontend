@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { isBarcodeDetectorSupported, scanBarcodeFromCamera } from "@/lib/barcode-detector";
+import { isBarcodeDetectorSupported, detectOneFrame } from "@/lib/barcode-detector";
 
 interface AdminBarcodeScanButtonProps {
   /** مقدار اسکن‌شده به این تابع پاس داده می‌شود */
@@ -33,6 +33,7 @@ export function AdminBarcodeScanButton({
   const [scanning, setScanning] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [debugInfo, setDebugInfo] = useState<string | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -51,6 +52,7 @@ export function AdminBarcodeScanButton({
       streamRef.current = null;
     }
     setScanning(false);
+    setDebugInfo(null);
   }, []);
 
   // توقف دوربین در unmount
@@ -74,14 +76,24 @@ export function AdminBarcodeScanButton({
     const controller = new AbortController();
     abortRef.current = controller;
     let closed = false;
+    let attempts = 0;
 
     (async () => {
       try {
         await video.play();
-        const code = await scanBarcodeFromCamera(video, controller.signal);
-        if (closed) return;
-        stopCameraScan();
-        if (code) onScanRef.current(code);
+        while (!closed && !controller.signal.aborted) {
+          const code = await detectOneFrame(video);
+          if (closed) return;
+          attempts += 1;
+          setDebugInfo(
+            `w=${video.videoWidth}x h=${video.videoHeight} rs=${video.readyState} attempts=${attempts}`,
+          );
+          if (code) {
+            stopCameraScan();
+            onScanRef.current(code);
+            return;
+          }
+        }
       } catch {
         if (closed) return;
         stopCameraScan();
@@ -257,6 +269,13 @@ export function AdminBarcodeScanButton({
               <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-8 text-center font-dana text-xs text-white/80">
                 {t("admin.barcodeScanHint")}
               </p>
+
+              {/* دیباگ موقت: اندازه ویدیو و تعداد تلاش‌ها */}
+              {debugInfo ? (
+                <p className="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 rounded bg-black/70 px-2 py-1 font-mono text-[10px] text-white/90">
+                  {debugInfo}
+                </p>
+              ) : null}
             </div>,
             document.body,
           )
