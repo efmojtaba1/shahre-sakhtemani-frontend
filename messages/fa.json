@@ -1087,6 +1087,8 @@
     "bulkShipOrderNotFound": "سفارشی با این بارکد پیدا نشد.",
     "bulkShipAlreadyShipped": "این سفارش قبلاً ارسال شده است.",
     "bulkShipDuplicate": "این سفارش قبلاً به لیست اضافه شده است.",
+    "bulkShipShipped": "با موفقیت ارسال شد",
+    "bulkShipShippedList": "سفارش‌های ارسال‌شده",
     "purchaseListTitle": "لیست خرید",
     "purchaseListSubtitle": "{count} قلم زیر نقطه سفارش — مجموعاً {shortage} عدد کمبود",
     "purchaseListSearchPlaceholder": "جستجوی محصول، SKU یا تنوع…",

@@ -1088,6 +1088,8 @@
     "bulkShipOrderNotFound": "No order found with this barcode.",
     "bulkShipAlreadyShipped": "This order has already been shipped.",
     "bulkShipDuplicate": "This order is already in the list.",
+    "bulkShipShipped": "shipped successfully",
+    "bulkShipShippedList": "Shipped orders",
     "purchaseListTitle": "Purchase list",
     "purchaseListSubtitle": "{count} items below reorder point — {shortage} units short in total",
     "purchaseListSearchPlaceholder": "Search product, SKU or variant…",

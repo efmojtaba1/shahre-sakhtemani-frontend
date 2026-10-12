@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
-import { queryFetch } from "@/lib/query/fetcher";
+import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 import type { AdminDashboardData } from "@/types/api";
 import type { AdminOrderDetail } from "@/types/admin-order";
 import {
@@ -10,6 +10,15 @@ import {
   type MockAdminOrder,
   type MockShipment,
 } from "@/data/mock-panel-data";
+
+/** نتیجهٔ موفق ارسال یک سفارش در ارسال گروهی */
+export interface BulkShipResult {
+  id: number;
+  order_number: string;
+  barcode?: string | null;
+  status: string;
+  tracking_code: string;
+}
 
 export function useAdminDashboard() {
   return useQuery({
@@ -99,6 +108,26 @@ export function useBulkShipOrders() {
       queryFetch("/backend/admin/orders/bulk-ship", {
         method: "POST",
         body: JSON.stringify({ order_ids: orderIds }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.orders() });
+      qc.invalidateQueries({ queryKey: queryKeys.admin.shipments() });
+    },
+  });
+}
+
+/**
+ * ارسال گروهی — یک سفارش را با کد رهگیری پستی ارسال می‌کند.
+ * بدنه: { order_code, tracking_code }
+ */
+export function useBulkShipOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ orderCode, trackingCode }: { orderCode: string; trackingCode: string }) =>
+      queryFetch<{ data: BulkShipResult }>("/backend/admin/orders/bulk-ship", {
+        method: "POST",
+        body: JSON.stringify({ order_code: orderCode, tracking_code: trackingCode }),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.orders() });

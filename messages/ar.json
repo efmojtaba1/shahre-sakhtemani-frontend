@@ -990,6 +990,8 @@
     "bulkShipOrderNotFound": "لم يتم العثور على طلب بهذا الباركود.",
     "bulkShipAlreadyShipped": "تم إرسال هذا الطلب بالفعل.",
     "bulkShipDuplicate": "هذا الطلب موجود بالفعل في القائمة.",
+    "bulkShipShipped": "تم إرساله بنجاح",
+    "bulkShipShippedList": "الطلبات المُرسلة",
     "purchaseListTitle": "قائمة الشراء",
     "purchaseListSubtitle": "{count} عنصر أقل من نقطة الطلب — إجمالي النقص {shortage} وحدة",
     "purchaseListSearchPlaceholder": "ابحث عن المنتج أو SKU أو التنويع…",
