@@ -21,16 +21,20 @@ const MENU: { href: string; label: string; icon: React.ReactNode }[] = [
   { href: "/account/orders", label: "سفارش‌های من", icon: <OrdersIcon /> },
   { href: "/account/addresses", label: "آدرس‌های من", icon: <PinIcon /> },
   { href: "/account/favorites", label: "محصولات مورد علاقه", icon: <HeartIcon /> },
-  { href: "/supplier", label: "پنل فروش", icon: <ShopIcon /> },
   { href: "/account/tickets", label: "ارسال تیکت", icon: <ChatIcon /> },
   { href: "/account/tickets", label: "پیام‌های دریافتی", icon: <MailIcon /> },
 ];
+
+/** ردیف پنل — بسته به نقش: ادمین «پنل مدیریت» (/admin)، بقیه «پنل فروش» (/supplier) */
+const ADMIN_PANEL_ROW = { href: "/admin", label: "پنل مدیریت", icon: <ShopIcon /> };
+const SELLER_PANEL_ROW = { href: "/supplier", label: "پنل فروش", icon: <ShopIcon /> };
 
 export default function AccountPage() {
   const passkey = usePasskey();
   const router = useRouter();
   const [phone, setPhone] = useState<string>("");
   const [wallet, setWallet] = useState<number | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     api
@@ -39,9 +43,14 @@ export default function AccountPage() {
         const d = r.data?.data ?? r.data;
         setPhone(d?.phone ?? d?.mobile ?? "");
         setWallet(typeof d?.wallet?.balance === "number" ? d.wallet.balance : null);
+        setIsAdmin(d?.is_admin === true);
       })
       .catch(() => {});
   }, []);
+
+  // ردیف پنل — ادمین: «پنل مدیریت» به /admin؛ سایر کاربران: «پنل فروش» به /supplier
+  const panelRow = isAdmin ? ADMIN_PANEL_ROW : SELLER_PANEL_ROW;
+  const menu = [...MENU, panelRow];
 
   const logout = async () => {
     try {
@@ -102,7 +111,7 @@ export default function AccountPage() {
 
         {/* لیست منو — آیکون سمت چپِ هر ردیف (طبق فیگما) */}
         <nav className="divide-y divide-border-subtle/60">
-          {MENU.map((m, i) => (
+          {menu.map((m, i) => (
             <Link
               key={m.label}
               href={m.href}
@@ -172,7 +181,7 @@ export default function AccountPage() {
             </svg>
             ورود بیومتریک
           </Link>
-          {MENU.map((m) => (
+          {menu.map((m) => (
             <Link
               key={m.label}
               href={m.href}
