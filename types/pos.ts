@@ -12,6 +12,9 @@ export interface PosProductVariation {
   quantity: number;
   is_active: boolean;
   has_discount: boolean;
+  /** قیمت‌های آماری برای نمایش در مودال — ممکن است از BE محاسبه نشده باشند (fallback -1) */
+  last_sold_price?: number | null;
+  max_sale_price?: number | null;
 }
 
 export interface PosSearchProduct {

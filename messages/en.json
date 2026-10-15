@@ -1165,7 +1165,23 @@
     "barcodeScanScanning": "Scanning...",
     "barcodeScanUnsupported": "Your browser doesn't support barcode scanning",
     "barcodeScanSuccess": "Barcode scanned successfully",
-    "barcodeScanHint": "Place the barcode or QR inside the frame"
+    "barcodeScanHint": "Place the barcode or QR inside the frame",
+    "posProductModal": {
+      "title": "Select product",
+      "sku": "SKU",
+      "barcode": "Barcode",
+      "unit": "Unit",
+      "stock": "Stock",
+      "price": "Current price",
+      "lastSold": "Last sold price",
+      "maxPrice": "Max sale price",
+      "creditPrice": "Credit price",
+      "creditSale": "Installment sale",
+      "select": "Select",
+      "close": "Close",
+      "noVariation": "No variation",
+      "add": "Add to cart"
+    }
   },
   "dashboard": {
     "title": {

@@ -1067,7 +1067,23 @@
     "barcodeScanScanning": "جارٍ المسح...",
     "barcodeScanUnsupported": "متصفحك لا يدعم مسح الباركود",
     "barcodeScanSuccess": "تم مسح الباركود بنجاح",
-    "barcodeScanHint": "ضع الباركود أو رمز QR داخل الإطار"
+    "barcodeScanHint": "ضع الباركود أو رمز QR داخل الإطار",
+    "posProductModal": {
+      "title": "اختيار المنت",
+      "sku": "رقم المستودع",
+      "barcode": "الباركود",
+      "unit": "الوحدة",
+      "stock": "المخزوت",
+      "price": "السعر الحالي",
+      "lastSold": "آخر سعر بيع",
+      "maxPrice": "أعلى سعر بيع",
+      "creditPrice": "سعر الذمم",
+      "creditSale": "بيع بالتقسيط",
+      "select": "اختيار",
+      "close": "إغلاق",
+      "noVariation": "لم يتم العثور على المتغير",
+      "add": "إضافة إلى السلة"
+    }
   },
   "dashboard": {
     "title": {

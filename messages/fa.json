@@ -1164,7 +1164,23 @@
     "barcodeScanScanning": "در حال اسکن...",
     "barcodeScanUnsupported": "مرورگر شما از اسکن بارکد پشتیبانی نمی‌کند",
     "barcodeScanSuccess": "بارکد با موفقیت اسکن شد",
-    "barcodeScanHint": "بارکد یا QR را داخل قاب وسط قرار دهید"
+    "barcodeScanHint": "بارکد یا QR را داخل قاب وسط قرار دهید",
+    "posProductModal": {
+      "title": "انتخاب محصول",
+      "sku": "شماره انبارداری",
+      "barcode": "بارکد",
+      "unit": "واحد",
+      "stock": "موجودی",
+      "price": "قیمت فعلی",
+      "lastSold": "آخرین قیمت فروش",
+      "maxPrice": "بالاترین قیمت فروش",
+      "creditPrice": "قیمت امانی",
+      "creditSale": "فروش امانی",
+      "select": "انتخاب",
+      "close": "بستن",
+      "noVariation": "تنوع یافت نشد",
+      "add": "اضافه به سبد"
+    }
   },
   "dashboard": {
     "title": {
