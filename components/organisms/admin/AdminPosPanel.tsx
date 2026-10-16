@@ -479,6 +479,7 @@ export function AdminPosPanel() {
             contentKey={String(cart.length)}
             snapRows={false}
             scrollableX
+            railInside
             listRingClassName="rounded-none border-0"
           >
             <table className="w-full min-w-[760px] border-collapse text-sm font-dana">

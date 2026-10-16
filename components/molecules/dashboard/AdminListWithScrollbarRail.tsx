@@ -158,6 +158,8 @@ interface AdminListWithScrollbarRailProps {
   rowSelector?: string;
   /** اسکرول افقی داخل ناحیهٔ لیست، برای جدول‌های عریض */
   scrollableX?: boolean;
+  /** قرار دادن ریل اسکرول داخل لبهٔ قاب لیست */
+  railInside?: boolean;
 }
 
 /**
@@ -171,6 +173,7 @@ export function AdminListWithScrollbarRail({
   snapRows = true,
   rowSelector = "tbody tr",
   scrollableX = false,
+  railInside = false,
 }: AdminListWithScrollbarRailProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -270,18 +273,18 @@ export function AdminListWithScrollbarRail({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 items-stretch gap-1 lg:gap-1.5 min-w-0">
-      <div className={`${LIST_RING_CLASS} min-w-0 ${listRingClassName}`.trim()}>
+    <div className={`min-h-0 min-w-0 flex-1 ${railInside ? "relative flex" : "flex items-stretch gap-1 lg:gap-1.5"}`}>
+      <div className={`${LIST_RING_CLASS} min-w-0 ${railInside ? "w-full" : ""} ${listRingClassName}`.trim()}>
         <div
           ref={contentRef}
           onScroll={syncFromContent}
-          className={`admin-list-scroller-hidden min-h-0 flex-1 flex flex-col overflow-y-auto rounded-2xl lg:overscroll-contain ${scrollableX ? "overflow-x-auto" : "overflow-x-hidden"}`}
+          className={`admin-list-scroller-hidden min-h-0 flex-1 flex flex-col overflow-y-auto rounded-2xl lg:overscroll-contain ${scrollableX ? "overflow-x-auto" : "overflow-x-hidden"} ${railInside ? "pe-4" : ""}`}
         >
           {children}
         </div>
       </div>
       <div
-        className="admin-list-scrollbar-rail-outer group hidden lg:flex min-h-0 w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10"
+        className={`admin-list-scrollbar-rail-outer group hidden min-h-0 w-[15px] shrink-0 flex-col items-center overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10 lg:flex ${railInside ? "absolute inset-y-0 end-0 z-30 self-stretch bg-white/80 dark:bg-zinc-900/80" : "self-stretch"}`}
         aria-hidden
       >
         <div
