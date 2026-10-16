@@ -474,7 +474,7 @@ export function AdminPosPanel() {
 
       {/* ── سبد خرید ── */}
       <div className="rounded-2xl border border-gray-100 dark:border-white/10">
-        <div className="h-[calc(100vh-23rem)] min-h-[12rem] px-3 pt-3">
+        <div className="flex h-[calc(100vh-23rem)] min-h-[12rem] min-w-0 px-3 pt-3">
           <AdminListWithScrollbarRail
             contentKey={String(cart.length)}
             snapRows={false}
