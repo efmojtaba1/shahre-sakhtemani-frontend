@@ -1026,6 +1026,8 @@
     "posProductSearching": "جارٍ البحث عن المنتجات...",
     "posCustomerPhone": "شماره تماس",
     "posCustomerNationalCode": "کد ملی",
+    "posInvoiceType": "نوع الفاتورة",
+    "posRegularInvoice": "فاتورة عادية",
     "posPayments": "روش‌های پرداخت",
     "posMethodCash": "نقدی",
     "posMethodPos": "کارتخوان",

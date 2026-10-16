@@ -1123,6 +1123,8 @@
     "posProductSearching": "در حال جستجوی محصولات...",
     "posCustomerPhone": "شماره تماس",
     "posCustomerNationalCode": "کد ملی",
+    "posInvoiceType": "نوع فاکتور",
+    "posRegularInvoice": "فاکتور عادی",
     "posPayments": "روش‌های پرداخت",
     "posMethodCash": "نقدی",
     "posMethodPos": "کارتخوان",

@@ -472,7 +472,7 @@ export function AdminPosPanel() {
   return (
     <div className="flex flex-col gap-4" style={{ minHeight: "calc(100vh - 7rem)" }}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
-      <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto_auto]">
+      <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_auto_auto]">
         <div className="relative z-[60]">
           <Input
             label={t("admin.posCustomerName")}
@@ -538,13 +538,38 @@ export function AdminPosPanel() {
           value={customer.phone}
           onChange={(e) => setCustomer((c) => ({ ...c, phone: e.target.value }))}
         />
-        <Input
-          label={t("admin.posCustomerNationalCode")}
-          value={customer.nationalCode}
-          onChange={(e) =>
-            setCustomer((c) => ({ ...c, nationalCode: e.target.value }))
-          }
-        />
+        {issueInvoice && (
+          <Input
+            label={t("admin.posCustomerNationalCode")}
+            value={customer.nationalCode}
+            onChange={(e) =>
+              setCustomer((c) => ({ ...c, nationalCode: e.target.value }))
+            }
+          />
+        )}
+        <div className="flex h-[70px] flex-col gap-1.5">
+          <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
+            {t("admin.posInvoiceType")}
+          </span>
+          <div className="flex min-h-0 flex-1 gap-1.5">
+            {([false, true] as const).map((isOfficial) => (
+              <button
+                key={String(isOfficial)}
+                type="button"
+                aria-pressed={issueInvoice === isOfficial}
+                onClick={() => setIssueInvoice(isOfficial)}
+                className={
+                  "min-w-0 flex-1 rounded-xl px-2 py-2 text-sm transition " +
+                  (issueInvoice === isOfficial
+                    ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
+                    : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
+                }
+              >
+                {t(isOfficial ? "admin.posIssueInvoice" : "admin.posRegularInvoice")}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="flex h-[70px] flex-col gap-1.5">
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             {t("admin.posSaleType")}:
@@ -889,21 +914,7 @@ export function AdminPosPanel() {
           </div>
         </div>
 
-        {/* صدور فاکتور رسمی */}
         <div className="border-t border-gray-100 px-3 pb-3 pt-2 dark:border-white/10">
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-700 dark:text-white">
-            <input
-              type="checkbox"
-              checked={issueInvoice}
-              onChange={(e) => setIssueInvoice(e.target.checked)}
-              className="h-4 w-4 accent-teal-600 dark:accent-emerald-500"
-            />
-            <span>{t("admin.posIssueInvoice")}</span>
-            <span className="text-xs text-gray-400">
-              {t("admin.posIssueInvoiceHint")}
-            </span>
-          </label>
-
           {/* دکمه ثبت */}
           <button
             type="button"
