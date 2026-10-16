@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
@@ -8,9 +8,6 @@ import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcod
 import { cn } from "@/lib/utils";
 import type { PosSearchProduct, PosProductVariation } from "@/types/pos";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
-
-const SUBMIT_CLASS =
-  "inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-xl bg-orange-300 px-4 py-2 text-sm font-dana-medium text-zinc-800 transition-all hover:bg-orange-400 dark:text-zinc-900";
 
 export interface PosProductSelectModalProps {
   open: boolean;
@@ -36,12 +33,37 @@ export function PosProductSelectModal({
   const { t } = useLocale();
   const { formatMoney } = useCurrency();
   const [mounted, setMounted] = useState(false);
+  const [modalSearch, setModalSearch] = useState("");
   useEffect(() => setMounted(true), []);
 
   if (!mounted || !open) return null;
+
   const handleOverlay = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).dataset.overlay === "pos-product") onClose();
   };
+
+  const handleScan = (value: string) => {
+    setModalSearch(value);
+  };
+
+  // فیلتر محصولات بر اساس نام، بارکد یا دسته‌بندی
+  const filtered = useMemo(() => {
+    const q = modalSearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter((p) => {
+      if (p.name?.toLowerCase().includes(q)) return true;
+      if (p.barcode && p.barcode.includes(q)) return true;
+      if (p.category_name?.toLowerCase().includes(q)) return true;
+      return false;
+    });
+  }, [products, modalSearch]);
+
+  function addToCartFromModal(product: PosSearchProduct | undefined) {
+    if (!product) return;
+    const variation = product.variations[0];
+    onSelect(product, variation?.id);
+    onClose();
+  }
 
   return createPortal(
     <div
@@ -82,25 +104,35 @@ export function PosProductSelectModal({
         </div>
 
         <div className="p-4">
-          {/* اسکن یا ورود بارکد — دکمه بزرگ روی فرم */}
-          <div className="mb-3 flex items-center gap-2 text-sm text-gray-500 dark:text-gray-300">
+          {/* ─-- نوار جستجوی داخلی مودال با آیکون بارکد سمت چپ ─-- */}
+          <div className="relative mb-3">
             <AdminBarcodeScanButton
-              size="lg"
-              onScan={() => {
-                /* اسکن در خارج از مودال انجام میشود؟ نه — مودال باز است */
-                void 0;
-              }}
+              size="md"
+              onScan={handleScan}
+              className="absolute start-2 top-1/2 -translate-y-1/2"
             />
-            <span>{t("admin.posSearchPlaceholder")}</span>
+            <input
+              type="search"
+              value={modalSearch}
+              onChange={(e) => setModalSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && filtered.length > 0) {
+                  e.preventDefault();
+                  addToCartFromModal(filtered[0]);
+                }
+              }}
+              placeholder={t("admin.posSearchPlaceholder")}
+              className="h-10 w-full rounded-xl border border-gray-200 bg-white ps-12 pe-3 text-sm font-dana text-zinc-700 outline-none focus:border-orange-300/60 dark:border-white/10 dark:bg-zinc-800 dark:text-white dark:focus:border-orange-300/50"
+            />
           </div>
 
-          {products.length === 0 ? (
+          {filtered.length === 0 ? (
             <p className="py-6 text-center text-sm text-gray-400">
-              {t("admin.posNoResults")}
+              {modalSearch ? t("admin.posNoResults") : t("admin.posProductModal.empty")}
             </p>
           ) : (
-            <div className="flex flex-col gap-2">
-              {products.map((product) => (
+            <div className="flex flex-col gap-1">
+              {filtered.map((product) => (
                 <ProductRow
                   key={product.id}
                   product={product}
@@ -111,6 +143,18 @@ export function PosProductSelectModal({
               ))}
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => addToCartFromModal(filtered[0])}
+            disabled={filtered.length === 0}
+            className={cn(
+              "mt-3 w-full rounded-xl bg-orange-300 px-4 py-2 text-sm font-dana-medium text-zinc-800 transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-900",
+              filtered.length === 0 && "opacity-50",
+            )}
+          >
+            {t("admin.posProductModal.addFirst")}
+          </button>
         </div>
       </div>
     </div>,
