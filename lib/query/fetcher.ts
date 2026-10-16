@@ -36,10 +36,22 @@ export async function queryFetch<T>(
   init?: RequestInit & { timeoutMs?: number }
 ): Promise<T> {
   const timeoutMs = init?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const { timeoutMs: _t, ...fetchInit } = init ?? {};
+  const fetchInit = { ...init };
+  delete fetchInit.timeoutMs;
+  const externalSignal = fetchInit.signal;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const abortFromExternal = () => controller.abort();
+  if (externalSignal?.aborted) {
+    controller.abort();
+  } else {
+    externalSignal?.addEventListener("abort", abortFromExternal, { once: true });
+  }
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
   try {
     const res = await fetch(path, {
@@ -58,11 +70,12 @@ export async function queryFetch<T>(
 
     return data as T;
   } catch (err) {
-    if (err instanceof Error && err.name === "AbortError") {
+    if (timedOut && err instanceof Error && err.name === "AbortError") {
       throw new Error("REQUEST_TIMEOUT");
     }
     throw err;
   } finally {
     clearTimeout(timer);
+    externalSignal?.removeEventListener("abort", abortFromExternal);
   }
 }

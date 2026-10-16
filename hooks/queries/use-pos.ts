@@ -24,10 +24,14 @@ interface PaginatedPosOrders {
   meta?: { current_page: number; last_page: number; total: number };
 }
 
-export async function fetchPosProducts(q: string): Promise<PosSearchProduct[]> {
+export async function fetchPosProducts(
+  q: string,
+  signal?: AbortSignal
+): Promise<PosSearchProduct[]> {
   if (!q.trim()) return [];
   const res = await queryFetch<{ data: PosSearchProduct[] }>(
-    `/backend/admin/pos/products?q=${encodeURIComponent(q.trim())}`
+    `/backend/admin/pos/products?q=${encodeURIComponent(q.trim())}`,
+    { signal }
   );
   return res.data ?? [];
 }
@@ -36,10 +40,10 @@ export async function fetchPosProducts(q: string): Promise<PosSearchProduct[]> {
 export function usePosProductSearch(q: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.admin.posProducts(q),
-    queryFn: () => fetchPosProducts(q),
+    queryFn: ({ signal }) => fetchPosProducts(q, signal),
     enabled: enabled && q.trim().length > 0,
-    staleTime: 2 * 1000,
-    gcTime: 2 * 60 * 1000,
+    staleTime: 30 * 1000,
+    gcTime: 5 * 60 * 1000,
     retry: false,
     placeholderData: (previousData) => previousData,
   });

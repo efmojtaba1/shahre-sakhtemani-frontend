@@ -54,6 +54,7 @@ export function AdminPosPanel() {
 
   // ── state ──
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeProductIndex, setActiveProductIndex] = useState(-1);
   const [editingPriceVariationId, setEditingPriceVariationId] = useState<number | null>(null);
   const [cart, setCart] = useState<PosCartItem[]>([]);
@@ -79,18 +80,26 @@ export function AdminPosPanel() {
   const queryClient = useQueryClient();
 
   // ── queries ──
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const searchDebouncing = search.trim() !== debouncedSearch;
   const { data: searchResults = [], isFetching: searching } =
-    usePosProductSearch(search);
+    usePosProductSearch(debouncedSearch);
   const displayedSearchResults = useMemo(() => {
     if (!search.trim()) return [];
-    if (!searching) return searchResults;
+    if (!searching && !searchDebouncing) return searchResults;
     const normalizedQuery = search.trim().toLowerCase();
     return searchResults.filter((product) =>
       [product.name, product.barcode, ...product.variations.map((v) => v.sku)]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(normalizedQuery))
     );
-  }, [search, searchResults, searching]);
+  }, [search, searchDebouncing, searchResults, searching]);
   const {
     data: customerSearchResults = [],
     isFetching: searchingCustomers,
@@ -240,12 +249,12 @@ export function AdminPosPanel() {
       return;
     }
     try {
-      const products = !searching && searchResults.length
+      const products = !searching && !searchDebouncing && searchResults.length
         ? searchResults
         : await queryClient.fetchQuery({
             queryKey: queryKeys.admin.posProducts(value),
-            queryFn: () => fetchPosProducts(value),
-            staleTime: 15_000,
+        queryFn: ({ signal }) => fetchPosProducts(value, signal),
+        staleTime: 30_000,
           });
       const product = products.find((item) => item.barcode === value) ?? products[0];
       if (product) addToCart(product);
@@ -303,8 +312,8 @@ export function AdminPosPanel() {
     try {
       const products = await queryClient.fetchQuery({
         queryKey: queryKeys.admin.posProducts(value),
-        queryFn: () => fetchPosProducts(value),
-        staleTime: 15_000,
+        queryFn: ({ signal }) => fetchPosProducts(value, signal),
+        staleTime: 30_000,
       });
       const product =
         products.find((item) => item.barcode === value) ?? products[0];
