@@ -9,9 +9,7 @@ import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
-import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
-import { PosProductSelectModal } from "@/components/molecules/admin/PosProductSelectModal";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import {
   fetchPosProducts,
@@ -67,7 +65,6 @@ export function AdminPosPanel() {
   const [lastOrder, setLastOrder] = useState<PosOrder | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [printOrder, setPrintOrder] = useState<PosOrder | null>(null);
-  const [showProductModal, setShowProductModal] = useState(false);
   const [showInvoicesForm, setShowInvoicesForm] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
@@ -150,8 +147,6 @@ export function AdminPosPanel() {
           },
         ];
       });
-      setSearch("");
-      setShowProductModal(false);
       // فوکوس مجدد روی جستجو برای اسکن سریع
       setTimeout(() => searchInputRef.current?.focus(), 0);
     },
@@ -408,18 +403,8 @@ export function AdminPosPanel() {
               className="pointer-events-auto"
             />
           }
-          trailing={
-            <button
-              type="button"
-              onClick={() => setShowProductModal(true)}
-              className="rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-dana-demibold text-teal-700 transition hover:bg-teal-100 dark:bg-emerald-900/30 dark:text-emerald-300"
-              aria-label={t("admin.posOpenSelector")}
-            >
-              لیست محصولات
-            </button>
-          }
         />
-        {searchResults.length > 0 && !showProductModal && (
+          {searchResults.length > 0 && (
           <div className="absolute inset-x-0 top-full z-40 mt-1 max-h-[min(50vh,24rem)] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-2 shadow-xl dark:border-white/10 dark:bg-zinc-900">
             <div className="flex flex-col gap-2">
               {searchResults.map((product) => (
@@ -458,7 +443,7 @@ export function AdminPosPanel() {
             </div>
           </div>
         )}
-        {!searching && search.trim() && searchResults.length === 0 && !showProductModal && (
+        {!searching && search.trim() && searchResults.length === 0 && (
           <div className="absolute inset-x-0 top-full z-40 mt-1 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-400 shadow-lg dark:border-white/10 dark:bg-zinc-900">
             {t("admin.posNoResults")}
           </div>
@@ -466,16 +451,9 @@ export function AdminPosPanel() {
       </div>
 
       {/* ── سبد خرید ── */}
-      <div className="rounded-2xl border border-gray-200 dark:border-white/15">
-        <div className="flex h-[calc(100vh-23rem)] min-h-[12rem] min-w-0 px-3 pt-3">
-          <AdminListWithScrollbarRail
-            contentKey={String(cart.length)}
-            snapRows={false}
-            scrollableX
-            railInside
-            listRingClassName="rounded-xl border border-gray-200 dark:border-white/15"
-          >
-            <table className="w-full min-w-[760px] border border-gray-200 border-collapse text-sm font-dana dark:border-white/15">
+      <div className="rounded-2xl border border-gray-100 dark:border-white/10">
+        <div className="admin-list-scroller-hidden max-h-[calc(100vh-23rem)] min-h-[12rem] overflow-x-auto overflow-y-auto px-3 pt-3">
+            <table className="w-full min-w-[760px] border-collapse text-sm font-dana">
               <colgroup>
                 <col className="w-[44px]" />
                 <col />
@@ -569,7 +547,6 @@ export function AdminPosPanel() {
                 )}
               </tbody>
             </table>
-          </AdminListWithScrollbarRail>
         </div>
 
         {/* پرداخت‌ها */}
@@ -788,14 +765,6 @@ export function AdminPosPanel() {
         order={printOrder}
         open={!!printOrder}
         onClose={() => setPrintOrder(null)}
-      />
-
-      {/* مودال انتخاب محصول با اسکن بارکد */}
-      <PosProductSelectModal
-        open={showProductModal}
-        products={searchResults}
-        onClose={() => setShowProductModal(false)}
-        onSelect={(product, variationId) => addToCart(product, variationId)}
       />
 
       {/* ───────── فرم فاکتورهای امروز ───────── */}
