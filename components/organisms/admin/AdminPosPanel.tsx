@@ -579,15 +579,25 @@ export function AdminPosPanel() {
         </div>
 
         {/* پرداخت‌ها */}
-        <div className="grid grid-cols-1 gap-4 border-t border-gray-100 px-3 py-3 dark:border-white/10 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 border-t border-gray-100 px-3 py-3 dark:border-white/10 md:grid-cols-[2fr_1fr]">
           <div className="min-w-0">
+          <div className="mb-1 grid grid-cols-[8rem_8rem_minmax(0,1fr)_38px_38px] items-end gap-2">
+            <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+              روش پرداخت
+            </span>
+            <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+              {t("admin.posPaymentAmount")}
+            </span>
+            <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+              {t("admin.posPaymentReference")}
+            </span>
+            <span />
+            <span />
+          </div>
           <div className="flex flex-col gap-2">
             {paymentRows.map((row, idx) => (
-              <div key={idx} className="flex flex-wrap items-end gap-2">
-                <div className="w-32">
-                  <label className="mb-1 block text-sm text-zinc-700 dark:text-white">
-                    روش پرداخت
-                  </label>
+              <div key={idx} className="grid grid-cols-[8rem_8rem_minmax(0,1fr)_38px_38px] items-center gap-2">
+                <div className="min-w-0">
                   <select
                     value={row.method}
                     onChange={(e) =>
@@ -604,9 +614,10 @@ export function AdminPosPanel() {
                     ))}
                   </select>
                 </div>
-                <div className="w-32">
+                <div className="min-w-0">
                   <Input
                     label={t("admin.posPaymentAmount")}
+                    hideLabel
                     type="number"
                     min={0}
                     value={row.amount}
@@ -621,6 +632,7 @@ export function AdminPosPanel() {
                 <div className="flex-1">
                   <Input
                     label={t("admin.posPaymentReference")}
+                    hideLabel
                     value={row.reference}
                     inputClassName="h-[38px] py-2"
                     onChange={(e) =>
@@ -637,16 +649,16 @@ export function AdminPosPanel() {
                 >
                   <Icon name="plus" className="h-5 w-5 shrink-0" />
                 </button>
-                {paymentRows.length > 1 && (
+                {paymentRows.length > 1 ? (
                   <button
                     type="button"
                     onClick={() => removePaymentRow(idx)}
-                    className="shrink-0 text-red-400 transition hover:text-red-600"
+                    className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
                     aria-label={t("admin.posRemove")}
                   >
-                    <Icon name="trash" className="h-4 w-4" />
+                    <Icon name="trash" className="h-5 w-5" />
                   </button>
-                )}
+                ) : <span />}
               </div>
             ))}
           </div>
