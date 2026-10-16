@@ -8,12 +8,13 @@ import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
+import { PosProductSelectModal } from "@/components/molecules/admin/PosProductSelectModal";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import {
   usePosProductSearch,
   useCreatePosSale,
   usePosOrders,
-  useAddPosPayment,
 } from "@/hooks/queries/use-pos";
 import type {
   PosCartItem,
@@ -22,12 +23,6 @@ import type {
   PosPaymentMethod,
   PosSearchProduct,
 } from "@/types/pos";
-
-const PANEL_CLASS =
-  "flex min-h-[calc(100vh-7rem)] flex-col gap-4 lg:flex-row";
-
-const COLUMN_CLASS =
-  "flex w-full flex-col gap-3 rounded-3xl border border-gray-100 bg-white/80 p-4 shadow-sm shadow-black/5 dark:border-white/10 dark:bg-zinc-900/60 lg:w-1/2";
 
 /**
  * روش‌های پرداخت قابل انتخاب در صندوق فروش
@@ -68,6 +63,7 @@ export function AdminPosPanel() {
   const [lastOrder, setLastOrder] = useState<PosOrder | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [printOrder, setPrintOrder] = useState<PosOrder | null>(null);
+  const [showProductModal, setShowProductModal] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // ── queries ──
@@ -77,7 +73,6 @@ export function AdminPosPanel() {
   const recentOrders = posOrdersData?.data ?? [];
 
   const createSale = useCreatePosSale();
-  const addPayment = useAddPosPayment();
 
   // ── محاسبات سبد ──
   const cartTotals = useMemo(() => {
@@ -150,6 +145,7 @@ export function AdminPosPanel() {
         ];
       });
       setSearch("");
+      setShowProductModal(false);
       // فوکوس مجدد روی جستجو برای اسکن سریع
       setTimeout(() => searchInputRef.current?.focus(), 0);
     },
@@ -162,6 +158,12 @@ export function AdminPosPanel() {
       e.preventDefault();
       addToCart(searchResults[0]);
     }
+  };
+
+  // ── اسکن بارکد/QR → جستجو + باز کردن مودال ──
+  const handleScan = (value: string) => {
+    setSearch(value);
+    setShowProductModal(true);
   };
 
   // ── آپدیت خط سبد ──
@@ -282,39 +284,122 @@ export function AdminPosPanel() {
   }, []);
 
   return (
-    <div className={PANEL_CLASS}>
-      {/* ───────── ستون جستجو + فاکتورهای اخیر ───────── */}
-      <div className={COLUMN_CLASS}>
+    <div className="flex flex-col gap-4" style={{ minHeight: "calc(100vh - 7rem)" }}>
+      {/* ── بالای فرم: خریدار + فاکتورهای اخیر ── */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* اطلاعات خریدار */}
+        <div className="rounded-2xl border border-gray-100 p-3 dark:border-white/10">
+          <h3 className="mb-2 font-dana-demibold text-sm text-zinc-700 dark:text-white">
+            {t("admin.posCustomer")}
+          </h3>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Input
+              label={t("admin.posCustomerName")}
+              value={customer.name}
+              onChange={(e) =>
+                setCustomer((c) => ({ ...c, name: e.target.value }))
+              }
+            />
+            <Input
+              label={t("admin.posCustomerPhone")}
+              value={customer.phone}
+              onChange={(e) =>
+                setCustomer((c) => ({ ...c, phone: e.target.value }))
+              }
+            />
+            <Input
+              label={t("admin.posCustomerNationalCode")}
+              value={customer.nationalCode}
+              onChange={(e) =>
+                setCustomer((c) => ({ ...c, nationalCode: e.target.value }))
+              }
+            />
+          </div>
+        </div>
+
+        {/* فاکتورهای اخیر */}
+        <div className="rounded-2xl border border-gray-100 p-3 dark:border-white/10">
+          <h3 className="mb-2 font-dana-demibold text-sm text-zinc-700 dark:text-white">
+            {t("admin.posRecentSales")}
+          </h3>
+          <div className="flex flex-col gap-1.5">
+            {recentOrders.length === 0 && (
+              <p className="text-xs text-gray-400">فاکتوری ثبت نشده است</p>
+            )}
+            {recentOrders.map((order) => (
+              <button
+                key={order.id}
+                type="button"
+                onClick={() => handlePrint(order)}
+                className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 px-3 py-2 text-right transition hover:border-orange-200 dark:border-white/10 dark:hover:border-orange-300/30"
+              >
+                <div className="min-w-0">
+                  <span className="block truncate text-sm font-dana-medium text-zinc-700 dark:text-white">
+                    {order.order_number}
+                  </span>
+                  <span className="block text-xs text-gray-400">
+                    {order.sold_to?.name ?? "بدون نام"} •{" "}
+                    {order.created_at_jalali}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
+                    {formatMoney(order.final_amount)}
+                  </span>
+                  <span
+                    className={
+                      "rounded-md px-1.5 py-0.5 text-[11px] " +
+                      (order.payment_status === "paid"
+                        ? "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300"
+                        : order.payment_status === "partially_paid"
+                          ? "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                          : "bg-gray-50 text-gray-500 dark:bg-zinc-700 dark:text-gray-300")
+                    }
+                  >
+                    {order.payment_status_label}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── نوار جستجو با اسکن بارکد ── */}
+      <div className="flex items-center gap-2">
         <h2 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
           {t("admin.posTitle")}
         </h2>
+        <AdminBarcodeScanButton onScan={handleScan} />
+      </div>
+      <AdminPanelSearchBar
+        value={search}
+        onChange={setSearch}
+        onKeyDown={handleSearchKeyDown}
+        placeholder={t("admin.posSearchPlaceholder")}
+        inputClassName="font-dana"
+        trailing={
+          <button
+            type="button"
+            onClick={() => setShowProductModal(true)}
+            className="rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-dana-demibold text-teal-700 transition hover:bg-teal-100 dark:bg-emerald-900/30 dark:text-emerald-300"
+            aria-label={t("admin.posOpenSelector")}
+          >
+            لیست محصولات
+          </button>
+        }
+      />
+      <p className="text-xs text-gray-400">
+        {t("admin.posSearchHint")}
+      </p>
 
-        <AdminPanelSearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder={t("admin.posSearchPlaceholder")}
-          inputClassName="font-dana"
-        />
-        <p className="text-xs text-gray-400">
-          {t("admin.posSearchHint")}
-        </p>
-
-        {/* نتایج جستجو */}
-        <div className="flex flex-col gap-2">
-          {searching && (
-            <div className="py-4 text-center text-sm text-gray-400">
-              در حال جستجو...
-            </div>
-          )}
-          {!searching && search.trim() && searchResults.length === 0 && (
-            <div className="py-4 text-center text-sm text-gray-400">
-              {t("admin.posNoResults")}
-            </div>
-          )}
+      {/* ── نتایج جستجو (خطی، قابل اسکرول افقی) ── */}
+      {searchResults.length > 0 && !showProductModal && (
+        <div className="flex gap-2 overflow-x-auto pb-1">
           {searchResults.map((product) => (
             <div
               key={product.id}
-              className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-3 transition hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800/60"
+              className="flex w-64 shrink-0 items-center gap-3 rounded-2xl border border-gray-100 bg-white p-3 transition hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800/60"
             >
               <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gray-50 dark:bg-zinc-700">
                 {product.main_image ? (
@@ -356,65 +441,27 @@ export function AdminPosPanel() {
             </div>
           ))}
         </div>
+      )}
+      {!searching && search.trim() && searchResults.length === 0 && !showProductModal && (
+        <p className="text-xs text-gray-400">{t("admin.posNoResults")}</p>
+      )}
 
-        {/* فاکتورهای اخیر */}
-        <div className="mt-2 border-t border-gray-100 pt-3 dark:border-white/10">
-          <h3 className="mb-2 font-dana-demibold text-sm text-zinc-700 dark:text-white">
-            {t("admin.posRecentSales")}
-          </h3>
-          <div className="flex flex-col gap-1.5">
-            {recentOrders.length === 0 && (
-              <p className="text-xs text-gray-400">فاکتوری ثبت نشده است</p>
-            )}
-            {recentOrders.map((order) => (
-              <button
-                key={order.id}
-                type="button"
-                onClick={() => handlePrint(order)}
-                className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 px-3 py-2 text-right transition hover:border-orange-200 dark:border-white/10 dark:hover:border-orange-300/30"
-              >
-                <div className="min-w-0">
-                  <span className="block truncate text-sm font-dana-medium text-zinc-700 dark:text-white">
-                    {order.order_number}
-                  </span>
-                  <span className="block text-xs text-gray-400">
-                    {order.sold_to?.name ?? "بدون نام"} •{" "}
-                    {order.created_at_jalali}
-                  </span>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
-                    {formatMoney(order.final_amount)}
-                  </span>
-                  <span
-                    className={
-                      "rounded-md px-1.5 py-0.5 text-[11px] " +
-                      (order.payment_status === "paid"
-                        ? "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300"
-                        : order.payment_status === "partially_paid"
-                        ? "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
-                        : "bg-gray-50 text-gray-500 dark:bg-zinc-700 dark:text-gray-300")
-                    }
-                  >
-                    {order.payment_status_label}
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
+      {/* ── سبد خرید (اسکرول درونی، ارتفاع ثابت) ── */}
+      <div className="rounded-2xl border border-gray-100 dark:border-white/10">
+        <div className="mb-2 flex items-center justify-between px-3 pt-3">
+          <h2 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
+            سبد خرید
+          </h2>
+          <span className="text-xs text-gray-400">
+            {cart.length} {t("admin.posItem")}
+          </span>
         </div>
-      </div>
 
-      {/* ───────── ستون سبد خرید + پرداخت ───────── */}
-      <div className={COLUMN_CLASS}>
-        <h2 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
-          {t("admin.posCartEmpty").includes("خالی")
-            ? "سبد خرید حضوری"
-            : t("admin.posCartEmpty")}
-        </h2>
-
-        {/* اقلام سبد */}
-        <div className="flex flex-col gap-2">
+        {/* اسکرول فقط داخل این لیست — ارتفاع ثابت با overflow */}
+        <div
+          className="flex flex-col gap-2 overflow-y-auto px-3"
+          style={{ maxHeight: "calc(100vh - 26rem)" }}
+        >
           {cart.length === 0 && (
             <div className="rounded-2xl border border-dashed border-gray-200 py-8 text-center text-sm text-gray-400 dark:border-white/10">
               {t("admin.posCartEmpty")}
@@ -536,69 +583,41 @@ export function AdminPosPanel() {
         </div>
 
         {/* نوع فروش */}
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-500 dark:text-gray-300">
-            {t("admin.posSaleType")}:
-          </span>
-          <div className="flex gap-1.5">
-            {(["cash", "credit"] as const).map((type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => handleSaleTypeChange(type)}
-                className={
-                  "rounded-xl px-4 py-2 text-sm transition " +
-                  (saleType === type
-                    ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
-                    : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
-                }
-              >
-                {type === "cash"
-                  ? t("admin.posSaleTypeCash")
-                  : t("admin.posSaleTypeCredit")}
-              </button>
-            ))}
-          </div>
-          {saleType === "credit" &&
-            cart.some((c) => !c.isCreditSale) && (
-              <span className="text-xs text-amber-600 dark:text-amber-400">
-                {t("admin.posCreditPriceAlert")}
-              </span>
-            )}
-        </div>
-
-        {/* اطلاعات خریدار */}
-        <div className="rounded-2xl border border-gray-100 p-3 dark:border-white/10">
-          <h3 className="mb-2 font-dana-demibold text-sm text-zinc-700 dark:text-white">
-            {t("admin.posCustomer")}
-          </h3>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Input
-              label={t("admin.posCustomerName")}
-              value={customer.name}
-              onChange={(e) =>
-                setCustomer((c) => ({ ...c, name: e.target.value }))
-              }
-            />
-            <Input
-              label={t("admin.posCustomerPhone")}
-              value={customer.phone}
-              onChange={(e) =>
-                setCustomer((c) => ({ ...c, phone: e.target.value }))
-              }
-            />
-            <Input
-              label={t("admin.posCustomerNationalCode")}
-              value={customer.nationalCode}
-              onChange={(e) =>
-                setCustomer((c) => ({ ...c, nationalCode: e.target.value }))
-              }
-            />
+        <div className="px-3 pb-2 pt-1">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-500 dark:text-gray-300">
+              {t("admin.posSaleType")}:
+            </span>
+            <div className="flex gap-1.5">
+              {(["cash", "credit"] as const).map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => handleSaleTypeChange(type)}
+                  className={
+                    "rounded-xl px-4 py-2 text-sm transition " +
+                    (saleType === type
+                      ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
+                      : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
+                  }
+                >
+                  {type === "cash"
+                    ? t("admin.posSaleTypeCash")
+                    : t("admin.posSaleTypeCredit")}
+                </button>
+              ))}
+            </div>
+            {saleType === "credit" &&
+              cart.some((c) => !c.isCreditSale) && (
+                <span className="text-xs text-amber-600 dark:text-amber-400">
+                  {t("admin.posCreditPriceAlert")}
+                </span>
+              )}
           </div>
         </div>
 
         {/* پرداخت‌ها */}
-        <div className="rounded-2xl border border-gray-100 p-3 dark:border-white/10">
+        <div className="border-t border-gray-100 px-3 pb-2 pt-2 dark:border-white/10">
           <h3 className="mb-2 font-dana-demibold text-sm text-zinc-700 dark:text-white">
             {t("admin.posPayments")}
           </h3>
@@ -671,7 +690,7 @@ export function AdminPosPanel() {
         </div>
 
         {/* جمع‌بندی */}
-        <div className="rounded-2xl border border-gray-100 bg-gray-50/50 p-3 dark:border-white/10 dark:bg-zinc-800/40">
+        <div className="border-t border-gray-100 bg-gray-50/50 px-3 pb-2 pt-2 dark:border-white/10 dark:bg-zinc-800/40">
           <div className="flex flex-col gap-1.5 text-sm">
             <div className="flex justify-between text-gray-500 dark:text-gray-300">
               <span>{t("admin.posSubtotal")}</span>
@@ -703,29 +722,31 @@ export function AdminPosPanel() {
         </div>
 
         {/* صدور فاکتور رسمی */}
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-700 dark:text-white">
-          <input
-            type="checkbox"
-            checked={issueInvoice}
-            onChange={(e) => setIssueInvoice(e.target.checked)}
-            className="h-4 w-4 accent-teal-600 dark:accent-emerald-500"
-          />
-          <span>{t("admin.posIssueInvoice")}</span>
-          <span className="text-xs text-gray-400">
-            {t("admin.posIssueInvoiceHint")}
-          </span>
-        </label>
+        <div className="border-t border-gray-100 px-3 pb-3 pt-2 dark:border-white/10">
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-700 dark:text-white">
+            <input
+              type="checkbox"
+              checked={issueInvoice}
+              onChange={(e) => setIssueInvoice(e.target.checked)}
+              className="h-4 w-4 accent-teal-600 dark:accent-emerald-500"
+            />
+            <span>{t("admin.posIssueInvoice")}</span>
+            <span className="text-xs text-gray-400">
+              {t("admin.posIssueInvoiceHint")}
+            </span>
+          </label>
 
-        {/* دکمه ثبت */}
-        <Button
-          variant="primary"
-          fullWidth
-          disabled={createSale.isPending || cart.length === 0}
-          onClick={handleSubmit}
-          className="py-4"
-        >
-          {createSale.isPending ? t("admin.posSubmitting") : t("admin.posSubmit")}
-        </Button>
+          {/* دکمه ثبت */}
+          <Button
+            variant="primary"
+            fullWidth
+            disabled={createSale.isPending || cart.length === 0}
+            onClick={handleSubmit}
+            className="py-4"
+          >
+            {createSale.isPending ? t("admin.posSubmitting") : t("admin.posSubmit")}
+          </Button>
+        </div>
       </div>
 
       {/* ───────── مودال موفقیت ───────── */}
@@ -812,6 +833,14 @@ export function AdminPosPanel() {
         order={printOrder}
         open={!!printOrder}
         onClose={() => setPrintOrder(null)}
+      />
+
+      {/* مودال انتخاب محصول با اسکن بارکد */}
+      <PosProductSelectModal
+        open={showProductModal}
+        products={searchResults}
+        onClose={() => setShowProductModal(false)}
+        onSelect={(product, variationId) => addToCart(product, variationId)}
       />
     </div>
   );

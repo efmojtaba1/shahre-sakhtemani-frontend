@@ -16,6 +16,7 @@ interface AdminPanelSearchBarProps {
   trailing?: ReactNode;
   /** کلاس اضافه روی input جستجو */
   inputClassName?: string;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
 }
 
 /**
@@ -27,6 +28,7 @@ export function AdminPanelSearchBar({
   placeholder,
   trailing,
   inputClassName = "",
+  onKeyDown,
 }: AdminPanelSearchBarProps) {
   const { t, dir: localeDir } = useLocale();
   const { ref, dir, rtlClass, wrapOnChange } = useRtlTextField(
@@ -60,6 +62,7 @@ export function AdminPanelSearchBar({
           dir={dir}
           value={value}
           onChange={wrapOnChange((e) => onChange(e.target.value))}
+          onKeyDown={onKeyDown}
           placeholder={placeholder ?? t("common.search")}
           aria-label={t("common.search")}
           className={`h-full w-full border-0 bg-transparent ps-12 pe-3 text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${rtlClass} ${inputClassName}`.trim()}
