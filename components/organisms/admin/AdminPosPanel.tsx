@@ -53,6 +53,7 @@ export function AdminPosPanel() {
 
   // ── state ──
   const [search, setSearch] = useState("");
+  const [activeProductIndex, setActiveProductIndex] = useState(-1);
   const [cart, setCart] = useState<PosCartItem[]>([]);
   const [saleType, setSaleType] = useState<"cash" | "credit">("cash");
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
@@ -189,6 +190,7 @@ export function AdminPosPanel() {
         ];
       });
       setSearch("");
+      setActiveProductIndex(-1);
       // فوکوس مجدد روی جستجو برای اسکن سریع
       setTimeout(() => searchInputRef.current?.focus(), 0);
     },
@@ -197,10 +199,32 @@ export function AdminPosPanel() {
 
   // ── افزودن فوری با Enter بارکدخوان سخت‌افزاری ──
   const handleSearchKeyDown = async (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown" && displayedSearchResults.length > 0) {
+      e.preventDefault();
+      setActiveProductIndex((index) =>
+        Math.min(index + 1, displayedSearchResults.length - 1)
+      );
+      return;
+    }
+    if (e.key === "ArrowUp" && displayedSearchResults.length > 0) {
+      e.preventDefault();
+      setActiveProductIndex((index) =>
+        index <= 0 ? displayedSearchResults.length - 1 : index - 1
+      );
+      return;
+    }
+    if (e.key === "Escape") {
+      setActiveProductIndex(-1);
+      return;
+    }
     if (e.key !== "Enter") return;
     const value = search.trim();
     if (!value) return;
     e.preventDefault();
+    if (activeProductIndex >= 0 && displayedSearchResults[activeProductIndex]) {
+      addToCart(displayedSearchResults[activeProductIndex]);
+      return;
+    }
     try {
       const products = !searching && searchResults.length
         ? searchResults
@@ -522,7 +546,10 @@ export function AdminPosPanel() {
       <div className="relative z-50">
         <AdminPanelSearchBar
           value={search}
-          onChange={setSearch}
+          onChange={(value) => {
+            setSearch(value);
+            setActiveProductIndex(-1);
+          }}
           onKeyDown={handleSearchKeyDown}
           placeholder={t("admin.posSearchPlaceholder")}
           inputClassName="font-dana"
@@ -541,11 +568,14 @@ export function AdminPosPanel() {
                 <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
                   {t("admin.posProductSearching")}
                 </p>
-              ) : <div className="flex flex-col gap-2">
-                {displayedSearchResults.map((product) => (
+              ) : <div role="listbox" aria-label={t("admin.posSearchPlaceholder")} className="flex flex-col gap-2">
+                {displayedSearchResults.map((product, index) => (
                 <div
                   key={product.id}
-                  className="flex items-center gap-3 rounded-xl border border-gray-100 bg-white p-3 transition hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800/60"
+                    role="option"
+                    aria-selected={index === activeProductIndex}
+                    onMouseEnter={() => setActiveProductIndex(index)}
+                    className={`flex items-center gap-3 rounded-xl border bg-white p-3 transition dark:bg-zinc-800/60 ${index === activeProductIndex ? "border-orange-300 bg-orange-50/70 dark:border-orange-300/50 dark:bg-orange-500/10" : "border-gray-100 hover:border-orange-200 dark:border-white/10"}`}
                 >
                   <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gray-50 dark:bg-zinc-700">
                     {product.main_image ? (
