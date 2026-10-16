@@ -393,36 +393,34 @@ export function AdminPosPanel() {
       </div>
 
       {/* ── نوار جستجو ── */}
-      <AdminPanelSearchBar
-        value={search}
-        onChange={setSearch}
-        onKeyDown={handleSearchKeyDown}
-        placeholder={t("admin.posSearchPlaceholder")}
-        inputClassName="font-dana"
-        endAction={
-          <AdminBarcodeScanButton
-            size="md"
-            onScan={handleScan}
-            continuous
-            className="pointer-events-auto"
-          />
-        }
-        trailing={
-          <button
-            type="button"
-            onClick={() => setShowProductModal(true)}
-            className="rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-dana-demibold text-teal-700 transition hover:bg-teal-100 dark:bg-emerald-900/30 dark:text-emerald-300"
-            aria-label={t("admin.posOpenSelector")}
-          >
-            لیست محصولات
-          </button>
-        }
-      />
-
-      {/* ── سبد خرید ── */}
-      <div className="relative rounded-2xl border border-gray-100 dark:border-white/10">
+      <div className="relative z-50">
+        <AdminPanelSearchBar
+          value={search}
+          onChange={setSearch}
+          onKeyDown={handleSearchKeyDown}
+          placeholder={t("admin.posSearchPlaceholder")}
+          inputClassName="font-dana"
+          endAction={
+            <AdminBarcodeScanButton
+              size="md"
+              onScan={handleScan}
+              continuous
+              className="pointer-events-auto"
+            />
+          }
+          trailing={
+            <button
+              type="button"
+              onClick={() => setShowProductModal(true)}
+              className="rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-dana-demibold text-teal-700 transition hover:bg-teal-100 dark:bg-emerald-900/30 dark:text-emerald-300"
+              aria-label={t("admin.posOpenSelector")}
+            >
+              لیست محصولات
+            </button>
+          }
+        />
         {searchResults.length > 0 && !showProductModal && (
-          <div className="absolute inset-x-3 top-3 z-40 max-h-[min(50vh,24rem)] overflow-y-auto rounded-2xl border border-gray-100 bg-white p-2 shadow-xl dark:border-white/10 dark:bg-zinc-900">
+          <div className="absolute inset-x-0 top-full z-40 mt-1 max-h-[min(50vh,24rem)] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-2 shadow-xl dark:border-white/10 dark:bg-zinc-900">
             <div className="flex flex-col gap-2">
               {searchResults.map((product) => (
                 <div
@@ -461,19 +459,23 @@ export function AdminPosPanel() {
           </div>
         )}
         {!searching && search.trim() && searchResults.length === 0 && !showProductModal && (
-          <div className="absolute inset-x-3 top-3 z-40 rounded-xl border border-gray-100 bg-white px-4 py-3 text-sm text-gray-400 shadow-lg dark:border-white/10 dark:bg-zinc-900">
+          <div className="absolute inset-x-0 top-full z-40 mt-1 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-400 shadow-lg dark:border-white/10 dark:bg-zinc-900">
             {t("admin.posNoResults")}
           </div>
         )}
+      </div>
+
+      {/* ── سبد خرید ── */}
+      <div className="rounded-2xl border border-gray-200 dark:border-white/15">
         <div className="flex h-[calc(100vh-23rem)] min-h-[12rem] min-w-0 px-3 pt-3">
           <AdminListWithScrollbarRail
             contentKey={String(cart.length)}
             snapRows={false}
             scrollableX
             railInside
-            listRingClassName="rounded-none border-0"
+            listRingClassName="rounded-xl border border-gray-200 dark:border-white/15"
           >
-            <table className="w-full min-w-[760px] border-collapse text-sm font-dana">
+            <table className="w-full min-w-[760px] border border-gray-200 border-collapse text-sm font-dana dark:border-white/15">
               <colgroup>
                 <col className="w-[44px]" />
                 <col />
