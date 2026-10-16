@@ -298,21 +298,10 @@ export function AdminFlashSaleCreatePanel({
           )}
           <div className="flex min-h-0 flex-1 flex-col gap-3">
             <div className="grid shrink-0 grid-cols-6 gap-2 lg:grid-cols-12">
-              {/* ردیف اول: نام محصول (دو برابر قیمت اصلی) + قیمت اصلی */}
-              <div className="col-span-4 min-w-0 lg:col-span-8">
+              {/* ردیف اول: محصول، موجودی و قیمت اصلی */}
+              <div className="col-span-6 min-w-0 lg:col-span-6">
                 <Input label={t("admin.product")} value={product.name} readOnly />
               </div>
-              <div className="col-span-2 min-w-0 lg:col-span-4">
-                <Input
-                  label={`${t("admin.flashSale.originalPrice")}${priceUnitSuffix}`}
-                  value={originalPriceLabel}
-                  readOnly
-                  dir="ltr"
-                  contentCenter
-                />
-              </div>
-
-              {/* ردیف دوم: موجودی، نوع تخفیف، مقدار تخفیف، تعداد — مساوی */}
               <div className="col-span-3 min-w-0 lg:col-span-3">
                 <Input
                   label={t("admin.stock")}
@@ -322,7 +311,17 @@ export function AdminFlashSaleCreatePanel({
                   contentCenter
                 />
               </div>
+              <div className="col-span-3 min-w-0 lg:col-span-3">
+                <Input
+                  label={`${t("admin.flashSale.originalPrice")}${priceUnitSuffix}`}
+                  value={originalPriceLabel}
+                  readOnly
+                  dir="ltr"
+                  contentCenter
+                />
+              </div>
 
+              {/* ردیف دوم: نوع و مقدار تخفیف، تعداد و قیمت فروش ویژه */}
               {/* نوع تخفیف: درصدی / مبلغی */}
               <div className="col-span-3 min-w-0 lg:col-span-3">
                 <SearchableSelect
@@ -454,7 +453,7 @@ export function AdminFlashSaleCreatePanel({
               </div>
 
               {/* قیمت فروش ویژه — خودکار محاسبه می‌شود */}
-              <div className="col-span-6 min-w-0 lg:col-span-4">
+              <div className="col-span-6 min-w-0 lg:col-span-3">
                 <Input
                   label={`${t("admin.flashSale.price")}${priceUnitSuffix}`}
                   value={flashSalePriceLabel}
