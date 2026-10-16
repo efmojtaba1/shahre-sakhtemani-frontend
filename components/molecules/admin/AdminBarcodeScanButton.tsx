@@ -12,6 +12,8 @@ interface AdminBarcodeScanButtonProps {
   className?: string;
   /** اندازه دکمه: lg برای کنار نوار جستجو (h-12)، md داخل نوار */
   size?: "md" | "lg";
+  /** پس از اسکن، دوربین برای اسکن بعدی باز بماند */
+  continuous?: boolean;
 }
 
 /**
@@ -25,6 +27,7 @@ export function AdminBarcodeScanButton({
   onScan,
   className = "",
   size = "md",
+  continuous = false,
 }: AdminBarcodeScanButtonProps) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
@@ -103,10 +106,11 @@ export function AdminBarcodeScanButton({
       <AdminBarcodeScanModal
         open={open}
         onScan={(value) => {
-          setOpen(false);
+          if (!continuous) setOpen(false);
           onScan(value);
         }}
         onClose={() => setOpen(false)}
+        continuous={continuous}
       />
     </>
   );

@@ -36,8 +36,6 @@ export function PosProductSelectModal({
   const [modalSearch, setModalSearch] = useState("");
   useEffect(() => setMounted(true), []);
 
-  if (!mounted || !open) return null;
-
   const handleOverlay = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).dataset.overlay === "pos-product") onClose();
   };
@@ -57,6 +55,8 @@ export function PosProductSelectModal({
       return false;
     });
   }, [products, modalSearch]);
+
+  if (!mounted || !open) return null;
 
   function addToCartFromModal(product: PosSearchProduct | undefined) {
     if (!product) return;

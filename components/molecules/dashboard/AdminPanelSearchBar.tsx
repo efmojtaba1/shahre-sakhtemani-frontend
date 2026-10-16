@@ -16,6 +16,8 @@ interface AdminPanelSearchBarProps {
   trailing?: ReactNode;
   /** آیکون یا دکمه داخل فیلد جستجو، سمت چپ (inline-start در RTL) — قبل از آیکون جستجو */
   leading?: ReactNode;
+  /** دکمه داخل فیلد، کنار جداکنندهٔ بخش trailing (inline-end) */
+  endAction?: ReactNode;
   /** کلاس اضافه روی input جستجو */
   inputClassName?: string;
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
@@ -30,6 +32,7 @@ export function AdminPanelSearchBar({
   placeholder,
   trailing,
   leading,
+  endAction,
   inputClassName = "",
   onKeyDown,
 }: AdminPanelSearchBarProps) {
@@ -45,6 +48,9 @@ export function AdminPanelSearchBar({
       <div className="relative flex min-w-0 flex-1 items-center">
         {leading ? (
           <span className="absolute inset-y-0 start-3 z-10 flex items-center">{leading}</span>
+        ) : null}
+        {endAction ? (
+          <span className="absolute inset-y-0 end-2 z-10 flex items-center">{endAction}</span>
         ) : null}
         <span
           className={`pointer-events-none absolute inset-y-0 flex items-center text-gray-400 dark:text-gray-300 ${
@@ -75,7 +81,7 @@ export function AdminPanelSearchBar({
           onKeyDown={onKeyDown}
           placeholder={placeholder ?? t("common.search")}
           aria-label={t("common.search")}
-          className={`h-full w-full border-0 bg-transparent ${leading ? "ps-14" : "ps-12"} pe-3 text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${rtlClass} ${inputClassName}`.trim()}
+          className={`h-full w-full border-0 bg-transparent ${leading ? "ps-14" : "ps-12"} ${endAction ? "pe-12" : "pe-3"} text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${rtlClass} ${inputClassName}`.trim()}
         />
       </div>
       {trailing ? (

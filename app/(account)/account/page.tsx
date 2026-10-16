@@ -267,29 +267,6 @@ export default function AccountPage() {
           ))}
         </div>
 
-        <div className="mt-4 rounded-2xl bg-white p-5 shadow-sm">
-          <p className="mb-1 text-sm font-bold text-ink">
-            کلیدهای عبور (Passkey)
-          </p>
-          {passkey.supported === null ? (
-            <p className="text-xs text-ink-muted">در حال بررسی دستگاه...</p>
-          ) : passkey.supported ? (
-            <p className="text-xs text-ink-secondary">
-              دستگاه شما از کلید عبور پشتیبانی می‌کند — از بخش{" "}
-              <Link
-                href="/account/edit-profile"
-                className="font-bold text-brand"
-              >
-                ویرایش حساب
-              </Link>{" "}
-              فعالش کنید.
-            </p>
-          ) : (
-            <p className="text-xs text-ink-muted">
-              این دستگاه از Passkey پشتیبانی نمی‌کند.
-            </p>
-          )}
-        </div>
       </div>
     </AccountShell>
   );

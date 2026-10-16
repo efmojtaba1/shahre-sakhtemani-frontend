@@ -16,7 +16,7 @@ interface PaginatedPosOrders {
   meta?: { current_page: number; last_page: number; total: number };
 }
 
-async function fetchPosProducts(q: string): Promise<PosSearchProduct[]> {
+export async function fetchPosProducts(q: string): Promise<PosSearchProduct[]> {
   if (!q.trim()) return [];
   const res = await queryFetch<{ data: PosSearchProduct[] }>(
     `/backend/admin/pos/products?q=${encodeURIComponent(q.trim())}`

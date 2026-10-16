@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
-  isBarcodeDetectorSupported,
   startCameraScan,
   type ScanHandle,
 } from "@/lib/barcode-detector";
@@ -16,6 +15,8 @@ interface AdminBarcodeScanModalProps {
   onScan: (value: string) => void;
   /** بستن مودال */
   onClose: () => void;
+  /** پس از اسکن، دوربین برای اسکن محصول بعدی باز بماند */
+  continuous?: boolean;
 }
 
 /**
@@ -29,7 +30,7 @@ interface AdminBarcodeScanModalProps {
  * فریم‌ها را رندر کنند. به همین دلیل مودال از portal استفاده می‌کند
  * و دوربین فقط زمانی باز می‌شود که مودال واقعاً mount شده است.
  */
-export function AdminBarcodeScanModal({ open, onScan, onClose }: AdminBarcodeScanModalProps) {
+export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = false }: AdminBarcodeScanModalProps) {
   const { t } = useLocale();
   const [mounted, setMounted] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
@@ -112,7 +113,7 @@ export function AdminBarcodeScanModal({ open, onScan, onClose }: AdminBarcodeSca
         handle = await startCameraScan(
           video,
           (value) => {
-            stopCameraScan();
+            if (!continuous) stopCameraScan();
             onScanRef.current(value);
           },
           undefined,
@@ -120,6 +121,7 @@ export function AdminBarcodeScanModal({ open, onScan, onClose }: AdminBarcodeSca
             // فقط منطقهٔ قاب سفید وسط صفحه decode می‌شود تا بارکدهای
             // بالا/پایین در یک ستون از برچسب‌ها به اشتباه خوانده نشوند.
             getFrameEl: () => scanFrameRef.current,
+            continuous,
           },
         );
         if (cancelled) {
@@ -139,7 +141,7 @@ export function AdminBarcodeScanModal({ open, onScan, onClose }: AdminBarcodeSca
       cancelled = true;
       handle?.stop();
     };
-  }, [open, stopCameraScan]);
+  }, [continuous, open, stopCameraScan]);
 
   if (!mounted || !open) return null;
 
