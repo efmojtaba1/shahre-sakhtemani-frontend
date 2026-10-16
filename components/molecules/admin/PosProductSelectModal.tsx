@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
+import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { cn } from "@/lib/utils";
 import type { PosSearchProduct, PosProductVariation } from "@/types/pos";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
@@ -74,7 +75,7 @@ export function PosProductSelectModal({
       aria-modal="true"
       aria-label={t("admin.posProductModal.title")}
     >
-      <div className="relative z-10 w-full max-w-2xl rounded-2xl border border-gray-100 bg-white shadow-2xl dark:border-white/10 dark:bg-zinc-900">
+      <div className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl dark:border-white/10 dark:bg-zinc-900">
         {/* ── Header ── */}
         <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 dark:border-white/10">
           <h3
@@ -103,7 +104,7 @@ export function PosProductSelectModal({
           </button>
         </div>
 
-        <div className="p-4">
+        <div className="flex min-h-0 flex-col p-4">
           {/* ─-- نوار جستجوی داخلی مودال با آیکون بارکد سمت چپ ─-- */}
           <div className="relative mb-3">
             <AdminBarcodeScanButton
@@ -131,16 +132,24 @@ export function PosProductSelectModal({
               {modalSearch ? t("admin.posNoResults") : t("admin.posProductModal.empty")}
             </p>
           ) : (
-            <div className="flex flex-col gap-1">
-              {filtered.map((product) => (
-                <ProductRow
-                  key={product.id}
-                  product={product}
-                  formatMoney={formatMoney}
-                  onSelect={onSelect}
-                  t={t}
-                />
-              ))}
+            <div className="h-[50vh] max-h-[32rem] min-h-[10rem]">
+              <AdminListWithScrollbarRail
+                contentKey={`${modalSearch}-${filtered.map((product) => product.id).join(",")}`}
+                snapRows={false}
+                listRingClassName="rounded-none border-0"
+              >
+                <div className="flex flex-col gap-1">
+                  {filtered.map((product) => (
+                    <ProductRow
+                      key={product.id}
+                      product={product}
+                      formatMoney={formatMoney}
+                      onSelect={onSelect}
+                      t={t}
+                    />
+                  ))}
+                </div>
+              </AdminListWithScrollbarRail>
             </div>
           )}
 
