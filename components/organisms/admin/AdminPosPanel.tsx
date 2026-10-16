@@ -13,9 +13,11 @@ import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcod
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import {
   fetchPosProducts,
+  usePosCustomerSearch,
   usePosProductSearch,
   useCreatePosSale,
   usePosOrders,
+  type PosCustomerSearchResult,
 } from "@/hooks/queries/use-pos";
 import type {
   PosCartItem,
@@ -56,11 +58,15 @@ export function AdminPosPanel() {
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
     { method: "cash", amount: 0, reference: "" },
   ]);
-  const [customer, setCustomer] = useState({
-    name: "",
+  const [customer, setCustomer] = useState(() => ({
+    name: t("admin.posGuestCustomer"),
     phone: "",
     nationalCode: "",
-  });
+  }));
+  const [walkInCustomer, setWalkInCustomer] = useState(true);
+  const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null);
+  const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
+  const [activeCustomerIndex, setActiveCustomerIndex] = useState(-1);
   const [issueInvoice, setIssueInvoice] = useState(false);
   const [lastOrder, setLastOrder] = useState<PosOrder | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -72,6 +78,41 @@ export function AdminPosPanel() {
   // ── queries ──
   const { data: searchResults = [], isFetching: searching } =
     usePosProductSearch(search);
+  const displayedSearchResults = useMemo(() => {
+    if (!search.trim()) return [];
+    if (!searching) return searchResults;
+    const normalizedQuery = search.trim().toLowerCase();
+    return searchResults.filter((product) =>
+      [product.name, product.barcode, ...product.variations.map((v) => v.sku)]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(normalizedQuery))
+    );
+  }, [search, searchResults, searching]);
+  const {
+    data: customerSearchResults = [],
+    isFetching: searchingCustomers,
+  } = usePosCustomerSearch(
+    customer.name,
+    customerSearchOpen && !walkInCustomer && selectedCustomerId === null
+  );
+  const displayedCustomerResults = useMemo(() => {
+    const query = customer.name
+      .trim()
+      .toLocaleLowerCase()
+      .replace(/ي/g, "ی")
+      .replace(/ك/g, "ک");
+    return customerSearchResults.filter((candidate) =>
+      [candidate.name, candidate.mobile, candidate.email]
+        .filter(Boolean)
+        .some((value) =>
+          value
+            .toLocaleLowerCase()
+            .replace(/ي/g, "ی")
+            .replace(/ك/g, "ک")
+            .includes(query)
+        )
+    );
+  }, [customer.name, customerSearchResults]);
   const { data: posOrdersData } = usePosOrders({ per_page: 10 });
   const recentOrders = posOrdersData?.data ?? [];
 
@@ -147,6 +188,7 @@ export function AdminPosPanel() {
           },
         ];
       });
+      setSearch("");
       // فوکوس مجدد روی جستجو برای اسکن سریع
       setTimeout(() => searchInputRef.current?.focus(), 0);
     },
@@ -160,7 +202,7 @@ export function AdminPosPanel() {
     if (!value) return;
     e.preventDefault();
     try {
-      const products = searchResults.length
+      const products = !searching && searchResults.length
         ? searchResults
         : await queryClient.fetchQuery({
             queryKey: queryKeys.admin.posProducts(value),
@@ -173,6 +215,47 @@ export function AdminPosPanel() {
       toast.error(
         error instanceof Error ? error.message : t("admin.posNoResults")
       );
+    }
+  };
+
+  const selectCustomer = (selected: PosCustomerSearchResult) => {
+    setCustomer({
+      name: selected.name,
+      phone: selected.mobile,
+      nationalCode: selected.national_code,
+    });
+    setSelectedCustomerId(selected.id);
+    setWalkInCustomer(false);
+    setCustomerSearchOpen(false);
+    setActiveCustomerIndex(-1);
+  };
+
+  const handleCustomerNameKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (event.key === "ArrowDown" && displayedCustomerResults.length > 0) {
+      event.preventDefault();
+      setActiveCustomerIndex((index) =>
+        Math.min(index + 1, displayedCustomerResults.length - 1)
+      );
+    } else if (event.key === "ArrowUp" && displayedCustomerResults.length > 0) {
+      event.preventDefault();
+      setActiveCustomerIndex((index) =>
+        index <= 0 ? displayedCustomerResults.length - 1 : index - 1
+      );
+    } else if (event.key === "Enter") {
+      if (searchingCustomers) {
+        event.preventDefault();
+        return;
+      }
+      if (displayedCustomerResults.length > 0) {
+        event.preventDefault();
+        selectCustomer(
+          displayedCustomerResults[activeCustomerIndex] ?? displayedCustomerResults[0]
+        );
+      }
+    } else if (event.key === "Escape") {
+      setCustomerSearchOpen(false);
     }
   };
 
@@ -262,12 +345,12 @@ export function AdminPosPanel() {
       }
     }
 
+    const customerName = customer.name.trim();
     const payload: PosCreateSalePayload = {
-      customer: {
-        name: customer.name.trim() || undefined,
-        first_name: customer.name.trim().split(" ")[0] || undefined,
-        last_name:
-          customer.name.trim().split(" ").slice(1).join(" ") || undefined,
+      customer: walkInCustomer ? undefined : {
+        name: customerName || undefined,
+        first_name: customerName.split(" ")[0] || undefined,
+        last_name: customerName.split(" ").slice(1).join(" ") || undefined,
         phone: customer.phone.trim() || undefined,
         national_code: customer.nationalCode.trim() || undefined,
       },
@@ -296,7 +379,9 @@ export function AdminPosPanel() {
         setShowSuccessModal(true);
         // پاکسازی
         setCart([]);
-        setCustomer({ name: "", phone: "", nationalCode: "" });
+        setCustomer({ name: t("admin.posGuestCustomer"), phone: "", nationalCode: "" });
+        setWalkInCustomer(true);
+        setSelectedCustomerId(null);
         setPaymentRows([{ method: "cash", amount: 0, reference: "" }]);
         setIssueInvoice(false);
       },
@@ -320,11 +405,57 @@ export function AdminPosPanel() {
     <div className="flex flex-col gap-4" style={{ minHeight: "calc(100vh - 7rem)" }}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
       <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto_auto]">
-        <Input
-          label={t("admin.posCustomerName")}
-          value={customer.name}
-          onChange={(e) => setCustomer((c) => ({ ...c, name: e.target.value }))}
-        />
+        <div className="relative z-40">
+          <Input
+            label={t("admin.posCustomerName")}
+            value={customer.name}
+            enterAdvancesFocus={false}
+            onFocus={(event) => {
+              setCustomerSearchOpen(true);
+              if (walkInCustomer) event.currentTarget.select();
+            }}
+            onBlur={() => window.setTimeout(() => setCustomerSearchOpen(false), 120)}
+            onKeyDown={handleCustomerNameKeyDown}
+            onChange={(event) => {
+              const name = event.target.value;
+              setCustomer((current) => ({
+                name,
+                phone: selectedCustomerId === null ? current.phone : "",
+                nationalCode: selectedCustomerId === null ? current.nationalCode : "",
+              }));
+              setWalkInCustomer(false);
+              setSelectedCustomerId(null);
+              setCustomerSearchOpen(true);
+              setActiveCustomerIndex(-1);
+            }}
+          />
+          {customerSearchOpen && !walkInCustomer && selectedCustomerId === null && customer.name.trim().length > 0 && (
+            <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
+              {displayedCustomerResults.length > 0 ? (
+                displayedCustomerResults.map((candidate, index) => (
+                  <button
+                    key={candidate.id}
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => selectCustomer(candidate)}
+                    className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition ${index === activeCustomerIndex ? "bg-orange-50 dark:bg-orange-500/10" : "hover:bg-gray-50 dark:hover:bg-white/5"}`}
+                  >
+                    <span className="font-dana-medium text-sm text-zinc-800 dark:text-white">
+                      {candidate.name}
+                    </span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                      {[candidate.mobile, candidate.email].filter(Boolean).join(" · ")}
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                  {searchingCustomers ? t("admin.posCustomerSearching") : t("admin.posCustomerNoResults")}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
         <Input
           label={t("admin.posCustomerPhone")}
           value={customer.phone}
@@ -404,10 +535,14 @@ export function AdminPosPanel() {
             />
           }
         />
-          {searchResults.length > 0 && (
+          {(displayedSearchResults.length > 0 || (searching && search.trim())) && (
           <div className="absolute inset-x-0 top-full z-40 mt-1 max-h-[min(50vh,24rem)] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-2 shadow-xl dark:border-white/10 dark:bg-zinc-900">
-            <div className="flex flex-col gap-2">
-              {searchResults.map((product) => (
+              {displayedSearchResults.length === 0 ? (
+                <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                  {t("admin.posProductSearching")}
+                </p>
+              ) : <div className="flex flex-col gap-2">
+                {displayedSearchResults.map((product) => (
                 <div
                   key={product.id}
                   className="flex items-center gap-3 rounded-xl border border-gray-100 bg-white p-3 transition hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800/60"
@@ -440,7 +575,7 @@ export function AdminPosPanel() {
                   </Button>
                 </div>
               ))}
-            </div>
+            </div>}
           </div>
         )}
         {!searching && search.trim() && searchResults.length === 0 && (
