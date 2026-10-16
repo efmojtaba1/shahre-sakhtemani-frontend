@@ -279,12 +279,6 @@ export function AdminPosPanel() {
     setPrintOrder(order);
   };
 
-  // ── تصویر محصول از نتایج جستجو (برای ردیف‌های سبد) ──
-  const itemImage = (productId: number): string | null => {
-    const found = searchResults.find((p) => p.id === productId);
-    return found?.main_image ?? null;
-  };
-
   // فوکوس اولیه روی جستجو (آماده برای اسکنر)
   useEffect(() => {
     searchInputRef.current?.focus();
@@ -293,7 +287,7 @@ export function AdminPosPanel() {
   return (
     <div className="flex flex-col gap-4" style={{ minHeight: "calc(100vh - 7rem)" }}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
-      <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
+      <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
         <Input
           label={t("admin.posCustomerName")}
           value={customer.name}
@@ -315,7 +309,7 @@ export function AdminPosPanel() {
         <button
           type="button"
           onClick={() => setShowInvoicesForm(true)}
-          className="flex h-[38px] items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana-demibold text-zinc-700 transition hover:border-orange-300/60 hover:bg-orange-50 dark:border-white/10 dark:bg-zinc-800 dark:text-white dark:hover:bg-orange-500/10"
+          className="flex h-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana-demibold text-zinc-700 transition hover:border-orange-300/60 hover:bg-orange-50 dark:border-white/10 dark:bg-zinc-800 dark:text-white dark:hover:bg-orange-500/10"
         >
           <Icon name="document-text" className="h-4 w-4" />
           {t("admin.posInvoicesTab")}
@@ -327,39 +321,31 @@ export function AdminPosPanel() {
         </button>
       </div>
 
-      {/* ── نوار جستجو — آیکون بارکد داخل فیلد (سمت چپ) ── */}
-      <div className="flex items-center gap-2">
-        <h2 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
-          {t("admin.posTitle")}
-        </h2>
-      </div>
+      {/* ── نوار جستجو ── */}
       <AdminPanelSearchBar
         value={search}
         onChange={setSearch}
         onKeyDown={handleSearchKeyDown}
         placeholder={t("admin.posSearchPlaceholder")}
         inputClassName="font-dana"
-        leading={
-          <AdminBarcodeScanButton
-            size="md"
-            onScan={handleScan}
-            className="pointer-events-auto"
-          />
-        }
         trailing={
-          <button
-            type="button"
-            onClick={() => setShowProductModal(true)}
-            className="rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-dana-demibold text-teal-700 transition hover:bg-teal-100 dark:bg-emerald-900/30 dark:text-emerald-300"
-            aria-label={t("admin.posOpenSelector")}
-          >
-            لیست محصولات
-          </button>
+          <>
+            <AdminBarcodeScanButton
+              size="md"
+              onScan={handleScan}
+              className="pointer-events-auto"
+            />
+            <button
+              type="button"
+              onClick={() => setShowProductModal(true)}
+              className="rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-dana-demibold text-teal-700 transition hover:bg-teal-100 dark:bg-emerald-900/30 dark:text-emerald-300"
+              aria-label={t("admin.posOpenSelector")}
+            >
+              لیست محصولات
+            </button>
+          </>
         }
       />
-      <p className="text-xs text-gray-400">
-        {t("admin.posSearchHint")}
-      </p>
 
       {/* ── نتایج جستجو (خطی، قابل اسکرول افقی) ── */}
       {searchResults.length > 0 && !showProductModal && (
@@ -416,54 +402,33 @@ export function AdminPosPanel() {
 
       {/* ── سبد خرید (اسکرول درونی، ارتفاع ثابت) ── */}
       <div className="rounded-2xl border border-gray-100 dark:border-white/10">
-        <div className="mb-2 flex items-center justify-between px-3 pt-3">
-          <h2 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
-            سبد خرید
-          </h2>
-          <span className="text-xs text-gray-400">
-            {cart.length} {t("admin.posItem")}
-          </span>
-        </div>
-
-        {/* اسکرول فقط داخل این لیست — ارتفاع ثابت با overflow */}
-        <div
-          className="overflow-y-auto px-3"
-          style={{ maxHeight: "calc(100vh - 26rem)" }}
-        >
-          {cart.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-gray-200 py-8 text-center text-sm text-gray-400 dark:border-white/10">
-              {t("admin.posCartEmpty")}
+        <div className="overflow-x-auto px-3">
+          <div className="min-w-[760px]">
+            <div className="grid grid-cols-[44px_1fr_120px_80px_100px_100px_110px_40px] items-center gap-2 border-b border-gray-100 py-3 text-xs text-gray-400 dark:border-white/10">
+              <span>ردیف</span>
+              <span>{t("admin.orderItemName")}</span>
+              <span>{t("admin.posPrice")}</span>
+              <span>{t("admin.posQty")}</span>
+              <span>نوع تخفیف</span>
+              <span>{t("admin.posDiscount")}</span>
+              <span>{t("admin.posTotal")}</span>
+              <span />
             </div>
-          )}
-          {cart.length > 0 && (
-            <div className="min-w-[720px]">
-              {/* هدر جدول */}
-              <div className="grid grid-cols-[60px_1fr_120px_90px_90px_110px_110px_40px] items-center gap-2 border-b border-gray-100 px-2 pb-1.5 text-xs text-gray-400 dark:border-white/10">
-                <span />
-                <span>{t("admin.orderItemName")}</span>
-                <span>{t("admin.posPrice")}</span>
-                <span>{t("admin.posQty")}</span>
-                <span>نوع تخفیف</span>
-                <span>{t("admin.posDiscount")}</span>
-                <span>{t("admin.posTotal")}</span>
-                <span />
-              </div>
-              {cart.map((item) => (
+            <div
+              className="overflow-y-auto"
+              style={{ maxHeight: "calc(100vh - 26rem)" }}
+            >
+              {cart.length === 0 && (
+                <div className="border-b border-dashed border-gray-200 py-8 text-center text-sm text-gray-400 dark:border-white/10">
+                  {t("admin.posCartEmpty")}
+                </div>
+              )}
+              {cart.map((item, index) => (
                 <div
                   key={item.variationId}
-                  className="grid grid-cols-[60px_1fr_120px_90px_90px_110px_110px_40px] items-center gap-2 border-b border-gray-50 py-2 px-2 dark:border-white/5"
+                  className="grid grid-cols-[44px_1fr_120px_80px_100px_100px_110px_40px] items-center gap-2 border-b border-gray-50 px-2 py-2 dark:border-white/5"
                 >
-                  {/* تصویر */}
-                  <div className="h-10 w-10 overflow-hidden rounded-lg bg-gray-50 dark:bg-zinc-700">
-                    {itemImage(item.productId) ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={itemImage(item.productId) as string}
-                        alt={item.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : null}
-                  </div>
+                  <span className="text-sm text-gray-500">{index + 1}</span>
                   {/* نام محصول */}
                   <div className="min-w-0">
                     <span className="block truncate font-dana-medium text-sm text-zinc-700 dark:text-white">
@@ -550,7 +515,7 @@ export function AdminPosPanel() {
                 </div>
               ))}
             </div>
-          )}
+          </div>
         </div>
 
         {/* نوع فروش */}
@@ -588,15 +553,16 @@ export function AdminPosPanel() {
         </div>
 
         {/* پرداخت‌ها */}
-        <div className="border-t border-gray-100 px-3 pb-2 pt-2 dark:border-white/10">
-          <h3 className="mb-2 font-dana-demibold text-sm text-zinc-700 dark:text-white">
-            {t("admin.posPayments")}
-          </h3>
+        <div className="grid grid-cols-1 gap-4 border-t border-gray-100 px-3 py-3 dark:border-white/10 md:grid-cols-2">
+          <div className="min-w-0">
+            <h3 className="mb-2 font-dana-demibold text-sm text-zinc-700 dark:text-white">
+              {t("admin.posPayments")}
+            </h3>
           <div className="flex flex-col gap-2">
             {paymentRows.map((row, idx) => (
               <div key={idx} className="flex flex-wrap items-end gap-2">
                 <div className="w-32">
-                  <label className="mb-1 block text-xs text-gray-400">
+                  <label className="mb-1 block text-sm text-zinc-700 dark:text-white">
                     {t("admin.posPayments")}
                   </label>
                   <select
@@ -621,6 +587,7 @@ export function AdminPosPanel() {
                     type="number"
                     min={0}
                     value={row.amount}
+                    inputClassName="h-[38px] py-2"
                     onChange={(e) =>
                       updatePaymentRow(idx, {
                         amount: Math.max(0, Number(e.target.value)),
@@ -632,6 +599,7 @@ export function AdminPosPanel() {
                   <Input
                     label={t("admin.posPaymentReference")}
                     value={row.reference}
+                    inputClassName="h-[38px] py-2"
                     onChange={(e) =>
                       updatePaymentRow(idx, { reference: e.target.value })
                     }
@@ -658,37 +626,23 @@ export function AdminPosPanel() {
             <span className="text-lg leading-none">+</span>
             {t("admin.posAddPaymentRow")}
           </button>
-        </div>
+          </div>
 
-        {/* جمع‌بندی */}
-        <div className="border-t border-gray-100 bg-gray-50/50 px-3 pb-2 pt-2 dark:border-white/10 dark:bg-zinc-800/40">
-          <div className="flex flex-col gap-1.5 text-sm">
+          <div className="min-w-0 border-t border-gray-100 pt-3 dark:border-white/10 md:border-s md:border-t-0 md:ps-4 md:pt-0">
+            <div className="flex flex-col gap-1.5 text-sm">
             <div className="flex justify-between text-gray-500 dark:text-gray-300">
-              <span>{t("admin.posSubtotal")}</span>
+              <span>جمع کل</span>
               <span>{formatMoney(cartTotals.subtotal)}</span>
             </div>
-            {cartTotals.discount > 0 && (
-              <div className="flex justify-between text-red-500">
-                <span>{t("admin.posDiscountTotal")}</span>
-                <span>{formatMoney(cartTotals.discount)}</span>
-              </div>
-            )}
+            <div className="flex justify-between text-red-500">
+              <span>{t("admin.posDiscountTotal")}</span>
+              <span>{formatMoney(cartTotals.discount)}</span>
+            </div>
             <div className="flex justify-between border-t border-gray-100 pt-1.5 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
-              <span>{t("admin.posFinal")}</span>
+              <span>قابل پرداخت</span>
               <span>{formatMoney(cartTotals.final)}</span>
             </div>
-            {cartTotals.paid > 0 && (
-              <div className="flex justify-between text-green-600 dark:text-green-400">
-                <span>{t("admin.posPaid")}</span>
-                <span>{formatMoney(cartTotals.paid)}</span>
-              </div>
-            )}
-            {cartTotals.due > 0 && (
-              <div className="flex justify-between text-amber-600 dark:text-amber-400">
-                <span>{t("admin.posDue")}</span>
-                <span>{formatMoney(cartTotals.due)}</span>
-              </div>
-            )}
+            </div>
           </div>
         </div>
 
