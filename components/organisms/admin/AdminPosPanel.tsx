@@ -12,6 +12,7 @@ import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanel
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import {
   fetchPosProducts,
   usePosCustomerSearch,
@@ -277,29 +278,49 @@ export function AdminPosPanel() {
     setActiveCustomerIndex(-1);
   };
 
+  const selectWalkInCustomer = () => {
+    setCustomer({ name: t("admin.posGuestCustomer"), phone: "", nationalCode: "" });
+    setSelectedCustomerId(null);
+    setWalkInCustomer(true);
+    setCustomerSearchOpen(false);
+    setActiveCustomerIndex(-1);
+  };
+
   const handleCustomerNameKeyDown = (
     event: React.KeyboardEvent<HTMLInputElement>
   ) => {
-    if (event.key === "ArrowDown" && displayedCustomerResults.length > 0) {
+    const customerOptionCount = displayedCustomerResults.length + 1;
+    if (event.key === "ArrowDown" && customerSearchOpen) {
       event.preventDefault();
       setActiveCustomerIndex((index) =>
-        Math.min(index + 1, displayedCustomerResults.length - 1)
+        Math.min(index + 1, customerOptionCount - 1)
       );
-    } else if (event.key === "ArrowUp" && displayedCustomerResults.length > 0) {
+    } else if (event.key === "ArrowUp" && customerSearchOpen) {
       event.preventDefault();
       setActiveCustomerIndex((index) =>
-        index <= 0 ? displayedCustomerResults.length - 1 : index - 1
+        index <= 0 ? customerOptionCount - 1 : index - 1
       );
     } else if (event.key === "Enter") {
+      if (customerSearchOpen && activeCustomerIndex === 0) {
+        event.preventDefault();
+        selectWalkInCustomer();
+        return;
+      }
       if (searchingCustomers) {
         event.preventDefault();
         return;
       }
-      if (displayedCustomerResults.length > 0) {
+      if (customerSearchOpen) {
         event.preventDefault();
-        selectCustomer(
-          displayedCustomerResults[activeCustomerIndex] ?? displayedCustomerResults[0]
-        );
+        if (activeCustomerIndex === 0) {
+          selectWalkInCustomer();
+        } else if (activeCustomerIndex > 0) {
+          selectCustomer(displayedCustomerResults[activeCustomerIndex - 1]);
+        } else if (displayedCustomerResults.length > 0) {
+          selectCustomer(displayedCustomerResults[0]);
+        } else {
+          selectWalkInCustomer();
+        }
       }
     } else if (event.key === "Escape") {
       setCustomerSearchOpen(false);
@@ -478,6 +499,15 @@ export function AdminPosPanel() {
           />
           {customerSearchOpen && !walkInCustomer && selectedCustomerId === null && customer.name.trim().length > 0 && (
             <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
+              <button
+                type="button"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={selectWalkInCustomer}
+                className={`flex w-full items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm transition ${activeCustomerIndex === 0 ? "bg-orange-50 text-zinc-900 dark:bg-orange-500/10 dark:text-white" : "text-zinc-800 hover:bg-gray-50 dark:text-white dark:hover:bg-white/5"}`}
+              >
+                {t("admin.posGuestCustomer")}
+              </button>
+              <div className="my-1 border-t border-gray-100 dark:border-white/10" />
               {displayedCustomerResults.length > 0 ? (
                 displayedCustomerResults.map((candidate, index) => (
                   <button
@@ -485,7 +515,7 @@ export function AdminPosPanel() {
                     type="button"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => selectCustomer(candidate)}
-                    className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition ${index === activeCustomerIndex ? "bg-orange-50 dark:bg-orange-500/10" : "hover:bg-gray-50 dark:hover:bg-white/5"}`}
+                    className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition ${index + 1 === activeCustomerIndex ? "bg-orange-50 dark:bg-orange-500/10" : "hover:bg-gray-50 dark:hover:bg-white/5"}`}
                   >
                     <span className="font-dana-medium text-sm text-zinc-800 dark:text-white">
                       {candidate.name}
@@ -586,7 +616,7 @@ export function AdminPosPanel() {
           }
         />
           {(displayedSearchResults.length > 0 || (searching && search.trim())) && (
-          <div className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-2xl border border-gray-200/70 bg-transparent p-1 shadow-xl shadow-black/10 dark:border-white/10">
+          <div className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-2xl border border-gray-200 bg-white p-1 shadow-xl shadow-black/10 dark:border-white/15 dark:bg-zinc-900">
               {displayedSearchResults.length === 0 ? (
                 <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-300">
                   {t("admin.posProductSearching")}
@@ -602,7 +632,7 @@ export function AdminPosPanel() {
                   <AdminListWithScrollbarRail
                     contentKey={`${search}-${displayedSearchResults.map((product) => product.id).join(",")}`}
                     snapRows={false}
-                    listRingClassName="rounded-xl border-0 bg-transparent"
+                    listRingClassName="rounded-xl border-0 bg-white dark:bg-zinc-900"
                   >
                     <div role="listbox" aria-label={t("admin.posSearchPlaceholder")} className="flex flex-col gap-2 p-1">
                       {displayedSearchResults.map((product, index) => (
@@ -611,7 +641,7 @@ export function AdminPosPanel() {
                           role="option"
                           aria-selected={index === activeProductIndex}
                           onMouseEnter={() => setActiveProductIndex(index)}
-                          className={`flex items-center gap-3 rounded-xl border bg-white p-3 transition dark:bg-zinc-800/60 ${index === activeProductIndex ? "border-orange-300 bg-orange-50/70 dark:border-orange-300/50 dark:bg-orange-500/10" : "border-gray-100 hover:border-orange-200 dark:border-white/10"}`}
+                          className={`flex items-center gap-3 rounded-xl border p-3 transition ${index === activeProductIndex ? "border-orange-300 bg-orange-50 dark:border-orange-300/50 dark:bg-orange-500/15" : "border-gray-200 bg-white hover:border-orange-200 dark:border-white/15 dark:bg-zinc-800"}`}
                         >
                           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gray-50 dark:bg-zinc-700">
                             {product.main_image ? (
@@ -875,15 +905,14 @@ export function AdminPosPanel() {
           </label>
 
           {/* دکمه ثبت */}
-          <Button
-            variant="primary"
-            fullWidth
+          <button
+            type="button"
             disabled={createSale.isPending || cart.length === 0}
             onClick={handleSubmit}
-            className="py-4"
+            className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
           >
             {createSale.isPending ? t("admin.posSubmitting") : t("admin.posSubmit")}
-          </Button>
+          </button>
         </div>
       </div>
 
