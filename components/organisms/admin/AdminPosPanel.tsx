@@ -49,12 +49,13 @@ interface PaymentRow {
  * پنل فروش حضوری (POS) — جستجوی محصول، سبد خرید، ثبت فاکتور و چاپ
  */
 export function AdminPosPanel() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { formatMoney } = useCurrency();
 
   // ── state ──
   const [search, setSearch] = useState("");
   const [activeProductIndex, setActiveProductIndex] = useState(-1);
+  const [editingPriceVariationId, setEditingPriceVariationId] = useState<number | null>(null);
   const [cart, setCart] = useState<PosCartItem[]>([]);
   const [saleType, setSaleType] = useState<"cash" | "credit">("cash");
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
@@ -117,6 +118,18 @@ export function AdminPosPanel() {
   }, [customer.name, customerSearchResults]);
   const { data: posOrdersData } = usePosOrders({ per_page: 10 });
   const recentOrders = posOrdersData?.data ?? [];
+
+  const formatUnitPrice = (value: number) =>
+    new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
+
+  const parseUnitPrice = (value: string) => {
+    const normalized = value
+      .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+      .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+      .replace(/[٬،,\s]/g, "");
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+  };
 
   const createSale = useCreatePosSale();
 
@@ -430,7 +443,7 @@ export function AdminPosPanel() {
     <div className="flex flex-col gap-4" style={{ minHeight: "calc(100vh - 7rem)" }}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
       <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto_auto]">
-        <div className="relative z-40">
+        <div className="relative z-[60]">
           <Input
             label={t("admin.posCustomerName")}
             value={customer.name}
@@ -651,7 +664,7 @@ export function AdminPosPanel() {
                   {["ردیف", t("admin.orderItemName"), t("admin.posPrice"), t("admin.posQty"), "نوع تخفیف", t("admin.posDiscount"), t("admin.posTotal"), ""].map((heading, index) => (
                     <th
                       key={`${heading}-${index}`}
-                      className={`admin-table-sticky-th sticky top-0 z-20 bg-gray-50 px-2 py-2.5 text-start align-middle font-dana-medium whitespace-nowrap text-zinc-600 dark:bg-zinc-800 dark:text-gray-300${index === 0 ? " rounded-tr-2xl" : ""}${index === 7 ? " rounded-tl-2xl" : ""}`}
+                      className={`admin-table-sticky-th sticky top-0 z-20 bg-gray-50 px-2 py-2.5 ${index === 1 ? "text-start" : "text-center"} align-middle font-dana-medium whitespace-nowrap text-zinc-600 dark:bg-zinc-800 dark:text-gray-300${index === 0 ? " rounded-tr-2xl" : ""}${index === 7 ? " rounded-tl-2xl" : ""}`}
                     >
                       {heading}
                     </th>
@@ -668,24 +681,26 @@ export function AdminPosPanel() {
                 ) : (
                   cart.map((item, index) => (
                     <tr key={item.variationId} className="border-t border-gray-100 dark:border-white/10">
-                      <td className="px-2 py-2.5 align-middle text-sm text-gray-500">{index + 1}</td>
+                      <td className="px-2 py-2.5 text-center align-middle text-sm text-gray-500">{index + 1}</td>
                       <td className="min-w-0 px-2 py-2.5 align-middle text-zinc-700 dark:text-white">
                         <span className="block truncate font-dana-medium">{item.name}</span>
                         <span className="block truncate text-xs text-gray-400">
                           {item.variationName || "تنوع پیش‌فرض"} • موجودی: {item.maxQty}
                         </span>
                       </td>
-                      <td className="px-2 py-2.5 align-middle">
+                      <td className="px-2 py-2.5 text-center align-middle">
                         <input
-                          type="number"
-                          min={0}
-                          value={item.unitPrice}
-                          onChange={(e) => updateCartItem(item.variationId, { unitPrice: Math.max(0, Number(e.target.value)) })}
+                          type="text"
+                          inputMode="numeric"
+                          value={editingPriceVariationId === item.variationId ? String(item.unitPrice) : formatUnitPrice(item.unitPrice)}
+                          onFocus={() => setEditingPriceVariationId(item.variationId)}
+                          onBlur={() => setEditingPriceVariationId(null)}
+                          onChange={(e) => updateCartItem(item.variationId, { unitPrice: parseUnitPrice(e.target.value) })}
                           aria-label={t("admin.posPrice")}
-                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />
                       </td>
-                      <td className="px-2 py-2.5 align-middle">
+                      <td className="px-2 py-2.5 text-center align-middle">
                         <input
                           type="number"
                           min={1}
@@ -693,30 +708,30 @@ export function AdminPosPanel() {
                           value={item.qty}
                           onChange={(e) => updateCartItem(item.variationId, { qty: Math.max(1, Math.min(Number(e.target.value), item.maxQty)) })}
                           aria-label={t("admin.posQty")}
-                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />
                       </td>
-                      <td className="px-2 py-2.5 align-middle">
+                      <td className="px-2 py-2.5 text-center align-middle">
                         <select
                           value={item.discountType}
                           onChange={(e) => updateCartItem(item.variationId, { discountType: e.target.value as "amount" | "percent" })}
-                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-1.5 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-1.5 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         >
-                          <option value="amount">تومان</option>
+                          <option value="amount">مبلغ</option>
                           <option value="percent">درصد</option>
                         </select>
                       </td>
-                      <td className="px-2 py-2.5 align-middle">
+                      <td className="px-2 py-2.5 text-center align-middle">
                         <input
                           type="number"
                           min={0}
                           value={item.discount}
                           onChange={(e) => updateCartItem(item.variationId, { discount: Math.max(0, Number(e.target.value)) })}
                           aria-label={t("admin.posDiscount")}
-                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />
                       </td>
-                      <td className="px-2 py-2.5 text-left align-middle font-dana-demibold text-sm text-zinc-700 dark:text-white">
+                      <td className="px-2 py-2.5 text-center align-middle font-dana-demibold text-sm text-zinc-700 dark:text-white">
                         {formatMoney(item.unitPrice * item.qty - (item.discountType === "percent" ? (item.unitPrice * item.qty * Math.min(item.discount, 100)) / 100 : Math.min(item.discount, item.unitPrice * item.qty)))}
                       </td>
                       <td className="px-2 py-2.5 text-center align-middle">
