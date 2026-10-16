@@ -22,7 +22,6 @@ const MENU: { href: string; label: string; icon: React.ReactNode }[] = [
   { href: "/account/wallet", label: "کیف پول", icon: <WalletIcon /> },
   { href: "/account/orders", label: "سفارش‌ها", icon: <OrdersIcon /> },
   { href: "/account/addresses", label: "آدرس‌ها", icon: <PinIcon /> },
-  { href: "/account/favorites", label: "علاقه‌مندی‌ها", icon: <HeartIcon /> },
   { href: "/account/tickets", label: "تیکت‌ها", icon: <ChatIcon /> },
 ];
 
