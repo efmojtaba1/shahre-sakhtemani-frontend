@@ -12,15 +12,26 @@ export const ADMIN_STANDALONE_NAV: NavItem[] = [
 
 export const ADMIN_NAV_GROUPS: NavGroup[] = [
   {
-    id: "catalog",
-    label: "پیش‌نیازهای محصول",
-    icon: "🧱",
+    id: "products",
+    label: "مدیریت محصولات",
+    icon: "📦",
     items: [
+      { href: "/admin/products", label: "لیست محصولات", icon: "📦" },
+      { href: "/admin/products/new", label: "ایجاد محصول", icon: "➕" },
+      { href: "/admin/product-pending", label: "محصولات در انتظار تأیید", icon: "⏳" },
+      { href: "/admin/purchase-list", label: "لیست خرید محصولات", icon: "🛍" },
       { href: "/admin/categories", label: "دسته‌بندی‌ها", icon: "🗂️" },
       { href: "/admin/brands", label: "برندها", icon: "🏷️" },
       { href: "/admin/attributes", label: "ویژگی‌ها", icon: "⚙️" },
       { href: "/admin/tags", label: "تگ‌ها", icon: "🏷" },
       { href: "/admin/flash-sales", label: "فروش‌های ویژه", icon: "⚡" },
+    ],
+  },
+  {
+    id: "catalog-content",
+    label: "محتوا و نمایش سایت",
+    icon: "🖼️",
+    items: [
       { href: "/admin/banners", label: "بنرها و اسلایدرها", icon: "🖼️" },
       { href: "/admin/locations", label: "موقعیت‌ها", icon: "📍" },
     ],
@@ -30,10 +41,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: "فروش و سفارش‌ها",
     icon: "🛒",
     items: [
-      { href: "/admin/products", label: "محصولات", icon: "📦" },
       { href: "/admin/pos", label: "فروش حضوری", icon: "🏷" },
-      { href: "/admin/purchase-list", label: "لیست خرید", icon: "🛍" },
-      { href: "/admin/product-pending", label: "در انتظار تایید", icon: "⏳" },
       { href: "/admin/orders", label: "سفارش‌ها", icon: "🧾" },
       { href: "/admin/shipments", label: "مرسولات", icon: "🚚" },
       { href: "/admin/shipping-rules", label: "قوانین ارسال", icon: "📮" },
