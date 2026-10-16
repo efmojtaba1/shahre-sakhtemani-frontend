@@ -156,6 +156,8 @@ interface AdminListWithScrollbarRailProps {
    * هم‌ارتفاع را انتخاب می‌کند.
    */
   rowSelector?: string;
+  /** اسکرول افقی داخل ناحیهٔ لیست، برای جدول‌های عریض */
+  scrollableX?: boolean;
 }
 
 /**
@@ -168,6 +170,7 @@ export function AdminListWithScrollbarRail({
   scrollToEnd = false,
   snapRows = true,
   rowSelector = "tbody tr",
+  scrollableX = false,
 }: AdminListWithScrollbarRailProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -213,7 +216,7 @@ export function AdminListWithScrollbarRail({
     snapTableRowHeights(el, naturalRowHeightRef, rowSelector);
     updateSpacerHeight();
     scrollContentToEnd();
-  }, [scrollContentToEnd, updateSpacerHeight, snapRows]);
+  }, [scrollContentToEnd, updateSpacerHeight, snapRows, rowSelector]);
 
   useLayoutEffect(() => {
     // پاک کردن snap قبل از اندازه‌گیری مجدد؛ در غیر این صورت
@@ -272,7 +275,7 @@ export function AdminListWithScrollbarRail({
         <div
           ref={contentRef}
           onScroll={syncFromContent}
-          className="admin-list-scroller-hidden min-h-0 flex-1 flex flex-col overflow-y-auto overflow-x-hidden rounded-2xl lg:overscroll-contain"
+          className={`admin-list-scroller-hidden min-h-0 flex-1 flex flex-col overflow-y-auto rounded-2xl lg:overscroll-contain ${scrollableX ? "overflow-x-auto" : "overflow-x-hidden"}`}
         >
           {children}
         </div>

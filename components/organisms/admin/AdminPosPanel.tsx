@@ -9,6 +9,7 @@ import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { PosProductSelectModal } from "@/components/molecules/admin/PosProductSelectModal";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
@@ -341,11 +342,11 @@ export function AdminPosPanel() {
             setCustomer((c) => ({ ...c, nationalCode: e.target.value }))
           }
         />
-        <div className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-zinc-800">
-          <span className="shrink-0 text-sm text-gray-500 dark:text-gray-300">
+        <div className="flex h-[70px] flex-col gap-1.5">
+          <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             {t("admin.posSaleType")}:
           </span>
-          <div className="flex gap-1.5">
+          <div className="flex min-h-0 flex-1 items-center gap-1.5">
             {(["cash", "credit"] as const).map((type) => (
               <button
                 key={type}
@@ -371,19 +372,24 @@ export function AdminPosPanel() {
           )}
         </div>
         {/* تب فاکتورهای امروز — انتهای همان ردیف */}
-        <button
-          type="button"
-          onClick={() => setShowInvoicesForm(true)}
-          className="flex h-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana-demibold text-zinc-700 transition hover:border-orange-300/60 hover:bg-orange-50 dark:border-white/10 dark:bg-zinc-800 dark:text-white dark:hover:bg-orange-500/10"
-        >
-          <Icon name="document-text" className="h-4 w-4" />
-          {t("admin.posInvoicesTab")}
-          {recentOrders.length > 0 && (
-            <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
-              {recentOrders.length}
-            </span>
-          )}
-        </button>
+        <div className="flex h-[70px] flex-col gap-1.5">
+          <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
+            {t("admin.posInvoicesTab")}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowInvoicesForm(true)}
+            className="flex min-h-0 flex-1 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana-demibold text-zinc-700 transition hover:border-orange-300/60 hover:bg-orange-50 dark:border-white/10 dark:bg-zinc-800 dark:text-white dark:hover:bg-orange-500/10"
+          >
+            <Icon name="document-text" className="h-4 w-4" />
+            مشاهده
+            {recentOrders.length > 0 && (
+              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
+                {recentOrders.length}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* ── نوار جستجو ── */}
@@ -468,120 +474,108 @@ export function AdminPosPanel() {
 
       {/* ── سبد خرید ── */}
       <div className="rounded-2xl border border-gray-100 dark:border-white/10">
-        <div className="overflow-x-auto px-3">
-          <div className="min-w-[760px]">
-            <div className="grid grid-cols-[44px_1fr_120px_80px_100px_100px_110px_40px] items-center gap-2 border-b border-gray-100 py-3 text-xs text-gray-400 dark:border-white/10">
-              <span>ردیف</span>
-              <span>{t("admin.orderItemName")}</span>
-              <span>{t("admin.posPrice")}</span>
-              <span>{t("admin.posQty")}</span>
-              <span>نوع تخفیف</span>
-              <span>{t("admin.posDiscount")}</span>
-              <span>{t("admin.posTotal")}</span>
-              <span />
-            </div>
-            <div
-              className="overflow-y-auto"
-              style={{ maxHeight: "calc(100vh - 23rem)" }}
-            >
-              {cart.length === 0 && (
-                <div className="border-b border-dashed border-gray-200 py-8 text-center text-sm text-gray-400 dark:border-white/10">
-                  {t("admin.posCartEmpty")}
-                </div>
-              )}
-              {cart.map((item, index) => (
-                <div
-                  key={item.variationId}
-                  className="grid grid-cols-[44px_1fr_120px_80px_100px_100px_110px_40px] items-center gap-2 border-b border-gray-50 px-2 py-2 dark:border-white/5"
-                >
-                  <span className="text-sm text-gray-500">{index + 1}</span>
-                  {/* نام محصول */}
-                  <div className="min-w-0">
-                    <span className="block truncate font-dana-medium text-sm text-zinc-700 dark:text-white">
-                      {item.name}
-                    </span>
-                    <span className="block truncate text-xs text-gray-400">
-                      {item.variationName || "تنوع پیش‌فرض"} • موجودی: {item.maxQty}
-                    </span>
-                  </div>
-                  {/* قیمت واحد */}
-                  <input
-                    type="number"
-                    min={0}
-                    value={item.unitPrice}
-                    onChange={(e) =>
-                      updateCartItem(item.variationId, {
-                        unitPrice: Math.max(0, Number(e.target.value)),
-                      })
-                    }
-                    aria-label={t("admin.posPrice")}
-                    className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                  />
-                  {/* تعداد */}
-                  <input
-                    type="number"
-                    min={1}
-                    max={item.maxQty}
-                    value={item.qty}
-                    onChange={(e) =>
-                      updateCartItem(item.variationId, {
-                        qty: Math.max(
-                          1,
-                          Math.min(Number(e.target.value), item.maxQty)
-                        ),
-                      })
-                    }
-                    aria-label={t("admin.posQty")}
-                    className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                  />
-                  {/* نوع تخفیف */}
-                  <select
-                    value={item.discountType}
-                    onChange={(e) =>
-                      updateCartItem(item.variationId, {
-                        discountType: e.target.value as "amount" | "percent",
-                      })
-                    }
-                    className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-1.5 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                  >
-                    <option value="amount">تومان</option>
-                    <option value="percent">درصد</option>
-                  </select>
-                  {/* مبلغ تخفیف */}
-                  <input
-                    type="number"
-                    min={0}
-                    value={item.discount}
-                    onChange={(e) =>
-                      updateCartItem(item.variationId, {
-                        discount: Math.max(0, Number(e.target.value)),
-                      })
-                    }
-                    aria-label={t("admin.posDiscount")}
-                    className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                  />
-                  {/* جمع کل ردیف */}
-                  <span className="text-left font-dana-demibold text-sm text-zinc-700 dark:text-white">
-                    {formatMoney(
-                      item.unitPrice * item.qty -
-                        (item.discountType === "percent"
-                          ? (item.unitPrice * item.qty * Math.min(item.discount, 100)) / 100
-                          : Math.min(item.discount, item.unitPrice * item.qty))
-                    )}
-                  </span>
-                  {/* حذف */}
-                  <button
-                    type="button"
-                    onClick={() => removeCartItem(item.variationId)}
-                    className="text-red-400 transition hover:text-red-600"
-                    aria-label={t("admin.posRemove")}
-                  >
-                    <Icon name="trash" className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
+        <div className="h-[calc(100vh-23rem)] min-h-[12rem] px-3 pt-3">
+          <AdminListWithScrollbarRail
+            contentKey={String(cart.length)}
+            snapRows={false}
+            scrollableX
+            listRingClassName="rounded-none border-0"
+          >
+            <table className="w-full min-w-[760px] border-collapse text-sm font-dana">
+              <colgroup>
+                <col className="w-[44px]" />
+                <col />
+                <col className="w-[120px]" />
+                <col className="w-[80px]" />
+                <col className="w-[100px]" />
+                <col className="w-[100px]" />
+                <col className="w-[110px]" />
+                <col className="w-[40px]" />
+              </colgroup>
+              <thead>
+                <tr>
+                  {["ردیف", t("admin.orderItemName"), t("admin.posPrice"), t("admin.posQty"), "نوع تخفیف", t("admin.posDiscount"), t("admin.posTotal"), ""].map((heading, index) => (
+                    <th
+                      key={`${heading}-${index}`}
+                      className={`admin-table-sticky-th sticky top-0 z-20 bg-gray-50 px-2 py-2.5 text-start align-middle font-dana-medium whitespace-nowrap text-zinc-600 dark:bg-zinc-800 dark:text-gray-300${index === 0 ? " rounded-tr-2xl" : ""}${index === 7 ? " rounded-tl-2xl" : ""}`}
+                    >
+                      {heading}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {cart.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-8 text-center text-sm text-gray-400">
+                      {t("admin.posCartEmpty")}
+                    </td>
+                  </tr>
+                ) : (
+                  cart.map((item, index) => (
+                    <tr key={item.variationId} className="border-t border-gray-100 dark:border-white/10">
+                      <td className="px-2 py-2.5 align-middle text-sm text-gray-500">{index + 1}</td>
+                      <td className="min-w-0 px-2 py-2.5 align-middle text-zinc-700 dark:text-white">
+                        <span className="block truncate font-dana-medium">{item.name}</span>
+                        <span className="block truncate text-xs text-gray-400">
+                          {item.variationName || "تنوع پیش‌فرض"} • موجودی: {item.maxQty}
+                        </span>
+                      </td>
+                      <td className="px-2 py-2.5 align-middle">
+                        <input
+                          type="number"
+                          min={0}
+                          value={item.unitPrice}
+                          onChange={(e) => updateCartItem(item.variationId, { unitPrice: Math.max(0, Number(e.target.value)) })}
+                          aria-label={t("admin.posPrice")}
+                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                        />
+                      </td>
+                      <td className="px-2 py-2.5 align-middle">
+                        <input
+                          type="number"
+                          min={1}
+                          max={item.maxQty}
+                          value={item.qty}
+                          onChange={(e) => updateCartItem(item.variationId, { qty: Math.max(1, Math.min(Number(e.target.value), item.maxQty)) })}
+                          aria-label={t("admin.posQty")}
+                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                        />
+                      </td>
+                      <td className="px-2 py-2.5 align-middle">
+                        <select
+                          value={item.discountType}
+                          onChange={(e) => updateCartItem(item.variationId, { discountType: e.target.value as "amount" | "percent" })}
+                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-1.5 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                        >
+                          <option value="amount">تومان</option>
+                          <option value="percent">درصد</option>
+                        </select>
+                      </td>
+                      <td className="px-2 py-2.5 align-middle">
+                        <input
+                          type="number"
+                          min={0}
+                          value={item.discount}
+                          onChange={(e) => updateCartItem(item.variationId, { discount: Math.max(0, Number(e.target.value)) })}
+                          aria-label={t("admin.posDiscount")}
+                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                        />
+                      </td>
+                      <td className="px-2 py-2.5 text-left align-middle font-dana-demibold text-sm text-zinc-700 dark:text-white">
+                        {formatMoney(item.unitPrice * item.qty - (item.discountType === "percent" ? (item.unitPrice * item.qty * Math.min(item.discount, 100)) / 100 : Math.min(item.discount, item.unitPrice * item.qty)))}
+                      </td>
+                      <td className="px-2 py-2.5 text-center align-middle">
+                        <button type="button" onClick={() => removeCartItem(item.variationId)} className="text-red-400 transition hover:text-red-600" aria-label={t("admin.posRemove")}>
+                          <Icon name="trash" className="h-4 w-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </AdminListWithScrollbarRail>
         </div>
 
         {/* پرداخت‌ها */}
@@ -639,7 +633,7 @@ export function AdminPosPanel() {
                   onClick={addPaymentRow}
                   aria-label={t("admin.posAddPaymentRow")}
                   title={t("admin.posAddPaymentRow")}
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
+                  className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
                 >
                   <Icon name="plus" className="h-5 w-5 shrink-0" />
                 </button>
