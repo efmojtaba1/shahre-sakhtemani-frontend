@@ -9,6 +9,7 @@ import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import {
@@ -563,49 +564,65 @@ export function AdminPosPanel() {
           }
         />
           {(displayedSearchResults.length > 0 || (searching && search.trim())) && (
-          <div className="absolute inset-x-0 top-full z-40 mt-1 max-h-[min(50vh,24rem)] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-2 shadow-xl dark:border-white/10 dark:bg-zinc-900">
+          <div className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-2xl border border-gray-200/70 bg-transparent p-1 shadow-xl shadow-black/10 dark:border-white/10">
               {displayedSearchResults.length === 0 ? (
-                <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-300">
                   {t("admin.posProductSearching")}
                 </p>
-              ) : <div role="listbox" aria-label={t("admin.posSearchPlaceholder")} className="flex flex-col gap-2">
-                {displayedSearchResults.map((product, index) => (
+              ) : (
                 <div
-                  key={product.id}
-                    role="option"
-                    aria-selected={index === activeProductIndex}
-                    onMouseEnter={() => setActiveProductIndex(index)}
-                    className={`flex items-center gap-3 rounded-xl border bg-white p-3 transition dark:bg-zinc-800/60 ${index === activeProductIndex ? "border-orange-300 bg-orange-50/70 dark:border-orange-300/50 dark:bg-orange-500/10" : "border-gray-100 hover:border-orange-200 dark:border-white/10"}`}
+                  className="min-h-0"
+                  style={{
+                    height: Math.min(displayedSearchResults.length * 128, 384),
+                    maxHeight: "min(50vh, 24rem)",
+                  }}
                 >
-                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gray-50 dark:bg-zinc-700">
-                    {product.main_image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={product.main_image} alt={product.name} className="h-full w-full object-cover" />
-                    ) : null}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-dana-medium text-sm text-zinc-700 dark:text-white">
-                      {product.name}
+                  <AdminListWithScrollbarRail
+                    contentKey={`${search}-${displayedSearchResults.map((product) => product.id).join(",")}`}
+                    snapRows={false}
+                    listRingClassName="rounded-xl border-0 bg-transparent"
+                  >
+                    <div role="listbox" aria-label={t("admin.posSearchPlaceholder")} className="flex flex-col gap-2 p-1">
+                      {displayedSearchResults.map((product, index) => (
+                        <div
+                          key={product.id}
+                          role="option"
+                          aria-selected={index === activeProductIndex}
+                          onMouseEnter={() => setActiveProductIndex(index)}
+                          className={`flex items-center gap-3 rounded-xl border bg-white p-3 transition dark:bg-zinc-800/60 ${index === activeProductIndex ? "border-orange-300 bg-orange-50/70 dark:border-orange-300/50 dark:bg-orange-500/10" : "border-gray-100 hover:border-orange-200 dark:border-white/10"}`}
+                        >
+                          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gray-50 dark:bg-zinc-700">
+                            {product.main_image ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={product.main_image} alt={product.name} className="h-full w-full object-cover" />
+                            ) : null}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate font-dana-medium text-sm text-zinc-700 dark:text-white">
+                              {product.name}
+                            </div>
+                            <div className="truncate text-xs text-gray-400">
+                              {product.category_name} • بارکد: {product.barcode ?? "—"}
+                            </div>
+                            {product.variations.length > 0 && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {product.variations.slice(0, 3).map((variation) => (
+                                  <span key={variation.id} className="rounded-md bg-gray-50 px-1.5 py-0.5 text-[11px] text-gray-500 dark:bg-zinc-700 dark:text-gray-300">
+                                    {variation.name || "پیش‌فرض"} • {formatMoney(variation.final_price)}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                          <Button variant="primary" className="shrink-0 px-3 py-2 text-xs" onClick={() => addToCart(product)}>
+                            افزودن
+                          </Button>
+                        </div>
+                      ))}
                     </div>
-                    <div className="truncate text-xs text-gray-400">
-                      {product.category_name} • بارکد: {product.barcode ?? "—"}
-                    </div>
-                    {product.variations.length > 0 && (
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {product.variations.slice(0, 3).map((variation) => (
-                          <span key={variation.id} className="rounded-md bg-gray-50 px-1.5 py-0.5 text-[11px] text-gray-500 dark:bg-zinc-700 dark:text-gray-300">
-                            {variation.name || "پیش‌فرض"} • {formatMoney(variation.final_price)}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <Button variant="primary" className="shrink-0 px-3 py-2 text-xs" onClick={() => addToCart(product)}>
-                    افزودن
-                  </Button>
+                  </AdminListWithScrollbarRail>
                 </div>
-              ))}
-            </div>}
+              )}
           </div>
         )}
         {!searching && search.trim() && searchResults.length === 0 && (
