@@ -887,7 +887,7 @@ export function AdminPosPanel() {
 
       {/* ── سبد خرید ── */}
       <div className="flex min-h-0 flex-col rounded-2xl border border-gray-100 dark:border-white/10 lg:flex-1">
-        <div className="admin-list-scroller-hidden max-h-[calc(100vh-23rem)] min-h-[12rem] overflow-x-auto overflow-y-auto px-3 pt-3 lg:max-h-none lg:min-h-0 lg:flex-1">
+        <div className="admin-list-scroller-hidden max-h-[calc(100vh-23rem)] min-h-[12rem] overflow-x-auto overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1">
             <table className="w-full min-w-[760px] border-collapse text-sm font-dana">
               <colgroup>
                 <col className="w-[44px]" />
@@ -904,7 +904,7 @@ export function AdminPosPanel() {
                   {["ردیف", t("admin.orderItemName"), t("admin.posPrice"), t("admin.posQty"), "نوع تخفیف", t("admin.posDiscount"), t("admin.posTotal"), ""].map((heading, index) => (
                     <th
                       key={`${heading}-${index}`}
-                      className={`admin-table-sticky-th sticky top-0 z-20 bg-gray-50 px-2 py-2.5 ${index === 1 ? "text-start" : "text-center"} align-middle font-dana-medium whitespace-nowrap text-zinc-600 dark:bg-zinc-800 dark:text-gray-300${index === 0 ? " rounded-tr-2xl" : ""}${index === 7 ? " rounded-tl-2xl" : ""}`}
+                      className={`admin-table-sticky-th sticky top-0 z-20 bg-gray-50 px-3 py-2.5 ${index === 1 ? "text-start" : "text-center"} align-middle font-dana-medium whitespace-nowrap text-zinc-600 dark:bg-zinc-800 dark:text-gray-300${index === 0 ? " rounded-tr-[15px]" : ""}${index === 7 ? " rounded-tl-[15px]" : ""}`}
                     >
                       {heading}
                     </th>
@@ -921,14 +921,14 @@ export function AdminPosPanel() {
                 ) : (
                   cart.map((item, index) => (
                     <tr key={item.variationId} className="border-t border-gray-100 dark:border-white/10">
-                      <td className="px-2 py-2.5 text-center align-middle text-sm text-gray-500">{index + 1}</td>
+                      <td className="px-3 py-2.5 text-center align-middle text-sm text-gray-500">{index + 1}</td>
                       <td className="min-w-0 px-2 py-2.5 align-middle text-zinc-700 dark:text-white">
                         <span className="block truncate font-dana-medium">{item.name}</span>
                         <span className="block truncate text-xs text-gray-400">
                           {item.variationName || "تنوع پیش‌فرض"} • موجودی: {item.maxQty}
                         </span>
                       </td>
-                      <td className="px-2 py-2.5 text-center align-middle">
+                      <td className="px-3 py-2.5 text-center align-middle">
                         <input
                           type="text"
                           inputMode="numeric"
@@ -938,7 +938,7 @@ export function AdminPosPanel() {
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />
                       </td>
-                      <td className="px-2 py-2.5 text-center align-middle">
+                      <td className="px-3 py-2.5 text-center align-middle">
                         <input
                           type="number"
                           min={1}
@@ -949,7 +949,7 @@ export function AdminPosPanel() {
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />
                       </td>
-                      <td className="px-2 py-2.5 text-center align-middle">
+                      <td className="px-3 py-2.5 text-center align-middle">
                         <select
                           value={item.discountType}
                           onChange={(e) => updateCartItem(item.variationId, { discountType: e.target.value as "amount" | "percent" })}
@@ -959,7 +959,7 @@ export function AdminPosPanel() {
                           <option value="percent">درصد</option>
                         </select>
                       </td>
-                      <td className="px-2 py-2.5 text-center align-middle">
+                      <td className="px-3 py-2.5 text-center align-middle">
                         <input
                           type="text"
                           inputMode="numeric"
@@ -970,10 +970,10 @@ export function AdminPosPanel() {
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />
                       </td>
-                      <td className="px-2 py-2.5 text-center align-middle font-dana-demibold text-sm text-zinc-700 dark:text-white">
+                      <td className="px-3 py-2.5 text-center align-middle font-dana-demibold text-sm text-zinc-700 dark:text-white">
                         {formatMoney(item.unitPrice * item.qty - (item.discountType === "percent" ? (item.unitPrice * item.qty * Math.min(item.discount, 100)) / 100 : Math.min(item.discount, item.unitPrice * item.qty)))}
                       </td>
-                      <td className="px-2 py-2.5 text-center align-middle">
+                      <td className="px-3 py-2.5 text-center align-middle">
                         <button type="button" onClick={() => removeCartItem(item.variationId)} className="text-red-400 transition hover:text-red-600" aria-label={t("admin.posRemove")}>
                           <Icon name="trash" className="h-4 w-4" />
                         </button>
