@@ -412,6 +412,19 @@ export function AdminPosPanel() {
     });
   };
 
+  // ── تزریق مبلغ قابل پرداخت به فیلد مبلغ پرداختی (کلیک روی «قابل پرداخت») ──
+  // فقط وقتی کاربر مبلغ را دستی ویرایش کرده معنا دارد؛ کل سبد را به یک ردیف
+  // پرداخت با مبلغ کامل برمی‌گرداند تا خطای تایپ مبلغ حذف شود.
+  const canInjectFinalAmount = paymentAmountEdited && cart.length > 0;
+  const injectFinalAmount = () => {
+    if (!canInjectFinalAmount) return;
+    setPaymentRows([{ method: "pos", amount: cartTotals.final, reference: "" }]);
+    setAutoRemainderPaymentIndex(null);
+    setEditingPaymentRowIndex(null);
+    // همگام‌سازی خودکار با تغییرات بعدی سبد از سر گرفته شود
+    setPaymentAmountEdited(false);
+  };
+
   // ── ثبت فروش ──
   const handleSubmit = () => {
     if (cart.length === 0) {
@@ -988,7 +1001,20 @@ export function AdminPosPanel() {
             </div>
             <div className="flex justify-between border-t border-gray-100 pt-1.5 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
               <span>قابل پرداخت</span>
-              <span>{formatMoney(cartTotals.final)}</span>
+              <button
+                type="button"
+                onClick={injectFinalAmount}
+                disabled={!canInjectFinalAmount}
+                title={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
+                aria-label={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
+                className={
+                  canInjectFinalAmount
+                    ? "cursor-pointer rounded-lg px-1 font-dana-demibold text-orange-500 underline decoration-dotted decoration-2 underline-offset-4 transition hover:text-orange-600 dark:text-orange-300 dark:hover:text-orange-200"
+                    : "font-dana-demibold"
+                }
+              >
+                {formatMoney(cartTotals.final)}
+              </button>
             </div>
             </div>
           </div>
