@@ -307,6 +307,8 @@ export function AdminPosPanel() {
     setWalkInCustomer(false);
     setCustomerSearchOpen(false);
     setActiveCustomerIndex(-1);
+    // مشتری انتخاب شد — فوکوس روی جستجوی محصول برای ادامه اسکن
+    setTimeout(() => searchInputRef.current?.focus(), 0);
   };
 
   const selectWalkInCustomer = () => {
@@ -579,7 +581,11 @@ export function AdminPosPanel() {
         <AdminUserCreatePanel
           initialValues={{ name: customer.name, mobile: customer.phone }}
           submitLabel={t("admin.posCreateCustomerAndContinue")}
-          onBack={() => setShowCreateCustomer(false)}
+          onBack={() => {
+            setShowCreateCustomer(false);
+            // بازگشت بدون ایجاد — فوکوس روی جستجوی محصول
+            setTimeout(() => searchInputRef.current?.focus(), 0);
+          }}
           onCreated={(createdUser) => {
             setShowCreateCustomer(false);
             if (createdUser) {
