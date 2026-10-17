@@ -35,8 +35,9 @@ export function useAdminUser(id: number | null) {
 
 export type CreateAdminUserBody = {
   name: string;
-  email: string;
-  password: string;
+  /** ایمیل/رمز اختیاری — مشتریِ فروش حضوری ممکن است حساب کامل نداشته باشد */
+  email?: string;
+  password?: string;
   mobile?: string;
   role?: "customer" | "supplier";
   province?: string;

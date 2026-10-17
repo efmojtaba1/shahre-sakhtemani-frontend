@@ -20,6 +20,7 @@
     "itemsCount": "{count} items",
     "itemsCountUnit": "items",
     "close": "Close",
+    "optional": "optional",
     "decreaseQuantity": "Decrease quantity",
     "increaseQuantity": "Increase quantity",
     "quantity": "Quantity",

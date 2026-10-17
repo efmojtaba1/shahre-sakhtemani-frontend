@@ -581,6 +581,7 @@ export function AdminPosPanel() {
         <AdminUserCreatePanel
           initialValues={{ name: customer.name, mobile: customer.phone }}
           submitLabel={t("admin.posCreateCustomerAndContinue")}
+          optionalCredentials
           onBack={() => {
             setShowCreateCustomer(false);
             // بازگشت بدون ایجاد — فوکوس روی جستجوی محصول

@@ -20,6 +20,7 @@
     "itemsCount": "{count} عنصر",
     "itemsCountUnit": "عنصر",
     "close": "إغلاق",
+    "optional": "اختياري",
     "decreaseQuantity": "تقليل الكمية",
     "increaseQuantity": "زيادة الكمية",
     "quantity": "الكمية",
