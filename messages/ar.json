@@ -1076,6 +1076,7 @@
     "barcodeScanTitle": "مسح الباركود أو رمز QR",
     "barcodeScanScanning": "جارٍ المسح...",
     "barcodeScanUnsupported": "متصفحك لا يدعم مسح الباركود",
+    "barcodeScanCameraError": "تعذر الوصول إلى الكاميرا. تحقق من الاتصال الآمن وإذن الكاميرا في المتصفح.",
     "barcodeScanSuccess": "تم مسح الباركود بنجاح",
     "barcodeScanHint": "ضع الباركود أو رمز QR داخل الإطار",
     "posProductModal": {

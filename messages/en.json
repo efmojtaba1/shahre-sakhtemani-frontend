@@ -1174,6 +1174,7 @@
     "barcodeScanTitle": "Scan barcode or QR",
     "barcodeScanScanning": "Scanning...",
     "barcodeScanUnsupported": "Your browser doesn't support barcode scanning",
+    "barcodeScanCameraError": "Unable to access the camera. Check the secure connection and your browser's camera permission.",
     "barcodeScanSuccess": "Barcode scanned successfully",
     "barcodeScanHint": "Place the barcode or QR inside the frame",
     "posProductModal": {

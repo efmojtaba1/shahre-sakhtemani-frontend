@@ -1173,6 +1173,7 @@
     "barcodeScanTitle": "اسکن بارکد یا QR",
     "barcodeScanScanning": "در حال اسکن...",
     "barcodeScanUnsupported": "مرورگر شما از اسکن بارکد پشتیبانی نمی‌کند",
+    "barcodeScanCameraError": "دسترسی به دوربین ممکن نیست. اتصال امن و مجوز دوربین مرورگر را بررسی کنید.",
     "barcodeScanSuccess": "بارکد با موفقیت اسکن شد",
     "barcodeScanHint": "بارکد یا QR را داخل قاب وسط قرار دهید",
     "posProductModal": {
