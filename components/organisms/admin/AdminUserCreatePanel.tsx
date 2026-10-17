@@ -10,6 +10,7 @@ import type { ProvinceCityValue } from "@/lib/iran-locations/types";
 import {
   useCreateAdminUser,
   type CreateAdminUserBody,
+  type CreatedAdminUser,
 } from "@/hooks/queries/use-admin-users";
 import { adminUserRoleLabel } from "@/lib/admin-user-display";
 import { digitsOnly } from "@/lib/digits-only";
@@ -29,7 +30,12 @@ import {
 
 interface AdminUserCreatePanelProps {
   onBack: () => void;
-  onCreated: () => void;
+  /** کاربر تازه‌ای که ثبت شد (در حالت POS برای ادامه فاکتور استفاده می‌شود) */
+  onCreated: (user?: CreatedAdminUser) => void;
+  /** مقادیر اولیه از فرم فراخوان (مثلاً POS: نام/موبایل خریدار) */
+  initialValues?: { name?: string; mobile?: string };
+  /** متن دکمه ثبت — در حالت POS «ایجاد مشتری و ادامه فروش» */
+  submitLabel?: string;
 }
 
 type UserCreateFieldKey =
@@ -76,14 +82,16 @@ const EMPTY_LOCATION: ProvinceCityValue = {
 export function AdminUserCreatePanel({
   onBack,
   onCreated,
+  initialValues,
+  submitLabel,
 }: AdminUserCreatePanelProps) {
   const { t, dir: localeDir } = useLocale();
   const create = useCreateAdminUser();
 
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialValues?.name ?? "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [mobile, setMobile] = useState("");
+  const [mobile, setMobile] = useState(initialValues?.mobile ?? "");
   const [role, setRole] = useState<"customer" | "supplier">("customer");
   const [shopName, setShopName] = useState("");
   const [location, setLocation] = useState<ProvinceCityValue>(EMPTY_LOCATION);
@@ -163,8 +171,8 @@ export function AdminUserCreatePanel({
     };
 
     try {
-      await create.mutateAsync(body);
-      onCreated();
+      const createdUser = await create.mutateAsync(body);
+      onCreated(createdUser);
     } catch (err) {
       setSubmitError(mapCreateError(err, t));
     }
@@ -322,7 +330,9 @@ export function AdminUserCreatePanel({
               disabled={create.isPending}
               className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
-              {create.isPending ? t("common.saving") : t("admin.addUser")}
+              {create.isPending
+                ? t("common.saving")
+                : submitLabel ?? t("admin.addUser")}
             </button>
           </div>
         </div>

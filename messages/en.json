@@ -1119,6 +1119,8 @@
     "posCustomer": "اطلاعات خریدار (اختیاری)",
     "posCustomerName": "نام و نام خانوادگی",
     "posGuestCustomer": "Walk-in customer",
+    "posCreateCustomerAndContinue": "Create customer and continue sale",
+    "posCustomerNotFoundHint": "No customer found — click or press Enter to create",
     "posCustomerSearching": "Searching customers...",
     "posCustomerNoResults": "No matching customers found",
     "posProductSearching": "Searching products...",

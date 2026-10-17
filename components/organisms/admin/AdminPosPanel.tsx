@@ -12,7 +12,11 @@ import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanel
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
-import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { AdminUserCreatePanel } from "@/components/organisms/admin/AdminUserCreatePanel";
+import {
+  ADMIN_PANEL_FADE_OVERLAY_CLASS,
+  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+} from "@/lib/admin-panel-layout";
 import { formatAmountInputValue } from "@/lib/i18n/format";
 import {
   fetchPosProducts,
@@ -74,6 +78,7 @@ export function AdminPosPanel() {
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null);
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [activeCustomerIndex, setActiveCustomerIndex] = useState(-1);
+  const [showCreateCustomer, setShowCreateCustomer] = useState(false);
   const [issueInvoice, setIssueInvoice] = useState(false);
   const [lastOrder, setLastOrder] = useState<PosOrder | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -131,6 +136,22 @@ export function AdminPosPanel() {
   }, [customer.name, customerSearchResults, selectedCustomerId, walkInCustomer]);
   const { data: posOrdersData } = usePosOrders({ per_page: 10 });
   const recentOrders = posOrdersData?.data ?? [];
+
+  // ── تشخیص «مشتری وجود ندارد» برای باز کردن فرم ایجاد مشتری ──
+  // نام معتبر (غیرِ «مشتری گذری») وارد شده، مشتری انتخاب نشده، جستجو تمام شده
+  // و نتیجه‌ای برنگشته → فرم ایجاد مشتری پیشنهاد می‌شود.
+  const guestCustomerLabel = t("admin.posGuestCustomer");
+  const customerLookupMissing =
+    !walkInCustomer &&
+    selectedCustomerId === null &&
+    !searchingCustomers &&
+    customer.name.trim().length >= 2 &&
+    customer.name.trim() !== guestCustomerLabel &&
+    displayedCustomerResults.length === 0;
+  const openCreateCustomer = () => {
+    setCustomerSearchOpen(false);
+    setShowCreateCustomer(true);
+  };
 
   const parseUnitPrice = (value: string) => {
     const normalized = value
@@ -327,13 +348,28 @@ export function AdminPosPanel() {
           selectCustomer(displayedCustomerResults[activeCustomerIndex - 1]);
         } else if (displayedCustomerResults.length > 0) {
           selectCustomer(displayedCustomerResults[0]);
+        } else if (customerLookupMissing) {
+          // مشتری یافت نشد — فرم ایجاد مشتری باز می‌شود
+          openCreateCustomer();
         } else {
           selectWalkInCustomer();
         }
+      } else if (customerLookupMissing) {
+        // dropdown بسته است (مثلاً بعد از blur) — Enter باز هم ایجاد مشتری را باز می‌کند
+        event.preventDefault();
+        openCreateCustomer();
       }
+    } else if (event.key === "Tab" && customerLookupMissing) {
+      // Tab از فیلد نام — مشتری یافت نشد؛ فرم ایجاد مشتری باز می‌شود
+      openCreateCustomer();
     } else if (event.key === "Escape") {
       setCustomerSearchOpen(false);
     }
+  };
+
+  // فوکوس فیلد موبایل با نام وارد‌شده و بدون نتیجه — فرم ایجاد مشتری باز می‌شود
+  const handleCustomerPhoneFocus = () => {
+    if (customerLookupMissing) openCreateCustomer();
   };
 
   // ── اسکن بارکد/QR و افزودن فوری محصول به سبد ──
@@ -535,6 +571,33 @@ export function AdminPosPanel() {
     searchInputRef.current?.focus();
   }, []);
 
+  // ── فرم ایجاد مشتری (وقتی مشتری در لیست کاربران یافت نشد) ──
+  if (showCreateCustomer) {
+    return (
+      <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
+        <AdminUserCreatePanel
+          initialValues={{ name: customer.name, mobile: customer.phone }}
+          submitLabel={t("admin.posCreateCustomerAndContinue")}
+          onBack={() => setShowCreateCustomer(false)}
+          onCreated={(createdUser) => {
+            setShowCreateCustomer(false);
+            if (createdUser) {
+              setCustomer({
+                name: createdUser.name || customer.name,
+                phone: String(createdUser.phone ?? createdUser.mobile ?? customer.phone),
+                nationalCode: customer.nationalCode,
+              });
+              setSelectedCustomerId(Number(createdUser.id));
+              setWalkInCustomer(false);
+            }
+            // فوکوس فوری روی جستجوی محصول برای اسکن بارکد
+            setTimeout(() => searchInputRef.current?.focus(), 0);
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
@@ -634,9 +697,25 @@ export function AdminPosPanel() {
                         </span>
                       </button>
                     ))
+                  ) : searchingCustomers ? (
+                    <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                      {t("admin.posCustomerSearching")}
+                    </p>
+                  ) : customerLookupMissing ? (
+                    <button
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={openCreateCustomer}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-orange-500 transition hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10"
+                    >
+                      <Icon name="plus" className="h-4 w-4 shrink-0" />
+                      <span className="font-dana-medium text-sm">
+                        {t("admin.posCustomerNoResults")} — {t("admin.posCreateCustomerAndContinue")}
+                      </span>
+                    </button>
                   ) : (
                     <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                      {searchingCustomers ? t("admin.posCustomerSearching") : t("admin.posCustomerNoResults")}
+                      {t("admin.posCustomerNoResults")}
                     </p>
                   )}
                 </>
@@ -647,6 +726,7 @@ export function AdminPosPanel() {
         <Input
           label={t("admin.posCustomerPhone")}
           value={customer.phone}
+          onFocus={handleCustomerPhoneFocus}
           onChange={(e) => setCustomer((c) => ({ ...c, phone: e.target.value }))}
         />
         {issueInvoice && (

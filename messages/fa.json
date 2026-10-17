@@ -1118,6 +1118,8 @@
     "posCustomer": "اطلاعات خریدار (اختیاری)",
     "posCustomerName": "نام و نام خانوادگی",
     "posGuestCustomer": "مشتری گذری",
+    "posCreateCustomerAndContinue": "ایجاد مشتری و ادامه فروش",
+    "posCustomerNotFoundHint": "مشتری یافت نشد — برای ایجاد، کلیک کنید یا Enter بزنید",
     "posCustomerSearching": "در حال جستجوی مشتری...",
     "posCustomerNoResults": "مشتری‌ای با این مشخصات پیدا نشد",
     "posProductSearching": "در حال جستجوی محصولات...",
