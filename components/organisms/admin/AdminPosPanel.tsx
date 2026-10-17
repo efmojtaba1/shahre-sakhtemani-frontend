@@ -13,6 +13,7 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { formatAmountInputValue } from "@/lib/i18n/format";
 import {
   fetchPosProducts,
   usePosCustomerSearch,
@@ -57,8 +58,6 @@ export function AdminPosPanel() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeProductIndex, setActiveProductIndex] = useState(-1);
-  const [editingPriceVariationId, setEditingPriceVariationId] = useState<number | null>(null);
-  const [editingPaymentRowIndex, setEditingPaymentRowIndex] = useState<number | null>(null);
   const [cart, setCart] = useState<PosCartItem[]>([]);
   const [saleType, setSaleType] = useState<"cash" | "credit">("cash");
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
@@ -132,9 +131,6 @@ export function AdminPosPanel() {
   }, [customer.name, customerSearchResults, selectedCustomerId, walkInCustomer]);
   const { data: posOrdersData } = usePosOrders({ per_page: 10 });
   const recentOrders = posOrdersData?.data ?? [];
-
-  const formatUnitPrice = (value: number) =>
-    new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
 
   const parseUnitPrice = (value: string) => {
     const normalized = value
@@ -420,7 +416,6 @@ export function AdminPosPanel() {
     if (!canInjectFinalAmount) return;
     setPaymentRows([{ method: "pos", amount: cartTotals.final, reference: "" }]);
     setAutoRemainderPaymentIndex(null);
-    setEditingPaymentRowIndex(null);
     // همگام‌سازی خودکار با تغییرات بعدی سبد از سر گرفته شود
     setPaymentAmountEdited(false);
   };
@@ -849,9 +844,7 @@ export function AdminPosPanel() {
                         <input
                           type="text"
                           inputMode="numeric"
-                          value={editingPriceVariationId === item.variationId ? String(item.unitPrice) : formatUnitPrice(item.unitPrice)}
-                          onFocus={() => setEditingPriceVariationId(item.variationId)}
-                          onBlur={() => setEditingPriceVariationId(null)}
+                          value={formatAmountInputValue(item.unitPrice, locale, false)}
                           onChange={(e) => updateCartItem(item.variationId, { unitPrice: parseUnitPrice(e.target.value) })}
                           aria-label={t("admin.posPrice")}
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
@@ -880,11 +873,12 @@ export function AdminPosPanel() {
                       </td>
                       <td className="px-2 py-2.5 text-center align-middle">
                         <input
-                          type="number"
-                          min={0}
-                          value={item.discount}
-                          onChange={(e) => updateCartItem(item.variationId, { discount: Math.max(0, Number(e.target.value)) })}
+                          type="text"
+                          inputMode="numeric"
+                          value={formatAmountInputValue(item.discount, locale, true)}
+                          onChange={(e) => updateCartItem(item.variationId, { discount: parseUnitPrice(e.target.value) })}
                           aria-label={t("admin.posDiscount")}
+                          placeholder={locale === "en" ? "0" : "۰"}
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />
                       </td>
@@ -945,9 +939,7 @@ export function AdminPosPanel() {
                     hideLabel
                     type="text"
                     inputMode="numeric"
-                    value={editingPaymentRowIndex === idx ? String(row.amount) : formatUnitPrice(row.amount)}
-                    onFocus={() => setEditingPaymentRowIndex(idx)}
-                    onBlur={() => setEditingPaymentRowIndex(null)}
+                    value={formatAmountInputValue(row.amount, locale, true)}
                     inputClassName="h-[34px] py-1.5"
                     onChange={(e) =>
                       updatePaymentRow(idx, { amount: parseUnitPrice(e.target.value) })
