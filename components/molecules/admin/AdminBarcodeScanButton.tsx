@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "react-toastify";
 import { AdminBarcodeScanModal } from "@/components/molecules/admin/AdminBarcodeScanModal";
-import { isBarcodeDetectorSupported } from "@/lib/barcode-detector";
+import { isCameraScanSupported } from "@/lib/barcode-detector";
 import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface AdminBarcodeScanButtonProps {
@@ -31,12 +32,10 @@ export function AdminBarcodeScanButton({
 }: AdminBarcodeScanButtonProps) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
-  const [unsupported, setUnsupported] = useState(false);
 
   function handleScan() {
-    if (!isBarcodeDetectorSupported()) {
-      setUnsupported(true);
-      setTimeout(() => setUnsupported(false), 3000);
+    if (!isCameraScanSupported()) {
+      toast.error(t("admin.barcodeScanUnsupported"));
       return;
     }
     setOpen(true);
@@ -52,13 +51,7 @@ export function AdminBarcodeScanButton({
       <button
         type="button"
         onClick={handleScan}
-        title={
-          unsupported
-            ? t("admin.barcodeScanUnsupported")
-            : open
-              ? t("admin.barcodeScanScanning")
-              : t("admin.barcodeScanTitle")
-        }
+        title={open ? t("admin.barcodeScanScanning") : t("admin.barcodeScanTitle")}
         aria-label={t("admin.barcodeScanTitle")}
         className={`relative flex shrink-0 items-center justify-center text-gray-400 transition-colors hover:text-orange-500 disabled:cursor-wait disabled:text-orange-500 dark:text-gray-300 dark:hover:text-orange-300 ${sizeClass} ${className}`.trim()}
       >

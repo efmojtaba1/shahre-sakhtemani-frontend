@@ -1174,7 +1174,7 @@
     "orderItemsTotal": "Items Total",
     "barcodeScanTitle": "Scan barcode or QR",
     "barcodeScanScanning": "Scanning...",
-    "barcodeScanUnsupported": "Your browser doesn't support barcode scanning",
+    "barcodeScanUnsupported": "Camera access is not supported in this system or secure context",
     "barcodeScanCameraError": "Unable to access the camera. Check the secure connection and your browser's camera permission.",
     "barcodeScanSuccess": "Barcode scanned successfully",
     "barcodeScanHint": "Place the barcode or QR inside the frame",

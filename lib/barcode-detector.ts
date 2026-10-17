@@ -10,10 +10,14 @@ const BARCODE_FORMATS = [
   "upc_e",
 ] as const;
 
-export function isBarcodeDetectorSupported(): boolean {
-  // ZXing یک کتابخانهٔ خالص جاوااسکریپت است و به API بومی BarcodeDetector
-  // وابسته نیست، بنابراین روی همهٔ مرورگرها (از جمله iOS Safari) در دسترس است.
-  return typeof window !== "undefined" && typeof document !== "undefined";
+export function isCameraScanSupported(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return false;
+  }
+  return (
+    window.isSecureContext &&
+    typeof navigator.mediaDevices?.getUserMedia === "function"
+  );
 }
 
 export type DetectStats = {
