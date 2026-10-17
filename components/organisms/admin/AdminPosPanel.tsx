@@ -12,6 +12,7 @@ import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanel
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
+import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import {
   fetchPosProducts,
@@ -534,7 +535,7 @@ export function AdminPosPanel() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-4" style={{ minHeight: "calc(100vh - 7rem)" }}>
+    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
       <div className={issueInvoice
         ? "grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[auto_1.5fr_1fr_1fr_auto_auto]"
