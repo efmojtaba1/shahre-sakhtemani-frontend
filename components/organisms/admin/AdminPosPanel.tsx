@@ -473,7 +473,7 @@ export function AdminPosPanel() {
     <div className="flex flex-col gap-4" style={{ minHeight: "calc(100vh - 7rem)" }}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
       <div className={issueInvoice
-        ? "grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1fr_auto_auto_auto]"
+        ? "grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[auto_1.5fr_1fr_1fr_auto_auto]"
         : "grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_auto]"
       }>
         <div className="col-span-full flex h-[70px] flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
