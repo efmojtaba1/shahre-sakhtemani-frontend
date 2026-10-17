@@ -1082,7 +1082,7 @@ export function AdminPosPanel() {
                 aria-label={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
                 className={
                   canInjectFinalAmount
-                    ? "cursor-pointer rounded-lg px-1 font-dana-demibold text-orange-500 underline decoration-dotted decoration-2 underline-offset-4 transition hover:text-orange-600 dark:text-orange-300 dark:hover:text-orange-200"
+                    ? "cursor-pointer rounded-lg px-1 font-dana-demibold text-orange-500 transition hover:text-orange-600 dark:text-orange-300 dark:hover:text-orange-200"
                     : "font-dana-demibold"
                 }
               >
