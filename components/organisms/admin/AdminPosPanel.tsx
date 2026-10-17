@@ -67,7 +67,6 @@ export function AdminPosPanel() {
   ]);
   const [paymentAmountEdited, setPaymentAmountEdited] = useState(false);
   const [autoRemainderPaymentIndex, setAutoRemainderPaymentIndex] = useState<number | null>(null);
-  const [paymentMismatchWarning, setPaymentMismatchWarning] = useState(false);
   const [customer, setCustomer] = useState(() => ({
     name: t("admin.posGuestCustomer"),
     phone: "",
@@ -440,7 +439,6 @@ export function AdminPosPanel() {
     let paymentsForSubmit = paymentRows;
 
     if (remainder < 0) {
-      setPaymentMismatchWarning(true);
       toast.error(t("admin.posPaymentMismatch"));
       return;
     }
@@ -451,11 +449,9 @@ export function AdminPosPanel() {
           ? undefined
           : paymentRows[autoRemainderPaymentIndex];
       if (
-        existingRemainder?.method === "cash" &&
-        existingRemainder.amount === remainder
+        existingRemainder?.method !== "cash" ||
+        existingRemainder.amount !== remainder
       ) {
-        setPaymentMismatchWarning(false);
-      } else {
         const nextRows = [...basePaymentRows, {
           method: "cash" as const,
           amount: remainder,
@@ -464,7 +460,6 @@ export function AdminPosPanel() {
         const nextRemainderIndex = nextRows.length - 1;
         setPaymentRows(nextRows);
         setAutoRemainderPaymentIndex(nextRemainderIndex);
-        setPaymentMismatchWarning(true);
         toast.error(t("admin.posPaymentMismatch"));
         return;
       }
@@ -472,7 +467,6 @@ export function AdminPosPanel() {
       paymentsForSubmit = basePaymentRows;
       if (autoRemainderPaymentIndex !== null) setPaymentRows(basePaymentRows);
       setAutoRemainderPaymentIndex(null);
-      setPaymentMismatchWarning(false);
     }
 
     const customerName = customer.name.trim();
@@ -515,7 +509,6 @@ export function AdminPosPanel() {
         setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
         setPaymentAmountEdited(false);
         setAutoRemainderPaymentIndex(null);
-        setPaymentMismatchWarning(false);
         setIssueInvoice(false);
       },
       onError: (err) => {
@@ -962,11 +955,6 @@ export function AdminPosPanel() {
               </div>
             ))}
           </div>
-          {paymentMismatchWarning && (
-            <p className="mt-2 text-sm font-dana text-red-500" role="alert">
-              {t("admin.posPaymentMismatch")}
-            </p>
-          )}
           </div>
 
           <div className="min-w-0 border-t border-gray-100 pt-3 dark:border-white/10 md:border-s md:border-t-0 md:ps-4 md:pt-0">
