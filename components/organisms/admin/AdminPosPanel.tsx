@@ -711,7 +711,7 @@ export function AdminPosPanel() {
                     >
                       <Icon name="plus" className="h-4 w-4 shrink-0" />
                       <span className="font-dana-medium text-sm">
-                        {t("admin.posCustomerNoResults")} — {t("admin.posCreateCustomerAndContinue")}
+                        {t("admin.posCreateCustomerAndContinue")}
                       </span>
                     </button>
                   ) : (
