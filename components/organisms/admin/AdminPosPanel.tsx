@@ -979,9 +979,9 @@ export function AdminPosPanel() {
         </div>
 
         {/* پرداخت‌ها */}
-        <div className="grid grid-cols-1 gap-4 border-t border-gray-100 px-3 py-3 dark:border-white/10 md:grid-cols-[2fr_1fr]">
+        <div className="grid grid-cols-1 gap-3 border-t border-gray-100 px-3 py-2 dark:border-white/10 md:grid-cols-[2fr_1fr]">
           <div className="min-w-0">
-          <div className="mb-1 grid grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px] items-end gap-2">
+          <div className="mb-0.5 grid grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px] items-end gap-2">
             <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
               روش پرداخت
             </span>
@@ -994,7 +994,7 @@ export function AdminPosPanel() {
             <span />
             <span />
           </div>
-          <div className="flex flex-col gap-2 lg:h-[76px] lg:overflow-y-auto">
+          <div className="flex flex-col gap-1.5 lg:h-[73px] lg:overflow-y-auto">
             {paymentRows.map((row, idx) => (
               <div key={idx} className="grid grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px] items-center gap-2">
                 <div className="min-w-0">
@@ -1062,8 +1062,8 @@ export function AdminPosPanel() {
           </div>
           </div>
 
-          <div className="min-w-0 border-t border-gray-100 pt-3 dark:border-white/10 md:border-s md:border-t-0 md:ps-4 md:pt-0">
-            <div className="flex flex-col gap-1.5 text-sm">
+          <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 md:border-s md:border-t-0 md:ps-3 md:pt-0">
+            <div className="flex flex-col gap-1 text-sm">
             <div className="flex justify-between text-gray-500 dark:text-gray-300">
               <span>جمع کل</span>
               <span>{formatMoney(cartTotals.subtotal)}</span>
@@ -1072,7 +1072,7 @@ export function AdminPosPanel() {
               <span>{t("admin.posDiscountTotal")}</span>
               <span>{formatMoney(cartTotals.discount)}</span>
             </div>
-            <div className="flex justify-between border-t border-gray-100 pt-1.5 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
+            <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
               <span>قابل پرداخت</span>
               <button
                 type="button"
@@ -1092,18 +1092,18 @@ export function AdminPosPanel() {
             </div>
           </div>
         </div>
+      </div>
 
-        {/* دکمه ثبت — بیرون کارت سبد، با فاصله مناسب از قاب کلی فرم */}
-        <div className="shrink-0">
-          <button
-            type="button"
-            disabled={createSale.isPending || cart.length === 0}
-            onClick={handleSubmit}
-            className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
-          >
-            {createSale.isPending ? t("admin.posSubmitting") : t("admin.posSubmit")}
-          </button>
-        </div>
+      {/* دکمه ثبت — بیرون کارت سبد، با فاصله مناسب از قاب کلی فرم */}
+      <div className="shrink-0">
+        <button
+          type="button"
+          disabled={createSale.isPending || cart.length === 0}
+          onClick={handleSubmit}
+          className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
+        >
+          {createSale.isPending ? t("admin.posSubmitting") : t("admin.posSubmit")}
+        </button>
       </div>
 
       {/* ───────── مودال موفقیت ───────── */}
