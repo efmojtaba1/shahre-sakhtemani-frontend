@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { toast } from "react-toastify";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
@@ -51,22 +52,31 @@ type UserCreateFieldKey =
   | "address";
 
 type UserCreateFieldErrors = Partial<Record<UserCreateFieldKey, string>>;
+type ApiError = Error & { status?: number; errors?: Record<string, string[]> };
+
+function mapFieldErrors(errors: Record<string, string[]>): UserCreateFieldErrors {
+  const fields: Record<string, UserCreateFieldKey> = {
+    name: "name", mobile: "mobile", phone: "mobile", email: "email",
+    password: "password", shop_name: "shop_name", province: "province",
+    city: "city", street_address: "address", address: "address",
+  };
+  const mapped: UserCreateFieldErrors = {};
+  for (const [key, messages] of Object.entries(errors)) {
+    const field = fields[key];
+    if (field && messages[0]) mapped[field] = messages[0];
+  }
+  return mapped;
+}
 
 function mapCreateError(
   err: unknown,
   t: (key: string) => string
 ): string {
   const message = err instanceof Error ? err.message : "";
-  if (message.includes("duplicate_email")) {
-    return t("admin.userCreateEmailDuplicate");
-  }
-  if (message.includes("duplicate_mobile")) {
-    return t("admin.userCreateMobileDuplicate");
-  }
-  if (message.includes("invalid_user_input")) {
-    return t("admin.userCreateValidation");
-  }
-  return t("common.error");
+  if (message.includes("duplicate_email")) return t("admin.userCreateEmailDuplicate");
+  if (message.includes("duplicate_mobile")) return t("admin.userCreateMobileDuplicate");
+  if (message.includes("invalid_user_input")) return t("admin.userCreateValidation");
+  return message || t("common.error");
 }
 
 const GRID_ROW_3_CLASS =
@@ -138,18 +148,17 @@ export function AdminUserCreatePanel({
     if (role === "supplier" && !shopName.trim()) {
       errors.shop_name = t("admin.validation.shopNameRequired");
     }
-    if (!location.provinceName.trim()) {
+    if (!optionalCredentials && !location.provinceName.trim()) {
       errors.province = t("checkout.validation.provinceRequired");
     }
-    if (!location.cityName.trim()) {
+    if (!optionalCredentials && !location.cityName.trim()) {
       errors.city = t("checkout.validation.cityRequired");
     }
-    if (!streetAddress.trim()) {
+    if (!optionalCredentials && !streetAddress.trim()) {
       errors.address = t("checkout.validation.addressRequired");
     }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setSubmitError(null);
       return false;
     }
     setFieldErrors({});
@@ -158,7 +167,6 @@ export function AdminUserCreatePanel({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitError(null);
     if (!validateForm()) return;
 
     const body: CreateAdminUserBody = {
@@ -167,10 +175,10 @@ export function AdminUserCreatePanel({
       password: password.trim() || undefined,
       mobile: mobile.trim(),
       role,
-      province: location.provinceName.trim(),
-      city: location.cityName.trim(),
+      province: location.provinceName.trim() || undefined,
+      city: location.cityName.trim() || undefined,
       postal_code: postalCode.trim() || undefined,
-      street_address: streetAddress.trim(),
+      street_address: streetAddress.trim() || undefined,
       shop_name: role === "supplier" ? shopName.trim() : undefined,
     };
 
@@ -178,7 +186,13 @@ export function AdminUserCreatePanel({
       const createdUser = await create.mutateAsync(body);
       onCreated(createdUser);
     } catch (err) {
-      setSubmitError(mapCreateError(err, t));
+      const apiError = err as ApiError;
+      const errors = apiError.errors ? mapFieldErrors(apiError.errors) : {};
+      if (apiError.status === 422 && Object.keys(errors).length > 0) {
+        setFieldErrors(errors);
+        return;
+      }
+      toast.error(mapCreateError(err, t));
     }
   }
 
@@ -203,10 +217,6 @@ export function AdminUserCreatePanel({
 
       <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
         <div className={ADMIN_USER_CREATE_INNER_CLASS}>
-          {submitError && (
-            <p className="shrink-0 text-sm font-dana text-red-500">{submitError}</p>
-          )}
-
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
             <div className={GRID_ROW_3_CLASS}>
               <Input

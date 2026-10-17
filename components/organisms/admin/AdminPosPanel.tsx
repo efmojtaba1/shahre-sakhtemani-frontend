@@ -426,9 +426,28 @@ export function AdminPosPanel() {
 
   // ── مدیریت ردیف‌های پرداخت ──
   const updatePaymentRow = (idx: number, patch: Partial<PaymentRow>) => {
-    setPaymentRows((prev) =>
-      prev.map((p, i) => (i === idx ? { ...p, ...patch } : p))
-    );
+    setPaymentRows((prev) => {
+      const next = prev.map((row, i) =>
+        i === idx ? { ...row, ...patch } : row
+      );
+      if (idx > 0 && patch.amount !== undefined) {
+        const totalDue = cartTotals.final;
+        const otherPayments = next.reduce(
+          (sum, row, i) => (i === 0 || i === idx ? sum : sum + row.amount),
+          0
+        );
+        const selectedAmount = Math.min(
+          Math.max(0, patch.amount),
+          Math.max(0, totalDue - otherPayments)
+        );
+        next[idx] = { ...next[idx], amount: selectedAmount };
+        next[0] = {
+          ...next[0],
+          amount: Math.max(0, totalDue - otherPayments - selectedAmount),
+        };
+      }
+      return next;
+    });
     if (idx === 0 && patch.amount !== undefined) setPaymentAmountEdited(true);
   };
 
@@ -1001,7 +1020,7 @@ export function AdminPosPanel() {
             <span />
             <span />
           </div>
-          <div className="flex flex-col gap-1.5 lg:h-[73px] lg:overflow-y-auto">
+          <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
             {paymentRows.map((row, idx) => (
               <div key={idx} className="grid grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px] items-center gap-2">
                 <div className="min-w-0">

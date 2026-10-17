@@ -63,9 +63,16 @@ export async function queryFetch<T>(
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      const raw =
-        (data as { message?: string }).message ?? "خطا در دریافت اطلاعات";
-      throw new Error(formatErrorMessage(raw));
+      const payload = data as {
+        message?: string;
+        errors?: Record<string, string[]>;
+      };
+      const error = new Error(
+        formatErrorMessage(payload.message ?? "خطا در دریافت اطلاعات")
+      ) as Error & { status: number; errors?: Record<string, string[]> };
+      error.status = res.status;
+      if (payload.errors) error.errors = payload.errors;
+      throw error;
     }
 
     return data as T;
