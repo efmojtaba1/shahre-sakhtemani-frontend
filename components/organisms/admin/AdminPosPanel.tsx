@@ -113,6 +113,7 @@ export function AdminPosPanel() {
     customerSearchOpen && !walkInCustomer && selectedCustomerId === null
   );
   const displayedCustomerResults = useMemo(() => {
+    if (walkInCustomer || selectedCustomerId !== null) return [];
     const query = customer.name
       .trim()
       .toLocaleLowerCase()
@@ -129,7 +130,7 @@ export function AdminPosPanel() {
             .includes(query)
         )
     );
-  }, [customer.name, customerSearchResults]);
+  }, [customer.name, customerSearchResults, selectedCustomerId, walkInCustomer]);
   const { data: posOrdersData } = usePosOrders({ per_page: 10 });
   const recentOrders = posOrdersData?.data ?? [];
 
@@ -562,6 +563,21 @@ export function AdminPosPanel() {
             label={t("admin.posCustomerName")}
             value={customer.name}
             enterAdvancesFocus={false}
+            trailingSlot={
+              <button
+                type="button"
+                aria-label={t("admin.posCustomerName")}
+                aria-expanded={customerSearchOpen}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => setCustomerSearchOpen((open) => !open)}
+                className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+              >
+                <Icon
+                  name="chevron-down"
+                  className={`h-4 w-4 transition-transform ${customerSearchOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+            }
             onFocus={(event) => {
               setCustomerSearchOpen(true);
               if (walkInCustomer) event.currentTarget.select();
@@ -581,8 +597,8 @@ export function AdminPosPanel() {
               setActiveCustomerIndex(-1);
             }}
           />
-          {customerSearchOpen && !walkInCustomer && selectedCustomerId === null && customer.name.trim().length > 0 && (
-            <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
+          {customerSearchOpen && (
+            <div className="scrollbar-ghost absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
               <button
                 type="button"
                 onMouseDown={(event) => event.preventDefault()}
@@ -591,28 +607,32 @@ export function AdminPosPanel() {
               >
                 {t("admin.posGuestCustomer")}
               </button>
-              <div className="my-1 border-t border-gray-100 dark:border-white/10" />
-              {displayedCustomerResults.length > 0 ? (
-                displayedCustomerResults.map((candidate, index) => (
-                  <button
-                    key={candidate.id}
-                    type="button"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => selectCustomer(candidate)}
-                    className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition ${index + 1 === activeCustomerIndex ? "bg-orange-50 dark:bg-orange-500/10" : "hover:bg-gray-50 dark:hover:bg-white/5"}`}
-                  >
-                    <span className="font-dana-medium text-sm text-zinc-800 dark:text-white">
-                      {candidate.name}
-                    </span>
-                    <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {[candidate.mobile, candidate.email].filter(Boolean).join(" · ")}
-                    </span>
-                  </button>
-                ))
-              ) : (
-                <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                  {searchingCustomers ? t("admin.posCustomerSearching") : t("admin.posCustomerNoResults")}
-                </p>
+              {!walkInCustomer && selectedCustomerId === null && customer.name.trim() && (
+                <>
+                  <div className="my-1 border-t border-gray-100 dark:border-white/10" />
+                  {displayedCustomerResults.length > 0 ? (
+                    displayedCustomerResults.map((candidate, index) => (
+                      <button
+                        key={candidate.id}
+                        type="button"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => selectCustomer(candidate)}
+                        className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition ${index + 1 === activeCustomerIndex ? "bg-orange-50 dark:bg-orange-500/10" : "hover:bg-gray-50 dark:hover:bg-white/5"}`}
+                      >
+                        <span className="font-dana-medium text-sm text-zinc-800 dark:text-white">
+                          {candidate.name}
+                        </span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                          {[candidate.mobile, candidate.email].filter(Boolean).join(" · ")}
+                        </span>
+                      </button>
+                    ))
+                  ) : (
+                    <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                      {searchingCustomers ? t("admin.posCustomerSearching") : t("admin.posCustomerNoResults")}
+                    </p>
+                  )}
+                </>
               )}
             </div>
           )}
