@@ -65,7 +65,8 @@ function extractUserRows(payload: unknown): Record<string, unknown>[] {
 }
 
 async function fetchPosCustomers(query: string): Promise<PosCustomerSearchResult[]> {
-  const params = new URLSearchParams({ search: query.trim(), per_page: "8" });
+  const params = new URLSearchParams({ per_page: "8" });
+  if (query.trim()) params.set("search", query.trim());
   const response = await queryFetch<unknown>(`/backend/admin/users?${params}`);
   return extractUserRows(response)
     .map((user) => ({
@@ -84,7 +85,7 @@ export function usePosCustomerSearch(query: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.admin.posCustomers(normalizedQuery),
     queryFn: () => fetchPosCustomers(normalizedQuery),
-    enabled: enabled && normalizedQuery.length > 0,
+    enabled,
     staleTime: 2 * 1000,
     gcTime: 2 * 60 * 1000,
     retry: false,

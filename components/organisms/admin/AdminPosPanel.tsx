@@ -607,7 +607,7 @@ export function AdminPosPanel() {
               >
                 {t("admin.posGuestCustomer")}
               </button>
-              {!walkInCustomer && selectedCustomerId === null && customer.name.trim() && (
+              {!walkInCustomer && selectedCustomerId === null && (
                 <>
                   <div className="my-1 border-t border-gray-100 dark:border-white/10" />
                   {displayedCustomerResults.length > 0 ? (
