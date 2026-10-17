@@ -35,8 +35,9 @@ export function useAdminUser(id: number | null) {
 
 export type CreateAdminUserBody = {
   name: string;
-  email: string;
-  password: string;
+  /** ایمیل/رمز اختیاری — مشتریِ فروش حضوری ممکن است حساب کامل نداشته باشد */
+  email?: string;
+  password?: string;
   mobile?: string;
   role?: "customer" | "supplier";
   province?: string;
@@ -45,6 +46,9 @@ export type CreateAdminUserBody = {
   postal_code?: string;
   shop_name?: string;
 };
+
+/** کاربر ایجادشده — UserResource بک‌اند phone می‌فرستد (نه mobile) */
+export type CreatedAdminUser = MockAdminUser & { phone?: string };
 
 export function useCreateAdminUser() {
   const qc = useQueryClient();
@@ -56,7 +60,7 @@ export function useCreateAdminUser() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      return normalizeAdminUser(data.data);
+      return normalizeAdminUser(data.data) as CreatedAdminUser;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.users() });

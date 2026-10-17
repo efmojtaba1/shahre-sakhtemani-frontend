@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
-  isBarcodeDetectorSupported,
   startCameraScan,
   type ScanHandle,
 } from "@/lib/barcode-detector";
@@ -16,6 +15,8 @@ interface AdminBarcodeScanModalProps {
   onScan: (value: string) => void;
   /** بستن مودال */
   onClose: () => void;
+  /** پس از اسکن، دوربین برای اسکن محصول بعدی باز بماند */
+  continuous?: boolean;
 }
 
 /**
@@ -29,10 +30,10 @@ interface AdminBarcodeScanModalProps {
  * فریم‌ها را رندر کنند. به همین دلیل مودال از portal استفاده می‌کند
  * و دوربین فقط زمانی باز می‌شود که مودال واقعاً mount شده است.
  */
-export function AdminBarcodeScanModal({ open, onScan, onClose }: AdminBarcodeScanModalProps) {
+export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = false }: AdminBarcodeScanModalProps) {
   const { t } = useLocale();
   const [mounted, setMounted] = useState(false);
-  const [unsupported, setUnsupported] = useState(false);
+  const [cameraError, setCameraError] = useState(false);
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const scanFrameRef = useRef<HTMLDivElement | null>(null);
@@ -53,15 +54,19 @@ export function AdminBarcodeScanModal({ open, onScan, onClose }: AdminBarcodeSca
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  const stopCameraScan = useCallback(() => {
+  const releaseCamera = useCallback(() => {
     scanHandleRef.current?.stop();
     scanHandleRef.current = null;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
-    onCloseRef.current();
   }, []);
+
+  const stopCameraScan = useCallback(() => {
+    releaseCamera();
+    onCloseRef.current();
+  }, [releaseCamera]);
 
   // توقف دوربین در unmount
   useEffect(() => {
@@ -89,6 +94,7 @@ export function AdminBarcodeScanModal({ open, onScan, onClose }: AdminBarcodeSca
   // شروع حلقهٔ اسکن وقتی مودال باز شد
   useEffect(() => {
     if (!open) return;
+    setCameraError(false);
     const video = videoRef.current;
     if (!video) return;
 
@@ -112,7 +118,7 @@ export function AdminBarcodeScanModal({ open, onScan, onClose }: AdminBarcodeSca
         handle = await startCameraScan(
           video,
           (value) => {
-            stopCameraScan();
+            if (!continuous) stopCameraScan();
             onScanRef.current(value);
           },
           undefined,
@@ -120,6 +126,7 @@ export function AdminBarcodeScanModal({ open, onScan, onClose }: AdminBarcodeSca
             // فقط منطقهٔ قاب سفید وسط صفحه decode می‌شود تا بارکدهای
             // بالا/پایین در یک ستون از برچسب‌ها به اشتباه خوانده نشوند.
             getFrameEl: () => scanFrameRef.current,
+            continuous,
           },
         );
         if (cancelled) {
@@ -129,9 +136,8 @@ export function AdminBarcodeScanModal({ open, onScan, onClose }: AdminBarcodeSca
         scanHandleRef.current = handle;
       } catch {
         if (cancelled) return;
-        stopCameraScan();
-        setUnsupported(true);
-        setTimeout(() => setUnsupported(false), 3000);
+        releaseCamera();
+        setCameraError(true);
       }
     })();
 
@@ -139,7 +145,7 @@ export function AdminBarcodeScanModal({ open, onScan, onClose }: AdminBarcodeSca
       cancelled = true;
       handle?.stop();
     };
-  }, [open, stopCameraScan]);
+  }, [continuous, open, releaseCamera, stopCameraScan]);
 
   if (!mounted || !open) return null;
 
@@ -204,10 +210,9 @@ export function AdminBarcodeScanModal({ open, onScan, onClose }: AdminBarcodeSca
         {t("admin.barcodeScanHint")}
       </p>
 
-      {/* پیام عدم پشتیبانی */}
-      {unsupported ? (
-        <p className="absolute bottom-16 left-1/2 -translate-x-1/2 rounded bg-black/70 px-3 py-1.5 text-center font-dana text-xs text-white">
-          {t("admin.barcodeScanUnsupported")}
+      {cameraError ? (
+        <p className="absolute bottom-16 left-1/2 z-10 w-[min(90vw,32rem)] -translate-x-1/2 rounded-lg bg-black/75 px-4 py-3 text-center font-dana text-sm text-white">
+          {t("admin.barcodeScanCameraError")}
         </p>
       ) : null}
     </div>,

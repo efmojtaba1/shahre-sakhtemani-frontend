@@ -10,6 +10,7 @@ import type { ProvinceCityValue } from "@/lib/iran-locations/types";
 import {
   useCreateAdminUser,
   type CreateAdminUserBody,
+  type CreatedAdminUser,
 } from "@/hooks/queries/use-admin-users";
 import { adminUserRoleLabel } from "@/lib/admin-user-display";
 import { digitsOnly } from "@/lib/digits-only";
@@ -29,7 +30,14 @@ import {
 
 interface AdminUserCreatePanelProps {
   onBack: () => void;
-  onCreated: () => void;
+  /** کاربر تازه‌ای که ثبت شد (در حالت POS برای ادامه فاکتور استفاده می‌شود) */
+  onCreated: (user?: CreatedAdminUser) => void;
+  /** مقادیر اولیه از فرم فراخوان (مثلاً POS: نام/موبایل خریدار) */
+  initialValues?: { name?: string; mobile?: string };
+  /** متن دکمه ثبت — در حالت POS «ایجاد مشتری و ادامه فروش» */
+  submitLabel?: string;
+  /** ایمیل/رمز اختیاری — حالت POS: مشتری حضوری ممکن است حساب کاربری کامل نداشته باشد */
+  optionalCredentials?: boolean;
 }
 
 type UserCreateFieldKey =
@@ -76,14 +84,17 @@ const EMPTY_LOCATION: ProvinceCityValue = {
 export function AdminUserCreatePanel({
   onBack,
   onCreated,
+  initialValues,
+  submitLabel,
+  optionalCredentials = false,
 }: AdminUserCreatePanelProps) {
   const { t, dir: localeDir } = useLocale();
   const create = useCreateAdminUser();
 
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialValues?.name ?? "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [mobile, setMobile] = useState("");
+  const [mobile, setMobile] = useState(initialValues?.mobile ?? "");
   const [role, setRole] = useState<"customer" | "supplier">("customer");
   const [shopName, setShopName] = useState("");
   const [location, setLocation] = useState<ProvinceCityValue>(EMPTY_LOCATION);
@@ -117,10 +128,11 @@ export function AdminUserCreatePanel({
     if (!mobile.trim()) {
       errors.mobile = t("checkout.validation.mobileRequired");
     }
-    if (!email.trim()) {
+    // در حالت POS ایمیل/رمز اختیاری‌اند — مشتری حضوری حساب کامل نمی‌خواهد
+    if (!optionalCredentials && !email.trim()) {
       errors.email = t("admin.validation.emailRequired");
     }
-    if (!password.trim()) {
+    if (!optionalCredentials && !password.trim()) {
       errors.password = t("auth.validation.passwordRequired");
     }
     if (role === "supplier" && !shopName.trim()) {
@@ -151,8 +163,8 @@ export function AdminUserCreatePanel({
 
     const body: CreateAdminUserBody = {
       name: name.trim(),
-      email: email.trim(),
-      password: password.trim(),
+      email: email.trim() || undefined,
+      password: password.trim() || undefined,
       mobile: mobile.trim(),
       role,
       province: location.provinceName.trim(),
@@ -163,8 +175,8 @@ export function AdminUserCreatePanel({
     };
 
     try {
-      await create.mutateAsync(body);
-      onCreated();
+      const createdUser = await create.mutateAsync(body);
+      onCreated(createdUser);
     } catch (err) {
       setSubmitError(mapCreateError(err, t));
     }
@@ -242,7 +254,11 @@ export function AdminUserCreatePanel({
 
             <div className={GRID_ROW_2_CLASS}>
               <Input
-                label={t("admin.email")}
+                label={
+                  optionalCredentials
+                    ? `${t("admin.email")} (${t("common.optional")})`
+                    : t("admin.email")
+                }
                 value={email}
                 dir="ltr"
                 type="email"
@@ -254,7 +270,11 @@ export function AdminUserCreatePanel({
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
               <Input
-                label={t("auth.passwordLabel")}
+                label={
+                  optionalCredentials
+                    ? `${t("auth.passwordLabel")} (${t("common.optional")})`
+                    : t("auth.passwordLabel")
+                }
                 value={password}
                 dir="ltr"
                 type="password"
@@ -322,7 +342,9 @@ export function AdminUserCreatePanel({
               disabled={create.isPending}
               className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
-              {create.isPending ? t("common.saving") : t("admin.addUser")}
+              {create.isPending
+                ? t("common.saving")
+                : submitLabel ?? t("admin.addUser")}
             </button>
           </div>
         </div>

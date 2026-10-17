@@ -11,15 +11,27 @@ import type {
   PosPaymentMethod,
 } from "@/types/pos";
 
+export interface PosCustomerSearchResult {
+  id: number;
+  name: string;
+  mobile: string;
+  email: string;
+  national_code: string;
+}
+
 interface PaginatedPosOrders {
   data: PosOrder[];
   meta?: { current_page: number; last_page: number; total: number };
 }
 
-async function fetchPosProducts(q: string): Promise<PosSearchProduct[]> {
+export async function fetchPosProducts(
+  q: string,
+  signal?: AbortSignal
+): Promise<PosSearchProduct[]> {
   if (!q.trim()) return [];
   const res = await queryFetch<{ data: PosSearchProduct[] }>(
-    `/backend/admin/pos/products?q=${encodeURIComponent(q.trim())}`
+    `/backend/admin/pos/products?q=${encodeURIComponent(q.trim())}`,
+    { signal }
   );
   return res.data ?? [];
 }
@@ -28,9 +40,56 @@ async function fetchPosProducts(q: string): Promise<PosSearchProduct[]> {
 export function usePosProductSearch(q: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.admin.posProducts(q),
-    queryFn: () => fetchPosProducts(q),
+    queryFn: ({ signal }) => fetchPosProducts(q, signal),
     enabled: enabled && q.trim().length > 0,
-    staleTime: 15 * 1000,
+    staleTime: 30 * 1000,
+    gcTime: 5 * 60 * 1000,
+    retry: false,
+    placeholderData: (previousData) => previousData,
+  });
+}
+
+function extractUserRows(payload: unknown): Record<string, unknown>[] {
+  let current = payload;
+  for (let depth = 0; depth < 4; depth += 1) {
+    if (Array.isArray(current)) {
+      return current.filter(
+        (item): item is Record<string, unknown> =>
+          typeof item === "object" && item !== null
+      );
+    }
+    if (typeof current !== "object" || current === null) return [];
+    current = (current as Record<string, unknown>).data;
+  }
+  return [];
+}
+
+async function fetchPosCustomers(query: string): Promise<PosCustomerSearchResult[]> {
+  const params = new URLSearchParams({ per_page: "8" });
+  if (query.trim()) params.set("search", query.trim());
+  const response = await queryFetch<unknown>(`/backend/admin/users?${params}`);
+  return extractUserRows(response)
+    .map((user) => ({
+      id: Number(user.id),
+      name: String(user.name ?? [user.first_name, user.last_name].filter(Boolean).join(" ")).trim(),
+      mobile: String(user.mobile ?? user.phone ?? ""),
+      email: String(user.email ?? ""),
+      national_code: String(user.national_code ?? ""),
+    }))
+    .filter((user) => Number.isFinite(user.id) && user.name.length > 0);
+}
+
+/** جستجوی زنده کاربران برای انتخاب مشتری در صندوق فروش */
+export function usePosCustomerSearch(query: string, enabled = true) {
+  const normalizedQuery = query.trim();
+  return useQuery({
+    queryKey: queryKeys.admin.posCustomers(normalizedQuery),
+    queryFn: () => fetchPosCustomers(normalizedQuery),
+    enabled,
+    staleTime: 2 * 1000,
+    gcTime: 2 * 60 * 1000,
+    retry: false,
+    placeholderData: (previousData) => previousData,
   });
 }
 

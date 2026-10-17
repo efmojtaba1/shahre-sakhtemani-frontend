@@ -136,7 +136,7 @@ export function GhostButton({
     <button
       disabled={props.disabled || loading}
       className={cn(
-        "flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-brand/60 bg-white",
+        "flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-brand/70 bg-white",
         "text-lg font-bold text-brand transition-colors hover:bg-brand/5",
         className,
       )}

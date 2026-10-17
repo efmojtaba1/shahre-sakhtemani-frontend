@@ -10,10 +10,14 @@ const BARCODE_FORMATS = [
   "upc_e",
 ] as const;
 
-export function isBarcodeDetectorSupported(): boolean {
-  // ZXing یک کتابخانهٔ خالص جاوااسکریپت است و به API بومی BarcodeDetector
-  // وابسته نیست، بنابراین روی همهٔ مرورگرها (از جمله iOS Safari) در دسترس است.
-  return typeof window !== "undefined" && typeof document !== "undefined";
+export function isCameraScanSupported(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return false;
+  }
+  return (
+    window.isSecureContext &&
+    typeof navigator.mediaDevices?.getUserMedia === "function"
+  );
 }
 
 export type DetectStats = {
@@ -39,6 +43,8 @@ export type ScanOptions = {
   getFrameEl?: () => HTMLElement | null;
   /** ضریب گسترش crop نسبت به قاب (پیش‌فرض ۱.۲ — کمی بزرگتر برای جبران خطا) */
   cropMargin?: number;
+  /** پس از شناسایی بارکد، حلقهٔ اسکن فعال بماند */
+  continuous?: boolean;
 };
 
 /**
@@ -70,8 +76,8 @@ function computeVideoRegion(
   const r = frameEl.getBoundingClientRect();
   let left = (r.left - container.left - offsetX) / scale;
   let top = (r.top - container.top - offsetY) / scale;
-  let right = (r.right - container.left - offsetX) / scale;
-  let bottom = (r.bottom - container.top - offsetY) / scale;
+  const right = (r.right - container.left - offsetX) / scale;
+  const bottom = (r.bottom - container.top - offsetY) / scale;
 
   // گسترش با حاشیه برای جبران خطای کوچک در جایگاه قاب
   const centerX = (left + right) / 2;
@@ -123,6 +129,8 @@ export async function startCameraScan(
   // این روش روی همه دستگاه‌ها کار می‌کند و نیازی به API بومی ندارد.
   const canvas = document.createElement("canvas");
   const margin = options?.cropMargin ?? 1.2;
+  let lastDetectedValue: string | null = null;
+  let noDetectionSince: number | null = null;
 
   const loop = async () => {
     while (!stopped) {
@@ -168,8 +176,15 @@ export async function startCameraScan(
           const value = result?.getText?.().trim();
           if (stats) stats.attempts += 1;
           if (value) {
-            onDetected(value);
-            return;
+            if (
+              !options?.continuous ||
+              value !== lastDetectedValue ||
+              (noDetectionSince !== null && Date.now() - noDetectionSince >= 500)
+            ) {
+              onDetected(value);
+              lastDetectedValue = value;
+            }
+            noDetectionSince = null;
           }
         }
       } catch (err) {
@@ -177,8 +192,12 @@ export async function startCameraScan(
           stats.errors += 1;
           stats.lastError = String(err).slice(0, 160);
         }
+        if (options?.continuous && noDetectionSince === null) {
+          noDetectionSince = Date.now();
+        }
         // NotFoundException زنجیره‌ای است — حلقه ادامه پیدا می‌کند
       }
+      if (!options?.continuous && lastDetectedValue !== null) return;
       await new Promise((resolve) => window.setTimeout(resolve, 100));
     }
   };

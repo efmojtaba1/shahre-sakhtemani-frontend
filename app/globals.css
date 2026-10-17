@@ -34,8 +34,8 @@
   --color-field-focus: #dfe3f6;
 
   /* ── Borders ── */
-  --color-border-subtle: #d3d3f5;
-  --color-border-default: #e2e2ee;
+  --color-border-subtle: #a5a5d2;
+  --color-border-default: #c9c9e2;
 
   /* ── Text (ink scale) ── */
   --color-ink: #303042;
@@ -225,12 +225,12 @@ select:focus-visible,
 input.bg-field,
 textarea.bg-field,
 select.bg-field {
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-brand);
 }
 input.bg-field:focus,
 textarea.bg-field:focus,
 select.bg-field:focus {
-  border-color: var(--color-brand);
+  border-color: var(--color-brand-dark);
   box-shadow: 0 0 0 2px rgba(90, 87, 214, 0.18);
 }
 
