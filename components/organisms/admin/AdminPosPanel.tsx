@@ -13,7 +13,6 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
-import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import {
   fetchPosProducts,
   usePosCustomerSearch,
@@ -791,8 +790,8 @@ export function AdminPosPanel() {
       </div>
 
       {/* ── سبد خرید ── */}
-      <div className="rounded-2xl border border-gray-100 dark:border-white/10">
-        <div className="admin-list-scroller-hidden max-h-[calc(100vh-23rem)] min-h-[12rem] overflow-x-auto overflow-y-auto px-3 pt-3">
+      <div className="flex min-h-0 flex-col rounded-2xl border border-gray-100 dark:border-white/10 lg:flex-1">
+        <div className="admin-list-scroller-hidden max-h-[calc(100vh-23rem)] min-h-[12rem] overflow-x-auto overflow-y-auto px-3 pt-3 lg:max-h-none lg:min-h-0 lg:flex-1">
             <table className="w-full min-w-[760px] border-collapse text-sm font-dana">
               <colgroup>
                 <col className="w-[44px]" />
@@ -894,7 +893,7 @@ export function AdminPosPanel() {
         {/* پرداخت‌ها */}
         <div className="grid grid-cols-1 gap-4 border-t border-gray-100 px-3 py-3 dark:border-white/10 md:grid-cols-[2fr_1fr]">
           <div className="min-w-0">
-          <div className="mb-1 grid grid-cols-[8rem_8rem_minmax(0,1fr)_38px_38px] items-end gap-2">
+          <div className="mb-1 grid grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px] items-end gap-2">
             <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
               روش پرداخت
             </span>
@@ -907,9 +906,9 @@ export function AdminPosPanel() {
             <span />
             <span />
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 lg:h-[76px] lg:overflow-y-auto">
             {paymentRows.map((row, idx) => (
-              <div key={idx} className="grid grid-cols-[8rem_8rem_minmax(0,1fr)_38px_38px] items-center gap-2">
+              <div key={idx} className="grid grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px] items-center gap-2">
                 <div className="min-w-0">
                   <select
                     value={row.method}
@@ -918,7 +917,7 @@ export function AdminPosPanel() {
                         method: e.target.value as PosPaymentMethod,
                       })
                     }
-                    className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                    className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                   >
                     {PAYMENT_METHODS.map((m) => (
                       <option key={m.value} value={m.value}>
@@ -936,7 +935,7 @@ export function AdminPosPanel() {
                     value={editingPaymentRowIndex === idx ? String(row.amount) : formatUnitPrice(row.amount)}
                     onFocus={() => setEditingPaymentRowIndex(idx)}
                     onBlur={() => setEditingPaymentRowIndex(null)}
-                    inputClassName="h-[38px] py-2"
+                    inputClassName="h-[34px] py-1.5"
                     onChange={(e) =>
                       updatePaymentRow(idx, { amount: parseUnitPrice(e.target.value) })
                     }
@@ -947,7 +946,7 @@ export function AdminPosPanel() {
                     label={t("admin.posPaymentReference")}
                     hideLabel
                     value={row.reference}
-                    inputClassName="h-[38px] py-2"
+                    inputClassName="h-[34px] py-1.5"
                     onChange={(e) =>
                       updatePaymentRow(idx, { reference: e.target.value })
                     }
@@ -958,7 +957,7 @@ export function AdminPosPanel() {
                   onClick={addPaymentRow}
                   aria-label={t("admin.posAddPaymentRow")}
                   title={t("admin.posAddPaymentRow")}
-                  className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
+                  className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
                 >
                   <Icon name="plus" className="h-5 w-5 shrink-0" />
                 </button>
@@ -966,7 +965,7 @@ export function AdminPosPanel() {
                   <button
                     type="button"
                     onClick={() => removePaymentRow(idx)}
-                    className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
+                    className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
                     aria-label={t("admin.posRemove")}
                   >
                     <Icon name="trash" className="h-5 w-5" />
@@ -996,12 +995,12 @@ export function AdminPosPanel() {
         </div>
 
         <div className="border-t border-gray-100 px-3 pb-3 pt-2 dark:border-white/10">
-          {/* دکمه ثبت */}
+          {/* دکمه ثبت — بدون بوردر تا به قاب کلی نزدیک‌تر دیده شود */}
           <button
             type="button"
             disabled={createSale.isPending || cart.length === 0}
             onClick={handleSubmit}
-            className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
+            className="flex w-full min-h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-dana text-orange-300 transition-all hover:text-orange-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-orange-200 dark:hover:text-orange-100"
           >
             {createSale.isPending ? t("admin.posSubmitting") : t("admin.posSubmit")}
           </button>
