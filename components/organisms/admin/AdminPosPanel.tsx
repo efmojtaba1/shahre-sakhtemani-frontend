@@ -192,9 +192,28 @@ export function AdminPosPanel() {
 
   // ── مدیریت ردیف‌های پرداخت ──
   const updatePaymentRow = (idx: number, patch: Partial<PaymentRow>) => {
-    setPaymentRows((prev) =>
-      prev.map((p, i) => (i === idx ? { ...p, ...patch } : p))
-    );
+    setPaymentRows((prev) => {
+      const next = prev.map((row, i) =>
+        i === idx ? { ...row, ...patch } : row
+      );
+      if (idx > 0 && patch.amount !== undefined) {
+        const totalDue = cartTotals.final;
+        const otherPayments = next.reduce(
+          (sum, row, i) => (i === 0 || i === idx ? sum : sum + row.amount),
+          0
+        );
+        const selectedAmount = Math.min(
+          Math.max(0, patch.amount),
+          Math.max(0, totalDue - otherPayments)
+        );
+        next[idx] = { ...next[idx], amount: selectedAmount };
+        next[0] = {
+          ...next[0],
+          amount: Math.max(0, totalDue - otherPayments - selectedAmount),
+        };
+      }
+      return next;
+    });
   };
 
   const addPaymentRow = () => {
@@ -602,10 +621,10 @@ export function AdminPosPanel() {
           <h3 className="mb-2 font-dana-demibold text-sm text-zinc-700 dark:text-white">
             {t("admin.posPayments")}
           </h3>
-          <div className="flex flex-col gap-2">
+          <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
             {paymentRows.map((row, idx) => (
-              <div key={idx} className="flex flex-wrap items-end gap-2">
-                <div className="w-32">
+              <div key={idx} className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-end gap-2">
+                <div className="min-w-0">
                   <label className="mb-1 block text-xs text-gray-400">
                     {t("admin.posPayments")}
                   </label>
@@ -625,7 +644,7 @@ export function AdminPosPanel() {
                     ))}
                   </select>
                 </div>
-                <div className="w-32">
+                <div className="min-w-0">
                   <Input
                     label={t("admin.posPaymentAmount")}
                     type="number"
@@ -638,7 +657,7 @@ export function AdminPosPanel() {
                     }
                   />
                 </div>
-                <div className="flex-1">
+                <div className="min-w-0">
                   <Input
                     label={t("admin.posPaymentReference")}
                     value={row.reference}
