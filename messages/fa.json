@@ -1133,6 +1133,7 @@
     "posMethodCredit": "امانی / نسیه",
     "posAddPaymentRow": "افزودن روش پرداخت",
     "posPaymentAmount": "مبلغ پرداختی",
+    "posPaymentMismatch": "مبلغ پرداختی با جمع فاکتور برابر نیست",
     "posPaymentReference": "شماره مرجع (اختیاری)",
     "posSaleType": "نوع فروش",
     "posSaleTypeCash": "نقدی",

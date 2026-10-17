@@ -58,11 +58,15 @@ export function AdminPosPanel() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeProductIndex, setActiveProductIndex] = useState(-1);
   const [editingPriceVariationId, setEditingPriceVariationId] = useState<number | null>(null);
+  const [editingPaymentRowIndex, setEditingPaymentRowIndex] = useState<number | null>(null);
   const [cart, setCart] = useState<PosCartItem[]>([]);
   const [saleType, setSaleType] = useState<"cash" | "credit">("cash");
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
-    { method: "cash", amount: 0, reference: "" },
+    { method: "pos", amount: 0, reference: "" },
   ]);
+  const [paymentAmountEdited, setPaymentAmountEdited] = useState(false);
+  const [autoRemainderPaymentIndex, setAutoRemainderPaymentIndex] = useState<number | null>(null);
+  const [paymentMismatchWarning, setPaymentMismatchWarning] = useState(false);
   const [customer, setCustomer] = useState(() => ({
     name: t("admin.posGuestCustomer"),
     phone: "",
@@ -167,6 +171,15 @@ export function AdminPosPanel() {
     const paid = paymentRows.reduce((sum, p) => sum + (p.amount || 0), 0);
     return { subtotal, discount, tax, final, paid, due: Math.max(final - paid, 0) };
   }, [cart, paymentRows]);
+
+  useEffect(() => {
+    if (paymentAmountEdited) return;
+    setPaymentRows((rows) =>
+      rows.map((row, index) =>
+        index === 0 ? { ...row, amount: cartTotals.final } : row
+      )
+    );
+  }, [cartTotals.final, paymentAmountEdited]);
 
   // ── افزودن محصول به سبد ──
   const addToCart = useCallback(
@@ -381,6 +394,7 @@ export function AdminPosPanel() {
     setPaymentRows((prev) =>
       prev.map((p, i) => (i === idx ? { ...p, ...patch } : p))
     );
+    if (idx === 0 && patch.amount !== undefined) setPaymentAmountEdited(true);
   };
 
   const addPaymentRow = () => {
@@ -392,6 +406,10 @@ export function AdminPosPanel() {
 
   const removePaymentRow = (idx: number) => {
     setPaymentRows((prev) => prev.filter((_, i) => i !== idx));
+    setAutoRemainderPaymentIndex((current) => {
+      if (current === idx) return null;
+      return current !== null && current > idx ? current - 1 : current;
+    });
   };
 
   // ── ثبت فروش ──
@@ -413,6 +431,49 @@ export function AdminPosPanel() {
       }
     }
 
+    const basePaymentRows = paymentRows.filter(
+      (_, index) => index !== autoRemainderPaymentIndex
+    );
+    const basePaid = basePaymentRows.reduce((sum, row) => sum + row.amount, 0);
+    const remainder = Math.round(cartTotals.final - basePaid);
+    let paymentsForSubmit = paymentRows;
+
+    if (remainder < 0) {
+      setPaymentMismatchWarning(true);
+      toast.error(t("admin.posPaymentMismatch"));
+      return;
+    }
+
+    if (remainder > 0) {
+      const existingRemainder =
+        autoRemainderPaymentIndex === null
+          ? undefined
+          : paymentRows[autoRemainderPaymentIndex];
+      if (
+        existingRemainder?.method === "cash" &&
+        existingRemainder.amount === remainder
+      ) {
+        setPaymentMismatchWarning(false);
+      } else {
+        const nextRows = [...basePaymentRows, {
+          method: "cash" as const,
+          amount: remainder,
+          reference: "",
+        }];
+        const nextRemainderIndex = nextRows.length - 1;
+        setPaymentRows(nextRows);
+        setAutoRemainderPaymentIndex(nextRemainderIndex);
+        setPaymentMismatchWarning(true);
+        toast.error(t("admin.posPaymentMismatch"));
+        return;
+      }
+    } else {
+      paymentsForSubmit = basePaymentRows;
+      if (autoRemainderPaymentIndex !== null) setPaymentRows(basePaymentRows);
+      setAutoRemainderPaymentIndex(null);
+      setPaymentMismatchWarning(false);
+    }
+
     const customerName = customer.name.trim();
     const payload: PosCreateSalePayload = {
       customer: walkInCustomer ? undefined : {
@@ -429,7 +490,7 @@ export function AdminPosPanel() {
         discount: c.discount || undefined,
         discount_type: c.discountType,
       })),
-      payments: paymentRows
+      payments: paymentsForSubmit
         .filter((p) => p.amount > 0)
         .map((p) => ({
           method: p.method,
@@ -450,7 +511,10 @@ export function AdminPosPanel() {
         setCustomer({ name: t("admin.posGuestCustomer"), phone: "", nationalCode: "" });
         setWalkInCustomer(true);
         setSelectedCustomerId(null);
-        setPaymentRows([{ method: "cash", amount: 0, reference: "" }]);
+        setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
+        setPaymentAmountEdited(false);
+        setAutoRemainderPaymentIndex(null);
+        setPaymentMismatchWarning(false);
         setIssueInvoice(false);
       },
       onError: (err) => {
@@ -853,14 +917,14 @@ export function AdminPosPanel() {
                   <Input
                     label={t("admin.posPaymentAmount")}
                     hideLabel
-                    type="number"
-                    min={0}
-                    value={row.amount}
+                    type="text"
+                    inputMode="numeric"
+                    value={editingPaymentRowIndex === idx ? String(row.amount) : formatUnitPrice(row.amount)}
+                    onFocus={() => setEditingPaymentRowIndex(idx)}
+                    onBlur={() => setEditingPaymentRowIndex(null)}
                     inputClassName="h-[38px] py-2"
                     onChange={(e) =>
-                      updatePaymentRow(idx, {
-                        amount: Math.max(0, Number(e.target.value)),
-                      })
+                      updatePaymentRow(idx, { amount: parseUnitPrice(e.target.value) })
                     }
                   />
                 </div>
@@ -897,6 +961,11 @@ export function AdminPosPanel() {
               </div>
             ))}
           </div>
+          {paymentMismatchWarning && (
+            <p className="mt-2 text-sm font-dana text-red-500" role="alert">
+              {t("admin.posPaymentMismatch")}
+            </p>
+          )}
           </div>
 
           <div className="min-w-0 border-t border-gray-100 pt-3 dark:border-white/10 md:border-s md:border-t-0 md:ps-4 md:pt-0">
