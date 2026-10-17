@@ -17,6 +17,7 @@ import {
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { formatAmountInputValue } from "@/lib/i18n/format";
 import {
   fetchPosProducts,
@@ -1092,13 +1093,13 @@ export function AdminPosPanel() {
           </div>
         </div>
 
-        <div className="border-t border-gray-100 px-3 pb-3 pt-2 dark:border-white/10">
-          {/* دکمه ثبت — بدون بوردر تا به قاب کلی نزدیک‌تر دیده شود */}
+        {/* دکمه ثبت — بیرون کارت سبد، با فاصله مناسب از قاب کلی فرم */}
+        <div className="shrink-0">
           <button
             type="button"
             disabled={createSale.isPending || cart.length === 0}
             onClick={handleSubmit}
-            className="flex w-full min-h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-dana text-orange-300 transition-all hover:text-orange-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-orange-200 dark:hover:text-orange-100"
+            className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
           >
             {createSale.isPending ? t("admin.posSubmitting") : t("admin.posSubmit")}
           </button>
