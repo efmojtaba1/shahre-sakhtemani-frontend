@@ -1120,6 +1120,7 @@
     "posCustomerName": "نام و نام خانوادگی",
     "posGuestCustomer": "مشتری گذری",
     "posCreateCustomerAndContinue": "ایجاد مشتری و ادامه فروش",
+    "posNewCustomer": "مشتری جدید",
     "posCustomerNotFoundHint": "مشتری یافت نشد — برای ایجاد، کلیک کنید یا Enter بزنید",
     "posCustomerSearching": "در حال جستجوی مشتری...",
     "posCustomerNoResults": "مشتری‌ای با این مشخصات پیدا نشد",

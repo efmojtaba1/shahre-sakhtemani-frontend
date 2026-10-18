@@ -804,8 +804,11 @@ export function AdminPosPanel() {
                       }`}
                     >
                       <Icon name="plus" className="h-4 w-4 shrink-0" />
-                      <span className="font-dana-medium text-sm">
+                      <span className="hidden whitespace-nowrap font-dana-medium text-sm sm:inline">
                         {t("admin.posCreateCustomerAndContinue")}
+                      </span>
+                      <span className="whitespace-nowrap font-dana-medium text-sm sm:hidden">
+                        {t("admin.posNewCustomer")}
                       </span>
                     </button>
                   ) : (
