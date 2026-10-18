@@ -29,6 +29,7 @@ import {
   usePosProductSearch,
   useCreatePosSale,
   usePosOrders,
+  usePosTaxRate,
   type PosCustomerSearchResult,
 } from "@/hooks/queries/use-pos";
 import type {
@@ -204,6 +205,9 @@ export function AdminPosPanel() {
 
   const createSale = useCreatePosSale();
 
+  // ── نرخ مالیات زنده (همان مقدار که بک‌اند روی final_amount اعمال می‌کند) ──
+  const { data: liveTaxRate } = usePosTaxRate();
+
   // ── محاسبات سبد ──
   const cartTotals = useMemo(() => {
     let subtotal = 0;
@@ -222,12 +226,13 @@ export function AdminPosPanel() {
       discount += rowDiscount;
     }
     const taxable = Math.max(subtotal - discount, 0);
-    const taxRate = 0; // مالیات از تنظیمات بک‌اند اعمال می‌شود
-    const tax = (taxable * taxRate) / 100;
-    const final = taxable + tax;
+    const taxRate = liveTaxRate ?? 0; // با نرخ واقعی بک‌اند — نه صفر
+    const tax = Math.round((taxable * taxRate) / 100);
+    // دقیقاً مثل بک‌اند (PosOrderService): final = round(taxable + tax)
+    const final = Math.round(taxable + (taxable * taxRate) / 100);
     const paid = paymentRows.reduce((sum, p) => sum + (p.amount || 0), 0);
-    return { subtotal, discount, tax, final, paid, due: Math.max(final - paid, 0) };
-  }, [cart, paymentRows]);
+    return { subtotal, discount, taxRate, tax, final, paid, due: Math.max(final - paid, 0) };
+  }, [cart, paymentRows, liveTaxRate]);
 
   useEffect(() => {
     if (paymentAmountEdited) return;
@@ -1232,6 +1237,14 @@ export function AdminPosPanel() {
               <span>{t("admin.posDiscountTotal")}</span>
               <span>{formatMoney(cartTotals.discount)}</span>
             </div>
+            {cartTotals.taxRate > 0 && cartTotals.tax > 0 && (
+              <div className="flex justify-between text-gray-500 dark:text-gray-300">
+                <span>
+                  {t("admin.posTax")} ({cartTotals.taxRate}%)
+                </span>
+                <span>{formatMoney(cartTotals.tax)}</span>
+              </div>
+            )}
             <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
               <span>قابل پرداخت</span>
               <button

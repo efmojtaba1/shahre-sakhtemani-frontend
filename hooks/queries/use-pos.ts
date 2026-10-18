@@ -115,6 +115,37 @@ export function usePosOrders(params?: Record<string, unknown>) {
   });
 }
 
+/**
+ * نرخ مالیات فروش حضوری — بک‌اند (PosOrderService) روی final_amount،
+ * نرخ مالیات از تنظیمات را اعمال می‌کند؛ فرانت باید همان را در
+ * «قابل پرداخت» بشمارد وگرنه مشتری با پرداخت دقیق، نسیه ثبت می‌شود.
+ */
+async function fetchPosTaxRate(): Promise<number> {
+  try {
+    const res = await queryFetch<{
+      data: Record<string, Array<{ key: string; value: string | number | null }>>;
+    }>("/backend/admin/settings");
+    const rows = Object.values(res.data ?? {}).flat();
+    const row = rows.find((r) => r.key === "tax_rate");
+    if (!row || row.value === null || row.value === "") return 0;
+    const parsed = Number(row.value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  } catch {
+    // اگر endpoint در دسترس نبود (مثلاً دسترسی اپراتور)، بدون خطا نرخ صفر برمی‌گردد
+    return 0;
+  }
+}
+
+/** نرخ مالیات فعلی فروشگاه (برای محاسبه قابل پرداخت در POS) */
+export function usePosTaxRate() {
+  return useQuery({
+    queryKey: ["admin", "pos", "tax-rate"],
+    queryFn: fetchPosTaxRate,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+}
+
 async function fetchPosOrder(id: number | string): Promise<PosOrder> {
   const res = await queryFetch<{ data: PosOrder }>(
     `/backend/admin/pos/orders/${id}`

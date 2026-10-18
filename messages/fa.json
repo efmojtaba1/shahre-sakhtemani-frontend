@@ -1146,6 +1146,7 @@
     "posSubtotal": "جمع کالاها",
     "posDiscountTotal": "مجموع تخفیف",
     "posTax": "مالیات",
+    "posRowTotal": "جمع ردیف",
     "posFinal": "مبلغ نهایی",
     "posPaid": "پرداخت‌شده",
     "posDue": "باقی‌مانده",

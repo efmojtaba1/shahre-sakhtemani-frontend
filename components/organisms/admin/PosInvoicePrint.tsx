@@ -21,7 +21,7 @@ interface Props {
  *  - EAN-13/Code128 (اسکنر لیزری) → lib/generate-barcode.ts
  */
 export function PosInvoicePrint({ order, open, onClose }: Props) {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
   const { formatMoney } = useCurrency();
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [barcodeSvg, setBarcodeSvg] = useState<string | null>(null);
@@ -41,8 +41,8 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
     const svg = generateBarcodeSvg(order.barcode, {
       width: 1.6,
       height: 40,
-      fontSize: 11,
       margin: 4,
+      displayValue: false, // عدد داخل تصویر نباشد؛ عدد به‌طور جداگانه زیر بارکد می‌آید
     });
     setBarcodeSvg(svg);
 
@@ -80,15 +80,15 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
     >
       <div
         dir={dir}
-        className="flex max-h-[90vh] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl bg-white text-zinc-900 shadow-2xl print:max-h-none print:max-w-none print:rounded-none print:shadow-none dark:bg-zinc-900 dark:text-zinc-100"
+        className="flex max-h-[90vh] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl bg-white font-sans text-zinc-900 shadow-2xl print:max-h-none print:max-w-none print:rounded-none print:shadow-none dark:bg-zinc-900 dark:text-zinc-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* هدر مودال — در چاپ مخفی است */}
-        <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3 print:hidden dark:border-zinc-700">
+        <div className="relative flex items-center justify-center border-b border-zinc-200 px-5 py-3 print:hidden dark:border-zinc-700">
           <h3 className="text-sm font-bold">پیش‌نمایش فاکتور</h3>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="absolute end-3 rounded-lg p-1.5 text-zinc-500 transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
             aria-label="بستن"
           >
             ✕
@@ -96,22 +96,14 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
         </div>
 
         {/* بدنه قابل چاپ */}
-        <div className="overflow-y-auto px-6 py-5 print:overflow-visible">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-base font-extrabold tracking-tight">
-                فروشگاه شهر ساختمانی
-              </h2>
-              <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                فاکتور فروش حضوری
-              </p>
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              {qrUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={qrUrl} alt="QR فاکتور" className="h-[72px] w-[72px]" />
-              ) : null}
-            </div>
+        <div className="scrollbar-ghost overflow-y-auto px-6 py-5 print:overflow-visible">
+          <div className="text-center">
+            <h2 className="text-xl font-extrabold tracking-tight">
+              فروشگاه شهر ساختمانی
+            </h2>
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              فاکتور فروش حضوری
+            </p>
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-dashed border-zinc-300 py-3 text-[11px] dark:border-zinc-600">
@@ -121,7 +113,11 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
             </div>
             <div>
               <span className="text-zinc-500 dark:text-zinc-400">تاریخ: </span>
-              <span>{order.created_at}</span>
+              <span>
+                {locale === "fa" && order.created_at_jalali
+                  ? order.created_at_jalali
+                  : order.created_at}
+              </span>
             </div>
             <div>
               <span className="text-zinc-500 dark:text-zinc-400">صندوق‌دار: </span>
@@ -161,7 +157,9 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
                 <th className="py-1.5 text-center font-bold">تعداد</th>
                 <th className="py-1.5 text-end font-bold">قیمت واحد</th>
                 <th className="py-1.5 text-end font-bold">تخفیف</th>
-                <th className="py-1.5 text-end font-bold">مبلغ کل</th>
+                <th className="py-1.5 text-end font-bold">
+                  {t("admin.posRowTotal")}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -256,16 +254,24 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
             </div>
           ) : null}
 
-          {/* بارکد خطی قابل اسکن با اسکنر لیزری */}
-          <div className="mt-5 flex flex-col items-center gap-1">
-            {barcodeSvg ? (
-              <div
-                className="max-w-full overflow-hidden"
-                dangerouslySetInnerHTML={{ __html: barcodeSvg }}
-              />
-            ) : null}
-            <div className="text-[10px] text-zinc-500 dark:text-zinc-400">
-              {order.barcode}
+          {/* بارکد خطی + QR — هر کدام داخل بوردر نقطه‌چین ریز، با ارتفاع برابر */}
+          <div className="mt-5 flex flex-wrap items-stretch justify-center gap-3">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-400 px-5 py-2 dark:border-zinc-500">
+              {barcodeSvg ? (
+                <div
+                  className="max-w-full overflow-hidden"
+                  dangerouslySetInnerHTML={{ __html: barcodeSvg }}
+                />
+              ) : null}
+              <div className="mt-1 text-[10px] text-zinc-500 dark:text-zinc-400">
+                {order.barcode}
+              </div>
+            </div>
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-400 px-5 py-2 dark:border-zinc-500">
+              {qrUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={qrUrl} alt="QR فاکتور" className="h-[64px] w-[64px]" />
+              ) : null}
             </div>
           </div>
 
