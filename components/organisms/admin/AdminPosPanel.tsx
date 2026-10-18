@@ -1046,7 +1046,13 @@ export function AdminPosPanel() {
                         method: e.target.value as PosPaymentMethod,
                       })
                     }
-                    className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                    className="h-[34px] w-full appearance-none rounded-xl border border-gray-200 bg-white ps-3 pe-7 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                    style={{
+                      backgroundImage:
+                        "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
+                      backgroundRepeat: "no-repeat",
+                      backgroundPosition: "left 8px center",
+                    }}
                   >
                     {PAYMENT_METHODS.map((m) => (
                       <option key={m.value} value={m.value}>
