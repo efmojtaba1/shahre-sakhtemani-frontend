@@ -448,18 +448,33 @@ export function AdminPosPanel() {
       }
       return next;
     });
-    if (idx === 0 && patch.amount !== undefined) setPaymentAmountEdited(true);
+    if (patch.amount !== undefined) setPaymentAmountEdited(true);
   };
 
+  // ── افزودن روش پرداخت جدید — مبلغ باقیمانده به‌طور خودکار در ردیف جدید ──
   const addPaymentRow = () => {
-    setPaymentRows((prev) => [
-      ...prev,
-      { method: "cash", amount: 0, reference: "" },
-    ]);
+    setPaymentRows((prev) => {
+      const paid = prev.reduce((sum, row) => sum + (row.amount || 0), 0);
+      const remainder = Math.max(0, Math.round(cartTotals.final - paid));
+      return [...prev, { method: "cash", amount: remainder, reference: "" }];
+    });
   };
 
+  // ── حذف روش پرداخت — مبلغ ردیف حذف‌شده به ردیف قبلی برمی‌گردد ──
   const removePaymentRow = (idx: number) => {
-    setPaymentRows((prev) => prev.filter((_, i) => i !== idx));
+    setPaymentRows((prev) => {
+      if (prev.length <= 1) return prev;
+      const removed = prev[idx];
+      const next = prev.filter((_, i) => i !== idx);
+      const target = idx > 0 ? idx - 1 : 0;
+      if (removed && removed.amount > 0 && next[target]) {
+        next[target] = {
+          ...next[target],
+          amount: next[target].amount + removed.amount,
+        };
+      }
+      return next;
+    });
     setAutoRemainderPaymentIndex((current) => {
       if (current === idx) return null;
       return current !== null && current > idx ? current - 1 : current;
@@ -469,7 +484,7 @@ export function AdminPosPanel() {
   // ── تزریق مبلغ قابل پرداخت به فیلد مبلغ پرداختی (کلیک روی «قابل پرداخت») ──
   // فقط وقتی کاربر مبلغ را دستی ویرایش کرده معنا دارد؛ کل سبد را به یک ردیف
   // پرداخت با مبلغ کامل برمی‌گرداند تا خطای تایپ مبلغ حذف شود.
-  const canInjectFinalAmount = paymentAmountEdited && cart.length > 0;
+  const canInjectFinalAmount = cart.length > 0;
   const injectFinalAmount = () => {
     if (!canInjectFinalAmount) return;
     setPaymentRows([{ method: "pos", amount: cartTotals.final, reference: "" }]);
