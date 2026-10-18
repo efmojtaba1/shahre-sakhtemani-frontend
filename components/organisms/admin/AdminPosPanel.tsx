@@ -557,12 +557,28 @@ export function AdminPosPanel() {
       }
     }
 
-    const basePaymentRows = paymentRows.filter(
+    // ── تزریق خودکار مبلغ به دستگاه پوز (مثل سیستم‌های فروشگاهی پیشرفته) ──
+    // با کلیک روی «ثبت فروش»، اگر ردیف تکی کارتخوان باشد، مبلغ دقیق قابل‌پرداخت
+    // به آن تزریق می‌شود (فیلد هم به‌صورت بصری به‌روز می‌شود) تا امکان ورود مبلغ
+    // اشتباه توسط کاربر صفر شود. پرداخت‌های چند ردیفی (مثلاً کارتخوان ناقص +
+    // مانده نقدی) دست‌نخورده باقی می‌مانند.
+    let rowsForSubmit = paymentRows;
+    if (
+      saleType === "cash" &&
+      paymentRows.length === 1 &&
+      paymentRows[0].method === "pos" &&
+      paymentRows[0].amount !== cartTotals.final
+    ) {
+      rowsForSubmit = [{ ...paymentRows[0], amount: cartTotals.final }];
+      setPaymentRows(rowsForSubmit);
+    }
+
+    const basePaymentRows = rowsForSubmit.filter(
       (_, index) => index !== autoRemainderPaymentIndex
     );
     const basePaid = basePaymentRows.reduce((sum, row) => sum + row.amount, 0);
     const remainder = Math.round(cartTotals.final - basePaid);
-    let paymentsForSubmit = paymentRows;
+    let paymentsForSubmit = rowsForSubmit;
 
     if (remainder < 0) {
       toast.error(t("admin.posPaymentMismatch"));
@@ -1191,7 +1207,7 @@ export function AdminPosPanel() {
                 >
                   <Icon name="plus" className="h-5 w-5 shrink-0" />
                 </button>
-                {paymentRows.length > 1 ? (
+                {idx > 0 ? (
                   <button
                     type="button"
                     onClick={() => removePaymentRow(idx)}
@@ -1246,7 +1262,14 @@ export function AdminPosPanel() {
           onClick={handleSubmit}
           className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
         >
-          {createSale.isPending ? t("admin.posSubmitting") : t("admin.posSubmit")}
+          {createSale.isPending ? (
+            t("admin.posSubmitting")
+          ) : (
+            <>
+              {t("admin.posSubmit")}
+              <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
+            </>
+          )}
         </button>
       </div>
 
