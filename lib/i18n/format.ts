@@ -144,9 +144,9 @@ export function formatMoney(
   const formatted = formatAmountDigits(amount, locale);
   if (locale === "en") return `${formatted} IRR`;
   if (options?.unitBeforeAmount) {
-    return `${currencyLabel} ${formatted}`;
+    return `${currencyLabel}\u200A${formatted}`;
   }
-  return `${formatted} ${currencyLabel}`;
+  return `${formatted}\u200A${currencyLabel}`;
 }
 
 /** مبلغ داخل فیلد LTR — در fa/ar واحد سمت چپ عدد */
