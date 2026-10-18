@@ -986,7 +986,17 @@ export function AdminPosPanel() {
                       <td className="px-3 py-2.5 text-center align-middle">
                         <select
                           value={item.discountType}
-                          onChange={(e) => updateCartItem(item.variationId, { discountType: e.target.value as "amount" | "percent" })}
+                          onChange={(e) => {
+                            const nextType = e.target.value as "amount" | "percent";
+                            const maxDiscount =
+                              nextType === "percent"
+                                ? 100
+                                : item.unitPrice * item.qty;
+                            updateCartItem(item.variationId, {
+                              discountType: nextType,
+                              discount: Math.min(item.discount, maxDiscount),
+                            });
+                          }}
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-1.5 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         >
                           <option value="amount">مبلغ</option>
@@ -998,7 +1008,16 @@ export function AdminPosPanel() {
                           type="text"
                           inputMode="numeric"
                           value={formatAmountInputValue(item.discount, locale, true)}
-                          onChange={(e) => updateCartItem(item.variationId, { discount: parseUnitPrice(e.target.value) })}
+                          onChange={(e) => {
+                            const parsed = parseUnitPrice(e.target.value);
+                            const maxDiscount =
+                              item.discountType === "percent"
+                                ? 100
+                                : item.unitPrice * item.qty;
+                            updateCartItem(item.variationId, {
+                              discount: Math.min(parsed, maxDiscount),
+                            });
+                          }}
                           aria-label={t("admin.posDiscount")}
                           placeholder={locale === "en" ? "0" : "۰"}
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
