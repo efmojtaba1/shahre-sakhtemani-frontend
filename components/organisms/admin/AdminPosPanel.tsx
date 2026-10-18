@@ -988,13 +988,21 @@ export function AdminPosPanel() {
                           value={item.discountType}
                           onChange={(e) => {
                             const nextType = e.target.value as "amount" | "percent";
-                            const maxDiscount =
-                              nextType === "percent"
-                                ? 100
-                                : item.unitPrice * item.qty;
+                            const rowTotal = item.unitPrice * item.qty;
+                            let nextDiscount = item.discount;
+                            if (nextType === "percent" && item.discountType === "amount") {
+                              // مبلغ → درصد: معادل درصدی مبلغ واردشده
+                              nextDiscount =
+                                rowTotal > 0
+                                  ? Math.min((item.discount / rowTotal) * 100, 100)
+                                  : 0;
+                            } else if (nextType === "amount" && item.discountType === "percent") {
+                              // درصد → مبلغ: معادل مبلغی درصد واردشده
+                              nextDiscount = (item.discount / 100) * rowTotal;
+                            }
                             updateCartItem(item.variationId, {
                               discountType: nextType,
-                              discount: Math.min(item.discount, maxDiscount),
+                              discount: Math.max(0, Math.round(nextDiscount)),
                             });
                           }}
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-1.5 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
