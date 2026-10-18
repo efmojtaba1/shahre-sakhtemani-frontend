@@ -17,10 +17,12 @@ interface ProvinceCityFieldsProps {
   onCityErrorDismiss?: () => void;
   className?: string;
   menuVariant?: "combobox" | "panel";
-  /** فیلد سوم در همان ردیف (مثلاً کد پستی) */
+  /** فیلد سوم در همان ردیف (مثلا‌ً کد پستی) */
   trailingField?: ReactNode;
   /** از این breakpoint به بالا استان/شهر (و فیلد سوم) در یک ردیف */
   rowBreakpoint?: "sm" | "lg";
+  /** نمایش ستاره قرمز روی استان/شهر — فیلدهای اجباری */
+  requiredStars?: boolean;
 }
 
 async function fetchProvinces(q?: string, locale = "fa"): Promise<IranProvince[]> {
@@ -59,6 +61,7 @@ export function ProvinceCityFields({
   menuVariant,
   trailingField,
   rowBreakpoint = "sm",
+  requiredStars = true,
 }: ProvinceCityFieldsProps) {
   const { t, locale } = useLocale();
   const [provinces, setProvinces] = useState<IranProvince[]>([]);
@@ -153,7 +156,7 @@ export function ProvinceCityFields({
         error={provinceError}
         inlineError={inlineErrors}
         onErrorDismiss={onProvinceErrorDismiss}
-        required
+        required={requiredStars}
       />
       <SearchableSelect
         menuVariant={menuVariant}
@@ -174,7 +177,7 @@ export function ProvinceCityFields({
         error={cityError}
         inlineError={inlineErrors}
         onErrorDismiss={onCityErrorDismiss}
-        required
+        required={requiredStars}
       />
       {trailingField}
     </div>

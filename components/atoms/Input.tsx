@@ -58,6 +58,8 @@ interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "dir"> 
   enterAdvancesFocus?: boolean;
   /** مخفی کردن لیبل (ارتفاع آن حذف می‌شود) — برای ردیف‌های تکراری در جدول */
   hideLabel?: boolean;
+  /** ستاره قرمز کنار لیبل — برای فیلدهای اجباری */
+  requiredMark?: boolean;
 }
 
 const FIELD_BOXED_CLASS =
@@ -114,6 +116,7 @@ export function Input({
   quantitySpinners = false,
   enterAdvancesFocus = true,
   hideLabel = false,
+  requiredMark = false,
   ...props
 }: InputProps) {
   const { dir: localeDir } = useLocale();
@@ -210,6 +213,7 @@ export function Input({
           }`}
         >
           {label}
+          {requiredMark && <span className="text-red-500 me-1">*</span>}
         </label>
       )}
       <div

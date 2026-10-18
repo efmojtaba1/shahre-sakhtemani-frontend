@@ -111,7 +111,6 @@ export function AdminUserCreatePanel({
   const [postalCode, setPostalCode] = useState("");
   const [streetAddress, setStreetAddress] = useState("");
   const [fieldErrors, setFieldErrors] = useState<UserCreateFieldErrors>({});
-  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const roleOptions = useMemo(
     () => [
@@ -187,7 +186,14 @@ export function AdminUserCreatePanel({
       onCreated(createdUser);
     } catch (err) {
       const apiError = err as ApiError;
-      const errors = apiError.errors ? mapFieldErrors(apiError.errors) : {};
+      const rawErrors = apiError.errors ?? {};
+      // شماره موبایل تکراری — به‌جای زیر فیلد، با Toast نمایش داده می‌شود
+      if (rawErrors.mobile || rawErrors.phone) {
+        setFieldErrors({});
+        toast.error(t("admin.userCreateMobileDuplicate"));
+        return;
+      }
+      const errors = Object.keys(rawErrors).length > 0 ? mapFieldErrors(rawErrors) : {};
       if (apiError.status === 422 && Object.keys(errors).length > 0) {
         setFieldErrors(errors);
         return;
@@ -222,6 +228,7 @@ export function AdminUserCreatePanel({
               <Input
                 label={t("checkout.fullName")}
                 value={name}
+                requiredMark
                 error={fieldErrors.name}
                 inlineError
                 onErrorDismiss={() => clearFieldError("name")}
@@ -234,6 +241,7 @@ export function AdminUserCreatePanel({
                 inputMode="numeric"
                 pattern="[0-9]*"
                 autoComplete="tel"
+                requiredMark
                 error={fieldErrors.mobile}
                 inlineError
                 onErrorDismiss={() => clearFieldError("mobile")}
@@ -255,6 +263,7 @@ export function AdminUserCreatePanel({
               <Input
                 label={t("admin.shopName")}
                 value={shopName}
+                requiredMark
                 error={fieldErrors.shop_name}
                 inlineError
                 onErrorDismiss={() => clearFieldError("shop_name")}
@@ -270,6 +279,7 @@ export function AdminUserCreatePanel({
                     : t("admin.email")
                 }
                 value={email}
+                requiredMark={!optionalCredentials}
                 dir="ltr"
                 type="email"
                 autoComplete="off"
@@ -286,6 +296,7 @@ export function AdminUserCreatePanel({
                     : t("auth.passwordLabel")
                 }
                 value={password}
+                requiredMark={!optionalCredentials}
                 dir="ltr"
                 type="password"
                 autoComplete="new-password"
@@ -306,6 +317,7 @@ export function AdminUserCreatePanel({
               inlineErrors
               onProvinceErrorDismiss={() => clearFieldError("province")}
               onCityErrorDismiss={() => clearFieldError("city")}
+              requiredStars={!optionalCredentials}
               trailingField={
                 <Input
                   label={t("admin.postalCode")}
@@ -322,7 +334,9 @@ export function AdminUserCreatePanel({
             <div className="flex min-h-0 flex-1 flex-col gap-1">
               <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
                 {t("admin.address")}
-                <span className="text-red-500 mr-1">*</span>
+                {!optionalCredentials && (
+                  <span className="text-red-500 mr-1">*</span>
+                )}
               </label>
               <textarea
                 value={streetAddress}
