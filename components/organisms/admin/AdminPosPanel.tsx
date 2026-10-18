@@ -18,7 +18,11 @@ import {
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
-import { formatAmountInputValue } from "@/lib/i18n/format";
+import {
+  formatAmountInputValue,
+  normalizeAmountDigits,
+  toPersianDigits,
+} from "@/lib/i18n/format";
 import {
   fetchPosProducts,
   usePosCustomerSearch,
@@ -149,9 +153,44 @@ export function AdminPosPanel() {
     customer.name.trim().length >= 2 &&
     customer.name.trim() !== guestCustomerLabel &&
     displayedCustomerResults.length === 0;
+  // ── ساختار گزینه‌های dropdown مشتری ──
+  // index 0 = «مشتری گذری»؛ سپس نتیجه‌ها (1..N)؛ یا ردیف «ایجاد مشتری» (index 1)
+  const showCustomerResultsSection =
+    !walkInCustomer && selectedCustomerId === null;
+  const customerCreateVisible =
+    showCustomerResultsSection &&
+    customerLookupMissing &&
+    displayedCustomerResults.length === 0;
+  const customerResultCount = showCustomerResultsSection
+    ? displayedCustomerResults.length
+    : 0;
+  // تعداد گزینه‌های انتخاب‌پذیر (شامل «مشتری گذری»)
+  const customerOptionCount =
+    1 +
+    (customerResultCount > 0
+      ? customerResultCount
+      : customerCreateVisible
+        ? 1
+        : 0);
   const openCreateCustomer = () => {
     setCustomerSearchOpen(false);
     setShowCreateCustomer(true);
+  };
+
+  // ── نمایش ارقام — فقط برای خوانایی (موبایل ۴-۳-۴، فارسی وقتی سایت فارسی است) ──
+  const formatPhoneDisplay = (raw: string, loc: string) => {
+    const latin = normalizeAmountDigits(raw).replace(/\D/g, "");
+    if (!latin) return "";
+    const grouped =
+      latin.length === 11
+        ? `${latin.slice(0, 4)} ${latin.slice(4, 7)} ${latin.slice(7)}`
+        : latin;
+    return loc === "fa" ? toPersianDigits(grouped) : grouped;
+  };
+  const formatNationalCodeDisplay = (raw: string, loc: string) => {
+    const latin = normalizeAmountDigits(raw).replace(/\D/g, "");
+    if (!latin) return "";
+    return loc === "fa" ? toPersianDigits(latin) : latin;
   };
 
   const parseUnitPrice = (value: string) => {
@@ -322,7 +361,6 @@ export function AdminPosPanel() {
   const handleCustomerNameKeyDown = (
     event: React.KeyboardEvent<HTMLInputElement>
   ) => {
-    const customerOptionCount = displayedCustomerResults.length + 1;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       if (customerSearchOpen) {
@@ -330,9 +368,9 @@ export function AdminPosPanel() {
           Math.min(index + 1, customerOptionCount - 1)
         );
       } else if (customerLookupMissing) {
-        // dropdown بسته — فلش پایین مستقیم روی گزینه «ایجاد مشتری» می‌رود
+        // dropdown بسته — باز می‌شود و فلش روی گزینه «ایجاد مشتری» می‌نشیند
         setCustomerSearchOpen(true);
-        setActiveCustomerIndex(0);
+        setActiveCustomerIndex(customerOptionCount - 1);
       }
     } else if (event.key === "ArrowUp" && customerSearchOpen) {
       event.preventDefault();
@@ -340,39 +378,40 @@ export function AdminPosPanel() {
         index <= 0 ? customerOptionCount - 1 : index - 1
       );
     } else if (event.key === "Enter") {
-      if (customerSearchOpen && activeCustomerIndex === 0 && !customerLookupMissing) {
-        event.preventDefault();
-        selectWalkInCustomer();
-        return;
-      }
       if (searchingCustomers) {
         event.preventDefault();
         return;
       }
-      if (customerSearchOpen) {
-        event.preventDefault();
-        if (activeCustomerIndex === 0) {
+      const idx = activeCustomerIndex;
+      const pickEnterOption = () => {
+        // ردیف «ایجاد مشتری» آخرین گزینه است (وقتی نتیجه‌ای نباشد)
+        if (customerCreateVisible && idx === customerOptionCount - 1) {
+          openCreateCustomer();
+        } else if (idx >= 1 && customerResultCount > 0) {
+          selectCustomer(displayedCustomerResults[idx - 1]);
+        } else if (idx === 0) {
           selectWalkInCustomer();
-        } else if (activeCustomerIndex > 0) {
-          selectCustomer(displayedCustomerResults[activeCustomerIndex - 1]);
-        } else if (displayedCustomerResults.length > 0) {
+        } else if (customerResultCount > 0) {
           selectCustomer(displayedCustomerResults[0]);
-        } else if (customerLookupMissing) {
-          // مشتری یافت نشد — فرم ایجاد مشتری باز می‌شود
+        } else if (customerCreateVisible) {
           openCreateCustomer();
         } else {
           selectWalkInCustomer();
         }
+      };
+      if (customerSearchOpen) {
+        event.preventDefault();
+        pickEnterOption();
       } else if (customerLookupMissing) {
-        // dropdown بسته است (مثلاً بعد از blur) — Enter باز هم ایجاد مشتری را باز می‌کند
+        // بعد از blur dropdown بسته است — Enter فرم ایجاد مشتری را باز می‌کند
         event.preventDefault();
         openCreateCustomer();
       }
     } else if (event.key === "Tab" && customerLookupMissing) {
-      // Tab از فیلد نام — مشتری یافت نشد؛ فرم ایجاد مشتری باز می‌شود
       openCreateCustomer();
     } else if (event.key === "Escape") {
       setCustomerSearchOpen(false);
+      setActiveCustomerIndex(-1);
     }
   };
 
@@ -755,7 +794,14 @@ export function AdminPosPanel() {
                       type="button"
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={openCreateCustomer}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-orange-500 transition hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10"
+                      data-active={
+                        activeCustomerIndex === customerOptionCount - 1 || undefined
+                      }
+                      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start transition ${
+                        activeCustomerIndex === customerOptionCount - 1
+                          ? "bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-300"
+                          : "text-orange-500 hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10"
+                      }`}
                     >
                       <Icon name="plus" className="h-4 w-4 shrink-0" />
                       <span className="font-dana-medium text-sm">
@@ -774,16 +820,30 @@ export function AdminPosPanel() {
         </div>
         <Input
           label={t("admin.posCustomerPhone")}
-          value={customer.phone}
+          dir="ltr"
+          contentCenter
+          readOnly
+          className="text-center placeholder:text-center"
+          value={formatPhoneDisplay(customer.phone, locale)}
+          placeholder={locale === "fa" ? "—" : "-"}
           onFocus={handleCustomerPhoneFocus}
-          onChange={(e) => setCustomer((c) => ({ ...c, phone: e.target.value }))}
         />
         {issueInvoice && (
           <Input
             label={t("admin.posCustomerNationalCode")}
-            value={customer.nationalCode}
+            dir="ltr"
+            contentCenter
+            inputMode="numeric"
+            className="text-center placeholder:text-center"
+            value={formatNationalCodeDisplay(customer.nationalCode, locale)}
             onChange={(e) =>
-              setCustomer((c) => ({ ...c, nationalCode: e.target.value }))
+              setCustomer((c) => ({
+                ...c,
+                nationalCode: normalizeAmountDigits(e.target.value).replace(
+                  /\D/g,
+                  ""
+                ),
+              }))
             }
           />
         )}
