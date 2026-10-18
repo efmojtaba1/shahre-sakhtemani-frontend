@@ -132,6 +132,8 @@ export interface PosOrder {
 }
 
 export interface PosCreateSalePayload {
+  /** شناسه کاربر انتخاب‌شده/تازه‌ساخته — برای چسباندن کد ملی به پروفایل */
+  customer_id?: number;
   customer?: {
     name?: string;
     first_name?: string;

@@ -558,6 +558,7 @@ export function AdminPosPanel() {
 
     const customerName = customer.name.trim();
     const payload: PosCreateSalePayload = {
+      customer_id: selectedCustomerId ?? undefined,
       customer: walkInCustomer ? undefined : {
         name: customerName || undefined,
         first_name: customerName.split(" ")[0] || undefined,
