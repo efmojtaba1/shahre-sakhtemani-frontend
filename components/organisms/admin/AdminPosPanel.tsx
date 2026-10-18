@@ -928,9 +928,9 @@ export function AdminPosPanel() {
                 <col />
                 <col className="w-[120px]" />
                 <col className="w-[80px]" />
-                <col className="w-[100px]" />
-                <col className="w-[100px]" />
                 <col className="w-[110px]" />
+                <col className="w-[110px]" />
+                <col className="w-[130px]" />
                 <col className="w-[40px]" />
               </colgroup>
               <thead>
@@ -1106,7 +1106,7 @@ export function AdminPosPanel() {
           <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 md:border-s md:border-t-0 md:ps-3 md:pt-0">
             <div className="flex flex-col gap-1 text-sm">
             <div className="flex justify-between text-gray-500 dark:text-gray-300">
-              <span>جمع کل</span>
+              <span>جمع</span>
               <span>{formatMoney(cartTotals.subtotal)}</span>
             </div>
             <div className="flex justify-between text-red-500">
