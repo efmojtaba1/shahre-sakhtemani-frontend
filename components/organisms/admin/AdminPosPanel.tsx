@@ -323,18 +323,24 @@ export function AdminPosPanel() {
     event: React.KeyboardEvent<HTMLInputElement>
   ) => {
     const customerOptionCount = displayedCustomerResults.length + 1;
-    if (event.key === "ArrowDown" && customerSearchOpen) {
+    if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActiveCustomerIndex((index) =>
-        Math.min(index + 1, customerOptionCount - 1)
-      );
+      if (customerSearchOpen) {
+        setActiveCustomerIndex((index) =>
+          Math.min(index + 1, customerOptionCount - 1)
+        );
+      } else if (customerLookupMissing) {
+        // dropdown بسته — فلش پایین مستقیم روی گزینه «ایجاد مشتری» می‌رود
+        setCustomerSearchOpen(true);
+        setActiveCustomerIndex(0);
+      }
     } else if (event.key === "ArrowUp" && customerSearchOpen) {
       event.preventDefault();
       setActiveCustomerIndex((index) =>
         index <= 0 ? customerOptionCount - 1 : index - 1
       );
     } else if (event.key === "Enter") {
-      if (customerSearchOpen && activeCustomerIndex === 0) {
+      if (customerSearchOpen && activeCustomerIndex === 0 && !customerLookupMissing) {
         event.preventDefault();
         selectWalkInCustomer();
         return;
