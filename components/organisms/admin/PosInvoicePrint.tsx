@@ -97,13 +97,23 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
 
         {/* بدنه قابل چاپ */}
         <div className="scrollbar-ghost overflow-y-auto px-6 py-5 print:overflow-visible">
-          <div className="text-center">
-            <h2 className="text-xl font-extrabold tracking-tight">
-              فروشگاه شهر ساختمانی
-            </h2>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              فاکتور فروش حضوری
-            </p>
+          <div className="relative">
+            <div className="text-center">
+              <h2 className="text-xl font-extrabold tracking-tight">
+                فروشگاه شهر ساختمانی
+              </h2>
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                فاکتور فروش حضوری
+              </p>
+            </div>
+            {qrUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={qrUrl}
+                alt="QR فاکتور"
+                className="absolute top-0 end-0 h-[72px] w-[72px]"
+              />
+            ) : null}
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-dashed border-zinc-300 py-3 text-[11px] dark:border-zinc-600">
@@ -135,19 +145,19 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
             </div>
           </div>
 
-          {/* اطلاعات خریدار */}
-          {order.sold_to ? (
-            <div className="mt-3 rounded-lg bg-zinc-50 px-3 py-2 text-[11px] dark:bg-zinc-800">
-              <div className="font-bold">اطلاعات خریدار</div>
-              <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
-                <div>نام: {order.sold_to.name ?? "—"}</div>
-                <div>تلفن: {order.sold_to.phone ?? "—"}</div>
-                {order.sold_to.national_code ? (
-                  <div>کد ملی: {order.sold_to.national_code}</div>
-                ) : null}
+          {/* اطلاعات خریدار — همیشه نمایش داده می‌شود (فروش حضوری) */}
+          <div className="mt-3 rounded-lg bg-zinc-50 px-3 py-2 text-[11px] dark:bg-zinc-800">
+            <div className="font-bold">اطلاعات خریدار</div>
+            <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
+              <div>
+                نام: {order.sold_to?.name ?? t("admin.posGuestCustomer")}
               </div>
+              <div>تلفن: {order.sold_to?.phone ?? "—"}</div>
+              {order.sold_to?.national_code ? (
+                <div>کد ملی: {order.sold_to.national_code}</div>
+              ) : null}
             </div>
-          ) : null}
+          </div>
 
           {/* اقلام */}
           <table className="mt-4 w-full border-collapse text-[11px]">
@@ -201,22 +211,24 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
                 {formatMoney(order.total_items_amount)}
               </span>
             </div>
-            {order.total_discount_amount ? (
-              <div className="flex justify-between text-rose-600">
-                <span>تخفیف کل فاکتور</span>
-                <span className="tabular-nums">
-                  - {formatMoney(order.total_discount_amount)}
-                </span>
-              </div>
-            ) : null}
-            {order.tax_amount ? (
-              <div className="flex justify-between">
-                <span className="text-zinc-500 dark:text-zinc-400">
-                  مالیات ({order.tax_rate}%)
-                </span>
-                <span className="tabular-nums">{formatMoney(order.tax_amount)}</span>
-              </div>
-            ) : null}
+            <div className="flex justify-between">
+              <span className="text-zinc-500 dark:text-zinc-400">تخفیف</span>
+              <span
+                className={`tabular-nums ${order.total_discount_amount ? "text-rose-600" : ""}`}
+              >
+                {order.total_discount_amount
+                  ? `- ${formatMoney(order.total_discount_amount)}`
+                  : formatMoney(0)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-zinc-500 dark:text-zinc-400">
+                مالیات ({order.tax_rate ?? 0}٪)
+              </span>
+              <span className="tabular-nums">
+                {formatMoney(order.tax_amount ?? 0)}
+              </span>
+            </div>
             <div className="flex justify-between border-t border-zinc-300 pt-1.5 text-sm font-extrabold dark:border-zinc-600">
               <span>مبلغ نهایی</span>
               <span className="tabular-nums">
@@ -254,24 +266,16 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
             </div>
           ) : null}
 
-          {/* بارکد خطی + QR — هر کدام داخل بوردر نقطه‌چین ریز، با ارتفاع برابر */}
-          <div className="mt-5 flex flex-wrap items-stretch justify-center gap-3">
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-400 px-5 py-2 dark:border-zinc-500">
-              {barcodeSvg ? (
-                <div
-                  className="max-w-full overflow-hidden"
-                  dangerouslySetInnerHTML={{ __html: barcodeSvg }}
-                />
-              ) : null}
-              <div className="mt-1 text-[10px] text-zinc-500 dark:text-zinc-400">
-                {order.barcode}
-              </div>
-            </div>
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-400 px-5 py-2 dark:border-zinc-500">
-              {qrUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={qrUrl} alt="QR فاکتور" className="h-[64px] w-[64px]" />
-              ) : null}
+          {/* بارکد خطی قابل اسکن با اسکنر لیزری — عدد فقط به‌صورت متنی زیر تصویر */}
+          <div className="mt-5 flex flex-col items-center gap-1">
+            {barcodeSvg ? (
+              <div
+                className="max-w-full overflow-hidden"
+                dangerouslySetInnerHTML={{ __html: barcodeSvg }}
+              />
+            ) : null}
+            <div className="text-[10px] text-zinc-500 dark:text-zinc-400">
+              {order.barcode}
             </div>
           </div>
 

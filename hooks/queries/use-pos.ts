@@ -185,6 +185,9 @@ export function useCreatePosSale() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin", "pos"] });
       qc.invalidateQueries({ queryKey: queryKeys.admin.orders() });
+      // کسر موجودی — لیست/جزئیات محصولات در پنل مدیریت تازه شود
+      qc.invalidateQueries({ queryKey: queryKeys.admin.products() });
+      qc.invalidateQueries({ queryKey: ["admin", "product"] });
     },
   });
 }
@@ -243,6 +246,9 @@ export function useCancelPosSale() {
       qc.invalidateQueries({ queryKey: queryKeys.admin.posOrder(orderId) });
       qc.invalidateQueries({ queryKey: ["admin", "pos"] });
       qc.invalidateQueries({ queryKey: queryKeys.admin.orders() });
+      // برگشت موجودی — لیست/جزئیات محصولات تازه شود
+      qc.invalidateQueries({ queryKey: queryKeys.admin.products() });
+      qc.invalidateQueries({ queryKey: ["admin", "product"] });
     },
   });
 }
