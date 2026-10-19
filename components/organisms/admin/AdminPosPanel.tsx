@@ -815,21 +815,18 @@ export function AdminPosPanel() {
   };
 
   // ── تایید مودال دریافت وجه باقیمانده — ثبت ادامه می‌یابد ──
+  // پرداخت باقیمانده به‌صورت ردیف جدید ثبت می‌شود (نه ادغام در ردیف موجود) تا
+  // هر دو روش (کارتخوان + نقدی) در فاکتور و پیش‌نمایش نمایش داده شوند.
   // cash: دریافت نقدی از مشتری؛ pos: مبلغ باقیمانده به دستگاه کارتخوان ارسال می‌شود
   const confirmCashRemainder = (method: "cash" | "pos") => {
     if (cashRemainderAmount === null) return;
     const base = paymentRows.filter(
       (_, index) => index !== autoRemainderPaymentIndex
     );
-    const existingIdx = base.findIndex((row) => row.method === method);
-    const nextRows: PaymentRow[] =
-      existingIdx >= 0
-        ? base.map((row, i) =>
-            i === existingIdx
-              ? { ...row, amount: row.amount + cashRemainderAmount }
-              : row
-          )
-        : [...base, { method, amount: cashRemainderAmount, reference: "" }];
+    const nextRows: PaymentRow[] = [
+      ...base.filter((row) => row.amount > 0),
+      { method, amount: cashRemainderAmount, reference: "" },
+    ];
     setPaymentRows(nextRows);
     setAutoRemainderPaymentIndex(null);
     setCashRemainderAmount(null);
@@ -1716,9 +1713,16 @@ export function AdminPosPanel() {
               <Button
                 variant="primary"
                 className="flex-1"
-                onClick={() => confirmCashRemainder("pos")}
+                onClick={() => confirmCashRemainder("cash")}
               >
                 {t("admin.posCashRemainderConfirm")}
+              </Button>
+              <Button
+                variant="primary"
+                className="flex-1"
+                onClick={() => confirmCashRemainder("pos")}
+              >
+                {t("admin.posCashRemainderPos")}
               </Button>
             </div>
           </div>

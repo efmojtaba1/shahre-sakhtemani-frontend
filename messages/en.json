@@ -1175,6 +1175,7 @@
     "posCashRemainderTitle": "Collect cash",
     "posCashRemainderBody": "Collect {amount} ({words}) from the customer in cash",
     "posCashRemainderConfirm": "Confirm & settle",
+    "posCashRemainderPos": "Send to card terminal",
     "posCreditSaleLocked": "Credit sale is not available for walk-in customers — select a customer first",
     "posOfficialRequiresCustomer": "Customer name is required for an official invoice",
     "posCancelOrder": "Cancel invoice",

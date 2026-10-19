@@ -1174,6 +1174,7 @@
     "posCashRemainderTitle": "دریافت وجه نقدی",
     "posCashRemainderBody": "مبلغ {amount} ({words}) را به‌صورت نقدی از مشتری دریافت کنید",
     "posCashRemainderConfirm": "تایید و تسویه",
+    "posCashRemainderPos": "ارسال به کارتخوان",
     "posCreditSaleLocked": "فروش امانی برای مشتری گذری در دسترس نیست — ابتدا مشتری را انتخاب کنید",
     "posOfficialRequiresCustomer": "برای فاکتور رسمی، نام مشتری الزامی است",
     "posCancelOrder": "ابطال فاکتور",

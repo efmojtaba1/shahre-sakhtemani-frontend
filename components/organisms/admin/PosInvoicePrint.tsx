@@ -105,7 +105,7 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
         {/* بدنه قابل چاپ */}
         <div className="scrollbar-ghost overflow-y-auto px-6 py-5 print:overflow-visible">
           <div className="relative">
-            <div className="text-center">
+            <div className="text-start">
               <h2 className="text-xl font-extrabold tracking-tight">
                 فروشگاه شهر ساختمانی
               </h2>
@@ -273,11 +273,11 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
             </div>
           ) : null}
 
-          {/* بارکد خطی قابل اسکن با اسکنر لیزری — عدد داخل تصویر نمایش داده می‌شود */}
+          {/* بارکد خطی قابل اسکن با اسکنر لیزری — عدد داخل تصویر، عرض محدود به عرض فاکتور */}
           <div className="mt-5 flex flex-col items-center gap-1">
             {barcodeSvg ? (
               <div
-                className="max-w-full overflow-hidden"
+                className="w-full max-w-full overflow-hidden [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full"
                 dangerouslySetInnerHTML={{ __html: barcodeSvg }}
               />
             ) : null}
