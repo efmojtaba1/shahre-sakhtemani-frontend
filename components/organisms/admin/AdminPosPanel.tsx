@@ -714,12 +714,16 @@ export function AdminPosPanel() {
     const customerName = customer.name.trim();
     return {
       customer_id: selectedCustomerId ?? undefined,
-      customer: walkInCustomer ? undefined : {
-        name: customerName || undefined,
-        first_name: customerName.split(" ")[0] || undefined,
-        last_name: customerName.split(" ").slice(1).join(" ") || undefined,
+      customer: {
+        ...(walkInCustomer
+          ? {}
+          : {
+              name: customerName || undefined,
+              first_name: customerName.split(" ")[0] || undefined,
+              last_name: customerName.split(" ").slice(1).join(" ") || undefined,
+              national_code: customer.nationalCode.trim() || undefined,
+            }),
         phone: customer.phone.trim() || undefined,
-        national_code: customer.nationalCode.trim() || undefined,
       },
       items: cart.map((c) => ({
         variation_id: c.variationId,
@@ -1073,10 +1077,17 @@ export function AdminPosPanel() {
           label={t("admin.posCustomerPhone")}
           dir="ltr"
           contentCenter
-          readOnly
+          readOnly={!walkInCustomer}
           className="text-center placeholder:text-center"
           value={formatPhoneDisplay(customer.phone, locale)}
           placeholder={locale === "fa" ? "—" : "-"}
+          onChange={(event) => {
+            if (!walkInCustomer) return;
+            setCustomer((current) => ({
+              ...current,
+              phone: normalizeAmountDigits(event.target.value).replace(/\D/g, "").slice(0, 20),
+            }));
+          }}
           onFocus={handleCustomerPhoneFocus}
         />
         {issueInvoice && (
@@ -1387,14 +1398,14 @@ export function AdminPosPanel() {
           className="grid grid-cols-1 gap-3 border-t border-gray-100 px-3 py-2 dark:border-white/10 md:grid-cols-[2fr_1fr]"
         >
           <div className="min-w-0">
-          <div className="mb-0.5 grid grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px] items-end gap-2">
+          <div className="mb-0.5 grid grid-cols-[8rem_8rem_34px_34px] items-end gap-2 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px]">
             <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
               روش پرداخت
             </span>
             <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
               {t("admin.posPaymentAmount")}
             </span>
-            <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+            <span className="hidden text-sm font-dana-medium text-zinc-700 dark:text-white md:block">
               {t("admin.posPaymentReference")}
             </span>
             <span />
@@ -1402,7 +1413,7 @@ export function AdminPosPanel() {
           </div>
           <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
             {paymentRows.map((row, idx) => (
-              <div key={idx} className="grid grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px] items-center gap-2">
+              <div key={idx} className="grid grid-cols-[8rem_8rem_34px_34px] items-center gap-2 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px]">
                 <div className="min-w-0">
                   <select
                     value={row.method}
@@ -1439,7 +1450,7 @@ export function AdminPosPanel() {
                     }
                   />
                 </div>
-                <div className="flex-1">
+                <div className="hidden min-w-0 md:flex">
                   <Input
                     label={t("admin.posPaymentReference")}
                     hideLabel
