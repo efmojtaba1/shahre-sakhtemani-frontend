@@ -17,7 +17,6 @@ import {
   ADMIN_USER_CREATE_GRID_3_CLASS,
   ADMIN_USER_DIVIDER_CLASS,
   ADMIN_USER_FORM_FILL_CLASS,
-  ADMIN_USER_GRID_ROW_2_CLASS,
   ADMIN_USER_PANEL_CLASS,
   ADMIN_USER_PANEL_INNER_CLASS,
   ADMIN_USER_SCROLL_BODY_CLASS,
@@ -155,15 +154,7 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          <div className={ADMIN_USER_GRID_ROW_2_CLASS}>
-            <Input
-              label={t("admin.email")}
-              value={displayValue(user.email)}
-              readOnly
-              dir="ltr"
-              fillHeight
-              className={READONLY_FIELD_CLASS}
-            />
+          <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-4">
             <Input
               label={t("admin.role")}
               value={roleLabel}
@@ -171,19 +162,24 @@ export function AdminUserDetailPanel({
               fillHeight
               className={READONLY_FIELD_CLASS}
             />
-          </div>
-
-          {showShopField && (
-            <div className="grid shrink-0 items-stretch gap-2 sm:grid-cols-1">
+            {showShopField && (
               <Input
                 label={adminUserShopFieldLabel(user.role, t)}
                 value={displayValue(shopDisplay)}
                 readOnly
                 fillHeight
-                className={READONLY_FIELD_CLASS}
+                className={`${READONLY_FIELD_CLASS} sm:col-span-2`}
               />
-            </div>
-          )}
+            )}
+            <Input
+              label={t("admin.email")}
+              value={displayValue(user.email)}
+              readOnly
+              dir="ltr"
+              fillHeight
+              className={`${READONLY_FIELD_CLASS} ${showShopField ? "" : "sm:col-span-3"}`}
+            />
+          </div>
 
           <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
             <Input
