@@ -20,6 +20,7 @@ import {
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import {
   formatAmountInputValue,
+  formatIntegerDigits,
   normalizeAmountDigits,
   toPersianDigits,
 } from "@/lib/i18n/format";
@@ -1219,7 +1220,7 @@ export function AdminPosPanel() {
                       <td className="min-w-0 px-2 py-2.5 align-middle text-zinc-700 dark:text-white">
                         <span className="block truncate font-dana-medium">{item.name}</span>
                         <span className="block truncate text-xs text-gray-400">
-                          {item.variationName || "تنوع پیش‌فرض"} • موجودی: {item.maxQty}
+                          {item.variationName || "تنوع پیش‌فرض"} • موجودی: {formatIntegerDigits(item.maxQty, locale)}
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle">
@@ -1234,11 +1235,20 @@ export function AdminPosPanel() {
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle">
                         <input
-                          type="number"
-                          min={1}
-                          max={item.maxQty}
-                          value={item.qty}
-                          onChange={(e) => updateCartItem(item.variationId, { qty: Math.max(1, Math.min(Number(e.target.value), item.maxQty)) })}
+                          type="text"
+                          inputMode="numeric"
+                          value={formatIntegerDigits(item.qty, locale)}
+                          onChange={(e) => {
+                            const parsed = parseInt(
+                              normalizeAmountDigits(e.target.value).replace(/\D/g, ""),
+                              10
+                            );
+                            updateCartItem(item.variationId, {
+                              qty: Number.isNaN(parsed)
+                                ? 1
+                                : Math.max(1, Math.min(parsed, item.maxQty)),
+                            });
+                          }}
                           aria-label={t("admin.posQty")}
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />

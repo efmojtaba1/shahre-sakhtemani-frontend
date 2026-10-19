@@ -5,6 +5,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { generateQrDataUrl } from "@/lib/generate-qr";
 import { generateBarcodeSvg } from "@/lib/generate-barcode";
+import { formatIntegerDigits } from "@/lib/i18n/format";
 import type { PosOrder } from "@/types/pos";
 
 interface Props {
@@ -193,7 +194,9 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
                       </div>
                     ) : null}
                   </td>
-                  <td className="py-1.5 text-center tabular-nums">{it.quantity}</td>
+                  <td className="py-1.5 text-center tabular-nums">
+                    {formatIntegerDigits(it.quantity, locale)}
+                  </td>
                   <td className="py-1.5 text-end tabular-nums">
                     {formatMoneyNoUnit(it.unit_price)}
                   </td>
