@@ -456,6 +456,8 @@ export function AdminPosPanel() {
     setWalkInCustomer(true);
     setCustomerSearchOpen(false);
     setActiveCustomerIndex(-1);
+    // فاکتور رسمی با مشتری گذری سازگار نیست — به عادی برمی‌گردد
+    if (issueInvoice) setIssueInvoice(false);
   };
 
   const handleCustomerNameKeyDown = (
