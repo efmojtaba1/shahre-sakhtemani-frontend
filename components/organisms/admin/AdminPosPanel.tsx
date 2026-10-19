@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -98,6 +98,10 @@ export function AdminPosPanel() {
   const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
   const [cashRemainderAmount, setCashRemainderAmount] = useState<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchResultsRef = useRef<HTMLDivElement>(null);
+  const searchResultsViewportRef = useRef<HTMLDivElement>(null);
+  const paymentSummaryRef = useRef<HTMLDivElement>(null);
+  const [searchResultsHeight, setSearchResultsHeight] = useState<number | null>(null);
   const seededEditingIdRef = useRef<number | null>(null);
   const focusCustomerNameInput = useCallback(() => {
     document.getElementById("pos-customer-name-input")?.focus();
@@ -337,6 +341,33 @@ export function AdminPosPanel() {
     setShowInvoicesForm(false);
     setTimeout(() => searchInputRef.current?.focus(), 0);
   }, [isEditing, editingOrder]);
+
+  // هم‌ترازی انتهای نتایج جستجو با انتهای بخش پرداخت/جمع‌بندی
+  useLayoutEffect(() => {
+    const measure = () => {
+      const results = searchResultsRef.current;
+      const summary = paymentSummaryRef.current;
+      if (!results || !summary || typeof window === "undefined") return;
+      if (window.innerWidth < 1024) {
+        setSearchResultsHeight(null);
+        return;
+      }
+      const nextHeight = Math.max(0, summary.getBoundingClientRect().bottom - results.getBoundingClientRect().top);
+      setSearchResultsHeight((current) =>
+        current !== null && Math.abs(current - nextHeight) < 1 ? current : nextHeight
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (paymentSummaryRef.current) observer.observe(paymentSummaryRef.current);
+    if (searchResultsRef.current) observer.observe(searchResultsRef.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [displayedSearchResults.length, searching, search]);
 
   // ── افزودن محصول به سبد ──
   const addToCart = useCallback(
@@ -1073,9 +1104,8 @@ export function AdminPosPanel() {
           </span>
           <div className="flex min-h-0 flex-1 items-center gap-1.5">
             {(["cash", "credit"] as const).map((type) => {
-              // امانی برای مشتری گذری و فاکتور رسمی مجاز نیست
-              const creditLocked =
-                type === "credit" && (walkInCustomer || issueInvoice);
+              // امانی فقط برای فاکتور رسمی مجاز نیست؛ با برگشت به فاکتور عادی دوباره فعال می‌شود
+              const creditLocked = type === "credit" && issueInvoice;
               return (
                 <button
                   key={type}
@@ -1146,18 +1176,19 @@ export function AdminPosPanel() {
           }
         />
           {(displayedSearchResults.length > 0 || (searching && search.trim())) && (
-          <div className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-2xl border border-gray-200 bg-white p-1 shadow-xl shadow-black/10 dark:border-white/15 dark:bg-zinc-900">
+          <div
+            ref={searchResultsRef}
+            className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-2xl border border-gray-200 bg-white p-1 shadow-xl shadow-black/10 dark:border-white/15 dark:bg-zinc-900"
+            style={searchResultsHeight !== null ? { height: searchResultsHeight } : undefined}
+          >
               {displayedSearchResults.length === 0 ? (
                 <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-300">
                   {t("admin.posProductSearching")}
                 </p>
               ) : (
                 <div
-                  className="min-h-0"
-                  style={{
-                    height: Math.min(displayedSearchResults.length * 128, 384),
-                    maxHeight: "min(50vh, 24rem)",
-                  }}
+                  ref={searchResultsViewportRef}
+                  className="min-h-0 h-full"
                 >
                   <AdminListWithScrollbarRail
                     contentKey={`${search}-${displayedSearchResults.map((product) => product.id).join(",")}`}
@@ -1351,7 +1382,10 @@ export function AdminPosPanel() {
         </div>
 
         {/* پرداخت‌ها */}
-        <div className="grid grid-cols-1 gap-3 border-t border-gray-100 px-3 py-2 dark:border-white/10 md:grid-cols-[2fr_1fr]">
+        <div
+          ref={paymentSummaryRef}
+          className="grid grid-cols-1 gap-3 border-t border-gray-100 px-3 py-2 dark:border-white/10 md:grid-cols-[2fr_1fr]"
+        >
           <div className="min-w-0">
           <div className="mb-0.5 grid grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px] items-end gap-2">
             <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
