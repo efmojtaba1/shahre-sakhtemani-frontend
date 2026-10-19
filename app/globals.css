@@ -715,3 +715,30 @@ html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast-
 html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast--warning .Toastify__progress-bar {
     background: rgb(146 64 14 / 0.45);
 }
+
+/* ── چاپ فاکتور فروش حضوری (POS) ──
+   وقتی مودال پیش‌نمایش فاکتور باز است، body کلاس pos-invoice-printing می‌گیرد.
+   در حالت چاپ: همه‌چیز پنهان، فقط بدنهٔ فاکتور (pos-invoice-print-root) قابل مشاهده. */
+@media print {
+  body.pos-invoice-printing * {
+    visibility: hidden;
+  }
+  body.pos-invoice-printing .pos-invoice-print-root,
+  body.pos-invoice-printing .pos-invoice-print-root * {
+    visibility: visible;
+  }
+  body.pos-invoice-printing .pos-invoice-print-root {
+    position: static !important;
+    inset: auto !important;
+    background: #fff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  body.pos-invoice-printing .pos-invoice-print-root > div {
+    max-width: none !important;
+    max-height: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+}

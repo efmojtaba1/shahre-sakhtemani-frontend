@@ -237,6 +237,51 @@ async function cancelPosSale(orderId: number | string): Promise<PosOrder> {
   return res.data;
 }
 
+interface UpdatePosSaleBody {
+  items: PosCreateSalePayload["items"];
+  payments?: PosCreateSalePayload["payments"];
+  sale_type?: PosCreateSalePayload["sale_type"];
+  discount_amount?: number;
+  tax_rate?: number;
+}
+
+async function updatePosSale(
+  orderId: number | string,
+  body: UpdatePosSaleBody
+): Promise<PosOrder> {
+  const res = await queryFetch<{ data: PosOrder; message?: string }>(
+    `/backend/admin/pos/orders/${orderId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(body),
+      timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+    }
+  );
+  return res.data;
+}
+
+/** ویرایش یک فاکتور حضوری (اقلام/تخفیف + پرداخت جدید) */
+export function useUpdatePosSale() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      orderId,
+      body,
+    }: {
+      orderId: number | string;
+      body: UpdatePosSaleBody;
+    }) => updatePosSale(orderId, body),
+    onSuccess: (_data, { orderId }) => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.posOrder(orderId) });
+      qc.invalidateQueries({ queryKey: ["admin", "pos"] });
+      qc.invalidateQueries({ queryKey: queryKeys.admin.orders() });
+      // تغییر موجودی — لیست/جزئیات محصولات تازه شود
+      qc.invalidateQueries({ queryKey: queryKeys.admin.products() });
+      qc.invalidateQueries({ queryKey: ["admin", "product"] });
+    },
+  });
+}
+
 /** ابطال فاکتور حضوری + برگشت موجودی */
 export function useCancelPosSale() {
   const qc = useQueryClient();

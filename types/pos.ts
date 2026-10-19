@@ -81,6 +81,11 @@ export interface PosOrderItem {
   unit_price: number;
   discount_amount: number;
   total_price: number;
+  /** فیلدهای seed برای حالت ویرایش فاکتور در POS (خالی در نسخه‌های قدیمی بک‌اند) */
+  stock?: number | null;
+  credit_price?: number | null;
+  is_credit_sale?: boolean;
+  unit_label?: string | null;
 }
 
 export interface PosInvoice {

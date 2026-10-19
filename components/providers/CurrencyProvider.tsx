@@ -22,7 +22,11 @@ import {
 } from "@/lib/currency/store-currency";
 import { displayCurrencyForLocale } from "@/lib/i18n/locale-currency";
 import { CURRENCY_COOKIE } from "@/lib/i18n/cookies";
-import { formatMoney, formatMoneyInField } from "@/lib/i18n/format";
+import {
+  formatAmountDigits,
+  formatMoney,
+  formatMoneyInField,
+} from "@/lib/i18n/format";
 import { useShopSettings } from "@/hooks/queries/use-shop-settings";
 import { useExchangeRates } from "@/hooks/queries/use-exchange-rates";
 import type { ExchangeRate } from "@/types";
@@ -49,6 +53,8 @@ interface CurrencyContextValue {
   formatMoney: (amountInBase: number) => string;
   /** مبلغ در فیلد LTR — واحد در fa/ar سمت چپ عدد */
   formatMoneyInField: (amountInBase: number) => string;
+  /** فقط عدد فرمت‌شده (بِی‌واحد پول) — برای ردیف‌های فاکتور */
+  formatMoneyNoUnit: (amountInBase: number) => string;
   formatCardPrice: (amountInBase: number) => CardPriceDisplay;
   convert: (amountInBase: number) => number;
   /** متغیر { unit } برای ترجمه */
@@ -119,6 +125,7 @@ export function CurrencyProvider({
       formatMoney: (amount) => formatMoney(amount, locale, unitLabel),
       formatMoneyInField: (amount) =>
         formatMoneyInField(amount, locale, unitLabel),
+      formatMoneyNoUnit: (amount) => formatAmountDigits(amount, locale),
       formatCardPrice: (amount) =>
         buildCardPrice(amount, currency, locale, rates, suffixLabel),
     }),

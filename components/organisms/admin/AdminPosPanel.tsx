@@ -28,10 +28,13 @@ import {
   usePosCustomerSearch,
   usePosProductSearch,
   useCreatePosSale,
+  useUpdatePosSale,
   usePosOrders,
+  usePosOrder,
   usePosTaxRate,
   type PosCustomerSearchResult,
 } from "@/hooks/queries/use-pos";
+import { numberToPersianWords } from "@/lib/persian-words";
 import type {
   PosCartItem,
   PosCreateSalePayload,
@@ -90,7 +93,14 @@ export function AdminPosPanel() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [printOrder, setPrintOrder] = useState<PosOrder | null>(null);
   const [showInvoicesForm, setShowInvoicesForm] = useState(false);
+  const [invoicesSearch, setInvoicesSearch] = useState("");
+  const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
+  const [cashRemainderAmount, setCashRemainderAmount] = useState<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const seededEditingIdRef = useRef<number | null>(null);
+  const focusCustomerNameInput = useCallback(() => {
+    document.getElementById("pos-customer-name-input")?.focus();
+  }, []);
   const queryClient = useQueryClient();
 
   // ── queries ──
@@ -141,7 +151,34 @@ export function AdminPosPanel() {
     );
   }, [customer.name, customerSearchResults, selectedCustomerId, walkInCustomer]);
   const { data: posOrdersData } = usePosOrders({ per_page: 10 });
-  const recentOrders = posOrdersData?.data ?? [];
+  const recentOrders = useMemo(() => posOrdersData?.data ?? [], [posOrdersData]);
+
+  // ── فیلتر فاکتورها در مودال (شماره فاکتور / بارکد / نام مشتری / شماره موبایل) ──
+  const filteredInvoices = useMemo(() => {
+    const q = invoicesSearch.trim().toLowerCase();
+    if (!q) return recentOrders;
+    return recentOrders.filter((order) =>
+      [
+        order.order_number,
+        order.barcode,
+        order.sold_to?.name,
+        order.sold_to?.phone,
+      ]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(q))
+    );
+  }, [invoicesSearch, recentOrders]);
+
+  // ── شروع ویرایش یک فاکتور — در فرم فروش حضوری باز می‌شود ──
+  const startEditInvoice = (order: PosOrder) => {
+    if (order.status === "canceled" || order.status === "refunded") {
+      toast.error(t("admin.posEditFailedMessage"));
+      return;
+    }
+    setEditingOrderId(order.id);
+    seededEditingIdRef.current = null; // اجازهٔ seed مجدد
+    setShowInvoicesForm(false);
+  };
 
   // ── تشخیص «مشتری وجود ندارد» برای باز کردن فرم ایجاد مشتری ──
   // نام معتبر (غیرِ «مشتری گذری») وارد شده، مشتری انتخاب نشده، جستجو تمام شده
@@ -204,6 +241,12 @@ export function AdminPosPanel() {
   };
 
   const createSale = useCreatePosSale();
+  const updateSale = useUpdatePosSale();
+
+  // ── حالت ویرایش فاکتور ──
+  const { data: editingOrder } = usePosOrder(editingOrderId);
+  const isEditing = editingOrderId !== null;
+  const originalPaid = isEditing ? (editingOrder?.paid_amount ?? 0) : 0;
 
   // ── نرخ مالیات زنده (همان مقدار که بک‌اند روی final_amount اعمال می‌کند) ──
   const { data: liveTaxRate } = usePosTaxRate();
@@ -234,14 +277,62 @@ export function AdminPosPanel() {
     return { subtotal, discount, taxRate, tax, final, paid, due: Math.max(final - paid, 0) };
   }, [cart, paymentRows, liveTaxRate]);
 
+  // در حالت ویرایش، هدفِ پرداخت «باقیماندهٔ» فاکتور است (جمع جدید − پرداخت‌شدهٔ قبلی)
+  const paymentTarget = isEditing
+    ? Math.max(cartTotals.final - originalPaid, 0)
+    : cartTotals.final;
+
   useEffect(() => {
     if (paymentAmountEdited) return;
     setPaymentRows((rows) =>
       rows.map((row, index) =>
-        index === 0 ? { ...row, amount: cartTotals.final } : row
+        index === 0 ? { ...row, amount: paymentTarget } : row
       )
     );
-  }, [cartTotals.final, paymentAmountEdited]);
+  }, [paymentTarget, paymentAmountEdited]);
+
+  // ── Seed سبد و فرم از فاکتور در حال ویرایش (یک بار برای هر فاکتور) ──
+  useEffect(() => {
+    if (!isEditing || !editingOrder || seededEditingIdRef.current === editingOrder.id) {
+      return;
+    }
+    seededEditingIdRef.current = editingOrder.id;
+    setCart(
+      (editingOrder.items ?? []).map((it) => ({
+        variationId: it.variation_id,
+        productId: it.product_id,
+        name: it.product_name,
+        variationName: it.variation_name ?? "",
+        unitLabel: it.unit_label ?? null,
+        price: it.unit_price,
+        creditPrice: it.credit_price ?? null,
+        maxQty: (it.stock ?? 0) + it.quantity, // موجودی فعلی + تعداد همین ردیف
+        isCreditSale: it.is_credit_sale ?? false,
+        qty: it.quantity,
+        discount: it.discount_amount,
+        discountType: "amount" as const,
+        unitPrice: it.unit_price,
+      }))
+    );
+    const soldTo = editingOrder.sold_to;
+    const hasNamedCustomer = Boolean(soldTo?.name);
+    setCustomer({
+      name: soldTo?.name ?? "",
+      phone: soldTo?.phone ?? "",
+      nationalCode: soldTo?.national_code ?? "",
+    });
+    setWalkInCustomer(!hasNamedCustomer);
+    setSelectedCustomerId(null);
+    setIssueInvoice(editingOrder.invoice !== null);
+    // پرداخت‌ها: ردیف اول = باقیماندهٔ قابل پرداخت (برای تسویه در همان فرم)
+    const due = Math.max(editingOrder.due_amount ?? 0, 0);
+    setPaymentRows(due > 0 ? [{ method: "pos", amount: due, reference: "" }] : [{ method: "pos", amount: 0, reference: "" }]);
+    setPaymentAmountEdited(false);
+    setAutoRemainderPaymentIndex(null);
+    setCashRemainderAmount(null);
+    setShowInvoicesForm(false);
+    setTimeout(() => searchInputRef.current?.focus(), 0);
+  }, [isEditing, editingOrder]);
 
   // ── افزودن محصول به سبد ──
   const addToCart = useCallback(
@@ -461,6 +552,11 @@ export function AdminPosPanel() {
 
   // ── تغییر نوع فروش (نقدی/امانی) ──
   const handleSaleTypeChange = (type: "cash" | "credit") => {
+    // مشتری گذری نمی‌تواند امانی بخرد — ابتدا مشتری را انتخاب/ایجاد کنید
+    if (type === "credit" && walkInCustomer) {
+      toast.error(t("admin.posCreditSaleLocked"));
+      return;
+    }
     setSaleType(type);
     setCart((prev) =>
       prev.map((c) => {
@@ -474,6 +570,21 @@ export function AdminPosPanel() {
     );
   };
 
+  // ── تغییر نوع فاکتور (عادی/رسمی) ──
+  // رسمی: مشتری گذری مجاز نیست — نام خالی می‌شود و فوکوس روی فیلد نام می‌رود
+  const handleInvoiceTypeChange = (isOfficial: boolean) => {
+    if (isOfficial && walkInCustomer) {
+      setCustomer({ name: "", phone: "", nationalCode: "" });
+      setWalkInCustomer(false);
+      setSelectedCustomerId(null);
+      setIssueInvoice(true);
+      setCustomerSearchOpen(true);
+      setTimeout(() => focusCustomerNameInput(), 0);
+      return;
+    }
+    setIssueInvoice(isOfficial);
+  };
+
   // ── مدیریت ردیف‌های پرداخت ──
   const updatePaymentRow = (idx: number, patch: Partial<PaymentRow>) => {
     setPaymentRows((prev) => {
@@ -481,7 +592,7 @@ export function AdminPosPanel() {
         i === idx ? { ...row, ...patch } : row
       );
       if (idx > 0 && patch.amount !== undefined) {
-        const totalDue = cartTotals.final;
+        const totalDue = paymentTarget;
         const otherPayments = next.reduce(
           (sum, row, i) => (i === 0 || i === idx ? sum : sum + row.amount),
           0
@@ -505,7 +616,7 @@ export function AdminPosPanel() {
   const addPaymentRow = () => {
     setPaymentRows((prev) => {
       const paid = prev.reduce((sum, row) => sum + (row.amount || 0), 0);
-      const remainder = Math.max(0, Math.round(cartTotals.final - paid));
+      const remainder = Math.max(0, Math.round(paymentTarget - paid));
       return [...prev, { method: "cash", amount: remainder, reference: "" }];
     });
   };
@@ -537,87 +648,32 @@ export function AdminPosPanel() {
   const canInjectFinalAmount = cart.length > 0;
   const injectFinalAmount = () => {
     if (!canInjectFinalAmount) return;
-    setPaymentRows([{ method: "pos", amount: cartTotals.final, reference: "" }]);
+    setPaymentRows([{ method: "pos", amount: paymentTarget, reference: "" }]);
     setAutoRemainderPaymentIndex(null);
     // همگام‌سازی خودکار با تغییرات بعدی سبد از سر گرفته شود
     setPaymentAmountEdited(false);
   };
 
-  // ── ثبت فروش ──
-  const handleSubmit = () => {
-    if (cart.length === 0) {
-      toast.error(t("admin.posCartEmpty"));
-      return;
-    }
-    if (issueInvoice && !customer.nationalCode.trim()) {
-      toast.error(t("admin.posIssueInvoiceHint"));
-      return;
-    }
+  // ── ثبت فروش / ذخیرهٔ ویرایش ──
+  const resetSaleForm = () => {
+    setCart([]);
+    setCustomer({ name: t("admin.posGuestCustomer"), phone: "", nationalCode: "" });
+    setWalkInCustomer(true);
+    setSelectedCustomerId(null);
+    setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
+    setPaymentAmountEdited(false);
+    setAutoRemainderPaymentIndex(null);
+    setIssueInvoice(false);
+    setEditingOrderId(null);
+    seededEditingIdRef.current = null;
+    setTimeout(() => searchInputRef.current?.focus(), 0);
+  };
 
-    // اعتبارسنجی موجودی
-    for (const item of cart) {
-      if (item.qty > item.maxQty) {
-        toast.error(`${t("admin.posInsufficientStock")} — ${item.name}`);
-        return;
-      }
-    }
-
-    // ── تزریق خودکار مبلغ به دستگاه پوز (مثل سیستم‌های فروشگاهی پیشرفته) ──
-    // با کلیک روی «ثبت فروش»، اگر ردیف تکی کارتخوان باشد، مبلغ دقیق قابل‌پرداخت
-    // به آن تزریق می‌شود (فیلد هم به‌صورت بصری به‌روز می‌شود) تا امکان ورود مبلغ
-    // اشتباه توسط کاربر صفر شود. پرداخت‌های چند ردیفی (مثلاً کارتخوان ناقص +
-    // مانده نقدی) دست‌نخورده باقی می‌مانند.
-    let rowsForSubmit = paymentRows;
-    if (
-      saleType === "cash" &&
-      paymentRows.length === 1 &&
-      paymentRows[0].method === "pos" &&
-      paymentRows[0].amount !== cartTotals.final
-    ) {
-      rowsForSubmit = [{ ...paymentRows[0], amount: cartTotals.final }];
-      setPaymentRows(rowsForSubmit);
-    }
-
-    const basePaymentRows = rowsForSubmit.filter(
-      (_, index) => index !== autoRemainderPaymentIndex
-    );
-    const basePaid = basePaymentRows.reduce((sum, row) => sum + row.amount, 0);
-    const remainder = Math.round(cartTotals.final - basePaid);
-    let paymentsForSubmit = rowsForSubmit;
-
-    if (remainder < 0) {
-      toast.error(t("admin.posPaymentMismatch"));
-      return;
-    }
-
-    if (remainder > 0) {
-      const existingRemainder =
-        autoRemainderPaymentIndex === null
-          ? undefined
-          : paymentRows[autoRemainderPaymentIndex];
-      if (
-        existingRemainder?.method !== "cash" ||
-        existingRemainder.amount !== remainder
-      ) {
-        const nextRows = [...basePaymentRows, {
-          method: "cash" as const,
-          amount: remainder,
-          reference: "",
-        }];
-        const nextRemainderIndex = nextRows.length - 1;
-        setPaymentRows(nextRows);
-        setAutoRemainderPaymentIndex(nextRemainderIndex);
-        toast.error(t("admin.posPaymentMismatch"));
-        return;
-      }
-    } else {
-      paymentsForSubmit = basePaymentRows;
-      if (autoRemainderPaymentIndex !== null) setPaymentRows(basePaymentRows);
-      setAutoRemainderPaymentIndex(null);
-    }
-
+  const buildSalePayload = (
+    paymentsForSubmit: PaymentRow[]
+  ): PosCreateSalePayload => {
     const customerName = customer.name.trim();
-    const payload: PosCreateSalePayload = {
+    return {
       customer_id: selectedCustomerId ?? undefined,
       customer: walkInCustomer ? undefined : {
         name: customerName || undefined,
@@ -643,26 +699,141 @@ export function AdminPosPanel() {
       sale_type: saleType,
       issue_invoice: issueInvoice,
     };
+  };
 
+  const submitSale = (paymentsForSubmit: PaymentRow[]) => {
+    const payload = buildSalePayload(paymentsForSubmit);
+    if (isEditing && editingOrderId !== null) {
+      // ویرایش: بک‌اند پرداخت‌های قبلی را نگه می‌دارد و فقط پرداختِ جدید اضافه می‌شود
+      updateSale.mutate(
+        {
+          orderId: editingOrderId,
+          body: {
+            items: payload.items,
+            payments: payload.payments,
+            sale_type: saleType,
+          },
+        },
+        {
+          onSuccess: (order) => {
+            toast.success(t("admin.posEditSuccessMessage"));
+            setLastOrder(order);
+            setShowSuccessModal(true);
+            resetSaleForm();
+          },
+          onError: (err) => {
+            toast.error(err.message || t("admin.posEditFailedMessage"));
+          },
+        }
+      );
+      return;
+    }
     createSale.mutate(payload, {
       onSuccess: (order) => {
         toast.success(t("admin.posSuccessMessage"));
         setLastOrder(order);
         setShowSuccessModal(true);
-        // پاکسازی
-        setCart([]);
-        setCustomer({ name: t("admin.posGuestCustomer"), phone: "", nationalCode: "" });
-        setWalkInCustomer(true);
-        setSelectedCustomerId(null);
-        setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
-        setPaymentAmountEdited(false);
-        setAutoRemainderPaymentIndex(null);
-        setIssueInvoice(false);
+        resetSaleForm();
       },
       onError: (err) => {
         toast.error(err.message || t("admin.posFailedMessage"));
       },
     });
+  };
+
+  const handleSubmit = () => {
+    if (cart.length === 0) {
+      toast.error(t("admin.posCartEmpty"));
+      return;
+    }
+    if (issueInvoice && !customer.name.trim()) {
+      toast.error(t("admin.posOfficialRequiresCustomer"));
+      return;
+    }
+    if (issueInvoice && !customer.nationalCode.trim()) {
+      toast.error(t("admin.posIssueInvoiceHint"));
+      return;
+    }
+
+    // اعتبارسنجی موجودی
+    for (const item of cart) {
+      if (item.qty > item.maxQty) {
+        toast.error(`${t("admin.posInsufficientStock")} — ${item.name}`);
+        return;
+      }
+    }
+
+    // در حالت ویرایش، هدفِ تسویه «باقیماندهٔ» فاکتور است نه جمع کامل
+    const targetTotal = paymentTarget;
+    const basePaymentRows = paymentRows.filter(
+      (_, index) => index !== autoRemainderPaymentIndex
+    );
+    const basePaid = basePaymentRows.reduce((sum, row) => sum + row.amount, 0);
+    const remainder = Math.round(targetTotal - basePaid);
+    let paymentsForSubmit = paymentRows;
+
+    if (remainder < 0) {
+      toast.error(t("admin.posPaymentMismatch"));
+      return;
+    }
+
+    if (remainder > 0) {
+      // کارتخوان + نقدی با هم: مودال دریافت وجه باقیمانده باز می‌شود
+      const hasPosRow = paymentRows.some((row) => row.method === "pos");
+      const hasCashRow = paymentRows.some((row) => row.method === "cash");
+      if (hasPosRow && hasCashRow && paymentRows.length > 1) {
+        setCashRemainderAmount(remainder);
+        return;
+      }
+      // حالت تک‌ردیفی (رفتار قبلی): خطا + درج خودکار نقدی زیر کارتخوان
+      const existingRemainder =
+        autoRemainderPaymentIndex === null
+          ? undefined
+          : paymentRows[autoRemainderPaymentIndex];
+      if (
+        existingRemainder?.method !== "cash" ||
+        existingRemainder.amount !== remainder
+      ) {
+        const nextRows = [...basePaymentRows, {
+          method: "cash" as const,
+          amount: remainder,
+          reference: "",
+        }];
+        const nextRemainderIndex = nextRows.length - 1;
+        setPaymentRows(nextRows);
+        setAutoRemainderPaymentIndex(nextRemainderIndex);
+        toast.error(t("admin.posPaymentMismatch"));
+        return;
+      }
+    } else {
+      paymentsForSubmit = basePaymentRows;
+      if (autoRemainderPaymentIndex !== null) setPaymentRows(basePaymentRows);
+      setAutoRemainderPaymentIndex(null);
+    }
+
+    submitSale(paymentsForSubmit);
+  };
+
+  // ── تایید مودال دریافت وجه باقیمانده — ثبت ادامه می‌یابد ──
+  // cash: دریافت نقدی از مشتری؛ pos: مبلغ باقیمانده به دستگاه کارتخوان ارسال می‌شود
+  const confirmCashRemainder = (method: "cash" | "pos") => {
+    if (cashRemainderAmount === null) return;
+    const base = paymentRows.filter(
+      (_, index) => index !== autoRemainderPaymentIndex
+    );
+    const existingIdx = base.findIndex((row) => row.method === method);
+    const nextRows: PaymentRow[] =
+      existingIdx >= 0
+        ? base.map((row, i) =>
+            i === existingIdx
+              ? { ...row, amount: row.amount + cashRemainderAmount }
+              : row
+          )
+        : [...base, { method, amount: cashRemainderAmount, reference: "" }];
+    setPaymentRows(nextRows);
+    setAutoRemainderPaymentIndex(null);
+    setCashRemainderAmount(null);
+    submitSale(nextRows);
   };
 
   // ── چاپ فاکتور ──
@@ -724,7 +895,7 @@ export function AdminPosPanel() {
                 key={String(isOfficial)}
                 type="button"
                 aria-pressed={issueInvoice === isOfficial}
-                onClick={() => setIssueInvoice(isOfficial)}
+                onClick={() => handleInvoiceTypeChange(isOfficial)}
                 className={
                   "min-w-0 flex-1 whitespace-nowrap rounded-xl px-2 py-2 text-sm transition " +
                   (issueInvoice === isOfficial
@@ -739,6 +910,7 @@ export function AdminPosPanel() {
         </div>
         <div className="relative z-[60]">
           <Input
+            id="pos-customer-name-input"
             label={t("admin.posCustomerName")}
             value={customer.name}
             enterAdvancesFocus={false}
@@ -1245,8 +1417,14 @@ export function AdminPosPanel() {
                 <span>{formatMoney(cartTotals.tax)}</span>
               </div>
             )}
+            {isEditing && originalPaid > 0 && (
+              <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                <span>{t("admin.posPaid")}</span>
+                <span>{formatMoney(originalPaid)}</span>
+              </div>
+            )}
             <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
-              <span>قابل پرداخت</span>
+              <span>{isEditing ? t("admin.posDue") : "قابل پرداخت"}</span>
               <button
                 type="button"
                 onClick={injectFinalAmount}
@@ -1259,7 +1437,7 @@ export function AdminPosPanel() {
                     : "font-dana-demibold"
                 }
               >
-                {formatMoney(cartTotals.final)}
+                {formatMoney(paymentTarget)}
               </button>
             </div>
             </div>
@@ -1269,17 +1447,31 @@ export function AdminPosPanel() {
 
       {/* دکمه ثبت — بیرون کارت سبد، با فاصله مناسب از قاب کلی فرم */}
       <div className="shrink-0">
+        {isEditing && (
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm dark:border-orange-500/30 dark:bg-orange-500/10">
+            <span className="font-dana-medium text-orange-700 dark:text-orange-300">
+              {t("admin.posEditInvoice")} — {editingOrder?.order_number ?? ""}
+            </span>
+            <button
+              type="button"
+              onClick={resetSaleForm}
+              className="font-dana-medium text-orange-600 underline-offset-4 transition hover:underline dark:text-orange-300"
+            >
+              {t("common.cancel")}
+            </button>
+          </div>
+        )}
         <button
           type="button"
-          disabled={createSale.isPending || cart.length === 0}
+          disabled={createSale.isPending || updateSale.isPending || cart.length === 0}
           onClick={handleSubmit}
           className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
         >
-          {createSale.isPending ? (
-            t("admin.posSubmitting")
+          {createSale.isPending || updateSale.isPending ? (
+            t("admin.posEditSubmitting")
           ) : (
             <>
-              {t("admin.posSubmit")}
+              {isEditing ? t("admin.posEditInvoice") : t("admin.posSubmit")}
               <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
             </>
           )}
@@ -1374,7 +1566,7 @@ export function AdminPosPanel() {
 
       {/* ───────── فرم فاکتورهای امروز ───────── */}
       {showInvoicesForm && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4 print:hidden">
           <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-3xl bg-white shadow-2xl dark:bg-zinc-900">
             <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/10">
               <h3 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
@@ -1398,18 +1590,47 @@ export function AdminPosPanel() {
                 </svg>
               </button>
             </div>
+            {/* نوار جستجو — بارکدخوان سخت‌افزاری + دوربین */}
+            <div className="border-b border-gray-100 px-5 py-3 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <AdminPanelSearchBar
+                    value={invoicesSearch}
+                    onChange={(value) => setInvoicesSearch(value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        const found = filteredInvoices[0];
+                        if (found) {
+                          setPrintOrder(found);
+                        }
+                      }
+                    }}
+                    placeholder={t("admin.posInvoicesSearch")}
+                    inputClassName="font-dana"
+                    endAction={
+                      <AdminBarcodeScanButton
+                        size="md"
+                        onScan={(value) => setInvoicesSearch(value)}
+                        className="pointer-events-auto"
+                      />
+                    }
+                  />
+                </div>
+              </div>
+            </div>
             <div className="flex-1 overflow-y-auto p-5">
-              {recentOrders.length === 0 && (
+              {filteredInvoices.length === 0 && (
                 <p className="py-8 text-center text-sm text-gray-400">
-                  {t("admin.posInvoicesEmpty")}
+                  {invoicesSearch.trim()
+                    ? t("admin.posInvoicesSearchEmpty")
+                    : t("admin.posInvoicesEmpty")}
                 </p>
               )}
               <div className="flex flex-col gap-2">
-                {recentOrders.map((order) => (
-                  <button
+                {filteredInvoices.map((order) => (
+                  <div
                     key={order.id}
-                    type="button"
-                    onClick={() => handlePrint(order)}
                     className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 px-4 py-3 text-right transition hover:border-orange-200 dark:border-white/10 dark:hover:border-orange-300/30"
                   >
                     <div className="min-w-0">
@@ -1417,7 +1638,7 @@ export function AdminPosPanel() {
                         {order.order_number}
                       </span>
                       <span className="block text-xs text-gray-400">
-                        {order.sold_to?.name ?? "بدون نام"} •{" "}
+                        {order.sold_to?.name ?? t("admin.posGuestCustomer")} •{" "}
                         {order.created_at_jalali}
                       </span>
                     </div>
@@ -1437,10 +1658,68 @@ export function AdminPosPanel() {
                       >
                         {order.payment_status_label}
                       </span>
+                      {/* ویرایش — کنار بج وضعیت، قبل از آیکون چاپ */}
+                      <button
+                        type="button"
+                        onClick={() => startEditInvoice(order)}
+                        title={t("admin.posEditInvoiceAction")}
+                        aria-label={t("admin.posEditInvoiceAction")}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                      >
+                        <Icon name="pencil-square" className="h-4 w-4" />
+                      </button>
+                      {/* چاپ بدون باز کردن فاکتور */}
+                      <button
+                        type="button"
+                        onClick={() => handlePrint(order)}
+                        title={t("admin.posPrintInvoiceAction")}
+                        aria-label={t("admin.posPrintInvoiceAction")}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                      >
+                        <Icon name="printer" className="h-4 w-4" />
+                      </button>
                     </div>
-                  </button>
+                  </div>
                 ))}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ───────── مودال دریافت وجه باقیمانده (نقدی) ───────── */}
+      {cashRemainderAmount !== null && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
+            <div className="mb-4 text-center">
+              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
+                <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-7 w-7 text-amber-600 dark:text-amber-400" />
+              </div>
+              <h3 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
+                {t("admin.posCashRemainderTitle")}
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-gray-500 dark:text-gray-300">
+                {t("admin.posCashRemainderBody", {
+                  amount: formatMoney(cashRemainderAmount),
+                  words: numberToPersianWords(cashRemainderAmount) ?? "",
+                })}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setCashRemainderAmount(null)}
+              >
+                {t("common.cancel")}
+              </Button>
+              <Button
+                variant="primary"
+                className="flex-1"
+                onClick={() => confirmCashRemainder("pos")}
+              >
+                {t("admin.posCashRemainderConfirm")}
+              </Button>
             </div>
           </div>
         </div>

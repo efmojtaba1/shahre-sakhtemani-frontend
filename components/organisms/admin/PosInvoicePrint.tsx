@@ -22,7 +22,7 @@ interface Props {
  */
 export function PosInvoicePrint({ order, open, onClose }: Props) {
   const { t, locale } = useLocale();
-  const { formatMoney } = useCurrency();
+  const { formatMoney, formatMoneyNoUnit } = useCurrency();
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [barcodeSvg, setBarcodeSvg] = useState<string | null>(null);
 
@@ -42,7 +42,7 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
       width: 1.6,
       height: 40,
       margin: 4,
-      displayValue: false, // عدد داخل تصویر نباشد؛ عدد به‌طور جداگانه زیر بارکد می‌آید
+      displayValue: true, // number shown inside the barcode image
     });
     setBarcodeSvg(svg);
 
@@ -61,6 +61,13 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
     return () => window.removeEventListener("keydown", handler);
   }, [open, onClose]);
 
+  // هنگام چاپ: فقط خودِ فاکتور چاپ شود (بقیهٔ صفحه/مودال‌ها پنهان)
+  useEffect(() => {
+    if (!open) return;
+    document.body.classList.add("pos-invoice-printing");
+    return () => document.body.classList.remove("pos-invoice-printing");
+  }, [open]);
+
   if (!open || !order) return null;
 
   const items = order.items ?? [];
@@ -73,7 +80,7 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 print:static print:p-0 print:bg-white"
+      className="pos-invoice-print-root fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 print:static print:p-0 print:bg-white"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -188,15 +195,15 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
                   </td>
                   <td className="py-1.5 text-center tabular-nums">{it.quantity}</td>
                   <td className="py-1.5 text-end tabular-nums">
-                    {formatMoney(it.unit_price)}
+                    {formatMoneyNoUnit(it.unit_price)}
                   </td>
                   <td className="py-1.5 text-end tabular-nums text-rose-600">
                     {it.discount_amount
-                      ? `- ${formatMoney(it.discount_amount)}`
+                      ? formatMoneyNoUnit(it.discount_amount)
                       : "—"}
                   </td>
                   <td className="py-1.5 text-end font-bold tabular-nums">
-                    {formatMoney(it.total_price)}
+                    {formatMoneyNoUnit(it.total_price)}
                   </td>
                 </tr>
               ))}
@@ -217,7 +224,7 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
                 className={`tabular-nums ${order.total_discount_amount ? "text-rose-600" : ""}`}
               >
                 {order.total_discount_amount
-                  ? `- ${formatMoney(order.total_discount_amount)}`
+                  ? formatMoney(order.total_discount_amount)
                   : formatMoney(0)}
               </span>
             </div>
@@ -266,7 +273,7 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
             </div>
           ) : null}
 
-          {/* بارکد خطی قابل اسکن با اسکنر لیزری — عدد فقط به‌صورت متنی زیر تصویر */}
+          {/* بارکد خطی قابل اسکن با اسکنر لیزری — عدد داخل تصویر نمایش داده می‌شود */}
           <div className="mt-5 flex flex-col items-center gap-1">
             {barcodeSvg ? (
               <div
@@ -274,9 +281,6 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
                 dangerouslySetInnerHTML={{ __html: barcodeSvg }}
               />
             ) : null}
-            <div className="text-[10px] text-zinc-500 dark:text-zinc-400">
-              {order.barcode}
-            </div>
           </div>
 
           {order.invoice ? (
