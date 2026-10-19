@@ -61,20 +61,18 @@ export function adminUserAccountStatusLabel(
   return t(`admin.userStatus.${status}`);
 }
 
-/** حساب با نقش admin — مدیر سیستم؛ وضعیت همیشه فعال */
+/** حساب با نقش admin یا super_admin — مدیر سیستم؛ وضعیت همیشه فعال */
 export function isSystemAdminAccount(role: string): boolean {
-  return role === "admin";
+  return role === "admin" || role === "super_admin";
 }
 
-/** مدیر سیستم همیشه اول لیست کاربران */
+/** مدیر ارشد و مدیر سیستم همیشه اول لیست کاربران (مدیر ارشد مقدم) */
 export function sortAdminUsersSystemAdminFirst<T extends { role: string }>(
   users: T[]
 ): T[] {
-  return [...users].sort((a, b) => {
-    const aFirst = isSystemAdminAccount(a.role) ? 0 : 1;
-    const bFirst = isSystemAdminAccount(b.role) ? 0 : 1;
-    return aFirst - bFirst;
-  });
+  const rank = (role: string) =>
+    role === "super_admin" ? 0 : isSystemAdminAccount(role) ? 1 : 2;
+  return [...users].sort((a, b) => rank(a.role) - rank(b.role));
 }
 
 /** اقدام‌های مجاز در جدول بر اساس وضعیت فعلی */

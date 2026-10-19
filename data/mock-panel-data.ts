@@ -464,6 +464,7 @@ export interface MockAdminUser {
   /** بک‌اند این فیلد را نمی‌فرستد — از status عددی ساخته می‌شود */
   is_active?: boolean;
   mobile?: string;
+  national_code?: string;
   created_at?: string;
   province?: string;
   city?: string;

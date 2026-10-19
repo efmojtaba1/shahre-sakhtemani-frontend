@@ -38,6 +38,8 @@ export type CreateAdminUserBody = {
   /** ایمیل/رمز اختیاری — مشتریِ فروش حضوری ممکن است حساب کامل نداشته باشد */
   email?: string;
   password?: string;
+  password_confirmation?: string;
+  national_code?: string;
   mobile?: string;
   role?: "customer" | "supplier";
   province?: string;

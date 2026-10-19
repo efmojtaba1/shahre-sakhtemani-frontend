@@ -13,6 +13,7 @@ export function adminUserRoleLabel(
     customer: t("admin.customer"),
     supplier: t("admin.roleSupplier"),
     admin: t("admin.roleAdmin"),
+    super_admin: t("admin.roleSuperAdmin"),
   };
   return labels[role] ?? role;
 }

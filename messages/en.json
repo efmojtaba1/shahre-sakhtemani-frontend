@@ -592,6 +592,7 @@
       "cityRequired": "Select or enter a city",
       "addressRequired": "Address is required",
       "nationalIdRequired": "National ID is required",
+      "nationalIdInvalid": "The entered national ID is not valid.",
       "cooperationRequired": "Select a cooperation area",
       "nationalDocRequired": "Upload national ID image",
       "businessDocRequired": "Upload business license"
@@ -602,6 +603,8 @@
     "postalCode": "Postal code",
     "roleSupplier": "Supplier",
     "roleAdmin": "Admin",
+    "roleSuperAdmin": "Super admin",
+    "superAdminViewInfo": "View super admin info",
     "changeUserStatus": "Change user status",
     "cannotBanAdmin": "Admin accounts cannot be banned.",
     "cannotChangeSystemAdminStatus": "System admin status must stay active and cannot be changed.",

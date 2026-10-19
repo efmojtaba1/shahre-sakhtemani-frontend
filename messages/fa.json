@@ -591,6 +591,7 @@
       "cityRequired": "شهر را انتخاب یا وارد کنید",
       "addressRequired": "آدرس الزامی است",
       "nationalIdRequired": "کد ملی الزامی است",
+      "nationalIdInvalid": "کد ملی وارد شده معتبر نیست.",
       "cooperationRequired": "زمینه همکاری را انتخاب کنید",
       "nationalDocRequired": "تصویر کارت ملی را آپلود کنید",
       "businessDocRequired": "مجوز کسب‌وکار را آپلود کنید"
@@ -601,6 +602,8 @@
     "postalCode": "کد پستی",
     "roleSupplier": "تأمین‌کننده",
     "roleAdmin": "مدیر",
+    "roleSuperAdmin": "مدیر ارشد",
+    "superAdminViewInfo": "مشاهده اطلاعات مدیر ارشد",
     "changeUserStatus": "تغییر وضعیت کاربر",
     "cannotBanAdmin": "امکان بن کردن حساب مدیر وجود ندارد.",
     "cannotChangeSystemAdminStatus": "وضعیت مدیر سیستم همیشه فعال است و قابل تغییر نیست.",

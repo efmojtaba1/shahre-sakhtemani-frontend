@@ -37,15 +37,17 @@ interface AdminUserCreatePanelProps {
   initialValues?: { name?: string; mobile?: string };
   /** متن دکمه ثبت — در حالت POS «ایجاد مشتری و ادامه فروش» */
   submitLabel?: string;
-  /** ایمیل/رمز اختیاری — حالت POS: مشتری حضوری ممکن است حساب کاربری کامل نداشته باشد */
+  /** (deprecated) قبلاً ایمیل/رمز را اختیاری می‌کرد؛ حالا در همه حالت‌ها اختیاری‌اند - برای سازگاری POS حفظ شده */
   optionalCredentials?: boolean;
 }
 
 type UserCreateFieldKey =
   | "name"
   | "mobile"
+  | "national_code"
   | "email"
   | "password"
+  | "password_confirmation"
   | "shop_name"
   | "province"
   | "city"
@@ -57,7 +59,9 @@ type ApiError = Error & { status?: number; errors?: Record<string, string[]> };
 function mapFieldErrors(errors: Record<string, string[]>): UserCreateFieldErrors {
   const fields: Record<string, UserCreateFieldKey> = {
     name: "name", mobile: "mobile", phone: "mobile", email: "email",
-    password: "password", shop_name: "shop_name", province: "province",
+    national_code: "national_code", password: "password",
+    password_confirmation: "password_confirmation",
+    shop_name: "shop_name", province: "province",
     city: "city", street_address: "address", address: "address",
   };
   const mapped: UserCreateFieldErrors = {};
@@ -79,10 +83,12 @@ function mapCreateError(
   return message || t("common.error");
 }
 
-const GRID_ROW_3_CLASS =
-  "grid shrink-0 items-stretch gap-2 sm:grid-cols-3";
-const GRID_ROW_2_CLASS =
-  "grid shrink-0 items-stretch gap-2 sm:grid-cols-2";
+/** ردیف اول فرم ایجاد کاربر — نام/موبایل/کد ملی/نقش */
+const USER_CREATE_ROW_IDENTITY_CLASS =
+  "grid shrink-0 items-stretch gap-2 grid-cols-2 sm:grid-cols-4";
+/** ردیف دوم فرم ایجاد کاربر — ایمیل/رمز/تکرار رمز */
+const USER_CREATE_ROW_CREDENTIALS_CLASS =
+  "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-3";
 
 const EMPTY_LOCATION: ProvinceCityValue = {
   provinceId: null,
@@ -104,6 +110,8 @@ export function AdminUserCreatePanel({
   const [name, setName] = useState(initialValues?.name ?? "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [nationalCode, setNationalCode] = useState("");
   const [mobile, setMobile] = useState(initialValues?.mobile ?? "");
   const [role, setRole] = useState<"customer" | "supplier">("customer");
   const [shopName, setShopName] = useState("");
@@ -137,24 +145,23 @@ export function AdminUserCreatePanel({
     if (!mobile.trim()) {
       errors.mobile = t("checkout.validation.mobileRequired");
     }
-    // در حالت POS ایمیل/رمز اختیاری‌اند — مشتری حضوری حساب کامل نمی‌خواهد
-    if (!optionalCredentials && !email.trim()) {
-      errors.email = t("admin.validation.emailRequired");
+    // کد ملی اختیاری — اگر وارد شد باید ۱۰ رقم معتبر باشد
+    if (nationalCode.trim() && !/^[0-9]{10}$/.test(nationalCode.trim())) {
+      errors.national_code = t("admin.validation.nationalIdInvalid");
     }
-    if (!optionalCredentials && !password.trim()) {
-      errors.password = t("auth.validation.passwordRequired");
+    // ایمیل اختیاری — اما اگر وارد شد، رمز و تکرارش اجباری است
+    if (email.trim()) {
+      if (!password.trim()) {
+        errors.password = t("auth.validation.passwordRequired");
+      }
+      if (!confirmPassword.trim()) {
+        errors.password_confirmation = t("auth.validation.confirmPasswordRequired");
+      } else if (password.trim() !== confirmPassword.trim()) {
+        errors.password_confirmation = t("auth.passwordMismatch");
+      }
     }
     if (role === "supplier" && !shopName.trim()) {
       errors.shop_name = t("admin.validation.shopNameRequired");
-    }
-    if (!optionalCredentials && !location.provinceName.trim()) {
-      errors.province = t("checkout.validation.provinceRequired");
-    }
-    if (!optionalCredentials && !location.cityName.trim()) {
-      errors.city = t("checkout.validation.cityRequired");
-    }
-    if (!optionalCredentials && !streetAddress.trim()) {
-      errors.address = t("checkout.validation.addressRequired");
     }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -172,6 +179,8 @@ export function AdminUserCreatePanel({
       name: name.trim(),
       email: email.trim() || undefined,
       password: password.trim() || undefined,
+      password_confirmation: confirmPassword.trim() || undefined,
+      national_code: nationalCode.trim() || undefined,
       mobile: mobile.trim(),
       role,
       province: location.provinceName.trim() || undefined,
@@ -224,7 +233,7 @@ export function AdminUserCreatePanel({
       <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
         <div className={ADMIN_USER_CREATE_INNER_CLASS}>
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
-            <div className={GRID_ROW_3_CLASS}>
+            <div className={USER_CREATE_ROW_IDENTITY_CLASS}>
               <Input
                 label={t("checkout.fullName")}
                 value={name}
@@ -246,6 +255,19 @@ export function AdminUserCreatePanel({
                 inlineError
                 onErrorDismiss={() => clearFieldError("mobile")}
                 onChange={(e) => setMobile(digitsOnly(e.target.value))}
+              />
+              <Input
+                label={t("admin.nationalId")}
+                value={nationalCode}
+                dir="ltr"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                error={fieldErrors.national_code}
+                inlineError
+                onErrorDismiss={() => clearFieldError("national_code")}
+                onChange={(e) => setNationalCode(digitsOnly(e.target.value))}
+                className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
               <SearchableSelect
                 label={t("admin.role")}
@@ -271,15 +293,10 @@ export function AdminUserCreatePanel({
               />
             )}
 
-            <div className={GRID_ROW_2_CLASS}>
+            <div className={USER_CREATE_ROW_CREDENTIALS_CLASS}>
               <Input
-                label={
-                  optionalCredentials
-                    ? `${t("admin.email")} (${t("common.optional")})`
-                    : t("admin.email")
-                }
+                label={t("admin.email")}
                 value={email}
-                requiredMark={!optionalCredentials}
                 dir="ltr"
                 type="email"
                 autoComplete="off"
@@ -290,13 +307,8 @@ export function AdminUserCreatePanel({
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
               <Input
-                label={
-                  optionalCredentials
-                    ? `${t("auth.passwordLabel")} (${t("common.optional")})`
-                    : t("auth.passwordLabel")
-                }
+                label={t("auth.passwordLabel")}
                 value={password}
-                requiredMark={!optionalCredentials}
                 dir="ltr"
                 type="password"
                 autoComplete="new-password"
@@ -304,6 +316,18 @@ export function AdminUserCreatePanel({
                 inlineError
                 onErrorDismiss={() => clearFieldError("password")}
                 onChange={(e) => setPassword(e.target.value)}
+                className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
+              />
+              <Input
+                label={t("auth.confirmPassword")}
+                value={confirmPassword}
+                dir="ltr"
+                type="password"
+                autoComplete="new-password"
+                error={fieldErrors.password_confirmation}
+                inlineError
+                onErrorDismiss={() => clearFieldError("password_confirmation")}
+                onChange={(e) => setConfirmPassword(e.target.value)}
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
             </div>
@@ -317,7 +341,7 @@ export function AdminUserCreatePanel({
               inlineErrors
               onProvinceErrorDismiss={() => clearFieldError("province")}
               onCityErrorDismiss={() => clearFieldError("city")}
-              requiredStars={!optionalCredentials}
+              requiredStars={false}
               trailingField={
                 <Input
                   label={t("admin.postalCode")}
@@ -334,9 +358,6 @@ export function AdminUserCreatePanel({
             <div className="flex min-h-0 flex-1 flex-col gap-1">
               <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
                 {t("admin.address")}
-                {!optionalCredentials && (
-                  <span className="text-red-500 mr-1">*</span>
-                )}
               </label>
               <textarea
                 value={streetAddress}

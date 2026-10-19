@@ -570,6 +570,7 @@
       "cityRequired": "يرجى اختيار المدينة أو إدخالها",
       "addressRequired": "العنوان مطلوب",
       "nationalIdRequired": "رقم الهوية مطلوب",
+      "nationalIdInvalid": "الرقم الوطني المدخل غير صالح.",
       "cooperationRequired": "يرجى اختيار مجال التعاون",
       "nationalDocRequired": "يرجى رفع صورة الهوية",
       "businessDocRequired": "يرجى رفع رخصة العمل"
@@ -580,6 +581,9 @@
     "postalCode": "الرمز البريدي",
     "roleSupplier": "مورد",
     "roleAdmin": "مدير",
+    "nationalId": "الرقم الوطني",
+    "roleSuperAdmin": "المدير الأعلى",
+    "superAdminViewInfo": "عرض معلومات المدير الأعلى",
     "changeUserStatus": "تغيير حالة المستخدم",
     "cannotBanAdmin": "لا يمكن حظر حساب المدير.",
     "cannotChangeSystemAdminStatus": "يجب أن يبقى مدير النظام نشطاً ولا يمكن تغيير حالته.",

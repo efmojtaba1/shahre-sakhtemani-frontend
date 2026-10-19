@@ -86,7 +86,9 @@ export function AdminUserTableActions({
           }}
           className={`${ADMIN_ACTION_NEUTRAL} ${buttonGrow} ${buttonMobileClass}`}
         >
-          {t("common.view")}
+          {role === "super_admin"
+            ? t("admin.superAdminViewInfo")
+            : t("common.view")}
         </button>
       ) : null}
       {actions.map((status) => {
