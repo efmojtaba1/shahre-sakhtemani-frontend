@@ -278,10 +278,13 @@ export function AdminPosPanel() {
     return { subtotal, discount, taxRate, tax, final, paid, due: Math.max(final - paid, 0) };
   }, [cart, paymentRows, liveTaxRate]);
 
-  // در حالت ویرایش، هدفِ پرداخت «باقیماندهٔ» فاکتور است (جمع جدید − پرداخت‌شدهٔ قبلی)
+  // ── رند کردن مبلغ قابل پرداخت به هزارگان (سه رقم آخر صفر) ──
+  // پرداخت نقدی/کارتخوان با اسکناس و سکه‌ی زیر هزار انجام نمی‌شود؛
+  // اختلاف (کمتر از ۱۰۰۰) به‌عنوان رندینگ پذیرفته می‌شود.
+  const roundToThousand = (value: number) => Math.round(value / 1000) * 1000;
   const paymentTarget = isEditing
-    ? Math.max(cartTotals.final - originalPaid, 0)
-    : cartTotals.final;
+    ? roundToThousand(Math.max(cartTotals.final - originalPaid, 0))
+    : roundToThousand(cartTotals.final);
 
   useEffect(() => {
     if (paymentAmountEdited) return;
@@ -553,9 +556,8 @@ export function AdminPosPanel() {
 
   // ── تغییر نوع فروش (نقدی/امانی) ──
   const handleSaleTypeChange = (type: "cash" | "credit") => {
-    // مشتری گذری نمی‌تواند امانی بخرد — ابتدا مشتری را انتخاب/ایجاد کنید
-    if (type === "credit" && walkInCustomer) {
-      toast.error(t("admin.posCreditSaleLocked"));
+    // مشتری گذری یا فاکتور رسمی نمی‌تواند امانی بخرد
+    if (type === "credit" && (walkInCustomer || issueInvoice)) {
       return;
     }
     setSaleType(type);
@@ -573,17 +575,20 @@ export function AdminPosPanel() {
 
   // ── تغییر نوع فاکتور (عادی/رسمی) ──
   // رسمی: مشتری گذری مجاز نیست — نام خالی می‌شود و فوکوس روی فیلد نام می‌رود
+  // رسمی: فروش امانی مجاز نیست — اگر امانی بود به نقدی برمی‌گردد
   const handleInvoiceTypeChange = (isOfficial: boolean) => {
     if (isOfficial && walkInCustomer) {
       setCustomer({ name: "", phone: "", nationalCode: "" });
       setWalkInCustomer(false);
       setSelectedCustomerId(null);
       setIssueInvoice(true);
+      if (saleType === "credit") handleSaleTypeChange("cash");
       setCustomerSearchOpen(true);
       setTimeout(() => focusCustomerNameInput(), 0);
       return;
     }
     setIssueInvoice(isOfficial);
+    if (isOfficial && saleType === "credit") handleSaleTypeChange("cash");
   };
 
   // ── مدیریت ردیف‌های پرداخت ──
@@ -773,8 +778,27 @@ export function AdminPosPanel() {
     const remainder = Math.round(targetTotal - basePaid);
     let paymentsForSubmit = paymentRows;
 
+    // رندینگ: اختلاف زیر ۱۰۰۰ تومان (نتیجهٔ رند کردن قابل پرداخت به هزارگان)
+    // پذیرفته می‌شود و به‌عنوان پرداخت کامل ثبت می‌گردد.
+    if (remainder < 0 && Math.abs(remainder) < 1000) {
+      paymentsForSubmit = basePaymentRows;
+      if (autoRemainderPaymentIndex !== null) setPaymentRows(basePaymentRows);
+      setAutoRemainderPaymentIndex(null);
+      submitSale(paymentsForSubmit);
+      return;
+    }
+
     if (remainder < 0) {
       toast.error(t("admin.posPaymentMismatch"));
+      return;
+    }
+
+    if (remainder > 0 && remainder < 1000) {
+      // باقیماندهٔ رندینگ — پذیرفته می‌شود؛ ردیف‌های صفر حذف و ثبت ادامه می‌یابد
+      paymentsForSubmit = basePaymentRows.filter((row) => row.amount > 0);
+      if (autoRemainderPaymentIndex !== null) setPaymentRows(paymentsForSubmit);
+      setAutoRemainderPaymentIndex(null);
+      submitSale(paymentsForSubmit);
       return;
     }
 
@@ -1046,23 +1070,31 @@ export function AdminPosPanel() {
             {t("admin.posSaleType")}:
           </span>
           <div className="flex min-h-0 flex-1 items-center gap-1.5">
-            {(["cash", "credit"] as const).map((type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => handleSaleTypeChange(type)}
-                className={
-                  "rounded-lg px-3 py-2 text-sm transition " +
-                  (saleType === type
-                    ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
-                    : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
-                }
-              >
-                {type === "cash"
-                  ? t("admin.posSaleTypeCash")
-                  : t("admin.posSaleTypeCredit")}
-              </button>
-            ))}
+            {(["cash", "credit"] as const).map((type) => {
+              // امانی برای مشتری گذری و فاکتور رسمی مجاز نیست
+              const creditLocked =
+                type === "credit" && (walkInCustomer || issueInvoice);
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  disabled={creditLocked}
+                  onClick={() => handleSaleTypeChange(type)}
+                  className={
+                    "rounded-lg px-3 py-2 text-sm transition " +
+                    (creditLocked
+                      ? "cursor-not-allowed border border-gray-100 text-gray-300 opacity-60 dark:border-white/5 dark:text-gray-600"
+                      : saleType === type
+                        ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
+                        : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
+                  }
+                >
+                  {type === "cash"
+                    ? t("admin.posSaleTypeCash")
+                    : t("admin.posSaleTypeCredit")}
+                </button>
+              );
+            })}
           </div>
           {saleType === "credit" && cart.some((item) => !item.isCreditSale) && (
             <span className="text-xs text-amber-600 dark:text-amber-400">
@@ -1454,35 +1486,49 @@ export function AdminPosPanel() {
 
       {/* دکمه ثبت — بیرون کارت سبد، با فاصله مناسب از قاب کلی فرم */}
       <div className="shrink-0">
-        {isEditing && (
-          <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm dark:border-orange-500/30 dark:bg-orange-500/10">
-            <span className="font-dana-medium text-orange-700 dark:text-orange-300">
-              {t("admin.posEditInvoice")} — {editingOrder?.order_number ?? ""}
-            </span>
+        {isEditing ? (
+          <div className="flex gap-2">
             <button
               type="button"
+              disabled={createSale.isPending || updateSale.isPending || cart.length === 0}
+              onClick={handleSubmit}
+              className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
+            >
+              {createSale.isPending || updateSale.isPending ? (
+                t("admin.posEditSubmitting")
+              ) : (
+                <>
+                  {t("admin.posEditInvoice")}
+                  <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={createSale.isPending || updateSale.isPending}
               onClick={resetSaleForm}
-              className="font-dana-medium text-orange-600 underline-offset-4 transition hover:underline dark:text-orange-300"
+              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
             >
               {t("common.cancel")}
             </button>
           </div>
+        ) : (
+          <button
+            type="button"
+            disabled={createSale.isPending || updateSale.isPending || cart.length === 0}
+            onClick={handleSubmit}
+            className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
+          >
+            {createSale.isPending || updateSale.isPending ? (
+              t("admin.posEditSubmitting")
+            ) : (
+              <>
+                {t("admin.posSubmit")}
+                <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
+              </>
+            )}
+          </button>
         )}
-        <button
-          type="button"
-          disabled={createSale.isPending || updateSale.isPending || cart.length === 0}
-          onClick={handleSubmit}
-          className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
-        >
-          {createSale.isPending || updateSale.isPending ? (
-            t("admin.posEditSubmitting")
-          ) : (
-            <>
-              {isEditing ? t("admin.posEditInvoice") : t("admin.posSubmit")}
-              <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
-            </>
-          )}
-        </button>
       </div>
 
       {/* ───────── مودال موفقیت ───────── */}
