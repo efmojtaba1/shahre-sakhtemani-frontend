@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/* تعداد POS: spinner بومی همواره قابل مشاهده و بدون سطح سفید جداگانه */
+.quantity-input-spinners {
+  appearance: auto;
+}
+
+.quantity-input-spinners::-webkit-inner-spin-button,
+.quantity-input-spinners::-webkit-outer-spin-button {
+  opacity: 1;
+  background: transparent;
+  filter: grayscale(1);
+}
+
+.quantity-input-spinners::-moz-number-spin-box {
+  background: transparent;
+}
+
 /* Dark mode: class strategy (ThemeSwitcher toggles .dark on <html>) */
 @custom-variant dark (&:where(.dark, .dark *));
 

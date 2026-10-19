@@ -67,8 +67,11 @@ export async function queryFetch<T>(
         message?: string;
         errors?: Record<string, string[]>;
       };
+      const validationMessage = Object.values(payload.errors ?? {})
+        .flat()
+        .find((message): message is string => typeof message === "string" && message.length > 0);
       const error = new Error(
-        formatErrorMessage(payload.message ?? "خطا در دریافت اطلاعات")
+        formatErrorMessage(payload.message ?? validationMessage ?? "خطا در دریافت اطلاعات")
       ) as Error & { status: number; errors?: Record<string, string[]> };
       error.status = res.status;
       if (payload.errors) error.errors = payload.errors;

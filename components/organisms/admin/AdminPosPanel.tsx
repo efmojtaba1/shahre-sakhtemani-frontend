@@ -1286,7 +1286,7 @@ export function AdminPosPanel() {
                 <col className="w-[44px]" />
                 <col />
                 <col className="w-[120px]" />
-                <col className="w-[80px]" />
+                <col className="w-[92px]" />
                 <col className="w-[110px]" />
                 <col className="w-[110px]" />
                 <col className="w-[130px]" />
@@ -1332,23 +1332,25 @@ export function AdminPosPanel() {
                         />
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle">
-                        <input
-                          type="text"
+                        <Input
+                          label={t("admin.posQty")}
+                          hideLabel
+                          type="number"
                           inputMode="numeric"
-                          value={formatIntegerDigits(item.qty, locale)}
+                          min={1}
+                          max={item.maxQty}
+                          value={item.qty}
                           onChange={(e) => {
-                            const parsed = parseInt(
-                              normalizeAmountDigits(e.target.value).replace(/\D/g, ""),
-                              10
-                            );
+                            const parsed = parseInt(e.target.value, 10);
                             updateCartItem(item.variationId, {
                               qty: Number.isNaN(parsed)
                                 ? 1
                                 : Math.max(1, Math.min(parsed, item.maxQty)),
                             });
                           }}
+                          quantitySpinners
+                          inputClassName="h-[38px] px-2 text-center tabular-nums"
                           aria-label={t("admin.posQty")}
-                          className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle">
@@ -1395,7 +1397,7 @@ export function AdminPosPanel() {
                             });
                           }}
                           aria-label={t("admin.posDiscount")}
-                          placeholder={locale === "en" ? "0" : "۰"}
+                          placeholder=""
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />
                       </td>
@@ -1483,25 +1485,27 @@ export function AdminPosPanel() {
                     }
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={addPaymentRow}
-                  aria-label={t("admin.posAddPaymentRow")}
-                  title={t("admin.posAddPaymentRow")}
-                  className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
-                >
-                  <Icon name="plus" className="h-5 w-5 shrink-0" />
-                </button>
-                {idx > 0 ? (
+                {idx === 0 ? (
+                  <button
+                    type="button"
+                    onClick={addPaymentRow}
+                    aria-label={t("admin.posAddPaymentRow")}
+                    title={t("admin.posAddPaymentRow")}
+                    className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
+                  >
+                    <Icon name="plus" className="h-5 w-5 shrink-0" />
+                  </button>
+                ) : (
                   <button
                     type="button"
                     onClick={() => removePaymentRow(idx)}
                     className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
                     aria-label={t("admin.posRemove")}
+                    title={t("admin.posRemove")}
                   >
                     <Icon name="trash" className="h-5 w-5" />
                   </button>
-                ) : <span />}
+                )}
               </div>
             ))}
           </div>
