@@ -239,7 +239,7 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80"
+      className="fixed inset-x-0 bottom-0 top-14 z-[120] flex items-center justify-center bg-black/80 lg:inset-0"
       role="dialog"
       aria-modal="true"
       aria-label={t("admin.barcodeScanTitle")}
@@ -282,7 +282,7 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div
           ref={scanFrameRef}
-          className="h-56 w-72 max-w-[80vw] rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)]"
+          className="h-24 w-[82vw] max-w-[24rem] rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)] sm:h-32 lg:h-40 lg:w-72"
         />
       </div>
 

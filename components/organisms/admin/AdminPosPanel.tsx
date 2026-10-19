@@ -1146,7 +1146,7 @@ export function AdminPosPanel() {
                   disabled={creditLocked}
                   onClick={() => handleSaleTypeChange(type)}
                   className={
-                    "rounded-lg px-3 py-2 text-sm transition " +
+                    "min-w-0 flex-1 whitespace-nowrap rounded-xl px-2 py-2 text-sm transition " +
                     (creditLocked
                       ? "cursor-not-allowed border border-gray-100 text-gray-300 opacity-60 dark:border-white/5 dark:text-gray-600"
                       : saleType === type
@@ -1741,7 +1741,8 @@ export function AdminPosPanel() {
                 </div>
               </div>
             </div>
-            <div className="pos-invoices-scrollbar flex-1 overflow-y-auto p-5">
+            <div className="pos-invoices-scrollbar flex-1 overflow-y-auto px-5 pb-1 pt-1">
+              <div className="py-4">
               {filteredInvoices.length === 0 && (
                 <p className="py-8 text-center text-sm text-gray-400">
                   {invoicesSearch.trim()
@@ -1804,6 +1805,7 @@ export function AdminPosPanel() {
                   </div>
                 ))}
               </div>
+            </div>
             </div>
           </div>
         </div>
