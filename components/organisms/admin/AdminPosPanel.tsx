@@ -289,16 +289,16 @@ export function AdminPosPanel() {
     // دقیقاً مثل بک‌اند (PosOrderService): final = round(taxable + tax)
     const final = Math.round(taxable + (taxable * taxRate) / 100);
     const paid = paymentRows.reduce((sum, p) => sum + (p.amount || 0), 0);
-    return { subtotal, discount, taxRate, tax, final, paid, due: Math.max(final - paid, 0) };
+    const payable = Math.round(final / 1000) * 1000;
+    return { subtotal, discount, taxRate, tax, final, payable, paid, due: Math.max(payable - paid, 0) };
   }, [cart, paymentRows, liveTaxRate]);
 
   // ── رند کردن مبلغ قابل پرداخت به هزارگان (سه رقم آخر صفر) ──
   // پرداخت نقدی/کارتخوان با اسکناس و سکه‌ی زیر هزار انجام نمی‌شود؛
   // اختلاف (کمتر از ۱۰۰۰) به‌عنوان رندینگ پذیرفته می‌شود.
-  const roundToThousand = (value: number) => Math.round(value / 1000) * 1000;
   const paymentTarget = isEditing
-    ? roundToThousand(Math.max(cartTotals.final - originalPaid, 0))
-    : roundToThousand(cartTotals.final);
+    ? Math.max(cartTotals.payable - originalPaid, 0)
+    : cartTotals.payable;
 
   useEffect(() => {
     if (paymentAmountEdited) return;
