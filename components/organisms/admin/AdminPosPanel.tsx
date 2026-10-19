@@ -97,6 +97,7 @@ export function AdminPosPanel() {
   const [invoicesSearch, setInvoicesSearch] = useState("");
   const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
   const [cashRemainderAmount, setCashRemainderAmount] = useState<number | null>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchResultsRef = useRef<HTMLDivElement>(null);
   const searchResultsViewportRef = useRef<HTMLDivElement>(null);
@@ -107,6 +108,15 @@ export function AdminPosPanel() {
     document.getElementById("pos-customer-name-input")?.focus();
   }, []);
   const queryClient = useQueryClient();
+
+  // تشخیص عرض viewport برای متن کوتاه placeholder در موبایل
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsMobileViewport(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   // ── queries ──
   useEffect(() => {
@@ -361,7 +371,6 @@ export function AdminPosPanel() {
     measure();
     const observer = new ResizeObserver(measure);
     if (paymentSummaryRef.current) observer.observe(paymentSummaryRef.current);
-    if (searchResultsRef.current) observer.observe(searchResultsRef.current);
     window.addEventListener("resize", measure);
     return () => {
       observer.disconnect();
@@ -712,19 +721,23 @@ export function AdminPosPanel() {
     paymentsForSubmit: PaymentRow[]
   ): PosCreateSalePayload => {
     const customerName = customer.name.trim();
+    const customerPhone = customer.phone.trim();
     return {
       customer_id: selectedCustomerId ?? undefined,
-      customer: {
-        ...(walkInCustomer
-          ? {}
+      customer:
+        walkInCustomer && !customerPhone
+          ? undefined
           : {
-              name: customerName || undefined,
-              first_name: customerName.split(" ")[0] || undefined,
-              last_name: customerName.split(" ").slice(1).join(" ") || undefined,
-              national_code: customer.nationalCode.trim() || undefined,
-            }),
-        phone: customer.phone.trim() || undefined,
-      },
+              ...(walkInCustomer
+                ? {}
+                : {
+                    name: customerName || undefined,
+                    first_name: customerName.split(" ")[0] || undefined,
+                    last_name: customerName.split(" ").slice(1).join(" ") || undefined,
+                    national_code: customer.nationalCode.trim() || undefined,
+                  }),
+              phone: customerPhone || undefined,
+            },
       items: cart.map((c) => ({
         variation_id: c.variationId,
         quantity: c.qty,
@@ -1078,9 +1091,18 @@ export function AdminPosPanel() {
           dir="ltr"
           contentCenter
           readOnly={!walkInCustomer}
-          className="text-center placeholder:text-center"
+          className="text-center placeholder:whitespace-nowrap"
+          inputClassName="whitespace-nowrap placeholder:text-xs sm:placeholder:text-sm"
           value={formatPhoneDisplay(customer.phone, locale)}
-          placeholder={locale === "fa" ? "—" : "-"}
+          placeholder={
+            walkInCustomer
+              ? isMobileViewport
+                ? "ورود موبایل"
+                : "موبایل را وارد کنید"
+              : locale === "fa"
+                ? "—"
+                : "-"
+          }
           onChange={(event) => {
             if (!walkInCustomer) return;
             setCustomer((current) => ({

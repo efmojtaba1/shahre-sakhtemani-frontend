@@ -507,6 +507,33 @@ html.dark .scrollbar-ghost::-webkit-scrollbar-thumb {
     background: rgb(255 255 255 / 0.16);
 }
 
+/* اسکرول‌بار خطی مودال فاکتورهای امروز — بدون track/background */
+.pos-invoices-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(156 163 175 / 0.7) transparent;
+}
+
+.pos-invoices-scrollbar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.pos-invoices-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.pos-invoices-scrollbar::-webkit-scrollbar-thumb {
+    background: rgb(156 163 175 / 0.7);
+    border-radius: 9999px;
+}
+
+html.dark .pos-invoices-scrollbar {
+    scrollbar-color: rgb(156 163 175 / 0.55) transparent;
+}
+
+html.dark .pos-invoices-scrollbar::-webkit-scrollbar-thumb {
+    background: rgb(156 163 175 / 0.55);
+}
+
 .dark {
   /* Admin action buttons — مقادیر تاریک */
   --color-admin-action-border: rgb(255 255 255 / 0.1);
