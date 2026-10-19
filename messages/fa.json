@@ -1129,6 +1129,7 @@
     "posCustomerNoResults": "مشتری‌ای با این مشخصات پیدا نشد",
     "posProductSearching": "در حال جستجوی محصولات...",
     "posCustomerPhone": "شماره تماس",
+    "posGuestCustomerPhoneRequired": "برای ثبت فاکتور مشتری گذری، شماره موبایل را وارد کنید",
     "posCustomerNationalCode": "کد ملی",
     "posInvoiceType": "نوع فاکتور",
     "posRegularInvoice": "فاکتور عادی",

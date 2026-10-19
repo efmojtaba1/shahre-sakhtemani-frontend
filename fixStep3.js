@@ -1,3 +1,5 @@
+// این اسکریپت مستقل CommonJS است و با `node fixStep3.js` اجرا می‌شود.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require("fs");
 
 // --- AccountShell.tsx: حذف سفارش‌ها و کیف پول از منوی سایدبار/موبایل ---

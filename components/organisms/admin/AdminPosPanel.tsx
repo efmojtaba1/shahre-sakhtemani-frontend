@@ -170,18 +170,20 @@ export function AdminPosPanel() {
 
   // ── فیلتر فاکتورها در مودال (شماره فاکتور / بارکد / نام مشتری / شماره موبایل) ──
   const filteredInvoices = useMemo(() => {
-    const q = invoicesSearch.trim().toLowerCase();
-    if (!q) return recentOrders;
-    return recentOrders.filter((order) =>
-      [
+    const query = invoicesSearch.trim().toLocaleLowerCase();
+    const normalizedPhoneQuery = normalizeAmountDigits(invoicesSearch).replace(/\D/g, "");
+    if (!query) return recentOrders;
+    return recentOrders.filter((order) => {
+      const textFields = [
         order.order_number,
         order.barcode,
         order.sold_to?.name,
-        order.sold_to?.phone,
       ]
         .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(q))
-    );
+        .some((value) => String(value).toLocaleLowerCase().includes(query));
+      const phone = normalizeAmountDigits(order.sold_to?.phone ?? "").replace(/\D/g, "");
+      return textFields || (normalizedPhoneQuery.length > 0 && phone.includes(normalizedPhoneQuery));
+    });
   }, [invoicesSearch, recentOrders]);
 
   // ── شروع ویرایش یک فاکتور — در فرم فروش حضوری باز می‌شود ──
@@ -802,6 +804,10 @@ export function AdminPosPanel() {
       toast.error(t("admin.posCartEmpty"));
       return;
     }
+    if (walkInCustomer && !customer.phone.trim()) {
+      toast.warn(t("admin.posGuestCustomerPhoneRequired"));
+      return;
+    }
     if (issueInvoice && !customer.name.trim()) {
       toast.error(t("admin.posOfficialRequiresCustomer"));
       return;
@@ -951,7 +957,7 @@ export function AdminPosPanel() {
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
       <div className={issueInvoice
         ? "grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[auto_1.5fr_1fr_1fr_auto_auto]"
@@ -980,7 +986,7 @@ export function AdminPosPanel() {
             ))}
           </div>
         </div>
-        <div className="relative z-[60]">
+          <div className="relative z-[60] max-lg:z-0">
           <Input
             id="pos-customer-name-input"
             label={t("admin.posCustomerName")}
@@ -1189,7 +1195,7 @@ export function AdminPosPanel() {
       </div>
 
       {/* ── نوار جستجو ── */}
-      <div className="relative z-50">
+      <div className="relative z-50 max-lg:z-0">
         <AdminPanelSearchBar
           value={search}
           onChange={(value) => {
@@ -1332,26 +1338,52 @@ export function AdminPosPanel() {
                         />
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle">
-                        <Input
-                          label={t("admin.posQty")}
-                          hideLabel
-                          type="number"
-                          inputMode="numeric"
-                          min={1}
-                          max={item.maxQty}
-                          value={item.qty}
-                          onChange={(e) => {
-                            const parsed = parseInt(e.target.value, 10);
-                            updateCartItem(item.variationId, {
-                              qty: Number.isNaN(parsed)
-                                ? 1
-                                : Math.max(1, Math.min(parsed, item.maxQty)),
-                            });
-                          }}
-                          quantitySpinners
-                          inputClassName="h-[38px] px-2 text-center tabular-nums"
-                          aria-label={t("admin.posQty")}
-                        />
+                        <div className="relative">
+                          <Input
+                            label={t("admin.posQty")}
+                            hideLabel
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={item.maxQty}
+                            value={item.qty === 0 ? "" : item.qty}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (raw === "") {
+                                updateCartItem(item.variationId, { qty: 0 });
+                                return;
+                              }
+                              const parsed = parseInt(raw, 10);
+                              if (!Number.isNaN(parsed)) {
+                                updateCartItem(item.variationId, {
+                                  qty: Math.max(1, Math.min(parsed, item.maxQty)),
+                                });
+                              }
+                            }}
+                            onBlur={() => {
+                              if (item.qty < 1) updateCartItem(item.variationId, { qty: 1 });
+                            }}
+                            quantitySpinners
+                            inputClassName="h-[38px] px-2 pe-6 text-center tabular-nums"
+                            aria-label={t("admin.posQty")}
+                          />
+                          <div className="pointer-events-none absolute inset-y-0 end-1 flex w-4 flex-col justify-center text-[8px] leading-[9px] text-zinc-400">
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              className="pointer-events-auto h-3 leading-[9px] hover:text-zinc-700 dark:hover:text-white"
+                              onClick={() => updateCartItem(item.variationId, { qty: Math.min(item.maxQty, Math.max(1, item.qty || 1) + 1) })}
+                              aria-label="افزایش تعداد"
+                            >▲</button>
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              className="pointer-events-auto h-3 leading-[9px] hover:text-zinc-700 dark:hover:text-white"
+                              onClick={() => updateCartItem(item.variationId, { qty: Math.max(1, (item.qty || 1) - 1) })}
+                              aria-label="کاهش تعداد"
+                            >▼</button>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle">
                         <select
@@ -1419,10 +1451,10 @@ export function AdminPosPanel() {
         {/* پرداخت‌ها */}
         <div
           ref={paymentSummaryRef}
-          className="grid grid-cols-1 gap-3 border-t border-gray-100 px-3 py-2 dark:border-white/10 md:grid-cols-[2fr_1fr]"
+          className="grid grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 md:grid-cols-[2fr_1fr]"
         >
           <div className="min-w-0">
-          <div className="mb-0.5 grid grid-cols-[8rem_8rem_34px_34px] items-end gap-2 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px]">
+          <div className="mb-1 grid grid-cols-[8rem_8rem_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
             <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
               روش پرداخت
             </span>
@@ -1433,11 +1465,10 @@ export function AdminPosPanel() {
               {t("admin.posPaymentReference")}
             </span>
             <span />
-            <span />
           </div>
           <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
             {paymentRows.map((row, idx) => (
-              <div key={idx} className="grid grid-cols-[8rem_8rem_34px_34px] items-center gap-2 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px_34px]">
+              <div key={idx} className="grid grid-cols-[8rem_8rem_34px] items-center gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
                 <div className="min-w-0">
                   <select
                     value={row.method}
