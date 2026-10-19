@@ -163,22 +163,26 @@ export function AdminUserDetailPanel({
               className={READONLY_FIELD_CLASS}
             />
             {showShopField && (
-              <Input
-                label={adminUserShopFieldLabel(user.role, t)}
-                value={displayValue(shopDisplay)}
-                readOnly
-                fillHeight
-                className={`${READONLY_FIELD_CLASS} sm:col-span-2`}
-              />
+              <div className="grid min-w-0 sm:col-span-2">
+                <Input
+                  label={adminUserShopFieldLabel(user.role, t)}
+                  value={displayValue(shopDisplay)}
+                  readOnly
+                  fillHeight
+                  className={READONLY_FIELD_CLASS}
+                />
+              </div>
             )}
-            <Input
-              label={t("admin.email")}
-              value={displayValue(user.email)}
-              readOnly
-              dir="ltr"
-              fillHeight
-              className={`${READONLY_FIELD_CLASS} ${showShopField ? "" : "sm:col-span-3"}`}
-            />
+            <div className={showShopField ? "" : "sm:col-span-3"}>
+              <Input
+                label={t("admin.email")}
+                value={displayValue(user.email)}
+                readOnly
+                dir="ltr"
+                fillHeight
+                className={READONLY_FIELD_CLASS}
+              />
+            </div>
           </div>
 
           <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
