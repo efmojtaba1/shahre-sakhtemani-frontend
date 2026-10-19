@@ -31,6 +31,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/products", label: "لیست محصولات", icon: "📦" },
       { href: "/admin/products/new", label: "ایجاد محصول", icon: "➕" },
       { href: "/admin/product-pending", label: "محصولات در انتظار تأیید", icon: "⏳" },
+      { href: "/admin/flash-sales", label: "فروش‌های ویژه", icon: "⚡" },
       { href: "/admin/purchase-list", label: "لیست خرید محصولات", icon: "🛍" },
     ],
   },
@@ -40,7 +41,6 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     icon: "🛒",
     items: [
       { href: "/admin/pos", label: "فروش حضوری", icon: "🏷" },
-      { href: "/admin/flash-sales", label: "فروش‌های ویژه", icon: "⚡" },
       { href: "/admin/orders", label: "سفارش‌ها", icon: "🧾" },
       { href: "/admin/shipments", label: "مرسولات", icon: "🚚" },
       { href: "/admin/shipping-rules", label: "قوانین ارسال", icon: "📮" },

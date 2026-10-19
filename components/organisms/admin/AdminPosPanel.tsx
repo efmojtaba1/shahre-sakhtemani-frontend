@@ -1719,7 +1719,7 @@ export function AdminPosPanel() {
                 </div>
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto p-5">
+            <div className="pos-invoices-scrollbar flex-1 overflow-y-auto p-5">
               {filteredInvoices.length === 0 && (
                 <p className="py-8 text-center text-sm text-gray-400">
                   {invoicesSearch.trim()

@@ -34,10 +34,14 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
   const { t } = useLocale();
   const [mounted, setMounted] = useState(false);
   const [cameraError, setCameraError] = useState(false);
+  const [scanFeedback, setScanFeedback] = useState<"success" | "error" | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const scanFrameRef = useRef<HTMLDivElement | null>(null);
   const scanHandleRef = useRef<ScanHandle | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+  const retryTimerRef = useRef<number | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
   const onScanRef = useRef(onScan);
 
   useEffect(() => {
@@ -54,14 +58,81 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
     onCloseRef.current = onClose;
   }, [onClose]);
 
+  const playFeedbackTone = useCallback((kind: "success" | "error") => {
+    try {
+      const AudioContextConstructor = window.AudioContext;
+      if (!AudioContextConstructor) return;
+      const context = audioContextRef.current ?? new AudioContextConstructor();
+      audioContextRef.current = context;
+      if (context.state === "suspended") void context.resume();
+      const now = context.currentTime;
+      const frequencies = kind === "success" ? [880, 1174] : [260, 196];
+      frequencies.forEach((frequency, index) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const start = now + index * (kind === "success" ? 0.09 : 0.13);
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.16, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.12);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(start);
+        oscillator.stop(start + 0.13);
+      });
+    } catch {
+      // صدای بازخورد در صورت محدودیت مرورگر اختیاری است.
+    }
+  }, []);
+
+  const showScanFeedback = useCallback((kind: "success" | "error") => {
+    setScanFeedback(kind);
+    playFeedbackTone(kind);
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setScanFeedback(null);
+      feedbackTimerRef.current = null;
+    }, 900);
+  }, [playFeedbackTone]);
+
+  const clearFeedbackTimers = useCallback(() => {
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = null;
+    }
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleUnsuccessfulScanFeedback = useCallback(() => {
+    if (!continuous) return;
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current);
+    }
+    retryTimerRef.current = window.setTimeout(() => {
+      retryTimerRef.current = null;
+      showScanFeedback("error");
+    }, 3000);
+  }, [continuous, showScanFeedback]);
+
   const releaseCamera = useCallback(() => {
+    clearFeedbackTimers();
     scanHandleRef.current?.stop();
     scanHandleRef.current = null;
+    if (audioContextRef.current) {
+      void audioContextRef.current.close();
+      audioContextRef.current = null;
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
-  }, []);
+  }, [clearFeedbackTimers]);
 
   const stopCameraScan = useCallback(() => {
     releaseCamera();
@@ -73,28 +144,32 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
     setMounted(true);
     return () => {
       scanHandleRef.current?.stop();
+      clearFeedbackTimers();
+      if (audioContextRef.current) {
+        void audioContextRef.current.close();
+        audioContextRef.current = null;
+      }
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
       }
     };
-  }, []);
+  }, [clearFeedbackTimers]);
 
   // توقف استریم وقتی مودال از بیرون بسته می‌شود (open=false)
   useEffect(() => {
     if (open) return;
     scanHandleRef.current?.stop();
     scanHandleRef.current = null;
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-  }, [open]);
+    releaseCamera();
+  }, [open, releaseCamera]);
 
   // شروع حلقهٔ اسکن وقتی مودال باز شد
   useEffect(() => {
     if (!open) return;
     setCameraError(false);
+    setScanFeedback(null);
+    clearFeedbackTimers();
     const video = videoRef.current;
     if (!video) return;
 
@@ -118,6 +193,9 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
         handle = await startCameraScan(
           video,
           (value) => {
+            clearFeedbackTimers();
+            showScanFeedback("success");
+            if (continuous) scheduleUnsuccessfulScanFeedback();
             if (!continuous) stopCameraScan();
             onScanRef.current(value);
           },
@@ -134,10 +212,12 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
           return;
         }
         scanHandleRef.current = handle;
+        scheduleUnsuccessfulScanFeedback();
       } catch {
         if (cancelled) return;
         releaseCamera();
         setCameraError(true);
+        showScanFeedback("error");
       }
     })();
 
@@ -145,7 +225,15 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
       cancelled = true;
       handle?.stop();
     };
-  }, [continuous, open, releaseCamera, stopCameraScan]);
+  }, [
+    clearFeedbackTimers,
+    scheduleUnsuccessfulScanFeedback,
+    showScanFeedback,
+    continuous,
+    open,
+    releaseCamera,
+    stopCameraScan,
+  ]);
 
   if (!mounted || !open) return null;
 
@@ -167,6 +255,27 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
           {...({ controls: false } as Record<string, unknown>)}
         />
         <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/10" />
+        {scanFeedback && (
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center" aria-live="polite">
+            <div
+              className={`flex h-20 w-20 items-center justify-center rounded-full text-white shadow-xl ring-4 ring-white/30 ${
+                scanFeedback === "success" ? "bg-emerald-500" : "bg-red-600"
+              }`}
+              role="status"
+              aria-label={scanFeedback === "success" ? "اسکن موفق" : "اسکن ناموفق"}
+            >
+              {scanFeedback === "success" ? (
+                <svg className="h-11 w-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+                  <path d="m5 12 4 4L19 6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : (
+                <svg className="h-11 w-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+                  <path d="m7 7 10 10M17 7 7 17" strokeLinecap="round" />
+                </svg>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* قاب اسکن وسط تصویر */}

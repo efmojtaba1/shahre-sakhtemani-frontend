@@ -1525,32 +1525,34 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
                     required
                   />
                 </div>
-                <div className="relative w-44 shrink-0 [&_input]:min-h-[38px] [&_input]:border-gray-100 [&_input]:bg-gray-50/60 [&_input]:text-zinc-500 dark:[&_input]:border-white/10 dark:[&_input]:bg-zinc-700/40 dark:[&_input]:text-gray-300">
-                  <Input
-                    label={t("admin.barcode")}
-                    value={product?.barcode ?? ""}
-                    readOnly
-                    dir="ltr"
-                    placeholder={t("admin.barcodeAutoGenerate")}
-                    className="cursor-not-allowed"
-                    trailingSlot={
-                      product?.barcode ? (
-                        <span className="flex items-center justify-center text-gray-400">
-                          <Icon name="barcode-scanner" className="h-5 w-5 shrink-0" />
-                        </span>
-                      ) : undefined
-                    }
-                  />
-                  {product?.barcode ? (
-                    <div className="absolute -left-1 top-0 translate-x-[-100%] rtl:translate-x-[100%]">
-                      <QrImage
-                        value={product.barcode}
-                        size={88}
-                        className="hidden rounded-lg border border-gray-100 bg-white p-1.5 shadow-sm xl:block"
-                      />
-                    </div>
-                  ) : null}
-                </div>
+                {product && (
+                  <div className="relative w-44 shrink-0 [&_input]:min-h-[38px] [&_input]:border-gray-100 [&_input]:bg-gray-50/60 [&_input]:text-zinc-500 dark:[&_input]:border-white/10 dark:[&_input]:bg-zinc-700/40 dark:[&_input]:text-gray-300">
+                    <Input
+                      label={t("admin.barcode")}
+                      value={product.barcode ?? ""}
+                      readOnly
+                      dir="ltr"
+                      placeholder={t("admin.barcodeAutoGenerate")}
+                      className="cursor-not-allowed"
+                      trailingSlot={
+                        product.barcode ? (
+                          <span className="flex items-center justify-center text-gray-400">
+                            <Icon name="barcode-scanner" className="h-5 w-5 shrink-0" />
+                          </span>
+                        ) : undefined
+                      }
+                    />
+                    {product.barcode ? (
+                      <div className="absolute -left-1 top-0 translate-x-[-100%] rtl:translate-x-[100%]">
+                        <QrImage
+                          value={product.barcode}
+                          size={88}
+                          className="hidden rounded-lg border border-gray-100 bg-white p-1.5 shadow-sm xl:block"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                )}
               </div>
               <TextareaScrollbarRail contentKey={description} className="min-h-0 flex-1">
                 {(textareaRef) => (
