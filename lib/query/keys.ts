@@ -75,5 +75,39 @@ export const queryKeys = {
     posOrders: (params?: Record<string, unknown>) =>
       ["admin", "pos", "orders", params ?? {}] as const,
     posOrder: (id: number | string) => ["admin", "pos", "order", id] as const,
+    // ─── حسابداری و مالی (فازهای ۲-۷ نقشه راه) ───
+    accounting: {
+      trialBalance: () => ["admin", "accounting", "trialBalance"] as const,
+      profitLoss: (params?: Record<string, unknown>) =>
+        ["admin", "accounting", "profitLoss", params ?? {}] as const,
+      balanceSheet: (params?: Record<string, unknown>) =>
+        ["admin", "accounting", "balanceSheet", params ?? {}] as const,
+      generalLedger: (params?: Record<string, unknown>) =>
+        ["admin", "accounting", "generalLedger", params ?? {}] as const,
+      cashFlow: (params?: Record<string, unknown>) =>
+        ["admin", "accounting", "cashFlow", params ?? {}] as const,
+    },
+    inventory: {
+      valuation: () => ["admin", "inventory", "valuation"] as const,
+      movements: (params?: Record<string, unknown>) =>
+        ["admin", "inventory", "movements", params ?? {}] as const,
+      stockCounts: () => ["admin", "inventory", "stockCounts"] as const,
+    },
+    tax: {
+      report: (params?: Record<string, unknown>) =>
+        ["admin", "tax", "report", params ?? {}] as const,
+    },
+    proformas: () => ["admin", "proformas"] as const,
+    purchaseOrders: () => ["admin", "purchaseOrders"] as const,
+    bankAccounts: () => ["admin", "bankAccounts"] as const,
+    bankTransactions: (accountId: number | string) =>
+      ["admin", "bankTransactions", accountId] as const,
+    posShifts: {
+      current: () => ["admin", "posShifts", "current"] as const,
+    },
+    installments: (params?: Record<string, unknown>) =>
+      ["admin", "installments", params ?? {}] as const,
+    adjustmentNotes: (orderNumber: string) =>
+      ["admin", "adjustmentNotes", orderNumber] as const,
   },
 } as const;

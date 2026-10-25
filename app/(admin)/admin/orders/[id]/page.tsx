@@ -1,5 +1,6 @@
 import { use } from "react";
 import { AdminOrdersPanel } from "@/components/organisms/admin/AdminOrdersPanel";
+import { AdminAdjustmentNotesPanel } from "@/components/organisms/admin/AdminAdjustmentNotesPanel";
 
 export const metadata = { title: "سفارشات" };
 
@@ -18,10 +19,15 @@ export default function Page({
 }) {
   const { id } = use(params);
   const { tab } = use(searchParams);
+  const orderNumber = decodeURIComponent(id);
   return (
-    <AdminOrdersPanel
-      initialOrderNumber={decodeURIComponent(id)}
-      initialTab={parseTab(tab)}
-    />
+    <>
+      <AdminOrdersPanel
+        initialOrderNumber={orderNumber}
+        initialTab={parseTab(tab)}
+      />
+      {/* اصلاحیه‌های فروش — فاز ۲ (credit/debit note) */}
+      <AdminAdjustmentNotesPanel orderNumber={orderNumber} />
+    </>
   );
 }

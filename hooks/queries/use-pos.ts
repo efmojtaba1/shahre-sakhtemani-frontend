@@ -241,6 +241,7 @@ interface UpdatePosSaleBody {
   items: PosCreateSalePayload["items"];
   payments?: PosCreateSalePayload["payments"];
   sale_type?: PosCreateSalePayload["sale_type"];
+  customer?: PosCreateSalePayload["customer"];
   discount_amount?: number;
   tax_rate?: number;
 }

@@ -165,7 +165,15 @@ export function AdminPosPanel() {
         )
     );
   }, [customer.name, customerSearchResults, selectedCustomerId, walkInCustomer]);
-  const { data: posOrdersData } = usePosOrders({ per_page: 10 });
+  // تاریخ امروز به وقت تهران — بک‌اند created_at را با timezone Asia/Tehran ذخیره می‌کند
+  // و whereDate روی همان تاریخ اعمال می‌شود؛ پس فیلتر «فاکتورهای امروز» باید همین
+  // تاریخ باشد وگرنه فاکتورهای روزهای دیگر هم در مودال نمایش داده می‌شوند.
+  const todayTehran = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date());
+  const { data: posOrdersData } = usePosOrders({
+    per_page: 10,
+    from_date: todayTehran,
+    to_date: todayTehran,
+  });
   const recentOrders = useMemo(() => posOrdersData?.data ?? [], [posOrdersData]);
 
   // ── فیلتر فاکتورها در مودال (شماره فاکتور / بارکد / نام مشتری / شماره موبایل) ──
@@ -359,14 +367,26 @@ export function AdminPosPanel() {
     const measure = () => {
       const results = searchResultsRef.current;
       const summary = paymentSummaryRef.current;
-      if (!results || !summary || typeof window === "undefined") return;
+      if (typeof window === "undefined") return;
       if (window.innerWidth < 1024) {
         setSearchResultsHeight(null);
         return;
       }
-      const nextHeight = Math.max(0, summary.getBoundingClientRect().bottom - results.getBoundingClientRect().top);
+      // دراپ‌داور بسته است — ارتفاع کهنه باید صفر شود وگرنه با باز شدن
+      // بعدی، ارتفاع قدیمی (مثلاً مال viewport بلندتر) اعمال می‌شود و
+      // چون دراپ‌داور absolute است، scrollHeight صفحه را می‌کشد و
+      // اسکرول‌بار صفحه بی‌حد رشد می‌کند.
+      if (!results || !summary) {
+        setSearchResultsHeight((current) => (current === null ? current : null));
+        return;
+      }
+      const nextHeight = summary.getBoundingClientRect().bottom - results.getBoundingClientRect().top;
+      // سقف ایمنی: دراپ‌داور هرگز نباید از لبهٔ پایین viewport فراتر برود؛
+      // وگرنه overflow صفحه می‌سازد و اسکرول‌بار صفحه رشد می‌کند.
+      const viewportFloor = window.innerHeight - results.getBoundingClientRect().top - 8;
+      const clampedHeight = Math.max(0, Math.min(nextHeight, viewportFloor));
       setSearchResultsHeight((current) =>
-        current !== null && Math.abs(current - nextHeight) < 1 ? current : nextHeight
+        current !== null && Math.abs(current - clampedHeight) < 1 ? current : clampedHeight
       );
     };
 
@@ -763,6 +783,7 @@ export function AdminPosPanel() {
     const payload = buildSalePayload(paymentsForSubmit);
     if (isEditing && editingOrderId !== null) {
       // ویرایش: بک‌اند پرداخت‌های قبلی را نگه می‌دارد و فقط پرداختِ جدید اضافه می‌شود
+      // اطلاعات مشتری هم ارسال می‌شود تا اصلاح کد ملی/نام روی فاکتور اعمال شود
       updateSale.mutate(
         {
           orderId: editingOrderId,
@@ -770,6 +791,7 @@ export function AdminPosPanel() {
             items: payload.items,
             payments: payload.payments,
             sale_type: saleType,
+            customer: payload.customer,
           },
         },
         {
@@ -1227,7 +1249,7 @@ export function AdminPosPanel() {
               ) : (
                 <div
                   ref={searchResultsViewportRef}
-                  className="min-h-0 h-full"
+                  className="flex min-h-0 h-full flex-col"
                 >
                   <AdminListWithScrollbarRail
                     contentKey={`${search}-${displayedSearchResults.map((product) => product.id).join(",")}`}
@@ -1451,7 +1473,7 @@ export function AdminPosPanel() {
         {/* پرداخت‌ها */}
         <div
           ref={paymentSummaryRef}
-          className="grid grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 md:grid-cols-[2fr_1fr]"
+          className="grid grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 md:grid-cols-[1.8fr_1.2fr]"
         >
           <div className="min-w-0">
           <div className="mb-1 grid grid-cols-[8rem_8rem_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
@@ -1596,7 +1618,7 @@ export function AdminPosPanel() {
               type="button"
               disabled={createSale.isPending || updateSale.isPending || cart.length === 0}
               onClick={handleSubmit}
-              className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
+              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
             >
               {createSale.isPending || updateSale.isPending ? (
                 t("admin.posEditSubmitting")
@@ -1611,7 +1633,7 @@ export function AdminPosPanel() {
               type="button"
               disabled={createSale.isPending || updateSale.isPending}
               onClick={resetSaleForm}
-              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
+              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
             >
               {t("common.cancel")}
             </button>
@@ -1621,7 +1643,7 @@ export function AdminPosPanel() {
             type="button"
             disabled={createSale.isPending || updateSale.isPending || cart.length === 0}
             onClick={handleSubmit}
-            className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
+            className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
           >
             {createSale.isPending || updateSale.isPending ? (
               t("admin.posEditSubmitting")
@@ -1693,21 +1715,21 @@ export function AdminPosPanel() {
             <div className="flex gap-2">
               <Button
                 variant="outline"
-                className="flex-1"
+                className="flex-1 whitespace-nowrap"
                 onClick={() => handlePrint(lastOrder)}
               >
                 {t("admin.posPrintInvoice")}
               </Button>
               <Button
                 variant="primary"
-                className="flex-1"
+                className="flex-1 whitespace-nowrap"
                 onClick={() => {
                   setShowSuccessModal(false);
                   setLastOrder(null);
                   searchInputRef.current?.focus();
                 }}
               >
-                {t("admin.posSubmit")} جدید
+                {t("admin.posSuccessNewSale")}
               </Button>
             </div>
           </div>
@@ -1846,7 +1868,7 @@ export function AdminPosPanel() {
         </div>
       )}
 
-      {/* ───────── مودال دریافت وجه باقیمانده (نقدی) ───────── */}
+      {/* ───────── مودال دریافت وجه باقیمانده — روش‌ها متناسب با خودشان ───────── */}
       {cashRemainderAmount !== null && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
@@ -1867,21 +1889,21 @@ export function AdminPosPanel() {
             <div className="flex gap-2">
               <Button
                 variant="outline"
-                className="flex-1"
+                className="flex-1 whitespace-nowrap"
                 onClick={() => setCashRemainderAmount(null)}
               >
                 {t("common.cancel")}
               </Button>
               <Button
                 variant="primary"
-                className="flex-1"
+                className="flex-1 whitespace-nowrap"
                 onClick={() => confirmCashRemainder("cash")}
               >
                 {t("admin.posCashRemainderConfirm")}
               </Button>
               <Button
                 variant="primary"
-                className="flex-1"
+                className="flex-1 whitespace-nowrap"
                 onClick={() => confirmCashRemainder("pos")}
               >
                 {t("admin.posCashRemainderPos")}

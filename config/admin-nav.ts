@@ -82,6 +82,22 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/audit-logs", label: "لاگ‌های سیستم", icon: "🗄" },
     ],
   },
+  {
+    id: "accounting",
+    label: "حسابداری و مالی",
+    icon: "🧮",
+    items: [
+      { href: "/admin/accounting", label: "گزارش‌های حسابداری", icon: "📚" },
+      { href: "/admin/tax", label: "مالیات و اظهارنامه", icon: "🧾" },
+      { href: "/admin/proformas", label: "پیش‌فاکتورها", icon: "📄" },
+      { href: "/admin/purchase-orders", label: "سفارشات خرید", icon: "🛒" },
+      { href: "/admin/inventory", label: "انبار و ارزش‌گذاری", icon: "📦" },
+      { href: "/admin/inventory/stock-counts", label: "انبارگردانی", icon: "📋" },
+      { href: "/admin/pos-shifts", label: "شیفت صندوق POS", icon: "🕐" },
+      { href: "/admin/bank-reconciliation", label: "تطبیق بانکی", icon: "🏦" },
+      { href: "/admin/installments", label: "اقساط و چک‌ها", icon: "🧷" },
+    ],
+  },
 ];
 
 export const ADMIN_ALL_HREFS: string[] = [
