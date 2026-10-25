@@ -10,6 +10,8 @@ import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
   useBankAccounts,
   useBankTransactions,
+  useCreateBankAccount,
+  useCreateBankTransaction,
   useMatchBankTransaction,
 } from "@/hooks/queries/use-admin-finance";
 import type { BankAccountRow, BankTransactionRow } from "@/types/admin-accounting";
@@ -33,7 +35,80 @@ export function AdminBankReconciliationPanel() {
     selectedAccount
   );
   const match = useMatchBankTransaction();
+  const createAccount = useCreateBankAccount();
+  const createTransaction = useCreateBankTransaction(selectedAccount ?? 0);
   const [error, setError] = useState("");
+
+  // فرم حساب جدید
+  const [accountFormOpen, setAccountFormOpen] = useState(false);
+  const [accName, setAccName] = useState("");
+  const [accBank, setAccBank] = useState("");
+  const [accIban, setAccIban] = useState("");
+  const [accType, setAccType] = useState("bank");
+
+  // فرم تراکنش دستی
+  const [txFormOpen, setTxFormOpen] = useState(false);
+  const [txDirection, setTxDirection] = useState<"in" | "out">("in");
+  const [txAmount, setTxAmount] = useState("");
+  const [txDate, setTxDate] = useState("");
+  const [txRef, setTxRef] = useState("");
+  const [txDesc, setTxDesc] = useState("");
+
+  const submitAccount = () => {
+    setError("");
+    if (!accName.trim() || !accBank.trim()) {
+      setError("نام حساب و نام بانک الزامی است.");
+      return;
+    }
+    createAccount.mutate(
+      {
+        name: accName.trim(),
+        bank_name: accBank.trim(),
+        iban: accIban.trim() || undefined,
+        type: accType,
+      },
+      {
+        onSuccess: () => {
+          setAccName("");
+          setAccBank("");
+          setAccIban("");
+          setAccountFormOpen(false);
+        },
+        onError: (e: Error) => setError(e.message),
+      }
+    );
+  };
+
+  const submitTransaction = () => {
+    setError("");
+    if (selectedAccount == null) {
+      setError("اول یک حساب انتخاب کنید.");
+      return;
+    }
+    const amount = Number(txAmount);
+    if (!Number.isFinite(amount) || amount < 1 || !txDate) {
+      setError("مبلغ و تاریخ تراکنش الزامی است.");
+      return;
+    }
+    createTransaction.mutate(
+      {
+        direction: txDirection,
+        amount,
+        transaction_date: txDate,
+        reference_number: txRef.trim() || undefined,
+        description: txDesc.trim() || undefined,
+      },
+      {
+        onSuccess: () => {
+          setTxAmount("");
+          setTxRef("");
+          setTxDesc("");
+          setTxFormOpen(false);
+        },
+        onError: (e: Error) => setError(e.message),
+      }
+    );
+  };
 
   const columns = [
     {
@@ -105,10 +180,128 @@ export function AdminBankReconciliationPanel() {
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           تطبیق بانکی
         </h2>
-        <p className="text-xs font-dana text-zinc-500 dark:text-gray-400">
-          تطبیق خودکار، تراکنش را با پرداخت هم‌مبلغ و هم‌روز تطبیق می‌دهد
-        </p>
+        <div className="flex gap-2">
+          <Button
+            className="!py-1.5 !px-3 !text-xs"
+            onClick={() => setAccountFormOpen((v) => !v)}
+          >
+            {accountFormOpen ? "بستن" : "حساب جدید"}
+          </Button>
+          {selectedAccount != null && (
+            <Button
+              className="!py-1.5 !px-3 !text-xs"
+              onClick={() => setTxFormOpen((v) => !v)}
+            >
+              {txFormOpen ? "بستن" : "ثبت تراکنش"}
+            </Button>
+          )}
+        </div>
       </div>
+
+      {accountFormOpen && (
+        <div className="shrink-0 rounded-xl border border-gray-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800">
+          <p className="mb-3 text-sm font-dana-medium text-zinc-700 dark:text-white">
+            ثبت حساب جدید
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <input
+              type="text"
+              value={accName}
+              onChange={(e) => setAccName(e.target.value)}
+              placeholder="نام حساب (مثلاً بانک ملت جاری)"
+              className="flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+            />
+            <input
+              type="text"
+              value={accBank}
+              onChange={(e) => setAccBank(e.target.value)}
+              placeholder="نام بانک"
+              className="w-36 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+            />
+            <input
+              type="text"
+              dir="ltr"
+              value={accIban}
+              onChange={(e) => setAccIban(e.target.value)}
+              placeholder="شبا (اختیاری)"
+              className="w-52 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+            />
+            <select
+              value={accType}
+              onChange={(e) => setAccType(e.target.value)}
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+            >
+              <option value="bank">حساب بانکی</option>
+              <option value="pos">کارتخوان</option>
+              <option value="card_to_card">کارت‌به‌کارت</option>
+              <option value="cash">صندوق نقدی</option>
+            </select>
+            <Button
+              className="!py-1.5 !px-4 !text-xs"
+              disabled={createAccount.isPending}
+              onClick={submitAccount}
+            >
+              {createAccount.isPending ? "در حال ثبت…" : "ثبت"}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {txFormOpen && selectedAccount != null && (
+        <div className="shrink-0 rounded-xl border border-gray-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800">
+          <p className="mb-3 text-sm font-dana-medium text-zinc-700 dark:text-white">
+            ثبت تراکنش دستی صورتحساب
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <select
+              value={txDirection}
+              onChange={(e) => setTxDirection(e.target.value as "in" | "out")}
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+            >
+              <option value="in">واریز</option>
+              <option value="out">برداشت</option>
+            </select>
+            <input
+              type="number"
+              dir="ltr"
+              min={1}
+              value={txAmount}
+              onChange={(e) => setTxAmount(e.target.value)}
+              placeholder="مبلغ (تومان)"
+              className="w-36 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+            />
+            <input
+              type="date"
+              dir="ltr"
+              value={txDate}
+              onChange={(e) => setTxDate(e.target.value)}
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+            />
+            <input
+              type="text"
+              dir="ltr"
+              value={txRef}
+              onChange={(e) => setTxRef(e.target.value)}
+              placeholder="شماره پیگیری (اختیاری)"
+              className="w-44 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+            />
+            <input
+              type="text"
+              value={txDesc}
+              onChange={(e) => setTxDesc(e.target.value)}
+              placeholder="شرح (اختیاری)"
+              className="flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+            />
+            <Button
+              className="!py-1.5 !px-4 !text-xs"
+              disabled={createTransaction.isPending}
+              onClick={submitTransaction}
+            >
+              {createTransaction.isPending ? "در حال ثبت…" : "ثبت"}
+            </Button>
+          </div>
+        </div>
+      )}
 
       {error && <p className="shrink-0 text-xs font-dana text-red-500">{error}</p>}
 

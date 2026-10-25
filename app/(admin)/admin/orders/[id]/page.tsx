@@ -1,6 +1,7 @@
 import { use } from "react";
 import { AdminOrdersPanel } from "@/components/organisms/admin/AdminOrdersPanel";
 import { AdminAdjustmentNotesPanel } from "@/components/organisms/admin/AdminAdjustmentNotesPanel";
+import { AdminRefundsPanel } from "@/components/organisms/admin/AdminRefundsPanel";
 
 export const metadata = { title: "سفارشات" };
 
@@ -28,6 +29,8 @@ export default function Page({
       />
       {/* اصلاحیه‌های فروش — فاز ۲ (credit/debit note) */}
       <AdminAdjustmentNotesPanel orderNumber={orderNumber} />
+      {/* مرجوعی‌ها — فاز ۲ */}
+      <AdminRefundsPanel orderNumber={orderNumber} />
     </>
   );
 }

@@ -8,9 +8,15 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
+  useCreatePurchaseOrder,
   usePurchaseOrderAction,
   usePurchaseOrders,
 } from "@/hooks/queries/use-admin-finance";
+import { useAdminSuppliers } from "@/hooks/queries/use-admin-suppliers";
+import {
+  VariationItemPicker,
+  type PickedItem,
+} from "@/components/organisms/admin/VariationItemPicker";
 import type { PurchaseOrderRow } from "@/types/admin-accounting";
 
 const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
@@ -29,7 +35,48 @@ export function AdminPurchaseOrdersPanel() {
   const { formatMoney } = useCurrency();
   const { data: rows = [], isLoading } = usePurchaseOrders();
   const action = usePurchaseOrderAction();
+  const create = useCreatePurchaseOrder();
+  const { data: suppliers = [] } = useAdminSuppliers();
   const [error, setError] = useState("");
+
+  // فرم ایجاد سفارش خرید
+  const [formOpen, setFormOpen] = useState(false);
+  const [supplierId, setSupplierId] = useState("");
+  const [expectedAt, setExpectedAt] = useState("");
+  const [picked, setPicked] = useState<PickedItem[]>([]);
+
+  const submitCreate = () => {
+    setError("");
+    const sid = Number(supplierId);
+    if (!Number.isInteger(sid) || sid < 1) {
+      setError("تأمین‌کننده را انتخاب کنید.");
+      return;
+    }
+    if (picked.length === 0 || picked.some((i) => i.unit_price <= 0)) {
+      setError("حداقل یک قلم با بهای واحد مثبت لازم است.");
+      return;
+    }
+    create.mutate(
+      {
+        supplier_id: sid,
+        expected_at: expectedAt || undefined,
+        items: picked.map((i) => ({
+          product_variation_id: i.product_variation_id,
+          quantity: i.quantity,
+          unit_cost: i.unit_price,
+        })),
+      },
+      {
+        onSuccess: () => {
+          setPicked([]);
+          setSupplierId("");
+          setExpectedAt("");
+          setFormOpen(false);
+        },
+        onError: (e: Error) => setError(e.message),
+      }
+    );
+  };
 
   const runAction = (id: number, act: "approve" | "receive" | "cancel") => {
     setError("");
@@ -118,10 +165,64 @@ export function AdminPurchaseOrdersPanel() {
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           سفارشات خرید
         </h2>
-        <p className="text-xs font-dana text-zinc-500 dark:text-gray-400">
-          رسید انبار، موجودی را افزایش و سند «موجودی کالا / بدهی تأمین‌کننده» ثبت می‌کند
-        </p>
+        <Button
+          className="!py-1.5 !px-3 !text-xs"
+          onClick={() => setFormOpen((v) => !v)}
+        >
+          {formOpen ? "بستن فرم" : "سفارش خرید جدید"}
+        </Button>
       </div>
+
+      {formOpen && (
+        <div className="shrink-0 rounded-xl border border-gray-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800">
+          <p className="mb-3 text-sm font-dana-medium text-zinc-700 dark:text-white">
+            ثبت سفارش خرید جدید
+          </p>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-3">
+              <select
+                value={supplierId}
+                onChange={(e) => setSupplierId(e.target.value)}
+                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+              >
+                <option value="">انتخاب تأمین‌کننده…</option>
+                {suppliers.map(
+                  (s: { id: number; name?: string; shop_name?: string }) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name ?? s.shop_name ?? `#${s.id}`}
+                    </option>
+                  )
+                )}
+              </select>
+              <label className="flex items-center gap-2 text-xs font-dana text-zinc-600 dark:text-gray-300">
+                تحویل موردانتظار
+                <input
+                  type="date"
+                  dir="ltr"
+                  value={expectedAt}
+                  onChange={(e) => setExpectedAt(e.target.value)}
+                  className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+                />
+              </label>
+            </div>
+            <VariationItemPicker items={picked} onChange={setPicked} />
+            {error && <p className="text-xs font-dana text-red-500">{error}</p>}
+            <div>
+              <Button
+                className="!py-1.5 !px-4 !text-xs"
+                disabled={create.isPending}
+                onClick={submitCreate}
+              >
+                {create.isPending ? "در حال ثبت…" : "ثبت سفارش خرید"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <p className="shrink-0 text-xs font-dana text-zinc-500 dark:text-gray-400">
+        رسید انبار، موجودی را افزایش و سند «موجودی کالا / بدهی تأمین‌کننده» ثبت می‌کند
+      </p>
 
       {error && <p className="shrink-0 text-xs font-dana text-red-500">{error}</p>}
 

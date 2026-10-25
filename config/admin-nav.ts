@@ -89,6 +89,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/accounting", label: "گزارش‌های حسابداری", icon: "📚" },
       { href: "/admin/tax", label: "مالیات و اظهارنامه", icon: "🧾" },
+      { href: "/admin/invoices", label: "فاکتورهای رسمی", icon: "📑" },
       { href: "/admin/proformas", label: "پیش‌فاکتورها", icon: "📄" },
       { href: "/admin/purchase-orders", label: "سفارشات خرید", icon: "🛒" },
       { href: "/admin/inventory", label: "انبار و ارزش‌گذاری", icon: "📦" },

@@ -7,6 +7,7 @@ import type {
   AdjustmentNoteRow,
   BankAccountRow,
   BankTransactionRow,
+  ChequeRow,
   InstallmentRow,
   InventoryValuationRow,
   Paginated,
@@ -398,4 +399,332 @@ export function useCreateAdjustmentNote(orderNumber: string) {
       });
     },
   });
+}
+
+/* ═══════════ مرجوعی سفارش — refunds (فاز ۲) ═══════════ */
+
+export interface RefundRow {
+  id: number;
+  refund_number?: string;
+  order_id: number;
+  amount: number;
+  reason: string | null;
+  status: string;
+  created_at: string;
+  items?: { id: number; order_item_id: number; quantity: number; amount: number }[];
+}
+
+export function useRefunds(orderNumber: string) {
+  return useQuery({
+    queryKey: ["admin", "refunds", orderNumber],
+    queryFn: async () => {
+      const res = await queryFetch<{ data: RefundRow[] }>(
+        `/backend/admin/orders/${orderNumber}/refunds`
+      );
+      return res.data ?? [];
+    },
+    enabled: !!orderNumber,
+    staleTime: 30 * 1000,
+  });
+}
+
+export function useCreateRefund(orderNumber: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      reason?: string;
+      items: { order_item_id: number; quantity: number }[];
+    }) => {
+      const res = await queryFetch<{ data: RefundRow }>(
+        `/backend/admin/orders/${orderNumber}/refunds`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "refunds", orderNumber] });
+    },
+  });
+}
+
+/** اقلام سفارش برای فرم مرجوعی — از endpoint جزئیات سفارش compat */
+export interface OrderItemLite {
+  id: number;
+  name: string;
+  variation_name?: string | null;
+  quantity: number;
+  unit_price: number;
+}
+
+export function useOrderItemsForRefund(orderNumber: string) {
+  return useQuery({
+    queryKey: ["admin", "orderItems", orderNumber],
+    queryFn: async () => {
+      const res = await queryFetch<{ data: { items?: OrderItemLite[] } }>(
+        `/backend/admin/orders/${orderNumber}`
+      );
+      return res.data?.items ?? [];
+    },
+    enabled: !!orderNumber,
+    staleTime: 60 * 1000,
+  });
+}
+
+/* ═══════════ فاکتورهای رسمی — invoices (فاز ۵) ═══════════ */
+
+export interface OfficialInvoiceRow {
+  id: number;
+  invoice_number: string;
+  serial_number: number;
+  buyer_full_name: string;
+  buyer_national_code: string;
+  total_amount: number;
+  tax_rate: number;
+  tax_amount: number;
+  discount_amount: number;
+  final_amount: number;
+  status: "issued" | "cancelled" | "refunded" | string;
+  created_at: string;
+  order?: { id: number; order_number: string } | null;
+}
+
+export function useInvoices(search?: string) {
+  return useQuery({
+    queryKey: ["admin", "invoices", search ?? ""],
+    queryFn: async () => {
+      const res = await queryFetch<Paginated<OfficialInvoiceRow>>(
+        `/backend/admin/invoices${qs({ search, per_page: 50 })}`
+      );
+      return res.data;
+    },
+    staleTime: 30 * 1000,
+  });
+}
+
+export function useCancelInvoice() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { id: number; reason: string }) => {
+      const res = await queryFetch<{ data: OfficialInvoiceRow }>(
+        `/backend/admin/invoices/${vars.id}/cancel`,
+        {
+          method: "POST",
+          body: JSON.stringify({ reason: vars.reason }),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "invoices"] });
+    },
+  });
+}
+
+/* ═══════════ فرم‌های ایجاد (فازهای ۲/۳/۶) ═══════════ */
+
+export function useCreateProforma() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      user_id?: number;
+      buyer_name?: string;
+      buyer_national_code?: string;
+      buyer_phone?: string;
+      buyer_address?: string;
+      valid_until?: string;
+      tax_rate?: number;
+      items: { product_variation_id: number; quantity: number; discount_amount?: number }[];
+    }) => {
+      const res = await queryFetch<{ data: ProformaRow }>(
+        "/backend/admin/proformas",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.proformas() });
+    },
+  });
+}
+
+export function useCreatePurchaseOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      supplier_id: number;
+      expected_at?: string;
+      notes?: string;
+      items: { product_variation_id: number; quantity: number; unit_cost: number }[];
+    }) => {
+      const res = await queryFetch<{ data: PurchaseOrderRow }>(
+        "/backend/admin/purchase-orders",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.purchaseOrders() });
+    },
+  });
+}
+
+export function useCreateBankAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      name: string;
+      bank_name: string;
+      account_number?: string;
+      iban?: string;
+      card_number?: string;
+      type?: string;
+    }) => {
+      const res = await queryFetch<{ data: BankAccountRow }>(
+        "/backend/admin/bank-accounts",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.bankAccounts() });
+    },
+  });
+}
+
+export function useCreateBankTransaction(accountId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      direction: "in" | "out";
+      amount: number;
+      transaction_date: string;
+      reference_number?: string;
+      description?: string;
+    }) => {
+      const res = await queryFetch<{ data: BankTransactionRow }>(
+        `/backend/admin/bank-accounts/${accountId}/transactions`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({
+        queryKey: queryKeys.admin.bankTransactions(accountId),
+      });
+    },
+  });
+}
+
+export function useCreateInstallment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: {
+      orderNumber: string;
+      installments: { due_at: string; amount: number; note?: string }[];
+    }) => {
+      const res = await queryFetch<{ data: unknown }>(
+        `/backend/admin/orders/${vars.orderNumber}/installments`,
+        {
+          method: "POST",
+          body: JSON.stringify({ installments: vars.installments }),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "installments"] });
+    },
+  });
+}
+
+export function useAddCheque() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: {
+      installmentId: number;
+      direction: "received" | "issued";
+      cheque_number: string;
+      bank_name: string;
+      branch_name?: string;
+      amount: number;
+      due_at: string;
+      holder_name?: string;
+      note?: string;
+    }) => {
+      const res = await queryFetch<{ data: ChequeRow }>(
+        `/backend/admin/installments/${vars.installmentId}/cheques`,
+        {
+          method: "POST",
+          body: JSON.stringify(vars),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "installments"] });
+    },
+  });
+}
+
+export function useUpdateChequeStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { chequeId: number; status: string }) => {
+      const res = await queryFetch<{ data: ChequeRow }>(
+        `/backend/admin/cheques/${vars.chequeId}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status: vars.status }),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "installments"] });
+    },
+  });
+}
+
+/**
+ * دانلود PDF فاکتور رسمی — با هدر احراز، از طریق blob
+ */
+export async function downloadInvoicePdf(invoiceId: number, invoiceNumber: string): Promise<void> {
+  const { withAuthHeader } = await import("@/lib/query/fetcher");
+  const res = await fetch(`/backend/admin/invoices/${invoiceId}/pdf`, {
+    headers: withAuthHeader(),
+  });
+  if (!res.ok) throw new Error("خطا در دریافت PDF فاکتور");
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Invoice-${invoiceNumber}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }

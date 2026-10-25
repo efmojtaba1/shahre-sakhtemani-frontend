@@ -9,9 +9,14 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
+  useCreateProforma,
   useProformaAction,
   useProformas,
 } from "@/hooks/queries/use-admin-finance";
+import {
+  VariationItemPicker,
+  type PickedItem,
+} from "@/components/organisms/admin/VariationItemPicker";
 import type { ProformaRow } from "@/types/admin-accounting";
 
 const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
@@ -30,7 +35,44 @@ export function AdminProformasPanel() {
   const { formatMoney } = useCurrency();
   const { data: rows = [], isLoading } = useProformas();
   const action = useProformaAction();
+  const create = useCreateProforma();
   const [error, setError] = useState("");
+
+  // فرم ایجاد پیش‌فاکتور
+  const [formOpen, setFormOpen] = useState(false);
+  const [buyerName, setBuyerName] = useState("");
+  const [buyerPhone, setBuyerPhone] = useState("");
+  const [buyerNationalCode, setBuyerNationalCode] = useState("");
+  const [picked, setPicked] = useState<PickedItem[]>([]);
+
+  const submitCreate = () => {
+    setError("");
+    if (picked.length === 0) {
+      setError("حداقل یک قلم لازم است.");
+      return;
+    }
+    create.mutate(
+      {
+        buyer_name: buyerName || undefined,
+        buyer_phone: buyerPhone || undefined,
+        buyer_national_code: buyerNationalCode || undefined,
+        items: picked.map((i) => ({
+          product_variation_id: i.product_variation_id,
+          quantity: i.quantity,
+        })),
+      },
+      {
+        onSuccess: () => {
+          setPicked([]);
+          setBuyerName("");
+          setBuyerPhone("");
+          setBuyerNationalCode("");
+          setFormOpen(false);
+        },
+        onError: (e: Error) => setError(e.message),
+      }
+    );
+  };
 
   const runAction = (id: number, act: "convert" | "cancel") => {
     setError("");
@@ -124,10 +166,63 @@ export function AdminProformasPanel() {
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           پیش‌فاکتورها
         </h2>
-        <p className="text-xs font-dana text-zinc-500 dark:text-gray-400">
-          تبدیل پیش‌فاکتور به سفارش، snapshot اقلام را حفظ می‌کند
-        </p>
+        <Button
+          className="!py-1.5 !px-3 !text-xs"
+          onClick={() => setFormOpen((v) => !v)}
+        >
+          {formOpen ? "بستن فرم" : "پیش‌فاکتور جدید"}
+        </Button>
       </div>
+
+      {formOpen && (
+        <div className="shrink-0 rounded-xl border border-gray-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800">
+          <p className="mb-3 text-sm font-dana-medium text-zinc-700 dark:text-white">
+            ایجاد پیش‌فاکتور جدید
+          </p>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-3">
+              <input
+                type="text"
+                value={buyerName}
+                onChange={(e) => setBuyerName(e.target.value)}
+                placeholder="نام خریدار"
+                className="flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+              />
+              <input
+                type="text"
+                dir="ltr"
+                value={buyerPhone}
+                onChange={(e) => setBuyerPhone(e.target.value)}
+                placeholder="موبایل خریدار"
+                className="w-40 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+              />
+              <input
+                type="text"
+                dir="ltr"
+                value={buyerNationalCode}
+                onChange={(e) => setBuyerNationalCode(e.target.value)}
+                placeholder="کد ملی (برای فاکتور رسمی)"
+                className="w-44 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+              />
+            </div>
+            <VariationItemPicker items={picked} onChange={setPicked} />
+            {error && <p className="text-xs font-dana text-red-500">{error}</p>}
+            <div>
+              <Button
+                className="!py-1.5 !px-4 !text-xs"
+                disabled={create.isPending}
+                onClick={submitCreate}
+              >
+                {create.isPending ? "در حال ثبت…" : "ثبت پیش‌فاکتور"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <p className="shrink-0 text-xs font-dana text-zinc-500 dark:text-gray-400">
+        تبدیل پیش‌فاکتور به سفارش، snapshot اقلام را حفظ می‌کند
+      </p>
 
       {error && <p className="shrink-0 text-xs font-dana text-red-500">{error}</p>}
 
