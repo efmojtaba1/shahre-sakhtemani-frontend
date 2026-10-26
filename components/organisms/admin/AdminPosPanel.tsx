@@ -1475,7 +1475,7 @@ export function AdminPosPanel() {
           ref={paymentSummaryRef}
           className="grid grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 md:grid-cols-[1.8fr_1.2fr]"
         >
-          <div className="min-w-0">
+          <div className="min-w-0 md:pe-6">
           <div className="mb-1 grid grid-cols-[8rem_8rem_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
             <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
               روش پرداخت
@@ -1527,7 +1527,7 @@ export function AdminPosPanel() {
                     }
                   />
                 </div>
-                <div className="hidden min-w-0 md:flex">
+                <div className="hidden min-w-0 md:block">
                   <Input
                     label={t("admin.posPaymentReference")}
                     hideLabel
@@ -1564,7 +1564,7 @@ export function AdminPosPanel() {
           </div>
           </div>
 
-          <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 md:border-s md:border-t-0 md:ps-3 md:pt-0">
+          <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 md:border-s md:border-t-0 md:ps-6 md:pt-0">
             <div className="flex flex-col gap-1 text-sm">
             <div className="flex justify-between text-gray-500 dark:text-gray-300">
               <span>جمع کل</span>
