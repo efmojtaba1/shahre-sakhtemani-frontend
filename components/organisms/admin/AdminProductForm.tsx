@@ -170,7 +170,7 @@ function productImageUrls(
 export const PRODUCT_FORM_ID = "admin-product-form";
 
 export const ADMIN_PRODUCT_PAGE_STACK_CLASS =
-  "flex min-h-0 max-w-4xl w-full flex-col gap-2 max-lg:min-h-0 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border-subtle lg:bg-white lg:p-3 dark:lg:border-white/10 dark:lg:bg-zinc-900";
+  "flex min-h-0 w-full flex-col gap-2 max-lg:min-h-0 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border-subtle lg:bg-white lg:p-3 dark:lg:border-white/10 dark:lg:bg-zinc-900";
 
 export const ADMIN_PRODUCT_FORM_STACK_CLASS =
   "flex min-h-0 flex-1 flex-col gap-3 w-full";
