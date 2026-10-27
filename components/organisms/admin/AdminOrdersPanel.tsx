@@ -144,6 +144,12 @@ export function AdminOrdersPanel({
         value: (r) => r.order_number,
       },
       {
+        header: t("admin.orderChannel"),
+        align: "center",
+        value: (r) =>
+          r.channel === "pickup" ? t("admin.pos.pickup") : t("admin.pos.online"),
+      },
+      {
         header: t("admin.barcode"),
         dir: "ltr",
         barcode: true,
@@ -298,7 +304,7 @@ export function AdminOrdersPanel({
             <span className="max-lg:truncate">{r.order_number}</span>
             {r.channel === "pickup" && (
               <span
-                className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400"
+                className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 max-lg:inline dark:text-emerald-400 lg:hidden"
                 title={t("admin.pos.pickupTagTitle")}
               >
                 {t("admin.pos.pickup")}
@@ -306,6 +312,23 @@ export function AdminOrdersPanel({
             )}
           </span>
         ),
+      },
+      {
+        key: "channel",
+        header: t("admin.orderChannel"),
+        align: "center" as const,
+        className:
+          "min-w-0 px-1 py-2 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
+        render: (r: MockAdminOrder) =>
+          r.channel === "pickup" ? (
+            <span className="hidden max-lg:hidden items-center justify-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 lg:inline-flex">
+              {t("admin.pos.pickup")}
+            </span>
+          ) : (
+            <span className="hidden max-lg:hidden text-xs font-dana text-gray-500 dark:text-gray-400 lg:inline">
+              {t("admin.pos.online")}
+            </span>
+          ),
       },
       {
         key: "customer",
@@ -502,6 +525,7 @@ export function AdminOrdersPanel({
                 onChange={setStatusFilter}
                 getLabel={statusFilterLabel}
                 ariaLabel={t("admin.status")}
+                variant="dropdown"
               />
             </>
           }
