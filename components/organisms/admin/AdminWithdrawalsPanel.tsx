@@ -7,7 +7,7 @@ import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { Button } from "@/components/atoms/Button";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
-import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_FINANCE_UI_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
   useAdminWithdrawals,
   useResolveWithdrawal,
@@ -76,7 +76,7 @@ export function AdminWithdrawalsPanel() {
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
       <div className="shrink-0">
         <Link
           href="/admin/financials/analytics"

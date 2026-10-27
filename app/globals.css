@@ -758,6 +758,56 @@ html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast-
     background: rgb(146 64 14 / 0.45);
 }
 
+/* ── پنل‌های مالی/انبار جدید: هم‌تراز با پنل محصولات و سفارش‌ها ── */
+.admin-finance-ui .rounded-lg.border.border-gray-200.bg-white,
+.admin-finance-ui .rounded-xl.border.border-gray-200.bg-white {
+  border-color: rgb(229 231 235 / 0.9);
+}
+
+.admin-finance-ui input,
+.admin-finance-ui select,
+.admin-finance-ui textarea {
+  font-family: var(--font-dana, inherit);
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.admin-finance-ui input:focus,
+.admin-finance-ui select:focus,
+.admin-finance-ui textarea:focus {
+  border-color: rgb(253 186 116);
+  box-shadow: 0 0 0 2px rgb(253 186 116 / 0.2);
+}
+
+.admin-finance-ui table {
+  font-family: var(--font-dana, inherit);
+}
+
+.admin-finance-ui table th {
+  font-family: var(--font-dana-medium, inherit);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.admin-finance-ui table td {
+  font-size: 0.75rem;
+}
+
+.admin-finance-ui button:not(.admin-action-btn) {
+  font-family: var(--font-dana, inherit);
+}
+
+html.dark .admin-finance-ui .rounded-lg.border.border-gray-200.bg-white,
+html.dark .admin-finance-ui .rounded-xl.border.border-gray-200.bg-white {
+  border-color: rgb(255 255 255 / 0.1);
+}
+
+html.dark .admin-finance-ui input:focus,
+html.dark .admin-finance-ui select:focus,
+html.dark .admin-finance-ui textarea:focus {
+  border-color: rgb(253 186 116 / 0.8);
+  box-shadow: 0 0 0 2px rgb(253 186 116 / 0.15);
+}
 /* ── چاپ فاکتور فروش حضوری (POS) ──
    وقتی مودال پیش‌نمایش فاکتور باز است، body کلاس pos-invoice-printing می‌گیرد.
    در حالت چاپ: همه‌چیز پنهان، فقط بدنهٔ فاکتور (pos-invoice-print-root) قابل مشاهده. */

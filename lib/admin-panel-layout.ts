@@ -8,3 +8,6 @@ export const ADMIN_PANEL_FADE_OVERLAY_CLASS = `admin-panel-fade-in relative z-10
 /** محتوای داخل overlay (بدون تکرار sticky/ارتفاع) */
 export const ADMIN_PANEL_INNER_FILL_CLASS =
   "flex min-h-0 min-w-0 w-full flex-1 flex-col gap-2";
+
+/** زبان بصری مشترک پنل‌های مالی، انبار و اسناد جدید */
+export const ADMIN_FINANCE_UI_CLASS = "admin-finance-ui";

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { Button } from "@/components/atoms/Button";
+import { ADMIN_FINANCE_UI_CLASS } from "@/lib/admin-panel-layout";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
@@ -79,7 +80,7 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
   ];
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={`flex flex-col gap-3 ${ADMIN_FINANCE_UI_CLASS}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-dana-medium text-zinc-700 dark:text-white">
           مرجوعی‌ها (Refunds)
