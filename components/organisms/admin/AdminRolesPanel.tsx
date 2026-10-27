@@ -11,7 +11,6 @@ import {
   useCreateAdminPermission,
   useCreateAdminRole,
   useDeleteAdminRole,
-  useUpdateAdminRole,
 } from "@/hooks/queries/use-admin-roles";
 import type { MockRole } from "@/data/mock-panel-data";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -36,7 +35,7 @@ const PLAIN_FIELD_CLASS =
   "!bg-transparent dark:!bg-transparent focus:ring-1 focus:ring-orange-300/20";
 
 const TEMPLATE_CHIP_CLASS =
-  "cursor-pointer rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-dana text-zinc-600 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-300 dark:hover:text-orange-200";
+  "inline-flex min-h-[2rem] cursor-pointer items-center rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-dana leading-none text-zinc-600 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-300 dark:hover:text-orange-200";
 
 const ROLE_CARDS_GRID_CLASS =
   "grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
@@ -46,8 +45,6 @@ const ROLE_CARD_CLASS =
 const ROLE_CARD_DANGER_CLASS =
   "cursor-pointer text-xs font-dana text-red-500 transition-colors hover:text-red-400";
 
-const ROLE_CARD_EDIT_CLASS =
-  "cursor-pointer text-xs font-dana text-zinc-500 transition-colors hover:text-orange-300 dark:text-gray-300";
 
 /** مدت نمایش پیام موقت قبل از محو شدن (ms) */
 const TRANSIENT_MESSAGE_VISIBLE_MS = 3_000;
@@ -60,7 +57,6 @@ export function AdminRolesPanel() {
   const createRole = useCreateAdminRole();
   const createPermission = useCreateAdminPermission();
   const deleteRole = useDeleteAdminRole();
-  const updateRole = useUpdateAdminRole();
   const [label, setLabel] = useState("");
   const [roleName, setRoleName] = useState("");
   const [selectedRoleId, setSelectedRoleId] = useState<number | null>(null);
@@ -71,7 +67,7 @@ export function AdminRolesPanel() {
   const [labelError, setLabelError] = useState<string | null>(null);
   const [labelErrorFading, setLabelErrorFading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [editingRole, setEditingRole] = useState<MockRole | null>(null);
+
   const showPermissions = selectedRoleId != null;
 
   useEffect(() => {
@@ -234,7 +230,7 @@ export function AdminRolesPanel() {
           </h3>
 
           <div className="flex flex-wrap items-center gap-2">
-            {ADMIN_ROLE_TEMPLATE_KEYS.map((key) => {
+            {ADMIN_ROLE_TEMPLATE_KEYS.slice(0, 5).map((key) => {
               const templateLabel = t(key);
               return (
                 <button
@@ -256,7 +252,7 @@ export function AdminRolesPanel() {
               aria-expanded={showMoreRoleTemplates}
               aria-label={t("admin.roleTemplatesMore")}
               onClick={() => setShowMoreRoleTemplates((open) => !open)}
-              className={`${TEMPLATE_CHIP_CLASS} min-w-[2rem] justify-center px-2 tracking-widest ${
+              className={`${TEMPLATE_CHIP_CLASS} min-w-[2rem] justify-center px-2 ${
                 showMoreRoleTemplates
                   ? "border-orange-300/50 text-orange-300 dark:text-orange-200"
                   : ""
@@ -265,7 +261,10 @@ export function AdminRolesPanel() {
               …
             </button>
             {showMoreRoleTemplates &&
-              ADMIN_ROLE_TEMPLATE_MORE_KEYS.map((key) => {
+              [
+                ...ADMIN_ROLE_TEMPLATE_KEYS.slice(5),
+                ...ADMIN_ROLE_TEMPLATE_MORE_KEYS,
+              ].map((key) => {
                 const templateLabel = t(key);
                 return (
                   <button
@@ -358,7 +357,6 @@ export function AdminRolesPanel() {
                     deletePending={
                       deleteRole.isPending && deleteRole.variables === role.id
                     }
-                    onEdit={() => setEditingRole(role)}
                     t={t}
                   />
                 ))}
@@ -369,16 +367,7 @@ export function AdminRolesPanel() {
       </div>
       )}
 
-      {editingRole && (
-        <EditRoleModal
-          role={editingRole}
-          onClose={() => setEditingRole(null)}
-          onSaved={() => {
-            setEditingRole(null);
-            setMessage(t("admin.roleUpdated"));
-          }}
-        />
-      )}
+
     </PanelLoadState>
   );
 }
@@ -390,14 +379,12 @@ function RoleCard({
   onOpenPermissions,
   onDelete,
   deletePending,
-  onEdit,
   t,
 }: {
   role: AdminRoleRow;
   onOpenPermissions: () => void;
   onDelete: () => void;
   deletePending: boolean;
-  onEdit: () => void;
   t: ReturnType<typeof useLocale>["t"];
 }) {
   const permissionCount =
@@ -442,17 +429,6 @@ function RoleCard({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                onEdit();
-              }}
-              className={`flex items-center gap-0.5 ${ROLE_CARD_EDIT_CLASS}`}
-            >
-              <Icon name="pencil-square" className="h-3.5 w-3.5" />
-              {t("common.edit")}
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
                 onDelete();
               }}
               disabled={deletePending}
@@ -464,126 +440,5 @@ function RoleCard({
         )}
       </div>
     </article>
-  );
-}
-
-/**
- * مودال ویرایش برچسب/کلید نقش.
- * نقش‌های سیستمی فقط در صورت وجود کلید لاتین قابل ویرایش هستند.
- */
-function EditRoleModal({
-  role,
-  onClose,
-  onSaved,
-}: {
-  role: AdminRoleRow;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const { t } = useLocale();
-  const { data: roles = [] } = useAdminRoles();
-  const updateRole = useUpdateAdminRole();
-  const [label, setLabel] = useState(role.label);
-  const [name, setName] = useState(role.name);
-  const [labelError, setLabelError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLabelError(null);
-    setError(null);
-    const trimmed = label.trim();
-    if (!trimmed) {
-      setLabelError(t("admin.roleLabelRequired"));
-      return;
-    }
-    if (isDuplicateAdminRoleLabel(roles, trimmed, role.id)) {
-      setLabelError(t("admin.roleAlreadyExists"));
-      return;
-    }
-    try {
-      await updateRole.mutateAsync({
-        id: role.id,
-        payload: {
-          label: trimmed,
-          name: name.trim() || undefined,
-        },
-      });
-      onSaved();
-    } catch (err) {
-      const apiMessage =
-        err instanceof Error && err.message ? err.message : null;
-      setError(apiMessage ?? t("admin.roleUpdateError"));
-    }
-  }
-
-  return (
-    <div
-      className={ADMIN_PANEL_FADE_OVERLAY_CLASS}
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("admin.editRoleTitle")}
-    >
-      <form
-        onSubmit={handleSubmit}
-        onClick={(e) => e.stopPropagation()}
-        className="admin-modal-card flex w-full max-w-md flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-5 dark:border-white/10 dark:bg-zinc-900"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-base font-morabba-medium text-zinc-700 dark:text-white">
-            {t("admin.editRoleTitle")}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            className="text-gray-400 transition-colors hover:text-zinc-600 dark:hover:text-white"
-          >
-            <Icon name="x-mark" className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-3">
-          <Input
-            label={t("admin.roleLabel")}
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder={t("admin.roleLabelPlaceholder")}
-            className={PLAIN_FIELD_CLASS}
-            error={labelError ?? undefined}
-            inlineErrorOverlay={Boolean(labelError)}
-            inlineErrorFading={false}
-            onErrorDismiss={() => setLabelError(null)}
-          />
-          <Input
-            label={t("admin.roleName")}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t("admin.roleNamePlaceholder")}
-            className={PLAIN_FIELD_CLASS}
-            dir="ltr"
-          />
-        </div>
-
-        {error && (
-          <p className="text-xs font-dana text-red-500">{error}</p>
-        )}
-
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onClose}
-            disabled={updateRole.isPending}
-          >
-            {t("common.cancel")}
-          </Button>
-          <Button type="submit" disabled={updateRole.isPending}>
-            {updateRole.isPending ? t("common.saving") : t("common.save")}
-          </Button>
-        </div>
-      </form>
-    </div>
   );
 }
