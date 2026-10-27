@@ -1,13 +1,23 @@
 import type { MockShipment } from "@/data/mock-panel-data";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
-import type { OrderStatus } from "@/types/models";
+import type { ShipmentStatus } from "@/types/models";
 
-export type AdminShipmentStatusFilter = "all" | OrderStatus;
+export type AdminShipmentStatusFilter = "all" | ShipmentStatus;
 
+/** همهٔ وضعیت‌های واقعی مرسوله — هم‌ارز با App\Enums\ShipmentStatus */
 export const ADMIN_SHIPMENT_STATUS_FILTERS: AdminShipmentStatusFilter[] = [
   "all",
+  "pending",
+  "preparing",
+  "packed",
   "shipped",
+  "in_transit",
+  "out_for_delivery",
   "delivered",
+  "failed_delivery",
+  "returned",
+  "lost",
+  "canceled",
 ];
 
 export function filterAdminShipmentsByStatus(

@@ -217,6 +217,7 @@ async function supplierSalesTotals(supplierId: number) {
   const byProduct = new Map<string, { sales: number; revenue: number }>();
 
   for (const item of items) {
+    // لایهٔ legacy prisma هنوز مقدار قدیمی double-L را ذخیره می‌کند
     if (item.order.status === "cancelled") continue;
     const lineTotal = item.unitPrice * item.quantity;
     totalSales += lineTotal;

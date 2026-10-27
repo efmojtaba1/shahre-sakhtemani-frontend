@@ -15,7 +15,7 @@ export function isAdminAllowedOrderStatusTransition(
   current: OrderStatus,
   next: OrderStatus
 ): boolean {
-  if (next === "cancelled") {
+  if (next === "canceled") {
     return current === "pending" || current === "processing";
   }
   if (next === "shipped") {
@@ -37,9 +37,9 @@ export function availableOrderStatusActions(
 ): OrderStatus[] {
   switch (current) {
     case "pending":
-      return ["cancelled"];
+      return ["canceled"];
     case "processing":
-      return ["shipped", "cancelled"];
+      return ["shipped", "canceled"];
     default:
       return [];
   }
@@ -50,7 +50,7 @@ export function adminOrderStatusActionLabel(
   t: (key: string) => string
 ): string {
   switch (targetStatus) {
-    case "cancelled":
+    case "canceled":
       return t("admin.orderActionCancel");
     case "shipped":
       return t("admin.orderActionShip");
@@ -65,7 +65,7 @@ export function adminOrderActionClassForTargetStatus(
   switch (targetStatus) {
     case "shipped":
       return ADMIN_ACTION_NEUTRAL;
-    case "cancelled":
+    case "canceled":
       return ADMIN_ACTION_DANGER;
     default:
       return ADMIN_ACTION_NEUTRAL;

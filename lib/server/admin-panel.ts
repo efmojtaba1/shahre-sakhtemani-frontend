@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, type OrderStatus as PrismaOrderStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { isDatabaseEnabled, prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/slugify";
@@ -145,7 +145,7 @@ export async function updateAdminOrderStatus(
       }
     }
 
-    if (status === "cancelled") {
+    if (status === "canceled") {
       const shipment = mem.shipments.find(
         (s) => s.order_number === o.order_number
       );
@@ -168,7 +168,7 @@ export async function updateAdminOrderStatus(
     throw new Error("INVALID_ORDER_STATUS_TRANSITION");
   }
 
-  if (status === "cancelled" && existing.status === "processing") {
+  if (status === "canceled" && existing.status === "processing") {
     await restoreOrderStock(orderId);
   }
 
@@ -182,7 +182,9 @@ export async function updateAdminOrderStatus(
   await prisma.order.update({
     where: { id: orderId },
     data: {
-      status,
+      // لایهٔ legacy prisma فقط enum قدیمی ۵تایی را می‌شناسد؛ مسیر زندهٔ
+      // نوشتن وضعیت، API لاراول است (/backend proxy) — اینجا فقط cast.
+      status: status as unknown as PrismaOrderStatus,
       ...(status === "shipped" && trackingCode
         ? {
             shippingTrackingCode: trackingCode,

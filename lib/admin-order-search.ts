@@ -7,10 +7,14 @@ export type AdminOrderStatusFilter = "all" | OrderStatus;
 export const ADMIN_ORDER_STATUS_FILTERS: AdminOrderStatusFilter[] = [
   "all",
   "pending",
+  "on_hold",
   "processing",
   "shipped",
   "delivered",
-  "cancelled",
+  "completed",
+  "canceled",
+  "refunded",
+  "failed",
 ];
 
 export function filterAdminOrdersByStatus(

@@ -227,7 +227,6 @@ export function AdminShipmentsPanel({
 
   const columns = useMemo(() => {
     function shipmentStatusMobileLabel(status: MockShipment["status"]): string {
-      if (status === "processing") return t("status.processingShort");
       if (status === "shipped") return t("status.shipped");
       if (status === "delivered") return t("status.deliveredShort");
       const label = t(`status.${status}`);
@@ -400,6 +399,7 @@ export function AdminShipmentsPanel({
                 onChange={setStatusFilter}
                 getLabel={statusFilterLabel}
                 ariaLabel={t("admin.status")}
+                variant="dropdown"
               />
             </>
           }

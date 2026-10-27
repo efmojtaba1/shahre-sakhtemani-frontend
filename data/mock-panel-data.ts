@@ -1,5 +1,10 @@
 import type { AdminDashboardData } from "@/types/api";
-import type { OrderStatus, ProductReviewReply, WithdrawalStatus } from "@/types/models";
+import type {
+  OrderStatus,
+  ProductReviewReply,
+  ShipmentStatus,
+  WithdrawalStatus,
+} from "@/types/models";
 
 /** آمار داشبورد تأمین‌کننده */
 export const SUPPLIER_DASHBOARD_STATS = {
@@ -62,7 +67,7 @@ export const MOCK_USER_ORDERS: MockOrderRow[] = [
   {
     id: 105,
     order_number: "GC-1403-105",
-    status: "cancelled",
+    status: "canceled",
     total: 245000,
     created_at: "2025-09-28",
   },
@@ -1160,7 +1165,7 @@ export interface MockShipment {
   order_number: string;
   supplier_id: number;
   tracking: string;
-  status: OrderStatus;
+  status: ShipmentStatus;
   supplier: string;
   customer: string;
   province: string;

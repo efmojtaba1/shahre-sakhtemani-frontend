@@ -59,6 +59,12 @@ interface AdminPanelSearchStatusFiltersProps<T extends string> {
   onChange: (value: T) => void;
   getLabel: (filter: T) => ReactNode;
   ariaLabel: string;
+  /**
+   * دسکتاپ: chips (پیش‌فرض) یا dropdown.
+   * dropdown — همان منوی موبایل، در همهٔ ویوها؛ برای فیلترهای چندوضعیتی
+   * مثل سفارشات و مرسولات که چیپ‌ها جا نمی‌شوند.
+   */
+  variant?: "chips" | "dropdown";
 }
 
 interface MobileFilterPanelDropdownProps<T extends string> {
@@ -75,7 +81,8 @@ function MobileFilterPanelDropdown<T extends string>({
   onChange,
   getLabel,
   ariaLabel,
-}: MobileFilterPanelDropdownProps<T>) {
+  alwaysVisible = false,
+}: MobileFilterPanelDropdownProps<T> & { alwaysVisible?: boolean }) {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -157,7 +164,7 @@ function MobileFilterPanelDropdown<T extends string>({
   }
 
   return (
-    <div ref={rootRef} className="lg:hidden">
+    <div ref={rootRef} className={alwaysVisible ? undefined : "lg:hidden"}>
       <button
         ref={triggerRef}
         type="button"
@@ -226,7 +233,21 @@ export function AdminPanelSearchStatusFilters<T extends string>({
   onChange,
   getLabel,
   ariaLabel,
+  variant = "chips",
 }: AdminPanelSearchStatusFiltersProps<T>) {
+  if (variant === "dropdown") {
+    return (
+      <MobileFilterPanelDropdown
+        filters={filters}
+        value={value}
+        onChange={onChange}
+        getLabel={getLabel}
+        ariaLabel={ariaLabel}
+        alwaysVisible
+      />
+    );
+  }
+
   return (
     <>
       <MobileFilterPanelDropdown

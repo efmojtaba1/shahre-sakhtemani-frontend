@@ -10,13 +10,31 @@ export type LocaleCode = "fa" | "en" | "ar";
 /** نقش‌های سیستم */
 export type UserRole = "customer" | "supplier" | "admin";
 
-/** وضعیت سفارش */
+/** وضعیت سفارش — هم‌ارز با App\Enums\OrderStatus بک‌اند */
 export type OrderStatus =
   | "pending"
+  | "on_hold"
   | "processing"
   | "shipped"
   | "delivered"
-  | "cancelled";
+  | "completed"
+  | "canceled"
+  | "refunded"
+  | "failed";
+
+/** وضعیت مرسوله — هم‌ارز با App\Enums\ShipmentStatus بک‌اند */
+export type ShipmentStatus =
+  | "pending"
+  | "preparing"
+  | "packed"
+  | "shipped"
+  | "in_transit"
+  | "out_for_delivery"
+  | "delivered"
+  | "failed_delivery"
+  | "returned"
+  | "lost"
+  | "canceled";
 
 /** وضعیت درخواست برداشت */
 export type WithdrawalStatus = "pending" | "approved" | "rejected";
