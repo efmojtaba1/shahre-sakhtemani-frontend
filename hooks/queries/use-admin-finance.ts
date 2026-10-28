@@ -481,6 +481,7 @@ export interface OfficialInvoiceRow {
   invoice_number: string;
   serial_number: number;
   buyer_full_name: string;
+  buyer_phone: string | null;
   buyer_national_code: string;
   total_amount: number;
   tax_rate: number;

@@ -169,7 +169,7 @@ export function AdminIssuedInvoicesPanel() {
       id: `official-${inv.id}`,
       kind: "official" as const,
       number: inv.invoice_number,
-      customer: inv.buyer_full_name,
+      customer: inv.buyer_full_name || inv.buyer_phone || "—",
       amount: inv.final_amount,
       status: inv.status,
       date: inv.created_at,
