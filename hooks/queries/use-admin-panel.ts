@@ -80,7 +80,7 @@ export function useUpdateAdminOrderStatus() {
       trackingCode?: string;
     }) =>
       queryFetch(`/backend/admin/orders/by-id/${orderId}/status`, {
-        method: "PATCH",
+        method: "POST",
         body: JSON.stringify({
           status,
           ...(trackingCode ? { tracking_code: trackingCode } : {}),

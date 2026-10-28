@@ -35,6 +35,7 @@ import {
   usePosTaxRate,
   type PosCustomerSearchResult,
 } from "@/hooks/queries/use-pos";
+import { useCreateProforma } from "@/hooks/queries/use-admin-finance";
 import { numberToPersianWords } from "@/lib/persian-words";
 import type {
   PosCartItem,
@@ -89,7 +90,12 @@ export function AdminPosPanel() {
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [activeCustomerIndex, setActiveCustomerIndex] = useState(-1);
   const [showCreateCustomer, setShowCreateCustomer] = useState(false);
-  const [issueInvoice, setIssueInvoice] = useState(false);
+  /** نوع فاکتور POS — عادی / رسمی / پیش‌فاکتور (پیش‌فاکتور فقط سند است، فروش ثبت نمی‌شود) */
+  const [invoiceMode, setInvoiceMode] = useState<
+    "normal" | "official" | "proforma"
+  >("normal");
+  const issueInvoice = invoiceMode === "official";
+  const isProforma = invoiceMode === "proforma";
   const [lastOrder, setLastOrder] = useState<PosOrder | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [printOrder, setPrintOrder] = useState<PosOrder | null>(null);
@@ -267,6 +273,7 @@ export function AdminPosPanel() {
 
   const createSale = useCreatePosSale();
   const updateSale = useUpdatePosSale();
+  const createProforma = useCreateProforma();
 
   // ── حالت ویرایش فاکتور ──
   const { data: editingOrder } = usePosOrder(editingOrderId);
@@ -351,7 +358,7 @@ export function AdminPosPanel() {
     });
     setWalkInCustomer(!hasNamedCustomer);
     setSelectedCustomerId(null);
-    setIssueInvoice(editingOrder.invoice !== null);
+    setInvoiceMode(editingOrder.invoice !== null ? "official" : "normal");
     // پرداخت‌ها: ردیف اول = باقیماندهٔ قابل پرداخت (برای تسویه در همان فرم)
     const due = Math.max(editingOrder.due_amount ?? 0, 0);
     setPaymentRows(due > 0 ? [{ method: "pos", amount: due, reference: "" }] : [{ method: "pos", amount: 0, reference: "" }]);
@@ -519,7 +526,8 @@ export function AdminPosPanel() {
     setCustomerSearchOpen(false);
     setActiveCustomerIndex(-1);
     // فاکتور رسمی با مشتری گذری سازگار نیست — به عادی برمی‌گردد
-    if (issueInvoice) setIssueInvoice(false);
+    // (پیش‌فاکتور با گذری سازگار است — سند است، فروش نیست)
+    if (invoiceMode === "official") setInvoiceMode("normal");
   };
 
   const handleCustomerNameKeyDown = (
@@ -637,22 +645,22 @@ export function AdminPosPanel() {
     );
   };
 
-  // ── تغییر نوع فاکتور (عادی/رسمی) ──
+  // ── تغییر نوع فاکتور (عادی/رسمی/پیش‌فاکتور) ──
   // رسمی: مشتری گذری مجاز نیست — نام خالی می‌شود و فوکوس روی فیلد نام می‌رود
   // رسمی: فروش امانی مجاز نیست — اگر امانی بود به نقدی برمی‌گردد
-  const handleInvoiceTypeChange = (isOfficial: boolean) => {
-    if (isOfficial && walkInCustomer) {
+  const handleInvoiceTypeChange = (mode: "normal" | "official" | "proforma") => {
+    if (mode === "official" && walkInCustomer) {
       setCustomer({ name: "", phone: "", nationalCode: "" });
       setWalkInCustomer(false);
       setSelectedCustomerId(null);
-      setIssueInvoice(true);
+      setInvoiceMode("official");
       if (saleType === "credit") handleSaleTypeChange("cash");
       setCustomerSearchOpen(true);
       setTimeout(() => focusCustomerNameInput(), 0);
       return;
     }
-    setIssueInvoice(isOfficial);
-    if (isOfficial && saleType === "credit") handleSaleTypeChange("cash");
+    setInvoiceMode(mode);
+    if (mode === "official" && saleType === "credit") handleSaleTypeChange("cash");
   };
 
   // ── مدیریت ردیف‌های پرداخت ──
@@ -733,7 +741,7 @@ export function AdminPosPanel() {
     setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
     setPaymentAmountEdited(false);
     setAutoRemainderPaymentIndex(null);
-    setIssueInvoice(false);
+    setInvoiceMode("normal");
     setEditingOrderId(null);
     seededEditingIdRef.current = null;
     setTimeout(() => searchInputRef.current?.focus(), 0);
@@ -821,9 +829,49 @@ export function AdminPosPanel() {
     });
   };
 
+  // ── ثبت پیش‌فاکتور از سبد فروش حضوری ──
+  // از همان endpoint پیش‌فاکتورهای ادمین استفاده می‌کند؛ تخفیف درصدی به مبلغ قطعی تبدیل می‌شود
+  const submitProforma = () => {
+    const items = cart.map((c) => {
+      const gross = c.unitPrice * c.qty;
+      const discountAmount =
+        c.discountType === "percent"
+          ? Math.round((gross * Math.min(c.discount, 100)) / 100)
+          : Math.min(c.discount, gross);
+      return {
+        product_variation_id: c.variationId,
+        quantity: c.qty,
+        ...(discountAmount > 0 ? { discount_amount: discountAmount } : {}),
+      };
+    });
+    createProforma.mutate(
+      {
+        buyer_name: customer.name.trim() || undefined,
+        buyer_national_code: customer.nationalCode.trim() || undefined,
+        buyer_phone: customer.phone.trim() || undefined,
+        tax_rate: cartTotals.taxRate > 0 ? cartTotals.taxRate : undefined,
+        items,
+      },
+      {
+        onSuccess: () => {
+          toast.success(t("admin.posProformaCreated"));
+          resetSaleForm();
+        },
+        onError: (err) => {
+          toast.error(err.message || t("admin.posFailedMessage"));
+        },
+      }
+    );
+  };
+
   const handleSubmit = () => {
     if (cart.length === 0) {
       toast.error(t("admin.posCartEmpty"));
+      return;
+    }
+    // پیش‌فاکتور: فقط سند صادر می‌شود — نه فروش، نه پرداخت، نه کسر موجودی
+    if (isProforma) {
+      submitProforma();
       return;
     }
     if (walkInCustomer && !customer.phone.trim()) {
@@ -981,7 +1029,9 @@ export function AdminPosPanel() {
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
-      <div className={issueInvoice
+      <div className={isProforma
+        ? "grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto]"
+        : issueInvoice
         ? "grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[auto_1.5fr_1fr_1fr_auto_auto]"
         : "grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_auto]"
       }>
@@ -990,20 +1040,29 @@ export function AdminPosPanel() {
             {t("admin.posInvoiceType")}
           </span>
           <div className="flex min-h-0 flex-1 gap-1.5">
-            {([false, true] as const).map((isOfficial) => (
+            {((isEditing
+              ? (["normal", "official"] as const)
+              : (["normal", "official", "proforma"] as const)
+            ) as readonly ("normal" | "official" | "proforma")[]).map((mode) => (
               <button
-                key={String(isOfficial)}
+                key={mode}
                 type="button"
-                aria-pressed={issueInvoice === isOfficial}
-                onClick={() => handleInvoiceTypeChange(isOfficial)}
+                aria-pressed={invoiceMode === mode}
+                onClick={() => handleInvoiceTypeChange(mode)}
                 className={
                   "min-w-0 flex-1 whitespace-nowrap rounded-xl px-2 py-2 text-sm transition " +
-                  (issueInvoice === isOfficial
+                  (invoiceMode === mode
                     ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
                     : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
                 }
               >
-                {t(isOfficial ? "admin.posIssueInvoice" : "admin.posRegularInvoice")}
+                {t(
+                  mode === "official"
+                    ? "admin.posIssueInvoice"
+                    : mode === "proforma"
+                      ? "admin.posProformaInvoice"
+                      : "admin.posRegularInvoice"
+                )}
               </button>
             ))}
           </div>
@@ -1159,7 +1218,7 @@ export function AdminPosPanel() {
             }
           />
         )}
-        <div className="flex h-[70px] flex-col gap-1.5">
+        <div className={`flex h-[70px] flex-col gap-1.5 ${isProforma ? "hidden" : ""}`}>
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             {t("admin.posSaleType")}:
           </span>
@@ -1473,9 +1532,9 @@ export function AdminPosPanel() {
         {/* پرداخت‌ها */}
         <div
           ref={paymentSummaryRef}
-          className="grid grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 md:grid-cols-[1.8fr_1.2fr]"
+          className={`grid grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 md:grid-cols-[1.8fr_1.2fr] md:gap-1.5 ${isProforma ? "hidden" : ""}`}
         >
-          <div className="min-w-0 md:pe-6">
+          <div className="min-w-0">
           <div className="mb-1 grid grid-cols-[8rem_8rem_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
             <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
               روش پرداخت
@@ -1616,11 +1675,11 @@ export function AdminPosPanel() {
           <div className="flex gap-2">
             <button
               type="button"
-              disabled={createSale.isPending || updateSale.isPending || cart.length === 0}
+              disabled={createSale.isPending || updateSale.isPending || createProforma.isPending || cart.length === 0}
               onClick={handleSubmit}
               className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
             >
-              {createSale.isPending || updateSale.isPending ? (
+              {createSale.isPending || updateSale.isPending || createProforma.isPending ? (
                 t("admin.posEditSubmitting")
               ) : (
                 <>
@@ -1641,11 +1700,11 @@ export function AdminPosPanel() {
         ) : (
           <button
             type="button"
-            disabled={createSale.isPending || updateSale.isPending || cart.length === 0}
+            disabled={createSale.isPending || updateSale.isPending || createProforma.isPending || cart.length === 0}
             onClick={handleSubmit}
             className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
           >
-            {createSale.isPending || updateSale.isPending ? (
+            {createSale.isPending || updateSale.isPending || createProforma.isPending ? (
               t("admin.posEditSubmitting")
             ) : (
               <>

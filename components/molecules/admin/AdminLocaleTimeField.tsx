@@ -14,6 +14,7 @@ import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ensureDigitsForLocale } from "@/lib/i18n/format";
 import { handleFormFieldEnterKey } from "@/lib/form-field-focus";
+import type { LocaleCode } from "@/types";
 
 interface AdminLocaleTimeFieldProps {
   label: string;
@@ -37,7 +38,8 @@ const DEFAULT_HOUR = "12";
 const DEFAULT_MINUTE = "30";
 const COLUMN_VISIBLE_ROWS = 3;
 const COLUMN_ROW_HEIGHT_PX = 32;
-const COLUMN_PADDING_Y_PX = 6;
+/** حداقل فاصله بین دو پلهٔ اسکرول — چرخش یکی‌یکی، نه چندتایی */
+const WHEEL_STEP_COOLDOWN_MS = 110;
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
 const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
@@ -62,26 +64,121 @@ function resolvePickerDraft(value: string): { hour: string; minute: string } {
   );
 }
 
-function scrollColumnToSelected(
-  container: HTMLDivElement | null,
-  selected: string,
-  items: string[]
-) {
-  if (!container) return;
-  const index = items.indexOf(selected);
-  if (index < 0) return;
-  const itemTop = COLUMN_PADDING_Y_PX + index * COLUMN_ROW_HEIGHT_PX;
-  const scrollTop =
-    itemTop - (container.clientHeight - COLUMN_ROW_HEIGHT_PX) / 2;
-  container.scrollTop = Math.max(0, scrollTop);
-}
-
 function formatDisplayTime(value: string, locale: string): string {
   const parsed = parseTime(value);
   if (!parsed) return "";
   return ensureDigitsForLocale(
     `${parsed.hour}:${parsed.minute}`,
     locale as "fa" | "en" | "ar"
+  );
+}
+
+/**
+ * ستون چرخان ساعت/دقیقه — مثل picker های موبایل:
+ * نوار انتخاب همیشه ثابت در ردیف وسط است، اسکرول موس یکی‌یکی جابه‌جا
+ * می‌کند و آیتم‌ها از یک سمت وارد و از سمت دیگر خارج می‌شوند.
+ */
+function WheelColumn({
+  columnLabel,
+  items,
+  index,
+  onIndexChange,
+  locale,
+}: {
+  columnLabel: string;
+  items: string[];
+  index: number;
+  onIndexChange: (index: number) => void;
+  locale: LocaleCode;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const lastStepRef = useRef(0);
+  const indexRef = useRef(index);
+  const onChangeRef = useRef(onIndexChange);
+  const [suppressTransition, setSuppressTransition] = useState(true);
+
+  indexRef.current = index;
+  onChangeRef.current = onIndexChange;
+
+  // اولین رندر بدون انیمیشن — از فریم بعد، حرکت‌ها نرم می‌شوند
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setSuppressTransition(false));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // اسکرول موس — listener غیرpassive برای preventDefault (جلوگیری از اسکرول صفحه)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    function onWheel(e: WheelEvent) {
+      e.preventDefault();
+      if (Math.abs(e.deltaY) < 4) return;
+      const now = Date.now();
+      if (now - lastStepRef.current < WHEEL_STEP_COOLDOWN_MS) return;
+      lastStepRef.current = now;
+      const direction = e.deltaY > 0 ? 1 : -1;
+      const next = Math.min(
+        items.length - 1,
+        Math.max(0, indexRef.current + direction)
+      );
+      if (next !== indexRef.current) onChangeRef.current(next);
+    }
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [items.length]);
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className="text-center text-xs font-dana-medium text-zinc-500 dark:text-gray-400">
+        {columnLabel}
+      </span>
+      <div
+        ref={containerRef}
+        className="relative overflow-hidden rounded-lg border border-gray-100 dark:border-white/10"
+        style={{ height: COLUMN_ROW_HEIGHT_PX * COLUMN_VISIBLE_ROWS }}
+      >
+        {/* نوار انتخاب ثابت — همیشه دقیقاً ردیف وسط */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-1 rounded-md bg-orange-300/20"
+          style={{ top: COLUMN_ROW_HEIGHT_PX, height: COLUMN_ROW_HEIGHT_PX }}
+        />
+        <div
+          className="absolute inset-x-0 top-0"
+          style={{
+            transform: `translateY(${(1 - index) * COLUMN_ROW_HEIGHT_PX}px)`,
+            transition: suppressTransition
+              ? "none"
+              : "transform 180ms ease-out",
+          }}
+        >
+          {items.map((item, idx) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => onIndexChange(idx)}
+              style={{ height: COLUMN_ROW_HEIGHT_PX }}
+              className={`flex w-full cursor-pointer items-center justify-center px-3 text-center font-dana tabular-nums ${
+                idx === index
+                  ? "font-dana-demibold text-orange-400 dark:text-orange-200"
+                  : "text-zinc-600 dark:text-gray-300"
+              }`}
+            >
+              {ensureDigitsForLocale(item, locale)}
+            </button>
+          ))}
+        </div>
+        {/* محو شدن لبه‌ها — حس چرخ موبایل */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-5 bg-gradient-to-b from-white to-transparent dark:from-zinc-800"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-white to-transparent dark:from-zinc-800"
+        />
+      </div>
+    </div>
   );
 }
 
@@ -102,8 +199,6 @@ export function AdminLocaleTimeField({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
-  const hourListRef = useRef<HTMLDivElement>(null);
-  const minuteListRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [popoverStyle, setPopoverStyle] = useState<{
     top: number;
@@ -114,6 +209,8 @@ export function AdminLocaleTimeField({
   const pickerDraft = resolvePickerDraft(value);
   const [draftHour, setDraftHour] = useState(pickerDraft.hour);
   const [draftMinute, setDraftMinute] = useState(pickerDraft.minute);
+  const hourIndex = Math.max(0, HOURS.indexOf(draftHour));
+  const minuteIndex = Math.max(0, MINUTES.indexOf(draftMinute));
 
   const showInvalid = Boolean(error && inlineError);
   const isEmpty = !value.trim();
@@ -213,11 +310,7 @@ export function AdminLocaleTimeField({
     const parsed = resolvePickerDraft(value);
     setDraftHour(parsed.hour);
     setDraftMinute(parsed.minute);
-    const raf = requestAnimationFrame(() => {
-      scrollColumnToSelected(hourListRef.current, parsed.hour, HOURS);
-      scrollColumnToSelected(minuteListRef.current, parsed.minute, MINUTES);
-    });
-    return () => cancelAnimationFrame(raf);
+    return undefined;
   }, [open, value]);
 
   function toggleOpen() {
@@ -283,48 +376,6 @@ export function AdminLocaleTimeField({
     setOpen(false);
   }
 
-  function renderColumn(
-    columnLabel: string,
-    items: string[],
-    selected: string,
-    onSelect: (item: string) => void,
-    listRef: React.RefObject<HTMLDivElement | null>
-  ) {
-    return (
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-center text-xs font-dana-medium text-zinc-500 dark:text-gray-400">
-          {columnLabel}
-        </span>
-        <div
-          ref={listRef}
-          className="dropdown-scroll min-h-0 overflow-y-auto rounded-lg border border-gray-100 py-1.5 dark:border-white/10"
-          style={{
-            height: `calc(${COLUMN_PADDING_Y_PX * 2}px + ${COLUMN_ROW_HEIGHT_PX * COLUMN_VISIBLE_ROWS}px)`,
-          }}
-        >
-          {items.map((item) => {
-            const isSelected = item === selected;
-            return (
-              <button
-                key={item}
-                type="button"
-                onClick={() => onSelect(item)}
-                style={{ height: COLUMN_ROW_HEIGHT_PX }}
-                className={`flex w-full shrink-0 cursor-pointer items-center justify-center px-3 text-center font-dana tabular-nums transition-colors ${
-                  isSelected
-                    ? "bg-orange-300/20 text-orange-300 dark:text-orange-200"
-                    : "text-zinc-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-zinc-700"
-                }`}
-              >
-                {ensureDigitsForLocale(item, locale)}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
   const popover =
     open &&
     resolvedStyle &&
@@ -344,20 +395,20 @@ export function AdminLocaleTimeField({
             }}
           >
             <div dir="ltr" className="flex gap-2">
-              {renderColumn(
-                t("admin.discountCode.hourLabel"),
-                HOURS,
-                draftHour,
-                setDraftHour,
-                hourListRef
-              )}
-              {renderColumn(
-                t("admin.discountCode.minuteLabel"),
-                MINUTES,
-                draftMinute,
-                setDraftMinute,
-                minuteListRef
-              )}
+              <WheelColumn
+                columnLabel={t("admin.discountCode.hourLabel")}
+                items={HOURS}
+                index={hourIndex}
+                onIndexChange={(i) => setDraftHour(HOURS[i])}
+                locale={locale}
+              />
+              <WheelColumn
+                columnLabel={t("admin.discountCode.minuteLabel")}
+                items={MINUTES}
+                index={minuteIndex}
+                onIndexChange={(i) => setDraftMinute(MINUTES[i])}
+                locale={locale}
+              />
             </div>
             <div className="mt-3 flex gap-2 border-t border-gray-100 pt-2 dark:border-white/10">
               <button

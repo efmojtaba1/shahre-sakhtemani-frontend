@@ -247,19 +247,6 @@ export function AdminRolesPanel() {
                 </button>
               );
             })}
-            <button
-              type="button"
-              aria-expanded={showMoreRoleTemplates}
-              aria-label={t("admin.roleTemplatesMore")}
-              onClick={() => setShowMoreRoleTemplates((open) => !open)}
-              className={`${TEMPLATE_CHIP_CLASS} min-w-[2rem] justify-center px-2 ${
-                showMoreRoleTemplates
-                  ? "border-orange-300/50 text-orange-300 dark:text-orange-200"
-                  : ""
-              }`}
-            >
-              …
-            </button>
             {showMoreRoleTemplates &&
               [
                 ...ADMIN_ROLE_TEMPLATE_KEYS.slice(5),
@@ -281,6 +268,26 @@ export function AdminRolesPanel() {
                   </button>
                 );
               })}
+            {/* دکمه همیشه آخرِ ردیف است؛ نقش‌های اضافه سمت راستِ آن ظاهر
+                می‌شوند (در RTL قبل از دکمه در DOM). در حالت باز به arrow
+                تبدیل می‌شود و جهتش همیشه سمت نقش‌هاست. */}
+            <button
+              type="button"
+              aria-expanded={showMoreRoleTemplates}
+              aria-label={t("admin.roleTemplatesMore")}
+              onClick={() => setShowMoreRoleTemplates((open) => !open)}
+              className={`${TEMPLATE_CHIP_CLASS} min-w-[2rem] justify-center px-2 ${
+                showMoreRoleTemplates
+                  ? "border-orange-300/50 text-orange-300 dark:text-orange-200"
+                  : ""
+              }`}
+            >
+              {showMoreRoleTemplates ? (
+                <Icon name="arrow-left-mini" className="h-4 w-4" flipInRtl />
+              ) : (
+                "…"
+              )}
+            </button>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">

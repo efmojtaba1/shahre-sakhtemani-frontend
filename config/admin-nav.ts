@@ -43,6 +43,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/pos", label: "فروش حضوری", icon: "🏷" },
       { href: "/admin/orders", label: "سفارش‌ها", icon: "🧾" },
       { href: "/admin/shipments", label: "مرسولات", icon: "🚚" },
+      { href: "/admin/issued-invoices", label: "فاکتورهای صادر شده", icon: "📑" },
       { href: "/admin/shipping-rules", label: "قوانین ارسال", icon: "📮" },
     ],
   },
@@ -89,8 +90,6 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/accounting", label: "گزارش‌های حسابداری", icon: "📚" },
       { href: "/admin/tax", label: "مالیات و اظهارنامه", icon: "🧾" },
-      { href: "/admin/invoices", label: "فاکتورهای رسمی", icon: "📑" },
-      { href: "/admin/proformas", label: "پیش‌فاکتورها", icon: "📄" },
       { href: "/admin/purchase-orders", label: "سفارشات خرید", icon: "🛒" },
       { href: "/admin/inventory", label: "انبار و ارزش‌گذاری", icon: "📦" },
       { href: "/admin/inventory/stock-counts", label: "انبارگردانی", icon: "📋" },
