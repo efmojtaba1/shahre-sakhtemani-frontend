@@ -7,7 +7,11 @@ import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDocumentPreviewModal";
 import { AdminOrderStatusActions } from "@/components/molecules/admin/AdminOrderStatusActions";
-import { AdminAdjustmentNotesPanel } from "@/components/organisms/admin/AdminAdjustmentNotesPanel";
+import {
+  AdminAdjustmentNoteCreateModal,
+  AdminAdjustmentNotesPanel,
+} from "@/components/organisms/admin/AdminAdjustmentNotesPanel";
+import { Button } from "@/components/atoms/Button";
 import { AdminShipmentItemsModal } from "@/components/molecules/admin/AdminShipmentItemsModal";
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -151,6 +155,8 @@ export function AdminOrderDetailPanel({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   /** تامین‌کننده‌ای که فرم مشخصاتش به‌صورت مودال باز شده است */
   const [supplierModalId, setSupplierModalId] = useState<number | null>(null);
+  /** مودال ثبت اصلاحیهٔ جدید — از دکمهٔ هدر در تب اصلاحیه‌ها */
+  const [adjustmentModalOpen, setAdjustmentModalOpen] = useState(false);
   const [resolvedSupplierId, setResolvedSupplierId] = useState<number | null>(
     supplierId ?? null
   );
@@ -370,12 +376,22 @@ export function AdminOrderDetailPanel({
           <StatusBadge status={orderStatus} className="shrink-0" />
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5">
-          <AdminOrderStatusActions
-            orderId={order.id}
-            status={orderStatus}
-            onError={(msg) => setStatusMessage(msg)}
-            onSuccess={() => setStatusMessage(t("admin.statusSaved"))}
-          />
+          {activeTab === "adjustments" ? (
+            // در تب اصلاحیه‌ها، اکشن‌های وضعیت سفارش جایش را دکمهٔ اصلاحیه جدید می‌گیرد
+            <Button
+              className="!py-2 !px-4 !text-sm"
+              onClick={() => setAdjustmentModalOpen(true)}
+            >
+              {t("admin.orderAdjustmentNew")}
+            </Button>
+          ) : (
+            <AdminOrderStatusActions
+              orderId={order.id}
+              status={orderStatus}
+              onError={(msg) => setStatusMessage(msg)}
+              onSuccess={() => setStatusMessage(t("admin.statusSaved"))}
+            />
+          )}
           <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
             <AdminBackIcon />
             <span>{t(backLabelKey)}</span>
@@ -556,6 +572,13 @@ export function AdminOrderDetailPanel({
       <SupplierInfoModal
         supplierId={supplierModalId}
         onClose={() => setSupplierModalId(null)}
+      />
+
+      {/* مودال ثبت اصلاحیهٔ جدید — از دکمهٔ هدر در تب اصلاحیه‌ها */}
+      <AdminAdjustmentNoteCreateModal
+        orderNumber={orderNumber}
+        open={adjustmentModalOpen}
+        onClose={() => setAdjustmentModalOpen(false)}
       />
     </div>
   );

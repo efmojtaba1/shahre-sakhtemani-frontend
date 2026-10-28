@@ -386,6 +386,7 @@
     "orderTabDetails": "Order details",
     "orderTabAdjustments": "Order adjustments",
     "orderTabAdjustmentsShort": "Adjustments",
+    "orderAdjustmentNew": "New adjustment",
     "backToOrdersList": "Back to orders list",
     "orderDateLabel": "Order date {date}",
     "customerMobile": "Customer mobile",

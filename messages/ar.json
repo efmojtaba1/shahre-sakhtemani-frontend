@@ -386,6 +386,7 @@
     "orderTabDetails": "تفاصيل الطلب",
     "orderTabAdjustments": "تصحيحات الطلب",
     "orderTabAdjustmentsShort": "التصحيحات",
+    "orderAdjustmentNew": "تصحيح جديد",
     "backToOrdersList": "العودة لقائمة الطلبات",
     "orderDateLabel": "تاريخ الطلب {date}",
     "customerMobile": "جوال مقدّم الطلب",
