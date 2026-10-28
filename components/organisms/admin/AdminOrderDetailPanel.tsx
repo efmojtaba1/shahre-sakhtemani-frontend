@@ -135,9 +135,16 @@ export function AdminOrderDetailPanel({
   const tabs = getTabs(variant);
   const [activeTab, setActiveTab] = useState<AdminOrderDetailTabId>("customer");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  /** تامین‌کننده‌ای که فرم مشخصاتش به‌صورت مودال باز شده است */
+  const [supplierModalId, setSupplierModalId] = useState<number | null>(null);
   const [resolvedSupplierId, setResolvedSupplierId] = useState<number | null>(
     supplierId ?? null
   );
+  /** تامین‌کنندهٔ انتخاب‌شده برای مودال مشخصات — از جدول وضعیت ارسال */
+  const [supplierModal, setSupplierModal] = useState<{
+    id: number;
+    name: string;
+  } | null>(null);
   const shouldSyncTabUrl =
     pathname.startsWith("/admin/orders/") ||
     pathname.startsWith("/admin/shipments/");
@@ -224,6 +231,18 @@ export function AdminOrderDetailPanel({
           }
           return <span className="block min-w-0 truncate">{label}</span>;
         },
+      },
+      {
+        key: "supplier",
+        header: t("admin.orderItemSupplier"),
+        align: "start" as const,
+        className:
+          "min-w-0 px-1 py-2 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
+        render: (row: AdminOrderItem & { id: number }) => (
+          <span className="inline-block max-w-full truncate text-xs text-zinc-600 dark:text-gray-300 max-lg:hidden lg:inline">
+            {displayValue(row.supplier_name)}
+          </span>
+        ),
       },
       {
         key: "unit_price",
@@ -445,13 +464,71 @@ export function AdminOrderDetailPanel({
             </div>
           )}
 
-          {activeTab === "supplier" && (
-            <ShipmentSupplierTab supplierId={resolvedSupplierId} />
-          )}
+          {activeTab === "supplier" &&
+            (variant === "order" &&
+            (order.supplier_shipments?.length ?? 0) > 1 ? (
+              // سفارش چند تامین‌کننده‌ای — جدول وضعیت ارسال؛ مشخصات هر
+              // تامین‌کننده و اقلامش با کلیک از همین جدول به‌صورت مودال باز می‌شود
+              <SupplierShipmentsStatusTable
+                rows={order.supplier_shipments ?? []}
+                onSupplierClick={(id) => setSupplierModalId(id)}
+              />
+            ) : (
+              <ShipmentSupplierTab supplierId={resolvedSupplierId} />
+            ))}
 
-          {activeTab === "details" && (
-            <div className={TAB_PANEL_CLASS}>
-              {variant === "shipment" ? (
+          {activeTab === "details" &&
+            (variant === "order" ? (
+              <div className={TAB_PANEL_CLASS}>
+                {/* سفارش: فقط جدول اقلام (ستون تامین‌کننده در جدول) */}
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <AdminListWithScrollbarRail
+                    contentKey={`${order.order_number}-${orderItemRows.length}`}
+                  >
+                    <DataTable
+                      columns={orderItemColumns}
+                      data={orderItemRows}
+                      emptyMessage={t("common.noData")}
+                      align="start"
+                      scrollable={false}
+                      stickyHeader
+                      compact
+                      tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-0"
+                      wrapperClassName="rounded-none border-0"
+                    />
+                  </AdminListWithScrollbarRail>
+                </div>
+
+                {/* جمع‌بندی — به سبک فرم فروش حضوری */}
+                <div className="shrink-0 rounded-xl border border-gray-100 p-3 dark:border-white/10">
+                  <div className="flex flex-col gap-1 text-sm">
+                    <div className="flex justify-between text-gray-500 dark:text-gray-300">
+                      <span>{t("admin.orderItemsTotal")}</span>
+                      <span>{formatMoney(orderItemsTotal)}</span>
+                    </div>
+                    {(order.discount_amount ?? 0) > 0 && (
+                      <div className="flex justify-between text-red-500">
+                        <span>{t("admin.posDiscountTotal")}</span>
+                        <span>{formatMoney(order.discount_amount ?? 0)}</span>
+                      </div>
+                    )}
+                    {(order.shipping_amount ?? 0) > 0 && (
+                      <div className="flex justify-between text-gray-500 dark:text-gray-300">
+                        <span>{t("admin.orderSummaryShipping")}</span>
+                        <span>{formatMoney(order.shipping_amount ?? 0)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
+                      <span>{t("admin.posFinal")}</span>
+                      <span className="text-orange-400 dark:text-orange-300">
+                        {formatMoney(order.total)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className={TAB_PANEL_CLASS}>
                 <div className="grid shrink-0 gap-2.5 sm:grid-cols-4">
                   <div className="sm:col-span-1">
                     <Input
@@ -490,81 +567,60 @@ export function AdminOrderDetailPanel({
                     />
                   </div>
                 </div>
-              ) : (
-                <div className="grid shrink-0 gap-2.5 sm:grid-cols-2">
-                  <Input
-                    label={t("admin.amount")}
-                    value={formatMoney(order.total)}
-                    readOnly
-                    className={READONLY_FIELD_CLASS}
+
+                {(order.supplier_shipments?.length ?? 0) > 0 && (
+                  <SupplierShipmentsStatusTable
+                    rows={order.supplier_shipments ?? []}
+                    onSupplierClick={(id) => {
+                      setResolvedSupplierId(id);
+                      changeTab("supplier");
+                    }}
                   />
-                  <Input
-                    label={t("admin.trackingCode")}
-                    value={displayValue(order.tracking_code)}
-                    readOnly
-                    dir="ltr"
-                    className={READONLY_FIELD_CLASS}
-                  />
-                  {(order.status === "shipped" ||
-                    order.status === "delivered") && (
-                    <Input
-                      label={t("admin.deliveryConfirmationCode")}
-                      value={displayValue(order.delivery_confirmation_code)}
-                      readOnly
-                      dir="ltr"
-                      className={READONLY_FIELD_CLASS}
+                )}
+
+                <div className="flex min-h-0 flex-1 flex-col gap-2">
+                  <p className="shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
+                    {t("admin.orderItems")}
+                  </p>
+                  <AdminListWithScrollbarRail
+                    contentKey={`${order.order_number}-${orderItemRows.length}`}
+                  >
+                    <DataTable
+                      columns={orderItemColumns}
+                      data={orderItemRows}
+                      emptyMessage={t("common.noData")}
+                      align="start"
+                      scrollable={false}
+                      stickyHeader
+                      compact
+                      tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-0"
+                      wrapperClassName="rounded-none border-0"
                     />
-                  )}
+                  </AdminListWithScrollbarRail>
                 </div>
-              )}
 
-              {(order.supplier_shipments?.length ?? 0) > 0 && (
-                <SupplierShipmentsStatusTable
-                  rows={order.supplier_shipments ?? []}
-                  onSupplierClick={(id) => {
-                    setResolvedSupplierId(id);
-                    changeTab("supplier");
-                  }}
-                />
-              )}
-
-              <div className="flex min-h-0 flex-1 flex-col gap-2">
-                <p className="shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
-                  {t("admin.orderItems")}
-                </p>
-                <AdminListWithScrollbarRail
-                  contentKey={`${order.order_number}-${orderItemRows.length}`}
-                >
-                  <DataTable
-                    columns={orderItemColumns}
-                    data={orderItemRows}
-                    emptyMessage={t("common.noData")}
-                    align="start"
-                    scrollable={false}
-                    stickyHeader
-                    compact
-                    tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-0"
-                    wrapperClassName="rounded-none border-0"
-                  />
-                </AdminListWithScrollbarRail>
+                {/* جمع کل اقلام در پایین فرم */}
+                <div className="flex shrink-0 items-center justify-end gap-2 border-t border-dashed border-zinc-200 px-1 pt-3 dark:border-white/10">
+                  <span className="text-sm font-dana text-zinc-500 dark:text-gray-400">
+                    {t("admin.orderItemsTotal")}
+                  </span>
+                  <span
+                    dir="ltr"
+                    className="font-dana-demibold text-base tabular-nums text-orange-400 dark:text-orange-300"
+                  >
+                    {formatMoney(orderItemsTotal)}
+                  </span>
+                </div>
               </div>
-
-              {/* جمع کل اقلام در پایین فرم */}
-              <div className="flex shrink-0 items-center justify-end gap-2 border-t border-dashed border-zinc-200 px-1 pt-3 dark:border-white/10">
-                <span className="text-sm font-dana text-zinc-500 dark:text-gray-400">
-                  {t("admin.orderItemsTotal")}
-                </span>
-                <span
-                  dir="ltr"
-                  className="font-dana-demibold text-base tabular-nums text-orange-400 dark:text-orange-300"
-                >
-                  {formatMoney(orderItemsTotal)}
-                </span>
-              </div>
-            </div>
-          )}
+            ))}
         </div>
       </div>
+
+      {/* مودال مشخصات تامین‌کننده — از جدول وضعیت ارسال باز می‌شود */}
+      <SupplierInfoModal
+        supplierId={supplierModalId}
+        onClose={() => setSupplierModalId(null)}
+      />
     </div>
   );
 }
@@ -588,7 +644,7 @@ function SupplierShipmentsStatusTable({
         header: t("admin.supplierShipmentColSupplier"),
         align: "start" as const,
         className:
-          "max-lg:w-[30%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[26%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) => (
           <button
             type="button"
@@ -640,21 +696,32 @@ function SupplierShipmentsStatusTable({
           ),
       },
       {
-        key: "items",
-        header: t("admin.supplierShipmentColItems"),
+        key: "actions",
+        header: t("common.actions"),
         align: "center" as const,
         className:
-          "max-lg:w-[20%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[34%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) => (
-          <button
-            type="button"
-            onClick={() => setItemsRow(row)}
-            aria-label={t("admin.supplierShipmentViewItems")}
-            title={t("admin.supplierShipmentViewItems")}
-            className="inline-flex min-h-[32px] cursor-pointer items-center justify-center rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 text-xs font-dana-medium text-zinc-600 transition-colors hover:border-orange-300/55 hover:text-orange-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:text-orange-300 max-lg:text-[11px]"
-          >
-            {t("admin.supplierShipmentViewItems")}
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onSupplierClick(row.supplier_id)}
+              aria-label={t("admin.supplierShipmentViewProfile")}
+              title={t("admin.supplierShipmentViewProfile")}
+              className="inline-flex min-h-[32px] cursor-pointer items-center justify-center rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 text-xs font-dana-medium text-zinc-600 transition-colors hover:border-orange-300/55 hover:text-orange-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:text-orange-300 max-lg:text-[10px]"
+            >
+              {t("admin.supplierShipmentViewProfile")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setItemsRow(row)}
+              aria-label={t("admin.supplierShipmentViewItems")}
+              title={t("admin.supplierShipmentViewItems")}
+              className="inline-flex min-h-[32px] cursor-pointer items-center justify-center rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 text-xs font-dana-medium text-zinc-600 transition-colors hover:border-orange-300/55 hover:text-orange-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:text-orange-300 max-lg:text-[10px]"
+            >
+              {t("admin.supplierShipmentViewItems")}
+            </button>
+          </div>
         ),
       },
     ],
@@ -685,6 +752,73 @@ function SupplierShipmentsStatusTable({
         items={itemsRow?.items ?? []}
         onClose={() => setItemsRow(null)}
       />
+    </div>
+  );
+}
+
+/**
+ * مودال مشخصات تامین‌کننده — همان فرم تب تامین‌کننده، داخل مودال.
+ * از جدول وضعیت ارسال (کلیک روی نام یا دکمهٔ مشخصات) باز می‌شود.
+ */
+function SupplierInfoModal({
+  supplierId,
+  onClose,
+}: {
+  supplierId: number | null;
+  onClose: () => void;
+}) {
+  const { t } = useLocale();
+
+  useEffect(() => {
+    if (supplierId == null) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prev;
+    };
+  }, [supplierId, onClose]);
+
+  if (supplierId == null) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="admin-supplier-info-title"
+    >
+      <button
+        type="button"
+        className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
+        aria-label={t("common.close")}
+        onClick={onClose}
+      />
+      <div className="relative z-10 flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl dark:border-white/10 dark:bg-zinc-800">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 dark:border-white/10">
+          <h3
+            id="admin-supplier-info-title"
+            className="font-dana-demibold text-sm text-zinc-700 dark:text-white"
+          >
+            {t("admin.supplierShipmentViewProfile")}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className={ADMIN_SECONDARY_ACTION_CLASS}
+          >
+            <AdminBackIcon />
+            <span>{t("common.close")}</span>
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+          <ShipmentSupplierTab supplierId={supplierId} />
+        </div>
+      </div>
     </div>
   );
 }

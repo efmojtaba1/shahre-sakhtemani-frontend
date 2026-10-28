@@ -5,6 +5,8 @@ export interface AdminOrderItem {
   slug?: string;
   quantity: number;
   unit_price: number;
+  /** نام تامین‌کنندهٔ قلم — از مسیر shipment قلم */
+  supplier_name?: string | null;
 }
 
 export interface AdminSupplierShipmentItem {
@@ -25,6 +27,10 @@ export interface AdminSupplierShipmentStatus {
 
 export interface AdminOrderDetail extends MockAdminOrder {
   items?: AdminOrderItem[];
+  /** جمع اقلام قبل از تخفیف (total_items_amount) */
+  subtotal?: number;
+  discount_amount?: number;
+  shipping_amount?: number;
   shipping_address?: string | null;
   shipping_province?: string | null;
   shipping_city?: string | null;
