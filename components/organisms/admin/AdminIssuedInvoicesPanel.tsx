@@ -121,7 +121,7 @@ export function AdminIssuedInvoicesPanel() {
       id: `proforma-${p.id}`,
       kind: "proforma" as const,
       number: p.proforma_number,
-      customer: p.buyer_name || "—",
+      customer: p.buyer_name || p.buyer_phone || "—",
       amount: p.final_amount,
       status: p.status,
       date: p.created_at,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { toast } from "react-toastify";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import {
@@ -49,8 +50,6 @@ export function AdminRolePermissionsPanel({
   const [editLabel, setEditLabel] = useState("");
   const [editingLabel, setEditingLabel] = useState(false);
   const [checked, setChecked] = useState<Set<number>>(new Set());
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const labelInputRef = useRef<HTMLInputElement>(null);
 
   const role = roles.find((r) => r.id === roleId);
@@ -113,11 +112,9 @@ export function AdminRolePermissionsPanel({
 
   async function saveRole() {
     if (!editLabel.trim()) {
-      setError(t("admin.roleLabelRequired"));
+      toast.error(t("admin.roleLabelRequired"));
       return;
     }
-    setMessage(null);
-    setError(null);
     try {
       await updateRole.mutateAsync({
         id: roleId,
@@ -127,11 +124,11 @@ export function AdminRolePermissionsPanel({
         },
       });
       setEditingLabel(false);
-      setMessage(t("admin.roleSaved"));
+      toast.success(t("admin.roleSaved"));
     } catch (err) {
       const apiMessage =
         err instanceof Error && err.message ? err.message : null;
-      setError(apiMessage ?? t("common.error"));
+      toast.error(apiMessage ?? t("common.error"));
     }
   }
 
@@ -276,10 +273,6 @@ export function AdminRolePermissionsPanel({
         </div>
 
         <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3 dark:border-white/10">
-          {message && (
-            <p className="text-xs font-dana text-emerald-600">{message}</p>
-          )}
-          {error && <p className="text-xs font-dana text-red-500">{error}</p>}
           {!isSuperAdmin && (
             <button
               type="button"

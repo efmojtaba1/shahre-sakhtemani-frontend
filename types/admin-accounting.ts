@@ -131,6 +131,7 @@ export interface ProformaRow {
   proforma_number: string;
   status: "draft" | "sent" | "approved" | "converted" | "cancelled" | string;
   buyer_name: string | null;
+  buyer_phone: string | null;
   valid_until: string | null;
   subtotal_amount: number;
   discount_amount: number;
