@@ -387,10 +387,17 @@ export function AdminPosPanel() {
         setSearchResultsHeight((current) => (current === null ? current : null));
         return;
       }
-      const nextHeight = summary.getBoundingClientRect().bottom - results.getBoundingClientRect().top;
+      const resultsRect = results.getBoundingClientRect();
+      const summaryRect = summary.getBoundingClientRect();
+      // در حالت پیش‌فاکتور بخش پرداخت/جمع‌بندی مخفی است و rect آن صفر
+      // می‌شود — در آن حالت مرجع «پایین» لبهٔ viewport است، وگرنه ارتفاع
+      // دراپ‌داون صفر محاسبه می‌شد و نتایج جستجو نمایش داده نمی‌شد.
+      const anchorBottom =
+        summaryRect.height > 0 ? summaryRect.bottom : window.innerHeight;
+      const nextHeight = anchorBottom - resultsRect.top;
       // سقف ایمنی: دراپ‌داور هرگز نباید از لبهٔ پایین viewport فراتر برود؛
       // وگرنه overflow صفحه می‌سازد و اسکرول‌بار صفحه رشد می‌کند.
-      const viewportFloor = window.innerHeight - results.getBoundingClientRect().top - 8;
+      const viewportFloor = window.innerHeight - resultsRect.top - 8;
       const clampedHeight = Math.max(0, Math.min(nextHeight, viewportFloor));
       setSearchResultsHeight((current) =>
         current !== null && Math.abs(current - clampedHeight) < 1 ? current : clampedHeight
@@ -405,7 +412,7 @@ export function AdminPosPanel() {
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [displayedSearchResults.length, searching, search]);
+  }, [displayedSearchResults.length, searching, search, isProforma]);
 
   // ── افزودن محصول به سبد ──
   const addToCart = useCallback(
