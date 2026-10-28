@@ -385,28 +385,23 @@ export function AdminShipmentsPanel({
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder={t("admin.shipmentsSearchPlaceholder")}
+          endAction={
+            <AdminBarcodeScanButton
+              onScan={(code) => {
+                setSearchQuery(code);
+                toast.success(t("admin.barcodeScanSuccess"));
+              }}
+            />
+          }
           trailing={
-            <>
-              <AdminBarcodeScanButton
-                onScan={(code) => {
-                  setSearchQuery(code);
-                  toast.success(t("admin.barcodeScanSuccess"));
-                }}
-                className="me-1"
-              />
-              <span
-                aria-hidden
-                className="mx-1 h-6 w-px shrink-0 bg-gray-200/80 dark:bg-white/10"
-              />
-              <AdminPanelSearchStatusFilters
-                filters={ADMIN_SHIPMENT_STATUS_FILTERS}
-                value={statusFilter}
-                onChange={setStatusFilter}
-                getLabel={statusFilterLabel}
-                ariaLabel={t("admin.status")}
-                variant="dropdown"
-              />
-            </>
+            <AdminPanelSearchStatusFilters
+              filters={ADMIN_SHIPMENT_STATUS_FILTERS}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              getLabel={statusFilterLabel}
+              ariaLabel={t("admin.status")}
+              variant="dropdown"
+            />
           }
         />
       </div>
