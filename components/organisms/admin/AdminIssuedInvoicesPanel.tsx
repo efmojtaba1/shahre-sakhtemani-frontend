@@ -54,6 +54,48 @@ const KIND_BADGE_CLASS: Record<IssuedKind, string> = {
     "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
 };
 
+/** رنگ بج وضعیت — کلید: وضعیت خام فاکتور رسمی/پیش‌فاکتور/سفارش */
+const STATUS_BADGE_CLASS: Record<string, string> = {
+  // فاکتور رسمی
+  issued:
+    "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+  // پیش‌فاکتور
+  draft: "bg-gray-100 text-gray-600 dark:bg-zinc-700 dark:text-gray-300",
+  sent: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300",
+  approved:
+    "bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300",
+  converted:
+    "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
+  expired:
+    "bg-gray-100 text-gray-600 dark:bg-zinc-700 dark:text-gray-300",
+  // سفارش
+  pending:
+    "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-300",
+  on_hold:
+    "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
+  processing:
+    "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
+  shipped:
+    "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300",
+  delivered:
+    "bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300",
+  completed:
+    "bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300",
+  // مشترک
+  canceled: "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300",
+  cancelled: "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300",
+  refunded:
+    "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
+  failed: "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300",
+};
+
+const STATUS_BADGE_FALLBACK_CLASS =
+  "bg-gray-100 text-gray-600 dark:bg-zinc-700 dark:text-gray-300";
+
+function statusBadgeClass(status: string): string {
+  return STATUS_BADGE_CLASS[status] ?? STATUS_BADGE_FALLBACK_CLASS;
+}
+
 /** پیش‌فاکتور فقط در وضعیت پیش‌نویس/ارسال‌شده قابل تبدیل است */
 function proformaCanConvert(status: string): boolean {
   return status === "draft" || status === "sent";
@@ -319,7 +361,11 @@ export function AdminIssuedInvoicesPanel() {
       align: "center" as const,
       className: "min-w-0 whitespace-nowrap max-lg:w-[18%] max-lg:px-0.5",
       render: (r: IssuedInvoiceRow) => (
-        <span className="inline-block whitespace-nowrap text-xs font-dana-medium text-zinc-600 dark:text-gray-300 max-lg:text-[10px]">
+        <span
+          className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-dana-medium max-lg:px-1.5 max-lg:text-[9px] ${statusBadgeClass(
+            r.status
+          )}`}
+        >
           {statusLabel(r)}
         </span>
       ),
