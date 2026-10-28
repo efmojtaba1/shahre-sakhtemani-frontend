@@ -325,7 +325,7 @@ export function AdminOrdersPanel({
               {t("admin.pos.pickup")}
             </span>
           ) : (
-            <span className="hidden max-lg:hidden text-xs font-dana text-gray-500 dark:text-gray-400 lg:inline">
+            <span className="hidden max-lg:hidden items-center justify-center rounded-full bg-cyan-500/15 px-2 py-0.5 text-[11px] font-medium text-cyan-600 dark:text-cyan-300 lg:inline-flex">
               {t("admin.pos.online")}
             </span>
           ),
