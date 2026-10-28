@@ -384,6 +384,8 @@
     "orderTabSupplier": "بيانات المورّد",
     "orderTabSupplierShort": "المورّد",
     "orderTabDetails": "تفاصيل الطلب",
+    "orderTabAdjustments": "تصحيحات الطلب",
+    "orderTabAdjustmentsShort": "التصحيحات",
     "backToOrdersList": "العودة لقائمة الطلبات",
     "orderDateLabel": "تاريخ الطلب {date}",
     "customerMobile": "جوال مقدّم الطلب",

@@ -384,6 +384,8 @@
     "orderTabSupplier": "Supplier details",
     "orderTabSupplierShort": "Supplier",
     "orderTabDetails": "Order details",
+    "orderTabAdjustments": "Order adjustments",
+    "orderTabAdjustmentsShort": "Adjustments",
     "backToOrdersList": "Back to orders list",
     "orderDateLabel": "Order date {date}",
     "customerMobile": "Customer mobile",

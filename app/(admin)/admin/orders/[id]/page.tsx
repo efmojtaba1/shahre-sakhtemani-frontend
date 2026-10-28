@@ -1,12 +1,14 @@
 import { use } from "react";
 import { AdminOrdersPanel } from "@/components/organisms/admin/AdminOrdersPanel";
-import { AdminAdjustmentNotesPanel } from "@/components/organisms/admin/AdminAdjustmentNotesPanel";
 import { AdminRefundsPanel } from "@/components/organisms/admin/AdminRefundsPanel";
 
 export const metadata = { title: "سفارشات" };
 
 function parseTab(tab: string | undefined) {
-  return tab === "customer" || tab === "details" || tab === "supplier"
+  return tab === "customer" ||
+    tab === "details" ||
+    tab === "supplier" ||
+    tab === "adjustments"
     ? tab
     : undefined;
 }
@@ -27,8 +29,6 @@ export default function Page({
         initialOrderNumber={orderNumber}
         initialTab={parseTab(tab)}
       />
-      {/* اصلاحیه‌های فروش — فاز ۲ (credit/debit note) */}
-      <AdminAdjustmentNotesPanel orderNumber={orderNumber} />
       {/* مرجوعی‌ها — فاز ۲ */}
       <AdminRefundsPanel orderNumber={orderNumber} />
     </>

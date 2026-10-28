@@ -383,6 +383,8 @@
     "orderTabSupplier": "مشخصات تأمین‌کننده",
     "orderTabSupplierShort": "تأمین‌کننده",
     "orderTabDetails": "جزئیات سفارش",
+    "orderTabAdjustments": "اصلاحیه‌های سفارش",
+    "orderTabAdjustmentsShort": "اصلاحیه‌ها",
     "backToOrdersList": "بازگشت به لیست سفارشات",
     "orderDateLabel": "تاریخ سفارش {date}",
     "customerMobile": "موبایل سفارش دهنده",

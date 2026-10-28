@@ -83,7 +83,7 @@ export function AdminAdjustmentNotesPanel({ orderNumber }: { orderNumber: string
   ];
 
   return (
-    <div className={`flex flex-col gap-3 ${ADMIN_FINANCE_UI_CLASS}`}>
+    <div className={`flex min-h-0 flex-1 flex-col gap-3 ${ADMIN_FINANCE_UI_CLASS}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-dana-medium text-zinc-700 dark:text-white">
           اصلاحیه‌های فروش (Credit/Debit Note)

@@ -7,6 +7,7 @@ import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDocumentPreviewModal";
 import { AdminOrderStatusActions } from "@/components/molecules/admin/AdminOrderStatusActions";
+import { AdminAdjustmentNotesPanel } from "@/components/organisms/admin/AdminAdjustmentNotesPanel";
 import { AdminShipmentItemsModal } from "@/components/molecules/admin/AdminShipmentItemsModal";
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -44,29 +45,42 @@ const DETAIL_TABS = [
   { id: "customer", labelKey: "admin.orderTabCustomer" },
   { id: "supplier", labelKey: "admin.orderTabSupplier" },
   { id: "details", labelKey: "admin.orderTabDetails" },
+  { id: "adjustments", labelKey: "admin.orderTabAdjustments" },
 ] as const;
 
-export type AdminOrderDetailTabId = "customer" | "details" | "supplier";
+export type AdminOrderDetailTabId =
+  | "customer"
+  | "details"
+  | "supplier"
+  | "adjustments";
 
 export function parseAdminOrderDetailTab(
   tab: string | null | undefined
 ): AdminOrderDetailTabId | undefined {
-  if (tab === "customer" || tab === "details" || tab === "supplier") {
+  if (
+    tab === "customer" ||
+    tab === "details" ||
+    tab === "supplier" ||
+    tab === "adjustments"
+  ) {
     return tab;
   }
   return undefined;
 }
 
-function getTabs(_variant: "order" | "shipment") {
-  return DETAIL_TABS;
+function getTabs(variant: "order" | "shipment") {
+  // اصلاحیه‌ها مختص سفارش است — در فرم مرسوله نمایش داده نمی‌شود
+  return variant === "order"
+    ? DETAIL_TABS
+    : DETAIL_TABS.filter((tab) => tab.id !== "adjustments");
 }
 
 function isValidTab(
   tab: AdminOrderDetailTabId | undefined,
-  _variant: "order" | "shipment"
+  variant: "order" | "shipment"
 ): tab is AdminOrderDetailTabId {
   if (!tab) return false;
-  return DETAIL_TABS.some((t) => t.id === tab);
+  return getTabs(variant).some((t) => t.id === tab);
 }
 
 function displayValue(value?: string | number | null) {
@@ -401,6 +415,11 @@ export function AdminOrderDetailPanel({
                   <span className="lg:hidden">{t("admin.orderTabSupplierShort")}</span>
                   <span className="hidden lg:inline">{t(tab.labelKey)}</span>
                 </>
+              ) : tab.id === "adjustments" ? (
+                <>
+                  <span className="lg:hidden">{t("admin.orderTabAdjustmentsShort")}</span>
+                  <span className="hidden lg:inline">{t(tab.labelKey)}</span>
+                </>
               ) : (
                 t(tab.labelKey)
               )}
@@ -476,6 +495,10 @@ export function AdminOrderDetailPanel({
             ) : (
               <ShipmentSupplierTab supplierId={resolvedSupplierId} />
             ))}
+
+          {activeTab === "adjustments" && (
+            <AdminAdjustmentNotesPanel orderNumber={orderNumber} />
+          )}
 
           {activeTab === "details" &&
             (variant === "order" ? (
