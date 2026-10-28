@@ -1050,7 +1050,9 @@ export function AdminPosPanel() {
                 aria-pressed={invoiceMode === mode}
                 onClick={() => handleInvoiceTypeChange(mode)}
                 className={
-                  "min-w-0 flex-1 whitespace-nowrap rounded-xl px-2 py-2 text-sm transition " +
+                  // flex-auto (نه flex-1): هر دکمه حداقل به اندازهٔ متن خودش است
+                  // وگرنه در حالت رسمی (ستون auto گرید) «پیش‌فاکتور» بیرون می‌زد
+                  "flex-auto whitespace-nowrap rounded-xl px-2 py-2 text-sm transition " +
                   (invoiceMode === mode
                     ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
                     : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
@@ -1233,7 +1235,8 @@ export function AdminPosPanel() {
                   disabled={creditLocked}
                   onClick={() => handleSaleTypeChange(type)}
                   className={
-                    "min-w-0 flex-1 whitespace-nowrap rounded-xl px-2 py-2 text-sm transition " +
+                    // flex-auto مثل دکمه‌های نوع فاکتور — در ستون auto گرید بیرون‌زدگی ندهد
+                    "flex-auto whitespace-nowrap rounded-xl px-2 py-2 text-sm transition " +
                     (creditLocked
                       ? "cursor-not-allowed border border-gray-100 text-gray-300 opacity-60 dark:border-white/5 dark:text-gray-600"
                       : saleType === type
