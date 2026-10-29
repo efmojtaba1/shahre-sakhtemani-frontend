@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { toast } from "react-toastify";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDocumentPreviewModal";
@@ -26,6 +27,7 @@ import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { formatAmountDigits } from "@/lib/i18n/format";
 import { useAdminOrder } from "@/hooks/queries/use-admin-panel";
 import { useAdminSupplier } from "@/hooks/queries/use-admin-suppliers";
+import { adminOrderStatusSuccessMessage } from "@/lib/admin-order-status";
 import { ADMIN_PANEL_INNER_FILL_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import type { OrderStatus } from "@/types/models";
@@ -152,7 +154,6 @@ export function AdminOrderDetailPanel({
   const { data: order, isLoading } = useAdminOrder(orderNumber);
   const tabs = getTabs(variant);
   const [activeTab, setActiveTab] = useState<AdminOrderDetailTabId>("customer");
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   /** تامین‌کننده‌ای که فرم مشخصاتش به‌صورت مودال باز شده است */
   const [supplierModalId, setSupplierModalId] = useState<number | null>(null);
   /** مودال ثبت اصلاحیهٔ جدید — از دکمهٔ هدر در تب اصلاحیه‌ها */
@@ -388,8 +389,10 @@ export function AdminOrderDetailPanel({
             <AdminOrderStatusActions
               orderId={order.id}
               status={orderStatus}
-              onError={(msg) => setStatusMessage(msg)}
-              onSuccess={() => setStatusMessage(t("admin.statusSaved"))}
+              onError={(msg) => toast.error(msg)}
+              onSuccess={(nextStatus) =>
+                toast.success(adminOrderStatusSuccessMessage(nextStatus, t))
+              }
             />
           )}
           <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
@@ -398,18 +401,6 @@ export function AdminOrderDetailPanel({
           </button>
         </div>
       </div>
-
-      {statusMessage && (
-        <p
-          className={`shrink-0 text-sm font-dana ${
-            statusMessage === t("admin.statusSaved")
-              ? "text-emerald-600"
-              : "text-red-500"
-          }`}
-        >
-          {statusMessage}
-        </p>
-      )}
 
       <div className={PANEL_CLASS}>
         <nav

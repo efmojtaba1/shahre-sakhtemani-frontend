@@ -19,7 +19,7 @@ interface AdminOrderStatusActionsProps {
   orderId: number;
   status: OrderStatus;
   onError?: (message: string) => void;
-  onSuccess?: () => void;
+  onSuccess?: (nextStatus: OrderStatus) => void;
 }
 
 export function AdminOrderStatusActions({
@@ -43,7 +43,7 @@ export function AdminOrderStatusActions({
         status: nextStatus,
         trackingCode,
       });
-      onSuccess?.();
+      onSuccess?.(nextStatus);
     } catch (err) {
       onError?.(err instanceof Error ? err.message : t("common.error"));
     }
@@ -74,7 +74,7 @@ export function AdminOrderStatusActions({
         trackingCode,
       });
       setTrackingModalOpen(false);
-      onSuccess?.();
+      onSuccess?.("shipped");
     } catch (err) {
       onError?.(err instanceof Error ? err.message : t("common.error"));
     }

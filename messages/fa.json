@@ -1098,6 +1098,8 @@
     "customerLabel": "مشتری",
     "orderActionShip": "ارسال سفارش",
     "orderActionCancel": "لغو سفارش",
+    "orderCanceledToast": "سفارش لغو شد.",
+    "orderShippedToast": "سفارش ارسال شد.",
     "barcode": "بارکد",
     "barcodeAutoGenerate": "بارکد بصورت خودکار ساخته می‌شود",
     "bulkShipTitle": "ارسال گروهی سفارش‌ها",

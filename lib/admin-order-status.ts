@@ -71,3 +71,18 @@ export function adminOrderActionClassForTargetStatus(
       return ADMIN_ACTION_NEUTRAL;
   }
 }
+
+/** پیغام توست موفقیت پس از اعمال وضعیت — به‌جای پیام عمومی «وضعیت ذخیره شد» */
+export function adminOrderStatusSuccessMessage(
+  targetStatus: OrderStatus,
+  t: (key: string) => string
+): string {
+  switch (targetStatus) {
+    case "canceled":
+      return t("admin.orderCanceledToast");
+    case "shipped":
+      return t("admin.orderShippedToast");
+    default:
+      return t("admin.statusSaved");
+  }
+}

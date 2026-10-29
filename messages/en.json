@@ -1099,6 +1099,8 @@
     "customerLabel": "Customer",
     "orderActionShip": "Ship Order",
     "orderActionCancel": "Cancel Order",
+    "orderCanceledToast": "Order canceled.",
+    "orderShippedToast": "Order shipped.",
     "barcode": "Barcode",
     "barcodeAutoGenerate": "Barcode is generated automatically",
     "bulkShipTitle": "Bulk ship orders",

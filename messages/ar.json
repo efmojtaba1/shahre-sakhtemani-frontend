@@ -1002,6 +1002,8 @@
     "customerLabel": "العميل",
     "orderActionShip": "إرسال الطلب",
     "orderActionCancel": "إلغاء الطلب",
+    "orderCanceledToast": "تم إلغاء الطلب.",
+    "orderShippedToast": "تم إرسال الطلب.",
     "barcode": "الباركود",
     "barcodeAutoGenerate": "يتم إنشاء الباركود تلقائيًا",
     "bulkShipTitle": "الإرسال الجماعي للطلبات",
