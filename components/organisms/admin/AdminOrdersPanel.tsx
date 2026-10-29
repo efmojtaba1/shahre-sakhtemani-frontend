@@ -63,6 +63,10 @@ export function AdminOrdersPanel({
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<AdminOrderStatusFilter>("processing");
+  /** فیلتر نوع سفارش (کانال) — آنلاین/حضوری؛ کلیک دوباره برمی‌گرداند به همه */
+  const [channelFilter, setChannelFilter] = useState<
+    "all" | "online" | "pickup"
+  >("all");
   const [exportError, setExportError] = useState("");
   const [labelError, setLabelError] = useState("");
   const [labelPrintPending, setLabelPrintPending] = useState(false);
@@ -98,11 +102,15 @@ export function AdminOrdersPanel({
   }, [searchParams, selectedOrderNumber]);
 
   const filteredOrders = useMemo(() => {
-    const byStatus = filterAdminOrdersByStatus(orders, statusFilter);
+    const byChannel =
+      channelFilter === "all"
+        ? orders
+        : orders.filter((order) => order.channel === channelFilter);
+    const byStatus = filterAdminOrdersByStatus(byChannel, statusFilter);
     return filterAdminOrders(byStatus, searchQuery, (status) =>
       t(`status.${status}`)
     );
-  }, [orders, statusFilter, searchQuery, t]);
+  }, [orders, channelFilter, statusFilter, searchQuery, t]);
 
   function statusFilterLabel(filter: AdminOrderStatusFilter) {
     return renderAdminOrderStatusFilterChipLabel(filter, t);
@@ -520,19 +528,53 @@ export function AdminOrdersPanel({
             />
           }
           trailing={
-            <AdminPanelSearchStatusFilters
-              filters={ADMIN_ORDER_STATUS_FILTERS}
-              value={statusFilter}
-              onChange={setStatusFilter}
-              getLabel={statusFilterLabel}
-              ariaLabel={t("admin.status")}
-              variant="dropdown"
-            />
+            <>
+              <button
+                type="button"
+                aria-pressed={channelFilter === "online"}
+                onClick={() =>
+                  setChannelFilter((current) =>
+                    current === "online" ? "all" : "online"
+                  )
+                }
+                className={`shrink-0 cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-dana transition-all ${
+                  channelFilter === "online"
+                    ? "border-orange-300/50 bg-orange-300/20 text-orange-300 dark:text-orange-200"
+                    : "border-gray-200 text-zinc-600 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-300 dark:hover:text-orange-200"
+                }`}
+              >
+                {t("admin.pos.online")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={channelFilter === "pickup"}
+                onClick={() =>
+                  setChannelFilter((current) =>
+                    current === "pickup" ? "all" : "pickup"
+                  )
+                }
+                className={`shrink-0 cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-dana transition-all ${
+                  channelFilter === "pickup"
+                    ? "border-orange-300/50 bg-orange-300/20 text-orange-300 dark:text-orange-200"
+                    : "border-gray-200 text-zinc-600 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-300 dark:hover:text-orange-200"
+                }`}
+              >
+                {t("admin.pos.pickup")}
+              </button>
+              <AdminPanelSearchStatusFilters
+                filters={ADMIN_ORDER_STATUS_FILTERS}
+                value={statusFilter}
+                onChange={setStatusFilter}
+                getLabel={statusFilterLabel}
+                ariaLabel={t("admin.status")}
+                variant="dropdown"
+              />
+            </>
           }
         />
       </div>
       <AdminListWithScrollbarRail
-        contentKey={`${statusFilter}-${searchQuery}-${filteredOrders.length}`}
+        contentKey={`${channelFilter}-${statusFilter}-${searchQuery}-${filteredOrders.length}`}
       >
         <DataTable
           columns={columns}

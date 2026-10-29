@@ -108,6 +108,7 @@ export function AdminPosPanel() {
   const searchResultsRef = useRef<HTMLDivElement>(null);
   const searchResultsViewportRef = useRef<HTMLDivElement>(null);
   const paymentSummaryRef = useRef<HTMLDivElement>(null);
+  const cartSectionRef = useRef<HTMLDivElement>(null);
   const [searchResultsHeight, setSearchResultsHeight] = useState<number | null>(null);
   const seededEditingIdRef = useRef<number | null>(null);
   const focusCustomerNameInput = useCallback(() => {
@@ -389,11 +390,17 @@ export function AdminPosPanel() {
       }
       const resultsRect = results.getBoundingClientRect();
       const summaryRect = summary.getBoundingClientRect();
+      const cartRect = cartSectionRef.current?.getBoundingClientRect();
       // در حالت پیش‌فاکتور بخش پرداخت/جمع‌بندی مخفی است و rect آن صفر
-      // می‌شود — در آن حالت مرجع «پایین» لبهٔ viewport است، وگرنه ارتفاع
-      // دراپ‌داون صفر محاسبه می‌شد و نتایج جستجو نمایش داده نمی‌شد.
+      // می‌شود — در آن حالت مرجع «پایین» لبهٔ پایینی سبد خرید است (مثل
+      // حالت‌های دیگر که دراپ‌داون تا انتهای پنل پرداخت کشیده می‌شود)،
+      // وگرنه ارتفاع دراپ‌داون صفر محاسبه می‌شد و نتایج جستجو نمایش داده نمی‌شد.
       const anchorBottom =
-        summaryRect.height > 0 ? summaryRect.bottom : window.innerHeight;
+        summaryRect.height > 0
+          ? summaryRect.bottom
+          : cartRect && cartRect.height > 0
+            ? cartRect.bottom
+            : window.innerHeight;
       const nextHeight = anchorBottom - resultsRect.top;
       // سقف ایمنی: دراپ‌داور هرگز نباید از لبهٔ پایین viewport فراتر برود؛
       // وگرنه overflow صفحه می‌سازد و اسکرول‌بار صفحه رشد می‌کند.
@@ -407,6 +414,9 @@ export function AdminPosPanel() {
     measure();
     const observer = new ResizeObserver(measure);
     if (paymentSummaryRef.current) observer.observe(paymentSummaryRef.current);
+    // سبد خرید هم observe می‌شود تا در حالت پیش‌فاکتور (بدون پنل پرداخت)
+    // با تغییر ارتفاع سبد، ارتفاع دراپ‌داون نتایج هم به‌روز شود
+    if (cartSectionRef.current) observer.observe(cartSectionRef.current);
     window.addEventListener("resize", measure);
     return () => {
       observer.disconnect();
@@ -1376,7 +1386,10 @@ export function AdminPosPanel() {
       </div>
 
       {/* ── سبد خرید ── */}
-      <div className="flex min-h-0 flex-col rounded-2xl border border-gray-100 dark:border-white/10 lg:flex-1">
+      <div
+        ref={cartSectionRef}
+        className="flex min-h-0 flex-col rounded-2xl border border-gray-100 dark:border-white/10 lg:flex-1"
+      >
         <div className="admin-list-scroller-hidden max-h-[calc(100vh-23rem)] min-h-[12rem] overflow-x-auto overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1">
             <table className="w-full min-w-[760px] border-collapse text-sm font-dana">
               <colgroup>

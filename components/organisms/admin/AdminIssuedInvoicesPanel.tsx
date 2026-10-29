@@ -1,20 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "react-toastify";
-import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
-import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
+import { AdminMd3DateRangePicker } from "@/components/molecules/admin/AdminMd3DateRangePicker";
 import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
-import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
 import { useAdminOrders } from "@/hooks/queries/use-admin-panel";
 import {
@@ -123,8 +122,6 @@ export function AdminIssuedInvoicesPanel() {
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState<IssuedKindFilter>("all");
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
   const [appliedFrom, setAppliedFrom] = useState("");
   const [appliedTo, setAppliedTo] = useState("");
   const [pdfBusy, setPdfBusy] = useState<number | null>(null);
@@ -133,20 +130,51 @@ export function AdminIssuedInvoicesPanel() {
   );
   const [cancelReason, setCancelReason] = useState("");
   const [actionError, setActionError] = useState("");
+  const calendarBtnRef = useRef<HTMLButtonElement>(null);
+  const calendarPopoverRef = useRef<HTMLDivElement>(null);
+  const [calendarPopoverStyle, setCalendarPopoverStyle] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
 
-  // مودال بازهٔ تاریخ: بستن با Escape + قفل اسکرول پس‌زمینه
+  // پاپ‌اور تقویم بازه‌ای: بستن با Escape یا کلیک بیرون (بدون قفل اسکرول)
   useEffect(() => {
     if (!dateRangeOpen) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") setDateRangeOpen(false);
     }
+    function onDocMouseDown(e: MouseEvent) {
+      const target = e.target as Node;
+      if (calendarPopoverRef.current?.contains(target)) return;
+      if (calendarBtnRef.current?.contains(target)) return;
+      setDateRangeOpen(false);
+    }
     document.addEventListener("keydown", onKeyDown);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    document.addEventListener("mousedown", onDocMouseDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = prev;
+      document.removeEventListener("mousedown", onDocMouseDown);
     };
+  }, [dateRangeOpen]);
+
+  // موقعیت پاپ‌اور تقویم — زیر آیکون تقویم، با فاصله از لبه‌های صفحه
+  useLayoutEffect(() => {
+    if (!dateRangeOpen) {
+      setCalendarPopoverStyle(null);
+      return;
+    }
+    const rect = calendarBtnRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = 300;
+    const estimatedHeight = 400;
+    let left = rect.left + rect.width / 2 - width / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+    let top = rect.bottom + 6;
+    if (top + estimatedHeight > window.innerHeight - 8) {
+      top = Math.max(8, rect.top - estimatedHeight - 6);
+    }
+    setCalendarPopoverStyle({ top, left, width });
   }, [dateRangeOpen]);
 
   const isLoading =
@@ -313,7 +341,7 @@ export function AdminIssuedInvoicesPanel() {
   const columns = [
     {
       key: "kind",
-      header: t("admin.orderChannel"),
+      header: t("admin.invoiceKindColumn"),
       align: "center" as const,
       className: "min-w-0 whitespace-nowrap max-lg:w-[18%] max-lg:px-0.5",
       render: (r: IssuedInvoiceRow) => (
@@ -353,7 +381,7 @@ export function AdminIssuedInvoicesPanel() {
       header: t("admin.amount"),
       align: "center" as const,
       className: "min-w-0 whitespace-nowrap max-lg:w-[22%] max-lg:px-1",
-      render: (r: IssuedInvoiceRow) => <span dir="ltr">{formatMoney(r.amount)}</span>,
+      render: (r: IssuedInvoiceRow) => <span>{formatMoney(r.amount)}</span>,
     },
     {
       key: "status",
@@ -461,11 +489,12 @@ export function AdminIssuedInvoicesPanel() {
           placeholder={t("admin.issuedInvoicesSearchPlaceholder")}
           endAction={
             <button
+              ref={calendarBtnRef}
               type="button"
               aria-expanded={dateRangeOpen}
               aria-label={t("admin.invoiceDateTitle")}
               title={t("admin.invoiceDateTitle")}
-              onClick={() => setDateRangeOpen(true)}
+              onClick={() => setDateRangeOpen((open) => !open)}
               className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors ${
                 dateRangeActive
                   ? "text-orange-400 dark:text-orange-300"
@@ -490,79 +519,37 @@ export function AdminIssuedInvoicesPanel() {
           }
         />
 
-        {dateRangeOpen && (
-          <div
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="admin-invoice-date-range-title"
-          >
-            <button
-              type="button"
-              className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
-              aria-label={t("common.close")}
-              onClick={() => setDateRangeOpen(false)}
-            />
-            <div className="relative z-10 flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl dark:border-white/10 dark:bg-zinc-800">
-              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 dark:border-white/10">
-                <h3
-                  id="admin-invoice-date-range-title"
-                  className="font-dana-demibold text-sm text-zinc-700 dark:text-white"
-                >
-                  {t("admin.invoiceDateTitle")}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setDateRangeOpen(false)}
-                  className={ADMIN_SECONDARY_ACTION_CLASS}
-                >
-                  <AdminBackIcon />
-                  <span>{t("common.close")}</span>
-                </button>
-              </div>
-              <div className="flex flex-col gap-3 px-4 py-4">
-                <AdminLocaleDateField
-                  label={t("admin.invoiceDateFrom")}
-                  value={fromDate}
-                  onChange={setFromDate}
-                  compact
-                />
-                <AdminLocaleDateField
-                  label={t("admin.invoiceDateTo")}
-                  value={toDate}
-                  onChange={setToDate}
-                  compact
-                />
-              </div>
-              <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-gray-100 px-4 py-3 dark:border-white/10">
-                {dateRangeActive && (
-                  <Button
-                    variant="ghost"
-                    className="!py-1.5 !px-3 !text-xs"
-                    onClick={() => {
-                      setFromDate("");
-                      setToDate("");
-                      setAppliedFrom("");
-                      setAppliedTo("");
-                    }}
-                  >
-                    {t("admin.invoiceDateClear")}
-                  </Button>
-                )}
-                <Button
-                  className="!py-1.5 !px-4 !text-xs"
-                  onClick={() => {
-                    setAppliedFrom(fromDate);
-                    setAppliedTo(toDate);
-                    setDateRangeOpen(false);
-                  }}
-                >
-                  {t("admin.invoiceDateApply")}
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
+        {dateRangeOpen &&
+          calendarPopoverStyle &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              ref={calendarPopoverRef}
+              className="fixed z-[200]"
+              style={{
+                top: calendarPopoverStyle.top,
+                left: calendarPopoverStyle.left,
+                width: calendarPopoverStyle.width,
+              }}
+            >
+              <AdminMd3DateRangePicker
+                locale={locale}
+                promptLabel={t("admin.invoiceDateRangePrompt")}
+                onApply={(fromIso, toIso) => {
+                  setAppliedFrom(fromIso);
+                  setAppliedTo(toIso);
+                  setDateRangeOpen(false);
+                }}
+                onClear={() => {
+                  setAppliedFrom("");
+                  setAppliedTo("");
+                  setDateRangeOpen(false);
+                }}
+                onCancel={() => setDateRangeOpen(false)}
+              />
+            </div>,
+            document.body
+          )}
       </div>
 
       {cancelTarget && (
