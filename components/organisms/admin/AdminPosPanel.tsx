@@ -1728,10 +1728,10 @@ export function AdminPosPanel() {
             className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
           >
             {createSale.isPending || updateSale.isPending || createProforma.isPending ? (
-              t("admin.posEditSubmitting")
+              t("admin.posSubmitting")
             ) : (
               <>
-                {t("admin.posSubmit")}
+                {isProforma ? t("admin.posSubmitProforma") : t("admin.posSubmit")}
                 <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
               </>
             )}
