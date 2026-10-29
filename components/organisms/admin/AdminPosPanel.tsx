@@ -39,6 +39,7 @@ import {
   type PosCustomerSearchResult,
 } from "@/hooks/queries/use-pos";
 import { useCreateProforma } from "@/hooks/queries/use-admin-finance";
+import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { numberToPersianWords } from "@/lib/persian-words";
 import type {
   PosCartItem,
@@ -1449,7 +1450,7 @@ export function AdminPosPanel() {
                           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gray-50 dark:bg-zinc-700">
                             {product.main_image ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={product.main_image} alt={product.name} className="h-full w-full object-cover" />
+                              <img src={uploadedDisplayUrl(product.main_image)} alt={product.name} className="h-full w-full object-cover" />
                             ) : null}
                           </div>
                           <div className="min-w-0 flex-1">
