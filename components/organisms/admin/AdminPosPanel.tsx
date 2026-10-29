@@ -69,6 +69,40 @@ interface PaymentRow {
 /** ردیف لیست «فاکتورهای امروز» — فاکتور حضوری یا پیش‌فاکتور (تشخیص با kind) */
 type TodayInvoiceRow = (PosOrder & { kind?: undefined }) | PosProformaRow;
 
+/** کلید پیش‌نویس فرم POS در localStorage — خروج از صفحه و بازگشت، داده‌ها را نگه می‌دارد */
+const POS_DRAFT_KEY = "shahre_sk_pos_draft";
+
+interface PosDraft {
+  cart: PosCartItem[];
+  customer: { name: string; phone: string; nationalCode: string };
+  walkInCustomer: boolean;
+  selectedCustomerId: number | null;
+  paymentRows: PaymentRow[];
+  saleType: "cash" | "credit";
+  invoiceMode: "normal" | "official" | "proforma";
+  paymentAmountEdited: boolean;
+}
+
+/** پیش‌نویس فقط وقتی معنا دارد که چیزی وارد شده باشد (سبد یا مشخصات مشتری) */
+function loadPosDraft(): PosDraft | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(POS_DRAFT_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as PosDraft | null;
+    if (!d || typeof d !== "object") return null;
+    const hasCart = Array.isArray(d.cart) && d.cart.length > 0;
+    const hasCustomer =
+      !!d.customer &&
+      ((d.customer.phone ?? "").trim() !== "" ||
+        (d.customer.nationalCode ?? "").trim() !== "");
+    if (!hasCart && !hasCustomer) return null;
+    return d;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * پنل فروش حضوری (POS) — جستجوی محصول، سبد خرید، ثبت فاکتور و چاپ
  */
@@ -124,6 +158,75 @@ export function AdminPosPanel() {
     document.getElementById("pos-customer-name-input")?.focus();
   }, []);
   const queryClient = useQueryClient();
+
+  // ── پیش‌نویس فرم: خروج از صفحه و بازگشت، داده‌ها را نگه می‌دارد ──
+  // بازیابی فقط یک بار بعد از اولین mount کلاینت؛ ثبت موفق یا ریست فرم، پیش‌نویس را خالی می‌کند.
+  const [draftRestored, setDraftRestored] = useState(false);
+  const draftRestoreAttemptedRef = useRef(false);
+  useEffect(() => {
+    if (draftRestoreAttemptedRef.current) return;
+    draftRestoreAttemptedRef.current = true;
+    const draft = loadPosDraft();
+    if (draft) {
+      if (Array.isArray(draft.cart) && draft.cart.length > 0) setCart(draft.cart);
+      if (draft.customer) {
+        setCustomer({
+          name: draft.customer.name ?? t("admin.posGuestCustomer"),
+          phone: draft.customer.phone ?? "",
+          nationalCode: draft.customer.nationalCode ?? "",
+        });
+      }
+      if (typeof draft.walkInCustomer === "boolean") setWalkInCustomer(draft.walkInCustomer);
+      if (typeof draft.selectedCustomerId === "number") setSelectedCustomerId(draft.selectedCustomerId);
+      if (Array.isArray(draft.paymentRows) && draft.paymentRows.length > 0) {
+        setPaymentRows(draft.paymentRows);
+        if (typeof draft.paymentAmountEdited === "boolean") setPaymentAmountEdited(draft.paymentAmountEdited);
+      }
+      if (draft.saleType === "cash" || draft.saleType === "credit") setSaleType(draft.saleType);
+      if (
+        draft.invoiceMode === "normal" ||
+        draft.invoiceMode === "official" ||
+        draft.invoiceMode === "proforma"
+      ) {
+        setInvoiceMode(draft.invoiceMode);
+      }
+    }
+    setDraftRestored(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── ذخیرهٔ لحظه‌ای پیش‌نویس — هر تغییر فرم همان لحظه ماندگار می‌شود ──
+  useEffect(() => {
+    if (!draftRestored) return;
+    // در حالت ویرایش فاکتور، فرم از خود سفارش seed می‌شود؛ پیش‌نویس بازنویسی نمی‌شود
+    if (editingOrderId !== null) return;
+    const draft: PosDraft = {
+      cart,
+      customer,
+      walkInCustomer,
+      selectedCustomerId,
+      paymentRows,
+      saleType,
+      invoiceMode,
+      paymentAmountEdited,
+    };
+    try {
+      window.localStorage.setItem(POS_DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      /* localStorage پر یا غیرفعال — بی‌صدا رد می‌شود */
+    }
+  }, [
+    draftRestored,
+    editingOrderId,
+    cart,
+    customer,
+    walkInCustomer,
+    selectedCustomerId,
+    paymentRows,
+    saleType,
+    invoiceMode,
+    paymentAmountEdited,
+  ]);
 
   // تشخیص عرض viewport برای متن کوتاه placeholder در موبایل
   useEffect(() => {
