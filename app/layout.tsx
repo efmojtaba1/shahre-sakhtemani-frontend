@@ -22,7 +22,10 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="fa" dir="rtl">
+    <html lang="fa" dir="rtl" data-scroll-behavior="smooth">
+      {/* NOTE(next-16): با scroll-behavior: smooth در globals.css، از Next 16 به بعد
+          خود Next دیگر در ناوبری scroll را override نمی‌کند؛ این attribute رفتار
+          قبلی (پرش آنی به بالای صفحه در تعویض مسیر) را برمی‌گرداند. */}
       <body
         className={`${vazirmatn.variable} ${morabba.variable} ${robotoNum.variable} antialiased`}
       >

@@ -10,7 +10,7 @@ const BACKEND =
 
 const nextConfig: NextConfig = {
   typescript: { ignoreBuildErrors: true }, // COFFESHOP PORT: server libs have any-types; real fix later
-  eslint: { ignoreDuringBuilds: true },     // idem
+  // NOTE(next-16): گزینه eslint از کانفیگ حذف شده — next build دیگر lint نمی‌کند؛ lint با `npm run lint` جداگانه اجرا می‌شود.
   async rewrites() {
     return [
       {
