@@ -553,6 +553,8 @@ export function useCreateProforma() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.proformas() });
+      // لیست «فاکتورهای امروز» در POS هم پیش‌فاکتورها را نشان می‌دهد
+      qc.invalidateQueries({ queryKey: ["admin", "pos", "proformas"] });
     },
   });
 }

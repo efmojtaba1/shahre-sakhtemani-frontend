@@ -103,6 +103,8 @@ export interface PosInvoice {
 
 export interface PosOrder {
   id: number;
+  user_id: number | null;
+  wallet_customer_id: number | null;
   order_number: string;
   barcode: string;
   channel: string;

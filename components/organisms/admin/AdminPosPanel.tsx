@@ -20,6 +20,7 @@ import {
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import {
   formatAmountInputValue,
+  formatAmountDigits,
   formatIntegerDigits,
   normalizeAmountDigits,
   toPersianDigits,
@@ -31,6 +32,8 @@ import {
   useCreatePosSale,
   useUpdatePosSale,
   usePosOrders,
+  usePosProformas,
+  type PosProformaRow,
   usePosOrder,
   usePosTaxRate,
   type PosCustomerSearchResult,
@@ -61,6 +64,9 @@ interface PaymentRow {
   amount: number;
   reference: string;
 }
+
+/** ردیف لیست «فاکتورهای امروز» — فاکتور حضوری یا پیش‌فاکتور (تشخیص با kind) */
+type TodayInvoiceRow = (PosOrder & { kind?: undefined }) | PosProformaRow;
 
 /**
  * پنل فروش حضوری (POS) — جستجوی محصول، سبد خرید، ثبت فاکتور و چاپ
@@ -111,6 +117,8 @@ export function AdminPosPanel() {
   const cartSectionRef = useRef<HTMLDivElement>(null);
   const [searchResultsHeight, setSearchResultsHeight] = useState<number | null>(null);
   const seededEditingIdRef = useRef<number | null>(null);
+  /** شناسهٔ یکتای هر عملیات «پرداخت به مشتری» — برای idempotency کیف پول */
+  const payoutReferenceRef = useRef<string | null>(null);
   const focusCustomerNameInput = useCallback(() => {
     document.getElementById("pos-customer-name-input")?.focus();
   }, []);
@@ -183,23 +191,37 @@ export function AdminPosPanel() {
   });
   const recentOrders = useMemo(() => posOrdersData?.data ?? [], [posOrdersData]);
 
+  // پیش‌فاکتورهای امروز — سند هستند نه سفارش؛ در همان مودال با بج «پیش‌فاکتور» نمایش داده می‌شوند
+  const { data: proformaRows } = usePosProformas(todayTehran, todayTehran);
+  const todayInvoices = useMemo<TodayInvoiceRow[]>(() => {
+    const rows: TodayInvoiceRow[] = [
+      ...recentOrders,
+      ...(proformaRows ?? []),
+    ];
+    return rows.sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }, [recentOrders, proformaRows]);
+
   // ── فیلتر فاکتورها در مودال (شماره فاکتور / بارکد / نام مشتری / شماره موبایل) ──
   const filteredInvoices = useMemo(() => {
     const query = invoicesSearch.trim().toLocaleLowerCase();
     const normalizedPhoneQuery = normalizeAmountDigits(invoicesSearch).replace(/\D/g, "");
-    if (!query) return recentOrders;
-    return recentOrders.filter((order) => {
-      const textFields = [
-        order.order_number,
-        order.barcode,
-        order.sold_to?.name,
-      ]
+    if (!query) return todayInvoices;
+    return todayInvoices.filter((order) => {
+      const name =
+        order.kind === "proforma" ? order.buyer_name : order.sold_to?.name;
+      const textFields = [order.order_number, name]
         .filter(Boolean)
         .some((value) => String(value).toLocaleLowerCase().includes(query));
-      const phone = normalizeAmountDigits(order.sold_to?.phone ?? "").replace(/\D/g, "");
+      const phone =
+        order.kind === "proforma"
+          ? ""
+          : normalizeAmountDigits(order.sold_to?.phone ?? "").replace(/\D/g, "");
       return textFields || (normalizedPhoneQuery.length > 0 && phone.includes(normalizedPhoneQuery));
     });
-  }, [invoicesSearch, recentOrders]);
+  }, [invoicesSearch, todayInvoices]);
 
   // ── شروع ویرایش یک فاکتور — در فرم فروش حضوری باز می‌شود ──
   const startEditInvoice = (order: PosOrder) => {
@@ -318,14 +340,37 @@ export function AdminPosPanel() {
     ? Math.max(cartTotals.payable - originalPaid, 0)
     : cartTotals.payable;
 
+  // ── پرداخت به مشتری — جمع فاکتور با ویرایش کمتر از مبلغ پرداخت‌شده است ──
+  // مشتری طلبکار شده؛ مبلغ اضافه باید به او برگشت داده شود (پیش‌فرض: شارژ کیف پول).
+  const overpayAmount = isEditing
+    ? Math.max(originalPaid - cartTotals.payable, 0)
+    : 0;
+  const isPayoutMode = overpayAmount >= 1000;
+  // مشتری ثبت‌نام‌شده؟ (کیف پول دارد) — در غیر این صورت فقط بازپرداخت نقدی/کارتخوان
+  const editingCustomerIsRegistered = editingOrder?.wallet_customer_id != null;
+
   useEffect(() => {
     if (paymentAmountEdited) return;
+    // در حالت پرداخت به مشتری، پیش‌فرضِ روش: شارژ کیف پول (مشتری ثبت‌نام‌شده) یا نقدی
+    const payoutDefaultMethod: PosPaymentMethod = editingCustomerIsRegistered
+      ? "wallet"
+      : "cash";
     setPaymentRows((rows) =>
       rows.map((row, index) =>
-        index === 0 ? { ...row, amount: paymentTarget } : row
+        index === 0
+          ? {
+              ...row,
+              method:
+                isPayoutMode && (row.method === "cash" || row.method === "pos")
+                  ? payoutDefaultMethod
+                  : row.method,
+              amount: isPayoutMode ? overpayAmount : paymentTarget,
+            }
+          : row
       )
     );
-  }, [paymentTarget, paymentAmountEdited]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentTarget, paymentAmountEdited, isPayoutMode, overpayAmount]);
 
   // ── Seed سبد و فرم از فاکتور در حال ویرایش (یک بار برای هر فاکتور) ──
   useEffect(() => {
@@ -761,6 +806,7 @@ export function AdminPosPanel() {
     setInvoiceMode("normal");
     setEditingOrderId(null);
     seededEditingIdRef.current = null;
+    payoutReferenceRef.current = null;
     setTimeout(() => searchInputRef.current?.focus(), 0);
   };
 
@@ -802,6 +848,46 @@ export function AdminPosPanel() {
       sale_type: saleType,
       issue_invoice: issueInvoice,
     };
+  };
+
+  // ── ثبت پرداخت به مشتری — مبلغ اضافه‌پرداختی فاکتور ویرایش‌شده ──
+  // پیش‌فرض: شارژ کیف پول مشتری ثبت‌نام‌شده؛ سایر روش‌ها (نقدی/کارتخوان/کارت‌به‌کارت) هم قابل انتخاب‌اند.
+  const submitPayout = (payoutRows: PaymentRow[]) => {
+    if (editingOrderId === null) return;
+    // شناسهٔ تازه برای هر ثبت — تلاش دوبارهٔ همان کلیک با کلید جدید می‌آید و
+    // دوبار واریز کیف پول ممکن نیست (بک‌اند اضافه‌پرداخت را هم رد می‌کند).
+    payoutReferenceRef.current =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const payload = buildSalePayload([]);
+    updateSale.mutate(
+      {
+        orderId: editingOrderId,
+        body: {
+          items: payload.items,
+          payments: [],
+          payouts: payoutRows.map((row) => ({
+            method: row.method,
+            amount: row.amount,
+          })),
+          payout_reference: payoutReferenceRef.current,
+          sale_type: saleType,
+          customer: payload.customer,
+        },
+      },
+      {
+        onSuccess: (order) => {
+          toast.success(t("admin.posEditSuccessMessage"));
+          setLastOrder(order);
+          setShowSuccessModal(true);
+          resetSaleForm();
+        },
+        onError: (err) => {
+          toast.error(err.message || t("admin.posEditFailedMessage"));
+        },
+      }
+    );
   };
 
   const submitSale = (paymentsForSubmit: PaymentRow[]) => {
@@ -920,6 +1006,22 @@ export function AdminPosPanel() {
     const basePaid = basePaymentRows.reduce((sum, row) => sum + row.amount, 0);
     const remainder = Math.round(targetTotal - basePaid);
     let paymentsForSubmit = paymentRows;
+
+    // ── پرداخت به مشتری — جمع فاکتور با ویرایش کم شده و مبلغ اضافه باید برگشت داده شود ──
+    if (isPayoutMode) {
+      const payoutRows = paymentRows.filter((row) => row.amount > 0);
+      const payoutSum = payoutRows.reduce((sum, row) => sum + row.amount, 0);
+      if (Math.abs(payoutSum - overpayAmount) >= 1000) {
+        toast.error(t("admin.posPayoutMismatch"));
+        return;
+      }
+      if (payoutRows.some((row) => row.method === "wallet") && !editingCustomerIsRegistered) {
+        toast.error(t("admin.posPayoutWalletGuest"));
+        return;
+      }
+      submitPayout(payoutRows);
+      return;
+    }
 
     // رندینگ: اختلاف زیر ۱۰۰۰ تومان (نتیجهٔ رند کردن قابل پرداخت به هزارگان)
     // پذیرفته می‌شود و به‌عنوان پرداخت کامل ثبت می‌گردد.
@@ -1557,10 +1659,10 @@ export function AdminPosPanel() {
           ref={paymentSummaryRef}
           className={`grid grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 md:grid-cols-[1.8fr_1.2fr] md:gap-1.5 ${isProforma ? "hidden" : ""}`}
         >
-          <div className="min-w-0">
+          <div className="min-w-0 md:pe-6">
           <div className="mb-1 grid grid-cols-[8rem_8rem_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
             <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-              روش پرداخت
+              {isPayoutMode ? "روش پرداخت به مشتری" : "روش پرداخت"}
             </span>
             <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
               {t("admin.posPaymentAmount")}
@@ -1652,14 +1754,16 @@ export function AdminPosPanel() {
               <span>جمع کل</span>
               <span>{formatMoney(cartTotals.subtotal)}</span>
             </div>
-            <div className="flex justify-between text-red-500">
-              <span>{t("admin.posDiscountTotal")}</span>
-              <span>{formatMoney(cartTotals.discount)}</span>
-            </div>
+            {cartTotals.discount > 0 && (
+              <div className="flex justify-between text-red-500">
+                <span>{t("admin.posDiscountTotal")}</span>
+                <span>{formatMoney(cartTotals.discount)}</span>
+              </div>
+            )}
             {cartTotals.taxRate > 0 && cartTotals.tax > 0 && (
               <div className="flex justify-between text-gray-500 dark:text-gray-300">
                 <span>
-                  {t("admin.posTax")} ({cartTotals.taxRate}%)
+                  {t("admin.posTax")} ({formatAmountDigits(cartTotals.taxRate, locale)}%)
                 </span>
                 <span>{formatMoney(cartTotals.tax)}</span>
               </div>
@@ -1671,21 +1775,33 @@ export function AdminPosPanel() {
               </div>
             )}
             <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
-              <span>{isEditing ? t("admin.posDue") : "قابل پرداخت"}</span>
-              <button
-                type="button"
-                onClick={injectFinalAmount}
-                disabled={!canInjectFinalAmount}
-                title={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
-                aria-label={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
-                className={
-                  canInjectFinalAmount
-                    ? "cursor-pointer rounded-lg px-1 font-dana-demibold text-orange-500 transition hover:text-orange-600 dark:text-orange-300 dark:hover:text-orange-200"
-                    : "font-dana-demibold"
-                }
-              >
-                {formatMoney(paymentTarget)}
-              </button>
+              <span>
+                {isPayoutMode
+                  ? t("admin.posPayToCustomer")
+                  : isEditing
+                    ? t("admin.posDue")
+                    : "قابل پرداخت"}
+              </span>
+              {isPayoutMode ? (
+                <span className="font-dana-demibold text-red-500">
+                  {formatMoney(overpayAmount)}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={injectFinalAmount}
+                  disabled={!canInjectFinalAmount}
+                  title={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
+                  aria-label={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
+                  className={
+                    canInjectFinalAmount
+                      ? "cursor-pointer rounded-lg px-1 font-dana-demibold text-orange-500 transition hover:text-orange-600 dark:text-orange-300 dark:hover:text-orange-200"
+                      : "font-dana-demibold"
+                  }
+                >
+                  {formatMoney(paymentTarget)}
+                </button>
+              )}
             </div>
             </div>
           </div>
@@ -1862,7 +1978,7 @@ export function AdminPosPanel() {
                       if (e.key === "Enter") {
                         e.preventDefault();
                         const found = filteredInvoices[0];
-                        if (found) {
+                        if (found && found.kind !== "proforma") {
                           setPrintOrder(found);
                         }
                       }
@@ -1892,7 +2008,7 @@ export function AdminPosPanel() {
               <div className="flex flex-col gap-2">
                 {filteredInvoices.map((order) => (
                   <div
-                    key={order.id}
+                    key={order.kind === "proforma" ? `proforma-${order.id}` : order.id}
                     className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 px-4 py-3 text-right transition hover:border-orange-200 dark:border-white/10 dark:hover:border-orange-300/30"
                   >
                     <div className="min-w-0">
@@ -1900,46 +2016,57 @@ export function AdminPosPanel() {
                         {order.order_number}
                       </span>
                       <span className="block text-xs text-gray-400">
-                        {order.sold_to?.name ?? t("admin.posGuestCustomer")} •{" "}
-                        {order.created_at_jalali}
+                        {order.kind === "proforma"
+                          ? (order.buyer_name ?? t("admin.posGuestCustomer"))
+                          : (order.sold_to?.name ?? t("admin.posGuestCustomer"))}{" "}
+                        • {order.created_at_jalali}
                       </span>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
                         {formatMoney(order.final_amount)}
                       </span>
-                      <span
-                        className={
-                          "rounded-md px-1.5 py-0.5 text-[11px] " +
-                          (order.payment_status === "paid"
-                            ? "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300"
-                            : order.payment_status === "partially_paid"
-                              ? "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
-                              : "bg-gray-50 text-gray-500 dark:bg-zinc-700 dark:text-gray-300")
-                        }
-                      >
-                        {order.payment_status_label}
-                      </span>
-                      {/* ویرایش — کنار بج وضعیت، قبل از آیکون چاپ */}
-                      <button
-                        type="button"
-                        onClick={() => startEditInvoice(order)}
-                        title={t("admin.posEditInvoiceAction")}
-                        aria-label={t("admin.posEditInvoiceAction")}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
-                      >
-                        <Icon name="pencil-square" className="h-4 w-4" />
-                      </button>
-                      {/* چاپ بدون باز کردن فاکتور */}
-                      <button
-                        type="button"
-                        onClick={() => handlePrint(order)}
-                        title={t("admin.posPrintInvoiceAction")}
-                        aria-label={t("admin.posPrintInvoiceAction")}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
-                      >
-                        <Icon name="printer" className="h-4 w-4" />
-                      </button>
+                      {order.kind === "proforma" ? (
+                        // پیش‌فاکتور — سند است؛ وضعیت پرداخت ندارد
+                        <span className="rounded-md bg-violet-50 px-1.5 py-0.5 text-[11px] text-violet-700 dark:bg-violet-900/30 dark:text-violet-300">
+                          {t("admin.invoiceKindProforma")}
+                        </span>
+                      ) : (
+                        <>
+                          <span
+                            className={
+                              "rounded-md px-1.5 py-0.5 text-[11px] " +
+                              (order.payment_status === "paid"
+                                ? "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300"
+                                : order.payment_status === "partially_paid"
+                                  ? "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                                  : "bg-gray-50 text-gray-500 dark:bg-zinc-700 dark:text-gray-300")
+                            }
+                          >
+                            {order.payment_status_label}
+                          </span>
+                          {/* ویرایش — کنار بج وضعیت، قبل از آیکون چاپ */}
+                          <button
+                            type="button"
+                            onClick={() => startEditInvoice(order)}
+                            title={t("admin.posEditInvoiceAction")}
+                            aria-label={t("admin.posEditInvoiceAction")}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                          >
+                            <Icon name="pencil-square" className="h-4 w-4" />
+                          </button>
+                          {/* چاپ بدون باز کردن فاکتور */}
+                          <button
+                            type="button"
+                            onClick={() => handlePrint(order)}
+                            title={t("admin.posPrintInvoiceAction")}
+                            aria-label={t("admin.posPrintInvoiceAction")}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                          >
+                            <Icon name="printer" className="h-4 w-4" />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 ))}

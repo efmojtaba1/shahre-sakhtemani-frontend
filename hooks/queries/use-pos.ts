@@ -115,6 +115,54 @@ export function usePosOrders(params?: Record<string, unknown>) {
   });
 }
 
+/** ردیف پیش‌فاکتور برای لیست «فاکتورهای امروز» — هم‌شکل PosOrder تا در همان مودال رندر شود */
+export interface PosProformaRow {
+  kind: "proforma";
+  id: number;
+  order_number: string;
+  buyer_name: string | null;
+  final_amount: number;
+  created_at: string;
+  created_at_jalali: string | null;
+}
+
+interface PaginatedProformas {
+  data: Array<{
+    id: number;
+    proforma_number: string;
+    buyer_name: string | null;
+    final_amount: number;
+    created_at: string;
+    created_at_jalali?: string | null;
+  }>;
+}
+
+/** پیش‌فاکتورهای یک بازهٔ تاریخ — برای نمایش در فاکتورهای امروز POS */
+export function usePosProformas(fromDate?: string, toDate?: string) {
+  return useQuery({
+    queryKey: ["admin", "pos", "proformas", fromDate ?? "", toDate ?? ""],
+    queryFn: async (): Promise<PosProformaRow[]> => {
+      const qs = new URLSearchParams();
+      if (fromDate) qs.set("from_date", fromDate);
+      if (toDate) qs.set("to_date", toDate);
+      qs.set("per_page", "100");
+      const res = await queryFetch<PaginatedProformas>(
+        `/backend/admin/proformas?${qs.toString()}`
+      );
+      return (res.data ?? []).map((p) => ({
+        kind: "proforma" as const,
+        id: p.id,
+        order_number: p.proforma_number,
+        buyer_name: p.buyer_name,
+        final_amount: p.final_amount,
+        created_at: p.created_at,
+        created_at_jalali: p.created_at_jalali ?? null,
+      }));
+    },
+    staleTime: 20 * 1000,
+  });
+}
+
 /**
  * نرخ مالیات فروش حضوری — بک‌اند (PosOrderService) روی final_amount،
  * نرخ مالیات از تنظیمات را اعمال می‌کند؛ فرانت باید همان را در
@@ -240,6 +288,9 @@ async function cancelPosSale(orderId: number | string): Promise<PosOrder> {
 interface UpdatePosSaleBody {
   items: PosCreateSalePayload["items"];
   payments?: PosCreateSalePayload["payments"];
+  /** پرداخت به مشتری — بازپرداخت مبلغ اضافه وقتی جمع فاکتور با ویرایش کم شده است */
+  payouts?: { method: PosPaymentMethod; amount: number }[];
+  payout_reference?: string;
   sale_type?: PosCreateSalePayload["sale_type"];
   customer?: PosCreateSalePayload["customer"];
   discount_amount?: number;
