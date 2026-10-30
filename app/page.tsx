@@ -34,9 +34,18 @@ export const metadata: Metadata = {
  */
 export default async function HomePage() {
   // کش ۲ دقیقه‌ای — بک‌اند کند است (~۱s) و هوم پرترافیک‌ترین صفحه است
-  const res = await serverApi<{ data?: Product[] } | Product[]>("/shop/products?per_page=10", 120);
+  const [res, cats] = await Promise.all([
+    serverApi<{ data?: Product[] } | Product[]>("/shop/products?per_page=10", 120),
+    serverApi<{ data?: { id: number; name?: string; slug?: string }[] }>(
+      "/shop/categories",
+      600,
+    ),
+  ]);
   const fetched = ((res as { data?: Product[] })?.data ?? (res as Product[])) ?? [];
   const products: Product[] = fetched;
+  const railCategories = (cats?.data ?? [])
+    .filter((c) => c.slug && c.name)
+    .map((c) => ({ id: c.id, name: c.name as string, slug: c.slug as string }));
 
   const demo: Product[] = products.length
     ? products
@@ -69,7 +78,7 @@ export default async function HomePage() {
           <h2 className="text-xl font-bold text-ink-secondary md:text-2xl">دسته بندی محصولات</h2>
           <CarouselArrows />
         </div>
-        <CategoryRail />
+        <CategoryRail categories={railCategories} />
       </section>
 
       {/* ── لینک‌های ویژه ── */}

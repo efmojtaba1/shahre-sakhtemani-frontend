@@ -65,6 +65,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // بک‌اند در دسترس نیست — فقط مسیرهای ثابت
   }
 
+  // دسته‌بندی‌ها — URL تمیز /category/[slug]
+  try {
+    const cats = await serverApi<{ data?: { slug?: string }[] }>(
+      "/shop/categories",
+      600,
+    );
+    for (const c of cats?.data ?? []) {
+      if (!c?.slug) continue;
+      entries.push({
+        url: `${SITE_URL}/category/${encodeURIComponent(c.slug)}`,
+        lastModified: now,
+        changeFrequency: "weekly",
+        priority: 0.9,
+      });
+    }
+  } catch {
+    // بدون دسته‌ها — بقیهٔ sitemap سالم می‌ماند
+  }
+
   // مقالات مجله
   try {
     const res = await serverApi<{ data: SitemapPost[] }>("/shop/posts?per_page=100", 3600);
