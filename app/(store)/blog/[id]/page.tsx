@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { productsApi, type BlogPost } from "@/lib/api/products";
+import { type BlogPost } from "@/lib/api/products";
+import { serverApi } from "@/lib/api/server";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { notFound } from "next/navigation";
 import { articleJsonLd, faqJsonLd, JsonLd } from "@/lib/seo";
@@ -84,22 +85,24 @@ export async function generateMetadata({
   let title = "مقاله | مجله شهر ساختمانی";
   let description: string | undefined;
   let image: string | undefined;
-  try {
-    if (Number(id) > 0) {
-      const res = await productsApi.post(id);
-      const p = (res as { data?: BlogPost }).data ?? (res as BlogPost);
-      if (p?.title) {
-        title = p.title;
-        description = p.excerpt ?? undefined;
-        image = p.image ?? undefined;
-      }
-    } else {
-      const dd = DEMO_BODY[id];
-      title = FALLBACK_TITLES[id] ?? title;
-      description = dd?.excerpt;
-      image = FALLBACK_IMAGES[id];
+  if (Number(id) > 0) {
+    // serverApi هرگز throw نمی‌کند؛ در خطا متای پیش‌فرض می‌ماند
+    const p = await serverApi<BlogPost>(`/shop/posts/${id}`, 600);
+    if (p?.title) {
+      title = p.title;
+      description =
+        p.excerpt ??
+        (p.content
+          ? `${p.content.replace(/\s+/g, " ").trim().slice(0, 160)}…`
+          : undefined);
+      image = p.image_url ?? undefined;
     }
-  } catch {}
+  } else {
+    const dd = DEMO_BODY[id];
+    title = FALLBACK_TITLES[id] ?? title;
+    description = dd?.excerpt;
+    image = FALLBACK_IMAGES[id];
+  }
   return {
     title,
     description,
@@ -125,6 +128,10 @@ const FALLBACK_IMAGES: Record<string, string> = {
   "-3": "/images/articles/001.jpg",
 };
 
+// ISR — مقاله هر ۱۰ دقیقه تازه می‌شود؛ بدون generateStaticParams تا بیلد
+// وابسته به دسترسی لحظه‌ای بک‌اند نباشد (رندر اولین درخواست کش می‌شود)
+export const revalidate = 600;
+
 export default async function ArticlePage({
   params,
 }: {
@@ -133,13 +140,20 @@ export default async function ArticlePage({
   const { id } = await params;
 
   let post: (BlogPost & { body?: string }) | null = null;
-  try {
-    if (Number(id) > 0) {
-      const res = await productsApi.post(id);
-      post = ((res as { data?: BlogPost }).data ?? (res as BlogPost)) ?? null;
+  if (Number(id) > 0) {
+    const res = await serverApi<BlogPost>(`/shop/posts/${id}`, 600);
+    if (res) {
+      post = {
+        ...res,
+        image: res.image_url ?? null,
+        excerpt:
+          res.excerpt ??
+          (res.content
+            ? `${res.content.replace(/\s+/g, " ").trim().slice(0, 160)}…`
+            : undefined),
+        body: res.content ?? undefined,
+      } as BlogPost & { body?: string };
     }
-  } catch {
-    post = null;
   }
 
   if (!post) {
@@ -149,17 +163,33 @@ export default async function ArticlePage({
   if (!post) notFound();
 
   const meta = DEMO_BODY[id] ?? {};
+  const author = meta.author ?? "تیم فنی شهر ساختمانی";
+  const date =
+    meta.date ?? (post as { created_at_jalali?: string | null }).created_at_jalali;
   const body = post.body ?? meta.body ?? post.excerpt ?? "";
   const faqs = meta.faqs ?? [];
   const paragraphs = body.split("\n").filter((p) => p.trim());
   const isHeading = (p: string) =>
     /^[۰-۹0-9]+\.|^[•]/.test(p.trim()) || p.length < 45;
 
-  const related = [
+  // مقالات مرتبط واقعی از بک‌اند؛ در خطا دمو
+  const relatedRes = await serverApi<{ data: BlogPost[] }>("/shop/posts?per_page=4", 300);
+  const relatedFromApi = (relatedRes?.data ?? [])
+    .filter((r) => String(r.id) !== id)
+    .slice(0, 3)
+    .map((r) => ({
+      id: String(r.id),
+      title: r.title,
+      image: r.image_url ?? "/images/articles/Cement.jpg",
+    }));
+  const DEMO_RELATED = [
     { id: "-2", title: "سیمان تیپ ۲ یا تیپ ۵؟ کدام برای پروژه شما؟", image: "/images/articles/Cement.jpg" },
     { id: "-3", title: "اجرای بتن مگر — نکات اجرایی", image: "/images/articles/001.jpg" },
     { id: "-1", title: "چرا بتن ترک می‌خورد؟ علل و راهکارها", image: "/images/articles/crack-concrete-1024x576.jpg" },
-  ].filter((r) => r.id !== id);
+  ];
+  const related = relatedFromApi.length
+    ? relatedFromApi
+    : DEMO_RELATED.filter((r) => r.id !== id);
 
   return (
     <div className="min-h-dvh bg-surface-muted pb-16">
@@ -171,7 +201,7 @@ export default async function ArticlePage({
             data={articleJsonLd({
               title: post.title || FALLBACK_TITLES[id] || "مقاله",
               description: post.excerpt ?? null,
-              image: post.image ?? FALLBACK_IMAGES[id] ?? null,
+              image: post.image ?? FALLBACK_IMAGES[id] ?? "/images/articles/Cement.jpg",
               datePublished: post.created_at ?? null,
               slugOrId: id,
             })}
@@ -201,16 +231,16 @@ export default async function ArticlePage({
                 <span className="text-brand">📂</span>
                 دسته: <Link href="/blog" className="font-bold text-brand hover:underline">آموزش‌های تخصصی</Link>
               </span>
-              {meta.author && (
+              {author && (
                 <span className="flex items-center gap-1.5">
                   <span className="text-brand">✍️</span>
-                  ارسال توسط: <span className="font-bold text-ink">{meta.author}</span>
+                  ارسال توسط: <span className="font-bold text-ink">{author}</span>
                 </span>
               )}
-              {meta.date && (
+              {date && (
                 <span className="num flex items-center gap-1.5">
                   <span className="text-brand">📅</span>
-                  {meta.date}
+                  {date}
                 </span>
               )}
             </div>

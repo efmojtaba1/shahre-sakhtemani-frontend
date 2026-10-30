@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { productsApi, type BlogPost } from "@/lib/api/products";
+import { type BlogPost } from "@/lib/api/products";
+import { serverApi } from "@/lib/api/server";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 
 export const metadata: Metadata = {
@@ -36,13 +37,23 @@ const FALLBACK: (BlogPost & { excerpt?: string; date?: string; popular?: boolean
   { id: -6, title: "گچ روکار یا زیرکار؟ ترتیب صحیح گچ‌کاری", image: "/images/articles/crack-concrete-1024x576.jpg", excerpt: "دو لایه، دو نقش متفاوت — اگر ترتیب و ضخامت را رعایت نکنید دیوار ترک می‌خورد...", date: "۲۰ مرداد ۱۴۰۵" },
 ];
 
+// ISR — لیست مجله هر ۵ دقیقه از بک‌اند تازه می‌شود
+export const revalidate = 300;
+
 export default async function BlogPage() {
-  let posts: BlogPost[] = [];
-  try {
-    posts = (await productsApi.posts()).data;
-  } catch {
-    posts = [];
-  }
+  const res = await serverApi<{ data: BlogPost[] }>("/shop/posts?per_page=12", 300);
+  const fetched = res?.data ?? [];
+  // نگاشت فیلدهای PostResource به شکل کارت‌ها: image_url→image، content→excerpt
+  const posts = fetched.map((p) => ({
+    ...p,
+    image: p.image_url ?? p.image ?? null,
+    excerpt:
+      p.excerpt ??
+      (p.content
+        ? `${p.content.replace(/\s+/g, " ").trim().slice(0, 140)}…`
+        : undefined),
+    date: p.created_at_jalali ?? p.date,
+  }));
 
   const items = (posts.length ? posts : FALLBACK) as (BlogPost & {
     excerpt?: string;

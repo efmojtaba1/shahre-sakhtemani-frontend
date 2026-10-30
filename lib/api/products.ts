@@ -75,4 +75,10 @@ export interface BlogPost {
   excerpt?: string;
   image?: string | null;
   created_at?: string;
+  /* فیلدهای PostResource بک‌اند */
+  image_url?: string | null;
+  content?: string | null;
+  created_at_jalali?: string | null;
+  /* فیلد نمایشی سمت FE */
+  date?: string;
 }
