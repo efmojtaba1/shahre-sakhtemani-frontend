@@ -87,7 +87,8 @@ export async function generateMetadata({
   let image: string | undefined;
   if (Number(id) > 0) {
     // serverApi هرگز throw نمی‌کند؛ در خطا متای پیش‌فرض می‌ماند
-    const p = await serverApi<BlogPost>(`/shop/posts/${id}`, 600);
+    // پاسخ تک‌ریسورس لاراول داخل data پیچیده می‌شود
+    const p = (await serverApi<{ data: BlogPost }>(`/shop/posts/${id}`, 600))?.data;
     if (p?.title) {
       title = p.title;
       description =
@@ -141,7 +142,7 @@ export default async function ArticlePage({
 
   let post: (BlogPost & { body?: string }) | null = null;
   if (Number(id) > 0) {
-    const res = await serverApi<BlogPost>(`/shop/posts/${id}`, 600);
+    const res = (await serverApi<{ data: BlogPost }>(`/shop/posts/${id}`, 600))?.data;
     if (res) {
       post = {
         ...res,
