@@ -57,13 +57,15 @@ export const revalidate = 300;
 /**
  * یک fetch برای metadata + body — serverApi هم در Data Cache کش می‌شود
  * و هم درخواست تکراری هم‌URL را در همان رندر dedupe می‌کند.
+ *
+ * نکتهٔ Next 16: params مسیرهای داینامیک percent-encoded تحویل داده می‌شود؛
+ * encodeURIComponent دوباره روی آن، % را هم انکود می‌کند (%25...) و بک‌اند
+ * 404 می‌دهد — اگر اسلاگ از قبل انکود است دست‌نخورده بفرست.
  */
-const getProduct = cache((slug: string) =>
-  serverApi<{ data?: Product } | Product>(
-    `/shop/products/${encodeURIComponent(slug)}`,
-    300,
-  ),
-);
+const getProduct = cache((slug: string) => {
+  const safe = /%[0-9A-Fa-f]{2}/.test(slug) ? slug : encodeURIComponent(slug);
+  return serverApi<{ data?: Product } | Product>(`/shop/products/${safe}`, 300);
+});
 
 const unwrap = (res: { data?: Product } | Product | null): Product | null =>
   ((res as { data?: Product })?.data ?? (res as Product)) ?? null;

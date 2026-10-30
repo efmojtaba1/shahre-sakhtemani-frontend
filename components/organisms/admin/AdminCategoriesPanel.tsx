@@ -619,12 +619,15 @@ function CategoryEditPanel({
   const [editVariantIds, setEditVariantIds] = useState(selection.variantIds);
   const [editError, setEditError] = useState("");
 
-  useEffect(() => {
+  // همگام‌سازی انتخاب ویژگی‌ها با تغییر دسته — حین رندر (جایگزین useEffect)
+  const [prevAttrCategory, setPrevAttrCategory] = useState(category);
+  if (category !== prevAttrCategory) {
+    setPrevAttrCategory(category);
     const next = getCategoryAttributeSelection(category);
     setEditAttributeIds(next.attributeIds);
     setEditFilterableIds(next.filterableIds);
     setEditVariantIds(next.variantIds);
-  }, [category]);
+  }
 
   const parentOptions = useMemo(
     () =>
@@ -686,7 +689,20 @@ function CategoryEditPanel({
             </p>
           )}
         </div>
-        <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
+        <button
+          type="button"
+          onClick={() => {
+            // وقتی از فرم محصول آمده‌ایم، بازگشتِ بالا هم مثل «ادامه ایجاد/ویرایش محصول»
+            // به فرم محصول برمی‌گردد (تغییرات دسته‌بندی ذخیره نمی‌شود — برای ذخیره
+            // و بازگشت، دکمهٔ «ادامه ایجاد/ویرایش محصول» پایین فرم است)
+            if (returnTo) {
+              router.push(returnTo);
+              return;
+            }
+            onBack();
+          }}
+          className={ADMIN_USER_SECONDARY_ACTION_CLASS}
+        >
           <AdminBackIcon />
           <span>{t("common.back")}</span>
         </button>
@@ -829,33 +845,47 @@ export function AdminCategoriesPanel({
   // ?edit=<categoryId>&returnTo=<encoded path>
   const editParam = initialEditId;
 
-  useEffect(() => {
-    if (!editParam || panelView !== "list") return;
-    const id = Number(editParam);
-    if (!Number.isFinite(id) || id <= 0) {
-      // پارامتر نامعتبر است — پاکش می‌کنیم
-      if (typeof window !== "undefined") {
-        const url = new URL(window.location.href);
-        url.searchParams.delete("edit");
-        window.history.replaceState(null, "", url);
+  // تصمیمِ باز شدن از پارامتر edit حین رندر گرفته می‌شود (جایگزین setState در effect)؛
+  // پاک‌سازی URL در effect می‌ماند — نوشتن در history حین رندر مجاز نیست.
+  const [editAttempt, setEditAttempt] = useState<{
+    editParam: typeof editParam;
+    panelView: CategoryPanelView;
+    tree: Category[];
+    cleanup: boolean;
+  } | null>(null);
+  if (
+    editParam !== editAttempt?.editParam ||
+    panelView !== editAttempt?.panelView ||
+    tree !== editAttempt.tree
+  ) {
+    let cleanup = false;
+    if (editParam && panelView === "list") {
+      const id = Number(editParam);
+      if (!Number.isFinite(id) || id <= 0) {
+        // پارامتر نامعتبر است — پاکش می‌کنیم
+        cleanup = true;
+      } else if (tree.length > 0) {
+        // جستجو در تمام سطوح درخت (زیرمجموعه‌ها) — نه فقط ریشه‌ها
+        if (findCategoryInTree(tree, id)) {
+          setEditingCategoryId(id);
+          setPanelView("edit");
+        }
+        // پاک کردن پارامتر از URL بدون reload — فقط بعد از تلاش برای باز کردن
+        cleanup = true;
       }
-      return;
+      // تا زمانی که tree لود نشده صبر می‌کنیم (در غیر این صورت edit از دست می‌رود)
     }
-    // تا زمانی که tree لود نشده صبر می‌کنیم (در غیر این صورت edit از دست می‌رود)
-    if (tree.length === 0) return;
-    // جستجو در تمام سطوح درخت (زیرمجموعه‌ها) — نه فقط ریشه‌ها
-    if (findCategoryInTree(tree, id)) {
-      setEditingCategoryId(id);
-      setPanelView("edit");
-    }
-    // پاک کردن پارامتر از URL بدون reload — فقط بعد از تلاش برای باز کردن
+    setEditAttempt({ editParam, panelView, tree, cleanup });
+  }
+
+  useEffect(() => {
+    if (!editAttempt?.cleanup) return;
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       url.searchParams.delete("edit");
       window.history.replaceState(null, "", url);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editParam, tree]);
+  }, [editAttempt]);
 
   const attrOptions = useMemo(
     () => attributes.map((a) => ({ id: a.id, name: a.name })),

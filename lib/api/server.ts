@@ -20,9 +20,13 @@ export async function serverApi<T>(
       headers: { Accept: "application/json" },
       next: { revalidate, tags },
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error(`[serverApi] ${res.status} ${path}`);
+      return null;
+    }
     return (await res.json()) as T;
-  } catch {
+  } catch (e) {
+    console.error(`[serverApi] ERR ${path}:`, e instanceof Error ? e.message : e);
     return null;
   }
 }
