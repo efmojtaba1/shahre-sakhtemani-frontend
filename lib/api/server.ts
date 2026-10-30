@@ -15,9 +15,11 @@ export async function serverApi<T>(
   revalidate = 300,
   tags: string[] = ["backend"],
 ): Promise<T | null> {
-  const url = `${SERVER_BASE}${path}`;
+  // نکته: روی روت‌های SSG/ISR هیچ فچ no-store/revalidate:0 در زمان اجرا مجاز
+  // نیست — Next با خطای static-to-dynamic کل صفحه را 500 می‌کند. پس فقط یک
+  // فچ کش‌شده؛ خطای لحظه‌ای بک‌اند تا revalidate بعدی دوباره تلاش می‌شود.
   try {
-    const res = await fetch(url, {
+    const res = await fetch(`${SERVER_BASE}${path}`, {
       headers: { Accept: "application/json" },
       next: { revalidate, tags },
     });
@@ -25,16 +27,6 @@ export async function serverApi<T>(
     console.error(`[serverApi] ${res.status} ${path}`);
   } catch (e) {
     console.error(`[serverApi] ERR ${path}:`, e instanceof Error ? e.message : e);
-  }
-  // تلاش دوم بدون کش — اگر پاسخ خطای لحظه‌ای بک‌اند در Data Cache نشسته باشد دور زده می‌شود
-  try {
-    const res = await fetch(url, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-    if (res.ok) return (await res.json()) as T;
-  } catch {
-    /* fallback null */
   }
   return null;
 }

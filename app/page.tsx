@@ -154,7 +154,7 @@ export default async function HomePage() {
           ].map((a) => (
             <article key={a.title} className="overflow-hidden rounded-2xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={a.img} alt={a.title} className="h-44 w-full object-cover" />
+              <img src={a.img} alt={a.title} loading="lazy" className="h-44 w-full object-cover" />
               <p className="p-4 text-center text-sm font-bold leading-6 text-ink-secondary">{a.title}</p>
             </article>
           ))}
