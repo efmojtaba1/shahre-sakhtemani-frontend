@@ -8,11 +8,14 @@ export function useCompare() {
   const [ids, setIds] = useState<number[]>([]);
 
   useEffect(() => {
+    let stored: number[] = [];
     try {
-      setIds(JSON.parse(localStorage.getItem(KEY) ?? "[]"));
+      stored = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     } catch {
-      setIds([]);
+      stored = [];
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- لیست مقایسه در localStorage است و فقط بعد از mount خواندنی می‌شود؛ lazy-init باعث hydration mismatch می‌شود
+    setIds(stored);
   }, []);
 
   const toggle = (id: number) => {

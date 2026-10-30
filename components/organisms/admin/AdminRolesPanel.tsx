@@ -70,12 +70,15 @@ export function AdminRolesPanel() {
 
   const showPermissions = selectedRoleId != null;
 
-  useEffect(() => {
-    if (!message) {
-      setMessageFading(false);
-      return;
-    }
+  // ریست «در حال محو شدن» با هر تغییر پیام — الگوی «تنظیم state هنگام رندر»
+  // (به‌جای setState همگام داخل effect)
+  const [prevMessage, setPrevMessage] = useState(message);
+  if (message !== prevMessage) {
+    setPrevMessage(message);
     setMessageFading(false);
+  }
+  useEffect(() => {
+    if (!message) return;
     const fadeTimer = window.setTimeout(
       () => setMessageFading(true),
       TRANSIENT_MESSAGE_VISIBLE_MS
@@ -93,12 +96,13 @@ export function AdminRolesPanel() {
     };
   }, [message]);
 
-  useEffect(() => {
-    if (!labelError) {
-      setLabelErrorFading(false);
-      return;
-    }
+  const [prevLabelError, setPrevLabelError] = useState(labelError);
+  if (labelError !== prevLabelError) {
+    setPrevLabelError(labelError);
     setLabelErrorFading(false);
+  }
+  useEffect(() => {
+    if (!labelError) return;
     const fadeTimer = window.setTimeout(
       () => setLabelErrorFading(true),
       TRANSIENT_MESSAGE_VISIBLE_MS

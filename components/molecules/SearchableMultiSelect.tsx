@@ -13,7 +13,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "@/components/atoms/Icon";
 import type { SearchableSelectOption } from "@/components/molecules/SearchableSelect";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { useRtlTextField } from "@/hooks/use-rtl-text-field";
+import { enforceRtlOnEmpty, useRtlTextField } from "@/hooks/use-rtl-text-field";
 
 interface SearchableMultiSelectProps {
   label: string;
@@ -83,7 +83,7 @@ export function SearchableMultiSelect({
     width: number;
     maxHeight: number;
   } | null>(null);
-  const { ref: searchRef, dir: fieldDir, rtlClass, wrapOnChange, wrapOnBlur } =
+  const { ref: searchRef, dir: fieldDir, rtlClass, wrapOnChange } =
     useRtlTextField<HTMLInputElement>(localeDir, undefined, query);
 
   const isCombobox = menuVariant === "combobox";
@@ -105,9 +105,12 @@ export function SearchableMultiSelect({
     return () => document.removeEventListener("mousedown", onDoc);
   }, [listId]);
 
-  useEffect(() => {
+  // خاموش شدن دکمه ← پاک‌سازی خطا — حین رندر (جایگزین useEffect)
+  const [prevDisabled, setPrevDisabled] = useState(disabled);
+  if (disabled !== prevDisabled) {
+    setPrevDisabled(disabled);
     if (!disabled) setShowDisabledError(false);
-  }, [disabled]);
+  }
 
   const filtered = options.filter((o) => {
     const q = query.trim().toLowerCase();
@@ -147,8 +150,7 @@ export function SearchableMultiSelect({
       </div>
     ) : null;
 
-  const updateMenuPosition = useCallback(() => {
-    const el = comboboxInputRef.current;
+  const updateMenuPosition = useCallback((el: HTMLInputElement | null) => {
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const boundary = el.closest("[data-field-menu-boundary]");
@@ -164,21 +166,29 @@ export function SearchableMultiSelect({
       width: rect.width,
       maxHeight,
     });
-  }, [comboboxInputRef]);
+  }, []);
+
+  // بستن منو ← پاک‌سازی موقعیت — حین رندر (جایگزین set در useLayoutEffect)
+  const [prevMenuOpen, setPrevMenuOpen] = useState(false);
+  const menuOpenNow = open && isCombobox;
+  if (menuOpenNow !== prevMenuOpen) {
+    setPrevMenuOpen(menuOpenNow);
+    if (!menuOpenNow) {
+      setMenuStyle(null);
+    }
+  }
 
   useLayoutEffect(() => {
-    if (!open || !isCombobox) {
-      setMenuStyle(null);
-      return;
-    }
-    updateMenuPosition();
-    window.addEventListener("scroll", updateMenuPosition, true);
-    window.addEventListener("resize", updateMenuPosition);
+    if (!open || !isCombobox) return;
+    updateMenuPosition(comboboxInputRef.current);
+    const reposition = () => updateMenuPosition(comboboxInputRef.current);
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
     return () => {
-      window.removeEventListener("scroll", updateMenuPosition, true);
-      window.removeEventListener("resize", updateMenuPosition);
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
     };
-  }, [open, isCombobox, updateMenuPosition, filtered.length]);
+  }, [open, isCombobox, updateMenuPosition, filtered.length, comboboxInputRef]);
 
   function handleTriggerClick() {
     if (disabled) {
@@ -324,7 +334,7 @@ export function SearchableMultiSelect({
               }
               setOpen(true);
             }}
-            onBlur={wrapOnBlur(() => {
+            onBlur={(e) => {
               window.setTimeout(() => {
                 if (ignoreBlurRef.current) {
                   ignoreBlurRef.current = false;
@@ -340,7 +350,8 @@ export function SearchableMultiSelect({
                 }
                 closeMenu();
               }, 0);
-            })}
+              enforceRtlOnEmpty(e.currentTarget, localeDir, undefined);
+            }}
             onClick={() => {
               if (disabled && disabledClickMessage) setShowDisabledError(true);
             }}

@@ -14,6 +14,7 @@ export function useTheme() {
   useEffect(() => {
     const saved = localStorage.getItem(KEY);
     const isDark = saved ? saved === "dark" : false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- تم در localStorage است و فقط بعد از mount خواندنی می‌شود؛ lazy-init باعث hydration mismatch می‌شود
     setDark(isDark);
     document.documentElement.classList.toggle("dark", isDark);
   }, []);

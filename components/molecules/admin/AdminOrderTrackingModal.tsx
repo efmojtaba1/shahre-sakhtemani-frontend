@@ -30,12 +30,16 @@ export function AdminOrderTrackingModal({
   const [scanOpen, setScanOpen] = useState(false);
   const trackingInputId = "admin-order-tracking-code";
 
-  useEffect(() => {
-    if (!open) return;
-    setTrackingCode("");
-    setError(null);
-    setScanOpen(false);
-  }, [open]);
+  // ریست هنگام باز شدن مجدد — الگوی تنظیم state در فاز رندر (جایگزین effect)
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setTrackingCode("");
+      setError(null);
+      setScanOpen(false);
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -64,12 +68,6 @@ export function AdminOrderTrackingModal({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [open, scanOpen, isSubmitting, trackingInputId]);
-
-  function startCameraScan() {
-    if (isSubmitting) return;
-    setError(null);
-    setScanOpen(true);
-  }
 
   if (!open) return null;
 

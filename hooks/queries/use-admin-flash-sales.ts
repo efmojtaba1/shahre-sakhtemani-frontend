@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
-import { queryFetch, withAuthHeader } from "@/lib/query/fetcher";
+import { withAuthHeader } from "@/lib/query/fetcher";
 import type { MockFlashSale } from "@/data/mock-panel-data";
 
 export function useCreateFlashSale() {

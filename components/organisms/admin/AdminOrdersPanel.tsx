@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import { AdminPrintIcon } from "@/components/atoms/icons/AdminPrintIcon";
@@ -57,7 +57,7 @@ export function AdminOrdersPanel({
   initialTab,
 }: AdminOrdersPanelProps) {
   const { t, locale, formatDateTime, formatDate } = useLocale();
-  const { formatMoney, unitLabel } = useCurrency();
+  const { formatMoney } = useCurrency();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
@@ -81,25 +81,37 @@ export function AdminOrdersPanel({
   );
   const { data: orders = [], isLoading, isError, refetch } = useAdminOrders();
 
-  useEffect(() => {
+  // همگام‌سازی سفارش/تب اولیه از props — حین رندر (جایگزین useEffect)
+  const [syncedInitial, setSyncedInitial] = useState<{
+    orderNumber: string | undefined;
+    tab: AdminOrderDetailTabId | undefined;
+  } | null>(null);
+  if (
+    initialOrderNumber !== syncedInitial?.orderNumber ||
+    initialTab !== syncedInitial?.tab
+  ) {
+    setSyncedInitial({ orderNumber: initialOrderNumber, tab: initialTab });
     if (initialOrderNumber) {
       setSelectedOrderNumber(decodeURIComponent(initialOrderNumber));
     }
-  }, [initialOrderNumber]);
-
-  useEffect(() => {
     if (initialTab) {
       setDetailTab(initialTab);
     }
-  }, [initialTab, initialOrderNumber]);
+  }
 
-  useEffect(() => {
-    if (!selectedOrderNumber) return;
-    const tab = parseAdminOrderDetailTab(searchParams.get("tab"));
-    if (tab) {
-      setDetailTab(tab);
+  // تب از پارامتر URL وقتی جزئیات باز است — حین رندر (جایگزین useEffect)
+  const tabParam = searchParams.get("tab");
+  const urlTab = selectedOrderNumber
+    ? parseAdminOrderDetailTab(tabParam)
+    : undefined;
+  const [syncedTabKey, setSyncedTabKey] = useState<string | null>(null);
+  const tabSyncKey = `${selectedOrderNumber ?? ""}|${tabParam ?? ""}`;
+  if (tabSyncKey !== syncedTabKey) {
+    setSyncedTabKey(tabSyncKey);
+    if (urlTab) {
+      setDetailTab(urlTab);
     }
-  }, [searchParams, selectedOrderNumber]);
+  }
 
   const filteredOrders = useMemo(() => {
     const byChannel =
@@ -226,22 +238,25 @@ export function AdminOrdersPanel({
     [t, formatDateTime]
   );
 
-  async function handlePrintShippingLabel(orderNumber: string) {
-    setLabelError("");
-    setLabelPrintPending(true);
-    try {
-      const ok = await printShippingLabelForOrder(
-        orderNumber,
-        shippingLabelLabels,
-        locale
-      );
-      if (!ok) setLabelError(t("admin.shippingLabelPrintError"));
-    } catch {
-      setLabelError(t("admin.shippingLabelPrintError"));
-    } finally {
-      setLabelPrintPending(false);
-    }
-  }
+  const handlePrintShippingLabel = useCallback(
+    async (orderNumber: string) => {
+      setLabelError("");
+      setLabelPrintPending(true);
+      try {
+        const ok = await printShippingLabelForOrder(
+          orderNumber,
+          shippingLabelLabels,
+          locale
+        );
+        if (!ok) setLabelError(t("admin.shippingLabelPrintError"));
+      } catch {
+        setLabelError(t("admin.shippingLabelPrintError"));
+      } finally {
+        setLabelPrintPending(false);
+      }
+    },
+    [shippingLabelLabels, locale, t]
+  );
 
   async function handlePrintAllShippingLabels() {
     setLabelError("");
@@ -439,10 +454,9 @@ export function AdminOrdersPanel({
     formatMoney,
     formatDate,
     locale,
-    unitLabel,
     showShippingLabelColumn,
     labelPrintPending,
-    shippingLabelLabels,
+    handlePrintShippingLabel,
   ]);
 
   if (isLoading) {

@@ -11,9 +11,7 @@ import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-la
 import {
   ADMIN_REVIEW_USER_BUBBLE_CLASS,
   ADMIN_REVIEW_SHOP_BUBBLE_CLASS,
-  ADMIN_REVIEW_BUBBLE_FOOTER_CLASS,
 } from "@/lib/admin-review-bubble-styles";
-import { ShopReplyHeader } from "@/components/molecules/ShopReplyHeader";
 import { Icon } from "@/components/atoms/Icon";
 import { queryFetch } from "@/lib/query/fetcher";
 import type { MockTicket, MockTicketMessage } from "@/data/mock-panel-data";
@@ -27,15 +25,17 @@ export function AdminTicketDetailPanel({
   ticket,
   onBack,
 }: AdminTicketDetailPanelProps) {
-  const { t, locale, formatDate } = useLocale();
+  const { t, formatDate } = useLocale();
   const [messages, setMessages] = useState<MockTicketMessage[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedTicketId, setLoadedTicketId] = useState<number | null>(null);
+  // بارگذاری وقتی است که پیام‌های «این» تیکت هنوز واکشی نشده‌اند —
+  // مقدار مشتق (به‌جای setState همگام داخل effect)
+  const loading = loadedTicketId !== ticket.id;
   const [replyText, setReplyText] = useState("");
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     queryFetch<{ data: MockTicketMessage[] }>(
       `/backend/admin/tickets/${ticket.id}/messages`
     )
@@ -44,7 +44,7 @@ export function AdminTicketDetailPanel({
       })
       .catch(() => {})
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadedTicketId(ticket.id);
       });
     return () => {
       cancelled = true;

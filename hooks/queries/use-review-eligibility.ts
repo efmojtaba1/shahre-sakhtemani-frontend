@@ -13,7 +13,7 @@ interface ReviewEligibilityResponse {
  * آیا کاربر لاگین‌شده مجاز به ثبت نظر برای این محصول است؟
  */
 export function useReviewEligibility(productSlug: string) {
-  const { user, loading: authLoading } = useAuth();
+  const { user } = useAuth();
 
   return useQuery({
     queryKey: queryKeys.shop.reviewEligibility(productSlug),

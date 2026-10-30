@@ -93,6 +93,31 @@ export function usePosCustomerSearch(query: string, enabled = true) {
   });
 }
 
+/** یکسان‌سازی قالب شمارهٔ موبایل برای مقایسه: ۰۰۹۸…/۹۸…/۹… بدون صفر → ۰۹۱۷… */
+function normalizeMobileDigits(value: string): string {
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("0098")) digits = digits.slice(4);
+  else if (digits.startsWith("98")) digits = digits.slice(2);
+  if (digits.length === 10 && digits.startsWith("9")) digits = `0${digits}`;
+  return digits;
+}
+
+/**
+ * یافتن مشتری ثبت‌شدهٔ سایت با شمارهٔ موبایل کامل (مثل ۰۹۱۷…).
+ * برای پر کردن خودکار فرم مشتری گذری صندوق فروش استفاده می‌شود؛
+ * اگر شماره قالب موبایل کامل نداشته باشد یا کاربری پیدا نشود null برمی‌گردد.
+ */
+export async function findPosCustomerByPhone(
+  phone: string
+): Promise<PosCustomerSearchResult | null> {
+  const normalized = normalizeMobileDigits(phone);
+  if (!/^09\d{9}$/.test(normalized)) return null;
+  const results = await fetchPosCustomers(phone);
+  return (
+    results.find((c) => normalizeMobileDigits(c.mobile) === normalized) ?? null
+  );
+}
+
 async function fetchPosOrders(
   params?: Record<string, unknown>
 ): Promise<PaginatedPosOrders> {

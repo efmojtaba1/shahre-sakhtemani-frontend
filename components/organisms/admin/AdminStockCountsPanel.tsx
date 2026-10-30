@@ -5,7 +5,6 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { Button } from "@/components/atoms/Button";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_FINANCE_UI_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
   useAdjustStockCount,
@@ -19,7 +18,6 @@ import type { StockCountItemRow, StockCountRow } from "@/types/admin-accounting"
  */
 export function AdminStockCountsPanel() {
   const { formatDateTime } = useLocale();
-  const { formatMoney: _formatMoney } = useCurrency();
   const { data: counts = [], isLoading } = useStockCounts();
   const createCount = useCreateStockCount();
   const adjustCount = useAdjustStockCount();

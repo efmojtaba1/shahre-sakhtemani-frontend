@@ -2,8 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { StatCard } from "@/components/molecules/dashboard/StatCard";
-import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
-import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { queryFetch } from "@/lib/query/fetcher";
@@ -55,7 +53,6 @@ async function fetchAnalyticsMonthly(): Promise<MonthlyRow[]> {
  * تحلیل‌ها — خلاصهٔ مالی + نمودار میله‌ای فروش ماهانه.
  */
 export function AdminAnalyticsPanel() {
-  const { t } = useLocale();
   const { formatMoney } = useCurrency();
 
   const summary = useQuery({

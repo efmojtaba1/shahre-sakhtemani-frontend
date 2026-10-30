@@ -44,13 +44,16 @@ export function AdminAttributeValueCreateModal({
     [isDuplicate, trimmedValue]
   );
 
-  // ریست هنگام باز شدن مجدد
-  useEffect(() => {
-    if (!open) return;
-    setValue("");
-    setFieldError("");
-    setSubmitError(null);
-  }, [open]);
+  // ریست هنگام باز شدن مجدد — الگوی تنظیم state در فاز رندر (جایگزین effect)
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setValue("");
+      setFieldError("");
+      setSubmitError(null);
+    }
+  }
 
   // Escape → بستن، قفل اسکرول بدنه
   useEffect(() => {

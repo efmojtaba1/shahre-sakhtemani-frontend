@@ -33,6 +33,9 @@ function friendlyPasskeyError(e: unknown): string {
 
 type Step = "method" | "otp";
 
+/** اعتبارسنجی ایمیل — مشترک بین adjust-during-render و effect جست‌وجو */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /**
  * Auth flow per Figma frames:
  * login-with-mobile → Enter-mobile-OTP (mobile login == OTP login)
@@ -55,15 +58,22 @@ function LoginPageInner() {
   // وضعیت حساب ایمیل: با تایپ ایمیل معتبر در پس‌زمینه بررسی می‌شود —
   // known → فیلد رمز عبور نمایش داده می‌شود | new → دکمه «ادامه» به صفحه ثبت‌نام می‌رود
   const [emailState, setEmailState] = useState<"idle" | "checking" | "known" | "new">("idle");
+  // انتقال‌های همگام («idle» برای ایمیل نامعتبر، «checking» برای ایمیل معتبر) —
+  // adjust-state-during-render (بجای setState همگام در effect)؛ نتیجهٔ lookup در .then همان‌جا ست می‌شود
+  const [prevEmailSync, setPrevEmailSync] = useState<string | null>(null);
+  const emailSyncKey = `${tab}|${email}`;
+  if (emailSyncKey !== prevEmailSync) {
+    setPrevEmailSync(emailSyncKey);
+    if (tab === "email") {
+      const em = email.trim();
+      setEmailState(EMAIL_RE.test(em) ? "checking" : "idle");
+    }
+  }
   useEffect(() => {
     if (tab !== "email") return;
     const em = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
-      setEmailState("idle");
-      return;
-    }
+    if (!EMAIL_RE.test(em)) return;
     let cancelled = false;
-    setEmailState("checking");
     const t = setTimeout(() => {
       authApi
         .lookupEmail(em)
@@ -114,6 +124,7 @@ function LoginPageInner() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const saved = localStorage.getItem("last_login_phone");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- پیش‌پر کردن شماره از localStorage فقط بعد از mount ممکن است (خواندن در رندر SSR/hydration را می‌شکند) — بخش عمدی جریان passkey
     if (saved) setPhone(saved);
   }, []);
   // prefetch گزینه‌های احراز در پس‌زمینه (بدون هیچ loading) تا کلیک، مستقیم پردهٔ اثر انگشت باز کند —
@@ -340,7 +351,7 @@ function LoginPageInner() {
           )}
 
           {/* ادامه با حساب گوگل — GET /auth/google/redirect */}
-          <GhostButton onClick={() => window.location.href = `${apiBase}/auth/google/redirect`}>
+          <GhostButton onClick={() => window.location.assign(new URL(`${apiBase}/auth/google/redirect`, window.location.origin).href)}>
             <GoogleIcon />
             ادامه با حساب گوگل
           </GhostButton>

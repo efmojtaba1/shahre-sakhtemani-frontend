@@ -79,15 +79,6 @@ console.log(`points: ${all.length}`);
 // Read the sprite file as a latin-1 string so we control escaping exactly.
 let data = fs.readFileSync(SPRITE, "latin1");
 
-// Build the escaped form used on disk: `"` -> `\"`, real newline -> `\r\n`.
-function escAttr(s) {
-  return s
-    .replace(/\\/g, "\\\\")
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, "\\r\\n")
-    .replace(/\r/g, "");
-}
-
 // The path `d` values in the source already contain no quotes; escape only
 // backslashes and newlines.
 function escPath(d) {

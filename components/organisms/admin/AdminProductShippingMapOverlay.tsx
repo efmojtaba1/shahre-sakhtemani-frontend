@@ -223,11 +223,16 @@ export function AdminProductShippingMapOverlay({
     process.env.NEXT_PUBLIC_NESHAN_WEB_KEY?.trim() ||
     "";
 
+  // خطای «کلید نقشه تنظیم نشده» به‌جای setState همگام داخل effect،
+  // هنگام رندر محاسبه می‌شود (وقتی تنظیمات هنوز نیامده، خطایی نیست)
+  const apiKeyMissingError = !configLoading && !apiKey
+    ? t("admin.catalog.mapApiKeyMissing")
+    : null;
+
   useEffect(() => {
     if (configLoading) return;
 
     if (!apiKey) {
-      setLoadError(t("admin.catalog.mapApiKeyMissing"));
       return;
     }
 
@@ -406,9 +411,9 @@ export function AdminProductShippingMapOverlay({
         </div>
       </div>
 
-      {loadError ? (
+      {(loadError ?? apiKeyMissingError) ? (
         <p className="flex flex-1 items-center justify-center px-4 text-center text-sm font-dana text-red-500">
-          {loadError}
+          {loadError ?? apiKeyMissingError}
         </p>
       ) : configLoading ? (
         <p className="flex flex-1 items-center justify-center px-4 text-center text-sm font-dana text-gray-500">

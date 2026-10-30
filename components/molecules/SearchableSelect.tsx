@@ -12,7 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { useRtlTextField } from "@/hooks/use-rtl-text-field";
+import { enforceRtlOnEmpty, useRtlTextField } from "@/hooks/use-rtl-text-field";
 import {
   focusNextFormField,
   handleFormFieldEnterKey,
@@ -119,7 +119,6 @@ export function SearchableSelect({
     dir,
     rtlClass,
     wrapOnChange,
-    wrapOnBlur,
   } = useRtlTextField(localeDir, undefined, query);
   const {
     ref: panelSearchInputRef,
@@ -128,9 +127,12 @@ export function SearchableSelect({
     wrapOnChange: wrapPanelSearchChange,
   } = useRtlTextField(localeDir, undefined, panelSearch);
 
-  useEffect(() => {
+  // همگام‌سازی query با value کنترل‌شده — حین رندر (جایگزین useEffect)
+  const [prevValue, setPrevValue] = useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
     setQuery(value);
-  }, [value]);
+  }
 
   const activeSearch = searchable
     ? menuVariant === "panel"
@@ -183,13 +185,19 @@ export function SearchableSelect({
       width: rect.width,
       maxHeight,
     });
-  }, [menuVariant]);
+  }, [menuVariant, inputRef]);
 
-  useLayoutEffect(() => {
+  // بستن منو ← پاک‌سازی موقعیت — حین رندر (جایگزین set در useLayoutEffect)
+  const [prevMenuOpen, setPrevMenuOpen] = useState(false);
+  if (open !== prevMenuOpen) {
+    setPrevMenuOpen(open);
     if (!open) {
       setMenuStyle(null);
-      return;
     }
+  }
+
+  useLayoutEffect(() => {
+    if (!open) return;
     updateMenuPosition();
     window.addEventListener("scroll", updateMenuPosition, true);
     window.addEventListener("resize", updateMenuPosition);
@@ -199,13 +207,20 @@ export function SearchableSelect({
     };
   }, [open, updateMenuPosition, filtered.length]);
 
-  useEffect(() => {
-    if (!open || menuVariant !== "panel") return;
-    setPanelSearch("");
-    setHighlight(0);
-    if (searchable) {
-      window.setTimeout(() => panelSearchInputRef.current?.focus(), 0);
+  // باز شدن منوی panel ← ریست جستجو — حین رندر (جایگزین useEffect)
+  const [prevPanelResetKey, setPrevPanelResetKey] = useState<string | null>(null);
+  const panelResetKey = `${open ? "1" : "0"}|${menuVariant}|${searchable ? "1" : "0"}`;
+  if (panelResetKey !== prevPanelResetKey) {
+    setPrevPanelResetKey(panelResetKey);
+    if (open && menuVariant === "panel") {
+      setPanelSearch("");
+      setHighlight(0);
     }
+  }
+
+  useEffect(() => {
+    if (!open || menuVariant !== "panel" || !searchable) return;
+    window.setTimeout(() => panelSearchInputRef.current?.focus(), 0);
   }, [open, menuVariant, panelSearchInputRef, searchable]);
 
   useEffect(() => {
@@ -419,14 +434,15 @@ export function SearchableSelect({
                 setOpen(true);
               }
             }}
-            onBlur={wrapOnBlur(() => {
+            onBlur={(e) => {
               setIsEditing(false);
               window.setTimeout(() => {
                 if (!rootRef.current?.contains(document.activeElement)) {
                   commitCustom();
                 }
               }, 150);
-            })}
+              enforceRtlOnEmpty(e.currentTarget, localeDir, undefined);
+            }}
             onKeyDown={onKeyDown}
             className={`${FIELD_CLASS} ${rtlClass} ${
               !searchable ? "cursor-pointer pe-10" : ""

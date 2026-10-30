@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, getToken } from "@/lib/api/client";
@@ -14,7 +14,6 @@ import { api, getToken } from "@/lib/api/client";
  */
 export function AdminAccessGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [checked, setChecked] = useState(false);
 
   const { data, isError } = useQuery<{
     is_admin?: boolean;
@@ -45,14 +44,16 @@ export function AdminAccessGuard({ children }: { children: React.ReactNode }) {
     if (data) {
       // پاسخ می‌تواند مستقیم UserResource باشد یا داخل data
       const profile = (data.data ?? data) as { is_admin?: boolean };
-      if (profile.is_admin === true) {
-        setChecked(true);
-      } else {
+      if (profile.is_admin !== true) {
         // کاربر عادی: پنل نمایش داده نشود؛ به فروشگاه برگرد
         router.replace("/");
       }
     }
   }, [data, isError, router]);
+
+  // دسترسی ادمین مستقیم از پاسخ query مشتق می‌شود (بدون state اضافه)
+  const guardProfile = (data?.data ?? data) as { is_admin?: boolean } | undefined;
+  const checked = guardProfile?.is_admin === true;
 
   if (!checked) {
     return (

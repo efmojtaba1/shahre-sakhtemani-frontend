@@ -79,7 +79,6 @@ function ReviewMeta({
 }
 
 function UserAvatar({
-  name,
   avatar,
 }: {
   name: string;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { aiApi, type ChatMessage } from "@/lib/api/ai";
 import { isSupportHiddenOn } from "@/lib/supportVisibility";
@@ -78,10 +77,12 @@ export function AiAssistant() {
     }
   };
 
-  // صفحات احراز هویت: پنل چت هوشمند نمایش داده نمی‌شود
-  useEffect(() => {
+  // صفحات احراز هویت: پنل چت هوشمند نمایش داده نمی‌شود — adjust-state-during-render (بجای setState همگام در effect)
+  const [prevHidden, setPrevHidden] = useState(hidden);
+  if (hidden !== prevHidden) {
+    setPrevHidden(hidden);
     if (hidden) setOpen(false);
-  }, [hidden]);
+  }
 
   if (hidden) return null;
 

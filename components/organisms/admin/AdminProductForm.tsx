@@ -459,6 +459,177 @@ export function AdminProductSecondaryNavAction({
   );
 }
 
+function ProductImagesSection({
+  locale,
+  imageCount,
+  imageInputRef,
+  galleryImages,
+  imageUploading,
+  handleImages,
+  mainImageIndex,
+  setPreviewImageSrc,
+  setGalleryImages,
+  setMainImageIndex,
+  removeGalleryImage,
+  onGo,
+}: {
+  locale: "fa" | "en" | "ar";
+  imageCount: number;
+  imageInputRef: React.RefObject<HTMLInputElement | null>;
+  galleryImages: GalleryImage[];
+  imageUploading: boolean;
+  handleImages: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  mainImageIndex: number;
+  setPreviewImageSrc: React.Dispatch<React.SetStateAction<string | null>>;
+  setGalleryImages: React.Dispatch<React.SetStateAction<GalleryImage[]>>;
+  setMainImageIndex: React.Dispatch<React.SetStateAction<number>>;
+  removeGalleryImage: (index: number) => void;
+  onGo: (tab: number) => void;
+}) {
+  const { t } = useLocale();
+  return (
+    <div className={SPECS_TAB_CLASS}>
+      <div
+        className={`${LABEL_TO_FIELD_CLASS} flex min-h-0 flex-1 flex-col overflow-hidden`}
+      >
+        <span className={`${FORM_FIELD_LABEL_CLASS} shrink-0`}>
+          {t("admin.catalog.productImages")} ({imageCount}/{MAX_IMAGES})
+        </span>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            disabled={
+              galleryImages.length >= MAX_IMAGES || imageUploading
+            }
+            onChange={handleImages}
+            className="sr-only"
+          />
+          {galleryImages.length === 0 ? (
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
+              <button
+                type="button"
+                aria-label={t("admin.catalog.addProductImages")}
+                onClick={() => imageInputRef.current?.click()}
+                className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200 cursor-pointer"
+              >
+                <Icon name="plus" className="h-5 w-5 shrink-0" />
+              </button>
+              <p className="text-xs font-dana text-gray-500 text-center">
+                {t("admin.catalog.imagePreviewHint")}
+              </p>
+            </div>
+          ) : (
+            <div dir="rtl" className={PRODUCT_IMAGE_GRID_CLASS}>
+              {galleryImages.map((p, i) => (
+                <div key={p.id} className={PRODUCT_IMAGE_CELL_SHELL}>
+                  <div
+                    className={`${PRODUCT_IMAGE_CELL_INNER} cursor-pointer ${
+                      mainImageIndex === i
+                        ? "border-orange-400"
+                        : "border-gray-100 dark:border-white/10"
+                    }`}
+                    onClick={() => setPreviewImageSrc(galleryImageSrc(p))}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setPreviewImageSrc(galleryImageSrc(p));
+                      }
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={galleryImageSrc(p)}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                      onLoad={() => {
+                        if (p.fresh) {
+                          setGalleryImages((prev) =>
+                            prev.map((img) =>
+                              img.id === p.id
+                                ? { ...img, fresh: undefined }
+                                : img
+                            )
+                          );
+                        }
+                      }}
+                      onError={() => {
+                        if (
+                          !p.persistedUrl ||
+                          !isBlobUrl(p.url) ||
+                          p.preferBlob
+                        ) {
+                          return;
+                        }
+                        setGalleryImages((prev) =>
+                          prev.map((img) =>
+                            img.id === p.id
+                              ? { ...img, preferBlob: true }
+                              : img
+                          )
+                        );
+                      }}
+                    />
+                    {p.uploading && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/45 px-2 text-center">
+                        <span className="text-[10px] font-dana leading-snug text-white">
+                          {t("admin.catalog.imageOptimizingShort")}
+                        </span>
+                      </div>
+                    )}
+                    <label
+                      onClick={(e) => e.stopPropagation()}
+                      className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] font-dana py-1 text-center cursor-pointer"
+                    >
+                      <input
+                        type="radio"
+                        name="mainImage"
+                        checked={mainImageIndex === i}
+                        onChange={() => setMainImageIndex(i)}
+                        className="sr-only"
+                      />
+                      {mainImageIndex === i
+                        ? t("admin.catalog.mainImage")
+                        : t("admin.catalog.setAsMain")}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeGalleryImage(i);
+                      }}
+                      className="absolute top-1 left-1 rounded-full bg-red-500 text-white text-xs px-1.5 py-0.5 cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {galleryImages.length < MAX_IMAGES && (
+                <div className={PRODUCT_IMAGE_CELL_SHELL}>
+                  <button
+                    type="button"
+                    aria-label={t("admin.catalog.addProductImages")}
+                    onClick={() => imageInputRef.current?.click()}
+                    className={`${PRODUCT_IMAGE_CELL_INNER} flex cursor-pointer items-center justify-center border border-gray-200 text-zinc-500 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200`}
+                  >
+                    <Icon name="plus" className="h-6 w-6 shrink-0" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      <TabNavButtons current={3} onGo={onGo} locale={locale} />
+    </div>
+  );
+}
+
 export function AdminProductForm({
   mode,
   productId = "",
@@ -600,14 +771,23 @@ export function AdminProductForm({
   // همگام‌سازی تب فعال با پارامتر ?tab= URL — هنگام بازگشت از صفحهٔ ویرایش
   // دسته‌بندی (دکمهٔ «ادامه ویرایش محصول») تب درست بازیابی شود.
   // useState initializer فقط در mount اول اجرا می‌شود و در ناوبری کلاینت-side
-  // ممکن است دیر اجرا شود یا اصلاً اجرا نشود، این effect هر تغییر URL را دنبال می‌کند.
-  useEffect(() => {
-    const tab = searchParams.get("tab");
-    const n = tab ? Number(tab) : NaN;
-    if (Number.isFinite(n) && n >= 1 && n <= 5) {
-      setActiveTab(n);
+  // ممکن است دیر اجرا شود یا اصلاً اجرا نشود؛ تغییر مقدار tab در فاز رندر
+  // بررسی و اعمال می‌شود (adjust state during render، بدون effect).
+  const tabParam = searchParams.get("tab");
+  const tabParamNum = tabParam ? Number(tabParam) : NaN;
+  const validTabParam =
+    Number.isFinite(tabParamNum) && tabParamNum >= 1 && tabParamNum <= 5
+      ? tabParamNum
+      : null;
+  const [prevValidTabParam, setPrevValidTabParam] = useState<number | null>(
+    null,
+  );
+  if (validTabParam !== prevValidTabParam) {
+    setPrevValidTabParam(validTabParam);
+    if (validTabParam !== null) {
+      setActiveTab(validTabParam);
     }
-  }, [searchParams]);
+  }
 
   // اسکرول خودکار تب فعال به داخل ناحیهٔ قابل‌دیدن نوار تب‌ها
   // (نوار تب‌ها horizontally scrollable است تا متن کامل هر تب دیده شود).
@@ -919,7 +1099,7 @@ export function AdminProductForm({
       (isPersistedImageUrl(removed.url) ? removed.url : null);
 
     if (diskUrl) {
-      const result = await deleteImage(diskUrl);
+      const result = await deleteImage();
       if (!result.success) {
         appToast.error(result.error);
         return;
@@ -1225,9 +1405,16 @@ export function AdminProductForm({
     });
   }, [pendingVariantRow, variantAttrs, t]);
 
-  useEffect(() => {
-    if (pendingVariantComplete) setShowPendingVariantErrors(false);
-  }, [pendingVariantComplete]);
+  // وقتی ردیف در انتظار کامل شد، خطاهایش خودکار پنهان شود
+  // (adjust state during render — به‌جای effect).
+  const [prevPendingVariantComplete, setPrevPendingVariantComplete] =
+    useState(pendingVariantComplete);
+  if (pendingVariantComplete !== prevPendingVariantComplete) {
+    setPrevPendingVariantComplete(pendingVariantComplete);
+    if (pendingVariantComplete) {
+      setShowPendingVariantErrors(false);
+    }
+  }
 
   function handleAddVariantRow() {
     if (!pendingVariantRow || !pendingVariantComplete) {
@@ -1301,152 +1488,6 @@ export function AdminProductForm({
   if (isEdit && productLoading && !product) {
     return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
   }
-
-function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
-  const { t } = useLocale();
-  return (
-    <div className={SPECS_TAB_CLASS}>
-      <div
-        className={`${LABEL_TO_FIELD_CLASS} flex min-h-0 flex-1 flex-col overflow-hidden`}
-      >
-        <span className={`${FORM_FIELD_LABEL_CLASS} shrink-0`}>
-          {t("admin.catalog.productImages")} ({imageCount}/{MAX_IMAGES})
-        </span>
-        <div className="flex min-h-0 flex-1 flex-col">
-          <input
-            ref={imageInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            disabled={
-              galleryImages.length >= MAX_IMAGES || imageUploading
-            }
-            onChange={handleImages}
-            className="sr-only"
-          />
-          {galleryImages.length === 0 ? (
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
-              <button
-                type="button"
-                aria-label={t("admin.catalog.addProductImages")}
-                onClick={() => imageInputRef.current?.click()}
-                className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200 cursor-pointer"
-              >
-                <Icon name="plus" className="h-5 w-5 shrink-0" />
-              </button>
-              <p className="text-xs font-dana text-gray-500 text-center">
-                {t("admin.catalog.imagePreviewHint")}
-              </p>
-            </div>
-          ) : (
-            <div dir="rtl" className={PRODUCT_IMAGE_GRID_CLASS}>
-              {galleryImages.map((p, i) => (
-                <div key={p.id} className={PRODUCT_IMAGE_CELL_SHELL}>
-                  <div
-                    className={`${PRODUCT_IMAGE_CELL_INNER} cursor-pointer ${
-                      mainImageIndex === i
-                        ? "border-orange-400"
-                        : "border-gray-100 dark:border-white/10"
-                    }`}
-                    onClick={() => setPreviewImageSrc(galleryImageSrc(p))}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setPreviewImageSrc(galleryImageSrc(p));
-                      }
-                    }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={galleryImageSrc(p)}
-                      alt=""
-                      className="absolute inset-0 h-full w-full object-cover"
-                      onLoad={() => {
-                        if (p.fresh) {
-                          setGalleryImages((prev) =>
-                            prev.map((img) =>
-                              img.id === p.id
-                                ? { ...img, fresh: undefined }
-                                : img
-                            )
-                          );
-                        }
-                      }}
-                      onError={() => {
-                        if (
-                          !p.persistedUrl ||
-                          !isBlobUrl(p.url) ||
-                          p.preferBlob
-                        ) {
-                          return;
-                        }
-                        setGalleryImages((prev) =>
-                          prev.map((img) =>
-                            img.id === p.id
-                              ? { ...img, preferBlob: true }
-                              : img
-                          )
-                        );
-                      }}
-                    />
-                    {p.uploading && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/45 px-2 text-center">
-                        <span className="text-[10px] font-dana leading-snug text-white">
-                          {t("admin.catalog.imageOptimizingShort")}
-                        </span>
-                      </div>
-                    )}
-                    <label
-                      onClick={(e) => e.stopPropagation()}
-                      className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] font-dana py-1 text-center cursor-pointer"
-                    >
-                      <input
-                        type="radio"
-                        name="mainImage"
-                        checked={mainImageIndex === i}
-                        onChange={() => setMainImageIndex(i)}
-                        className="sr-only"
-                      />
-                      {mainImageIndex === i
-                        ? t("admin.catalog.mainImage")
-                        : t("admin.catalog.setAsMain")}
-                    </label>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeGalleryImage(i);
-                      }}
-                      className="absolute top-1 left-1 rounded-full bg-red-500 text-white text-xs px-1.5 py-0.5 cursor-pointer"
-                    >
-                      ×
-                    </button>
-                  </div>
-                </div>
-              ))}
-              {galleryImages.length < MAX_IMAGES && (
-                <div className={PRODUCT_IMAGE_CELL_SHELL}>
-                  <button
-                    type="button"
-                    aria-label={t("admin.catalog.addProductImages")}
-                    onClick={() => imageInputRef.current?.click()}
-                    className={`${PRODUCT_IMAGE_CELL_INNER} flex cursor-pointer items-center justify-center border border-gray-200 text-zinc-500 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200`}
-                  >
-                    <Icon name="plus" className="h-6 w-6 shrink-0" />
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-      <TabNavButtons current={3} onGo={setActiveTab} locale={locale} />
-    </div>
-  );
-}
-
 
   return (
     <>
@@ -1793,7 +1834,20 @@ function ProductImagesSection({ locale }: { locale: "fa" | "en" | "ar" }) {
           )}
 
           {activeTab === 3 && (
-            <ProductImagesSection locale={locale} />
+            <ProductImagesSection
+              locale={locale}
+              imageCount={imageCount}
+              imageInputRef={imageInputRef}
+              galleryImages={galleryImages}
+              imageUploading={imageUploading}
+              handleImages={handleImages}
+              mainImageIndex={mainImageIndex}
+              setPreviewImageSrc={setPreviewImageSrc}
+              setGalleryImages={setGalleryImages}
+              setMainImageIndex={setMainImageIndex}
+              removeGalleryImage={removeGalleryImage}
+              onGo={setActiveTab}
+            />
           )}
 
           {activeTab === 4 && (

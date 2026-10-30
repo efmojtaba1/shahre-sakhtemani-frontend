@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
@@ -71,25 +71,37 @@ export function AdminShipmentsPanel({
   const { data: shipments = [], isLoading, isError, refetch } =
     useAdminShipments();
 
-  useEffect(() => {
+  // همگام‌سازی سفارش/تب اولیه از props — حین رندر (جایگزین useEffect)
+  const [syncedInitial, setSyncedInitial] = useState<{
+    orderNumber: string | undefined;
+    tab: AdminOrderDetailTabId | undefined;
+  } | null>(null);
+  if (
+    initialOrderNumber !== syncedInitial?.orderNumber ||
+    initialTab !== syncedInitial?.tab
+  ) {
+    setSyncedInitial({ orderNumber: initialOrderNumber, tab: initialTab });
     if (initialOrderNumber) {
       setSelectedOrderNumber(decodeURIComponent(initialOrderNumber));
     }
-  }, [initialOrderNumber]);
-
-  useEffect(() => {
     if (initialTab) {
       setDetailTab(initialTab);
     }
-  }, [initialTab, initialOrderNumber]);
+  }
 
-  useEffect(() => {
-    if (!selectedOrderNumber) return;
-    const tab = parseAdminOrderDetailTab(searchParams.get("tab"));
-    if (tab) {
-      setDetailTab(tab);
+  // تب از پارامتر URL وقتی جزئیات باز است — حین رندر (جایگزین useEffect)
+  const tabParam = searchParams.get("tab");
+  const urlTab = selectedOrderNumber
+    ? parseAdminOrderDetailTab(tabParam)
+    : undefined;
+  const [syncedTabKey, setSyncedTabKey] = useState<string | null>(null);
+  const tabSyncKey = `${selectedOrderNumber ?? ""}|${tabParam ?? ""}`;
+  if (tabSyncKey !== syncedTabKey) {
+    setSyncedTabKey(tabSyncKey);
+    if (urlTab) {
+      setDetailTab(urlTab);
     }
-  }, [searchParams, selectedOrderNumber]);
+  }
 
   const selectedShipment = useMemo(
     () =>
@@ -113,27 +125,30 @@ export function AdminShipmentsPanel({
     return renderAdminOrderStatusFilterChipLabel(filter, t);
   }
 
-  const openDetail = (
-    orderNumber: string,
-    opts?: { tab?: AdminOrderDetailTabId; supplierId?: number }
-  ) => {
-    setSelectedOrderNumber(orderNumber);
-    const tab = opts?.tab ?? "customer";
-    setDetailTab(tab);
-    if (opts?.supplierId != null) {
-      setSelectedSupplierId(opts.supplierId);
-    } else {
-      const row = shipments.find((s) => s.order_number === orderNumber);
-      setSelectedSupplierId(row?.supplier_id ?? null);
-    }
+  const openDetail = useCallback(
+    (
+      orderNumber: string,
+      opts?: { tab?: AdminOrderDetailTabId; supplierId?: number }
+    ) => {
+      setSelectedOrderNumber(orderNumber);
+      const tab = opts?.tab ?? "customer";
+      setDetailTab(tab);
+      if (opts?.supplierId != null) {
+        setSelectedSupplierId(opts.supplierId);
+      } else {
+        const row = shipments.find((s) => s.order_number === orderNumber);
+        setSelectedSupplierId(row?.supplier_id ?? null);
+      }
 
-    const base = `/admin/shipments/${encodeURIComponent(orderNumber)}`;
-    const url =
-      opts?.tab && opts.tab !== "customer"
-        ? `${base}?tab=${encodeURIComponent(opts.tab)}`
-        : base;
-    router.push(url, { scroll: false });
-  };
+      const base = `/admin/shipments/${encodeURIComponent(orderNumber)}`;
+      const url =
+        opts?.tab && opts.tab !== "customer"
+          ? `${base}?tab=${encodeURIComponent(opts.tab)}`
+          : base;
+      router.push(url, { scroll: false });
+    },
+    [router, shipments]
+  );
 
   const closeDetail = () => {
     setSelectedOrderNumber(null);
@@ -323,7 +338,7 @@ export function AdminShipmentsPanel({
         ),
       },
     ];
-  }, [t]);
+  }, [t, openDetail]);
 
   if (isLoading) {
     return <p className="font-dana text-gray-500">{t("common.loading")}</p>;

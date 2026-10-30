@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { AiAssistant } from "@/features/ai/AiAssistant";
 
 /**
  * محاسبه‌گر مصالح per UX doc pain-points (محاسبه مقدار):

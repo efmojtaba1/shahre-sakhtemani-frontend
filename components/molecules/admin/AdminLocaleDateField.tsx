@@ -89,10 +89,16 @@ export function AdminLocaleDateField({
       buildCalendarMonthGrid(today, locale);
     });
     return () => cancelAnimationFrame(id);
-  }, [locale, today.year, today.month]);
+  }, [locale, today]);
 
   const [open, setOpen] = useState(false);
   const [popoverStyle, setPopoverStyle] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+  /** موقعیت تقریبی اولیه — تا اندازه‌گیری دقیق پاپ‌اور در useLayoutEffect */
+  const [fallbackStyle, setFallbackStyle] = useState<{
     top: number;
     left: number;
     width: number;
@@ -106,26 +112,21 @@ export function AdminLocaleDateField({
   const [view, setView] = useState<CalendarParts>(() => committed ?? today);
   const [draft, setDraft] = useState<CalendarParts>(() => committed ?? today);
 
-  useEffect(() => {
-    const base = committed ?? today;
-    const iso = calendarPartsToIsoGregorian(base, locale);
-    const normalized = iso
-      ? isoGregorianToCalendarParts(iso, locale) ?? today
-      : today;
+  // همگام‌سازی view/draft با مقدار ثبت‌شده وقتی پیکر بسته است — حین رندر (جایگزین useEffect)
+  const [prevSyncKey, setPrevSyncKey] = useState<string | null>(null);
+  const syncKey = `${committed?.year ?? "-"}|${committed?.month ?? "-"}|${committed?.day ?? "-"}|${locale}|${open ? "1" : "0"}|${today.year}|${today.month}|${today.day}`;
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
     if (!open) {
+      const base = committed ?? today;
+      const iso = calendarPartsToIsoGregorian(base, locale);
+      const normalized = iso
+        ? isoGregorianToCalendarParts(iso, locale) ?? today
+        : today;
       setView(normalized);
       setDraft(normalized);
     }
-  }, [
-    committed?.year,
-    committed?.month,
-    committed?.day,
-    locale,
-    open,
-    today.year,
-    today.month,
-    today.day,
-  ]);
+  }
 
   const isEmpty = !value.trim();
   const showInvalid = Boolean(error) && inlineError;
@@ -167,10 +168,36 @@ export function AdminLocaleDateField({
     setPopoverStyle({ top, left, width });
   }, []);
 
-  useLayoutEffect(() => {
+  // بستن پاپ‌اور ← پاک‌سازی موقعیت — حین رندر (جایگزین set در useLayoutEffect)
+  const [prevPickerOpen, setPrevPickerOpen] = useState(false);
+  if (open !== prevPickerOpen) {
+    setPrevPickerOpen(open);
     if (!open) {
       setPopoverStyle(null);
-      return;
+      setFallbackStyle(null);
+    }
+  }
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    // موقعیت تقریبی اولیه از rect تریگر — هم‌ارز fallback قبلی، پیش از اندازه‌گیری دقیق
+    const fallbackRect = triggerRef.current?.getBoundingClientRect();
+    if (fallbackRect) {
+      const width = PICKER_WIDTH;
+      const triggerCenterX = fallbackRect.left + fallbackRect.width / 2;
+      const triggerCenterY = fallbackRect.top + fallbackRect.height / 2;
+      let left = triggerCenterX - width / 2;
+      left = Math.max(
+        FORM_EDGE_GAP,
+        Math.min(left, window.innerWidth - width - FORM_EDGE_GAP)
+      );
+      setFallbackStyle({
+        top: triggerCenterY - PICKER_EST_HEIGHT / 2,
+        left,
+        width,
+      });
+    } else {
+      setFallbackStyle(null);
     }
     updatePopoverPosition();
     const raf = requestAnimationFrame(updatePopoverPosition);
@@ -271,22 +298,6 @@ export function AdminLocaleDateField({
     : desktopCompact
       ? "h-5 w-5 shrink-0 lg:h-4 lg:w-4"
       : "h-5 w-5 shrink-0";
-
-  const fallbackStyle = useMemo(() => {
-    if (!open || typeof window === "undefined") return null;
-    const rect = triggerRef.current?.getBoundingClientRect();
-    if (!rect) return null;
-    const width = PICKER_WIDTH;
-    const triggerCenterX = rect.left + rect.width / 2;
-    const triggerCenterY = rect.top + rect.height / 2;
-    let left = triggerCenterX - width / 2;
-    left = Math.max(
-      FORM_EDGE_GAP,
-      Math.min(left, window.innerWidth - width - FORM_EDGE_GAP)
-    );
-    const top = triggerCenterY - PICKER_EST_HEIGHT / 2;
-    return { top, left, width };
-  }, [open]);
 
   const resolvedStyle = popoverStyle ?? fallbackStyle;
 

@@ -1148,6 +1148,7 @@
     "posCustomerNotFoundHint": "مشتری یافت نشد — برای ایجاد، کلیک کنید یا Enter بزنید",
     "posCustomerSearching": "در حال جستجوی مشتری...",
     "posCustomerNoResults": "مشتری‌ای با این مشخصات پیدا نشد",
+    "posPhoneMatchedCustomer": "این شماره متعلق به مشتری ثبت‌شدهٔ سایت است؛ اطلاعات «{name}» در فرم درج شد",
     "posProductSearching": "در حال جستجوی محصولات...",
     "posCustomerPhone": "شماره تماس",
     "posGuestCustomerPhoneRequired": "برای ثبت فاکتور مشتری گذری، شماره موبایل را وارد کنید",

@@ -65,7 +65,7 @@ export async function uploadImage(
 /**
  * حذف تصویر ذخیره‌شده از دیسک (مسیر /images/{category}/...)
  */
-export async function deleteImage(_url: string): Promise<ImageDeleteResponse> {
+export async function deleteImage(): Promise<ImageDeleteResponse> {
   // بک‌اند لاراول فعلاً endpoint حذف تصویر ندارد؛ حذف فقط از لیست فرم انجام می‌شود
   // و فایل آپلودشده بی‌استفاده می‌ماند (بدون خطای شبکه در کنسول).
   return { success: true };

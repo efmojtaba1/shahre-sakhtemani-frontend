@@ -1051,6 +1051,7 @@
     "posCustomerNotFoundHint": "مشتری یافت نشد — برای ایجاد، کلیک کنید یا Enter بزنید",
     "posCustomerSearching": "جارٍ البحث عن العملاء...",
     "posCustomerNoResults": "لم يتم العثور على عميل مطابق",
+    "posPhoneMatchedCustomer": "هذا الرقم يخص عميلاً مسجَّلاً؛ تم إدراج بيانات {name} في النموذج",
     "posProductSearching": "جارٍ البحث عن المنتجات...",
     "posCustomerPhone": "شماره تماس",
     "posCustomerNationalCode": "کد ملی",

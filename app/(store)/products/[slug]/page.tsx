@@ -26,16 +26,6 @@ const GALLERY = [
   "/images/cement/Abyek-Portlamd-Tip2.webp",
 ];
 
-const SPECS: [string, string][] = [
-  ["یک بسته", "سیمان"],
-  ["نوع", "پاکتی"],
-  ["وزن", "۵۰ کیلوگرم"],
-  ["رده مقاومت (عیار)", "۴۲۵"],
-  ["حداقل مقدار سفارش", "۲۴۰"],
-  ["مقدار قابل سفارش", "۲۴۰ ، ۲۴۰ و ۴۸۰"],
-  ["ارسال", "۲ تا ۳ روز کاری بعد از ثبت سفارش"],
-];
-
 const SPEC_TABLE: [string, string][] = [
   ["استانداردها", "ISIRI-389 , ASTM C150"],
   ["کاربرد ها", "بتن ریزی حجیم، فونداسیون، دیوار چینی، کف ها و رویه های آب و فاضلاب، مصارف ساختمانی"],
@@ -135,7 +125,6 @@ export default async function ProductPage({
         )
       : []),
   ].filter((x): x is string => Boolean(x));
-  const hasReal = Boolean(product);
   const specs: [string, string][] = [
     ...(ptype === "wholesale"
       ? ([["نوع خرید", "عمده‌فروشی"],

@@ -48,13 +48,18 @@ function NavLink({
 function NavContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const activeGroupId = findActiveGroupId(pathname);
-  const [openGroupId, setOpenGroupId] = useState<string | null>(null);
+  // گروه فعال خودکار باز می‌ماند — همگام‌سازی در فاز رندر (جایگزین effect قبلی)
+  const [openGroupId, setOpenGroupId] = useState<string | null>(activeGroupId);
+  const [prevNavSync, setPrevNavSync] = useState({ pathname, activeGroupId });
+  if (
+    prevNavSync.pathname !== pathname ||
+    prevNavSync.activeGroupId !== activeGroupId
+  ) {
+    setPrevNavSync({ pathname, activeGroupId });
+    setOpenGroupId(activeGroupId);
+  }
   const navRef = useRef<HTMLElement>(null);
   const groupRefs = useRef(new Map<string, HTMLDivElement>());
-
-  useEffect(() => {
-    setOpenGroupId(activeGroupId);
-  }, [pathname, activeGroupId]);
 
   /** گروه باز به بالای ناحیه اسکرول بیاید تا زیرمنوها دیده شوند */
   useEffect(() => {

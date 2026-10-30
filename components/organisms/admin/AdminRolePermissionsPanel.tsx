@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
@@ -72,20 +72,27 @@ export function AdminRolePermissionsPanel({
     return [];
   }
 
-  useEffect(() => {
-    if (role) {
-      setEditLabel(role.label);
-      let ids = resolvePermissionIds(role);
-      // مدیر ارشد همیشه تمام دسترسی‌ها را دارد — حتی اگر رابطه‌ای در
-      // دیتابیس ثبت نشده بود، نمایش فقط‌خواندنی همه را تیک می‌زند.
-      if (role.name?.toLowerCase() === "super_admin") {
-        const allIds = permissions.map((p) => p.id);
-        ids = Array.from(new Set([...ids, ...allIds]));
-      }
-      setChecked(new Set(ids));
-      setEditingLabel(false);
+  // همگام‌سازی فرم با نقش — الگوی «تنظیم state هنگام رندر»
+  // (به‌جای setState همگام داخل effect). null مقدار سنتینل است تا
+  // اولین رندری که role در دسترس است هم همگام‌سازی شود.
+  const [prevSyncRole, setPrevSyncRole] = useState<MockRole | null>(null);
+  const [prevSyncPerms, setPrevSyncPerms] = useState<typeof permissions | null>(
+    null
+  );
+  if (role && (role !== prevSyncRole || permissions !== prevSyncPerms)) {
+    setPrevSyncRole(role);
+    setPrevSyncPerms(permissions);
+    setEditLabel(role.label);
+    let ids = resolvePermissionIds(role);
+    // مدیر ارشد همیشه تمام دسترسی‌ها را دارد — حتی اگر رابطه‌ای در
+    // دیتابیس ثبت نشده بود، نمایش فقط‌خواندنی همه را تیک می‌زند.
+    if (role.name?.toLowerCase() === "super_admin") {
+      const allIds = permissions.map((p) => p.id);
+      ids = Array.from(new Set([...ids, ...allIds]));
     }
-  }, [role, permissions]);
+    setChecked(new Set(ids));
+    setEditingLabel(false);
+  }
 
   useLayoutEffect(() => {
     if (!editingLabel) return;

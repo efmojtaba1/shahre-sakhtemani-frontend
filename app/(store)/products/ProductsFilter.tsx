@@ -50,7 +50,7 @@ const Check = ({ checked, label, onClick }: { checked: boolean; label: string; o
   );
 
 
-const Accordion = ({ id, title, count, open, onToggle, children }: { id: string; title: string; count: number; open: boolean; onToggle: () => void; children: React.ReactNode }) => (
+const Accordion = ({ title, count, open, onToggle, children }: { id: string; title: string; count: number; open: boolean; onToggle: () => void; children: React.ReactNode }) => (
     <div className="border-b border-border-subtle/60 last:border-0">
       <button
         onClick={onToggle}
@@ -148,7 +148,6 @@ export function ProductsFilter({
   };
 
   // ── وزن: بازه از لیست مقادیر ویژگی «وزن» (اگر بک‌اند attribute وزن دارد) یا ورودی دستی
-  const hasWeightInput = !sp.min_weight && !sp.max_weight;
 
   return (
     <aside className="hidden w-[282px] shrink-0 lg:block">

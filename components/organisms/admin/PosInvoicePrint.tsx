@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { generateQrDataUrl } from "@/lib/generate-qr";
@@ -25,7 +25,20 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
   const { t, locale } = useLocale();
   const { formatMoney, formatMoneyNoUnit } = useCurrency();
   const [qrUrl, setQrUrl] = useState<string | null>(null);
-  const [barcodeSvg, setBarcodeSvg] = useState<string | null>(null);
+
+  // بارکد خطی مستقیماً از order مشتقال می‌شود (سنکرون و ارزان) — بدون state و effect
+  const barcodeSvg = useMemo(
+    () =>
+      open && order
+        ? generateBarcodeSvg(order.barcode, {
+            width: 1.6,
+            height: 40,
+            margin: 4,
+            displayValue: true, // number shown inside the barcode image
+          })
+        : null,
+    [open, order],
+  );
 
   // مسیرسازی RTL برای چاپ فارسی
   const dir = locale === "en" ? "ltr" : "rtl";
@@ -38,14 +51,6 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
       const qr = await generateQrDataUrl(order.barcode, { size: 120, margin: 1 });
       if (!cancelled) setQrUrl(qr);
     })();
-
-    const svg = generateBarcodeSvg(order.barcode, {
-      width: 1.6,
-      height: 40,
-      margin: 4,
-      displayValue: true, // number shown inside the barcode image
-    });
-    setBarcodeSvg(svg);
 
     return () => {
       cancelled = true;

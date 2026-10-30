@@ -35,6 +35,19 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
   const [mounted, setMounted] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [scanFeedback, setScanFeedback] = useState<"success" | "error" | null>(null);
+
+  // ریست وضعیت اسکن در هر شروعِ دوبارهٔ دوربین — الگوی تنظیم state در فاز رندر (جایگزین effect)
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [prevContinuous, setPrevContinuous] = useState(continuous);
+  if (open !== prevOpen || continuous !== prevContinuous) {
+    setPrevOpen(open);
+    setPrevContinuous(continuous);
+    if (open) {
+      setCameraError(false);
+      setScanFeedback(null);
+    }
+  }
+
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const scanFrameRef = useRef<HTMLDivElement | null>(null);
@@ -141,6 +154,7 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
 
   // توقف دوربین در unmount
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mounted فقط پس از mount/hydrate قابل تنظیم است؛ portal به document.body در SSR رندر نمی‌شود
     setMounted(true);
     return () => {
       scanHandleRef.current?.stop();
@@ -167,8 +181,6 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
   // شروع حلقهٔ اسکن وقتی مودال باز شد
   useEffect(() => {
     if (!open) return;
-    setCameraError(false);
-    setScanFeedback(null);
     clearFeedbackTimers();
     const video = videoRef.current;
     if (!video) return;

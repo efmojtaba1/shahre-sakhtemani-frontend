@@ -57,6 +57,7 @@ export function LocaleProvider({
     const match = document.cookie.match(/(?:^|; )locale=(fa|en|ar)(?:;|$)/);
     const fromCookie = match?.[1] as LocaleCode | undefined;
     if (fromCookie && LOCALES.includes(fromCookie) && fromCookie !== locale) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- کوکی فقط بعد از mount خواندنی است؛ lazy-init باعث hydration mismatch می‌شود
       setLocaleState(fromCookie);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- یک‌بار همگام با کوکی

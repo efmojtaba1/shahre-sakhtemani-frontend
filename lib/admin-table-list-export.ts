@@ -5,7 +5,6 @@ import {
   type AdminTableListPreviewLabels,
 } from "@/lib/admin-table-list-preview";
 import type { AdminTableListColumn } from "@/lib/admin-table-list-document";
-import type { LocaleCode } from "@/types";
 
 export function downloadAdminTableListExcel<T>(
   rows: T[],

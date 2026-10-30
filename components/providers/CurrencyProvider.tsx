@@ -89,19 +89,28 @@ export function CurrencyProvider({
 
   const unitLabel = t(currencyUnitKey(displayCurrency));
 
-  const [currency, setCurrencyState] = useState(initialCurrency);
   const { data: rates = DEFAULT_EXCHANGE_RATES } = useExchangeRates();
 
-  useEffect(() => {
-    const next = displayCurrencyForLocale(locale, storeCurrency);
-    setCurrencyState(next);
-    document.cookie = `${CURRENCY_COOKIE}=${next};path=/;max-age=31536000`;
-  }, [locale, storeCurrency]);
+  // currency از locale/storeCurrency مشتق می‌شود؛ انتخاب دستی کاربر (setCurrency)
+  // تا تغییر بعدیِ locale/storeCurrency به‌صورت override حفظ می‌شود
+  const [override, setOverride] = useState<{ syncKey: string; code: string } | null>(
+    null
+  );
+  const syncKey = `${locale}\u0000${storeCurrency}`;
+  const currency =
+    override && override.syncKey === syncKey ? override.code : displayCurrency;
 
-  const setCurrency = useCallback((code: string) => {
-    setCurrencyState(code);
-    document.cookie = `${CURRENCY_COOKIE}=${code};path=/;max-age=31536000`;
-  }, []);
+  useEffect(() => {
+    document.cookie = `${CURRENCY_COOKIE}=${displayCurrency};path=/;max-age=31536000`;
+  }, [displayCurrency]);
+
+  const setCurrency = useCallback(
+    (code: string) => {
+      setOverride({ syncKey, code });
+      document.cookie = `${CURRENCY_COOKIE}=${code};path=/;max-age=31536000`;
+    },
+    [syncKey]
+  );
 
   const unitVars = useMemo(() => ({ unit: unitLabel }), [unitLabel]);
   const suffixLabel = usesLocalizedUnitSuffix(currency) ? unitLabel : undefined;

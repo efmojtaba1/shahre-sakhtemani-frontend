@@ -52,14 +52,17 @@ export function AdminAdjustmentNoteCreateModal({
     };
   }, [open, onClose, create.isPending]);
 
-  // ریست فرم هنگام باز شدن
-  useEffect(() => {
-    if (!open) return;
-    setType("credit");
-    setAmount("");
-    setReason("");
-    setError("");
-  }, [open]);
+  // ریست فرم هنگام باز شدن — حین رندر (جایگزین useEffect)
+  const [prevOpen, setPrevOpen] = useState<boolean | null>(null);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setType("credit");
+      setAmount("");
+      setReason("");
+      setError("");
+    }
+  }
 
   if (!open) return null;
 

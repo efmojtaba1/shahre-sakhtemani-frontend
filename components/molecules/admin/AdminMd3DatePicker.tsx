@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { isRtlLocale } from "@/config/i18n";
@@ -115,13 +115,18 @@ export function AdminMd3DatePicker({
     []
   );
 
-  useEffect(() => {
-    if (mode !== "edit") return;
-    setYearField(String(draft.year));
-    setMonthField(String(draft.month));
-    setDayField(String(draft.day));
-    setEditError(null);
-  }, [mode, draft.year, draft.month, draft.day]);
+  // ورود به حالت ویرایش/تغییر پیش‌نویس ← همگام‌سازی فیلدها — حین رندر (جایگزین useEffect)
+  const [prevEditSyncKey, setPrevEditSyncKey] = useState<string | null>(null);
+  const editSyncKey = `${mode}|${draft.year}|${draft.month}|${draft.day}`;
+  if (editSyncKey !== prevEditSyncKey) {
+    setPrevEditSyncKey(editSyncKey);
+    if (mode === "edit") {
+      setYearField(String(draft.year));
+      setMonthField(String(draft.month));
+      setDayField(String(draft.day));
+      setEditError(null);
+    }
+  }
 
   useLayoutEffect(() => {
     onLayoutChange?.();

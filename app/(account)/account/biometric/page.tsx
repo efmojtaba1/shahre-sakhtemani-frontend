@@ -94,11 +94,14 @@ export default function BiometricLoginPage() {
   // آیا این دستگاهِ فعلی کلید دارد؟ (تطبیق رجیستری محلی با شناسه‌های سرور)
   const [localIds, setLocalIds] = useState<string[]>([]);
   useEffect(() => {
+    let ids: string[] = [];
     try {
-      setLocalIds(JSON.parse(localStorage.getItem("city_passkey_ids") ?? "[]"));
+      ids = JSON.parse(localStorage.getItem("city_passkey_ids") ?? "[]");
     } catch {
-      setLocalIds([]);
+      ids = [];
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localIds فقط از localStorage خواندنی است (browser-only)؛ خواندن در رندر SSR/hydration را می‌شکند
+    setLocalIds(ids);
   }, [ok, alreadyActive]);
 
   // نرمال‌سازی base64url برای مقایسه (حذف padding + یکسان‌سازی حروف) — فرمت localStorage (مرورگر) با فرمت سرور ممکن است فرق کند

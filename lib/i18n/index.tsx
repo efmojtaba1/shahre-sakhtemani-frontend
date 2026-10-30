@@ -150,6 +150,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("fa");
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- detectInitial به localStorage/navigator/timezone نیاز دارد و فقط بعد از mount معتبر است؛ lazy-init باعث hydration mismatch در متن‌ها می‌شود
     setLocaleState(detectInitial());
   }, []);
 

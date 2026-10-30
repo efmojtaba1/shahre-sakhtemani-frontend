@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { PanelShell, PanelCard } from "@/components/panel/PanelKit";
 import { adminExtrasApi } from "@/lib/api/admin";
@@ -20,10 +20,12 @@ export default function AdminSettingsPage() {
   const [form, setForm] = useState<Record<string, string>>({});
   const [ok, setOk] = useState(false);
 
-  useEffect(() => {
+  // همگام‌سازی فرم با دادهٔ سرور — adjust-state-during-render (بجای setState همگام در effect)
+  const [prevData, setPrevData] = useState(data);
+  if (data !== prevData) {
+    setPrevData(data);
     setForm(rows);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
+  }
 
   const save = useMutation({
     mutationFn: () => adminExtrasApi.settings.updateBulk(form),

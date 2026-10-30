@@ -45,7 +45,12 @@ export function HumanLiveChat() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [authed, setAuthed] = useState(false);
 
-  useEffect(() => setAuthed(Boolean(getToken())), [open]);
+  // همگام‌سازی وضعیت لاگین با تغییر open — adjust-state-during-render (بجای setState همگام در effect)
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    setAuthed(Boolean(getToken()));
+  }
 
   // باز شدن از منوی پشتیبانی (لانچر مستقل حذف شد — فقط یک آیکون پشتیبانی داریم)
   useEffect(() => {
@@ -54,19 +59,22 @@ export function HumanLiveChat() {
     return () => window.removeEventListener("city:open-live-chat", onOpen);
   }, []);
 
-  const loadHistory = useCallback(async () => {
+  // تاریخچهٔ چت — فقط داده برمی‌گرداند؛ setState در ادامهٔ .then انجام می‌شود (نه همگام در effect)
+  const fetchHistory = useCallback(async () => {
     try {
       const res = await api.get("/user/chat");
-      setMsgs(Array.isArray(res.data?.data) ? res.data.data : []);
+      return Array.isArray(res.data?.data) ? res.data.data : [];
     } catch {
-      /* silent — history optional */
+      return null; /* silent — history optional */
     }
   }, []);
 
   // history + realtime + fallback polling
   useEffect(() => {
     if (!open || !authed) return;
-    loadHistory();
+    fetchHistory().then((history) => {
+      if (history !== null) setMsgs(history);
+    });
 
     let unsub: (() => void) | null = null;
     try {
@@ -83,12 +91,16 @@ export function HumanLiveChat() {
       /* echo unavailable → polling below */
     }
 
-    const poll = setInterval(loadHistory, 8000); // fallback when Reverb down
+    const poll = setInterval(() => {
+      fetchHistory().then((history) => {
+        if (history !== null) setMsgs(history);
+      });
+    }, 8000); // fallback when Reverb down
     return () => {
       unsub?.();
       clearInterval(poll);
     };
-  }, [open, authed, loadHistory]);
+  }, [open, authed, fetchHistory]);
 
   const send = async () => {
     if (!text.trim()) return;
@@ -110,13 +122,15 @@ export function HumanLiveChat() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [msgs, open]);
 
-  // در صفحات احراز هویت: بستن هر پنل باز و مخفی کردن کامل ویجت
-  useEffect(() => {
+  // در صفحات احراز هویت: بستن هر پنل باز و مخفی کردن کامل ویجت — adjust-state-during-render (بجای setState همگام در effect)
+  const [prevHidden, setPrevHidden] = useState(hidden);
+  if (hidden !== prevHidden) {
+    setPrevHidden(hidden);
     if (hidden) {
       setOpen(false);
       setMenuOpen(false);
     }
-  }, [hidden]);
+  }
 
   if (hidden) return null;
 

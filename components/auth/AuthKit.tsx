@@ -219,7 +219,12 @@ export function Countdown({
   prefix?: string;
 }) {
   const [left, setLeft] = useState(seconds);
-  useEffect(() => setLeft(seconds), [seconds]);
+  // ریست شمارنده وقتی seconds تغییر می‌کند — adjust-state-during-render (بجای setState همگام در effect)
+  const [prevSeconds, setPrevSeconds] = useState(seconds);
+  if (seconds !== prevSeconds) {
+    setPrevSeconds(seconds);
+    setLeft(seconds);
+  }
   useEffect(() => {
     if (left <= 0) {
       onDone?.();

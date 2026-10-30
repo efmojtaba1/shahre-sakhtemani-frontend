@@ -1,11 +1,10 @@
 "use client";
 
 import { useRouter, useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Input } from "@/components/atoms/Input";
 import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
-import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   useAdminPost,
   useUpdatePost,
@@ -27,7 +26,6 @@ const inputCls = "h-11 rounded-xl bg-field px-4 text-sm outline-none";
  * فرم ویرایش مقاله موجود
  */
 export function AdminPostEditPanel() {
-  const { t } = useLocale();
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
@@ -43,21 +41,21 @@ export function AdminPostEditPanel() {
   const [err, setErr] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    if (post && !ready) {
-      const tr = post.translations?.fa ?? {};
-      setTitle(tr.title ?? post.title ?? "");
-      setSlug(tr.slug ?? post.slug ?? "");
-      setContent(tr.content ?? post.content ?? "");
-      const st =
-        typeof post.status === "number"
-          ? post.status
-          : post.status?.value ?? 0;
-      setStatus(st ?? 0);
-      setImagePreview(post.image_url ?? "");
-      setReady(true);
-    }
-  }, [post, ready]);
+  // مقداردهی اولیهٔ فرم از مقالهٔ دریافتی — الگوی «تنظیم state هنگام رندر»
+  // (به‌جای setState همگام داخل effect؛ فقط یک‌بار و وقتی post هنوز seed نشده)
+  if (post && !ready) {
+    const tr = post.translations?.fa ?? {};
+    setTitle(tr.title ?? post.title ?? "");
+    setSlug(tr.slug ?? post.slug ?? "");
+    setContent(tr.content ?? post.content ?? "");
+    const st =
+      typeof post.status === "number"
+        ? post.status
+        : post.status?.value ?? 0;
+    setStatus(st ?? 0);
+    setImagePreview(post.image_url ?? "");
+    setReady(true);
+  }
 
   const submit = () => {
     setErr(null);

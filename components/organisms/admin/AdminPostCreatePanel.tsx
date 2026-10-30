@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Input } from "@/components/atoms/Input";
 import { Button } from "@/components/atoms/Button";
-import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   useCreatePost,
   type AdminPostFormValues,
@@ -26,7 +25,6 @@ const inputCls = "h-11 rounded-xl bg-field px-4 text-sm outline-none";
  * فرم ایجاد مقالهٔ جدید — وبلاگ
  */
 export function AdminPostCreatePanel() {
-  const { t } = useLocale();
   const router = useRouter();
   const create = useCreatePost();
 

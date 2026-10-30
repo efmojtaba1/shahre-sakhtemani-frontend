@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { setToken } from "@/lib/api/client";
 
@@ -12,15 +12,19 @@ import { setToken } from "@/lib/api/client";
 function CallbackInner() {
   const router = useRouter();
   const params = useSearchParams();
-  const [error, setError] = useState<string | null>(null);
+
+  // خطای OAuth/پارامتر ناقص مستقیماً از پارامترهای URL مشتق می‌شود (بجای setState همگام در effect)
+  const token = params.get("token");
+  const oauthError = params.get("error");
+  const error =
+    oauthError || !token
+      ? oauthError === "google_auth_failed"
+        ? "ورود با گوگل ناموفق بود."
+        : "پارامترهای ورود ناقص است."
+      : null;
 
   useEffect(() => {
-    const token = params.get("token");
-    const oauthError = params.get("error");
-    if (oauthError || !token) {
-      setError(oauthError === "google_auth_failed" ? "ورود با گوگل ناموفق بود." : "پارامترهای ورود ناقص است.");
-      return;
-    }
+    if (oauthError || !token) return;
     setToken(token);
     const stored =
       typeof window !== "undefined"
@@ -34,7 +38,7 @@ function CallbackInner() {
       sessionStorage.removeItem("login_redirect");
     }
     router.replace(target);
-  }, [params, router]);
+  }, [params, router, token, oauthError]);
 
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useReplyToReview } from "@/hooks/queries/use-admin-reviews";
 import { adminReviewReplyErrorKey } from "@/lib/admin-review-reply-errors";
@@ -29,17 +29,27 @@ export function AdminReviewReplyComposer({
 }: AdminReviewReplyComposerProps) {
   const { t, dir: localeDir } = useLocale();
   const reply = useReplyToReview();
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(
+    () => review.admin_reply?.body?.trim() ?? ""
+  );
   const [error, setError] = useState<string | null>(null);
   const textareaId = useId();
   const bubbleTextAlign =
     localeDir === "rtl" ? "text-right" : "text-left";
   const actionBtn = ADMIN_REVIEW_BUBBLE_ACTION_BTN;
 
-  useEffect(() => {
+  // همگام‌سازی متن پاسخ با نظر فعلی — الگوی تنظیم state در فاز رندر (جایگزین effect)
+  const [prevReviewId, setPrevReviewId] = useState(review.id);
+  const [prevReplyBody, setPrevReplyBody] = useState(review.admin_reply?.body);
+  if (
+    review.id !== prevReviewId ||
+    review.admin_reply?.body !== prevReplyBody
+  ) {
+    setPrevReviewId(review.id);
+    setPrevReplyBody(review.admin_reply?.body);
     setBody(review.admin_reply?.body?.trim() ?? "");
     setError(null);
-  }, [review.admin_reply?.body, review.id]);
+  }
 
   const submitReply = useCallback(async () => {
     const text = body.trim();

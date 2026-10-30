@@ -122,13 +122,18 @@ export function DashboardNavContent({
     return null;
   }, [navGroups, pathname, allHrefs]);
 
-  const [openGroupId, setOpenGroupId] = useState<string | null>(null);
+  // گروه فعال خودکار باز می‌ماند — همگام‌سازی در فاز رندر (جایگزین effect قبلی)
+  const [openGroupId, setOpenGroupId] = useState<string | null>(activeGroupId);
+  const [prevNavSync, setPrevNavSync] = useState({ pathname, activeGroupId });
+  if (
+    prevNavSync.pathname !== pathname ||
+    prevNavSync.activeGroupId !== activeGroupId
+  ) {
+    setPrevNavSync({ pathname, activeGroupId });
+    setOpenGroupId(activeGroupId);
+  }
   const navRef = useRef<HTMLElement>(null);
   const groupRefs = useRef(new Map<string, HTMLDivElement>());
-
-  useEffect(() => {
-    setOpenGroupId(activeGroupId);
-  }, [pathname, activeGroupId]);
 
   /** گروه بازشده به بالای ناحیه اسکرول منو برود تا ساب‌منوها دیده شوند */
   useEffect(() => {

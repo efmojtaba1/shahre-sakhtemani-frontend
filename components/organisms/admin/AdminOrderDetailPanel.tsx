@@ -161,11 +161,6 @@ export function AdminOrderDetailPanel({
   const [resolvedSupplierId, setResolvedSupplierId] = useState<number | null>(
     supplierId ?? null
   );
-  /** تامین‌کنندهٔ انتخاب‌شده برای مودال مشخصات — از جدول وضعیت ارسال */
-  const [supplierModal, setSupplierModal] = useState<{
-    id: number;
-    name: string;
-  } | null>(null);
   const shouldSyncTabUrl =
     pathname.startsWith("/admin/orders/") ||
     pathname.startsWith("/admin/shipments/");
@@ -183,33 +178,53 @@ export function AdminOrderDetailPanel({
     [pathname, router, shouldSyncTabUrl]
   );
 
+  // تب اولیه/نرمال‌سازی حین رندر (جایگزین useEffect) — ناوبری URL در effect جدا می‌ماند
+  const initialResolvedTab = isValidTab(initialTab, variant)
+    ? initialTab
+    : "customer";
+  const [prevTabInitKey, setPrevTabInitKey] = useState<string | null>(null);
+  const tabInitKey = `${orderNumber}|${initialResolvedTab}|${variant}|${pathname}|${shouldSyncTabUrl ? "1" : "0"}`;
+  if (tabInitKey !== prevTabInitKey) {
+    setPrevTabInitKey(tabInitKey);
+    setActiveTab(initialResolvedTab);
+  }
+
   useEffect(() => {
-    const tab = isValidTab(initialTab, variant) ? initialTab : "customer";
-    setActiveTab(tab);
-    if (!shouldSyncTabUrl || tab === "customer") return;
-    router.replace(`${pathname}?tab=${encodeURIComponent(tab)}`, {
+    if (!shouldSyncTabUrl || initialResolvedTab === "customer") return;
+    router.replace(`${pathname}?tab=${encodeURIComponent(initialResolvedTab)}`, {
       scroll: false,
     });
-  }, [
-    orderNumber,
-    initialTab,
-    variant,
-    pathname,
-    router,
-    shouldSyncTabUrl,
-  ]);
+  }, [orderNumber, initialResolvedTab, pathname, router, shouldSyncTabUrl]);
 
-  useEffect(() => {
+  // همگام‌سازی resolvedSupplierId از prop — حین رندر (جایگزین useEffect)
+  const [prevSupplierProp, setPrevSupplierProp] = useState<{
+    supplierId: number | null | undefined;
+    orderNumber: string;
+  } | null>(null);
+  if (
+    supplierId !== prevSupplierProp?.supplierId ||
+    orderNumber !== prevSupplierProp?.orderNumber
+  ) {
+    setPrevSupplierProp({ supplierId, orderNumber });
     setResolvedSupplierId(supplierId ?? null);
-  }, [supplierId, orderNumber]);
+  }
 
-  useEffect(() => {
-    if (activeTab !== "supplier" || resolvedSupplierId != null) return;
-    const firstSupplierId = order?.supplier_shipments?.[0]?.supplier_id;
-    if (firstSupplierId != null) {
+  // تب تأمین‌کننده بدون تأمین‌کنندهٔ مشخص ← اولین تأمین‌کننده — حین رندر
+  const firstSupplierId = order?.supplier_shipments?.[0]?.supplier_id;
+  const [prevAutoSupplierKey, setPrevAutoSupplierKey] = useState<
+    string | null
+  >(null);
+  const autoSupplierKey = `${activeTab === "supplier" ? "1" : "0"}|${resolvedSupplierId ?? "none"}|${firstSupplierId ?? "none"}`;
+  if (autoSupplierKey !== prevAutoSupplierKey) {
+    setPrevAutoSupplierKey(autoSupplierKey);
+    if (
+      activeTab === "supplier" &&
+      resolvedSupplierId == null &&
+      firstSupplierId != null
+    ) {
       setResolvedSupplierId(firstSupplierId);
     }
-  }, [activeTab, resolvedSupplierId, order?.supplier_shipments]);
+  }
 
   const orderItemRows = useMemo(
     () =>

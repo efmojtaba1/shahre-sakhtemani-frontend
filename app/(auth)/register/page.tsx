@@ -38,6 +38,7 @@ function RegisterPageInner() {
   // حالت «ادامهٔ ثبت‌نام از صفحه ورود» (موبایل: OTP ارسال‌شده | ایمیل: مشخصات+رمز)
   const [pendingReg, setPendingReg] = useState<{ phone: string; token: string } | null>(null);
   const fromLogin = params.get("mode") === "details";
+  /* eslint-disable react-hooks/set-state-in-effect -- مقداردهی اولیه فقط بعد از mount از sessionStorage/URL ممکن است؛ خواندن در رندر SSR/hydration را می‌شکند */
   useEffect(() => {
     if (!fromLogin) return;
     // ورود با ایمیل تازه‌است (از /login): مشخصات + رمز → «ثبت نام» OTP می‌فرستد
@@ -63,6 +64,7 @@ function RegisterPageInner() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const done = (token: string) => {
     setToken(token);

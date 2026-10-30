@@ -1,6 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { getSiteSettings } from "@/lib/server/site-settings";
-import { CURRENCY_COOKIE, LOCALE_COOKIE } from "./cookies";
+import { LOCALE_COOKIE } from "./cookies";
 import { detectLocale } from "./detect-locale";
 import { displayCurrencyForLocale } from "./locale-currency";
 import type { LocaleCode } from "@/types";

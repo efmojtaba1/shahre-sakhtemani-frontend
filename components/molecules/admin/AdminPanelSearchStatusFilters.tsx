@@ -95,6 +95,13 @@ function MobileFilterPanelDropdown<T extends string>({
     maxHeight: number;
   } | null>(null);
 
+  // بستن منو → پاک‌سازی موقعیت — الگوی تنظیم state در فاز رندر (جایگزین effect)
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (!open) setMenuStyle(null);
+  }
+
   const updateMenuPosition = useCallback(() => {
     const el = triggerRef.current;
     if (!el) return;
@@ -120,10 +127,7 @@ function MobileFilterPanelDropdown<T extends string>({
   }, []);
 
   useLayoutEffect(() => {
-    if (!open) {
-      setMenuStyle(null);
-      return;
-    }
+    if (!open) return;
     updateMenuPosition();
     window.addEventListener("scroll", updateMenuPosition, true);
     window.addEventListener("resize", updateMenuPosition);

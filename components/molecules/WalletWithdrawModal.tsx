@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
@@ -34,12 +34,15 @@ export function WalletWithdrawModal({
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
 
-  useEffect(() => {
+  // ریست فرم هنگام باز شدن مودال — adjust-state-during-render (بجای setState همگام در effect)
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (open) {
       setAmount(0); setText(""); setCard(""); setName(""); setIban("");
       setError(""); setOk(""); setBusy(false);
     }
-  }, [open]);
+  }
 
   if (!open) return null;
 

@@ -6,7 +6,6 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_FINANCE_UI_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { useCurrentPosShift, usePosShiftAction } from "@/hooks/queries/use-admin-finance";
-import type { PosShiftRow } from "@/types/admin-accounting";
 
 function Card({ label, value, tone }: { label: string; value: string; tone?: "green" | "red" }) {
   return (

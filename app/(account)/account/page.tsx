@@ -44,7 +44,7 @@ const SELLER_PANEL_ROW = {
 };
 
 export default function AccountPage() {
-  const passkey = usePasskey();
+  usePasskey();
   const router = useRouter();
   const [phone, setPhone] = useState<string>("");
   const [wallet, setWallet] = useState<number | null>(null);
@@ -364,20 +364,6 @@ function PinIcon() {
     </svg>
   );
 }
-function HeartIcon() {
-  return (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    >
-      <path d="M12 20s-7.5-4.8-9.3-9A5 5 0 0 1 12 6.6 5 5 0 0 1 21.3 11c-1.8 4.2-9.3 9-9.3 9z" />
-    </svg>
-  );
-}
 function ShopIcon() {
   return (
     <svg
@@ -403,21 +389,6 @@ function ChatIcon() {
       strokeWidth="1.6"
     >
       <path d="M21 12a8 8 0 0 1-11.6 7.2L4 21l1.8-5.4A8 8 0 1 1 21 12z" />
-    </svg>
-  );
-}
-function MailIcon() {
-  return (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    >
-      <rect x="3" y="5" width="18" height="14" rx="3" />
-      <path d="M3 8l9 6 9-6" />
     </svg>
   );
 }

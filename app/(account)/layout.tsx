@@ -16,6 +16,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     if (getToken()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- توکن در localStorage است و فقط بعد از mount خواندنی می‌شود؛ خواندن در فاز رندر باعث hydration mismatch می‌شود
       setAuthed(true);
     } else {
       const target = window.location.pathname + window.location.search;

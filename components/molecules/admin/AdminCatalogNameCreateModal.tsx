@@ -36,13 +36,16 @@ export function AdminCatalogNameCreateModal({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const inputRef = useRef<HTMLDivElement>(null);
 
-  // ریست هنگام باز شدن مجدد
-  useEffect(() => {
-    if (!open) return;
-    setName("");
-    setFieldError("");
-    setSubmitError(null);
-  }, [open]);
+  // ریست هنگام باز شدن مجدد — الگوی تنظیم state در فاز رندر (جایگزین effect)
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setName("");
+      setFieldError("");
+      setSubmitError(null);
+    }
+  }
 
   // Escape → بستن، قفل اسکرول بدنه
   useEffect(() => {

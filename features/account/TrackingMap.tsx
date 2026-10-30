@@ -6,10 +6,8 @@
  * (GET /user/orders/{n} → shipment.location) — placeholder route otherwise.
  */
 export function TrackingMap({
-  origin = "tehran",
   label = "موقعیت فعلی مرسوله",
 }: {
-  origin?: string;
   label?: string;
 }) {
   // Neshan embed (no key needed for basic embed); swap to live GPS when backend pushes

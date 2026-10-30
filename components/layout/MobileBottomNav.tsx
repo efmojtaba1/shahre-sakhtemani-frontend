@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { SideMenu } from "./SideMenu";
 import { useCartStore } from "@/stores/cart";
 import { getToken } from "@/lib/api/client";
-import { cn } from "@/lib/utils";
 
 /**
  * نویگیشن پایین موبایل — دقیقاً طبق Footer.png فیگما:
@@ -19,9 +18,9 @@ export function MobileBottomNav() {
   const cartOpen = useCartStore((s) => s.open);
   const cartCount = useCartStore((s) => s.count());
   const pathname = usePathname();
-  const router = useRouter();
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- توکن در localStorage است و فقط بعد از mount خواندنی می‌شود؛ خواندن در فاز رندر باعث hydration mismatch در href لینک می‌شود
     setAuthed(Boolean(getToken()));
   }, [pathname]);
 

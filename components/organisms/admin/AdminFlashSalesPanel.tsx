@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
@@ -79,10 +79,10 @@ export function AdminFlashSalesPanel() {
     return t("admin.flashSale.registered");
   }
 
-  function openFormForProduct(product: AdminProductRow) {
+  const openFormForProduct = useCallback((product: AdminProductRow) => {
     const existingSale = resolveFlashSaleForProduct(flashSales, product.name);
     setFormState({ product, existingSale });
-  }
+  }, [flashSales]);
 
   const exportColumns = useMemo((): AdminTableListColumn<AdminProductRow>[] => {
     const columns: AdminTableListColumn<AdminProductRow>[] = [
@@ -329,7 +329,7 @@ export function AdminFlashSalesPanel() {
         },
       },
     ];
-  }, [t, locale, unitLabel, formatMoney, flashSales]);
+  }, [t, locale, unitLabel, formatMoney, flashSales, openFormForProduct]);
 
   if (isLoading) {
     return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
@@ -405,31 +405,28 @@ export function AdminFlashSalesPanel() {
       </div>
 
       <div className="shrink-0 space-y-2">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <AdminPanelSearchBar
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder={t("admin.flashSale.searchPlaceholder")}
-              trailing={
-                <AdminPanelSearchStatusFilters
-                  filters={FLASH_SALE_LIST_FILTERS}
-                  value={listFilter}
-                  onChange={setListFilter}
-                  getLabel={listFilterLabel}
-                  ariaLabel={t("admin.flashSale.listFilter")}
-                />
-              }
+        <AdminPanelSearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={t("admin.flashSale.searchPlaceholder")}
+          endAction={
+            <AdminBarcodeScanButton
+              onScan={(code) => {
+                setSearchQuery(code);
+                toast.success(t("admin.barcodeScanSuccess"));
+              }}
             />
-          </div>
-          <AdminBarcodeScanButton
-            size="lg"
-            onScan={(code) => {
-              setSearchQuery(code);
-              toast.success(t("admin.barcodeScanSuccess"));
-            }}
-          />
-        </div>
+          }
+          trailing={
+            <AdminPanelSearchStatusFilters
+              filters={FLASH_SALE_LIST_FILTERS}
+              value={listFilter}
+              onChange={setListFilter}
+              getLabel={listFilterLabel}
+              ariaLabel={t("admin.flashSale.listFilter")}
+            />
+          }
+        />
         {isFetching && (
           <p className="text-sm font-dana text-gray-500">{t("common.updating")}</p>
         )}

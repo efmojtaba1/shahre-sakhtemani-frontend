@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatusBadge } from "@/components/panel/PanelKit";
@@ -57,7 +57,18 @@ export function AdminProductWizard({
     enabled: isEdit && productId != null,
   });
 
-  useEffect(() => {
+  // پر کردن فرم از دادهٔ سرور در حالت ویرایش — در فاز رندر (جایگزین effect قبلی)
+  const [prevEditSync, setPrevEditSync] = useState<{
+    data: unknown;
+    isEdit: boolean;
+    productId: number | undefined;
+  } | null>(null);
+  if (
+    prevEditSync?.data !== existing.data ||
+    prevEditSync?.isEdit !== isEdit ||
+    prevEditSync?.productId !== productId
+  ) {
+    setPrevEditSync({ data: existing.data, isEdit, productId });
     if (isEdit && existing.data) {
       const p = existing.data.data as Record<string, unknown>;
       setForm({
@@ -69,7 +80,7 @@ export function AdminProductWizard({
       });
       setSavedId(productId ?? null);
     }
-  }, [existing.data, isEdit, productId]);
+  }
 
   const save = useMutation({
     mutationFn: async (): Promise<void> => {

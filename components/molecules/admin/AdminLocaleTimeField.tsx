@@ -97,8 +97,11 @@ function WheelColumn({
   const onChangeRef = useRef(onIndexChange);
   const [suppressTransition, setSuppressTransition] = useState(true);
 
-  indexRef.current = index;
-  onChangeRef.current = onIndexChange;
+  // همگام‌سازی refها با آخرین props بعد از هر commit — جایگزین نوشتن حین رندر
+  useLayoutEffect(() => {
+    indexRef.current = index;
+    onChangeRef.current = onIndexChange;
+  });
 
   // اولین رندر بدون انیمیشن — از فریم بعد، حرکت‌ها نرم می‌شوند
   useEffect(() => {
@@ -278,10 +281,43 @@ export function AdminLocaleTimeField({
     setPopoverStyle({ top, left, width });
   }, [resolvePickerWidth]);
 
-  useLayoutEffect(() => {
+  /** موقعیت تقریبی اولیه — تا اندازه‌گیری دقیق پاپ‌اور در useLayoutEffect */
+  const [fallbackStyle, setFallbackStyle] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+
+  // بستن پاپ‌اور ← پاک‌سازی موقعیت — حین رندر (جایگزین set در useLayoutEffect)
+  const [prevPickerOpen, setPrevPickerOpen] = useState(false);
+  if (open !== prevPickerOpen) {
+    setPrevPickerOpen(open);
     if (!open) {
       setPopoverStyle(null);
-      return;
+      setFallbackStyle(null);
+    }
+  }
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    // موقعیت تقریبی اولیه از rect تریگر — هم‌ارز fallback قبلی، پیش از اندازه‌گیری دقیق
+    const fallbackRect = triggerRef.current?.getBoundingClientRect();
+    if (fallbackRect) {
+      const width = resolvePickerWidth(fallbackRect.width);
+      const triggerCenterX = fallbackRect.left + fallbackRect.width / 2;
+      const triggerCenterY = fallbackRect.top + fallbackRect.height / 2;
+      let left = triggerCenterX - width / 2;
+      left = Math.max(
+        FORM_EDGE_GAP,
+        Math.min(left, window.innerWidth - width - FORM_EDGE_GAP)
+      );
+      setFallbackStyle({
+        top: triggerCenterY - PICKER_EST_HEIGHT / 2,
+        left,
+        width,
+      });
+    } else {
+      setFallbackStyle(null);
     }
     updatePopoverPosition();
     const raf = requestAnimationFrame(updatePopoverPosition);
@@ -303,15 +339,21 @@ export function AdminLocaleTimeField({
       window.removeEventListener("scroll", updatePopoverPosition, true);
       window.removeEventListener("resize", updatePopoverPosition);
     };
-  }, [open, updatePopoverPosition]);
+  }, [open, updatePopoverPosition, resolvePickerWidth]);
 
-  useLayoutEffect(() => {
-    if (!open) return;
-    const parsed = resolvePickerDraft(value);
-    setDraftHour(parsed.hour);
-    setDraftMinute(parsed.minute);
-    return undefined;
-  }, [open, value]);
+  // باز شدن پیکر/تغییر مقدار ← seed پیش‌نویس — حین رندر (جایگزین useLayoutEffect)
+  const [prevDraftSync, setPrevDraftSync] = useState<{
+    open: boolean;
+    value: string;
+  } | null>(null);
+  if (open !== prevDraftSync?.open || value !== prevDraftSync?.value) {
+    setPrevDraftSync({ open, value });
+    if (open) {
+      const parsed = resolvePickerDraft(value);
+      setDraftHour(parsed.hour);
+      setDraftMinute(parsed.minute);
+    }
+  }
 
   function toggleOpen() {
     setOpen((wasOpen) => {
@@ -351,22 +393,6 @@ export function AdminLocaleTimeField({
     () => (isEmpty ? "" : formatDisplayTime(value, locale)),
     [isEmpty, value, locale]
   );
-
-  const fallbackStyle = useMemo(() => {
-    if (!open || typeof window === "undefined") return null;
-    const rect = triggerRef.current?.getBoundingClientRect();
-    if (!rect) return null;
-    const width = resolvePickerWidth(rect.width);
-    const triggerCenterX = rect.left + rect.width / 2;
-    const triggerCenterY = rect.top + rect.height / 2;
-    let left = triggerCenterX - width / 2;
-    left = Math.max(
-      FORM_EDGE_GAP,
-      Math.min(left, window.innerWidth - width - FORM_EDGE_GAP)
-    );
-    const top = triggerCenterY - PICKER_EST_HEIGHT / 2;
-    return { top, left, width };
-  }, [open, resolvePickerWidth]);
 
   const resolvedStyle = popoverStyle ?? fallbackStyle;
 

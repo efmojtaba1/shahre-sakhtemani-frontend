@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import type { NavGroup, NavItem } from "@/config/dashboard-nav";
@@ -41,9 +41,12 @@ export function DashboardMobileNav({
   const closeNav = () => setIsOpen(false);
   const toggleNav = () => setIsOpen((open) => !open);
 
-  useEffect(() => {
-    closeNav();
-  }, [pathname]);
+  // بستن دراور با تغییر مسیر — تنظیم state حین رندر به‌جای effect
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setIsOpen(false);
+  }
 
   return (
     <>

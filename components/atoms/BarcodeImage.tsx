@@ -33,17 +33,16 @@ export function BarcodeImage({
 
   useEffect(() => {
     let active = true;
-    if (!value?.trim()) {
-      setSrc(null);
-      return;
-    }
-    const url = generateBarcodeDataUrl(value, {
-      height,
-      width,
-      fontSize,
-      margin: 2,
-      displayValue: true,
-    });
+    const url = value?.trim()
+      ? generateBarcodeDataUrl(value, {
+          height,
+          width,
+          fontSize,
+          margin: 2,
+          displayValue: true,
+        })
+      : null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- تولید بارکد به canvas/document وابسته است و فقط پس از mount ممکن است؛ محاسبهٔ آن در رندر با SSR ناسازگار می‌شود
     if (active) setSrc(url);
     return () => {
       active = false;

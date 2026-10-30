@@ -36,8 +36,6 @@ export function ImageUploader({
   showAdvancedOptions = true,
   validationError,
 }: ImageUploaderProps) {
-  const { locale } = useLocale();
-  const numLocale = localeToNumberFormat(locale);
   const { file, previewUrl, dimensions, selectFile, clear } = useImagePreview();
 
   const [loading, setLoading] = useState(false);

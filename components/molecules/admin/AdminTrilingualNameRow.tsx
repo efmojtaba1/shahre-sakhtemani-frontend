@@ -64,7 +64,7 @@ function NameFieldColumn({
   onChange: (value: string) => void;
 }) {
   const [editing, setEditing] = useState(defaultEditing);
-  const [snapshot, setSnapshot] = useState(value);
+  const [, setSnapshot] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useLayoutEffect(() => {

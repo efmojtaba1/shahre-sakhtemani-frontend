@@ -23,13 +23,12 @@ export function ProvinceCitySelect({
     getProvinces().then(setProvinces);
   }, []);
 
-  // when parent sets province by name (e.g. editing saved address)
-  useEffect(() => {
-    if (provinces.length && province && provinceId === null) {
-      const found = provinces.find((p) => p.name === province);
-      if (found) setProvinceId(found.id);
-    }
-  }, [provinces, province, provinceId]);
+  // when parent sets province by name (e.g. editing saved address) —
+  // adjust-state-during-render؛ شرط provinceId === null خودش پایان‌دهنده است (بجای setState همگام در effect)
+  if (provinces.length && province && provinceId === null) {
+    const found = provinces.find((p) => p.name === province);
+    if (found) setProvinceId(found.id);
+  }
 
   useEffect(() => {
     if (provinceId) {

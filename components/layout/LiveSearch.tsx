@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api/client";
 import { formatPrice } from "@/lib/design-tokens";
-import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -23,7 +22,6 @@ interface Suggestion {
 
 export function LiveSearch() {
   const router = useRouter();
-  const { t } = useI18n();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
@@ -31,15 +29,21 @@ export function LiveSearch() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  // debounce live search
-  useEffect(() => {
-    if (timer.current) clearTimeout(timer.current);
+  // ریست/آماده‌سازی وضعیت با تغییر عبارت — در فاز رندر (جایگزین setStateهای effect قبلی)
+  const [prevQ, setPrevQ] = useState(q);
+  if (prevQ !== q) {
+    setPrevQ(q);
     if (q.trim().length < 2) {
       setResults([]);
       setOpen(false);
-      return;
+    } else {
+      setBusy(true);
     }
-    setBusy(true);
+  }
+
+  // debounce live search
+  useEffect(() => {
+    if (q.trim().length < 2) return;
     timer.current = setTimeout(async () => {
       try {
         const res = await api

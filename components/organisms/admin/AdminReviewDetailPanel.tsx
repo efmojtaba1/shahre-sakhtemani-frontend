@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminReviewReplyComposer } from "@/components/molecules/admin/AdminReviewReplyComposer";
@@ -37,9 +37,19 @@ export function AdminReviewDetailPanel({
     initialReplyComposeId
   );
 
-  useEffect(() => {
+  // ریست فرم پاسخ وقتی anchor یا مقدار اولیهٔ prop عوض می‌شود —
+  // الگوی «تنظیم state هنگام رندر» (به‌جای setState همگام داخل effect)
+  const [prevSync, setPrevSync] = useState({
+    composeId: initialReplyComposeId,
+    anchorId: anchor.id,
+  });
+  if (
+    prevSync.composeId !== initialReplyComposeId ||
+    prevSync.anchorId !== anchor.id
+  ) {
+    setPrevSync({ composeId: initialReplyComposeId, anchorId: anchor.id });
     setReplyComposeId(initialReplyComposeId);
-  }, [initialReplyComposeId, anchor.id]);
+  }
 
   const scopedReviews = useMemo(() => {
     const filtered =

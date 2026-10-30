@@ -189,7 +189,7 @@ export function Input({
     const el = ref.current;
     if (!el || !contentCenter) return;
     el.style.textAlign = "center";
-  }, [contentCenter, controlledValue, fieldDir]);
+  }, [contentCenter, controlledValue, fieldDir, ref]);
 
   const rootSpacing = variant === "linear" ? "space-y-1" : "space-y-1.5";
 

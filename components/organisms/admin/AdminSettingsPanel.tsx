@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Input } from "@/components/atoms/Input";
 import { Textarea } from "@/components/atoms/Textarea";
 import { MoneyInput } from "@/components/atoms/MoneyInput";
@@ -100,25 +100,30 @@ export function AdminSettingsPanel() {
     [t]
   );
 
-  useEffect(() => {
-    if (settings) {
-      setForm({
-        shop_name: settings.shop_name,
-        support_email: settings.support_email,
-        default_locale: settings.default_locale,
-        default_currency: settings.default_currency,
-        min_order_amount: settings.min_order_amount,
-        contact_phone: settings.contact_phone ?? "",
-        instagram_id: settings.instagram_id ?? "",
-        telegram_id: settings.telegram_id ?? "",
-        whatsapp_id: settings.whatsapp_id ?? "",
-        store_address: settings.store_address ?? "",
-        working_hours: settings.working_hours ?? "",
-        active_payment_provider: settings.active_payment_provider ?? "mock",
-        active_sms_provider: settings.active_sms_provider ?? "mock",
-      });
-    }
-  }, [settings]);
+  // همگام‌سازی فرم با تنظیمات دریافتی — الگوی «تنظیم state هنگام رندر»
+  // (به‌جای setState همگام داخل effect). null مقدار سنتینل است تا
+  // اولین رندری که settings در دسترس است هم همگام‌سازی شود.
+  const [prevSettings, setPrevSettings] = useState<SiteSettingsDto | null>(
+    null
+  );
+  if (settings && settings !== prevSettings) {
+    setPrevSettings(settings);
+    setForm({
+      shop_name: settings.shop_name,
+      support_email: settings.support_email,
+      default_locale: settings.default_locale,
+      default_currency: settings.default_currency,
+      min_order_amount: settings.min_order_amount,
+      contact_phone: settings.contact_phone ?? "",
+      instagram_id: settings.instagram_id ?? "",
+      telegram_id: settings.telegram_id ?? "",
+      whatsapp_id: settings.whatsapp_id ?? "",
+      store_address: settings.store_address ?? "",
+      working_hours: settings.working_hours ?? "",
+      active_payment_provider: settings.active_payment_provider ?? "mock",
+      active_sms_provider: settings.active_sms_provider ?? "mock",
+    });
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

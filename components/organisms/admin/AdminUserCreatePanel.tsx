@@ -21,7 +21,6 @@ import {
   ADMIN_USER_CREATE_USER_ADDRESS_CLASS,
   ADMIN_USER_CREATE_USER_BODY_CLASS,
   ADMIN_USER_CREATE_ACTION_BUTTON_CLASS,
-  ADMIN_USER_CREATE_GRID_3_CLASS,
   ADMIN_USER_CREATE_INNER_CLASS,
   ADMIN_USER_DIVIDER_CLASS,
   ADMIN_USER_FORM_FILL_CLASS,
@@ -102,7 +101,6 @@ export function AdminUserCreatePanel({
   onCreated,
   initialValues,
   submitLabel,
-  optionalCredentials = false,
 }: AdminUserCreatePanelProps) {
   const { t, dir: localeDir } = useLocale();
   const create = useCreateAdminUser();

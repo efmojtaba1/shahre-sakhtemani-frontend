@@ -27,6 +27,7 @@ import {
 } from "@/lib/i18n/format";
 import {
   fetchPosProducts,
+  findPosCustomerByPhone,
   usePosCustomerSearch,
   usePosProductSearch,
   useCreatePosSale,
@@ -163,6 +164,7 @@ export function AdminPosPanel() {
   // بازیابی فقط یک بار بعد از اولین mount کلاینت؛ ثبت موفق یا ریست فرم، پیش‌نویس را خالی می‌کند.
   const [draftRestored, setDraftRestored] = useState(false);
   const draftRestoreAttemptedRef = useRef(false);
+  /* eslint-disable react-hooks/set-state-in-effect -- بازیابی پیش‌نویس از localStorage فقط پس از mount ممکن است؛ خواندن حین رندر با SSR/hydration ناسازگار است */
   useEffect(() => {
     if (draftRestoreAttemptedRef.current) return;
     draftRestoreAttemptedRef.current = true;
@@ -194,6 +196,7 @@ export function AdminPosPanel() {
     setDraftRestored(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // ── ذخیرهٔ لحظه‌ای پیش‌نویس — هر تغییر فرم همان لحظه ماندگار می‌شود ──
   useEffect(() => {
@@ -453,6 +456,7 @@ export function AdminPosPanel() {
   // مشتری ثبت‌نام‌شده؟ (کیف پول دارد) — در غیر این صورت فقط بازپرداخت نقدی/کارتخوان
   const editingCustomerIsRegistered = editingOrder?.wallet_customer_id != null;
 
+  /* eslint-disable react-hooks/set-state-in-effect -- این effect با functional updater عمداً بعد از effect بازیابی پیش‌نویس و در همان flush اجرا می‌شود؛ انتقال به phase رندر ترتیب اعمال را نسبت به بازیابی پیش‌نویس عوض می‌کند */
   useEffect(() => {
     if (paymentAmountEdited) return;
     // در حالت پرداخت به مشتری، پیش‌فرضِ روش: شارژ کیف پول (مشتری ثبت‌نام‌شده) یا نقدی
@@ -475,6 +479,7 @@ export function AdminPosPanel() {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paymentTarget, paymentAmountEdited, isPayoutMode, overpayAmount]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // ── Seed سبد و فرم از فاکتور در حال ویرایش (یک بار برای هر فاکتور) ──
   useEffect(() => {
@@ -751,6 +756,64 @@ export function AdminPosPanel() {
       setCustomerSearchOpen(false);
       setActiveCustomerIndex(-1);
     }
+  };
+
+  // آخرین وضعیت فیلدهای مشتری — برای اعتبارسنجی پاسخِ ناهمزمانِ جستجوی موبایل
+  const customerSnapshotRef = useRef({
+    phone: customer.phone,
+    walkInCustomer,
+    selectedCustomerId,
+  });
+  useEffect(() => {
+    customerSnapshotRef.current = {
+      phone: customer.phone,
+      walkInCustomer,
+      selectedCustomerId,
+    };
+  }, [customer.phone, walkInCustomer, selectedCustomerId]);
+
+  // ── شناسایی مشتری ثبت‌شدهٔ سایت از روی شمارهٔ موبایل مشتری گذری ──
+  // اگر برای مشتری گذری نامی وارد شده باشد و شمارهٔ موبایل کاملِ واردشده متعلق به
+  // کاربر ثبت‌نام‌شدهٔ سایت باشد، با خروج از فیلد موبایل اطلاعات همان مشتری درج و
+  // توست موفقیت نمایش داده می‌شود (فوکوسِ کاربر جابه‌جا نمی‌شود).
+  const handleCustomerPhoneBlur = () => {
+    if (!walkInCustomer) return;
+    if (createSale.isPending || updateSale.isPending || createProforma.isPending) return;
+    const name = customer.name.trim();
+    if (!name || name === guestCustomerLabel) return;
+    const phone = customer.phone.trim();
+    if (!/^09\d{9}$/.test(phone)) return;
+    void queryClient
+      .fetchQuery({
+        queryKey: queryKeys.admin.posCustomers(phone),
+        queryFn: () => findPosCustomerByPhone(phone),
+        staleTime: 2_000,
+      })
+      .then((match) => {
+        const latest = customerSnapshotRef.current;
+        if (
+          !match ||
+          !latest.walkInCustomer ||
+          latest.selectedCustomerId !== null ||
+          latest.phone.trim() !== phone
+        ) {
+          // در فاصلهٔ پاسخ فرم عوض شده — درج خودکار انجام نمی‌شود
+          return;
+        }
+        setCustomer({
+          name: match.name,
+          phone,
+          nationalCode: match.national_code,
+        });
+        setSelectedCustomerId(match.id);
+        setWalkInCustomer(false);
+        setCustomerSearchOpen(false);
+        setActiveCustomerIndex(-1);
+        toast.success(t("admin.posPhoneMatchedCustomer", { name: match.name }));
+      })
+      .catch(() => {
+        /* خطای جستجو بی‌صدا رد می‌شود — فرم مشتری گذری سر جایش می‌ماند */
+      });
   };
 
   // فوکوس فیلد موبایل با نام وارد‌شده و بدون نتیجه — فرم ایجاد مشتری باز می‌شود
@@ -1423,6 +1486,7 @@ export function AdminPosPanel() {
             }));
           }}
           onFocus={handleCustomerPhoneFocus}
+          onBlur={handleCustomerPhoneBlur}
         />
         {issueInvoice && (
           <Input

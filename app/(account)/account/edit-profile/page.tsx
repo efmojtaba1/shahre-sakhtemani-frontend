@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { userExtrasApi } from "@/lib/api/user-extras";
 import { toApiError } from "@/lib/api/client";
@@ -67,14 +67,17 @@ export default function EditProfilePage() {
   const [newPassword2, setNewPassword2] = useState("");
   const [changeErr, setChangeErr] = useState<string | null>(null);
 
-  useEffect(() => {
+  // همگام‌سازی فرم با پروفایل واکشی‌شده — adjust-state-during-render (بجای setState همگام در effect)
+  const [prevData, setPrevData] = useState(data);
+  if (data !== prevData) {
+    setPrevData(data);
     if (data) {
       setName(data.name ?? "");
       setFamily(data.family ?? "");
       setEmail(data.email ?? "");
       setBirthDate(data.birth_date ?? "");
     }
-  }, [data]);
+  }
 
   const save = async () => {
     setErr(null);

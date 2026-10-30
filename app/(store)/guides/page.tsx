@@ -64,6 +64,7 @@ export default function GuidesPage() {
 
   useEffect(() => {
     const hash = location.hash.slice(1);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hash مرورگر فقط بعد از mount خواندنی است (به سرور ارسال نمی‌شود؛ خواندن در رندر hydration را می‌شکند)
     if (hash) setActive(hash);
   }, []);
 

@@ -1149,6 +1149,7 @@
     "posCustomerNotFoundHint": "No customer found — click or press Enter to create",
     "posCustomerSearching": "Searching customers...",
     "posCustomerNoResults": "No matching customers found",
+    "posPhoneMatchedCustomer": "This number belongs to registered customer {name} — their details were filled in",
     "posProductSearching": "Searching products...",
     "posCustomerPhone": "شماره تماس",
     "posCustomerNationalCode": "کد ملی",

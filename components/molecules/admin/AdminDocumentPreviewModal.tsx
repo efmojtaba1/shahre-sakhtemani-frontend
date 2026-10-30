@@ -49,10 +49,12 @@ export function AdminDocumentPreviewModal({
     setOffset({ x: 0, y: 0 });
   }, []);
 
-  useEffect(() => {
-    if (!doc) return;
-    resetView();
-  }, [doc?.url, resetView]);
+  // ریست زوم/جابه‌جایی با تغییر مدرک — الگوی تنظیم state در فاز رندر (جایگزین effect)
+  const [prevDocUrl, setPrevDocUrl] = useState(doc?.url);
+  if (doc?.url !== prevDocUrl) {
+    setPrevDocUrl(doc?.url);
+    if (doc) resetView();
+  }
 
   useEffect(() => {
     if (!doc) return;

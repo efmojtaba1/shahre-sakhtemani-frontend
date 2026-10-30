@@ -158,12 +158,18 @@ export function AdminIssuedInvoicesPanel() {
     };
   }, [dateRangeOpen]);
 
-  // موقعیت پاپ‌اور تقویم — زیر آیکون تقویم، با فاصله از لبه‌های صفحه
-  useLayoutEffect(() => {
+  // بستن پاپ‌اور ← پاک‌سازی موقعیت — حین رندر (جایگزین set در useLayoutEffect)
+  const [prevRangeOpen, setPrevRangeOpen] = useState(false);
+  if (dateRangeOpen !== prevRangeOpen) {
+    setPrevRangeOpen(dateRangeOpen);
     if (!dateRangeOpen) {
       setCalendarPopoverStyle(null);
-      return;
     }
+  }
+
+  // موقعیت پاپ‌اور تقویم — زیر آیکون تقویم، با فاصله از لبه‌های صفحه
+  useLayoutEffect(() => {
+    if (!dateRangeOpen) return;
     const rect = calendarBtnRef.current?.getBoundingClientRect();
     if (!rect) return;
     const width = 300;
@@ -181,9 +187,10 @@ export function AdminIssuedInvoicesPanel() {
     orders.isLoading || invoices.isLoading || proformas.isLoading;
   const isError = orders.isError && invoices.isError && proformas.isError;
 
-  const invoiceRows = invoices.data ?? [];
-  const proformaRows = proformas.data ?? [];
-  const orderRows = orders.data ?? [];
+  // ?? [] در هر رندر آرایهٔ جدید می‌سازد و deps useMemo پایین‌ را ناپایدار می‌کند — ممویزه شد
+  const invoiceRows = useMemo(() => invoices.data ?? [], [invoices.data]);
+  const proformaRows = useMemo(() => proformas.data ?? [], [proformas.data]);
+  const orderRows = useMemo(() => orders.data ?? [], [orders.data]);
 
   const mergedRows = useMemo<IssuedInvoiceRow[]>(() => {
     // شماره سفارش‌هایی که فاکتور رسمی دارند — از لیست «عادی» حذف می‌شوند

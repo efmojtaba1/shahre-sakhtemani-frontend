@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
-import { Icon } from "@/components/atoms/Icon";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import type { DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";

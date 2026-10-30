@@ -86,8 +86,11 @@ export function ProductCardHome({
   const barcode =
     (product.barcode as string | null | undefined)?.trim() || null;
 
+  const pendingToggle = useRef(false);
+
   // وضعیت قلب: محلی (localStorage) بی‌درنگ؛ سرور (لاگین) در پس‌زمینه merge
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial value comes from localStorage (browser-only); reading it during render would break SSR hydration
     setFavorited(localFavorites().includes(product.id));
     const onChange = () => setFavorited(localFavorites().includes(product.id));
     window.addEventListener("city-favorites-change", onChange);
@@ -118,8 +121,6 @@ export function ProductCardHome({
       dead = true;
     };
   }, [product.id]);
-
-  const pendingToggle = useRef(false);
 
   useEffect(() => () => { if (addedTimer.current) clearTimeout(addedTimer.current); }, []);
 

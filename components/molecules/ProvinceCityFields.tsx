@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import type { ProvinceCityValue } from "@/lib/iran-locations/types";
@@ -67,11 +67,17 @@ export function ProvinceCityFields({
   const [provinces, setProvinces] = useState<IranProvince[]>([]);
   const [cities, setCities] = useState<IranCity[]>([]);
   const [loadingProvinces, setLoadingProvinces] = useState(true);
-  const [loadingCities, setLoadingCities] = useState(false);
+  const [loadingCities, setLoadingCities] = useState(Boolean(value.provinceId));
+
+  // شروع مجدد واکشی استان‌ها با تغییر زبان — adjust-state-during-render (بجای setState همگام در effect)
+  const [prevLocale, setPrevLocale] = useState(locale);
+  if (locale !== prevLocale) {
+    setPrevLocale(locale);
+    setLoadingProvinces(true);
+  }
 
   useEffect(() => {
     let cancelled = false;
-    setLoadingProvinces(true);
     fetchProvinces(undefined, locale)
       .then((data) => {
         if (!cancelled) setProvinces(data);
@@ -87,28 +93,25 @@ export function ProvinceCityFields({
     };
   }, [locale]);
 
-  const loadCities = useCallback(
-    async (provinceId: number) => {
-      setLoadingCities(true);
-      try {
-        const data = await fetchCities(provinceId, undefined, locale);
-        setCities(data);
-      } catch {
-        setCities([]);
-      } finally {
-        setLoadingCities(false);
-      }
-    },
-    [locale]
-  );
-
-  useEffect(() => {
+  // خالی‌کردن شهرها (استان پاک شد) یا نمایش اسپینر (استان/زبان عوض شد) —
+  // adjust-state-during-render (بجای setState همگام در effect)
+  const [prevCitySync, setPrevCitySync] = useState({ provinceId: value.provinceId, locale });
+  if (prevCitySync.provinceId !== value.provinceId || prevCitySync.locale !== locale) {
+    setPrevCitySync({ provinceId: value.provinceId, locale });
     if (!value.provinceId) {
       setCities([]);
-      return;
+    } else {
+      setLoadingCities(true);
     }
-    loadCities(value.provinceId);
-  }, [value.provinceId, loadCities]);
+  }
+
+  useEffect(() => {
+    if (!value.provinceId) return;
+    fetchCities(value.provinceId, undefined, locale)
+      .then((data) => setCities(data))
+      .catch(() => setCities([]))
+      .finally(() => setLoadingCities(false));
+  }, [value.provinceId, locale]);
 
   function onProvinceChange(name: string, id: number | string | null) {
     const provinceId = typeof id === "number" ? id : null;
