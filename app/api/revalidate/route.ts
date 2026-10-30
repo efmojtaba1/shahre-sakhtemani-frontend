@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (secret !== SECRET) {
     return NextResponse.json({ message: "forbidden" }, { status: 403 });
   }
-  revalidateTag("backend");
+  revalidateTag("backend", { expire: 0 });
   return NextResponse.json({
     revalidated: true,
     tag: "backend",
