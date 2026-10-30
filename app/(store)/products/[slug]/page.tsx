@@ -6,6 +6,7 @@ import { num, type Product } from "@/lib/api/products";
 import { serverApi } from "@/lib/api/server";
 import type { Metadata } from "next";
 import { cache } from "react";
+import { notFound } from "next/navigation";
 import { productJsonLd, breadcrumbJsonLd, JsonLd } from "@/lib/seo";
 import { formatPrice } from "@/lib/design-tokens";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
@@ -60,6 +61,22 @@ const getProduct = cache((slug: string) => {
 const unwrap = (res: { data?: Product } | Product | null): Product | null =>
   ((res as { data?: Product })?.data ?? (res as Product)) ?? null;
 
+/**
+ * پیش‌رندر محصولات شناخته‌شده در بیلد + ISR روی‌درخواست برای بقیه —
+ * بدون این، روت کاملاً dynamic می‌ماند (no-store) و از کش لبه سرو نمی‌شود.
+ * اگر بک‌اند در بیلد در دسترس نبود، خالی برمی‌گردد (همه on-demand).
+ */
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  const res = await serverApi<{ data?: { slug?: string }[] }>(
+    "/shop/products?per_page=200",
+    3600,
+  );
+  const slugs = (res?.data ?? [])
+    .map((p) => p?.slug)
+    .filter((s): s is string => Boolean(s));
+  return slugs.map((slug) => ({ slug }));
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -96,6 +113,8 @@ export default async function ProductPage({
   const { slug } = await params;
 
   const product = unwrap(await getProduct(slug));
+  // محصول ناموجود/ناشناخته → 404 واقعی (به‌جای صفحهٔ دمو با 200 = soft-404)
+  if (!product) notFound();
 
   const title = product?.title ?? (product as { name?: string } | null)?.name ?? "سیمان پورتلند تیپ ۲ تهران";
   const ps = (product?.price_summary ?? {}) as { currency_toman?: { min_price?: number }; total_quantity?: number; is_available?: boolean };

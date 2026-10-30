@@ -58,10 +58,20 @@ export function HeroSlider() {
             )}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={s.image} alt={s.title} className="absolute inset-0 h-full w-full object-cover opacity-80" />
+            <img
+              src={s.image}
+              alt={s.title}
+              loading={i === 0 ? undefined : "lazy"}
+              fetchPriority={i === 0 ? "high" : undefined}
+              className="absolute inset-0 h-full w-full object-cover opacity-80"
+            />
             <div className="absolute inset-0 bg-gradient-to-l from-black/70 via-black/30 to-transparent" />
             <div className="absolute inset-y-0 right-0 flex max-w-md flex-col justify-center gap-3 p-6 text-white md:gap-4 md:p-14">
-              <h1 className="font-display text-2xl md:text-5xl">{s.title}</h1>
+              {i === 0 ? (
+                <h1 className="font-display text-2xl md:text-5xl">{s.title}</h1>
+              ) : (
+                <p className="font-display text-2xl md:text-5xl">{s.title}</p>
+              )}
               <p className="text-xs leading-6 opacity-90 md:text-lg md:leading-9">{s.text}</p>
               <button className="w-fit rounded-full bg-white/15 px-5 py-2 text-xs font-bold backdrop-blur transition-colors hover:bg-white/25 md:px-6 md:py-2.5 md:text-sm">
                 فروشگاه

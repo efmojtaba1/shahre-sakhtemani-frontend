@@ -45,6 +45,7 @@ export async function MagazineTeaser() {
             <img
               src={p.image ?? "/images/articles/placeholder.jpg"}
               alt={p.title}
+              loading="lazy"
               className="aspect-video w-full object-cover transition-transform group-hover:scale-[1.02]"
             />
             <div className="p-4">
