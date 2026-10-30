@@ -2,11 +2,13 @@
 /**
  * Shared SEO metadata — JSON-LD injected per page type.
  * Organization on home, Product on single product (doc: سئو در اولویت).
+ *
+ * دامنهٔ کانونیال عمداً ثابت و www است: دامنهٔ بدون www رکورد DNS سالم ندارد
+ * (SERVFAIL) و متغیر NEXT_PUBLIC_SITE_URL روی Vercel همین مقدار اشتباه (بدون
+ * www) را دارد — برای همین به env تکیه نمی‌کنیم. اگر روزی دامنهٔ کانونیال
+ * عوض شد فقط همین ثابت را تغییر بده.
  */
-
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.shahrsakhtemani.ir"
-).replace(/\/+$/, "");
+export const SITE_URL = "https://www.shahrsakhtemani.ir";
 
 export const SITE_NAME = "شهر ساختمانی";
 
