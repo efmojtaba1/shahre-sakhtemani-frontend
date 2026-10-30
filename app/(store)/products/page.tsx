@@ -1,11 +1,13 @@
-import { productsApi } from "@/lib/api/products";
-import { fetchFilterOptions, type FilterOptions } from "@/lib/api/filters";
+import { type Product, type Paginated } from "@/lib/api/products";
+import { serverApi } from "@/lib/api/server";
+import { fetchFilterOptions } from "@/lib/api/filters";
 import { API_BASE_URL } from "@/lib/api/client";
 import { ProductCardHome } from "@/features/products/ProductCardHome";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ProductsFilter } from "./ProductsFilter";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/EmptyState";
+import type { Metadata } from "next";
 
 /**
  * Products listing — real backend filters (routes/api.php ProductController::index):
@@ -39,6 +41,26 @@ function buildQuery(sp: SP, patch: Partial<SP>): string {
   return `/products${s ? `?${s}` : ""}`;
 }
 
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SP>;
+}): Promise<Metadata> {
+  const sp = await searchParams;
+  const page = Number(sp.page ?? 1) || 1;
+  const search = sp.search?.trim();
+  const title = search
+    ? `جستجوی «${search}» در مصالح ساختمانی`
+    : "لیست محصولات | خرید عمده مصالح ساختمانی با قیمت کارخانه";
+  return {
+    title,
+    description:
+      "لیست کامل مصالح ساختمانی — سیمان، گچ، سفال، آجر، تایل و صدها کالای دیگر با قیمت روز و امکان خرید عمده از شهر ساختمانی",
+    alternates: { canonical: page > 1 ? `/products?page=${page}` : "/products" },
+    robots: page > 1 ? { index: false, follow: true } : undefined,
+  };
+}
+
 export default async function ProductsPage({
   searchParams,
 }: {
@@ -46,28 +68,26 @@ export default async function ProductsPage({
 }) {
   const sp = await searchParams;
 
-  let data: Awaited<ReturnType<typeof productsApi.list>> | null = null;
-  try {
-    data = await productsApi.list({
-      search: sp.search,
-      category_id: sp.category_id,
-      brand_id: sp.brand_id,
-      min_price: sp.min_price,
-      max_price: sp.max_price,
-      has_stock: sp.has_stock,
-      page: sp.page ? Number(sp.page) : 1,
-      per_page: 12,
-    });
-  } catch {
-    data = null;
-  }
+  // لیست + گزینه‌های فیلتر هم‌زمان (قبلاً پشت‌سرهم بود → SSR دو برابر کند)
+  const params = new URLSearchParams();
+  Object.entries({
+    search: sp.search,
+    category_id: sp.category_id,
+    brand_id: sp.brand_id,
+    min_price: sp.min_price,
+    max_price: sp.max_price,
+    has_stock: sp.has_stock,
+    sort: sp.sort,
+    page: sp.page && Number(sp.page) > 1 ? sp.page : "1",
+    per_page: "12",
+  }).forEach(([k, v]) => {
+    if (v) params.set(k, String(v));
+  });
 
-  let filterOptions: FilterOptions | null = null;
-  try {
-    filterOptions = await fetchFilterOptions(API_BASE_URL);
-  } catch {
-    filterOptions = null;
-  }
+  const [data, filterOptions] = await Promise.all([
+    serverApi<Paginated<Product>>(`/shop/products?${params.toString()}`, 120),
+    fetchFilterOptions(API_BASE_URL).catch(() => null),
+  ]);
 
   const items = data?.data ?? [];
   const meta = data?.meta;

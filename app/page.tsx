@@ -7,7 +7,8 @@ import { ParallaxSection, CertificatesAlbum, ParallaxBand } from "@/features/hom
 import { CategoryRail } from "@/features/home/CategoryRail";
 import { MagazineTeaser } from "@/features/home/MagazineTeaser";
 import { ProductCardHome } from "@/features/products/ProductCardHome";
-import { productsApi, type Product } from "@/lib/api/products";
+import { type Product } from "@/lib/api/products";
+import { serverApi } from "@/lib/api/server";
 import type { Metadata } from "next";
 import { organizationJsonLd, websiteJsonLd, JsonLd } from "@/lib/seo";
 
@@ -16,6 +17,12 @@ export const metadata: Metadata = {
   description:
     "بازار آنلاین مصالح ساختمانی — قیمت روز بورس کالا، خرید اعتباری، صادرات و تحویل سریع. قیمت شفاف، حذف واسطه.",
   alternates: { canonical: "/" },
+  openGraph: {
+    title: "شهر ساختمانی | خرید عمده سیمان، گچ و مصالح ساختمانی با قیمت کارخانه",
+    description:
+      "بازار آنلاین مصالح ساختمانی — قیمت روز بورس کالا، خرید اعتباری، صادرات و تحویل سریع. قیمت شفاف، حذف واسطه.",
+    type: "website",
+  },
 };
 
 /**
@@ -26,12 +33,10 @@ export const metadata: Metadata = {
  * → certificates → مقالات → brands → footer.
  */
 export default async function HomePage() {
-  let products: Product[] = [];
-  try {
-    products = (await productsApi.list({ per_page: 10 })).data;
-  } catch {
-    products = [];
-  }
+  // کش ۲ دقیقه‌ای — بک‌اند کند است (~۱s) و هوم پرترافیک‌ترین صفحه است
+  const res = await serverApi<{ data?: Product[] } | Product[]>("/shop/products?per_page=10", 120);
+  const fetched = ((res as { data?: Product[] })?.data ?? (res as Product[])) ?? [];
+  const products: Product[] = fetched;
 
   const demo: Product[] = products.length
     ? products

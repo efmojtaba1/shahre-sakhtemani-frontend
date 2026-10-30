@@ -6,12 +6,48 @@ import { SvgSprite } from "@/components/atoms/icons/SvgSprite";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/layout/CartDrawer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { SITE_URL, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "شهر ساختمانی | بازار آنلاین مصالح ساختمانی", template: "%s | شهر ساختمانی" },
   description:
     "خرید آنلاین مصالح ساختمانی — سیمان، گچ، آجر، تایل و صدها محصول دیگر با قیمت عمده از تأمین‌کنندگان معتبر",
+  applicationName: SITE_NAME,
+  keywords: [
+    "مصالح ساختمانی",
+    "خرید سیمان",
+    "قیمت سیمان",
+    "خرید عمده مصالح",
+    "گچ",
+    "آجر",
+    "سفال",
+    "بازار مصالح ساختمانی",
+  ],
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "fa_IR",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: "شهر ساختمانی | بازار آنلاین مصالح ساختمانی",
+    description:
+      "خرید آنلاین مصالح ساختمانی — سیمان، گچ، آجر، تایل و صدها محصول دیگر با قیمت عمده از تأمین‌کنندگان معتبر",
+    images: [{ url: "/images/og-cover.jpg", width: 1200, height: 630, alt: "شهر ساختمانی" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "شهر ساختمانی | بازار آنلاین مصالح ساختمانی",
+    description:
+      "خرید آنلاین مصالح ساختمانی — سیمان، گچ، آجر، تایل و صدها محصول دیگر با قیمت عمده از تأمین‌کنندگان معتبر",
+    images: ["/images/og-cover.jpg"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
 };
 
 /**

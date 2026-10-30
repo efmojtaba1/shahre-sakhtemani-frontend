@@ -2,9 +2,11 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ProductBuyBox } from "@/components/organisms/shop/ProductBuyBox";
 import { ProductCardHome } from "@/features/products/ProductCardHome";
 import { QrImageServer } from "@/components/atoms/QrImage";
-import { productsApi, num, type Product } from "@/lib/api/products";
+import { num, type Product } from "@/lib/api/products";
+import { serverApi } from "@/lib/api/server";
 import type { Metadata } from "next";
-import { productJsonLd, JsonLd } from "@/lib/seo";
+import { cache } from "react";
+import { productJsonLd, breadcrumbJsonLd, JsonLd } from "@/lib/seo";
 import { formatPrice } from "@/lib/design-tokens";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import Link from "next/link";
@@ -49,24 +51,48 @@ const SPEC_TABLE: [string, string][] = [
   ["توضیحات", "بهره‌ترین رویال مصرف ۶۰،۴۹،۴۳،۴۸،۲۴،۴۵،۴۰،۴۲،۳۵،۳۰،۲۵،۲۰،۱۵،۱۰،۵،۲،۱ است."],
 ];
 
+/** ISR — پوستهٔ صفحهٔ محصول هر ۵ دقیقه بازسازی می‌شود (بک‌اند کند است ~۱s) */
+export const revalidate = 300;
+
+/**
+ * یک fetch برای metadata + body — serverApi هم در Data Cache کش می‌شود
+ * و هم درخواست تکراری هم‌URL را در همان رندر dedupe می‌کند.
+ */
+const getProduct = cache((slug: string) =>
+  serverApi<{ data?: Product } | Product>(
+    `/shop/products/${encodeURIComponent(slug)}`,
+    300,
+  ),
+);
+
+const unwrap = (res: { data?: Product } | Product | null): Product | null =>
+  ((res as { data?: Product })?.data ?? (res as Product)) ?? null;
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  try {
-    const res = await productsApi.single(slug);
-    const p = ((res as { data?: Product }).data ?? (res as Product)) ?? null;
-    if (p) {
-      const t = p.title ?? (p as { name?: string }).name ?? "محصول";
-      return {
+  const p = unwrap(await getProduct(slug));
+  if (p) {
+    const t = p.title ?? (p as { name?: string }).name ?? "محصول";
+    const price = num(p.final_price) || num(p.price);
+    const description = `${t} — قیمت ${price} تومان | خرید عمده از شهر ساختمانی با ارسال سریع`;
+    const rawImg = p.image ?? p.main_image ?? null;
+    const ogImg = typeof rawImg === "string" ? uploadedDisplayUrl(rawImg) : null;
+    return {
+      title: t,
+      description,
+      alternates: { canonical: `/products/${slug}` },
+      openGraph: {
         title: t,
-        description: `${t} — قیمت ${num(p.final_price) || num(p.price)} تومان | خرید عمده از شهر ساختمانی با ارسال سریع`,
-        alternates: { canonical: `/products/${slug}` },
-      };
-    }
-  } catch {}
+        description,
+        type: "website",
+        images: ogImg ? [{ url: ogImg, alt: t }] : undefined,
+      },
+    };
+  }
   return { title: "محصول | شهر ساختمانی" };
 }
 
@@ -77,13 +103,7 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
 
-  let product: Product | null = null;
-  try {
-    const res = await productsApi.single(slug);
-    product = ((res as { data?: Product }).data ?? (res as Product)) ?? null;
-  } catch {
-    product = null;
-  }
+  const product = unwrap(await getProduct(slug));
 
   const title = product?.title ?? (product as { name?: string } | null)?.name ?? "سیمان پورتلند تیپ ۲ تهران";
   const ps = (product?.price_summary ?? {}) as { currency_toman?: { min_price?: number }; total_quantity?: number; is_available?: boolean };
@@ -128,15 +148,28 @@ export default async function ProductPage({
     <div className="min-h-dvh bg-surface-muted pb-16">
       <SiteHeader />
       {product && (
-        <JsonLd
-          data={productJsonLd({
-            title: title,
-            final_price: price,
-            image: galleryImgs[0] ?? GALLERY[0],
-            brand: product.brand ?? null,
-            in_stock: product.in_stock ?? true,
-          })}
-        />
+        <>
+          <JsonLd
+            data={productJsonLd({
+              title: title,
+              description:
+                (product.description as string | undefined)?.slice(0, 300) ?? null,
+              final_price: price,
+              image: galleryImgs[0] ?? GALLERY[0],
+              brand: product.brand ?? null,
+              in_stock: product.in_stock ?? true,
+              slug: slug,
+              sku: barcode,
+            })}
+          />
+          <JsonLd
+            data={breadcrumbJsonLd([
+              { name: "خانه", href: "/" },
+              { name: "محصولات", href: "/products" },
+              { name: title, href: `/products/${slug}` },
+            ])}
+          />
+        </>
       )}
 
       <div className="mx-auto max-w-[1280px] px-4">
@@ -178,7 +211,12 @@ export default async function ProductPage({
           {/* main image */}
           <div className="flex items-center justify-center rounded-2xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={galleryImgs[0] ?? GALLERY[0]} alt={title} className="max-h-[420px] object-contain" />
+            <img
+              src={galleryImgs[0] ?? GALLERY[0]}
+              alt={title}
+              fetchPriority="high"
+              className="max-h-[420px] object-contain"
+            />
           </div>
 
           {/* thumbs (left in RTL) */}

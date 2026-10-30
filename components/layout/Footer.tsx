@@ -63,11 +63,11 @@ export function Footer() {
             <div className="flex items-center gap-4">
               <a href="https://t.me/" aria-label="تلگرام" className="transition-transform hover:scale-110">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/footer/telegram.png" alt="تلگرام" className="size-8 object-contain" />
+                <img src="/images/footer/telegram.png" alt="تلگرام" loading="lazy" className="size-8 object-contain" />
               </a>
               <a href="https://instagram.com/" aria-label="اینستاگرام" className="transition-transform hover:scale-110">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/footer/instagram-logo-3.png" alt="اینستاگرام" className="size-8 object-contain" />
+                <img src="/images/footer/instagram-logo-3.png" alt="اینستاگرام" loading="lazy" className="size-8 object-contain" />
               </a>
               <a href="https://wa.me/" aria-label="واتساپ" className="flex size-8 items-center justify-center rounded-full bg-[#25D366] transition-transform hover:scale-110">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff">
@@ -119,7 +119,7 @@ export function Footer() {
                 className="flex items-center justify-center gap-2 rounded-lg bg-surface-muted py-2.5 text-[11px] font-bold text-ink-secondary transition-colors hover:bg-field"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={icon} alt="" className="size-5 rounded object-contain" />
+                <img src={icon} alt="" loading="lazy" className="size-5 rounded object-contain" />
                 {label}
               </a>
             ))}

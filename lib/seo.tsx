@@ -4,8 +4,17 @@
  * Organization on home, Product on single product (doc: سئو در اولویت).
  */
 
-export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://shahresakhtemani.ir";
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.shahrsakhtemani.ir"
+).replace(/\/+$/, "");
+
+export const SITE_NAME = "شهر ساختمانی";
+
+/** path نسبی → آدرس مطلق روی دامنهٔ کانونیال (ورودی مطلق دست‌نخورده) */
+export function absoluteUrl(path = "/"): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
 
 export const organizationJsonLd = {
   "@context": "https://schema.org",
@@ -41,29 +50,89 @@ export const websiteJsonLd = {
   },
 };
 
-/** Product schema for single product page */
+/** Product schema for single product page — آدرس تصویر و آفر باید مطلق باشد */
 export function productJsonLd(p: {
   title: string;
+  description?: string | null;
   final_price: number;
   image?: string | null;
   brand?: { name: string } | null;
   in_stock?: boolean;
+  slug?: string;
+  sku?: string | null;
 }) {
   return {
     "@context": "https://schema.org",
     "@type": "Product",
     name: p.title,
-    image: p.image ? [p.image] : undefined,
+    description: p.description || undefined,
+    image: p.image ? [absoluteUrl(p.image)] : undefined,
+    sku: p.sku || undefined,
     brand: p.brand ? { "@type": "Brand", name: p.brand.name } : undefined,
     offers: {
       "@type": "Offer",
-      priceCurrency: "IRT",
+      url: absoluteUrl(p.slug ? `/products/${p.slug}` : "/products"),
+      priceCurrency: "IRR",
       price: p.final_price,
       availability: p.in_stock
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
-      url: SITE_URL,
+      itemCondition: "https://schema.org/NewCondition",
     },
+  };
+}
+
+/** BreadcrumbList — items به ترتیب از ریشه؛ آخرین آیتم صفحهٔ جاری */
+export function breadcrumbJsonLd(items: { name: string; href: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((it, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: it.name,
+      item: absoluteUrl(it.href),
+    })),
+  };
+}
+
+/** Article schema برای صفحات مجله */
+export function articleJsonLd(p: {
+  title: string;
+  description?: string | null;
+  image?: string | null;
+  datePublished?: string | null;
+  slugOrId: string | number;
+  author?: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: p.title,
+    description: p.description || undefined,
+    image: p.image ? [absoluteUrl(p.image)] : undefined,
+    datePublished: p.datePublished || undefined,
+    dateModified: p.datePublished || undefined,
+    author: { "@type": "Organization", name: p.author || SITE_NAME },
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/images/logo.webp` },
+    },
+    mainEntityOfPage: absoluteUrl(`/blog/${p.slugOrId}`),
+  };
+}
+
+/** FAQPage برای مقالاتی که پرسش‌وپاسخ دارند */
+export function faqJsonLd(faqs: [string, string][]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map(([q, a]) => ({
+      "@type": "Question",
+      name: q,
+      acceptedAnswer: { "@type": "Answer", text: a },
+    })),
   };
 }
 

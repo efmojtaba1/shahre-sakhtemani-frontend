@@ -3,6 +3,7 @@ import Link from "next/link";
 import { productsApi, type BlogPost } from "@/lib/api/products";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { notFound } from "next/navigation";
+import { articleJsonLd, faqJsonLd, JsonLd } from "@/lib/seo";
 
 /**
  * Article page — bonmano single-post anatomy:
@@ -81,17 +82,48 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   let title = "مقاله | مجله شهر ساختمانی";
+  let description: string | undefined;
+  let image: string | undefined;
   try {
     if (Number(id) > 0) {
       const res = await productsApi.post(id);
       const p = (res as { data?: BlogPost }).data ?? (res as BlogPost);
-      if (p?.title) title = p.title;
+      if (p?.title) {
+        title = p.title;
+        description = p.excerpt ?? undefined;
+        image = p.image ?? undefined;
+      }
     } else {
-      title = "مقاله | مجله شهر ساختمانی";
+      const dd = DEMO_BODY[id];
+      title = FALLBACK_TITLES[id] ?? title;
+      description = dd?.excerpt;
+      image = FALLBACK_IMAGES[id];
     }
   } catch {}
-  return { title, alternates: { canonical: `/blog/${id}` } };
+  return {
+    title,
+    description,
+    alternates: { canonical: `/blog/${id}` },
+    openGraph: {
+      title,
+      description,
+      type: "article",
+      images: image ? [{ url: image, alt: title }] : undefined,
+    },
+  };
 }
+
+/** عنوان/تصویر دمو برای متای مقالات placeholder */
+const FALLBACK_TITLES: Record<string, string> = {
+  "-1": "چرا بتن ترک می‌خورد؟ علل و راهکارها",
+  "-2": "سیمان تیپ ۲ یا تیپ ۵؟ کدام برای پروژه شما؟",
+  "-3": "اجرای بتن مگر — نکات اجرایی",
+};
+const FALLBACK_IMAGES: Record<string, string> = {
+  "-1": "/images/articles/crack-concrete-1024x576.jpg",
+  "-2": "/images/articles/Cement.jpg",
+  "-3": "/images/articles/001.jpg",
+};
 
 export default async function ArticlePage({
   params,
@@ -132,6 +164,21 @@ export default async function ArticlePage({
   return (
     <div className="min-h-dvh bg-surface-muted pb-16">
       <SiteHeader />
+
+      {post && (
+        <>
+          <JsonLd
+            data={articleJsonLd({
+              title: post.title || FALLBACK_TITLES[id] || "مقاله",
+              description: post.excerpt ?? null,
+              image: post.image ?? FALLBACK_IMAGES[id] ?? null,
+              datePublished: post.created_at ?? null,
+              slugOrId: id,
+            })}
+          />
+          {faqs.length > 0 && <JsonLd data={faqJsonLd(faqs)} />}
+        </>
+      )}
 
       <div className="md:mx-auto md:max-w-[1280px] px-4 py-6">
         {/* breadcrumb */}
