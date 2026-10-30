@@ -824,11 +824,14 @@ export function AdminCategoriesPanel({
   returnTo?: string | null;
 } = {}) {
   const { t } = useLocale();
-  const { data: tree = [], isLoading, isError, refetch } =
+  const { data: treeData, isLoading, isError, refetch } =
     useAdminCatalog<Category>(
       queryKeys.admin.categories(),
       "/backend/admin/categories"
     );
+  // دیفالت `= []` در هر رندر آرایهٔ جدید می‌ساخت و مقایسهٔ هویتی tree در
+  // editAttempt (حین رندر) را به حلقهٔ بی‌نهایت می‌کشید — هویت باید پایدار باشد.
+  const tree = useMemo(() => treeData ?? [], [treeData]);
   const { data: attributes = [] } = useAdminCatalog<MockAttribute>(
     queryKeys.admin.attributes(),
     "/backend/admin/attributes"

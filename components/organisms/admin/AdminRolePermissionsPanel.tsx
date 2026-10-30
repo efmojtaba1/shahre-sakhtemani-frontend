@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
@@ -44,8 +44,11 @@ export function AdminRolePermissionsPanel({
 }: AdminRolePermissionsPanelProps) {
   const { t } = useLocale();
   const { data: roles = [] } = useAdminRoles();
-  const { data: permissions = [], isLoading: permsLoading } =
+  const { data: permsData, isLoading: permsLoading } =
     useAdminPermissionsList();
+  // دیفالت `= []` حین لود در هر رندر آرایهٔ جدید می‌ساخت و مقایسهٔ هویتی
+  // permissions در سینک حین رندر را به حلقهٔ بی‌نهایت می‌کشید.
+  const permissions = useMemo(() => permsData ?? [], [permsData]);
   const updateRole = useUpdateAdminRole();
   const [editLabel, setEditLabel] = useState("");
   const [editingLabel, setEditingLabel] = useState(false);
