@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { type BlogPost } from "@/lib/api/products";
-import { serverApi } from "@/lib/api/server";
+import { serverApi, serverApiDetailed } from "@/lib/api/server";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { notFound } from "next/navigation";
 import { articleJsonLd, faqJsonLd, JsonLd } from "@/lib/seo";
@@ -142,17 +142,23 @@ export default async function ArticlePage({
 
   let post: (BlogPost & { body?: string }) | null = null;
   if (Number(id) > 0) {
-    const res = (await serverApi<{ data: BlogPost }>(`/shop/posts/${id}`, 600))?.data;
-    if (res) {
+    const res = await serverApiDetailed<{ data: BlogPost }>(`/shop/posts/${id}`, 600);
+    if (res.kind === "error") {
+      // خطای گذرای شبکه/۵xx — throw تا ISR نسخه‌ی سالم قبلی را نگه دارد؛
+      // notFound اینجا ۴۰۴ دائمیِ کش‌شده می‌ساخت و مقاله دی‌ایندکس می‌شد.
+      throw new Error(`[blog] backend unavailable for post ${id}`);
+    }
+    const r = res.kind === "ok" ? res.data?.data : undefined;
+    if (r) {
       post = {
-        ...res,
-        image: res.image_url ?? null,
+        ...r,
+        image: r.image_url ?? null,
         excerpt:
-          res.excerpt ??
-          (res.content
-            ? `${res.content.replace(/\s+/g, " ").trim().slice(0, 160)}…`
+          r.excerpt ??
+          (r.content
+            ? `${r.content.replace(/\s+/g, " ").trim().slice(0, 160)}…`
             : undefined),
-        body: res.content ?? undefined,
+        body: r.content ?? undefined,
       } as BlogPost & { body?: string };
     }
   }

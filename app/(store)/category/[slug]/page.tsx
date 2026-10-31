@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
-import { serverApi } from "@/lib/api/server";
+import { serverApi, serverApiDetailed } from "@/lib/api/server";
 import { type Product, type Paginated } from "@/lib/api/products";
 import { ProductCardHome } from "@/features/products/ProductCardHome";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -34,11 +34,16 @@ interface CatNode {
 }
 
 const getCategories = cache(async () => {
-  const [flat, tree] = await Promise.all([
-    serverApi<{ data?: CatFlat[] }>("/shop/categories", 600),
-    serverApi<{ data?: CatNode[] }>("/shop/categories/tree", 600),
+  const [flatRes, treeRes] = await Promise.all([
+    serverApiDetailed<{ data?: CatFlat[] }>("/shop/categories", 600),
+    serverApiDetailed<{ data?: CatNode[] }>("/shop/categories/tree", 600),
   ]);
-  return { flat: flat?.data ?? [], tree: tree?.data ?? [] };
+  const flat = flatRes.kind === "ok" ? (flatRes.data?.data ?? []) : [];
+  const tree = treeRes.kind === "ok" ? (treeRes.data?.data ?? []) : [];
+  // خطای گذرای شبکه/۵xx ≠ «دسته‌بندی ناموجود» — پرچم جدا تا صفحه throw کند
+  // و ISR نسخه‌ی سالم قبلی را نگه دارد (notFound اینجا ۴۰۴ دائمی می‌ساخت).
+  const errored = flatRes.kind === "error" || treeRes.kind === "error";
+  return { flat, tree, errored };
 });
 
 function collectIds(node: CatNode, ids: number[]): void {
@@ -47,7 +52,8 @@ function collectIds(node: CatNode, ids: number[]): void {
 }
 
 const getCategoryBySlug = cache(async (rawSlug: string) => {
-  const { flat, tree } = await getCategories();
+  const { flat, tree, errored } = await getCategories();
+  if (errored) throw new Error("[category] backend unavailable");
   let slug = rawSlug;
   try {
     slug = decodeURIComponent(rawSlug);
@@ -75,7 +81,9 @@ const getCategoryBySlug = cache(async (rawSlug: string) => {
 });
 
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
-  const { flat } = await getCategories();
+  const { flat, errored } = await getCategories();
+  // بیلد مستقل از دسترسی لحظه‌ای بک‌اند — در خطا همه on-demand می‌شوند
+  if (errored) return [];
   return flat
     .filter((c) => c.slug)
     .map((c) => ({ slug: c.slug as string }));
@@ -88,7 +96,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const found = await getCategoryBySlug(slug);
-  if (!found) return { title: "دسته‌بندی | شهر ساختمانی" };
+  if (!found) return { title: "دسته‌بندی" };
   const name = found.cat.name ?? "دسته‌بندی";
   const description =
     found.cat.description?.slice(0, 300) ??

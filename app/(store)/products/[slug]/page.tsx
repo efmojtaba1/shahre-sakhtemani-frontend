@@ -3,7 +3,7 @@ import { ProductBuyBox } from "@/components/organisms/shop/ProductBuyBox";
 import { ProductCardHome } from "@/features/products/ProductCardHome";
 import { QrImageServer } from "@/components/atoms/QrImage";
 import { num, type Product } from "@/lib/api/products";
-import { serverApi } from "@/lib/api/server";
+import { serverApi, serverApiDetailed } from "@/lib/api/server";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
@@ -55,7 +55,7 @@ export const revalidate = 300;
  */
 const getProduct = cache((slug: string) => {
   const safe = /%[0-9A-Fa-f]{2}/.test(slug) ? slug : encodeURIComponent(slug);
-  return serverApi<{ data?: Product } | Product>(`/shop/products/${safe}`, 300);
+  return serverApiDetailed<{ data?: Product } | Product>(`/shop/products/${safe}`, 300);
 });
 
 const unwrap = (res: { data?: Product } | Product | null): Product | null =>
@@ -83,7 +83,15 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const p = unwrap(await getProduct(slug));
+  const res = await getProduct(slug);
+  if (res.kind === "not-found") notFound();
+  if (res.kind === "error") {
+    // خطای گذرای شبکه/۵xx — throw تا ISR نسخه‌ی سالم قبلی را نگه دارد؛
+    // notFound() اینجا ۴۰۴ دائمیِ کش‌شده می‌ساخت (کش ISR از دیپلوی رد می‌شود)
+    // و Googlebot محصول را دی‌ایندکس می‌کرد.
+    throw new Error(`[product] backend unavailable for slug: ${slug}`);
+  }
+  const p = unwrap(res.data);
   if (p) {
     const t = p.title ?? (p as { name?: string }).name ?? "محصول";
     const price = num(p.final_price) || num(p.price);
@@ -102,7 +110,7 @@ export async function generateMetadata({
       },
     };
   }
-  return { title: "محصول | شهر ساختمانی" };
+  return { title: "جزئیات محصول" };
 }
 
 export default async function ProductPage({
@@ -112,7 +120,12 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
 
-  const product = unwrap(await getProduct(slug));
+  const res = await getProduct(slug);
+  if (res.kind === "not-found") notFound();
+  if (res.kind === "error") {
+    throw new Error(`[product] backend unavailable for slug: ${slug}`);
+  }
+  const product = unwrap(res.data);
   // محصول ناموجود/ناشناخته → 404 واقعی (به‌جای صفحهٔ دمو با 200 = soft-404)
   if (!product) notFound();
 
