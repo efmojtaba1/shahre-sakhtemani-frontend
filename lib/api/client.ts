@@ -8,10 +8,20 @@ import axios, { AxiosError } from "axios";
 
 const REL_URL = process.env.NEXT_PUBLIC_API_URL ?? "/backend";
 
+/**
+ * در مرورگر، مسیر نسبی /backend یعنی پروکسی داخلی Vercel — که وابسته به
+ * سلامت DNS/zone دامنه است و موقع خرابی آن 404 DEPLOYMENT_NOT_FOUND می‌دهد
+ * (علت خطای «ورود بیومتریک»). API از سمت خودش CORS دامنهٔ www را باز کرده،
+ * پس در مرورگر مستقیم به API می‌رویم؛ مسیر نسبی فقط برای مقاصد خاص دستی می‌ماند.
+ */
+const ABSOLUTE_API = "https://api.shahrsakhtemani.ir/api";
+
 export const API_BASE_URL =
   typeof window === "undefined" && REL_URL.startsWith("/")
     ? `${process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:8899"}/api`
-    : REL_URL;
+    : REL_URL.startsWith("/")
+      ? ABSOLUTE_API
+      : REL_URL;
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
