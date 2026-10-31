@@ -6,7 +6,7 @@ import type { NextConfig } from "next";
  * DNS آلوده onrender.com در ایران دور زده می‌شود چون Vercel سمت سرور fetch می‌کند).
  */
 const BACKEND =
-  process.env.BACKEND_ORIGIN ?? "https://shahre-sakhtemani-api.onrender.com";
+  process.env.BACKEND_ORIGIN ?? "https://api.shahrsakhtemani.ir";
 
 const nextConfig: NextConfig = {
   typescript: { ignoreBuildErrors: true }, // COFFESHOP PORT: server libs have any-types; real fix later
