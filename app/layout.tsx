@@ -6,6 +6,7 @@ import { SvgSprite } from "@/components/atoms/icons/SvgSprite";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/layout/CartDrawer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { FetchBackendRewrite } from "@/components/system/FetchBackendRewrite";
 import { SITE_URL, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
@@ -66,6 +67,7 @@ export default function RootLayout({
         className={`${vazirmatn.variable} ${morabba.variable} ${robotoNum.variable} antialiased`}
       >
         <Providers>
+          <FetchBackendRewrite />
           <SvgSprite />
           <main className="min-h-screen">{children}</main>
           <Footer />

@@ -162,7 +162,8 @@ export function useAdminCatalog<T>(key: readonly string[], path: string) {
           }
         }
         return [];
-      } catch {
+      } catch (e) {
+        console.error("[useAdminCatalog] fetch failed:", path, e);
         return [];
       }
     },
