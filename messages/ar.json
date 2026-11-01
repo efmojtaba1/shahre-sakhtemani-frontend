@@ -802,6 +802,7 @@
     "statusSaved": "تم حفظ الحالة.",
     "publishProduct": "نشر المنتج",
     "unpublishProduct": "إيقاف النشر",
+    "unpublishProductShort": "إيقاف",
     "republishProduct": "إعادة النشر",
     "republishProductShort": "نشر",
     "statusPublished": "منشور",

@@ -1010,6 +1010,7 @@
     "statusSaved": "وضعیت ذخیره شد.",
     "publishProduct": "انتشار محصول",
     "unpublishProduct": "توقف انتشار",
+    "unpublishProductShort": "توقف",
     "republishProduct": "انتشار مجدد",
     "republishProductShort": "انتشار",
     "statusPublished": "منتشر شده",

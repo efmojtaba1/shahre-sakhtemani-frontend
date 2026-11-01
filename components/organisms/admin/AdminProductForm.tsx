@@ -486,7 +486,13 @@ export function AdminProductSecondaryNavAction({
           }`}
         >
           {isPublished
-            ? t("admin.unpublishProduct")
+            ? (
+              <>
+                {/* موبایل: «توقف» کوتاه‌تر است */}
+                <span className="lg:hidden">{t("admin.unpublishProductShort")}</span>
+                <span className="hidden lg:inline">{t("admin.unpublishProduct")}</span>
+              </>
+            )
             : productStatus === "inactive" || productStatus === "out_of_stock"
               ? (
                 <>

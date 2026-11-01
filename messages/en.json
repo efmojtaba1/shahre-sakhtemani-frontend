@@ -1010,6 +1010,7 @@
     "statusSaved": "Status saved.",
     "publishProduct": "Publish product",
     "unpublishProduct": "Unpublish product",
+    "unpublishProductShort": "Unpublish",
     "republishProduct": "Republish product",
     "republishProductShort": "Publish",
     "statusPublished": "Published",
