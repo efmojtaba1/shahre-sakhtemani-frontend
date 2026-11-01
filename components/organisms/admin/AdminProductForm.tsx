@@ -2352,7 +2352,7 @@ export function AdminProductForm({
                 <span className={`${FORM_FIELD_LABEL_CLASS} shrink-0`}>
                   {t("admin.catalog.shippingScope")}
                 </span>
-                <div className="grid min-h-0 flex-1 gap-4 sm:grid-cols-2 sm:auto-rows-fr">
+                <div className="grid min-h-0 flex-1 gap-2.5 sm:grid-cols-2 sm:auto-rows-fr">
                   <button
                     type="button"
                     aria-pressed={shippingScope === "iran_all"}
