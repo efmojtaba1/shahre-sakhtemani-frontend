@@ -383,11 +383,11 @@ function newVariantRow(): AdminProductVariantDraft {
 }
 
 const VARIANT_ROW_CLASS =
-  "admin-product-variant-row grid min-w-0 items-end gap-1 max-lg:grid-cols-2 max-lg:[&_label]:truncate max-lg:[&_label]:text-xs max-lg:[&_input]:px-2 max-lg:[&_input]:py-1.5 max-lg:[&_input]:text-xs max-lg:[&_button]:min-h-[34px] max-lg:[&_button]:px-2 max-lg:[&_button]:text-xs lg:[grid-template-columns:var(--variant-grid-template)] lg:gap-2 lg:[&_input]:py-1.5 lg:[&_button]:min-h-[34px]";
+  "admin-product-variant-row grid min-w-0 items-end gap-1 max-lg:flex max-lg:w-max max-lg:gap-2 max-lg:[&_label]:truncate max-lg:[&_label]:text-xs max-lg:[&_input]:px-2 max-lg:[&_input]:py-1.5 max-lg:[&_input]:text-xs max-lg:[&_button]:min-h-[34px] max-lg:[&_button]:px-2 max-lg:[&_button]:text-xs lg:[grid-template-columns:var(--variant-grid-template)] lg:gap-2 lg:[&_input]:py-1.5 lg:[&_button]:min-h-[34px]";
 
-const VARIANT_FIELD_CLASS = "min-w-0 w-full";
+const VARIANT_FIELD_CLASS = "min-w-0 w-full max-lg:w-32";
 
-const VARIANT_ATTR_FIELD_CLASS = "min-w-0 w-full";
+const VARIANT_ATTR_FIELD_CLASS = "min-w-0 w-full max-lg:w-36";
 
 const VARIANT_TRASH_CELL_CLASS = "flex min-w-0 items-end justify-center";
 
@@ -2022,6 +2022,10 @@ export function AdminProductForm({
                   <div
                     className={`${SCROLL_NO_BAR_CLASS} flex flex-col gap-2`}
                   >
+                    {/* موبایل: ردیف‌های تنوع در یک اسکرولر افقی مشترک — همهٔ فیلدهای
+                        یک تنوع در یک خط افقی می‌مانند و ستون‌ها بین ردیف‌ها هم‌ترازند */}
+                    <div className="no-scrollbar min-w-0 overflow-x-auto">
+                      <div className="flex flex-col gap-2 max-lg:w-max">
             {variants.map((row, vi) => (
               <div
                 key={vi}
@@ -2221,6 +2225,8 @@ export function AdminProductForm({
                 </div>
               </div>
             ))}
+                      </div>
+                    </div>
                     <div className="flex shrink-0 justify-center pb-1">
                       <button
                         type="button"
