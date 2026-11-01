@@ -272,7 +272,7 @@ export function AdminLocaleDateField({
       window.removeEventListener("scroll", updatePopoverPosition, true);
       window.removeEventListener("resize", updatePopoverPosition);
     };
-  }, [open, updatePopoverPosition, view.month, view.year]);
+  }, [open, updatePopoverPosition, view.month, view.year, centerAboveOnMobile]);
 
   useEffect(() => {
     if (!open) return;
