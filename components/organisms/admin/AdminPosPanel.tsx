@@ -631,6 +631,33 @@ export function AdminPosPanel() {
     [saleType, t]
   );
 
+  // ── تغییر تعداد یک قلم از داخل لیست زندهٔ صفحهٔ اسکن (+/−) ──
+  // افزایش تا سقف موجودی (maxQty)؛ کاهش تا ۱ و در صفر حذف قلم از سبد.
+  const changeScanCartQty = useCallback(
+    (variationId: number, delta: 1 | -1) => {
+      setCart((prev) => {
+        const item = prev.find((c) => c.variationId === variationId);
+        if (!item) return prev;
+        if (delta === 1) {
+          if (item.qty >= item.maxQty) {
+            toast.error(t("admin.posInsufficientStock"));
+            return prev;
+          }
+          return prev.map((c) =>
+            c.variationId === variationId ? { ...c, qty: c.qty + 1 } : c
+          );
+        }
+        if (item.qty <= 1) {
+          return prev.filter((c) => c.variationId !== variationId);
+        }
+        return prev.map((c) =>
+          c.variationId === variationId ? { ...c, qty: c.qty - 1 } : c
+        );
+      });
+    },
+    [t]
+  );
+
   // ── افزودن فوری با Enter بارکدخوان سخت‌افزاری ──
   const handleSearchKeyDown = async (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown" && displayedSearchResults.length > 0) {
@@ -1626,9 +1653,28 @@ export function AdminPosPanel() {
                               ) : null}
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
-                              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-dana text-white">
-                                ×{formatAmountDigits(item.qty, locale)}
-                              </span>
+                              {/* استپر تعداد: دو مربع گرد اطراف تعداد — راست افزایش، چپ کاهش */}
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => changeScanCartQty(item.variationId, 1)}
+                                  aria-label="افزایش تعداد"
+                                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white transition-colors hover:bg-white/20 active:bg-white/25"
+                                >
+                                  <Icon name="plus" className="h-4 w-4" />
+                                </button>
+                                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-dana text-white">
+                                  ×{formatAmountDigits(item.qty, locale)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => changeScanCartQty(item.variationId, -1)}
+                                  aria-label="کاهش تعداد"
+                                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white transition-colors hover:bg-white/20 active:bg-white/25"
+                                >
+                                  <Icon name="minus" className="h-4 w-4" />
+                                </button>
+                              </div>
                               <span className="min-w-[5.5rem] text-end text-xs font-dana tabular-nums text-gray-200">
                                 {formatMoney(item.unitPrice * item.qty)}
                               </span>

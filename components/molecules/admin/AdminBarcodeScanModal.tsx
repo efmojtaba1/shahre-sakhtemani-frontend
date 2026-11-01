@@ -272,7 +272,7 @@ export function AdminBarcodeScanModal({
 
   return createPortal(
     <div
-      className="fixed inset-x-0 bottom-0 top-14 z-[120] flex flex-col bg-black/80 lg:inset-0"
+      className="fixed inset-0 z-[120] flex flex-col bg-black/80"
       role="dialog"
       aria-modal="true"
       aria-label={t("admin.barcodeScanTitle")}
@@ -311,11 +311,12 @@ export function AdminBarcodeScanModal({
           </div>
         )}
 
-        {/* قاب اسکن وسط ناحیهٔ دوربین */}
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        {/* قاب اسکن — موبایل: دقیقا از زیر جای نوار بالایی پنل مدیریت (top-14) شروع می‌شود؛
+            صفحه حالا تمام‌صفحه است و روی نوار پنل را می‌پوشاند. دسکتاپ: وسط ناحیهٔ دوربین */}
+        <div className="pointer-events-none absolute inset-0 flex items-start justify-center pt-14 lg:items-center lg:pt-0">
           <div
             ref={scanFrameRef}
-            className="h-24 w-[82vw] max-w-[24rem] rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)] sm:h-32 lg:h-40 lg:w-72"
+            className="h-28 w-[82vw] max-w-[24rem] rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)] sm:h-32 lg:h-40 lg:w-72"
           />
         </div>
 
