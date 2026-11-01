@@ -468,6 +468,7 @@ export function AdminFlashSaleCreatePanel({
             <div className="grid shrink-0 grid-cols-2 gap-2">
               <AdminLocaleDateField
                 label={t("admin.flashSale.startsAt")}
+                centerAboveOnMobile
                 trailingIcon="calendar"
                 value={startsAt}
                 onChange={(next) => {
@@ -511,6 +512,7 @@ export function AdminFlashSaleCreatePanel({
             <div className="grid shrink-0 grid-cols-2 gap-2">
               <AdminLocaleDateField
                 label={t("admin.flashSale.endsAt")}
+                centerAboveOnMobile
                 trailingIcon="calendar-clock"
                 value={endsAt}
                 onChange={(next) => {

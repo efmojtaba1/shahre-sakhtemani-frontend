@@ -37,9 +37,15 @@ interface AdminLocaleDateFieldProps {
   compact?: boolean;
   /** فشرده فقط در دسکتاپ — موبایل اندازه عادی */
   desktopCompact?: boolean;
+  /**
+   * موبایل: تقویم وسطِ فرم (عرض ویو) باز شود و لبهٔ پایینش کمی بالای
+   * لیبل فیلد بنشیند — به‌جای پوشاندن خود فیلد. دسکتاپ رفتار قبلی.
+   */
+  centerAboveOnMobile?: boolean;
 }
 
 const FORM_EDGE_GAP = 8;
+const POPOVER_LABEL_GAP = 6;
 const PICKER_EST_HEIGHT = 340;
 const PICKER_WIDTH = 300;
 
@@ -75,6 +81,7 @@ export function AdminLocaleDateField({
   contentCenter = false,
   compact = false,
   desktopCompact = false,
+  centerAboveOnMobile = false,
 }: AdminLocaleDateFieldProps) {
   const { locale, t } = useLocale();
   const fieldId = useId();
@@ -154,6 +161,31 @@ export function AdminLocaleDateField({
     const triggerCenterX = rect.left + rect.width / 2;
     const triggerCenterY = rect.top + rect.height / 2;
 
+    // حالت موبایلِ «وسط‌چین بالای لیبل»: تقویم وسط عرض ویو باز می‌شود و
+    // لبهٔ پایینش کمی بالای لیبل فیلد می‌نشیند (فاصلهٔ کوچک POPOVER_LABEL_GAP).
+    if (centerAboveOnMobile && window.matchMedia("(max-width: 1023px)").matches) {
+      const labelRect = rootRef.current
+        ?.querySelector("[data-field-label]")
+        ?.getBoundingClientRect();
+      const anchorTop = labelRect?.top ?? rect.top;
+      const left = Math.max(
+        FORM_EDGE_GAP,
+        Math.min(
+          (window.innerWidth - width) / 2,
+          window.innerWidth - width - FORM_EDGE_GAP
+        )
+      );
+      const top = Math.max(
+        boundaryTop + FORM_EDGE_GAP,
+        Math.min(
+          anchorTop - POPOVER_LABEL_GAP - popoverHeight,
+          boundaryBottom - popoverHeight - FORM_EDGE_GAP
+        )
+      );
+      setPopoverStyle({ top, left, width });
+      return;
+    }
+
     let left = triggerCenterX - width / 2;
     left = Math.max(
       FORM_EDGE_GAP,
@@ -166,7 +198,7 @@ export function AdminLocaleDateField({
     top = Math.max(minTop, Math.min(top, maxTop));
 
     setPopoverStyle({ top, left, width });
-  }, []);
+  }, [centerAboveOnMobile]);
 
   // بستن پاپ‌اور ← پاک‌سازی موقعیت — حین رندر (جایگزین set در useLayoutEffect)
   const [prevPickerOpen, setPrevPickerOpen] = useState(false);
@@ -184,18 +216,39 @@ export function AdminLocaleDateField({
     const fallbackRect = triggerRef.current?.getBoundingClientRect();
     if (fallbackRect) {
       const width = PICKER_WIDTH;
-      const triggerCenterX = fallbackRect.left + fallbackRect.width / 2;
-      const triggerCenterY = fallbackRect.top + fallbackRect.height / 2;
-      let left = triggerCenterX - width / 2;
-      left = Math.max(
-        FORM_EDGE_GAP,
-        Math.min(left, window.innerWidth - width - FORM_EDGE_GAP)
-      );
-      setFallbackStyle({
-        top: triggerCenterY - PICKER_EST_HEIGHT / 2,
-        left,
-        width,
-      });
+      if (centerAboveOnMobile && window.matchMedia("(max-width: 1023px)").matches) {
+        const labelRect = rootRef.current
+          ?.querySelector("[data-field-label]")
+          ?.getBoundingClientRect();
+        const anchorTop = labelRect?.top ?? fallbackRect.top;
+        setFallbackStyle({
+          top: Math.max(
+            FORM_EDGE_GAP,
+            anchorTop - POPOVER_LABEL_GAP - PICKER_EST_HEIGHT
+          ),
+          left: Math.max(
+            FORM_EDGE_GAP,
+            Math.min(
+              (window.innerWidth - width) / 2,
+              window.innerWidth - width - FORM_EDGE_GAP
+            )
+          ),
+          width,
+        });
+      } else {
+        const triggerCenterX = fallbackRect.left + fallbackRect.width / 2;
+        const triggerCenterY = fallbackRect.top + fallbackRect.height / 2;
+        let left = triggerCenterX - width / 2;
+        left = Math.max(
+          FORM_EDGE_GAP,
+          Math.min(left, window.innerWidth - width - FORM_EDGE_GAP)
+        );
+        setFallbackStyle({
+          top: triggerCenterY - PICKER_EST_HEIGHT / 2,
+          left,
+          width,
+        });
+      }
     } else {
       setFallbackStyle(null);
     }
@@ -345,6 +398,7 @@ export function AdminLocaleDateField({
   return (
     <div ref={rootRef} className={compact ? "space-y-1" : "space-y-2"}>
       <span
+        data-field-label
         className={`block shrink-0 text-start font-dana-medium text-zinc-700 dark:text-white ${labelClass}`}
       >
         {label}
