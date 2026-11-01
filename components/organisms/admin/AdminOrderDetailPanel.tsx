@@ -12,6 +12,10 @@ import {
   AdminAdjustmentNoteCreateModal,
   AdminAdjustmentNotesPanel,
 } from "@/components/organisms/admin/AdminAdjustmentNotesPanel";
+import {
+  AdminRefundCreateModal,
+  AdminRefundsPanel,
+} from "@/components/organisms/admin/AdminRefundsPanel";
 import { Button } from "@/components/atoms/Button";
 import { AdminShipmentItemsModal } from "@/components/molecules/admin/AdminShipmentItemsModal";
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
@@ -158,6 +162,7 @@ export function AdminOrderDetailPanel({
   const [supplierModalId, setSupplierModalId] = useState<number | null>(null);
   /** مودال ثبت اصلاحیهٔ جدید — از دکمهٔ هدر در تب اصلاحیه‌ها */
   const [adjustmentModalOpen, setAdjustmentModalOpen] = useState(false);
+  const [refundModalOpen, setRefundModalOpen] = useState(false);
   const [resolvedSupplierId, setResolvedSupplierId] = useState<number | null>(
     supplierId ?? null
   );
@@ -393,13 +398,21 @@ export function AdminOrderDetailPanel({
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5">
           {activeTab === "adjustments" ? (
-            // در تب اصلاحیه‌ها، اکشن‌های وضعیت سفارش جایش را دکمهٔ اصلاحیه جدید می‌گیرد
-            <Button
-              className="!py-2 !px-4 !text-sm"
-              onClick={() => setAdjustmentModalOpen(true)}
-            >
-              {t("admin.orderAdjustmentNew")}
-            </Button>
+            // در تب اصلاحیه‌ها، اکشن‌های وضعیت سفارش جایش را دکمهٔ اصلاحیه جدید و ثبت مرجوعی می‌گیرد
+            <>
+              <Button
+                className="!py-2 !px-4 !text-sm"
+                onClick={() => setAdjustmentModalOpen(true)}
+              >
+                {t("admin.orderAdjustmentNew")}
+              </Button>
+              <Button
+                className="!py-2 !px-4 !text-sm"
+                onClick={() => setRefundModalOpen(true)}
+              >
+                {t("admin.orderRefundNew")}
+              </Button>
+            </>
           ) : (
             <AdminOrderStatusActions
               orderId={order.id}
@@ -518,7 +531,10 @@ export function AdminOrderDetailPanel({
             ))}
 
           {activeTab === "adjustments" && (
-            <AdminAdjustmentNotesPanel orderNumber={orderNumber} />
+            <div className={TAB_PANEL_CLASS}>
+              <AdminAdjustmentNotesPanel orderNumber={orderNumber} />
+              <AdminRefundsPanel orderNumber={orderNumber} />
+            </div>
           )}
 
           {activeTab === "details" && (
@@ -592,6 +608,14 @@ export function AdminOrderDetailPanel({
         open={adjustmentModalOpen}
         onClose={() => setAdjustmentModalOpen(false)}
       />
+
+      {/* مودال ثبت مرجوعی — از دکمهٔ هدر در تب اصلاحیه‌ها؛ شرطی mount می‌شود */}
+      {refundModalOpen && (
+        <AdminRefundCreateModal
+          orderNumber={orderNumber}
+          onClose={() => setRefundModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

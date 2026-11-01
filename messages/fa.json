@@ -386,6 +386,7 @@
     "orderTabAdjustments": "اصلاحیه‌های سفارش",
     "orderTabAdjustmentsShort": "اصلاحیه‌ها",
     "orderAdjustmentNew": "اصلاحیه جدید",
+    "orderRefundNew": "ثبت مرجوعی",
     "backToOrdersList": "بازگشت به لیست سفارشات",
     "orderDateLabel": "تاریخ سفارش {date}",
     "customerMobile": "موبایل سفارش دهنده",

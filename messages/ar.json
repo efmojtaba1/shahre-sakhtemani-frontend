@@ -387,6 +387,7 @@
     "orderTabAdjustments": "تصحيحات الطلب",
     "orderTabAdjustmentsShort": "التصحيحات",
     "orderAdjustmentNew": "تصحيح جديد",
+    "orderRefundNew": "تسجيل مرتجع",
     "backToOrdersList": "العودة لقائمة الطلبات",
     "orderDateLabel": "تاريخ الطلب {date}",
     "customerMobile": "جوال مقدّم الطلب",
