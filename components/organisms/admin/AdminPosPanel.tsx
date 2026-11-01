@@ -1620,12 +1620,15 @@ export function AdminPosPanel() {
                 continuous
                 className="pointer-events-auto"
                 headerEnd={
-                  <span className="rounded-full bg-orange-500/20 px-2 py-0.5 text-[11px] font-dana text-orange-300">
+                  <span className="rounded-full bg-orange-500/20 px-3 py-1 text-sm font-dana text-orange-300">
                     {formatAmountDigits(cart.length, locale)}
                   </span>
                 }
                 scanPanel={(close) => (
                   <div className="flex min-h-0 flex-1 flex-col">
+                    <p className="shrink-0 px-4 pb-1.5 pt-2 text-center font-dana-demibold text-xs text-white/90">
+                      {t("admin.posScanCartTitle")}
+                    </p>
                     {/* لیست زندهٔ اقلام — با هر اسکن همین‌جا دیده می‌شود (بج تعداد بالای صفحه است) */}
                     <div className="min-h-0 flex-1 overflow-y-auto px-2">
                       {cart.length === 0 ? (
@@ -1685,6 +1688,14 @@ export function AdminPosPanel() {
                         <span>جمع کل</span>
                         <span>{formatMoney(cartTotals.subtotal)}</span>
                       </div>
+                      {cartTotals.taxRate > 0 && cartTotals.tax > 0 && (
+                        <div className="flex justify-between text-xs font-dana text-gray-400">
+                          <span>
+                            {t("admin.posTax")} ({formatAmountDigits(cartTotals.taxRate, locale)}%)
+                          </span>
+                          <span>{formatMoney(cartTotals.tax)}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between font-dana-demibold text-sm text-white">
                         <span>قابل پرداخت</span>
                         <span>{formatMoney(cartTotals.payable)}</span>

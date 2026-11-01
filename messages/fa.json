@@ -1133,7 +1133,7 @@
     "posSearchPlaceholder": "بارکد، شماره انبار یا نام محصول...",
     "posSearchHint": "با اسکنر بارکد یا تایپ دستی جستجو کنید — Enter اولین محصول را اضافه می‌کند",
     "posNoResults": "محصولی پیدا نشد",
-    "posScanCartTitle": "محصولات اسکن‌شده",
+    "posScanCartTitle": "اقلام اسکن شده",
     "posScanCartEmpty": "برای افزودن به سبد، بارکد محصول را اسکن کنید",
     "posScanFinish": "اتمام اسکن",
     "posQty": "تعداد",
