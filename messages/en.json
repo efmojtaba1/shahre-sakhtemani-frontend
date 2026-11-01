@@ -507,6 +507,8 @@
       "typeFixed": "Fixed amount",
       "discountType": "Discount type",
       "discountAmount": "Discount amount",
+      "discountPercentPlaceholder": "Enter percent",
+      "discountAmountPlaceholder": "Enter amount",
       "startsAtTime": "Start time",
       "endsAtTime": "End time",
       "startsAt": "Start date",

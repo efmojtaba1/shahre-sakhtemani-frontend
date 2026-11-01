@@ -506,6 +506,8 @@
       "typeFixed": "مبلغی",
       "discountType": "نوع تخفیف",
       "discountAmount": "مبلغ تخفیف",
+      "discountPercentPlaceholder": "درصد را وارد کنید",
+      "discountAmountPlaceholder": "مبلغ را وارد کنید",
       "startsAtTime": "ساعت شروع",
       "endsAtTime": "ساعت پایان",
       "startsAt": "تاریخ شروع",

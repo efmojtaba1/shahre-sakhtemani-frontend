@@ -488,6 +488,8 @@
       "price": "سعر العرض السريع",
       "priceColumn": "عرض سريع",
       "originalPrice": "السعر الأصلي",
+      "discountPercentPlaceholder": "أدخل النسبة",
+      "discountAmountPlaceholder": "أدخل المبلغ",
       "saleQuantity": "الكمية في العرض السريع",
       "saleQuantityShort": "الكمية",
       "soldQuantity": "المباع",

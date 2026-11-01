@@ -353,6 +353,8 @@ export function AdminFlashSaleCreatePanel({
                 <div className="col-span-3 min-w-0 lg:col-span-3">
                   <MoneyInput
                     label={`${t("admin.flashSale.discountAmount")} (${unitLabel})`}
+                    placeholder={t("admin.flashSale.discountAmountPlaceholder")}
+                    showUnitAdornment={false}
                     value={discountAmount}
                     onChange={(value) => {
                       setDiscountAmount(value);
@@ -377,6 +379,7 @@ export function AdminFlashSaleCreatePanel({
                     type="number"
                     dir="ltr"
                     inputMode="numeric"
+                    placeholder={t("admin.flashSale.discountPercentPlaceholder")}
                     min={1}
                     max={99}
                     value={discountPercent}
