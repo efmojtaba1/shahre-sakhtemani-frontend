@@ -302,7 +302,10 @@ export function AdminProductsPanel() {
             <Icon name="layout-list" className="h-4 w-4 shrink-0" />
             <span className="hidden lg:inline">{t("admin.exportProductsExcel")}</span>
           </button>
-          <Link href="/admin/products/new" className={ADMIN_SECONDARY_ACTION_CLASS}>
+          <Link
+            href="/admin/products/new"
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} max-lg:gap-1 max-lg:px-2 max-lg:py-1.5 max-lg:text-xs`}
+          >
             <Icon name="plus" className="h-4 w-4 shrink-0" />
             <span className="lg:hidden">{t("admin.product")}</span>
             <span className="hidden lg:inline">{t("admin.newProduct")}</span>
