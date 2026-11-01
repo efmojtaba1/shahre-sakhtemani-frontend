@@ -148,7 +148,7 @@ export function AdminBankReconciliationPanel() {
             تطبیق‌شده{r.matched_payment ? ` (#${r.matched_payment.id})` : ""}
           </span>
         ) : (
-          <span className="text-amber-600 dark:text-amber-400">تطبیق‌نشده</span>
+          <span className="text-amber-700 dark:text-amber-400">تطبیق‌نشده</span>
         ),
     },
     {

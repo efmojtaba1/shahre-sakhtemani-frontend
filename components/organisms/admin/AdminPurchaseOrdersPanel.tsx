@@ -23,7 +23,7 @@ const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
   draft: { label: "پیش‌نویس", cls: "text-zinc-500" },
   approved: { label: "تأییدشده", cls: "text-blue-500" },
   received: { label: "دریافت‌شده", cls: "text-emerald-600" },
-  partial: { label: "دریافت جزئی", cls: "text-amber-500" },
+  partial: { label: "دریافت جزئی", cls: "text-amber-700 dark:text-amber-400" },
   cancelled: { label: "ابطال‌شده", cls: "text-red-500" },
 };
 

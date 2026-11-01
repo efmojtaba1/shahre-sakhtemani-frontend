@@ -31,15 +31,15 @@ export function StatCard({
         <div className="flex items-center gap-2 min-w-0">
           <p className={`text-sm font-dana truncate transition-colors ${
             active
-              ? "text-amber-700 dark:text-[rgb(253_186_116)] group-hover:text-amber-800 dark:group-hover:text-[rgb(253_186_116)]"
-              : "text-gray-400 dark:text-gray-500 group-hover:text-amber-700 dark:group-hover:text-[rgb(253_186_116)]"
+              ? "text-brand dark:text-[rgb(253_186_116)] group-hover:text-brand-dark dark:group-hover:text-[rgb(253_186_116)]"
+              : "text-gray-400 dark:text-gray-500 group-hover:text-brand dark:group-hover:text-[rgb(253_186_116)]"
           }`}>
             {label}
           </p>
           <span className={`text-xl font-dana-demibold whitespace-nowrap transition-colors ${
             active
-              ? "text-amber-700 dark:text-[rgb(253_186_116)] group-hover:text-amber-800 dark:group-hover:text-[rgb(253_186_116)]"
-              : "text-zinc-800 dark:text-white group-hover:text-amber-700 dark:group-hover:text-[rgb(253_186_116)]"
+              ? "text-brand dark:text-[rgb(253_186_116)] group-hover:text-brand-dark dark:group-hover:text-[rgb(253_186_116)]"
+              : "text-zinc-800 dark:text-white group-hover:text-brand dark:group-hover:text-[rgb(253_186_116)]"
           }`}>
             {value}
           </span>
@@ -52,8 +52,8 @@ export function StatCard({
         {icon && (
           <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
             active
-              ? "bg-[rgb(253_186_116/0.2)] dark:bg-[rgb(253_186_116/0.1)] text-amber-700 dark:text-[rgb(253_186_116)] group-hover:text-amber-800 dark:group-hover:text-[rgb(253_186_116)]"
-              : "bg-gray-100 dark:bg-zinc-700 text-gray-400 dark:text-gray-500 group-hover:text-amber-700 dark:group-hover:text-[rgb(253_186_116)]"
+              ? "bg-[rgb(253_186_116/0.2)] dark:bg-[rgb(253_186_116/0.1)] text-brand dark:text-[rgb(253_186_116)] group-hover:text-brand-dark dark:group-hover:text-[rgb(253_186_116)]"
+              : "bg-gray-100 dark:bg-zinc-700 text-gray-400 dark:text-gray-500 group-hover:text-brand dark:group-hover:text-[rgb(253_186_116)]"
           }`}>
             <Icon name={icon} className="w-4 h-4" />
           </div>

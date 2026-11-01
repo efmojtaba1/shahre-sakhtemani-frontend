@@ -386,7 +386,7 @@ export function AdminProductShippingMapOverlay({
             </p>
           )}
           {serviceHint && (
-            <p className="mt-1 text-xs font-dana text-amber-600 dark:text-amber-300">
+            <p className="mt-1 text-xs font-dana text-amber-700 dark:text-amber-300">
               {serviceHint}
             </p>
           )}

@@ -72,7 +72,7 @@ export function AdminStockCountsPanel() {
         r.status === "adjusted" ? (
           <span className="text-emerald-600 dark:text-emerald-400">اعمال‌شده</span>
         ) : (
-          <span className="text-amber-600 dark:text-amber-400">پیش‌نویس</span>
+          <span className="text-amber-700 dark:text-amber-400">پیش‌نویس</span>
         ),
     },
     {

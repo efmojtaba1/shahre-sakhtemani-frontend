@@ -18,7 +18,7 @@ import {
 import type { InstallmentRow } from "@/types/admin-accounting";
 
 const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
-  pending: { label: "در انتظار", cls: "text-amber-500" },
+  pending: { label: "در انتظار", cls: "text-amber-700 dark:text-amber-400" },
   partially_paid: { label: "پرداخت جزئی", cls: "text-blue-500" },
   paid: { label: "پرداخت‌شده", cls: "text-emerald-600" },
   overdue: { label: "معوق", cls: "text-red-500" },

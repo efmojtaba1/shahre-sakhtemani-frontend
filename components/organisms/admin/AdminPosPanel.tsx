@@ -1570,7 +1570,7 @@ export function AdminPosPanel() {
             })}
           </div>
           {saleType === "credit" && cart.some((item) => !item.isCreditSale) && (
-            <span className="text-xs text-amber-600 dark:text-amber-400">
+            <span className="text-xs text-amber-700 dark:text-amber-400">
               {t("admin.posCreditPriceAlert")}
             </span>
           )}
@@ -2200,7 +2200,7 @@ export function AdminPosPanel() {
                   <span className="text-gray-500 dark:text-gray-300">
                     {t("admin.posDue")}
                   </span>
-                  <span className="font-dana-demibold text-amber-600 dark:text-amber-400">
+                  <span className="font-dana-demibold text-amber-700 dark:text-amber-400">
                     {formatMoney(lastOrder.due_amount)}
                   </span>
                 </div>
@@ -2379,7 +2379,7 @@ export function AdminPosPanel() {
           <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
             <div className="mb-4 text-center">
               <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
-                <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-7 w-7 text-amber-600 dark:text-amber-400" />
+                <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-7 w-7 text-amber-700 dark:text-amber-400" />
               </div>
               <h3 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
                 {t("admin.posCashRemainderTitle")}

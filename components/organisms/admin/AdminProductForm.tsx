@@ -1780,7 +1780,7 @@ export function AdminProductForm({
                         !configLoading &&
                         fixedAttrs.length === 0 &&
                         variantAttrs.length === 0 ? (
-                            <span className="font-dana text-[10px] font-normal text-amber-500">
+                            <span className="font-dana text-[10px] font-normal text-amber-700 dark:text-amber-400">
                               {" "}
                               ({t("admin.catalog.noCategoryAttributes")})
                             </span>

@@ -279,36 +279,35 @@ select.bg-field:focus {
    تم دارک و فروشگاه دست‌نخورده می‌مانند؛ پاپ‌اورهای همیشه‌تاریک
    (تقویم Md3 با کلاس admin-dark-pop) مستثنا هستند. */
 html:not(.dark) .dashboard-shell {
-  --admin-gold-text: var(--color-amber-700);         /* #b45309 — 5.0:1 روی سفید */
-  --admin-gold-text-strong: var(--color-amber-800);  /* #92400e — 7.1:1 (hover) */
-  --admin-gold-border: var(--color-amber-600);       /* #d97706 — 3.2:1 */
+  /* متن اکسنت لایت: ایندگوی برند (خواسته کاربر — طلایی متن خوانایی نداشت) */
+  --admin-accent-text: var(--color-brand);         /* #5a57d6 — 5.6:1 روی سفید */
+  --admin-accent-text-strong: var(--color-brand-dark); /* #4946c2 — 7.2:1 (hover) */
+  --admin-gold-border: var(--color-amber-600);     /* #d97706 — 3.2:1 */
 }
 
-/* طلایی — متن، لینک، آیکون */
+/* متن/لینک/آیکون اکسنت — در لایت ایندگو (در دارک همان طلایی orange-300 می‌ماند) */
 html:not(.dark) .dashboard-shell .text-orange-300,
 html:not(.dark) .dashboard-shell .text-orange-200,
-html:not(.dark) .dashboard-shell .text-orange-400 {
-  color: var(--admin-gold-text);
-}
+html:not(.dark) .dashboard-shell .text-orange-400,
 html:not(.dark) .dashboard-shell .text-orange-500 {
-  color: var(--color-orange-600); /* آیکون/اکشن — 3.6:1 */
+  color: var(--admin-accent-text);
 }
 html:not(.dark) .dashboard-shell .text-orange-600,
 html:not(.dark) .dashboard-shell .text-amber-300,
 html:not(.dark) .dashboard-shell .text-amber-400,
 html:not(.dark) .dashboard-shell .text-amber-500,
 html:not(.dark) .dashboard-shell .text-amber-600 {
-  color: var(--admin-gold-text);
+  color: var(--admin-accent-text);
 }
 html:not(.dark) .dashboard-shell .hover\:text-orange-200:hover,
 html:not(.dark) .dashboard-shell .hover\:text-orange-300:hover,
 html:not(.dark) .dashboard-shell .hover\:text-orange-400:hover,
 html:not(.dark) .dashboard-shell .hover\:text-orange-500:hover,
 html:not(.dark) .dashboard-shell .hover\:text-orange-600:hover {
-  color: var(--admin-gold-text-strong);
+  color: var(--admin-accent-text-strong);
 }
 html:not(.dark) .dashboard-shell .group-hover\:text-orange-400:is(:where(.group):hover *) {
-  color: var(--admin-gold-text-strong);
+  color: var(--admin-accent-text-strong);
 }
 
 /* طلایی — بوردر و نشانگر فوکوس */
@@ -373,11 +372,16 @@ html:not(.dark) .dashboard-shell .border-zinc-300 {
   border-color: var(--color-zinc-400);
 }
 
-/* استثنا — پاپ‌اور تقویم همیشه‌تاریک: مقادیر دارک خود را نگه می‌دارد */
+/* استثنا — پاپ‌اور تقویم همیشه‌تاریک: مقادیر دارک خود را نگه می‌دارند */
 html:not(.dark) .dashboard-shell .admin-dark-pop .text-zinc-400,
 html:not(.dark) .dashboard-shell .admin-dark-pop .text-zinc-300 {
   color: var(--color-zinc-400);
 }
+html:not(.dark) .dashboard-shell .admin-dark-pop .text-orange-200 { color: var(--color-orange-200); }
+html:not(.dark) .dashboard-shell .admin-dark-pop .text-orange-300 { color: var(--color-orange-300); }
+html:not(.dark) .dashboard-shell .admin-dark-pop .text-orange-400 { color: var(--color-orange-400); }
+html:not(.dark) .dashboard-shell .admin-dark-pop .text-amber-300 { color: var(--color-amber-300); }
+html:not(.dark) .dashboard-shell .admin-dark-pop .text-amber-400 { color: var(--color-amber-400); }
 
 /* ── Dark theme: پنل حساب کاربری (کارت‌های bg-white صفحات /account) ── */
 .dark .account-panel .bg-white { background-color: #27272a; color: #e4e4e7; }
