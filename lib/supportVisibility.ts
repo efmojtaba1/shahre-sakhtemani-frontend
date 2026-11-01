@@ -1,5 +1,6 @@
 /**
- * مسیرهایی که ویجت پشتیبانی/چت (لانچر، منو، پنل AI) در آن‌ها نمایش داده نمی‌شود — صفحات احراز هویت.
+ * مسیرهایی که ویجت پشتیبانی/چت (لانچر، منو، پنل AI) در آن‌ها نمایش داده نمی‌شود —
+ * صفحات احراز هویت + پنل ادمین (ویجت راهنما/چت/تماس مخصوص فروشگاه است، نه ادمین).
  */
 export const HIDDEN_SUPPORT_PATHS = [
   "/login",
@@ -7,6 +8,7 @@ export const HIDDEN_SUPPORT_PATHS = [
   "/recover",
   "/receiver",
   "/auth",
+  "/admin",
 ];
 
 export function isSupportHiddenOn(pathname: string | null) {
