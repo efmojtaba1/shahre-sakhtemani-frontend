@@ -824,6 +824,7 @@ export function AdminCategoriesPanel({
   returnTo?: string | null;
 } = {}) {
   const { t } = useLocale();
+  const router = useRouter();
   const { data: treeData, isLoading, isError, refetch } =
     useAdminCatalog<Category>(
       queryKeys.admin.categories(),
@@ -988,14 +989,26 @@ export function AdminCategoriesPanel({
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.categories")}
         </h2>
-        <button
-          type="button"
-          onClick={() => setPanelView("create")}
-          className={ADMIN_SECONDARY_ACTION_CLASS}
-        >
-          <Icon name="plus" className="h-4 w-4 shrink-0" />
-          <span>{t("admin.addCategory")}</span>
-        </button>
+        {/* موبایل: متن کوتاه دکمهٔ افزودن + دکمهٔ بازگشت سمت چپ آن (فقط موبایل) */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPanelView("create")}
+            className={ADMIN_SECONDARY_ACTION_CLASS}
+          >
+            <Icon name="plus" className="h-4 w-4 shrink-0" />
+            <span className="lg:hidden">{t("common.add")}</span>
+            <span className="hidden lg:inline">{t("admin.addCategory")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className={ADMIN_SECONDARY_ACTION_CLASS + " lg:hidden"}
+          >
+            <AdminBackIcon />
+            <span>{t("common.back")}</span>
+          </button>
+        </div>
       </div>
 
       <div className="shrink-0">

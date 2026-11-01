@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/atoms/Icon";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
@@ -28,6 +30,7 @@ import {
 
 export function AdminBrandsPanel() {
   const { t } = useLocale();
+  const router = useRouter();
   const { data: brands = [], isLoading, isError, refetch } =
     useAdminCatalog<MockBrand>(queryKeys.admin.brands(), "/backend/admin/brands");
   const create = useCreateBrand();
@@ -164,14 +167,26 @@ export function AdminBrandsPanel() {
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.brands")}
         </h2>
-        <button
-          type="button"
-          onClick={() => setShowCreate(true)}
-          className={ADMIN_SECONDARY_ACTION_CLASS}
-        >
-          <Icon name="plus" className="h-4 w-4 shrink-0" />
-          <span>{t("admin.addBrand")}</span>
-        </button>
+        {/* موبایل: متن کوتاه دکمهٔ افزودن + دکمهٔ بازگشت سمت چپ آن (فقط موبایل) */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowCreate(true)}
+            className={ADMIN_SECONDARY_ACTION_CLASS}
+          >
+            <Icon name="plus" className="h-4 w-4 shrink-0" />
+            <span className="lg:hidden">{t("common.add")}</span>
+            <span className="hidden lg:inline">{t("admin.addBrand")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className={ADMIN_SECONDARY_ACTION_CLASS + " lg:hidden"}
+          >
+            <AdminBackIcon />
+            <span>{t("common.back")}</span>
+          </button>
+        </div>
       </div>
 
       <div className="shrink-0">
