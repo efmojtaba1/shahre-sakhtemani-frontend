@@ -400,7 +400,7 @@ export function AdminFlashSaleCreatePanel({
                 </div>
               )}
 
-              <div className="col-span-3 min-w-0 lg:col-span-3">
+              <div className="col-span-3 min-w-0 max-lg:[&_label]:text-xs lg:col-span-3">
                 <Input
                   label={t("admin.flashSale.saleQuantity")}
                   type="number"
@@ -452,8 +452,8 @@ export function AdminFlashSaleCreatePanel({
                 )}
               </div>
 
-              {/* قیمت فروش ویژه — خودکار محاسبه می‌شود */}
-              <div className="col-span-6 min-w-0 lg:col-span-3">
+              {/* قیمت فروش ویژه — خودکار محاسبه می‌شود؛ موبایل: نیم ردیف کنار تعداد */}
+              <div className="col-span-3 min-w-0 max-lg:[&_label]:text-xs lg:col-span-3">
                 <Input
                   label={`${t("admin.flashSale.price")}${priceUnitSuffix}`}
                   value={flashSalePriceLabel}
