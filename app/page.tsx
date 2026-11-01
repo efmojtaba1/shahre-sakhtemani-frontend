@@ -16,12 +16,30 @@ export const metadata: Metadata = {
   title: "شهر ساختمانی | خرید عمده سیمان، گچ و مصالح ساختمانی با قیمت کارخانه",
   description:
     "بازار آنلاین مصالح ساختمانی — قیمت روز بورس کالا، خرید اعتباری، صادرات و تحویل سریع. قیمت شفاف، حذف واسطه.",
-  alternates: { canonical: "/" },
+  alternates: { canonical: "https://www.shahrsakhtemani.ir/" },
   openGraph: {
     title: "شهر ساختمانی | خرید عمده سیمان، گچ و مصالح ساختمانی با قیمت کارخانه",
     description:
       "بازار آنلاین مصالح ساختمانی — قیمت روز بورس کالا، خرید اعتباری، صادرات و تحویل سریع. قیمت شفاف، حذف واسطه.",
+    url: "https://www.shahrsakhtemani.ir/",
     type: "website",
+    locale: "fa_IR",
+    siteName: "شهر ساختمانی",
+    images: [
+      {
+        url: "/images/og-cover.jpg",
+        width: 1200,
+        height: 630,
+        alt: "شهر ساختمانی - خرید مصالح ساختمانی با قیمت کارخانه",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "شهر ساختمانی | خرید عمده سیمان، گچ و مصالح ساختمانی با قیمت کارخانه",
+    description:
+      "بازار آنلاین مصالح ساختمانی — قیمت روز بورس کالا، خرید اعتباری، صادرات و تحویل سریع.",
+    images: ["/images/og-cover.jpg"],
   },
 };
 

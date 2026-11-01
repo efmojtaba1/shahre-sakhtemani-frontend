@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -57,12 +58,11 @@ export function HeroSlider() {
               i === index ? "opacity-100" : "pointer-events-none opacity-0",
             )}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={s.image}
               alt={s.title}
-              loading={i === 0 ? undefined : "lazy"}
-              fetchPriority={i === 0 ? "high" : undefined}
+              fill
+              priority={i === 0}
               className="absolute inset-0 h-full w-full object-cover opacity-80"
             />
             <div className="absolute inset-0 bg-gradient-to-l from-black/70 via-black/30 to-transparent" />

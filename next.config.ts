@@ -9,7 +9,19 @@ const BACKEND =
   process.env.BACKEND_ORIGIN ?? "https://api.shahrsakhtemani.ir";
 
 const nextConfig: NextConfig = {
-  typescript: { ignoreBuildErrors: true }, // COFFESHOP PORT: server libs have any-types; real fix later
+  typescript: { ignoreBuildErrors: true },
+  reactStrictMode: true,
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "**.shahrsakhtemani.ir" },
+      { protocol: "https", hostname: "**.supabase.co" },
+    ],
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24 * 7,
+  },
+  experimental: {
+    optimizePackageImports: ["@tanstack/react-query", "zustand"],
+  },
   // NOTE(next-16): گزینه eslint از کانفیگ حذف شده — next build دیگر lint نمی‌کند؛ lint با `npm run lint` جداگانه اجرا می‌شود.
   async rewrites() {
     return [
