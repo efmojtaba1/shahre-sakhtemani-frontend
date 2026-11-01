@@ -284,7 +284,7 @@ export function AdminBarcodeScanModal({
       aria-label={t("admin.barcodeScanTitle")}
     >
       {/* ناحیهٔ دوربین — بدون پنل پایین کل صفحه را می‌پوشاند؛ با پنل، بخش بالایی */}
-      <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
+      <div className="relative flex flex-1 flex-col overflow-hidden bg-black">
         {/* محیط دوربین — تصویر دوربین کل ناحیه را می‌پوشاند */}
         <video
           ref={videoRef}
@@ -296,11 +296,11 @@ export function AdminBarcodeScanModal({
         />
         <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/10" />
         {/* قاب اسکن — موبایل: دقیقا از زیر جای نوار بالایی پنل مدیریت (top-14) شروع می‌شود؛
-            صفحه حالا تمام‌صفحه است و روی نوار پنل را می‌پوشاند. دسکتاپ: وسط ناحیهٔ دوربین.
-            تیک/ضربدر بازخورد داخل لنگر قاب رندر می‌شود تا همیشه وسط کادر بافتد و
-            متن راهنما دقیقا زیر لبهٔ پایینی قاب می‌نشیند. */}
-        <div className="pointer-events-none absolute inset-0 flex items-start justify-center pt-14 lg:items-center lg:pt-0">
-          <div className="flex flex-col items-center">
+            دسکتاپ: وسط ناحیهٔ دوربین. این بلاک فرزندِ جریانِ ناحیهٔ دوربین است تا ارتفاع
+            طبیعی‌اش (قاب + راهنما + ۲۴px فاصله) کفِ ناحیهٔ دوربین باشد؛ پنل اقلام اسکن‌شده
+            با رشد اقلام تا همین حد بزرگ می‌شود و بعد از آن لیست اسکرول می‌خورد.
+            تیک/ضربدر بازخورد داخل لنگر قاب رندر می‌شود تا همیشه وسط کادر بافتد. */}
+        <div className="pointer-events-none flex flex-col items-center pt-14 pb-6 lg:flex-1 lg:justify-center lg:pt-0">
             <div className="relative">
               <div
                 ref={scanFrameRef}
@@ -331,11 +331,10 @@ export function AdminBarcodeScanModal({
                 </div>
               )}
             </div>
-            {/* راهنما — دقیقا زیر لبهٔ پایینی قاب اسکن */}
+            {/* راهنما — دقیقا زیر لبهٔ پایینی قاب اسکن؛ فاصلهٔ ۲۴px بعد از آن (pb-6 ریشهٔ همین بلاک) کف رشد پنل اقلام است */}
             <p className="pt-2.5 text-center font-dana text-xs text-white/80">
               {t("admin.barcodeScanHint")}
             </p>
-          </div>
         </div>
 
         {/* هدر: عنوان + بج تعداد (فروش حضوری) یا دکمهٔ بستن */}
@@ -376,9 +375,11 @@ export function AdminBarcodeScanModal({
       </div>
 
       {/* پنل اختیاری زیر دوربین — مثلاً لیست زندهٔ سبد در فروش حضوری تا کاربر
-          همزمان با اسکن، محصولات اضافه‌شده را ببیند. close مودال را می‌بندد. */}
+          همزمان با اسکن، محصولات اضافه‌شده را ببیند. close مودال را می‌بندد.
+          ارتفاعش با محتوا رشد می‌کند تا کف طبیعی ناحیهٔ دوربین (۲۴px زیر متن
+          راهنما) و بعد از آن لیست اسکرول می‌خورد — بدون سقف درصدی ثابت. */}
       {belowPanel ? (
-        <div className="relative z-10 flex max-h-[55%] min-h-0 shrink-0 flex-col overflow-hidden bg-zinc-950/95 backdrop-blur-sm">
+        <div className="relative z-10 flex min-h-0 flex-col overflow-hidden bg-zinc-950/95 backdrop-blur-sm">
           {belowPanel(() => setPanelCloseRequested(true))}
         </div>
       ) : null}
