@@ -314,22 +314,22 @@ export function AdminProductsPanel() {
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder={t("admin.productsSearchPlaceholder")}
+          endAction={
+            <AdminBarcodeScanButton
+              onScan={(code) => {
+                setSearchQuery(code);
+                toast.success(t("admin.barcodeScanSuccess"));
+              }}
+            />
+          }
           trailing={
-            <>
-              <AdminBarcodeScanButton
-                onScan={(code) => {
-                  setSearchQuery(code);
-                  toast.success(t("admin.barcodeScanSuccess"));
-                }}
-              />
-              <AdminPanelSearchStatusFilters
-                filters={PRODUCT_STATUS_FILTERS}
-                value={statusFilter}
-                onChange={setStatusFilter}
-                getLabel={statusFilterLabel}
-                ariaLabel={t("admin.productsStatusFilter")}
-              />
-            </>
+            <AdminPanelSearchStatusFilters
+              filters={PRODUCT_STATUS_FILTERS}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              getLabel={statusFilterLabel}
+              ariaLabel={t("admin.productsStatusFilter")}
+            />
           }
         />
         {isFetching && (

@@ -321,7 +321,9 @@ export function AdminOrdersPanel({
         key: "order_number",
         header: t("admin.orderNumber"),
         align: "start" as const,
-        className: "min-w-0 px-1 py-2 whitespace-nowrap",
+        className: `min-w-0 px-1 py-2 whitespace-nowrap ${
+          showShippingLabelColumn ? "max-lg:w-[28%]" : "max-lg:w-[32%]"
+        }`,
         render: (r: MockAdminOrder) => (
           <span className="inline-flex items-center gap-1.5 text-orange-300 max-lg:max-w-full max-lg:truncate max-lg:text-xs">
             <span className="max-lg:truncate">{r.order_number}</span>
@@ -369,7 +371,9 @@ export function AdminOrdersPanel({
         key: "total",
         header: t("admin.amount"),
         align: "center" as const,
-        className: "min-w-0 whitespace-nowrap max-lg:w-[20%] max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+        className: `min-w-0 whitespace-nowrap ${
+          showShippingLabelColumn ? "max-lg:w-[20%]" : "max-lg:w-[24%]"
+        } max-lg:px-1 max-lg:py-2 max-lg:text-xs`,
         render: (r: MockAdminOrder) => (
           <>
             <span className="inline-block lg:hidden" dir="ltr">
@@ -383,7 +387,9 @@ export function AdminOrdersPanel({
         key: "status",
         header: t("admin.status"),
         align: "center" as const,
-        className: "min-w-0 whitespace-nowrap max-lg:w-[16%] max-lg:px-0.5 max-lg:py-2",
+        className: `min-w-0 whitespace-nowrap ${
+          showShippingLabelColumn ? "max-lg:w-[16%]" : "max-lg:w-[20%]"
+        } max-lg:px-0.5 max-lg:py-2`,
         render: (r: MockAdminOrder) =>
           r.status === "processing" ? (
             <>
@@ -409,7 +415,9 @@ export function AdminOrdersPanel({
         key: "date",
         header: t("admin.date"),
         align: "center" as const,
-        className: "min-w-0 whitespace-nowrap max-lg:w-[15%] max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
+        className: `min-w-0 whitespace-nowrap ${
+          showShippingLabelColumn ? "max-lg:w-[18%]" : "max-lg:w-[24%]"
+        } max-lg:px-1 max-lg:py-2 max-lg:text-xs`,
         render: (r: MockAdminOrder) => (
           <span dir="ltr" className="inline-block tabular-nums max-lg:text-[10px]">
             {formatDate(r.created_at)}

@@ -293,14 +293,16 @@ export function AdminBulkShipPanel() {
       </div>
 
       <div className="shrink-0">
-        <div className="flex items-stretch gap-2">
-          <div className="relative min-w-0 flex-1 [&_input]:min-h-11">
-            <label
-              htmlFor={SCAN_INPUT_ID}
-              className="mb-1.5 block text-sm font-dana-medium text-zinc-700 dark:text-white"
-            >
-              {t("admin.barcode")}
-            </label>
+        <div className="relative min-w-0 [&_input]:min-h-11">
+          <label
+            htmlFor={SCAN_INPUT_ID}
+            className="mb-1.5 block text-sm font-dana-medium text-zinc-700 dark:text-white"
+          >
+            {t("admin.barcode")}
+          </label>
+          {/* دکمهٔ اسکن داخل فیلد، گوشهٔ انتهایی (راست برای فیلد LTR) —
+              هم‌الگو با endAction بقیهٔ پنل‌ها؛ pe-12 جای آیکون را رزرو می‌کند */}
+          <div className="relative">
             <input
               ref={inputRef}
               id={SCAN_INPUT_ID}
@@ -311,17 +313,16 @@ export function AdminBulkShipPanel() {
               placeholder={t("admin.bulkShipScanPlaceholder")}
               onKeyDown={handleKeyDown}
               disabled={bulkShip.isPending}
-              className="min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 disabled:opacity-50 dark:border-white/20 dark:bg-zinc-800 dark:text-white"
+              className="min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 pe-12 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 disabled:opacity-50 dark:border-white/20 dark:bg-zinc-800 dark:text-white"
             />
-          </div>
-          <div className="flex shrink-0 items-end">
-            <AdminBarcodeScanButton
-              size="lg"
-              onScan={(code) => {
-                setScanOpen(false);
-                handleCameraScan(code);
-              }}
-            />
+            <span className="absolute inset-y-0 right-2 z-10 flex items-center">
+              <AdminBarcodeScanButton
+                onScan={(code) => {
+                  setScanOpen(false);
+                  handleCameraScan(code);
+                }}
+              />
+            </span>
           </div>
         </div>
       </div>

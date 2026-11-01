@@ -56,11 +56,21 @@ const MAX_IMAGES = 5;
 
 /**
  * کلید ذخیرهٔ پیش‌نویس فرم محصول در sessionStorage.
- * وقتی کاربر از فرم محصول به صفحهٔ ویرایش دسته‌بندی می‌رود و برمی‌گردد،
- * انتخاب‌هایش (نوع عرضه، فروش اعتباری، نام، توضیحات و …) از بین نروند.
+ * هر تغییری در فرم بلافاصله ذخیره می‌شود تا اگر کاربر برای هر دلیلی
+ * (ویرایش دسته‌بندی، قوانین ارسال، جابه‌جایی منو یا Back مرورگر) از فرم
+ * خارج شد و برگشت، همهٔ اطلاعات واردشده — شامل تصاویر آپلودشده،
+ * قوانین ارسال و انواع بسته‌بندی — از بین نروند.
+ * پیش‌نویس فقط پس از ثبت موفق محصول پاک می‌شود.
  * کلید برای حالت ایجاد (new) و هر محصول ویرایشی جدا است.
  */
 const DRAFT_KEY = "product-form-draft";
+
+/** تصویر گالری در پیش‌نویس — فقط فیلدهای قابل JSON شدن (بدون File) */
+type ProductFormDraftGalleryItem = {
+  id: string;
+  url: string;
+  persistedUrl?: string;
+};
 
 /** محتوای پیش‌نویس فرم محصول — فقط فیلدهایی که کاربر وارد کرده */
 type ProductFormDraft = {
@@ -73,15 +83,25 @@ type ProductFormDraft = {
   fixedValues: Record<number, number[]>;
   variants: AdminProductVariantDraft[];
   activeTab: number;
+  gallery: ProductFormDraftGalleryItem[];
+  mainImageIndex: number;
+  packagingIds: number[];
+  shippingRuleIds: number[];
+  shippingScope: "iran_all" | "map";
+  shippingMapZone: AdminProductShippingMapZone | null;
 };
+
+function readDraftStore(): Record<string, ProductFormDraft> {
+  return JSON.parse(
+    window.sessionStorage.getItem(DRAFT_KEY) ?? "{}"
+  ) as Record<string, ProductFormDraft>;
+}
 
 /** نوشتن پیش‌نویس در sessionStorage (در محیط کلاینت) */
 function saveProductDraft(scope: string, draft: ProductFormDraft) {
   if (typeof window === "undefined") return;
   try {
-    const all = JSON.parse(
-      window.sessionStorage.getItem(DRAFT_KEY) ?? "{}"
-    ) as Record<string, ProductFormDraft>;
+    const all = readDraftStore();
     all[scope] = draft;
     window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(all));
   } catch {
@@ -89,20 +109,26 @@ function saveProductDraft(scope: string, draft: ProductFormDraft) {
   }
 }
 
-/** خواندن پیش‌نویس و سپس حذف آن (یک‌بار مصرف) */
-function consumeProductDraft(scope: string): ProductFormDraft | null {
+/** خواندن پیش‌نویس (بدون حذف — پیش‌نویس تا ثبت موفق زنده می‌ماند) */
+function loadProductDraft(scope: string): ProductFormDraft | null {
   if (typeof window === "undefined") return null;
   try {
-    const all = JSON.parse(
-      window.sessionStorage.getItem(DRAFT_KEY) ?? "{}"
-    ) as Record<string, ProductFormDraft>;
-    const draft = all[scope];
-    if (!draft) return null;
-    delete all[scope];
-    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(all));
-    return draft;
+    return readDraftStore()[scope] ?? null;
   } catch {
     return null;
+  }
+}
+
+/** پاک‌کردن پیش‌نویس پس از ثبت موفق محصول */
+function clearProductDraft(scope: string) {
+  if (typeof window === "undefined") return;
+  try {
+    const all = readDraftStore();
+    if (!(scope in all)) return;
+    delete all[scope];
+    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(all));
+  } catch {
+    // فضای ذخیره‌سازی در دسترس نیست — نادیده می‌گیریم
   }
 }
 
@@ -340,7 +366,7 @@ function newVariantRow(): AdminProductVariantDraft {
 }
 
 const VARIANT_ROW_CLASS =
-  "admin-product-variant-row grid min-w-0 items-end gap-1 max-lg:grid-cols-2 max-lg:[&_label]:truncate max-lg:[&_label]:text-xs max-lg:[&_input]:px-2 max-lg:[&_input]:py-1.5 max-lg:[&_input]:text-xs max-lg:[&_button]:min-h-[34px] max-lg:[&_button]:px-2 max-lg:[&_button]:text-xs lg:[grid-template-columns:repeat(var(--variant-field-cols),minmax(0,1fr))_auto] lg:gap-2 lg:[&_input]:py-1.5 lg:[&_button]:min-h-[34px]";
+  "admin-product-variant-row grid min-w-0 items-end gap-1 max-lg:grid-cols-2 max-lg:[&_label]:truncate max-lg:[&_label]:text-xs max-lg:[&_input]:px-2 max-lg:[&_input]:py-1.5 max-lg:[&_input]:text-xs max-lg:[&_button]:min-h-[34px] max-lg:[&_button]:px-2 max-lg:[&_button]:text-xs lg:[grid-template-columns:var(--variant-grid-template)] lg:gap-2 lg:[&_input]:py-1.5 lg:[&_button]:min-h-[34px]";
 
 const VARIANT_FIELD_CLASS = "min-w-0 w-full";
 
@@ -672,7 +698,7 @@ export function AdminProductForm({
   // اگر کاربر از این فرم به صفحهٔ ویرایش دسته‌بندی رفته و برگشته باشد،
   // انتخاب‌های قبلی‌اش را قبل از رندر بازیابی می‌کنیم.
   if (!draftRestoreRef.current) {
-    draftRestoreRef.current = consumeProductDraft(draftScope);
+    draftRestoreRef.current = loadProductDraft(draftScope);
   }
   const restoredDraft = draftRestoreRef.current;
 
@@ -680,8 +706,22 @@ export function AdminProductForm({
   const [description, setDescription] = useState(
     restoredDraft?.description ?? ""
   );
-  const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([]);
-  const [mainImageIndex, setMainImageIndex] = useState(0);
+  // گالری از پیش‌نویس بازیابی می‌شود — تصاویر بلافاصله پس از انتخاب آپلود
+  // می‌شوند، پس آدرس پایدارشان (persistedUrl) در پیش‌نویس می‌ماند و پس از
+  // بازگشت به فرم دوباره نمایش داده می‌شوند. فایل‌های هنوز آپلودنشده
+  // (blob) در پیش‌نویس ذخیره نمی‌شوند و قابل بازیابی نیستند.
+  const [galleryImages, setGalleryImages] = useState<GalleryImage[]>(() =>
+    (restoredDraft?.gallery ?? []).map((g) => ({
+      id: g.id,
+      url: g.persistedUrl ?? g.url,
+      persistedUrl: g.persistedUrl,
+    }))
+  );
+  const [mainImageIndex, setMainImageIndex] = useState(() => {
+    const count = restoredDraft?.gallery.length ?? 0;
+    const idx = restoredDraft?.mainImageIndex ?? 0;
+    return count > 0 ? Math.min(Math.max(idx, 0), count - 1) : 0;
+  });
   const [previewImageSrc, setPreviewImageSrc] = useState<string | null>(null);
   const [imageUploading, setImageUploading] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -695,17 +735,23 @@ export function AdminProductForm({
     restoredDraft?.variants?.length ? restoredDraft.variants : [newVariantRow()]
   );
   /** شناسهٔ انواع بسته‌بندی انتخاب‌شده برای این محصول */
-  const [packagingIds, setPackagingIds] = useState<number[]>([]);
+  const [packagingIds, setPackagingIds] = useState<number[]>(
+    restoredDraft?.packagingIds ?? []
+  );
   /** نام بسته‌بندی جدید در حال وارد شدن */
   const [newPackagingName, setNewPackagingName] = useState("");
   const [packagingModalOpen, setPackagingModalOpen] = useState(false);
   // قوانین ارسالِ قابل انتخاب (از فرم «قوانین ارسال»)
-  const [shippingRuleIds, setShippingRuleIds] = useState<number[]>([]);
+  const [shippingRuleIds, setShippingRuleIds] = useState<number[]>(
+    restoredDraft?.shippingRuleIds ?? []
+  );
   const [shippingScope, setShippingScope] = useState<"iran_all" | "map">(
-    "iran_all"
+    restoredDraft?.shippingScope ?? "iran_all"
   );
   const [shippingMapZone, setShippingMapZone] =
-    useState<AdminProductShippingMapZone | null>(null);
+    useState<AdminProductShippingMapZone | null>(
+      restoredDraft?.shippingMapZone ?? null
+    );
   const [mapPickerOpenInternal, setMapPickerOpenInternal] = useState(false);
   const mapPickerOpen = mapPickerOpenProp ?? mapPickerOpenInternal;
   const setMapPickerOpen = useCallback(
@@ -900,7 +946,7 @@ export function AdminProductForm({
             ];
           })()
     );
-    if (extra?.shipping) {
+    if (extra?.shipping && !draftRestoreRef.current) {
       setShippingRuleIds(
         Array.isArray(extra.shipping.shipping_rule_ids)
           ? extra.shipping.shipping_rule_ids.filter((n) => typeof n === "number")
@@ -929,6 +975,9 @@ export function AdminProductForm({
 
   useEffect(() => {
     if (!isEdit || !product) return;
+    // برگشت از پیش‌نویس: گالریِ کاربر (شامل حذف‌ها/اضافه‌ها) از پیش‌نویس
+    // بازیابی شده و نباید با گالری سرور بازنویسی شود.
+    if (draftRestoreRef.current) return;
     if (gallerySyncedProductIdRef.current === productId) return;
     gallerySyncedProductIdRef.current = productId;
 
@@ -956,6 +1005,62 @@ export function AdminProductForm({
   galleryImagesRef.current = galleryImages;
   const mainImageIndexRef = useRef(mainImageIndex);
   mainImageIndexRef.current = mainImageIndex;
+
+  // ── ذخیرهٔ مداوم پیش‌نویس ──
+  // هر تغییر بلافاصله در sessionStorage می‌نشیند تا هر خروجی از فرم
+  // (ویرایش دسته‌بندی، قوانین ارسال، منوی ادمین یا Back مرورگر) و بازگشت،
+  // هیچ اطلاعاتی را از بین نبرد. در حالت ویرایش تا hydrate شدن از سرور
+  // صبر می‌کنیم تا مقادیر خالی به‌عنوان پیش‌نویس ثبت نشوند؛ اگر پیش‌نویسی
+  // بازیابی شده باشد از همان لحظهٔ mount نگه داشته می‌شود. پس از ثبت موفق
+  // (draftDisabledRef) پیش‌نویس پاک و دیگر بازنویسی نمی‌شود.
+  const draftDisabledRef = useRef(false);
+  useEffect(() => {
+    if (draftDisabledRef.current) return;
+    if (isEdit && !hydratedRef.current && !draftRestoreRef.current) return;
+    saveProductDraft(draftScope, {
+      name,
+      description,
+      saleType,
+      creditSale,
+      stepsText,
+      categoryId,
+      fixedValues,
+      variants,
+      activeTab,
+      gallery: galleryImages
+        .filter(
+          (p) => !p.uploading && isPersistedImageUrl(p.persistedUrl ?? p.url)
+        )
+        .map((p) => ({
+          id: p.id,
+          url: p.persistedUrl ?? p.url,
+          persistedUrl: p.persistedUrl,
+        })),
+      mainImageIndex,
+      packagingIds,
+      shippingRuleIds,
+      shippingScope,
+      shippingMapZone,
+    });
+  }, [
+    draftScope,
+    isEdit,
+    name,
+    description,
+    saleType,
+    creditSale,
+    stepsText,
+    categoryId,
+    fixedValues,
+    variants,
+    activeTab,
+    galleryImages,
+    mainImageIndex,
+    packagingIds,
+    shippingRuleIds,
+    shippingScope,
+    shippingMapZone,
+  ]);
 
   useEffect(() => {
     return () => revokeBlobUrls(galleryImagesRef.current);
@@ -1323,6 +1428,10 @@ export function AdminProductForm({
           ...body,
           is_active: product?.status === "active",
         });
+        // پیش‌نویس پس از ثبت موفق پاک می‌شود؛ setGalleryImages زیر یک
+        // پیش‌نویس تازه هم‌ارز وضعیت ذخیره‌شده می‌سازد تا ویرایش‌های
+        // بعدی کاربر هم پیش‌نویس داشته باشند.
+        clearProductDraft(draftScope);
         setGalleryImages(image_urls.map((url) => ({ id: url, url })));
         appToast.success(t("admin.productEdit.saved"));
       } else {
@@ -1331,6 +1440,10 @@ export function AdminProductForm({
           is_active: false,
         })) as { data?: { id: number } };
         revokeBlobUrls(galleryImages);
+        // پیش‌نویس «ایجاد» پس از ثبت موفق پاک می‌شود و تا unmount دیگر
+        // بازنویسی نمی‌شود (ناوبری به صفحهٔ ویرایش محصول جدید).
+        draftDisabledRef.current = true;
+        clearProductDraft(draftScope);
         const id = res.data?.id;
         router.push(id ? `/admin/products/${id}/edit` : "/admin/products");
       }
@@ -1568,6 +1681,9 @@ export function AdminProductForm({
                 </div>
                 {product && (
                   <div className="relative w-44 shrink-0 [&_input]:min-h-[38px] [&_input]:border-gray-100 [&_input]:bg-gray-50/60 [&_input]:text-zinc-500 dark:[&_input]:border-white/10 dark:[&_input]:bg-zinc-700/40 dark:[&_input]:text-gray-300">
+                    {/* فیلد LTR داخل فرم RTL است: end-3/pe-10 پیش‌فرض ناهم‌سو
+                        می‌شوند (آیکون چپ، پدینگ راست) و متن بارکد زیر آیکون
+                        می‌رود — جای فیزیکی راست برای هر دو */}
                     <Input
                       label={t("admin.barcode")}
                       value={product.barcode ?? ""}
@@ -1575,6 +1691,7 @@ export function AdminProductForm({
                       dir="ltr"
                       placeholder={t("admin.barcodeAutoGenerate")}
                       className="cursor-not-allowed"
+                      trailingSlotPosition="right"
                       trailingSlot={
                         product.barcode ? (
                           <span className="flex items-center justify-center text-gray-400">
@@ -1657,21 +1774,6 @@ export function AdminProductForm({
                               returnTo: `${pathname}?tab=${activeTab}`,
                             },
                           }}
-                          // پیش از خروج، انتخاب‌های کاربر را ذخیره می‌کنیم تا
-                          // پس از بازگشت از ویرایش دسته‌بندی حفظ شوند
-                          onClick={() =>
-                            saveProductDraft(draftScope, {
-                              name,
-                              description,
-                              saleType,
-                              creditSale,
-                              stepsText,
-                              categoryId,
-                              fixedValues,
-                              variants,
-                              activeTab,
-                            })
-                          }
                           title={t("admin.catalog.editCategoryAttributes")}
                           aria-label={t(
                             "admin.catalog.editCategoryAttributes"
@@ -1895,8 +1997,20 @@ export function AdminProductForm({
                 className={VARIANT_ROW_CLASS}
                 style={
                   {
-                    ["--variant-field-cols" as string]:
-                      variantAttrs.length + (creditSale ? 5 : 4),
+                    // وزن ستون‌های دسکتاپ: ویژگی‌ها و SKU هم‌عرضِ قبل؛
+                    // قیمت/قیمت اعتباری ۴/۳ و موجودی/نقطه سفارش ۲/۳ عرض
+                    // فعلی — جمع فرع‌ها با تعداد ستون‌های قبلی برابر می‌ماند
+                    // تا فضای آزادشدهٔ موجودی/نقطه سفارش تماماً به قیمت‌ها
+                    // برسد و لیبل‌شان با فروش اعتباری فعال دوخطی نشود.
+                    ["--variant-grid-template" as string]: [
+                      `repeat(${variantAttrs.length}, minmax(0, 1fr))`,
+                      "minmax(0, 1fr)", // SKU
+                      "minmax(0, 1.33fr)", // قیمت
+                      ...(creditSale ? ["minmax(0, 1.33fr)"] : []), // قیمت اعتباری
+                      "minmax(0, 0.67fr)", // موجودی
+                      "minmax(0, 0.67fr)", // نقطه سفارش
+                      "auto", // سطل حذف
+                    ].join(" "),
                   } as React.CSSProperties
                 }
               >
@@ -2123,21 +2237,6 @@ export function AdminProductForm({
                             returnTo: `${pathname}?tab=${activeTab}`,
                           },
                         }}
-                        // پیش از خروج، انتخاب‌های کاربر را ذخیره می‌کنیم تا
-                        // پس از بازگشت از فرم قوانین ارسال حفظ شوند
-                        onClick={() =>
-                          saveProductDraft(draftScope, {
-                            name,
-                            description,
-                            saleType,
-                            creditSale,
-                            stepsText,
-                            categoryId,
-                            fixedValues,
-                            variants,
-                            activeTab,
-                          })
-                        }
                         title={t("admin.catalog.addShippingRule")}
                         aria-label={t("admin.catalog.addShippingRule")}
                         className="flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"

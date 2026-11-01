@@ -1355,7 +1355,11 @@ export function AdminPosPanel() {
             ))}
           </div>
         </div>
-          <div className="relative z-[60] max-lg:z-0">
+        <div
+          className={`relative z-[60] ${
+            customerSearchOpen ? "max-lg:z-[60]" : "max-lg:z-0"
+          }`}
+        >
           <Input
             id="pos-customer-name-input"
             label={t("admin.posCustomerName")}
@@ -1566,7 +1570,13 @@ export function AdminPosPanel() {
       </div>
 
       {/* ── نوار جستجو ── */}
-      <div className="relative z-50 max-lg:z-0">
+      <div
+        className={`relative z-50 ${
+          displayedSearchResults.length > 0 || (searching && search.trim())
+            ? "max-lg:z-[50]"
+            : "max-lg:z-0"
+        }`}
+      >
         <AdminPanelSearchBar
           value={search}
           onChange={(value) => {
@@ -1827,7 +1837,7 @@ export function AdminPosPanel() {
           ref={paymentSummaryRef}
           className={`grid grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 md:grid-cols-[1.8fr_1.2fr] md:gap-1.5 ${isProforma ? "hidden" : ""}`}
         >
-          <div className="min-w-0 md:pe-6">
+          <div className="min-w-0 md:pe-4">
           <div className="mb-1 grid grid-cols-[8rem_8rem_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
             <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
               {isPayoutMode ? "روش پرداخت به مشتری" : "روش پرداخت"}
@@ -1916,7 +1926,7 @@ export function AdminPosPanel() {
           </div>
           </div>
 
-          <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 md:border-s md:border-t-0 md:ps-6 md:pt-0">
+          <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 md:border-s md:border-t-0 md:ps-4 md:pt-0">
             <div className="flex flex-col gap-1 text-sm">
             <div className="flex justify-between text-gray-500 dark:text-gray-300">
               <span>جمع کل</span>

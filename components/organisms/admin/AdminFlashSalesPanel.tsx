@@ -305,7 +305,7 @@ export function AdminFlashSalesPanel() {
                 onClick={() => openFormForProduct(row)}
                 className={`${
                   hasSale ? ADMIN_ACTION_NEUTRAL : ADMIN_ACTION_SUCCESS
-                } inline-grid min-h-[38px] place-items-center admin-action-btn--shrink max-lg:min-h-0 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight lg:box-border lg:w-full lg:min-w-0 lg:max-w-full lg:px-2 lg:py-1.5 lg:text-xs`}
+                } inline-grid place-items-center admin-action-btn--shrink max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight lg:box-border lg:w-full lg:min-w-0 lg:max-w-full lg:px-2 lg:py-px lg:text-xs`}
               >
                 <span
                   className={`col-start-1 row-start-1 whitespace-nowrap ${
