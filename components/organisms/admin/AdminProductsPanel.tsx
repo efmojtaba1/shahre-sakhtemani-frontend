@@ -14,6 +14,7 @@ import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanel
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { useAdminProducts } from "@/hooks/queries/use-admin-products";
+import { useIsMobileView } from "@/hooks/use-is-mobile-view";
 import {
   filterAdminProducts,
   filterAdminProductsByStatus,
@@ -58,6 +59,7 @@ function productStatusLabel(
  */
 export function AdminProductsPanel() {
   const { t, locale, formatDateTime } = useLocale();
+  const isMobileView = useIsMobileView();
   const { formatMoney, unitLabel } = useCurrency();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] =
@@ -317,7 +319,11 @@ export function AdminProductsPanel() {
         <AdminPanelSearchBar
           value={searchQuery}
           onChange={setSearchQuery}
-          placeholder={t("admin.productsSearchPlaceholder")}
+          placeholder={
+            isMobileView
+              ? t("admin.productsSearchPlaceholderShort")
+              : t("admin.productsSearchPlaceholder")
+          }
           endAction={
             <AdminBarcodeScanButton
               onScan={(code) => {

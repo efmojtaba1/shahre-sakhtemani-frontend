@@ -994,6 +994,7 @@
     "price": "Price",
     "pendingProducts": "Products pending approval",
     "productsSearchPlaceholder": "Search by name, SKU, or status…",
+    "productsSearchPlaceholderShort": "Search products",
     "productsFilterAll": "All",
     "productsStatusFilter": "Product status filter",
     "backToProductsList": "Back to products list",

@@ -994,6 +994,7 @@
     "price": "قیمت",
     "pendingProducts": "محصولات در انتظار تأیید",
     "productsSearchPlaceholder": "جستجو بر اساس نام، SKU یا وضعیت…",
+    "productsSearchPlaceholderShort": "جستجوی محصول",
     "productsFilterAll": "همه",
     "productsStatusFilter": "فیلتر وضعیت محصول",
     "backToProductsList": "بازگشت به لیست محصولات",

@@ -789,6 +789,7 @@
     "price": "السعر",
     "pendingProducts": "منتجات بانتظار الموافقة",
     "productsSearchPlaceholder": "البحث بالاسم أو SKU أو الحالة…",
+    "productsSearchPlaceholderShort": "البحث عن المنتجات",
     "productsFilterAll": "الكل",
     "productsStatusFilter": "تصفية حالة المنتج",
     "backToProductsList": "العودة إلى قائمة المنتجات",

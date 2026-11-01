@@ -28,6 +28,7 @@ import {
   useAdminPackagingTypes,
   useCreatePackagingType,
 } from "@/hooks/queries/use-admin-catalog-crud";
+import { useIsMobileView } from "@/hooks/use-is-mobile-view";
 import { appToast } from "@/lib/toast";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import { queryKeys } from "@/lib/query/keys";
@@ -210,19 +211,6 @@ const FORM_PANEL_CLASS =
 
 const TAB_CONTENT_CLASS =
   "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
-
-/** تشخیص ویو موبایل (زیر lg) — برای متن/کلاس‌هایی که با CSS قابل تعویض نیستند */
-function useIsMobileView(): boolean {
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 1023px)");
-    const update = () => setIsMobile(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-  return isMobile;
-}
 
 const SPECS_TAB_CLASS =
   "flex min-h-0 flex-1 flex-col gap-2 overflow-hidden " +
