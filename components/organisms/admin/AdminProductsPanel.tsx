@@ -304,7 +304,8 @@ export function AdminProductsPanel() {
           </button>
           <Link href="/admin/products/new" className={ADMIN_SECONDARY_ACTION_CLASS}>
             <Icon name="plus" className="h-4 w-4 shrink-0" />
-            <span>{t("admin.newProduct")}</span>
+            <span className="lg:hidden">{t("admin.product")}</span>
+            <span className="hidden lg:inline">{t("admin.newProduct")}</span>
           </Link>
         </div>
       </div>
