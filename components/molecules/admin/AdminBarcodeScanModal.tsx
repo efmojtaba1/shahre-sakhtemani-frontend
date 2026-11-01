@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
@@ -17,6 +17,11 @@ interface AdminBarcodeScanModalProps {
   onClose: () => void;
   /** پس از اسکن، دوربین برای اسکن محصول بعدی باز بماند */
   continuous?: boolean;
+  /**
+   * پنل اختیاری زیر ناحیهٔ دوربین (مثلاً لیست زندهٔ سبد در فروش حضوری).
+   * آرگومان close مودال را می‌بندد. بدون این prop، دوربین تمام‌صفحه می‌ماند.
+   */
+  belowPanel?: (close: () => void) => ReactNode;
 }
 
 /**
@@ -30,11 +35,19 @@ interface AdminBarcodeScanModalProps {
  * فریم‌ها را رندر کنند. به همین دلیل مودال از portal استفاده می‌کند
  * و دوربین فقط زمانی باز می‌شود که مودال واقعاً mount شده است.
  */
-export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = false }: AdminBarcodeScanModalProps) {
+export function AdminBarcodeScanModal({
+  open,
+  onScan,
+  onClose,
+  continuous = false,
+  belowPanel,
+}: AdminBarcodeScanModalProps) {
   const { t } = useLocale();
   const [mounted, setMounted] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [scanFeedback, setScanFeedback] = useState<"success" | "error" | null>(null);
+  /** درخواست بستن از پنل پایین — در effect اجرا می‌شود تا خواندن ref در رندر رخ ندهد */
+  const [panelCloseRequested, setPanelCloseRequested] = useState(false);
 
   // ریست وضعیت اسکن در هر شروعِ دوبارهٔ دوربین — الگوی تنظیم state در فاز رندر (جایگزین effect)
   const [prevOpen, setPrevOpen] = useState(open);
@@ -45,6 +58,7 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
     if (open) {
       setCameraError(false);
       setScanFeedback(null);
+      setPanelCloseRequested(false);
     }
   }
 
@@ -152,6 +166,13 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
     onCloseRef.current();
   }, [releaseCamera]);
 
+  // درخواست بستنِ پنل پایین — در effect اجرا می‌شود (خواندن ref در رندر ممنوع).
+  // ریست فلگ در بلوک adjust رندرِ هنگام open شدن انجام می‌شود.
+  useEffect(() => {
+    if (!panelCloseRequested) return;
+    stopCameraScan();
+  }, [panelCloseRequested, stopCameraScan]);
+
   // توقف دوربین در unmount
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- mounted فقط پس از mount/hydrate قابل تنظیم است؛ portal به document.body در SSR رندر نمی‌شود
@@ -251,16 +272,17 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
 
   return createPortal(
     <div
-      className="fixed inset-x-0 bottom-0 top-14 z-[120] flex items-center justify-center bg-black/80 lg:inset-0"
+      className="fixed inset-x-0 bottom-0 top-14 z-[120] flex flex-col bg-black/80 lg:inset-0"
       role="dialog"
       aria-modal="true"
       aria-label={t("admin.barcodeScanTitle")}
     >
-      {/* محیط دوربین — تصویر دوربین کل صفحه را می‌پوشاند */}
-      <div className="absolute inset-0 overflow-hidden bg-black">
+      {/* ناحیهٔ دوربین — بدون پنل پایین کل صفحه را می‌پوشاند؛ با پنل، بخش بالایی */}
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
+        {/* محیط دوربین — تصویر دوربین کل ناحیه را می‌پوشاند */}
         <video
           ref={videoRef}
-          className="h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover"
           autoPlay
           playsInline
           muted
@@ -288,53 +310,61 @@ export function AdminBarcodeScanModal({ open, onScan, onClose, continuous = fals
             </div>
           </div>
         )}
-      </div>
 
-      {/* قاب اسکن وسط تصویر */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <div
-          ref={scanFrameRef}
-          className="h-24 w-[82vw] max-w-[24rem] rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)] sm:h-32 lg:h-40 lg:w-72"
-        />
-      </div>
+        {/* قاب اسکن وسط ناحیهٔ دوربین */}
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div
+            ref={scanFrameRef}
+            className="h-24 w-[82vw] max-w-[24rem] rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)] sm:h-32 lg:h-40 lg:w-72"
+          />
+        </div>
 
-      {/* هدر: عنوان و دکمهٔ بستن */}
-      <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 bg-gradient-to-b from-black/70 to-transparent px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1rem)]">
-        <p className="font-dana-demibold text-sm text-white">
-          {t("admin.barcodeScanScanning")}
-        </p>
-        <button
-          type="button"
-          onClick={stopCameraScan}
-          aria-label={t("common.close")}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
-        >
-          <svg
-            className="h-5 w-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden
+        {/* هدر: عنوان و دکمهٔ بستن */}
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 bg-gradient-to-b from-black/70 to-transparent px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1rem)]">
+          <p className="font-dana-demibold text-sm text-white">
+            {t("admin.barcodeScanScanning")}
+          </p>
+          <button
+            type="button"
+            onClick={stopCameraScan}
+            aria-label={t("common.close")}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M6 18 18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
+            <svg
+              className="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M6 18 18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+
+        {/* راهنمای پایین ناحیهٔ دوربین */}
+        <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-8 text-center font-dana text-xs text-white/80">
+          {t("admin.barcodeScanHint")}
+        </p>
+
+        {cameraError ? (
+          <p className="absolute bottom-16 left-1/2 z-10 w-[min(90vw,32rem)] -translate-x-1/2 rounded-lg bg-black/75 px-4 py-3 text-center font-dana text-sm text-white">
+            {t("admin.barcodeScanCameraError")}
+          </p>
+        ) : null}
       </div>
 
-      {/* راهنمای پایین صفحه */}
-      <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-8 text-center font-dana text-xs text-white/80">
-        {t("admin.barcodeScanHint")}
-      </p>
-
-      {cameraError ? (
-        <p className="absolute bottom-16 left-1/2 z-10 w-[min(90vw,32rem)] -translate-x-1/2 rounded-lg bg-black/75 px-4 py-3 text-center font-dana text-sm text-white">
-          {t("admin.barcodeScanCameraError")}
-        </p>
+      {/* پنل اختیاری زیر دوربین — مثلاً لیست زندهٔ سبد در فروش حضوری تا کاربر
+          همزمان با اسکن، محصولات اضافه‌شده را ببیند. close مودال را می‌بندد. */}
+      {belowPanel ? (
+        <div className="relative z-10 flex max-h-[55%] min-h-0 shrink-0 flex-col overflow-hidden border-t border-white/10 bg-zinc-950/95 backdrop-blur-sm">
+          {belowPanel(() => setPanelCloseRequested(true))}
+        </div>
       ) : null}
     </div>,
     document.body,

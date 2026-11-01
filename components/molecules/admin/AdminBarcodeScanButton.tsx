@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "react-toastify";
 import { AdminBarcodeScanModal } from "@/components/molecules/admin/AdminBarcodeScanModal";
 import { isCameraScanSupported } from "@/lib/barcode-detector";
@@ -15,6 +15,11 @@ interface AdminBarcodeScanButtonProps {
   size?: "md" | "lg";
   /** پس از اسکن، دوربین برای اسکن بعدی باز بماند */
   continuous?: boolean;
+  /**
+   * پنل اختیاری زیر ناحیهٔ دوربین در مودال اسکن (مثلاً سبد زندهٔ فروش حضوری).
+   * آرگومان close مودال را می‌بندد.
+   */
+  scanPanel?: (close: () => void) => ReactNode;
 }
 
 /**
@@ -29,6 +34,7 @@ export function AdminBarcodeScanButton({
   className = "",
   size = "md",
   continuous = false,
+  scanPanel,
 }: AdminBarcodeScanButtonProps) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
@@ -104,6 +110,7 @@ export function AdminBarcodeScanButton({
         }}
         onClose={() => setOpen(false)}
         continuous={continuous}
+        belowPanel={scanPanel}
       />
     </>
   );

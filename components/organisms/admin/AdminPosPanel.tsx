@@ -1588,11 +1588,76 @@ export function AdminPosPanel() {
           inputClassName="font-dana"
           endAction={
             <AdminBarcodeScanButton
-              size="md"
-              onScan={handleScan}
-              continuous
-              className="pointer-events-auto"
-            />
+                size="md"
+                onScan={handleScan}
+                continuous
+                className="pointer-events-auto"
+                scanPanel={(close) => (
+                  <div className="flex min-h-0 flex-1 flex-col">
+                    {/* هدر: عنوان + تعداد اقلام اسکن‌شده */}
+                    <div className="flex shrink-0 items-center justify-between px-4 pb-2 pt-3">
+                      <span className="font-dana-demibold text-sm text-white">
+                        {t("admin.posScanCartTitle")}
+                      </span>
+                      <span className="rounded-full bg-orange-500/20 px-2 py-0.5 text-[11px] font-dana text-orange-300">
+                        {formatAmountDigits(cart.length, locale)}
+                      </span>
+                    </div>
+                    {/* لیست زندهٔ اقلام — با هر اسکن همین‌جا دیده می‌شود */}
+                    <div className="min-h-0 flex-1 overflow-y-auto px-2">
+                      {cart.length === 0 ? (
+                        <p className="px-2 py-5 text-center text-xs font-dana text-gray-500">
+                          {t("admin.posScanCartEmpty")}
+                        </p>
+                      ) : (
+                        cart.map((item) => (
+                          <div
+                            key={item.variationId}
+                            className="flex items-center justify-between gap-3 border-b border-white/5 px-2 py-2 last:border-b-0"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-dana text-white">
+                                {item.name}
+                              </p>
+                              {item.variationName ? (
+                                <p className="truncate text-[11px] font-dana text-gray-400">
+                                  {item.variationName}
+                                </p>
+                              ) : null}
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-dana text-white">
+                                ×{formatAmountDigits(item.qty, locale)}
+                              </span>
+                              <span className="min-w-[5.5rem] text-end text-xs font-dana tabular-nums text-gray-200">
+                                {formatMoney(item.unitPrice * item.qty)}
+                              </span>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    {/* جمع‌بندی + پایان اسکن */}
+                    <div className="shrink-0 space-y-1.5 border-t border-white/10 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2.5">
+                      <div className="flex justify-between text-xs font-dana text-gray-400">
+                        <span>جمع کل</span>
+                        <span>{formatMoney(cartTotals.subtotal)}</span>
+                      </div>
+                      <div className="flex justify-between font-dana-demibold text-sm text-white">
+                        <span>قابل پرداخت</span>
+                        <span>{formatMoney(cartTotals.payable)}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={close}
+                        className="w-full rounded-xl bg-orange-500 py-2.5 text-sm font-dana-demibold text-white transition-colors hover:bg-orange-600"
+                      >
+                        {t("admin.posScanFinish")}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              />
           }
         />
           {(displayedSearchResults.length > 0 || (searching && search.trim())) && (
