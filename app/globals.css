@@ -305,6 +305,19 @@ html.dark .admin-table-sticky-th::after {
     background-color: rgb(255 255 255 / 0.14);
 }
 
+/* خط قرمز انیمیشنی اسکنر داخل قاب اسکن بارکد — بالا/پایین رفتن پیوسته */
+@keyframes admin-scanline {
+    0% {
+        top: 8%;
+    }
+    50% {
+        top: 88%;
+    }
+    100% {
+        top: 8%;
+    }
+}
+
 /* وقتی لیست اسکرول دارد، ارتفاع ردیف‌ها طوری تنظیم می‌شود که آخرین ردیف قابل‌مشاهده کامل باشد */
 .admin-list-scroller-hidden.admin-list-rows-snapped table tbody tr {
     height: var(--admin-list-row-height);

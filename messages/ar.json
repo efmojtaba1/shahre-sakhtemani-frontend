@@ -1162,7 +1162,7 @@
     "barcodeScanUnsupported": "هذا النظام لا يدعم الوصول إلى الكاميرا أو أن الصفحة ليست في سياق آمن",
     "barcodeScanCameraError": "تعذر الوصول إلى الكاميرا. تحقق من الاتصال الآمن وإذن الكاميرا في المتصفح.",
     "barcodeScanSuccess": "تم مسح الباركود بنجاح",
-    "barcodeScanHint": "ضع الباركود أو رمز QR داخل الإطار",
+    "barcodeScanHint": "امسح الباركود أو رمز QR",
     "posProductModal": {
       "title": "اختيار المنت",
       "sku": "رقم المستودع",

@@ -20,6 +20,8 @@ interface AdminBarcodeScanButtonProps {
    * آرگومان close مودال را می‌بندد.
    */
   scanPanel?: (close: () => void) => ReactNode;
+  /** محتوای انتهای هدر مودال — اگر داده شود به‌جای دکمهٔ ضربدر رندر می‌شود. */
+  headerEnd?: ReactNode;
 }
 
 /**
@@ -35,6 +37,7 @@ export function AdminBarcodeScanButton({
   size = "md",
   continuous = false,
   scanPanel,
+  headerEnd,
 }: AdminBarcodeScanButtonProps) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
@@ -111,6 +114,7 @@ export function AdminBarcodeScanButton({
         onClose={() => setOpen(false)}
         continuous={continuous}
         belowPanel={scanPanel}
+        headerEnd={headerEnd}
       />
     </>
   );

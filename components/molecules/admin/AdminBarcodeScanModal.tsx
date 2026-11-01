@@ -22,6 +22,11 @@ interface AdminBarcodeScanModalProps {
    * آرگومان close مودال را می‌بندد. بدون این prop، دوربین تمام‌صفحه می‌ماند.
    */
   belowPanel?: (close: () => void) => ReactNode;
+  /**
+   * محتوای انتهای هدر (سمت چپ) — اگر داده شود به‌جای دکمهٔ ضربدر رندر می‌شود
+   * (مثلاً بج تعداد اقلام اسکن‌شده در فروش حضوری که بستن با «پایان اسکن» است).
+   */
+  headerEnd?: ReactNode;
 }
 
 /**
@@ -41,6 +46,7 @@ export function AdminBarcodeScanModal({
   onClose,
   continuous = false,
   belowPanel,
+  headerEnd,
 }: AdminBarcodeScanModalProps) {
   const { t } = useLocale();
   const [mounted, setMounted] = useState(false);
@@ -289,69 +295,78 @@ export function AdminBarcodeScanModal({
           {...({ controls: false } as Record<string, unknown>)}
         />
         <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/10" />
-        {scanFeedback && (
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center" aria-live="polite">
-            <div
-              className={`flex h-20 w-20 items-center justify-center rounded-full text-white shadow-xl ring-4 ring-white/30 ${
-                scanFeedback === "success" ? "bg-emerald-500" : "bg-red-600"
-              }`}
-              role="status"
-              aria-label={scanFeedback === "success" ? "اسکن موفق" : "اسکن ناموفق"}
-            >
-              {scanFeedback === "success" ? (
-                <svg className="h-11 w-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
-                  <path d="m5 12 4 4L19 6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              ) : (
-                <svg className="h-11 w-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
-                  <path d="m7 7 10 10M17 7 7 17" strokeLinecap="round" />
-                </svg>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* قاب اسکن — موبایل: دقیقا از زیر جای نوار بالایی پنل مدیریت (top-14) شروع می‌شود؛
-            صفحه حالا تمام‌صفحه است و روی نوار پنل را می‌پوشاند. دسکتاپ: وسط ناحیهٔ دوربین */}
+            صفحه حالا تمام‌صفحه است و روی نوار پنل را می‌پوشاند. دسکتاپ: وسط ناحیهٔ دوربین.
+            تیک/ضربدر بازخورد داخل همین لنگر رندر می‌شود تا همیشه وسط قاب بافتد. */}
         <div className="pointer-events-none absolute inset-0 flex items-start justify-center pt-14 lg:items-center lg:pt-0">
-          <div
-            ref={scanFrameRef}
-            className="h-28 w-[82vw] max-w-[24rem] rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)] sm:h-32 lg:h-40 lg:w-72"
-          />
+          <div className="relative">
+            <div
+              ref={scanFrameRef}
+              className="relative h-28 w-[82vw] max-w-[24rem] overflow-hidden rounded-2xl border-2 border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)] sm:h-32 lg:h-40 lg:w-72"
+            >
+              {/* خط قرمز انیمیشنی اسکنر */}
+              <div className="absolute inset-x-3 h-0.5 rounded-full bg-red-500 shadow-[0_0_12px_rgba(239,68,68,0.85)] animate-[admin-scanline_2.4s_ease-in-out_infinite]" />
+            </div>
+            {scanFeedback && (
+              <div className="absolute inset-0 z-20 flex items-center justify-center" aria-live="polite">
+                <div
+                  className={`flex h-20 w-20 items-center justify-center rounded-full text-white shadow-xl ring-4 ring-white/30 ${
+                    scanFeedback === "success" ? "bg-emerald-500" : "bg-red-600"
+                  }`}
+                  role="status"
+                  aria-label={scanFeedback === "success" ? "اسکن موفق" : "اسکن ناموفق"}
+                >
+                  {scanFeedback === "success" ? (
+                    <svg className="h-11 w-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+                      <path d="m5 12 4 4L19 6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  ) : (
+                    <svg className="h-11 w-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+                      <path d="m7 7 10 10M17 7 7 17" strokeLinecap="round" />
+                    </svg>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* هدر: عنوان و دکمهٔ بستن */}
+        {/* هدر: عنوان + بج تعداد (فروش حضوری) یا دکمهٔ بستن */}
         <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 bg-gradient-to-b from-black/70 to-transparent px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1rem)]">
           <p className="font-dana-demibold text-sm text-white">
             {t("admin.barcodeScanScanning")}
           </p>
-          <button
-            type="button"
-            onClick={stopCameraScan}
-            aria-label={t("common.close")}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
-          >
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden
+          {headerEnd ?? (
+            <button
+              type="button"
+              onClick={stopCameraScan}
+              aria-label={t("common.close")}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 18 18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
+              <svg
+                className="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M6 18 18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          )}
         </div>
 
-        {/* راهنمای پایین ناحیهٔ دوربین */}
-        <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-8 text-center font-dana text-xs text-white/80">
-          {t("admin.barcodeScanHint")}
-        </p>
+        {/* راهنما — وقتی پنل پایین داریم بالای همان پنل می‌نشیند تا لیست دقیقا بعد از آن شروع شود */}
+        {!belowPanel && (
+          <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-8 text-center font-dana text-xs text-white/80">
+            {t("admin.barcodeScanHint")}
+          </p>
+        )}
 
         {cameraError ? (
           <p className="absolute bottom-16 left-1/2 z-10 w-[min(90vw,32rem)] -translate-x-1/2 rounded-lg bg-black/75 px-4 py-3 text-center font-dana text-sm text-white">
@@ -361,9 +376,13 @@ export function AdminBarcodeScanModal({
       </div>
 
       {/* پنل اختیاری زیر دوربین — مثلاً لیست زندهٔ سبد در فروش حضوری تا کاربر
-          همزمان با اسکن، محصولات اضافه‌شده را ببیند. close مودال را می‌بندد. */}
+          همزمان با اسکن، محصولات اضافه‌شده را ببیند. close مودال را می‌بندد.
+          راهنما بالای پنل است تا لیست دقیقا بعد از آن شروع شود. */}
       {belowPanel ? (
-        <div className="relative z-10 flex max-h-[55%] min-h-0 shrink-0 flex-col overflow-hidden border-t border-white/10 bg-zinc-950/95 backdrop-blur-sm">
+        <div className="relative z-10 flex max-h-[55%] min-h-0 shrink-0 flex-col overflow-hidden bg-zinc-950/95 backdrop-blur-sm">
+          <p className="shrink-0 px-4 pb-1.5 pt-2 text-center font-dana text-xs text-white/80">
+            {t("admin.barcodeScanHint")}
+          </p>
           {belowPanel(() => setPanelCloseRequested(true))}
         </div>
       ) : null}

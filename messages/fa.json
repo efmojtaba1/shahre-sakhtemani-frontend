@@ -1266,7 +1266,7 @@
     "barcodeScanUnsupported": "این سیستم از دوربین پشتیبانی نمی‌کند یا صفحه اتصال امن ندارد",
     "barcodeScanCameraError": "دسترسی به دوربین ممکن نیست. اتصال امن و مجوز دوربین مرورگر را بررسی کنید.",
     "barcodeScanSuccess": "بارکد با موفقیت اسکن شد",
-    "barcodeScanHint": "بارکد یا QR را داخل قاب وسط قرار دهید",
+    "barcodeScanHint": "بارکد یا QR را اسکن کنید",
     "posProductModal": {
       "title": "انتخاب محصول",
       "sku": "شماره انبارداری",
