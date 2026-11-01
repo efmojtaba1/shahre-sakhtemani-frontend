@@ -249,7 +249,11 @@ export function AdminShippingRulesPanel() {
             className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
           >
             <AdminBackIcon />
-            <span>{t("admin.catalog.continueProductForm")}</span>
+            <span>
+              {returnTo?.includes("/edit")
+                ? t("admin.catalog.continueProductEdit")
+                : t("admin.catalog.continueProductCreate")}
+            </span>
           </button>
         </div>
       ) : null}

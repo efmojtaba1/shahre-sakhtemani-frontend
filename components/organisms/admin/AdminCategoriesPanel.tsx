@@ -779,7 +779,9 @@ function CategoryEditPanel({
               >
                 {update.isPending
                   ? t("common.saving")
-                  : t("admin.catalog.continueProductForm")}
+                  : returnTo?.includes("/edit")
+                    ? t("admin.catalog.continueProductEdit")
+                    : t("admin.catalog.continueProductCreate")}
               </button>
             ) : (
               <>

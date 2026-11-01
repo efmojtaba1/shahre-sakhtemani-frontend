@@ -441,6 +441,7 @@ export function AdminProductSecondaryNavAction({
   productStatus,
   onTogglePublish,
   togglePending,
+  isEdit = false,
 }: {
   mapPickerOpen: boolean;
   onCloseMapPicker: () => void;
@@ -448,6 +449,8 @@ export function AdminProductSecondaryNavAction({
   productStatus?: "active" | "pending" | "inactive" | "out_of_stock";
   onTogglePublish?: () => void;
   togglePending?: boolean;
+  /** فرم ویرایش محصول؟ — لیبل «ادامه» بر اساس حالت ثبت/ویرایش */
+  isEdit?: boolean;
 }) {
   const { t } = useLocale();
   const isPublished = productStatus === "active";
@@ -460,7 +463,11 @@ export function AdminProductSecondaryNavAction({
         className={ADMIN_SECONDARY_ACTION_CLASS}
       >
         <AdminBackIcon />
-        <span>{t("admin.catalog.continueProductRegistration")}</span>
+        <span>
+          {isEdit
+            ? t("admin.catalog.continueProductEdit")
+            : t("admin.catalog.continueProductCreate")}
+        </span>
       </button>
     );
   }

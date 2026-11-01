@@ -893,6 +893,8 @@
       "scopeMap": "انتخاب از روی نقشه",
       "mapPickerTitle": "انتخاب محدوده ارسال",
       "continueProductRegistration": "ادامه ی ثبت محصول",
+      "continueProductCreate": "ادامه ثبت محصول",
+      "continueProductEdit": "ادامه ویرایش محصول",
       "mapDrawHint": "با ابزارهای سمت چپ نقشه، چندضلعی یا دایره بکشید.",
       "mapConfirmZone": "تأیید محدوده",
       "mapClearZone": "پاک کردن",

@@ -55,6 +55,7 @@ export function AdminProductEditPanel({ productId }: AdminProductEditPanelProps)
           productStatus={product.status}
           onTogglePublish={() => toggle.mutate(product.id)}
           togglePending={toggle.isPending}
+          isEdit
         />
       </div>
 

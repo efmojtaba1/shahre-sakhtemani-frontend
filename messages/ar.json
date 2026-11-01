@@ -941,6 +941,8 @@
       "noCategoryAttributes": "لم تُعرَّف سمات لهذا التصنيف بعد.",
       "defineCategoryAttributes": "تعريف سمات هذا التصنيف",
       "continueProductForm": "متابعة نموذج المنتج",
+      "continueProductCreate": "متابعة تسجيل المنتج",
+      "continueProductEdit": "متابعة تعديل المنتج",
       "submitSummaryTitle": "ملخص المعلومات المدخلة",
       "summaryNotSet": "—",
       "summaryImagesCount": "{count} من {max} صورة",

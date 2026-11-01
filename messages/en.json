@@ -904,6 +904,8 @@
       "scopeMap": "Select from map",
       "mapPickerTitle": "Delivery area on map",
       "continueProductRegistration": "Continue product registration",
+      "continueProductCreate": "Continue creating product",
+      "continueProductEdit": "Continue editing product",
       "mapDrawHint": "Use the tools on the left to draw a polygon or circle.",
       "mapConfirmZone": "Confirm area",
       "mapClearZone": "Clear",
