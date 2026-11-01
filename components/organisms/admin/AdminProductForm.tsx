@@ -1800,10 +1800,34 @@ export function AdminProductForm({
                       )}
                 </div>
 
-                {/* نوع عرضه و مقادیر قابل سفارش: چیدمان وابسته به نوع فروش */}
+                {/* نوع عرضه و مقادیر قابل سفارش: چیدمان وابسته به نوع فروش —
+                    موبایل: باتم‌های نوع عرضه اول و فیلد مقادیر زیرشان؛
+                    دسکتاپ: دو ستون (نوع عرضه راست، مقادیر چپ) — بدون کلاس order */}
                 {saleType === "wholesale" ? (
                   <div className="grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
-                    <div className="min-w-0 space-y-1.5 lg:order-2">
+                    <div className="min-w-0 space-y-1.5">
+                      <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه</span>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {([
+                          ["retail", "خرده‌فروشی"],
+                          ["wholesale", "عمده‌فروشی"],
+                        ] as const).map(([val, label]) => (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() => setSaleType(val)}
+                            className={`flex h-[60px] min-w-0 flex-col items-center justify-center rounded-xl border-2 px-2 text-center transition-all ${
+                              saleType === val
+                                ? "border-orange-400 bg-orange-300/10"
+                                : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
+                            }`}
+                          >
+                            <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="min-w-0 space-y-1.5">
                       <span className="block text-[11px] font-dana text-gray-500 dark:text-gray-400">مقادیر قابل سفارش</span>
                       <div className="flex items-center gap-1.5">
                         <input
@@ -1850,28 +1874,6 @@ export function AdminProductForm({
                           حداقل یک مقدار وارد کنید — مشتری در فروشگاه فقط همین‌ها را می‌تواند انتخاب کند.
                         </p>
                       )}
-                    </div>
-                    <div className="min-w-0 space-y-1.5 lg:order-1">
-                      <span className={FORM_FIELD_LABEL_CLASS}>نوع عرضه</span>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {([
-                          ["retail", "خرده‌فروشی"],
-                          ["wholesale", "عمده‌فروشی"],
-                        ] as const).map(([val, label]) => (
-                          <button
-                            key={val}
-                            type="button"
-                            onClick={() => setSaleType(val)}
-                            className={`flex h-[60px] min-w-0 flex-col items-center justify-center rounded-xl border-2 px-2 text-center transition-all ${
-                              saleType === val
-                                ? "border-orange-400 bg-orange-300/10"
-                                : "border-gray-100 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-zinc-800"
-                            }`}
-                          >
-                            <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">{label}</span>
-                          </button>
-                        ))}
-                      </div>
                     </div>
                   </div>
                 ) : (
