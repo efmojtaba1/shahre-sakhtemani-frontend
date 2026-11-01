@@ -46,12 +46,12 @@ const MD3_PRIMARY =
 const MD3_TODAY_RING =
   "ring-1 ring-orange-300/70 ring-inset dark:ring-orange-200/60";
 const MD3_ICON_BTN =
-  "flex cursor-pointer items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40";
+  "flex cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40";
 const MD3_TEXT_BTN =
   "cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-dana-medium text-orange-400 transition-colors hover:bg-orange-300/10 dark:text-orange-300";
 
 const EDIT_NUMERIC_INPUT_CLASS =
-  "block w-full cursor-text rounded-lg border border-white/15 bg-zinc-900/80 px-2 py-1.5 text-center tabular-nums text-xs font-dana text-white outline-none focus:border-orange-300/60 focus:ring-1 focus:ring-orange-300/25";
+  "block w-full cursor-text rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1.5 text-center tabular-nums text-xs font-dana text-zinc-800 dark:border-white/15 dark:bg-zinc-900/80 dark:text-white outline-none focus:border-orange-300/60 focus:ring-1 focus:ring-orange-300/25";
 
 function PencilEditIcon({ className }: { className?: string }) {
   return (
@@ -193,7 +193,7 @@ export function AdminMd3DatePicker({
 
   return (
     <div
-      className="admin-dark-pop flex w-full flex-col overflow-hidden rounded-2xl bg-zinc-800 text-zinc-100 shadow-lg shadow-black/35"
+      className="flex w-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white text-zinc-800 shadow-lg shadow-zinc-800/20 dark:border-white/10 dark:bg-zinc-800 dark:text-zinc-100 dark:shadow-black/35"
       dir={rtl ? "rtl" : "ltr"}
       // mousedown+click داخل پیکر نباید به لیسنرهای document برسد: با تعویض نما
       // (مثلاً کلیک روی نام ماه) المانِ کلیک‌شده detach می‌شود و closestِ گارد
@@ -202,11 +202,11 @@ export function AdminMd3DatePicker({
       onClick={(e) => e.stopPropagation()}
     >
       <header className="bg-orange-300/12 px-3.5 pb-2.5 pt-3">
-        <p className="text-[0.65rem] font-dana text-zinc-400">
+        <p className="text-[0.65rem] font-dana text-zinc-500 dark:text-zinc-400">
           {t("admin.flashSale.datePicker.selectDate")}
         </p>
         <div className="mt-1 flex items-start justify-between gap-2">
-          <p className="min-w-0 flex-1 text-base leading-snug font-dana-demibold text-white">
+          <p className="min-w-0 flex-1 text-base leading-snug font-dana-demibold text-zinc-800 dark:text-white">
             {headline || t("admin.flashSale.pickDate")}
           </p>
           <button
@@ -234,7 +234,7 @@ export function AdminMd3DatePicker({
           {/* ترتیب DOM: روز، ماه، سال — در RTL روز راست‌ترین و سال چپ‌ترین (کنوانسیون فارسی) */}
           <div className="grid grid-cols-3 gap-1.5">
             <label className="space-y-1 text-center">
-              <span className="block text-[0.65rem] font-dana text-zinc-400">
+              <span className="block text-[0.65rem] font-dana text-zinc-500 dark:text-zinc-400">
                 {t("admin.flashSale.pickDay")}
               </span>
               <div className="w-full" dir="ltr">
@@ -252,7 +252,7 @@ export function AdminMd3DatePicker({
               </div>
             </label>
             <label className="space-y-1 text-center">
-              <span className="block text-[0.65rem] font-dana text-zinc-400">
+              <span className="block text-[0.65rem] font-dana text-zinc-500 dark:text-zinc-400">
                 {t("admin.flashSale.pickMonth")}
               </span>
               <div className="w-full" dir="ltr">
@@ -270,7 +270,7 @@ export function AdminMd3DatePicker({
               </div>
             </label>
             <label className="space-y-1 text-center">
-              <span className="block text-[0.65rem] font-dana text-zinc-400">
+              <span className="block text-[0.65rem] font-dana text-zinc-500 dark:text-zinc-400">
                 {t("admin.flashSale.pickYear")}
               </span>
               <div className="w-full" dir="ltr">
@@ -317,7 +317,7 @@ export function AdminMd3DatePicker({
                 <Icon name={nextYearIcon} className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-sm font-dana-demibold text-white">
+            <p className="text-sm font-dana-demibold text-zinc-800 dark:text-white">
               {digit(view.year)}
             </p>
           </div>
@@ -333,7 +333,7 @@ export function AdminMd3DatePicker({
                   className={`cursor-pointer rounded-lg px-1.5 py-1.5 text-xs font-dana transition-colors ${
                     isCurrent
                       ? MD3_PRIMARY
-                      : "text-zinc-300 hover:bg-white/8"
+                      : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/8"
                   }`}
                 >
                   {calendarMonthLabel(month, locale)}
@@ -366,7 +366,7 @@ export function AdminMd3DatePicker({
             <button
               type="button"
               onClick={() => setMode("yearMonth")}
-              className="inline-flex min-w-0 cursor-pointer items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-dana-demibold text-white hover:bg-white/5"
+              className="inline-flex min-w-0 cursor-pointer items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-dana-demibold text-zinc-800 hover:bg-zinc-100 dark:text-white dark:hover:bg-white/5"
             >
               <span className="truncate">{formatCalendarMonthYear(view, locale)}</span>
               <Icon name="chevron-down-mini" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
@@ -402,12 +402,12 @@ export function AdminMd3DatePicker({
                   onClick={() => selectDay(cell)}
                   className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-xs font-dana transition-all ${
                     disabled
-                      ? "cursor-not-allowed text-zinc-600"
+                      ? "cursor-not-allowed text-zinc-300 dark:text-zinc-600"
                       : isSelected
                         ? `cursor-pointer ${MD3_PRIMARY} font-dana-demibold`
                         : isToday
                           ? `cursor-pointer ${MD3_TODAY_RING} text-orange-300`
-                          : "cursor-pointer text-zinc-200 hover:bg-white/8"
+                          : "cursor-pointer text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/8"
                   }`}
                 >
                   {digit(cell.day)}

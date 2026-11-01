@@ -30,7 +30,7 @@ const MD3_PRIMARY =
 const MD3_TODAY_RING =
   "ring-1 ring-orange-300/70 ring-inset dark:ring-orange-200/60";
 const MD3_ICON_BTN =
-  "flex cursor-pointer items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40";
+  "flex cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40";
 const MD3_TEXT_BTN =
   "cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-dana-medium text-orange-400 transition-colors hover:bg-orange-300/10 dark:text-orange-300";
 /** روزهای میانی بازه — پس‌زمینهٔ نارنجی ملایم */
@@ -137,13 +137,13 @@ export function AdminMd3DateRangePicker({
 
   return (
     <div
-      className="admin-dark-pop flex w-full flex-col overflow-hidden rounded-2xl bg-zinc-800 text-zinc-100 shadow-lg shadow-black/35"
+      className="flex w-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white text-zinc-800 shadow-lg shadow-zinc-800/20 dark:border-white/10 dark:bg-zinc-800 dark:text-zinc-100 dark:shadow-black/35"
       dir={rtl ? "rtl" : "ltr"}
       onMouseDown={(e) => e.stopPropagation()}
     >
       <header className="bg-orange-300/12 px-3.5 pb-2.5 pt-3">
-        <p className="text-[0.65rem] font-dana text-zinc-400">{promptLabel}</p>
-        <p className="mt-1 min-w-0 text-base leading-snug font-dana-demibold text-white">
+        <p className="text-[0.65rem] font-dana text-zinc-500 dark:text-zinc-400">{promptLabel}</p>
+        <p className="mt-1 min-w-0 text-base leading-snug font-dana-demibold text-zinc-800 dark:text-white">
           {rangeHeadline || "\u00A0"}
         </p>
       </header>
@@ -171,7 +171,7 @@ export function AdminMd3DateRangePicker({
                 <Icon name={nextMonthIcon} className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-sm font-dana-demibold text-white">
+            <p className="text-sm font-dana-demibold text-zinc-800 dark:text-white">
               {digit(view.year)}
             </p>
           </div>
@@ -184,7 +184,7 @@ export function AdminMd3DateRangePicker({
                 className={`cursor-pointer rounded-lg px-1.5 py-1.5 text-xs font-dana transition-colors ${
                   view.month === month
                     ? MD3_PRIMARY
-                    : "text-zinc-300 hover:bg-white/8"
+                    : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/8"
                 }`}
               >
                 {calendarMonthLabel(month, locale)}
@@ -216,7 +216,7 @@ export function AdminMd3DateRangePicker({
             <button
               type="button"
               onClick={() => setMode("yearMonth")}
-              className="inline-flex min-w-0 cursor-pointer items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-dana-demibold text-white hover:bg-white/5"
+              className="inline-flex min-w-0 cursor-pointer items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-dana-demibold text-zinc-800 hover:bg-zinc-100 dark:text-white dark:hover:bg-white/5"
             >
               <span className="truncate">
                 {formatCalendarMonthYear(view, locale)}
@@ -266,14 +266,14 @@ export function AdminMd3DateRangePicker({
                   onClick={() => selectDay(cell)}
                   className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-xs font-dana transition-all ${
                     disabled
-                      ? "cursor-not-allowed text-zinc-600"
+                      ? "cursor-not-allowed text-zinc-300 dark:text-zinc-600"
                       : isStart || isEnd
                         ? `cursor-pointer ${MD3_PRIMARY} font-dana-demibold`
                         : inRange
                           ? `cursor-pointer ${RANGE_CELL_CLASS}`
                           : isToday
                             ? `cursor-pointer ${MD3_TODAY_RING} text-orange-300`
-                            : "cursor-pointer text-zinc-200 hover:bg-white/8"
+                            : "cursor-pointer text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/8"
                   }`}
                 >
                   {digit(cell.day)}
