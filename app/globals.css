@@ -278,7 +278,7 @@ select.bg-field:focus {
    متن ≥4.5:1، بوردر/نشانگر فوکوس ≥3:1 (WCAG 2.1 AA — 1.4.3 و 1.4.11).
    تم دارک و فروشگاه دست‌نخورده می‌مانند؛ پاپ‌اورهای همیشه‌تاریک
    (تقویم Md3 با کلاس admin-dark-pop) مستثنا هستند. */
-html:not(.dark) .dashboard-shell {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) {
   /* متن اکسنت لایت: ایندگوی برند (خواسته کاربر — طلایی متن خوانایی نداشت) */
   --admin-accent-text: var(--color-brand);         /* #5a57d6 — 5.6:1 روی سفید */
   --admin-accent-text-strong: var(--color-brand-dark); /* #4946c2 — 7.2:1 (hover) */
@@ -286,89 +286,89 @@ html:not(.dark) .dashboard-shell {
 }
 
 /* متن/لینک/آیکون اکسنت — در لایت ایندگو (در دارک همان طلایی orange-300 می‌ماند) */
-html:not(.dark) .dashboard-shell .text-orange-300,
-html:not(.dark) .dashboard-shell .text-orange-200,
-html:not(.dark) .dashboard-shell .text-orange-400,
-html:not(.dark) .dashboard-shell .text-orange-500 {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-orange-300,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-orange-200,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-orange-400,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-orange-500 {
   color: var(--admin-accent-text);
 }
-html:not(.dark) .dashboard-shell .text-orange-600,
-html:not(.dark) .dashboard-shell .text-amber-300,
-html:not(.dark) .dashboard-shell .text-amber-400,
-html:not(.dark) .dashboard-shell .text-amber-500,
-html:not(.dark) .dashboard-shell .text-amber-600 {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-orange-600,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-amber-300,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-amber-400,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-amber-500,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-amber-600 {
   color: var(--admin-accent-text);
 }
-html:not(.dark) .dashboard-shell .hover\:text-orange-200:hover,
-html:not(.dark) .dashboard-shell .hover\:text-orange-300:hover,
-html:not(.dark) .dashboard-shell .hover\:text-orange-400:hover,
-html:not(.dark) .dashboard-shell .hover\:text-orange-500:hover,
-html:not(.dark) .dashboard-shell .hover\:text-orange-600:hover {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:text-orange-200:hover,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:text-orange-300:hover,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:text-orange-400:hover,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:text-orange-500:hover,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:text-orange-600:hover {
   color: var(--admin-accent-text-strong);
 }
-html:not(.dark) .dashboard-shell .group-hover\:text-orange-400:is(:where(.group):hover *) {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .group-hover\:text-orange-400:is(:where(.group):hover *) {
   color: var(--admin-accent-text-strong);
 }
 
 /* طلایی — بوردر و نشانگر فوکوس */
-html:not(.dark) .dashboard-shell .border-orange-200 {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-orange-200 {
   border-color: var(--color-amber-400);
 }
-html:not(.dark) .dashboard-shell .border-orange-300,
-html:not(.dark) .dashboard-shell .border-orange-400,
-html:not(.dark) .dashboard-shell .border-orange-500 {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-orange-300,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-orange-400,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-orange-500 {
   border-color: var(--admin-gold-border);
 }
-html:not(.dark) .dashboard-shell .focus\:border-orange-300:focus,
-html:not(.dark) .dashboard-shell .focus\:border-orange-300\/60:focus,
-html:not(.dark) .dashboard-shell .focus\:border-orange-400:focus,
-html:not(.dark) .dashboard-shell .focus-visible\:border-orange-300:focus-visible,
-html:not(.dark) .dashboard-shell .focus-within\:border-orange-300:focus-within,
-html:not(.dark) .dashboard-shell .focus-within\:border-orange-300\/60:focus-within {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .focus\:border-orange-300:focus,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .focus\:border-orange-300\/60:focus,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .focus\:border-orange-400:focus,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .focus-visible\:border-orange-300:focus-visible,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .focus-within\:border-orange-300:focus-within,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .focus-within\:border-orange-300\/60:focus-within {
   border-color: var(--admin-gold-border);
 }
-html:not(.dark) .dashboard-shell .hover\:border-orange-200:hover {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:border-orange-200:hover {
   border-color: var(--color-amber-500);
 }
 /* بوردرهای پایه با آلفا (چیپ/استپ طلایی) */
-html:not(.dark) .dashboard-shell .border-orange-300\/40,
-html:not(.dark) .dashboard-shell .border-orange-300\/50 {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-orange-300\/40,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-orange-300\/50 {
   border-color: color-mix(in srgb, var(--admin-gold-border) 55%, transparent);
 }
-html:not(.dark) .dashboard-shell .hover\:border-orange-300\/40:hover,
-html:not(.dark) .dashboard-shell .hover\:border-orange-300\/50:hover,
-html:not(.dark) .dashboard-shell .hover\:border-orange-300\/55:hover,
-html:not(.dark) .dashboard-shell .hover\:border-orange-300\/60:hover,
-html:not(.dark) .dashboard-shell .hover\:border-orange-300\/70:hover {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:border-orange-300\/40:hover,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:border-orange-300\/50:hover,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:border-orange-300\/55:hover,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:border-orange-300\/60:hover,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:border-orange-300\/70:hover {
   border-color: color-mix(in srgb, var(--admin-gold-border) 60%, transparent);
 }
 
 /* هالهٔ ring طلایی — تزئینی؛ نشانگر اصلی فوکوس بوردر است */
-html:not(.dark) .dashboard-shell .ring-orange-300,
-html:not(.dark) .dashboard-shell .focus\:ring-orange-300\/20:focus,
-html:not(.dark) .dashboard-shell .focus\:ring-orange-300\/25:focus,
-html:not(.dark) .dashboard-shell .focus\:ring-orange-300\/30:focus,
-html:not(.dark) .dashboard-shell .focus-visible\:ring-orange-300\/20:focus-visible,
-html:not(.dark) .dashboard-shell .focus-within\:ring-orange-300\/20:focus-within,
-html:not(.dark) .dashboard-shell .focus-within\:ring-orange-300\/40:focus-within,
-html:not(.dark) .dashboard-shell .hover\:ring-orange-300\/35:hover {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .ring-orange-300,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .focus\:ring-orange-300\/20:focus,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .focus\:ring-orange-300\/25:focus,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .focus\:ring-orange-300\/30:focus,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .focus-visible\:ring-orange-300\/20:focus-visible,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .focus-within\:ring-orange-300\/20:focus-within,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .focus-within\:ring-orange-300\/40:focus-within,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:ring-orange-300\/35:hover {
   --tw-ring-color: color-mix(in srgb, var(--admin-gold-border) 35%, transparent);
 }
 
 /* خاکستری‌های کم‌کنتراست متن */
-html:not(.dark) .dashboard-shell .text-gray-400 { color: var(--color-gray-500); }
-html:not(.dark) .dashboard-shell .text-zinc-400 { color: var(--color-zinc-500); }
-html:not(.dark) .dashboard-shell .text-zinc-300 { color: var(--color-zinc-500); }
-html:not(.dark) .dashboard-shell .text-gray-300 { color: var(--color-gray-400); }
-html:not(.dark) .dashboard-shell .text-red-400 { color: var(--color-red-600); }
-html:not(.dark) .dashboard-shell .hover\:text-red-400:hover { color: var(--color-red-600); }
-html:not(.dark) .dashboard-shell .hover\:text-red-600:hover { color: var(--color-red-700); }
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-gray-400 { color: var(--color-gray-500); }
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-zinc-400 { color: var(--color-zinc-500); }
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-zinc-300 { color: var(--color-zinc-500); }
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-gray-300 { color: var(--color-gray-400); }
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .text-red-400 { color: var(--color-red-600); }
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:text-red-400:hover { color: var(--color-red-600); }
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .hover\:text-red-600:hover { color: var(--color-red-700); }
 
 /* بوردرهای نامرئی کارت/جدول/فرم روی سفید */
-html:not(.dark) .dashboard-shell .border-gray-100 { border-color: var(--color-zinc-200); }
-html:not(.dark) .dashboard-shell .border-gray-200 { border-color: var(--color-zinc-300); }
-html:not(.dark) .dashboard-shell .border-gray-300,
-html:not(.dark) .dashboard-shell .border-zinc-300 {
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-gray-100 { border-color: var(--color-zinc-200); }
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-gray-200 { border-color: var(--color-zinc-300); }
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-gray-300,
+html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-zinc-300 {
   border-color: var(--color-zinc-400);
 }
 

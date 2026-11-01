@@ -413,7 +413,7 @@ export function AdminLocaleTimeField({
             role="dialog"
             aria-modal="true"
             aria-label={label}
-            className="fixed z-[200] rounded-xl border border-gray-100 bg-white p-3 shadow-lg dark:border-white/10 dark:bg-zinc-800"
+            className="admin-pop-light fixed z-[200] rounded-xl border border-gray-100 bg-white p-3 shadow-lg dark:border-white/10 dark:bg-zinc-800"
             style={{
               top: resolvedStyle.top,
               left: resolvedStyle.left,

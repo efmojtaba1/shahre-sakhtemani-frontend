@@ -315,7 +315,7 @@ export function AdminLocaleDateField({
             role="dialog"
             aria-modal="true"
             aria-label={label}
-            className="fixed z-[200]"
+            className="admin-pop-light fixed z-[200]"
             style={{
               top: resolvedStyle.top,
               left: resolvedStyle.left,
