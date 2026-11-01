@@ -2414,7 +2414,7 @@ export function AdminProductForm({
             <div className={SPECS_TAB_CLASS}>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 min-h-0">
                 {/* ستون ۱: مشخصات */}
-                <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3 min-h-0 overflow-y-auto lg:[-ms-overflow-style:none] lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden">
+                <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3 min-h-0 overflow-y-auto admin-inset-scrollbar">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-orange-300/15 flex items-center justify-center">
                       <Icon name="cube" className="w-4 h-4 text-orange-300" />
@@ -2460,7 +2460,7 @@ export function AdminProductForm({
                 </div>
 
                 {/* ستون ۲: ویژگی‌ها و تنوع‌ها */}
-                <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3 min-h-0 overflow-y-auto lg:[-ms-overflow-style:none] lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden">
+                <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3 min-h-0 overflow-y-auto admin-inset-scrollbar">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-orange-300/15 flex items-center justify-center">
                       <Icon name="rectangle-stack" className="w-4 h-4 text-orange-300" />
@@ -2536,7 +2536,7 @@ export function AdminProductForm({
                 </div>
 
                 {/* ستون ۳: ارسال */}
-                <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3 min-h-0 overflow-y-auto lg:[-ms-overflow-style:none] lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden">
+                <div className="rounded-2xl border border-gray-100 dark:border-white/5 p-4 flex flex-col gap-3 min-h-0 overflow-y-auto admin-inset-scrollbar">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-orange-300/15 flex items-center justify-center">
                       <Icon name="truck" className="w-4 h-4 text-orange-300" />

@@ -524,6 +524,61 @@ html.dark .admin-table-sticky-th::after {
     }
 }
 
+/*
+ * اسکرول‌بار همیشه‌نمایان پنل ادمین (ویو موبایل):
+ * - شست با فاصله از لبهٔ باکس (بوردرِ شفاف + background-clip) و گوشهٔ گرد
+ * - ریل/تراک شفاف تا چیزی از گوشهٔ گرد باکس بیرون نزند
+ * - در دسکتاپ (lg+) مخفی — لیست‌های دسکتاپ ریل اختصاصی دارند
+ */
+.admin-inset-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #d4d4d8 transparent;
+}
+
+.admin-inset-scrollbar::-webkit-scrollbar {
+    width: 14px;
+    background: transparent;
+}
+
+.admin-inset-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+    margin-block: 6px;
+}
+
+.admin-inset-scrollbar::-webkit-scrollbar-thumb {
+    background: #e4e4e7;
+    background-clip: content-box;
+    border: 4px solid transparent;
+    border-radius: 9999px;
+    min-height: 40px;
+}
+
+.admin-inset-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: #d4d4d8;
+}
+
+html.dark .admin-inset-scrollbar {
+    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+
+html.dark .admin-inset-scrollbar::-webkit-scrollbar-thumb {
+    background-color: rgb(255 255 255 / 0.14);
+}
+
+html.dark .admin-inset-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(255 255 255 / 0.26);
+}
+
+@media (min-width: 1024px) {
+    .admin-inset-scrollbar {
+        scrollbar-width: none;
+    }
+
+    .admin-inset-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+}
+
 /* جلوگیری از فلش فوتر هنگام لود checkout */
 .checkout-page-shell {
     min-height: calc(100dvh - var(--site-header-mobile) - 10rem);
