@@ -1008,6 +1008,7 @@
     "publishProduct": "انتشار محصول",
     "unpublishProduct": "توقف انتشار",
     "republishProduct": "انتشار مجدد",
+    "republishProductShort": "انتشار",
     "statusPublished": "منتشر شده",
     "statusPending": "در انتظار",
     "statusUnpublished": "توقف انتشار",

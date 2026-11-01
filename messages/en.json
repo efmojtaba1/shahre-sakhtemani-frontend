@@ -1008,6 +1008,7 @@
     "publishProduct": "Publish product",
     "unpublishProduct": "Unpublish product",
     "republishProduct": "Republish product",
+    "republishProductShort": "Publish",
     "statusPublished": "Published",
     "statusPending": "Pending",
     "statusUnpublished": "Unpublished",

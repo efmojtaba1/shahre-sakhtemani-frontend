@@ -802,6 +802,7 @@
     "publishProduct": "نشر المنتج",
     "unpublishProduct": "إيقاف النشر",
     "republishProduct": "إعادة النشر",
+    "republishProductShort": "نشر",
     "statusPublished": "منشور",
     "statusPending": "قيد الانتظار",
     "statusUnpublished": "متوقف عن النشر",

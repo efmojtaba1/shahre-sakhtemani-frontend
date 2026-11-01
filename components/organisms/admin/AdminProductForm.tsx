@@ -480,12 +480,20 @@ export function AdminProductSecondaryNavAction({
           {isPublished
             ? t("admin.unpublishProduct")
             : productStatus === "inactive" || productStatus === "out_of_stock"
-              ? t("admin.republishProduct")
+              ? (
+                <>
+                  {/* موبایل: «انتشار» کوتاه‌تر است */}
+                  <span className="lg:hidden">{t("admin.republishProductShort")}</span>
+                  <span className="hidden lg:inline">{t("admin.republishProduct")}</span>
+                </>
+              )
               : t("admin.publishProduct")}
         </button>
       )}
       <Link href="/admin/products" className={ADMIN_SECONDARY_ACTION_CLASS}>
-        <AdminBackIcon />
+        <span className="max-lg:hidden">
+          <AdminBackIcon />
+        </span>
         <span>{t(backLabelKey)}</span>
       </Link>
     </div>
@@ -1910,16 +1918,16 @@ export function AdminProductForm({
                     <div
                       className={
                         // توزیع عرض فرم بین ویژگی‌های ثابت:
-                        // موبایل: ۱ ویژگی → تمام‌عرض، ۲+ ویژگی → ۲ ستون
+                        // موبایل: هر ویژگی یک ردیف کامل
                         // دسکتاپ: تا ۴ ستون مساوی، بیشتر → همان ۴ ستون می‌شکند
                         (
                           {
                             1: "grid grid-cols-1 gap-2 lg:grid-cols-1 lg:gap-2",
-                            2: "grid grid-cols-2 gap-2 lg:grid-cols-2 lg:gap-2",
-                            3: "grid grid-cols-2 gap-2 lg:grid-cols-3 lg:gap-2",
+                            2: "grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-2",
+                            3: "grid grid-cols-1 gap-2 lg:grid-cols-3 lg:gap-2",
                           } as Record<number, string>
                         )[fixedAttrs.length] ??
-                        "grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-2"
+                        "grid grid-cols-1 gap-2 lg:grid-cols-4 lg:gap-2"
                       }
                     >
                       {fixedAttrs.map((attr, attrIdx) => {
@@ -1933,16 +1941,8 @@ export function AdminProductForm({
                           >
                             <SearchableMultiSelect
                               label={attr.name}
-                              placeholder={
-                                isMobileView
-                                  ? t("admin.catalog.fixedAttributesPlaceholderShort")
-                                  : t("admin.catalog.fixedAttributesPlaceholder")
-                              }
-                              searchPlaceholder={
-                                isMobileView
-                                  ? t("admin.catalog.fixedAttributesPlaceholderShort")
-                                  : t("admin.catalog.fixedAttributesPlaceholder")
-                              }
+                              placeholder={t("admin.catalog.fixedAttributesPlaceholder")}
+                              searchPlaceholder={t("admin.catalog.fixedAttributesPlaceholder")}
                               menuVariant="combobox"
                               chipsReservedClassName="max-lg:min-h-[2.5rem] max-lg:max-h-[6rem] max-lg:overflow-y-auto no-scrollbar"
                               options={valueOptions(attr.id, valueMap)}
@@ -2354,7 +2354,7 @@ export function AdminProductForm({
                 <span className={`${FORM_FIELD_LABEL_CLASS} shrink-0`}>
                   {t("admin.catalog.shippingScope")}
                 </span>
-                <div className="grid min-h-0 flex-1 gap-2.5 sm:grid-cols-2 sm:auto-rows-fr">
+                <div className="grid min-h-0 flex-1 gap-1.5 sm:grid-cols-2 sm:auto-rows-fr">
                   <button
                     type="button"
                     aria-pressed={shippingScope === "iran_all"}
