@@ -72,8 +72,12 @@ export const ADMIN_TABLE_LIST_STYLES = `
   }
   .toolbar button:hover { background: #f97316; }
   @media print {
-    .admin-table-export { padding: ${ADMIN_TABLE_LIST_BODY_PADDING_PX}px; }
+    /* چاپ افقی A4 + تایپوگرافی فشرده تا خطوط جدول مثل پیش‌نمایش تک‌خطی بمانند */
+    @page { size: A4 landscape; margin: 8mm; }
+    .admin-table-export { padding: 12px; }
     .toolbar { display: none; }
+    table { font-size: 12px; }
+    th, td { padding: 7px 9px; }
   }
 `;
 

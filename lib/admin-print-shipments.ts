@@ -53,7 +53,12 @@ export function printAdminShipmentsList(
     th, td { border: 1px solid #e4e4e7; padding: 10px 12px; text-align: right; }
     th { background: #f4f4f5; font-weight: 600; }
     tr:nth-child(even) td { background: #fafafa; }
-    @media print { body { padding: 12px; } }
+    @media print {
+      @page { size: A4 landscape; margin: 8mm; }
+      body { padding: 12px; }
+      table { font-size: 12px; }
+      th, td { padding: 7px 9px; }
+    }
   </style>
 </head>
 <body>
