@@ -809,6 +809,7 @@
       "backToAddCategory": "بازگشت به ثبت دسته",
       "backToCategoriesList": "بازگشت به لیست دسته‌ها",
       "editCategoryAttributes": "ویرایش ویژگی‌های این دسته",
+      "editCategoryTitle": "ویرایش دسته‌بندی",
       "editCategoryTitleFor": "ویژگی‌های دسته «{name}»",
       "noFixedAttributes": "بدون ویژگی ثابت",
       "noVariantAttributes": "بدون ویژگی تنوع‌ساز",

@@ -680,8 +680,8 @@ function CategoryEditPanel({
       <div className="flex shrink-0 items-center justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
           <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
-            {/* موبایل: فقط نام دسته‌بندی؛ دسکتاپ: عنوان کامل ویژگی‌های دسته */}
-            <span className="lg:hidden">{categoryDisplayName(category)}</span>
+            {/* موبایل: «ویرایش دسته‌بندی»؛ دسکتاپ: عنوان کامل ویژگی‌های دسته */}
+            <span className="lg:hidden">{t("admin.catalog.editCategoryTitle")}</span>
             <span className="hidden lg:inline">
               {t("admin.catalog.editCategoryTitleFor", {
                 name: categoryDisplayName(category),

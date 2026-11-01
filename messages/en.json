@@ -809,6 +809,7 @@
       "backToAddCategory": "Back to add category",
       "backToCategoriesList": "Back to category list",
       "editCategoryAttributes": "Edit attributes for this category",
+      "editCategoryTitle": "Edit category",
       "editCategoryTitleFor": "Attributes for «{name}»",
       "noFixedAttributes": "No fixed attributes",
       "noVariantAttributes": "No variant attributes",

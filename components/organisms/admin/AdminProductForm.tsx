@@ -374,8 +374,10 @@ const VARIANT_ROW_CLASS =
   "admin-product-variant-row grid min-w-0 items-end gap-1 max-lg:flex max-lg:w-max max-lg:gap-2 max-lg:[&_label]:truncate max-lg:[&_label]:text-xs max-lg:[&_input]:px-2 max-lg:[&_input]:py-1.5 max-lg:[&_input]:text-xs max-lg:[&_button]:min-h-[34px] max-lg:[&_button]:px-2 max-lg:[&_button]:text-xs lg:[grid-template-columns:var(--variant-grid-template)] lg:gap-2 lg:[&_input]:py-1.5 lg:[&_button]:min-h-[34px]";
 
 const VARIANT_FIELD_CLASS = "min-w-0 w-full max-lg:w-32";
+// موجودی/نقطه سفارش در موبایل فقط به اندازهٔ لیبل — لازم نیست هم‌عرض بقیه فیلدها باشد
+const VARIANT_NARROW_FIELD_CLASS = "min-w-0 w-full max-lg:w-24";
 
-const VARIANT_ATTR_FIELD_CLASS = "min-w-0 w-full max-lg:w-36";
+const VARIANT_ATTR_FIELD_CLASS = "min-w-0 w-full max-lg:w-32";
 
 const VARIANT_TRASH_CELL_CLASS = "flex min-w-0 items-end justify-center";
 
@@ -1695,7 +1697,7 @@ export function AdminProductForm({
                   />
                 </div>
                 {product && (
-                  <div className="relative w-44 shrink-0 [&_input]:min-h-[38px] [&_input]:border-gray-100 [&_input]:bg-gray-50/60 [&_input]:text-zinc-500 dark:[&_input]:border-white/10 dark:[&_input]:bg-zinc-700/40 dark:[&_input]:text-gray-300">
+                  <div className="relative w-44 shrink-0 max-lg:hidden [&_input]:min-h-[38px] [&_input]:border-gray-100 [&_input]:bg-gray-50/60 [&_input]:text-zinc-500 dark:[&_input]:border-white/10 dark:[&_input]:bg-zinc-700/40 dark:[&_input]:text-gray-300">
                     {/* فیلد LTR داخل فرم RTL است: end-3/pe-10 پیش‌فرض ناهم‌سو
                         می‌شوند (آیکون چپ، پدینگ راست) و متن بارکد زیر آیکون
                         می‌رود — جای فیزیکی راست برای هر دو */}
@@ -2193,7 +2195,7 @@ export function AdminProductForm({
                     />
                   </div>
                 )}
-                <div className={VARIANT_FIELD_CLASS}>
+                <div className={VARIANT_NARROW_FIELD_CLASS}>
                   <Input
                     label={vi === 0 ? t("admin.stock") : ""}
                     hideLabel={vi !== 0}
@@ -2218,7 +2220,7 @@ export function AdminProductForm({
                     onErrorDismiss={() => setShowPendingVariantErrors(false)}
                   />
                 </div>
-                <div className={VARIANT_FIELD_CLASS}>
+                <div className={VARIANT_NARROW_FIELD_CLASS}>
                   <Input
                     label={vi === 0 ? t("admin.catalog.reorderPoint") : ""}
                     hideLabel={vi !== 0}
