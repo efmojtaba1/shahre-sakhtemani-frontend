@@ -673,6 +673,15 @@ export function AdminProductForm({
   const { t, locale, dir } = useLocale();
   const { unitVars, formatMoney: formatMoneyDisplay } = useCurrency();
   const router = useRouter();
+  /** اسکرول افقی ردیف‌های تنوع در موبایل — فلش‌های کنار لیبل بخش تنوع‌ها */
+  const variantHScrollRef = useRef<HTMLDivElement>(null);
+  function scrollVariantRows(direction: 1 | -1) {
+    const el = variantHScrollRef.current;
+    if (!el) return;
+    // در RTL محتوای «بعدی» سمت چپ است و scrollLeft منفی می‌شود
+    const sign = dir === "rtl" ? -1 : 1;
+    el.scrollBy({ left: direction * sign * 220, behavior: "smooth" });
+  }
   const pathname = usePathname();
   const searchParams = useSearchParams();
   // scope پیش‌نویس: «new» برای ایجاد، آی‌دی محصول برای ویرایش
@@ -2004,15 +2013,45 @@ export function AdminProductForm({
                 <div
                   className={`${LABEL_TO_FIELD_CLASS} flex min-h-0 flex-1 flex-col overflow-hidden`}
                 >
-                  <span className={`${FORM_FIELD_LABEL_CLASS} shrink-0`}>
-                    {variantsSectionLabel}
-                  </span>
+                  <div className="flex shrink-0 items-center justify-between gap-2">
+                    <span className={FORM_FIELD_LABEL_CLASS}>
+                      {variantsSectionLabel}
+                    </span>
+                    {/* موبایل: دو فلش کنار لیبل تا اسکرول افقی ردیف تنوع‌ها آشکار باشد */}
+                    <div className="hidden max-lg:flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => scrollVariantRows(-1)}
+                        aria-label="اسکرول ردیف تنوع‌ها به عقب"
+                        className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-gray-200 text-gray-400 transition-colors hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200"
+                      >
+                        <Icon
+                          name={dir === "rtl" ? "chevron-right-mini" : "chevron-left-mini"}
+                          className="h-4 w-4"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollVariantRows(1)}
+                        aria-label="اسکرول ردیف تنوع‌ها به جلو"
+                        className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-gray-200 text-gray-400 transition-colors hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200"
+                      >
+                        <Icon
+                          name={dir === "rtl" ? "chevron-left-mini" : "chevron-right-mini"}
+                          className="h-4 w-4"
+                        />
+                      </button>
+                    </div>
+                  </div>
                   <div
                     className={`${SCROLL_NO_BAR_CLASS} flex flex-col gap-2`}
                   >
                     {/* موبایل: ردیف‌های تنوع در یک اسکرولر افقی مشترک — همهٔ فیلدهای
                         یک تنوع در یک خط افقی می‌مانند و ستون‌ها بین ردیف‌ها هم‌ترازند */}
-                    <div className="no-scrollbar min-w-0 overflow-x-auto">
+                    <div
+                      ref={variantHScrollRef}
+                      className="no-scrollbar min-w-0 overflow-x-auto"
+                    >
                       <div className="flex flex-col gap-2 max-lg:w-max">
             {variants.map((row, vi) => (
               <div
