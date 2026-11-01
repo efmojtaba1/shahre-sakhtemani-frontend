@@ -11,7 +11,7 @@ import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 
 /** کلاس hover مشترک آیتم‌های داشبورد — مطابق admin-action-btn--neutral */
 const DASHBOARD_ITEM_HOVER =
-  "hover:border-[rgb(253_186_116/0.5)] dark:hover:border-orange-300/25 hover:text-[rgb(234_88_12)] dark:hover:text-[rgb(253_186_116)]";
+  "hover:border-amber-600/50 dark:hover:border-orange-300/25 hover:text-amber-700 dark:hover:text-[rgb(253_186_116)]";
 
 export function AdminDashboard() {
   const { t, locale } = useLocale();
@@ -54,22 +54,22 @@ export function AdminDashboard() {
                 <Link href="/admin/orders" className={`group rounded-xl bg-white dark:bg-zinc-800 p-3 border border-gray-100/80 dark:border-white/5 shadow-sm shadow-gray-200/50 dark:shadow-black/10 transition-all duration-150 ${DASHBOARD_ITEM_HOVER}`}>
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-lg bg-orange-300/20 dark:bg-orange-300/10 flex items-center justify-center shrink-0 transition-colors">
-                      <Icon name="shopping-bag" className="w-4 h-4 text-orange-300 group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)]" />
+                      <Icon name="shopping-bag" className="w-4 h-4 text-orange-300 group-hover:text-amber-800 dark:group-hover:text-[rgb(253_186_116)]" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("admin.dashboard.allOrders")}</p>
-                      <p className="text-xs font-dana text-gray-400 dark:text-gray-500 group-hover:text-[rgb(234_88_12/0.7)] dark:group-hover:text-[rgb(253_186_116/0.7)] transition-colors">{t("admin.dashboard.todayOrders", { count: stats.orders_today })}</p>
+                      <p className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-amber-700 dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("admin.dashboard.allOrders")}</p>
+                      <p className="text-xs font-dana text-gray-400 dark:text-gray-500 group-hover:text-amber-800/70 dark:group-hover:text-[rgb(253_186_116/0.7)] transition-colors">{t("admin.dashboard.todayOrders", { count: stats.orders_today })}</p>
                     </div>
                   </div>
                 </Link>
                 <Link href="/admin/reviews" className={`group rounded-xl bg-white dark:bg-zinc-800 p-3 border border-gray-100/80 dark:border-white/5 shadow-sm shadow-gray-200/50 dark:shadow-black/10 transition-all duration-150 ${DASHBOARD_ITEM_HOVER}`}>
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-lg bg-orange-300/20 dark:bg-orange-300/10 flex items-center justify-center shrink-0 transition-colors">
-                      <Icon name="star" className="w-4 h-4 text-orange-300 group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)]" />
+                      <Icon name="star" className="w-4 h-4 text-orange-300 group-hover:text-amber-800 dark:group-hover:text-[rgb(253_186_116)]" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("admin.dashboard.reviews")}</p>
-                      <p className="text-xs font-dana text-gray-400 dark:text-gray-500 group-hover:text-[rgb(234_88_12/0.7)] dark:group-hover:text-[rgb(253_186_116/0.7)] transition-colors">{t("admin.dashboard.manageReviews")}</p>
+                      <p className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-amber-700 dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("admin.dashboard.reviews")}</p>
+                      <p className="text-xs font-dana text-gray-400 dark:text-gray-500 group-hover:text-amber-800/70 dark:group-hover:text-[rgb(253_186_116/0.7)] transition-colors">{t("admin.dashboard.manageReviews")}</p>
                     </div>
                   </div>
                 </Link>
@@ -83,27 +83,27 @@ export function AdminDashboard() {
                 <div className="grid grid-cols-2 gap-1.5">
                   <Link href="/admin/attributes" className={`group rounded-xl bg-white dark:bg-zinc-800 border border-gray-100/80 dark:border-white/5 shadow-sm shadow-gray-200/50 dark:shadow-black/10 px-3 py-2 flex items-center gap-2 transition-all duration-150 ${DASHBOARD_ITEM_HOVER}`}>
                     <div className="w-8 h-8 rounded-lg bg-orange-300/20 dark:bg-orange-300/10 flex items-center justify-center shrink-0 transition-colors">
-                      <Icon name="adjustments-horizontal" className="w-4 h-4 text-orange-300 group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)]" />
+                      <Icon name="adjustments-horizontal" className="w-4 h-4 text-orange-300 group-hover:text-amber-800 dark:group-hover:text-[rgb(253_186_116)]" />
                     </div>
-                    <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.attributes")}</span>
+                    <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-amber-700 dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.attributes")}</span>
                   </Link>
                   <Link href="/admin/categories" className={`group rounded-xl bg-white dark:bg-zinc-800 border border-gray-100/80 dark:border-white/5 shadow-sm shadow-gray-200/50 dark:shadow-black/10 px-3 py-2 flex items-center gap-2 transition-all duration-150 ${DASHBOARD_ITEM_HOVER}`}>
                     <div className="w-8 h-8 rounded-lg bg-orange-300/20 dark:bg-orange-300/10 flex items-center justify-center shrink-0 transition-colors">
-                      <Icon name="rectangle-stack" className="w-4 h-4 text-orange-300 group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)]" />
+                      <Icon name="rectangle-stack" className="w-4 h-4 text-orange-300 group-hover:text-amber-800 dark:group-hover:text-[rgb(253_186_116)]" />
                     </div>
-                    <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.categories")}</span>
+                    <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-amber-700 dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.categories")}</span>
                   </Link>
                   <Link href="/admin/brands" className={`group rounded-xl bg-white dark:bg-zinc-800 border border-gray-100/80 dark:border-white/5 shadow-sm shadow-gray-200/50 dark:shadow-black/10 px-3 py-2 flex items-center gap-2 transition-all duration-150 ${DASHBOARD_ITEM_HOVER}`}>
                     <div className="w-8 h-8 rounded-lg bg-orange-300/20 dark:bg-orange-300/10 flex items-center justify-center shrink-0 transition-colors">
-                      <Icon name="star" className="w-4 h-4 text-orange-300 group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)]" />
+                      <Icon name="star" className="w-4 h-4 text-orange-300 group-hover:text-amber-800 dark:group-hover:text-[rgb(253_186_116)]" />
                     </div>
-                    <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.brands")}</span>
+                    <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-amber-700 dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.brands")}</span>
                   </Link>
                   <Link href="/admin/tags" className={`group rounded-xl bg-white dark:bg-zinc-800 border border-gray-100/80 dark:border-white/5 shadow-sm shadow-gray-200/50 dark:shadow-black/10 px-3 py-2 flex items-center gap-2 transition-all duration-150 ${DASHBOARD_ITEM_HOVER}`}>
                     <div className="w-8 h-8 rounded-lg bg-orange-300/20 dark:bg-orange-300/10 flex items-center justify-center shrink-0 transition-colors">
-                      <Icon name="tag" className="w-4 h-4 text-orange-300 group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)]" />
+                      <Icon name="tag" className="w-4 h-4 text-orange-300 group-hover:text-amber-800 dark:group-hover:text-[rgb(253_186_116)]" />
                     </div>
-                    <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.tags")}</span>
+                    <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-amber-700 dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.tags")}</span>
                   </Link>
                 </div>
 
@@ -111,15 +111,15 @@ export function AdminDashboard() {
                 <div className="grid grid-cols-2 gap-1.5">
                   <Link href="/admin/products/new" className={`group rounded-xl bg-white dark:bg-zinc-800 border border-gray-100/80 dark:border-white/5 shadow-sm shadow-gray-200/50 dark:shadow-black/10 px-3 py-3 flex flex-col items-center justify-center gap-1.5 transition-all duration-150 ${DASHBOARD_ITEM_HOVER}`}>
                     <div className="w-8 h-8 rounded-lg bg-orange-300/20 dark:bg-orange-300/10 flex items-center justify-center shrink-0 transition-colors">
-                      <Icon name="plus" className="w-4 h-4 text-orange-300 group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)]" />
+                      <Icon name="plus" className="w-4 h-4 text-orange-300 group-hover:text-amber-800 dark:group-hover:text-[rgb(253_186_116)]" />
                     </div>
-                    <span className="text-xs font-dana-demibold text-zinc-700 dark:text-white text-center leading-tight group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.productsNew")}</span>
+                    <span className="text-xs font-dana-demibold text-zinc-700 dark:text-white text-center leading-tight group-hover:text-amber-700 dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.productsNew")}</span>
                   </Link>
                   <Link href="/admin/product-pending" className={`group rounded-xl bg-white dark:bg-zinc-800 border border-gray-100/80 dark:border-white/5 shadow-sm shadow-gray-200/50 dark:shadow-black/10 px-3 py-3 flex flex-col items-center justify-center gap-1.5 transition-all duration-150 ${DASHBOARD_ITEM_HOVER}`}>
                     <div className="w-8 h-8 rounded-lg bg-orange-300/20 dark:bg-orange-300/10 flex items-center justify-center shrink-0 transition-colors">
-                      <Icon name="hourglass" className="w-4 h-4 text-orange-300 group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)]" />
+                      <Icon name="hourglass" className="w-4 h-4 text-orange-300 group-hover:text-amber-800 dark:group-hover:text-[rgb(253_186_116)]" />
                     </div>
-                    <span className="text-xs font-dana-demibold text-zinc-700 dark:text-white text-center leading-tight group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.productsPending")}</span>
+                    <span className="text-xs font-dana-demibold text-zinc-700 dark:text-white text-center leading-tight group-hover:text-amber-700 dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("dashboard.nav.productsPending")}</span>
                   </Link>
                 </div>
               </div>
@@ -133,11 +133,11 @@ export function AdminDashboard() {
                   return (
                     <Link key={group.id} href={firstHref} className={`group rounded-xl bg-white dark:bg-zinc-800 border border-gray-100/80 dark:border-white/5 shadow-sm shadow-gray-200/50 dark:shadow-black/10 px-3 py-2 flex items-center gap-2 transition-all duration-150 ${DASHBOARD_ITEM_HOVER}`}>
                       <div className="w-8 h-8 rounded-lg bg-orange-300/20 dark:bg-orange-300/10 flex items-center justify-center shrink-0 transition-colors">
-                        <Icon name={group.icon} className="w-4 h-4 text-orange-300 group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)]" />
+                        <Icon name={group.icon} className="w-4 h-4 text-orange-300 group-hover:text-amber-800 dark:group-hover:text-[rgb(253_186_116)]" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-[rgb(234_88_12)] dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t(group.labelKey)}</p>
-                        <p className="text-xs font-dana text-gray-400 dark:text-gray-500 group-hover:text-[rgb(234_88_12/0.7)] dark:group-hover:text-[rgb(253_186_116/0.7)] transition-colors">{group.items.length} {t("admin.dashboard.links")}</p>
+                        <p className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-amber-700 dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t(group.labelKey)}</p>
+                        <p className="text-xs font-dana text-gray-400 dark:text-gray-500 group-hover:text-amber-800/70 dark:group-hover:text-[rgb(253_186_116/0.7)] transition-colors">{group.items.length} {t("admin.dashboard.links")}</p>
                       </div>
                     </Link>
                   );

@@ -137,7 +137,7 @@ export function AdminMd3DateRangePicker({
 
   return (
     <div
-      className="flex w-full flex-col overflow-hidden rounded-2xl bg-zinc-800 text-zinc-100 shadow-lg shadow-black/35"
+      className="admin-dark-pop flex w-full flex-col overflow-hidden rounded-2xl bg-zinc-800 text-zinc-100 shadow-lg shadow-black/35"
       dir={rtl ? "rtl" : "ltr"}
       onMouseDown={(e) => e.stopPropagation()}
     >

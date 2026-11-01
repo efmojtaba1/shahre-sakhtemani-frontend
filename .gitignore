@@ -30,3 +30,11 @@ update*.log
 .env*
 
 vercel-deploy*.log
+
+# Ruflo local secrets and runtime data
+.env.local
+.env.*.local
+.claude-flow/
+.claude/
+.swarm/
+build-*.log

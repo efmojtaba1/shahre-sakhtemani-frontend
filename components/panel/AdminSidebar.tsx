@@ -222,18 +222,18 @@ export function AdminMobileNav({ title = "پنل مدیریت" }: { title?: stri
           type="button"
           onClick={() => setOpen(true)}
           aria-label="باز کردن منو"
-          className="rounded-lg p-1.5 text-zinc-300 hover:bg-white/10"
+          className="rounded-lg p-1.5 text-ink-secondary transition-colors hover:bg-surface-muted dark:text-zinc-300 dark:hover:bg-white/10"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <span className="font-bold text-white">{title}</span>
+        <span className="font-bold text-ink dark:text-white">{title}</span>
         <button
           type="button"
           onClick={toggle}
           aria-label="تغییر تم"
-          className="rounded-lg p-1.5 text-zinc-300 hover:bg-white/10"
+          className="rounded-lg p-1.5 text-ink-secondary transition-colors hover:bg-surface-muted dark:text-zinc-300 dark:hover:bg-white/10"
         >
           {dark ? "☀️" : "🌙"}
         </button>
@@ -250,12 +250,12 @@ export function AdminMobileNav({ title = "پنل مدیریت" }: { title?: stri
           />
           <div className={cn(SHELL, "relative flex h-full w-72 flex-col p-3")}>
             <div className="mb-3 flex items-center justify-between px-2">
-              <span className="font-bold text-white">🏗️ {title}</span>
+              <span className="font-bold text-ink dark:text-white">🏗️ {title}</span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="بستن منو"
-                className="rounded-lg p-1.5 text-zinc-300 hover:bg-white/10"
+                className="rounded-lg p-1.5 text-ink-secondary transition-colors hover:bg-surface-muted dark:text-zinc-300 dark:hover:bg-white/10"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M18 6L6 18M6 6l12 12" />
@@ -266,7 +266,7 @@ export function AdminMobileNav({ title = "پنل مدیریت" }: { title?: stri
             <button
               type="button"
               onClick={toggle}
-              className="mt-3 flex shrink-0 items-center gap-2 border-t border-white/10 px-3 pt-3 text-xs text-zinc-300"
+              className="mt-3 flex shrink-0 items-center gap-2 border-t border-border-subtle px-3 pt-3 text-xs text-ink-secondary transition-colors dark:border-white/10 dark:text-zinc-300"
             >
               <span aria-hidden>{dark ? "☀️" : "🌙"}</span> {dark ? "تم روشن" : "تم دارک"}
             </button>
