@@ -26,6 +26,12 @@ interface SearchableMultiSelectProps {
   disabledClickMessage?: string;
   hint?: ReactNode;
   selectedBelowHint?: boolean;
+  /**
+   * کلاس ناحیهٔ رزروشده برای چیپ‌های انتخاب‌شده (زیر فیلد). وقتی داده شود
+   * این ناحیه حتی بدون چیپ هم رندر می‌شود تا انتخاب مقادیر، ارتفاع صفحه
+   * را تغییر ندهد (مثلاً min-h ثابت در ویو موبایل).
+   */
+  chipsReservedClassName?: string;
   /** combobox: جستجو در خود فیلد | panel: دکمه + جستجوی جدا داخل منو */
   menuVariant?: "combobox" | "panel";
   /**
@@ -66,6 +72,7 @@ export function SearchableMultiSelect({
   disabledClickMessage,
   hint,
   selectedBelowHint = false,
+  chipsReservedClassName,
   menuVariant = "panel",
   trailingAccessory,
 }: SearchableMultiSelectProps) {
@@ -410,7 +417,12 @@ export function SearchableMultiSelect({
       {comboboxMenu}
       {!showChipsBelow && selectedChips}
       {hint && <p className="text-xs font-dana text-gray-500">{hint}</p>}
-      {showChipsBelow && selectedChips}
+      {showChipsBelow &&
+        (chipsReservedClassName ? (
+          <div className={chipsReservedClassName}>{selectedChips}</div>
+        ) : (
+          selectedChips
+        ))}
     </div>
   );
 }

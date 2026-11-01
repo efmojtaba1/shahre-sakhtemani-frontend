@@ -846,6 +846,7 @@
       "setAsMain": "انتخاب به‌عنوان اصلی",
       "fixedAttributes": "ویژگی‌های ثابت محصول",
       "fixedAttributesPlaceholder": "انتخاب مقادیر ویژگی…",
+      "fixedAttributesPlaceholderShort": "انتخاب مقادیر",
       "filterableAttributes": "ویژگی‌های قابل فیلتر محصول",
       "filterableAttributesHint": "مشتری در فروشگاه می‌تواند بر اساس این ویژگی‌ها محصول را فیلتر کند",
       "filterableAttributesPlaceholder": "انتخاب مقادیر ویژگی…",

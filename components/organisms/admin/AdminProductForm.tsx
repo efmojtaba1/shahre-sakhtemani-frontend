@@ -196,7 +196,11 @@ function productImageUrls(
 export const PRODUCT_FORM_ID = "admin-product-form";
 
 export const ADMIN_PRODUCT_PAGE_STACK_CLASS =
-  "flex min-h-0 w-full flex-col gap-2 max-lg:min-h-0 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border-subtle lg:bg-white lg:p-3 dark:lg:border-white/10 dark:lg:bg-zinc-900";
+  "flex min-h-0 w-full flex-col gap-2 max-lg:min-h-0 " +
+  // موبایل: ارتفاع فرم = ارتفاع دیوایس (هم‌تراز پنل‌های لیست) — هدر ثابت می‌ماند
+  // و تب‌ها در ارتفاع باقی‌مانده جا می‌گیرند؛ دسکتاپ: چسبان با ارتفاع سایدبار
+  "max-md:h-[calc(100dvh-6.5rem)] md:max-lg:h-[calc(100dvh-8.5rem)] max-lg:overflow-hidden " +
+  "lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border-subtle lg:bg-white lg:p-3 dark:lg:border-white/10 dark:lg:bg-zinc-900";
 
 export const ADMIN_PRODUCT_FORM_STACK_CLASS =
   "flex min-h-0 flex-1 flex-col gap-3 w-full";
@@ -206,6 +210,19 @@ const FORM_PANEL_CLASS =
 
 const TAB_CONTENT_CLASS =
   "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
+/** تشخیص ویو موبایل (زیر lg) — برای متن/کلاس‌هایی که با CSS قابل تعویض نیستند */
+function useIsMobileView(): boolean {
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return isMobile;
+}
 
 const SPECS_TAB_CLASS =
   "flex min-h-0 flex-1 flex-col gap-2 overflow-hidden " +
@@ -217,9 +234,9 @@ const SPECS_TAB_CLASS =
  *  (مثل ریل اسکرول جدول سفارشات — خطی، نازک، در سمت چپ در RTL).
  *  اسکرول‌بار خود textarea پنهان است؛ ریل خارجی کار اسکرول را انجام می‌دهد.
  *  روی دسکتاپ (lg) ارتفاع از flex-1 می‌آید چون پنل چسبان ارتفاع ثابت دارد؛
- *  روی موبایل پنل ارتفاع خودکار است، پس یک کف ۱۰rem برای خوانایی می‌گذاریم. */
+ * روی موبایل کف ۱۴rem می‌گذاریم (بلندتر از قبل — فرم هم ارتفاع دیوایس دارد). */
 const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
-  "no-scrollbar min-h-[10rem] w-full flex-1 py-2 pe-1 text-sm leading-snug lg:min-h-0";
+  "no-scrollbar min-h-[14rem] w-full flex-1 py-2 pe-1 text-sm leading-snug lg:min-h-0";
 
 /** گرید تصاویر — موبایل: ۳ ستون مربعی؛ دسکتاپ: یک ردیف افقی ۵ تایی
  *  (مثل کافیشاپ) — دکمهٔ افزودن به‌عنوان فرزند آخر، همیشه در موقعیت
@@ -664,6 +681,7 @@ export function AdminProductForm({
   onMapPickerOpenChange,
 }: AdminProductFormProps) {
   const isEdit = mode === "edit";
+  const isMobileView = useIsMobileView();
   const { t, locale, dir } = useLocale();
   const { unitVars, formatMoney: formatMoneyDisplay } = useCurrency();
   const router = useRouter();
@@ -1903,28 +1921,41 @@ export function AdminProductForm({
                         "grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-2"
                       }
                     >
-                      {fixedAttrs.map((attr) => (
-                        <div key={attr.id} className="min-w-0">
-                          <SearchableMultiSelect
-                            label={attr.name}
-                            placeholder={t(
-                              "admin.catalog.fixedAttributesPlaceholder"
-                            )}
-                            searchPlaceholder={t(
-                              "admin.catalog.fixedAttributesPlaceholder"
-                            )}
-                            menuVariant="combobox"
-                            options={valueOptions(attr.id, valueMap)}
-                            selectedIds={fixedValues[attr.id] ?? []}
-                            onChange={(ids) =>
-                              setFixedValues((prev) => ({
-                                ...prev,
-                                [attr.id]: ids,
-                              }))
-                            }
-                          />
-                        </div>
-                      ))}
+                      {fixedAttrs.map((attr, attrIdx) => {
+                        // تعداد فرد: ویژگی آخر که تنها در ردیف می‌ماند، در موبایل تمام‌عرض شود
+                        const loneLast =
+                          fixedAttrs.length % 2 === 1 && attrIdx === fixedAttrs.length - 1;
+                        return (
+                          <div
+                            key={attr.id}
+                            className={`min-w-0 ${loneLast ? "max-lg:col-span-2" : ""}`}
+                          >
+                            <SearchableMultiSelect
+                              label={attr.name}
+                              placeholder={
+                                isMobileView
+                                  ? t("admin.catalog.fixedAttributesPlaceholderShort")
+                                  : t("admin.catalog.fixedAttributesPlaceholder")
+                              }
+                              searchPlaceholder={
+                                isMobileView
+                                  ? t("admin.catalog.fixedAttributesPlaceholderShort")
+                                  : t("admin.catalog.fixedAttributesPlaceholder")
+                              }
+                              menuVariant="combobox"
+                              chipsReservedClassName="max-lg:min-h-[2.5rem]"
+                              options={valueOptions(attr.id, valueMap)}
+                              selectedIds={fixedValues[attr.id] ?? []}
+                              onChange={(ids) =>
+                                setFixedValues((prev) => ({
+                                  ...prev,
+                                  [attr.id]: ids,
+                                }))
+                              }
+                            />
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
