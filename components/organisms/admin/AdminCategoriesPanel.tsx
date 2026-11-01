@@ -680,12 +680,16 @@ function CategoryEditPanel({
       <div className="flex shrink-0 items-center justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
           <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
-            {t("admin.catalog.editCategoryTitleFor", {
-              name: categoryDisplayName(category),
-            })}
+            {/* موبایل: فقط نام دسته‌بندی؛ دسکتاپ: عنوان کامل ویژگی‌های دسته */}
+            <span className="lg:hidden">{categoryDisplayName(category)}</span>
+            <span className="hidden lg:inline">
+              {t("admin.catalog.editCategoryTitleFor", {
+                name: categoryDisplayName(category),
+              })}
+            </span>
           </h1>
           {path.length > 1 && (
-            <p className="text-xs font-dana text-gray-500">
+            <p className="max-lg:hidden text-xs font-dana text-gray-500">
               {path.map((c) => categoryDisplayName(c)).join(" › ")}
             </p>
           )}
@@ -966,7 +970,9 @@ export function AdminCategoriesPanel({
 
   if (panelView === "edit" && editingCategory) {
     return (
-      <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
+      <div
+        className={`${ADMIN_PANEL_FADE_OVERLAY_CLASS} max-md:h-[calc(100dvh-6.5rem)] md:max-lg:h-[calc(100dvh-8.5rem)] max-lg:overflow-hidden`}
+      >
         <CategoryEditPanel
           category={editingCategory}
           path={editingPath}
