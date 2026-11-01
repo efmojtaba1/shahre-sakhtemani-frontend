@@ -70,13 +70,16 @@ const MENU: {
 
 export function CategoryMegaMenu() {
   const [open, setOpen] = useState(false);
+  // سطح ۲ و ۳ state جدا دارند — state مشترک باعث می‌شد هاور روی آیتم سطح ۲
+  // کلِ flyout را unmount کند (شرط openSub === item.label می‌شکست).
   const [openSub, setOpenSub] = useState<string | null>(null);
+  const [openSubSub, setOpenSubSub] = useState<string | null>(null);
 
   return (
     <nav
       className="relative hidden md:block"
       onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => { setOpen(false); setOpenSub(null); }}
+      onMouseLeave={() => { setOpen(false); setOpenSub(null); setOpenSubSub(null); }}
     >
       <button
         onClick={() => setOpen((v) => !v)}
@@ -100,11 +103,11 @@ export function CategoryMegaMenu() {
           <div key={item.label} className="relative">
             <Link
               href={item.href}
-              onMouseEnter={() => setOpenSub(item.children ? item.label : null)}
+              onMouseEnter={() => { setOpenSub(item.children ? item.label : null); setOpenSubSub(null); }}
               className="flex items-center justify-between rounded-xl px-4 py-2.5 text-sm text-ink-secondary transition-all hover:scale-[1.02] hover:bg-surface-muted hover:font-bold hover:text-ink"
             >
               {item.label}
-              {item.children && <span className="text-ink-faint">‹</span>}
+              {item.children && <SubChevron />}
             </Link>
 
             {/* level 2 */}
@@ -114,15 +117,15 @@ export function CategoryMegaMenu() {
                   <div key={sub.label} className="relative">
                     <Link
                       href={sub.href}
-                      onMouseEnter={() => setOpenSub(item.label + ":" + sub.label)}
+                      onMouseEnter={() => setOpenSubSub(sub.children ? item.label + ":" + sub.label : null)}
                       className="flex items-center justify-between rounded-xl px-4 py-2.5 text-sm text-ink-secondary transition-all hover:scale-[1.02] hover:bg-surface-muted hover:font-bold hover:text-ink"
                     >
                       {sub.label}
-                      {sub.children && <span className="text-ink-faint">‹</span>}
+                      {sub.children && <SubChevron />}
                     </Link>
 
                     {/* level 3 — کارخانه‌ها */}
-                    {sub.children && openSub === item.label + ":" + sub.label && (
+                    {sub.children && openSubSub === item.label + ":" + sub.label && (
                       <div className="absolute right-full top-0 w-52 rounded-2xl bg-white p-2 shadow-[var(--shadow-overlay)]">
                         {sub.children.map((leaf) => (
                           <Link
@@ -143,5 +146,29 @@ export function CategoryMegaMenu() {
         ))}
       </div>
     </nav>
+  );
+}
+
+/**
+ * فلش زیرمنو — SVG به‌جای کاراکتر متنی «‹»: کاراکتر متنی در متن RTL
+ * توسط bidi مرورگر آینه می‌شود و برعکس (رو به راست) رندر می‌شد،
+ * در حالی که flyout با right-full به سمت چپ باز می‌شود.
+ */
+function SubChevron() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className="shrink-0 text-ink-faint"
+    >
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
   );
 }
