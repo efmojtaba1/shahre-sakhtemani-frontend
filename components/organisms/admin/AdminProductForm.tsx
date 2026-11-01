@@ -1955,15 +1955,8 @@ export function AdminProductForm({
                         "grid grid-cols-1 gap-2 lg:grid-cols-4 lg:gap-2"
                       }
                     >
-                      {fixedAttrs.map((attr, attrIdx) => {
-                        // تعداد فرد: ویژگی آخر که تنها در ردیف می‌ماند، در موبایل تمام‌عرض شود
-                        const loneLast =
-                          fixedAttrs.length % 2 === 1 && attrIdx === fixedAttrs.length - 1;
-                        return (
-                          <div
-                            key={attr.id}
-                            className={`min-w-0 ${loneLast ? "max-lg:col-span-2" : ""}`}
-                          >
+                      {fixedAttrs.map((attr) => (
+                        <div key={attr.id} className="min-w-0">
                             <SearchableMultiSelect
                               label={attr.name}
                               placeholder={t("admin.catalog.fixedAttributesPlaceholder")}
@@ -1979,9 +1972,8 @@ export function AdminProductForm({
                                 }))
                               }
                             />
-                          </div>
-                        );
-                      })}
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}
