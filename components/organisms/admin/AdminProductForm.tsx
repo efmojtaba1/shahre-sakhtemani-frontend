@@ -2245,8 +2245,9 @@ export function AdminProductForm({
 
           {activeTab === 5 && (
             <div className={SHIPPING_TAB_CLASS}>
-              <div className="grid shrink-0 grid-cols-2 gap-4">
-                <div className="lg:col-span-2">
+              {/* نحوهٔ ارسال و نوع بسته‌بندی: هرکدام یک ردیف کامل (موبایل و دسکتاپ) */}
+              <div className="grid shrink-0 grid-cols-1 gap-4">
+                <div>
                   <SearchableMultiSelect
                     label={t("admin.catalog.shippingMethod")}
                     placeholder={t("admin.catalog.shippingRulesPlaceholder")}
@@ -2256,7 +2257,7 @@ export function AdminProductForm({
                     selectedIds={shippingRuleIds}
                     onChange={(ids) => setShippingRuleIds(ids)}
                     hint={
-                      shippingRuleIds.length === 0
+                      !isMobileView && shippingRuleIds.length === 0
                         ? t("admin.catalog.shippingRulesHint")
                         : undefined
                     }
@@ -2278,7 +2279,7 @@ export function AdminProductForm({
                   />
                 </div>
 
-                <div className="lg:col-span-2">
+                <div>
                   <SearchableMultiSelect
                     label={t("admin.catalog.packagingType")}
                     placeholder={t("admin.catalog.packagingPlaceholder")}
@@ -2288,7 +2289,7 @@ export function AdminProductForm({
                     selectedIds={packagingIds}
                     onChange={(ids) => setPackagingIds(ids)}
                     hint={
-                      packagingIds.length === 0
+                      !isMobileView && packagingIds.length === 0
                         ? t("admin.catalog.packagingHint")
                         : undefined
                     }
