@@ -31,6 +31,8 @@ export interface AdminOrderDetail extends MockAdminOrder {
   subtotal?: number;
   discount_amount?: number;
   shipping_amount?: number;
+  /** مبلغ مالیات ثبت‌شده روی سفارش (orders.tax_amount) */
+  tax_amount?: number;
   shipping_address?: string | null;
   shipping_province?: string | null;
   shipping_city?: string | null;

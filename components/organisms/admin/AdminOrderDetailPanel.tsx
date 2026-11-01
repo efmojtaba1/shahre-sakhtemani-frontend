@@ -561,6 +561,12 @@ export function AdminOrderDetailPanel({
                       <span>{formatMoney(order.shipping_amount ?? 0)}</span>
                     </div>
                   )}
+                  {(order.tax_amount ?? 0) > 0 && (
+                    <div className="flex justify-between text-gray-500 dark:text-gray-300">
+                      <span>{t("admin.posTax")}</span>
+                      <span>{formatMoney(order.tax_amount ?? 0)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
                     <span>{t("admin.posFinal")}</span>
                     <span className="text-orange-400 dark:text-orange-300">
@@ -637,7 +643,7 @@ function SupplierShipmentsStatusTable({
               </span>
             </>
           ) : (
-            <span className="block min-w-0 truncate text-xs font-dana text-amber-600 dark:text-amber-400 max-lg:text-[10px]">
+            <span className="block min-w-0 truncate text-xs font-dana text-amber-700 dark:text-amber-400 max-lg:text-[10px]">
               {t("admin.supplierShipmentNotShipped")}
             </span>
           ),
