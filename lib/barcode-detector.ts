@@ -45,6 +45,13 @@ export type ScanOptions = {
   cropMargin?: number;
   /** پس از شناسایی بارکد، حلقهٔ اسکن فعال بماند */
   continuous?: boolean;
+  /**
+   * فاصلهٔ مجاز بین دو اسکن متوالی از «همان» کد (میل‌ثانیه) — معادل
+   * Same Code Delay در بارکدخوان‌های سخت‌افزاری. همان کد تا پایان این
+   * بازه دوباره ارسال نمی‌شود (حتی اگر جلوی دوربین بماند)؛ کد متفاوت
+   * بلافاصله قبول می‌شود. پیش‌فرض ۱۵۰۰.
+   */
+  sameCodeDelayMs?: number;
 };
 
 /**
@@ -129,8 +136,9 @@ export async function startCameraScan(
   // این روش روی همه دستگاه‌ها کار می‌کند و نیازی به API بومی ندارد.
   const canvas = document.createElement("canvas");
   const margin = options?.cropMargin ?? 1.2;
+  const sameCodeDelayMs = options?.sameCodeDelayMs ?? 1500;
   let lastDetectedValue: string | null = null;
-  let noDetectionSince: number | null = null;
+  let lastDetectedAt = 0;
 
   const loop = async () => {
     while (!stopped) {
@@ -176,24 +184,24 @@ export async function startCameraScan(
           const value = result?.getText?.().trim();
           if (stats) stats.attempts += 1;
           if (value) {
+            const now = Date.now();
+            // رفتار بارکدخوان‌های سخت‌افزاری (Same Code Delay): همان کد تا
+            // پایان بازهٔ تأخیر دوباره ارسال نمی‌شود؛ کد جدید فوراً قبول است.
             if (
               !options?.continuous ||
               value !== lastDetectedValue ||
-              (noDetectionSince !== null && Date.now() - noDetectionSince >= 500)
+              now - lastDetectedAt >= sameCodeDelayMs
             ) {
               onDetected(value);
               lastDetectedValue = value;
+              lastDetectedAt = now;
             }
-            noDetectionSince = null;
           }
         }
       } catch (err) {
         if (stats) {
           stats.errors += 1;
           stats.lastError = String(err).slice(0, 160);
-        }
-        if (options?.continuous && noDetectionSince === null) {
-          noDetectionSince = Date.now();
         }
         // NotFoundException زنجیره‌ای است — حلقه ادامه پیدا می‌کند
       }
