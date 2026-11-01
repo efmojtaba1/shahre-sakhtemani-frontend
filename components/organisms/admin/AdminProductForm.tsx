@@ -14,7 +14,7 @@ import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail"
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { normalizeFixedAttributeValues } from "@/lib/admin-fixed-attribute-values";
-import { formatMoneySlash } from "@/lib/i18n/format";
+import { formatAmountDigits } from "@/lib/i18n/format";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
@@ -1617,7 +1617,7 @@ export function AdminProductForm({
           return attrStr ? `- ${attrStr}` : "";
         }
         // دو فاصله بعد از «:» و قبل از واحد پول با NBSP حفظ می‌شود
-        const priceStr = formatMoneySlash(row.price, locale);
+        const priceStr = formatAmountDigits(row.price, locale);
         return attrStr
           ? `- ${attrStr} :\u00A0\u00A0${priceStr}\u00A0\u00A0${unitVars.unit}`
           : `- ${priceStr}\u00A0\u00A0${unitVars.unit}`;
