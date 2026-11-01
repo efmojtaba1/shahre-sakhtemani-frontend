@@ -195,7 +195,11 @@ export function AdminMd3DatePicker({
     <div
       className="flex w-full flex-col overflow-hidden rounded-2xl bg-zinc-800 text-zinc-100 shadow-lg shadow-black/35"
       dir={rtl ? "rtl" : "ltr"}
+      // mousedown+click داخل پیکر نباید به لیسنرهای document برسد: با تعویض نما
+      // (مثلاً کلیک روی نام ماه) المانِ کلیک‌شده detach می‌شود و closestِ گارد
+      // خارج‌کلیکِ والد دیگر به پاپ‌اور نمی‌رسد → پاپ‌اور به‌جای باز شدن می‌بندد.
       onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
     >
       <header className="bg-orange-300/12 px-3.5 pb-2.5 pt-3">
         <p className="text-[0.65rem] font-dana text-zinc-400">

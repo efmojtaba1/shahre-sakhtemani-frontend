@@ -225,6 +225,9 @@ export function AdminLocaleDateField({
     if (!open) return;
     function onDocClick(e: MouseEvent) {
       const target = e.target as Node;
+      // هدفی که در همان کلیک detach شده (تعویض نمای پیکر) قابل ردیابی نیست —
+      // بستن پاپ‌اور در این حالت کلیکِ داخل را خارج‌کلیک می‌پندارد.
+      if (target instanceof Element && !target.isConnected) return;
       if (rootRef.current?.contains(target)) return;
       if (
         target instanceof Element &&
