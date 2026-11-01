@@ -14,6 +14,7 @@ import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail"
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { normalizeFixedAttributeValues } from "@/lib/admin-fixed-attribute-values";
+import { formatMoneySlash } from "@/lib/i18n/format";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
@@ -681,7 +682,7 @@ export function AdminProductForm({
   const isEdit = mode === "edit";
   const isMobileView = useIsMobileView();
   const { t, locale, dir } = useLocale();
-  const { unitVars, formatMoney: formatMoneyDisplay } = useCurrency();
+  const { unitVars } = useCurrency();
   const router = useRouter();
   /** اسکرول افقی ردیف‌های تنوع در موبایل — فلش‌های کنار لیبل بخش تنوع‌ها */
   const variantHScrollRef = useRef<HTMLDivElement>(null);
@@ -1597,21 +1598,32 @@ export function AdminProductForm({
   const selectedCategoryName =
     categoryOptions.find((o) => o.id === categoryId)?.name ?? "";
 
+  // خطوط تنوع‌ها در جمع‌بندی (موبایل و دسکتاپ):
+  // «- نام‌ویژگی مقدار نام‌ویژگی‌بعدی مقدار :  قیمت  واحد» — مثل: پاکت ۵۰ کیلو عیار ۴۲۵
   const variantsSummaryLines = useMemo(() => {
-    const trimmedName = name.trim();
-    return variants.map((row) => {
-      const valueParts = variantAttrs
-        .map((attr) => {
-          const valId = row.attribute_values[attr.id];
-          return valueOptions(attr.id, valueMap).find((o) => o.id === valId)
-            ?.name;
-        })
-        .filter(Boolean) as string[];
-      const attrStr = [trimmedName, ...valueParts].filter(Boolean).join(" ");
-      const priceStr = row.price > 0 ? formatMoneyDisplay(row.price) : "";
-      return `- ${attrStr}${priceStr ? ` :  ${priceStr}` : ""}`;
-    });
-  }, [name, variants, variantAttrs, valueMap, formatMoneyDisplay]);
+    return variants
+      .map((row) => {
+        const parts = variantAttrs
+          .map((attr) => {
+            const valId = row.attribute_values[attr.id];
+            const valName = valueOptions(attr.id, valueMap).find(
+              (o) => o.id === valId
+            )?.name;
+            return valName ? `${attr.name} ${valName}` : "";
+          })
+          .filter(Boolean);
+        const attrStr = parts.join(" ");
+        if (!(row.price > 0)) {
+          return attrStr ? `- ${attrStr}` : "";
+        }
+        // دو فاصله بعد از «:» و قبل از واحد پول با NBSP حفظ می‌شود
+        const priceStr = formatMoneySlash(row.price, locale);
+        return attrStr
+          ? `- ${attrStr} :\u00A0\u00A0${priceStr}\u00A0\u00A0${unitVars.unit}`
+          : `- ${priceStr}\u00A0\u00A0${unitVars.unit}`;
+      })
+      .filter(Boolean);
+  }, [variants, variantAttrs, valueMap, locale, unitVars]);
 
   const descriptionSummary = useMemo(() => {
     const text = description.trim();

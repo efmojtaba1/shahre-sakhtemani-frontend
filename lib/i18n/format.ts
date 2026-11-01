@@ -211,6 +211,16 @@ export function formatAmountDigits(
   return ensureDigitsForLocale(formatted, locale);
 }
 
+/**
+ * نمایش مبلغ با جداکننده «/» — سبک متداول لیست‌های فارسی (۱۲۵/۰۰۰).
+ * en همان قالب استاندارد (کاما) را نگه می‌دارد.
+ */
+export function formatMoneySlash(amount: number, locale: LocaleCode): string {
+  const formatted = formatAmountDigits(amount, locale);
+  if (locale === "en") return formatted;
+  return formatted.replace(/[\u066C,]/g, "/");
+}
+
 /** نمایش اعداد صحیح (تعداد، شمارش) با ارقام مناسب locale */
 export function formatIntegerDigits(value: number, locale: LocaleCode): string {
   if (!Number.isFinite(value)) return "";
