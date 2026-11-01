@@ -14,7 +14,7 @@ import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { useAdminOrders, useBulkShipOrder } from "@/hooks/queries/use-admin-panel";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import {
-  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+  ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { formatAmountDigits } from "@/lib/i18n/format";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
@@ -267,7 +267,7 @@ export function AdminBulkShipPanel() {
   ]);
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <DeliveryTruckIcon
@@ -345,6 +345,7 @@ export function AdminBulkShipPanel() {
 
       <AdminListWithScrollbarRail
         contentKey={`bulk-ship-${shippedOrders.length}`}
+        snapOnMobile
       >
         <DataTable
           columns={columns}

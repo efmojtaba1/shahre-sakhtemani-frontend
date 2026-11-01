@@ -19,7 +19,7 @@ import {
   filterAdminProductsByStatus,
   type AdminProductStatusFilter,
 } from "@/lib/admin-product-search";
-import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
   downloadAdminProductsExcel,
   downloadAdminProductsPdf,
@@ -252,14 +252,14 @@ export function AdminProductsPanel() {
 
   if (isLoading) {
     return (
-      <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
         <p className="font-dana text-gray-500">{t("common.loading")}</p>
       </div>
     );
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
@@ -339,6 +339,7 @@ export function AdminProductsPanel() {
 
       <AdminListWithScrollbarRail
         contentKey={`${searchQuery}-${statusFilter}-${filteredProducts.length}`}
+        snapOnMobile
       >
         <DataTable
           columns={columns}

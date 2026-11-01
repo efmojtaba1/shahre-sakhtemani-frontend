@@ -1619,18 +1619,14 @@ export function AdminPosPanel() {
                 onScan={handleScan}
                 continuous
                 className="pointer-events-auto"
+                headerEnd={
+                  <span className="rounded-full bg-orange-500/20 px-2 py-0.5 text-[11px] font-dana text-orange-300">
+                    {formatAmountDigits(cart.length, locale)}
+                  </span>
+                }
                 scanPanel={(close) => (
                   <div className="flex min-h-0 flex-1 flex-col">
-                    {/* هدر: عنوان + تعداد اقلام اسکن‌شده */}
-                    <div className="flex shrink-0 items-center justify-between px-4 pb-2 pt-3">
-                      <span className="font-dana-demibold text-sm text-white">
-                        {t("admin.posScanCartTitle")}
-                      </span>
-                      <span className="rounded-full bg-orange-500/20 px-2 py-0.5 text-[11px] font-dana text-orange-300">
-                        {formatAmountDigits(cart.length, locale)}
-                      </span>
-                    </div>
-                    {/* لیست زندهٔ اقلام — با هر اسکن همین‌جا دیده می‌شود */}
+                    {/* لیست زندهٔ اقلام — با هر اسکن همین‌جا دیده می‌شود (بج تعداد بالای صفحه است) */}
                     <div className="min-h-0 flex-1 overflow-y-auto px-2">
                       {cart.length === 0 ? (
                         <p className="px-2 py-5 text-center text-xs font-dana text-gray-500">
@@ -1663,8 +1659,8 @@ export function AdminPosPanel() {
                                 >
                                   <Icon name="plus" className="h-4 w-4" />
                                 </button>
-                                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-dana text-white">
-                                  ×{formatAmountDigits(item.qty, locale)}
+                                <span className="rounded-full bg-white/10 px-2.5 py-1 text-sm font-dana text-white">
+                                  {formatAmountDigits(item.qty, locale)}
                                 </span>
                                 <button
                                   type="button"

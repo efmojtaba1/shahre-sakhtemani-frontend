@@ -6,7 +6,7 @@ import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { Button } from "@/components/atoms/Button";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
-import { ADMIN_FINANCE_UI_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_FINANCE_UI_CLASS, ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
   downloadAccountingExport,
   useBalanceSheet,
@@ -101,7 +101,7 @@ function TrialBalanceTab({ formatMoney }: { formatMoney: (n: number) => string }
           tone={data?.meta.total_debit === data?.meta.total_credit ? "green" : "red"}
         />
       </div>
-      <AdminListWithScrollbarRail contentKey={`trial-${rows.length}`}>
+      <AdminListWithScrollbarRail snapOnMobile contentKey={`trial-${rows.length}`}>
         <DataTable<TrialBalanceRow>
           columns={[
             { key: "code", header: "کد", render: (r) => <span dir="ltr">{r.code}</span> },
@@ -142,7 +142,7 @@ function ProfitLossTab({
         <SummaryCard label="سود ناخالص" value={formatMoney(d?.gross_profit ?? 0)} tone="green" />
         <SummaryCard label="سود خالص" value={formatMoney(d?.net_profit ?? 0)} tone={d && d.net_profit >= 0 ? "green" : "red"} />
       </div>
-      <AdminListWithScrollbarRail contentKey={`pl-${(d?.revenues?.length ?? 0) + (d?.expenses?.length ?? 0)}`}>
+      <AdminListWithScrollbarRail snapOnMobile contentKey={`pl-${(d?.revenues?.length ?? 0) + (d?.expenses?.length ?? 0)}`}>
         <DataTable
           columns={[
             { key: "code", header: "کد", render: (r) => <span dir="ltr">{r.code}</span> },
@@ -185,7 +185,7 @@ function BalanceSheetTab({ formatMoney }: { formatMoney: (n: number) => string }
           tone={d?.balanced ? "green" : "red"}
         />
       </div>
-      <AdminListWithScrollbarRail contentKey={`bs-${rows.length}`}>
+      <AdminListWithScrollbarRail snapOnMobile contentKey={`bs-${rows.length}`}>
         <DataTable
           columns={[
             { key: "code", header: "کد", render: (r) => <span dir="ltr">{r.code}</span> },
@@ -238,7 +238,7 @@ function GeneralLedgerTab({
           ))}
         </select>
       </label>
-      <AdminListWithScrollbarRail contentKey={`gl-${rows.length}-${accountId ?? "all"}`}>
+      <AdminListWithScrollbarRail snapOnMobile contentKey={`gl-${rows.length}-${accountId ?? "all"}`}>
         <DataTable<GeneralLedgerRow>
           columns={[
             { key: "date", header: "تاریخ", render: (r) => <span dir="ltr">{r.entry_date}</span> },
@@ -282,7 +282,7 @@ function CashFlowTab({
         <SummaryCard label="تغییر خالص" value={formatMoney(d?.net_change ?? 0)} />
         <SummaryCard label="مانده پایان دوره" value={formatMoney(d?.closing_balance ?? 0)} />
       </div>
-      <AdminListWithScrollbarRail contentKey={`cf-${d?.transactions?.length ?? 0}`}>
+      <AdminListWithScrollbarRail snapOnMobile contentKey={`cf-${d?.transactions?.length ?? 0}`}>
         <DataTable
           columns={[
             { key: "date", header: "تاریخ", render: (r) => <span dir="ltr">{r.entry_date}</span> },
@@ -331,7 +331,7 @@ export function AdminAccountingPanel() {
   };
 
   return (
-    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           حسابداری

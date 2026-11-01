@@ -9,7 +9,7 @@ import type { DataTableColumn } from "@/components/molecules/dashboard/DataTable
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
-import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
   downloadAdminTableListExcel,
   downloadAdminTableListPdf,
@@ -246,7 +246,7 @@ export function AdminPurchaseListPanel() {
   );
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
@@ -276,6 +276,7 @@ export function AdminPurchaseListPanel() {
       </div>
       <AdminListWithScrollbarRail
         contentKey={`${searchQuery}-${filtered.length}`}
+        snapOnMobile
       >
         <DataTable
           columns={columns}

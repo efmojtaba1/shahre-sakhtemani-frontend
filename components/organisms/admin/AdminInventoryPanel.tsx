@@ -5,7 +5,7 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
-import { ADMIN_FINANCE_UI_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_FINANCE_UI_CLASS, ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
   useInventoryValuation,
   useStockMovements,
@@ -28,7 +28,7 @@ export function AdminInventoryPanel() {
   const movementRows: StockMovementRow[] = movements.data?.data ?? [];
 
   return (
-    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           انبار
@@ -65,7 +65,7 @@ export function AdminInventoryPanel() {
         valuation.isLoading ? (
           <p className="font-dana text-gray-500">در حال بارگذاری…</p>
         ) : (
-          <AdminListWithScrollbarRail contentKey={`inv-val-${rows.length}`}>
+          <AdminListWithScrollbarRail snapOnMobile contentKey={`inv-val-${rows.length}`}>
             <DataTable<InventoryValuationRow>
               columns={[
                 { key: "product", header: "محصول", render: (r) => r.product_name ?? "—" },
@@ -106,7 +106,7 @@ export function AdminInventoryPanel() {
           {movements.isLoading ? (
             <p className="font-dana text-gray-500">در حال بارگذاری…</p>
           ) : (
-            <AdminListWithScrollbarRail contentKey={`inv-mov-${movementRows.length}-${variationId ?? "all"}`}>
+            <AdminListWithScrollbarRail snapOnMobile contentKey={`inv-mov-${movementRows.length}-${variationId ?? "all"}`}>
               <DataTable<StockMovementRow>
                 columns={[
                   { key: "date", header: "زمان", render: (r) => formatDateTime(r.created_at) },

@@ -11,7 +11,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { useAdminPendingProducts } from "@/hooks/queries/use-admin-products";
 import { filterAdminProducts } from "@/lib/admin-product-search";
-import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
 import { formatAmountDigits } from "@/lib/i18n/format";
@@ -137,14 +137,14 @@ export function AdminProductsPendingPanel() {
 
   if (isLoading) {
     return (
-      <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
         <p className="font-dana text-gray-500">{t("common.loading")}</p>
       </div>
     );
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.pendingCount", { count: pending.length })}
@@ -168,6 +168,7 @@ export function AdminProductsPendingPanel() {
 
       <AdminListWithScrollbarRail
         contentKey={`${searchQuery}-${filteredPending.length}`}
+        snapOnMobile
       >
         <DataTable
           columns={columns}

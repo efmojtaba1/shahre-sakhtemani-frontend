@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { queryFetch } from "@/lib/query/fetcher";
-import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState";
@@ -190,7 +190,7 @@ export default function AdminInquiriesPanel() {
       onRetry={() => refetch()}
       errorMessageKey="common.error"
     >
-      <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
             {"استعلام‌ها"}
@@ -203,7 +203,7 @@ export default function AdminInquiriesPanel() {
             className="w-full max-w-[16rem] rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-zinc-700 outline-none transition-colors focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
           />
         </div>
-        <AdminListWithScrollbarRail contentKey={`inquiries-${filtered.length}`}>
+        <AdminListWithScrollbarRail snapOnMobile contentKey={`inquiries-${filtered.length}`}>
           <DataTable
             columns={columns}
             data={filtered}

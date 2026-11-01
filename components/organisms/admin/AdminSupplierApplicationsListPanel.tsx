@@ -26,7 +26,7 @@ import {
 } from "@/lib/admin-supplier-search";
 import {
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
-  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+  ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import type { MockSupplierApplication } from "@/data/mock-panel-data";
 import {
@@ -326,7 +326,7 @@ export function AdminSupplierApplicationsListPanel({
 
   if (isLoading) {
     return (
-      <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
         <p className="font-dana text-gray-500">{t("common.loading")}</p>
       </div>
     );
@@ -344,7 +344,7 @@ export function AdminSupplierApplicationsListPanel({
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
@@ -399,6 +399,7 @@ export function AdminSupplierApplicationsListPanel({
       </div>
       <AdminListWithScrollbarRail
         contentKey={`${kind}-${searchQuery}-${partnerAccountFilter}-${filteredApps.length}`}
+        snapOnMobile
       >
         <DataTable
           columns={columns}

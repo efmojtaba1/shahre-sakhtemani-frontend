@@ -18,7 +18,7 @@ import { queryKeys } from "@/lib/query/keys";
 import { filterAdminProducts } from "@/lib/admin-product-search";
 import {
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
-  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+  ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
 import {
@@ -382,7 +382,7 @@ export function AdminFlashSalesPanel() {
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 max-lg:flex-nowrap">
         <div className="min-w-0">
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
@@ -434,6 +434,7 @@ export function AdminFlashSalesPanel() {
 
       <AdminListWithScrollbarRail
         contentKey={`${searchQuery}-${listFilter}-${filteredProducts.length}`}
+        snapOnMobile
       >
         <DataTable
           columns={columns}

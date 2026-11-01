@@ -30,7 +30,7 @@ import {
 } from "@/lib/admin-order-search";
 import {
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
-  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+  ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { ADMIN_ACTION_NEUTRAL } from "@/lib/admin-action-button-styles";
 import {
@@ -502,7 +502,7 @@ export function AdminOrdersPanel({
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
@@ -597,6 +597,7 @@ export function AdminOrdersPanel({
       </div>
       <AdminListWithScrollbarRail
         contentKey={`${channelFilter}-${statusFilter}-${searchQuery}-${filteredOrders.length}`}
+        snapOnMobile
       >
         <DataTable
           columns={columns}

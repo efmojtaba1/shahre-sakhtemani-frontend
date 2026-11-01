@@ -8,7 +8,7 @@ import { Button } from "@/components/atoms/Button";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { formatPriceInput } from "@/lib/design-tokens";
-import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
   useAdminMarketPrices,
   useCreateMarketPrice,
@@ -144,7 +144,7 @@ export function AdminMarketPricesPanel() {
   };
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
         <h2 className="mb-4 text-base font-bold text-ink">ثبت قیمت امروز</h2>
         <p className="mb-4 text-xs text-ink-muted">
@@ -227,7 +227,7 @@ export function AdminMarketPricesPanel() {
         placeholder="جستجوی کالا..."
       />
 
-      <AdminListWithScrollbarRail contentKey={`market-prices-${filtered.length}`}>
+      <AdminListWithScrollbarRail snapOnMobile contentKey={`market-prices-${filtered.length}`}>
         <DataTable
           columns={columns}
           data={filtered}

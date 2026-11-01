@@ -151,6 +151,13 @@ interface AdminListWithScrollbarRailProps {
    */
   snapRows?: boolean;
   /**
+   * اجرای snap ردیف‌ها در ویو موبایل/تبلت (زیر lg). پیش‌فرض فقط دسکتاپ.
+   * برای صفحه‌هایی که در موبایل نوار/عنوان/سرچ ثابت دارند و فقط ردیف‌ها
+   * اسکرول می‌شوند (تگ/برند/ویژگی/دسته‌بندی) فعال می‌شود تا لبهٔ آخرین
+   * ردیفِ قابل‌مشاهده با لبهٔ پایینی لیست مماس شود.
+   */
+  snapOnMobile?: boolean;
+  /**
    * انتخابگر ردیف‌هایی که باید ارتفاع آن‌ها snap شود. برای جداولی که
    * ردیف‌های متغیرالارتفاع (مثل دسته‌بندی درختی) دارند، فقط ردیف‌های
    * هم‌ارتفاع را انتخاب می‌کند.
@@ -171,6 +178,7 @@ export function AdminListWithScrollbarRail({
   listRingClassName = "",
   scrollToEnd = false,
   snapRows = true,
+  snapOnMobile = false,
   rowSelector = "tbody tr",
   scrollableX = false,
   railInside = false,
@@ -208,7 +216,10 @@ export function AdminListWithScrollbarRail({
     const el = contentRef.current;
     if (!el) return;
 
-    if (!window.matchMedia("(min-width: 1024px)").matches || !snapRows) {
+    if (
+      !snapRows ||
+      (!snapOnMobile && !window.matchMedia("(min-width: 1024px)").matches)
+    ) {
       clearRowSnap(el);
       naturalRowHeightRef.current = null;
       updateSpacerHeight();
@@ -219,7 +230,7 @@ export function AdminListWithScrollbarRail({
     snapTableRowHeights(el, naturalRowHeightRef, rowSelector);
     updateSpacerHeight();
     scrollContentToEnd();
-  }, [scrollContentToEnd, updateSpacerHeight, snapRows, rowSelector]);
+  }, [scrollContentToEnd, updateSpacerHeight, snapRows, snapOnMobile, rowSelector]);
 
   useLayoutEffect(() => {
     // پاک کردن snap قبل از اندازه‌گیری مجدد؛ در غیر این صورت

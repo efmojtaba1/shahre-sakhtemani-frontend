@@ -5,7 +5,7 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { Button } from "@/components/atoms/Button";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { ADMIN_FINANCE_UI_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_FINANCE_UI_CLASS, ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
   useAdjustStockCount,
   useCreateStockCount,
@@ -121,7 +121,7 @@ export function AdminStockCountsPanel() {
   ];
 
   return (
-    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           انبارگردانی
@@ -170,7 +170,7 @@ export function AdminStockCountsPanel() {
       {isLoading ? (
         <p className="font-dana text-gray-500">در حال بارگذاری…</p>
       ) : (
-        <AdminListWithScrollbarRail contentKey={`sc-${counts.length}`}>
+        <AdminListWithScrollbarRail snapOnMobile contentKey={`sc-${counts.length}`}>
           <DataTable<StockCountRow>
             columns={columns}
             data={counts}

@@ -11,7 +11,7 @@ import {
   useDeletePost,
   type AdminPost,
 } from "@/hooks/queries/use-admin-posts";
-import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import {
   ADMIN_ACTION_NEUTRAL,
@@ -57,7 +57,7 @@ export function AdminPostsPanel() {
 
   if (isLoading) {
     return (
-      <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
         <p className="font-dana text-gray-500">در حال بارگذاری…</p>
       </div>
     );
@@ -154,7 +154,7 @@ export function AdminPostsPanel() {
   ];
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.posts")}
@@ -173,7 +173,7 @@ export function AdminPostsPanel() {
         />
       </div>
 
-      <AdminListWithScrollbarRail contentKey={`posts-${filtered.length}`}>
+      <AdminListWithScrollbarRail snapOnMobile contentKey={`posts-${filtered.length}`}>
         <DataTable
           columns={columns}
           data={filtered}

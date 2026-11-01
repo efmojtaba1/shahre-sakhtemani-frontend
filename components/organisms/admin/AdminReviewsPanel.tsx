@@ -19,7 +19,7 @@ import {
   filterAdminReviewsByStatus,
   type AdminReviewStatusFilter,
 } from "@/lib/admin-review-search";
-import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import type { MockReview } from "@/data/mock-panel-data";
 
 const REVIEW_STATUS_FILTERS: AdminReviewStatusFilter[] = [
@@ -216,7 +216,7 @@ export function AdminReviewsPanel() {
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.reviews")}
@@ -240,6 +240,7 @@ export function AdminReviewsPanel() {
 
       <AdminListWithScrollbarRail
         contentKey={`reviews-${statusFilter}-${searchQuery}-${filteredReviews.length}`}
+        snapOnMobile
       >
         <DataTable
           columns={columns}

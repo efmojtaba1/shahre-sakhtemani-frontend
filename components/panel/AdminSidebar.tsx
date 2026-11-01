@@ -217,7 +217,7 @@ export function AdminMobileNav({ title = "پنل مدیریت" }: { title?: stri
 
   return (
     <div className="lg:hidden">
-      <header className={cn(SHELL, "sticky top-0 z-40 flex items-center justify-between px-4 py-3")}>
+      <header className={cn(SHELL, "fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between px-4 py-3")}>
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -238,6 +238,8 @@ export function AdminMobileNav({ title = "پنل مدیریت" }: { title?: stri
           {dark ? "☀️" : "🌙"}
         </button>
       </header>
+      {/* جایگاه‌دار نوار فیکس — ارتفاع نوار (h-14) را در جریان سند نگه می‌دارد */}
+      <div className="h-14" aria-hidden />
 
       {open && (
         <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal>

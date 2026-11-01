@@ -18,7 +18,7 @@ import {
 import { filterCatalogBySearch } from "@/lib/admin-catalog-search";
 import {
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
-  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+  ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import {
   ADMIN_USER_CREATE_ACTION_BUTTON_CLASS,
@@ -202,7 +202,7 @@ export function AdminShippingRulesPanel() {
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.catalog.shippingRules")}
@@ -227,6 +227,7 @@ export function AdminShippingRulesPanel() {
 
       <AdminListWithScrollbarRail
         contentKey={`${searchQuery}-${filteredRules.length}`}
+        snapOnMobile
       >
         <DataTable
           columns={columns}

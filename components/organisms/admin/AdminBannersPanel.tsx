@@ -4,7 +4,7 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
-import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { queryKeys } from "@/lib/query/keys";
 import type { MockBanner } from "@/data/mock-panel-data";
 
@@ -34,13 +34,13 @@ export function AdminBannersPanel() {
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.banners")}
         </h2>
       </div>
-      <AdminListWithScrollbarRail contentKey={`banners-${banners.length}`}>
+      <AdminListWithScrollbarRail snapOnMobile contentKey={`banners-${banners.length}`}>
         <DataTable
           columns={columns}
           data={banners}

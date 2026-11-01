@@ -18,7 +18,7 @@ import {
 } from "@/hooks/queries/use-admin-locations";
 import {
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
-  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+  ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
@@ -342,13 +342,19 @@ export function AdminLocationsPanel() {
     }
 
     return (
-      <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
         <div className="flex shrink-0 items-center justify-between gap-3">
           <div className="min-w-0 space-y-0.5">
             <h2 className="font-morabba-medium text-lg text-zinc-700 dark:text-white">
-              {t("admin.locationsPanel.citiesTitle", {
-                province: selectedProvince.name,
-              })}
+              {/* موبایل: فقط نام استان بدون پیشوند «استان»؛ دسکتاپ: «شهرهای {province}» */}
+              <span className="lg:hidden">
+                {selectedProvince.name.replace(/^استان\s+/, "")}
+              </span>
+              <span className="hidden lg:inline">
+                {t("admin.locationsPanel.citiesTitle", {
+                  province: selectedProvince.name,
+                })}
+              </span>
             </h2>
           </div>
           <div className="flex shrink-0 items-center gap-2" dir="ltr">
@@ -358,7 +364,10 @@ export function AdminLocationsPanel() {
               className={ADMIN_SECONDARY_ACTION_CLASS}
             >
               <Icon name="plus" className="h-4 w-4 shrink-0" />
-              <span>{t("admin.locationsPanel.addCity")}</span>
+              <span className="lg:hidden">{t("common.add")}</span>
+              <span className="hidden lg:inline">
+                {t("admin.locationsPanel.addCity")}
+              </span>
             </button>
             <button
               type="button"
@@ -380,6 +389,7 @@ export function AdminLocationsPanel() {
         ) : (
           <AdminListWithScrollbarRail
             contentKey={`cities-${selectedProvince.id}-${deferredSearch}-${cities.length}-${dir}`}
+            snapOnMobile
           >
             <DataTable
               columns={cityColumns}
@@ -416,7 +426,7 @@ export function AdminLocationsPanel() {
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.locationsPanel.title")}
@@ -440,6 +450,7 @@ export function AdminLocationsPanel() {
       ) : (
         <AdminListWithScrollbarRail
           contentKey={`provinces-${deferredSearch}-${provinces.length}-${dir}`}
+          snapOnMobile
         >
           <DataTable
             columns={provinceColumns}

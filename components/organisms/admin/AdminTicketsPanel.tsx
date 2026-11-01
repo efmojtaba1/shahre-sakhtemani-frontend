@@ -11,7 +11,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import {
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
-  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+  ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { queryKeys } from "@/lib/query/keys";
 import {
@@ -138,7 +138,7 @@ export function AdminTicketsPanel() {
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.tickets")}
@@ -172,6 +172,7 @@ export function AdminTicketsPanel() {
       </div>
       <AdminListWithScrollbarRail
         contentKey={`${searchQuery}-${statusFilter}-${priorityFilter}-${filteredTickets.length}`}
+        snapOnMobile
       >
         <DataTable
           columns={columns}

@@ -15,7 +15,7 @@ import type { MockPermission } from "@/data/mock-panel-data";
 import { filterCatalogBySearch } from "@/lib/admin-catalog-search";
 import {
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
-  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+  ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 
@@ -111,7 +111,7 @@ export function AdminPermissionsPanel() {
   }
 
   return (
-    <div className={ADMIN_SIDEBAR_MATCH_STACK_CLASS}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.permissions")}
@@ -136,6 +136,7 @@ export function AdminPermissionsPanel() {
 
       <AdminListWithScrollbarRail
         contentKey={`${searchQuery}-${filteredPermissions.length}`}
+        snapOnMobile
       >
         <DataTable
           columns={columns}
