@@ -273,8 +273,8 @@ export function AdminFlashSalesPanel() {
           </>
         ),
         align: "center" as const,
-        className:
-          "max-lg:w-[11%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-xs lg:w-0 lg:whitespace-nowrap lg:px-4",
+        // ستون تعداد در ویو موبایل نمایش داده نمی‌شود
+        className: "max-lg:hidden lg:w-0 lg:whitespace-nowrap lg:px-4",
         render: (row: AdminProductRow) => {
           const sale = resolveFlashSaleForProduct(flashSales, row.name);
           if (!sale) {
