@@ -39,7 +39,7 @@ import {
   ADMIN_ACTION_SUCCESS,
   adminTableActionsRowClass,
 } from "@/lib/admin-action-button-styles";
-import { formatAmountDigits } from "@/lib/i18n/format";
+import { formatAmountDigits, formatIntegerDigits } from "@/lib/i18n/format";
 
 const FLASH_SALE_TABLE_CLASS =
   "min-w-0 w-full max-lg:table-fixed lg:min-w-[32rem]";
@@ -90,7 +90,7 @@ export function AdminFlashSalesPanel() {
       {
         header: t("admin.stock"),
         align: "center",
-        value: (r) => String(r.stock),
+        value: (r) => formatIntegerDigits(r.stock, locale),
       },
       {
         header: t("admin.flashSale.price"),
@@ -114,7 +114,7 @@ export function AdminFlashSalesPanel() {
         align: "center",
         value: (r) => {
           const sale = resolveFlashSaleForProduct(flashSales, r.name);
-          return sale ? String(sale.sale_quantity) : "—";
+          return sale ? formatIntegerDigits(sale.sale_quantity, locale) : "—";
         },
       },
     ];
@@ -125,13 +125,13 @@ export function AdminFlashSalesPanel() {
         align: "center",
         value: (r) => {
           const sale = resolveFlashSaleForProduct(flashSales, r.name);
-          return sale ? String(sale.sold_quantity ?? 0) : "—";
+          return sale ? formatIntegerDigits(sale.sold_quantity ?? 0, locale) : "—";
         },
       });
     }
 
     return columns;
-  }, [t, flashSales, formatMoney, listFilter]);
+  }, [t, flashSales, formatMoney, listFilter, locale]);
 
   const exportLabels = useMemo(() => {
     const metaLine = t("admin.printFlashSalesAt", {
@@ -229,7 +229,7 @@ export function AdminFlashSalesPanel() {
         header: t("admin.stock"),
         align: "center" as const,
         className: "max-lg:w-[14%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-xs",
-        render: (row: AdminProductRow) => row.stock,
+        render: (row: AdminProductRow) => formatIntegerDigits(row.stock, locale),
       },
       {
         key: "flash_sale_price",
@@ -280,7 +280,7 @@ export function AdminFlashSalesPanel() {
           if (!sale) {
             return <span className="text-sm font-dana text-gray-400">—</span>;
           }
-          return sale.sale_quantity;
+          return formatIntegerDigits(sale.sale_quantity, locale);
         },
       },
       {

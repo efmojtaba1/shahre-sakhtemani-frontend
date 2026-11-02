@@ -13,7 +13,7 @@ export function localeToNumberFormat(locale: LocaleCode): string {
 
 /** برچسب Intl برای تاریخ — فارسی شمسی، عربی قمری */
 export function intlLocaleForDates(locale: LocaleCode): string {
-  if (locale === "fa") return "fa-IR-u-ca-persian-nu-latn";
+  if (locale === "fa") return "fa-IR-u-ca-persian";
   if (locale === "ar") return "ar-SA-u-ca-islamic-umalqura-nu-arab";
   return localeToNumberFormat(locale);
 }

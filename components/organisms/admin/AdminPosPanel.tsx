@@ -14,6 +14,7 @@ import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcod
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import { AdminUserCreatePanel } from "@/components/organisms/admin/AdminUserCreatePanel";
 import {
+  ADMIN_MOBILE_FIXED_VIEW_CLASS,
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
@@ -1340,15 +1341,15 @@ export function AdminPosPanel() {
   }
 
   return (
-    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} relative max-lg:z-0`}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
-      <div className={isProforma
+      <div className={`shrink-0 ${isProforma
         ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[1fr_1fr_auto_auto]"
         : issueInvoice
-        ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-2 lg:grid-cols-[auto_1.5fr_1fr_1fr_auto_auto]"
+        ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_1fr_1fr_auto_auto]"
         : "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[1fr_1fr_auto_auto_auto]"
-      }>
-        {/* ویو موبایل: رسمی → موبایل+کدملی یک ردیف؛ عادی/پیش‌فاکتور → نام(⅔)+موبایل(⅓) یک ردیف */}
+      }`}>
+        {/* ویو موبایل: هر سه حالت — نام (⅔) + موبایل (⅓) در یک ردیف؛ کدملی (رسمی) ردیف کامل */}
         <div className="col-span-full flex h-[70px] flex-col gap-1.5 max-lg:col-span-full lg:col-span-1">
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             {t("admin.posInvoiceType")}
@@ -1526,7 +1527,7 @@ export function AdminPosPanel() {
             dir="ltr"
             contentCenter
             inputMode="numeric"
-            className="text-center placeholder:text-center"
+            className="text-center placeholder:text-center max-lg:col-span-3"
             value={formatNationalCodeDisplay(customer.nationalCode, locale)}
             onChange={(e) =>
               setCustomer((c) => ({
@@ -1539,7 +1540,7 @@ export function AdminPosPanel() {
             }
           />
         )}
-        <div className={`flex h-[70px] flex-col gap-1.5 ${isProforma ? "hidden" : ""} ${issueInvoice ? "max-lg:col-span-2" : "max-lg:col-span-3"}`}>
+        <div className={`flex h-[70px] flex-col gap-1.5 max-lg:col-span-3 ${isProforma ? "hidden" : ""}`}>
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             {t("admin.posSaleType")}:
           </span>
@@ -1597,9 +1598,11 @@ export function AdminPosPanel() {
         </div>
       </div>
 
+      {/* ── ناحیه میانی: جستجو + سبد — باقی‌مانده ارتفاع دیوایس؛ در موبایل خودش اسکرول می‌شود ── */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 max-lg:overflow-y-auto">
       {/* ── نوار جستجو ── */}
       <div
-        className={`relative z-50 ${
+        className={`relative z-50 shrink-0 ${
           displayedSearchResults.length > 0 || (searching && search.trim())
             ? "max-lg:z-[50]"
             : "max-lg:z-0"
@@ -1787,13 +1790,13 @@ export function AdminPosPanel() {
       {/* ── سبد خرید ── */}
       <div
         ref={cartSectionRef}
-        className="flex min-h-0 flex-col rounded-2xl border border-gray-100 dark:border-white/10 lg:flex-1"
+        className="flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10"
       >
-        <div className="admin-list-scroller-hidden max-h-[calc(100vh-23rem)] min-h-[12rem] overflow-x-auto overflow-y-auto max-lg:max-h-[calc(100dvh-38rem)] max-lg:min-h-[8rem] lg:max-h-none lg:min-h-0 lg:flex-1">
+        <div className="admin-list-scroller-hidden min-h-[8rem] flex-1 overflow-x-auto overflow-y-auto lg:min-h-0">
             <table className="w-full min-w-[760px] border-collapse text-sm font-dana">
               <colgroup>
                 <col className="w-[44px]" />
-                <col />
+                <col className="max-lg:w-[160px]" />
                 <col className="w-[120px]" />
                 <col className="w-[110px]" />
                 <col className="w-[110px]" />
@@ -1823,9 +1826,9 @@ export function AdminPosPanel() {
                 ) : (
                   cart.map((item, index) => (
                     <tr key={item.variationId} className="border-t border-gray-100 dark:border-white/10">
-                      <td className="px-3 py-2.5 text-center align-middle text-sm text-gray-500">{index + 1}</td>
+                      <td className="px-3 py-2.5 text-center align-middle text-sm text-gray-500">{formatIntegerDigits(index + 1, locale)}</td>
                       <td className="min-w-0 px-2 py-2.5 align-middle text-zinc-700 dark:text-white">
-                        <span className="block truncate font-dana-medium max-lg:whitespace-normal">{item.name}</span>
+                        <span className="block truncate font-dana-medium max-lg:line-clamp-2 max-lg:whitespace-normal">{item.name}</span>
                         <span className="block truncate text-xs text-gray-400 max-lg:whitespace-normal">
                           {item.variationName || "تنوع پیش‌فرض"} • موجودی: {formatIntegerDigits(item.maxQty, locale)}
                         </span>
@@ -1935,12 +1938,12 @@ export function AdminPosPanel() {
             </table>
         </div>
 
-        {/* پرداخت‌ها */}
+        {/* پرداخت‌ها — در پیش‌فاکتور فقط جمع‌بندی نمایش داده می‌شود */}
         <div
           ref={paymentSummaryRef}
-          className={`grid grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 md:grid-cols-[1.8fr_1.2fr] md:gap-1.5 ${isProforma ? "hidden" : ""}`}
+          className={`grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 ${isProforma ? "" : "md:grid-cols-[1.8fr_1.2fr] md:gap-1.5"}`}
         >
-          <div className="min-w-0 md:pe-4">
+          <div className={`min-w-0 md:pe-4 ${isProforma ? "hidden" : ""}`}>
           <div className="mb-1 grid grid-cols-[8rem_8rem_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
             <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
               {isPayoutMode ? "روش پرداخت به مشتری" : "روش پرداخت"}
@@ -2029,7 +2032,7 @@ export function AdminPosPanel() {
           </div>
           </div>
 
-          <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 md:border-s md:border-t-0 md:ps-4 md:pt-0">
+          <div className={`min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 ${isProforma ? "" : "md:border-s md:border-t-0 md:ps-4 md:pt-0"}`}>
             <div className="flex flex-col gap-1 text-sm">
             <div className="flex justify-between text-gray-500 dark:text-gray-300">
               <span>جمع کل</span>
@@ -2071,7 +2074,7 @@ export function AdminPosPanel() {
                 <button
                   type="button"
                   onClick={injectFinalAmount}
-                  disabled={!canInjectFinalAmount}
+                  disabled={!canInjectFinalAmount || isProforma}
                   title={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
                   aria-label={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
                   className={
@@ -2087,6 +2090,7 @@ export function AdminPosPanel() {
             </div>
           </div>
         </div>
+      </div>
       </div>
 
       {/* دکمه ثبت — بیرون کارت سبد، با فاصله مناسب از قاب کلی فرم */}

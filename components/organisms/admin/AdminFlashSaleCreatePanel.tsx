@@ -15,7 +15,7 @@ import {
 import {
   computeFlashSalePrice,
 } from "@/lib/admin-flash-sale-display";
-import { formatAmountDigits } from "@/lib/i18n/format";
+import { formatAmountDigits, formatIntegerDigits } from "@/lib/i18n/format";
 import {
   combineDiscountCodeDateTime,
   compareDiscountCodeRange,
@@ -305,7 +305,7 @@ export function AdminFlashSaleCreatePanel({
               <div className="col-span-3 min-w-0 lg:col-span-3">
                 <Input
                   label={t("admin.stock")}
-                  value={String(product.stock)}
+                  value={formatIntegerDigits(product.stock, locale)}
                   readOnly
                   dir="ltr"
                   contentCenter
