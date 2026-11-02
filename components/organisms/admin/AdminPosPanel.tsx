@@ -156,6 +156,8 @@ export function AdminPosPanel() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [printOrder, setPrintOrder] = useState<PosOrder | null>(null);
   const [showInvoicesForm, setShowInvoicesForm] = useState(false);
+  /** مودال ثبت موبایل — کد ملی/نوع فروش/پرداخت‌ها در موبایل داخل این مودال‌اند */
+  const [showMobileSubmitModal, setShowMobileSubmitModal] = useState(false);
   const [invoicesSearch, setInvoicesSearch] = useState("");
   const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
   const [cashRemainderAmount, setCashRemainderAmount] = useState<number | null>(null);
@@ -270,6 +272,16 @@ export function AdminPosPanel() {
       cancelled = true;
     };
   }, [proformaParam, router, t]);
+
+  // مودال ثبت موبایل — بستن با Escape
+  useEffect(() => {
+    if (!showMobileSubmitModal) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowMobileSubmitModal(false);
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [showMobileSubmitModal]);
 
   // ── ذخیرهٔ لحظه‌ای پیش‌نویس — هر تغییر فرم همان لحظه ماندگار می‌شود ──
   useEffect(() => {
@@ -1110,6 +1122,7 @@ export function AdminPosPanel() {
     setInvoiceMode("normal");
     setEditingOrderId(null);
     setSourceProformaId(null);
+    setShowMobileSubmitModal(false);
     seededEditingIdRef.current = null;
     payoutReferenceRef.current = null;
     setTimeout(() => searchInputRef.current?.focus(), 0);
@@ -1452,6 +1465,161 @@ export function AdminPosPanel() {
     );
   }
 
+  // ── بلوک‌های مشترک فرم و مودال ثبت موبایل ──
+  // در ویو موبایل، کد ملی (رسمی)، نوع فروش (عادی) و روش‌های پرداخت از فرم
+  // محو می‌شوند و در مودالی که با «ثبت فروش» باز می‌شود ظاهر می‌شوند.
+  const nationalCodeInput = (
+    <Input
+      label={t("admin.posCustomerNationalCode")}
+      dir="ltr"
+      contentCenter
+      fillHeight={isMobileViewport}
+      inputMode="numeric"
+      className="text-center placeholder:text-center"
+      value={formatNationalCodeDisplay(customer.nationalCode, locale)}
+      onChange={(e) =>
+        setCustomer((c) => ({
+          ...c,
+          nationalCode: normalizeAmountDigits(e.target.value).replace(
+            /\D/g,
+            ""
+          ),
+        }))
+      }
+    />
+  );
+
+  const saleTypeInner = (
+    <>
+      <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
+        {t("admin.posSaleType")}:
+      </span>
+      <div className="flex min-h-0 flex-1 items-center gap-1.5">
+        {(["cash", "credit"] as const).map((type) => {
+          // امانی فقط برای فاکتور رسمی مجاز نیست؛ با برگشت به فاکتور عادی دوباره فعال می‌شود
+          const creditLocked = type === "credit" && issueInvoice;
+          return (
+            <button
+              key={type}
+              type="button"
+              disabled={creditLocked}
+              onClick={() => handleSaleTypeChange(type)}
+              className={
+                // flex-auto مثل دکمه‌های نوع فاکتور — در ستون auto گرید بیرون‌زدگی ندهد
+                "flex-auto whitespace-nowrap rounded-xl px-2 py-2 text-sm transition " +
+                (creditLocked
+                  ? "cursor-not-allowed border border-gray-100 text-gray-300 opacity-60 dark:border-white/5 dark:text-gray-600"
+                  : saleType === type
+                    ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
+                    : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
+              }
+            >
+              {type === "cash"
+                ? t("admin.posSaleTypeCash")
+                : t("admin.posSaleTypeCredit")}
+            </button>
+          );
+        })}
+      </div>
+      {saleType === "credit" && cart.some((item) => !item.isCreditSale) && (
+        <span className="text-xs text-amber-700 dark:text-amber-400">
+          {t("admin.posCreditPriceAlert")}
+        </span>
+      )}
+    </>
+  );
+
+  const paymentsEditor = (
+    <div className="min-w-0 md:pe-4">
+      <div className="mb-1 grid grid-cols-[8rem_8rem_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
+        <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+          {isPayoutMode ? "روش پرداخت به مشتری" : "روش پرداخت"}
+        </span>
+        <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+          {t("admin.posPaymentAmount")}
+        </span>
+        <span className="hidden text-sm font-dana-medium text-zinc-700 dark:text-white md:block">
+          {t("admin.posPaymentReference")}
+        </span>
+        <span />
+      </div>
+      <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
+        {paymentRows.map((row, idx) => (
+          <div key={idx} className="grid grid-cols-[8rem_8rem_34px] items-center gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
+            <div className="min-w-0">
+              <select
+                value={row.method}
+                onChange={(e) =>
+                  updatePaymentRow(idx, {
+                    method: e.target.value as PosPaymentMethod,
+                  })
+                }
+                className="h-[34px] w-full appearance-none rounded-xl border border-gray-200 bg-white ps-3 pe-7 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                style={{
+                  backgroundImage:
+                    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
+                  backgroundRepeat: "no-repeat",
+                  backgroundPosition: "left 8px center",
+                }}
+              >
+                {PAYMENT_METHODS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {t(m.labelKey)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="min-w-0">
+              <Input
+                label={t("admin.posPaymentAmount")}
+                hideLabel
+                type="text"
+                inputMode="numeric"
+                value={formatAmountInputValue(row.amount, locale, true)}
+                inputClassName="h-[34px] py-1.5"
+                onChange={(e) =>
+                  updatePaymentRow(idx, { amount: parseUnitPrice(e.target.value) })
+                }
+              />
+            </div>
+            <div className="hidden min-w-0 md:block">
+              <Input
+                label={t("admin.posPaymentReference")}
+                hideLabel
+                value={row.reference}
+                inputClassName="h-[34px] py-1.5"
+                onChange={(e) =>
+                  updatePaymentRow(idx, { reference: e.target.value })
+                }
+              />
+            </div>
+            {idx === 0 ? (
+              <button
+                type="button"
+                onClick={addPaymentRow}
+                aria-label={t("admin.posAddPaymentRow")}
+                title={t("admin.posAddPaymentRow")}
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
+              >
+                <Icon name="plus" className="h-5 w-5 shrink-0" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => removePaymentRow(idx)}
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
+                aria-label={t("admin.posRemove")}
+                title={t("admin.posRemove")}
+              >
+                <Icon name="trash" className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
@@ -1637,63 +1805,11 @@ export function AdminPosPanel() {
           />
         </div>
         {issueInvoice && (
-          <div className="max-lg:col-span-3">
-            <Input
-              label={t("admin.posCustomerNationalCode")}
-              dir="ltr"
-              contentCenter
-              fillHeight={isMobileViewport}
-              inputMode="numeric"
-              className="text-center placeholder:text-center"
-              value={formatNationalCodeDisplay(customer.nationalCode, locale)}
-              onChange={(e) =>
-                setCustomer((c) => ({
-                  ...c,
-                  nationalCode: normalizeAmountDigits(e.target.value).replace(
-                    /\D/g,
-                    ""
-                  ),
-                }))
-              }
-            />
-          </div>
+          // کد ملی در ویو موبایل به مودال ثبت منتقل می‌شود
+          <div className="max-lg:col-span-3 max-lg:hidden">{nationalCodeInput}</div>
         )}
-        <div className={`flex h-[70px] flex-col gap-1.5 max-lg:col-span-3 ${isProforma ? "hidden" : ""}`}>
-          <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
-            {t("admin.posSaleType")}:
-          </span>
-          <div className="flex min-h-0 flex-1 items-center gap-1.5">
-            {(["cash", "credit"] as const).map((type) => {
-              // امانی فقط برای فاکتور رسمی مجاز نیست؛ با برگشت به فاکتور عادی دوباره فعال می‌شود
-              const creditLocked = type === "credit" && issueInvoice;
-              return (
-                <button
-                  key={type}
-                  type="button"
-                  disabled={creditLocked}
-                  onClick={() => handleSaleTypeChange(type)}
-                  className={
-                    // flex-auto مثل دکمه‌های نوع فاکتور — در ستون auto گرید بیرون‌زدگی ندهد
-                    "flex-auto whitespace-nowrap rounded-xl px-2 py-2 text-sm transition " +
-                    (creditLocked
-                      ? "cursor-not-allowed border border-gray-100 text-gray-300 opacity-60 dark:border-white/5 dark:text-gray-600"
-                      : saleType === type
-                        ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
-                        : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
-                  }
-                >
-                  {type === "cash"
-                    ? t("admin.posSaleTypeCash")
-                    : t("admin.posSaleTypeCredit")}
-                </button>
-              );
-            })}
-          </div>
-          {saleType === "credit" && cart.some((item) => !item.isCreditSale) && (
-            <span className="text-xs text-amber-700 dark:text-amber-400">
-              {t("admin.posCreditPriceAlert")}
-            </span>
-          )}
+        <div className={`flex h-[70px] flex-col gap-1.5 max-lg:col-span-3 max-lg:hidden ${isProforma ? "hidden" : ""}`}>
+          {saleTypeInner}
         </div>
         {/* تب فاکتورهای امروز — انتهای همان ردیف؛ در ویو موبایل نمایش داده نمی‌شود */}
         <div className="flex h-[70px] flex-col gap-1.5 max-lg:hidden">
@@ -2069,96 +2185,11 @@ export function AdminPosPanel() {
           ref={paymentSummaryRef}
           className={`grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 ${isProforma ? "" : "md:grid-cols-[1.8fr_1.2fr] md:gap-1.5"}`}
         >
-          <div className={`min-w-0 md:pe-4 ${isProforma ? "hidden" : ""}`}>
-          <div className="mb-1 grid grid-cols-[8rem_8rem_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
-            <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-              {isPayoutMode ? "روش پرداخت به مشتری" : "روش پرداخت"}
-            </span>
-            <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-              {t("admin.posPaymentAmount")}
-            </span>
-            <span className="hidden text-sm font-dana-medium text-zinc-700 dark:text-white md:block">
-              {t("admin.posPaymentReference")}
-            </span>
-            <span />
-          </div>
-          <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
-            {paymentRows.map((row, idx) => (
-              <div key={idx} className="grid grid-cols-[8rem_8rem_34px] items-center gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
-                <div className="min-w-0">
-                  <select
-                    value={row.method}
-                    onChange={(e) =>
-                      updatePaymentRow(idx, {
-                        method: e.target.value as PosPaymentMethod,
-                      })
-                    }
-                    className="h-[34px] w-full appearance-none rounded-xl border border-gray-200 bg-white ps-3 pe-7 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                    style={{
-                      backgroundImage:
-                        "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-                      backgroundRepeat: "no-repeat",
-                      backgroundPosition: "left 8px center",
-                    }}
-                  >
-                    {PAYMENT_METHODS.map((m) => (
-                      <option key={m.value} value={m.value}>
-                        {t(m.labelKey)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="min-w-0">
-                  <Input
-                    label={t("admin.posPaymentAmount")}
-                    hideLabel
-                    type="text"
-                    inputMode="numeric"
-                    value={formatAmountInputValue(row.amount, locale, true)}
-                    inputClassName="h-[34px] py-1.5"
-                    onChange={(e) =>
-                      updatePaymentRow(idx, { amount: parseUnitPrice(e.target.value) })
-                    }
-                  />
-                </div>
-                <div className="hidden min-w-0 md:block">
-                  <Input
-                    label={t("admin.posPaymentReference")}
-                    hideLabel
-                    value={row.reference}
-                    inputClassName="h-[34px] py-1.5"
-                    onChange={(e) =>
-                      updatePaymentRow(idx, { reference: e.target.value })
-                    }
-                  />
-                </div>
-                {idx === 0 ? (
-                  <button
-                    type="button"
-                    onClick={addPaymentRow}
-                    aria-label={t("admin.posAddPaymentRow")}
-                    title={t("admin.posAddPaymentRow")}
-                    className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
-                  >
-                    <Icon name="plus" className="h-5 w-5 shrink-0" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => removePaymentRow(idx)}
-                    className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
-                    aria-label={t("admin.posRemove")}
-                    title={t("admin.posRemove")}
-                  >
-                    <Icon name="trash" className="h-5 w-5" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
+          <div className={`max-lg:hidden ${isProforma ? "hidden" : ""}`}>
+            {paymentsEditor}
           </div>
 
-          {/* در پیش‌فاکتور روش پرداخت مخفی است — خط جداکننده بالای جمع کل هم نباشد */}
+                    {/* در پیش‌فاکتور روش پرداخت مخفی است — خط جداکننده بالای جمع کل هم نباشد */}
           <div className={`min-w-0 ${isProforma ? "" : "border-t border-gray-100 pt-2 dark:border-white/10 md:border-s md:border-t-0 md:ps-4 md:pt-0"}`}>
             <div className="flex flex-col gap-1 text-sm">
             <div className="flex justify-between text-gray-500 dark:text-gray-300">
@@ -2251,7 +2282,15 @@ export function AdminPosPanel() {
           <button
             type="button"
             disabled={createSale.isPending || updateSale.isPending || createProforma.isPending || cart.length === 0}
-            onClick={handleSubmit}
+            onClick={() => {
+              // موبایل: کد ملی/نوع فروش/پرداخت‌ها در مودال ثبت‌اند — دکمه فقط مودال را باز می‌کند
+              // (پیش‌فاکتور و ویرایش مثل قبل مستقیم ثبت می‌شوند)
+              if (isMobileViewport && !isProforma && !isEditing) {
+                setShowMobileSubmitModal(true);
+                return;
+              }
+              handleSubmit();
+            }}
             className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
           >
             {createSale.isPending || updateSale.isPending || createProforma.isPending ? (
@@ -2273,6 +2312,59 @@ export function AdminPosPanel() {
           highlightVariationId={infoProductState?.variationId}
           onClose={() => setInfoProductState(null)}
         />
+      )}
+
+      {/* ───────── مودال ثبت موبایل — کد ملی/نوع فروش/پرداخت‌ها ───────── */}
+      {showMobileSubmitModal && (
+        <div
+          className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40"
+          onClick={() => setShowMobileSubmitModal(false)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-white p-4 shadow-2xl dark:bg-zinc-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-morabba-medium text-zinc-800 dark:text-white">
+                {t("admin.posSubmit")}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowMobileSubmitModal(false)}
+                aria-label={t("common.close")}
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-zinc-700 dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                <Icon name="x-mark" className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              {/* رسمی: کد ملی اینجا وارد می‌شود؛ نوع فروش برای رسمی نمایش داده نمی‌شود */}
+              {issueInvoice && nationalCodeInput}
+              {/* عادی: نوع فروش (نقدی/امانی) اینجا انتخاب می‌شود */}
+              {!issueInvoice && !isProforma && (
+                <div className="flex flex-col gap-1.5">{saleTypeInner}</div>
+              )}
+              {paymentsEditor}
+            </div>
+            <button
+              type="button"
+              disabled={createSale.isPending || updateSale.isPending || createProforma.isPending}
+              onClick={handleSubmit}
+              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} mt-4 w-full`}
+            >
+              {createSale.isPending || updateSale.isPending || createProforma.isPending ? (
+                t("admin.posSubmitting")
+              ) : (
+                <>
+                  {t("admin.posSubmit")}
+                  <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
+                </>
+              )}
+            </button>
+          </div>
+        </div>
       )}
 
       {/* ───────── مودال موفقیت ───────── */}
