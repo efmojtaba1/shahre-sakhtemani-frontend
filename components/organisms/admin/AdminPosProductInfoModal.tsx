@@ -185,7 +185,7 @@ export function AdminPosProductInfoModal({
                     key={variation.id}
                     className={`rounded-xl border p-2.5 ${
                       highlighted
-                        ? "border-orange-300/60 bg-orange-50/60 dark:border-orange-300/30 dark:bg-orange-500/10"
+                        ? "border-blue-300/60 bg-blue-50 dark:border-blue-300/30 dark:bg-blue-500/10"
                         : "border-gray-100 dark:border-white/10"
                     }`}
                   >
@@ -200,7 +200,7 @@ export function AdminPosProductInfoModal({
                             {formatMoney(variation.price)}
                           </span>
                         )}
-                        <span className="text-base font-dana-demibold tabular-nums text-orange-600 dark:text-orange-300">
+                        <span className="text-lg font-dana-demibold tabular-nums text-orange-600 dark:text-orange-300">
                           {formatMoney(variation.final_price)}
                         </span>
                       </span>
