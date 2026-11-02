@@ -6,6 +6,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { formatIntegerDigits } from "@/lib/i18n/format";
 import { generateQrDataUrl } from "@/lib/generate-qr";
+import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import type { PosSearchProduct } from "@/types/pos";
 
 /**
@@ -91,7 +92,7 @@ export function AdminPosProductInfoModal({
           {product.main_image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={product.main_image}
+              src={uploadedDisplayUrl(product.main_image)}
               alt={product.name}
               className="h-20 w-20 shrink-0 rounded-xl object-cover"
             />
@@ -219,7 +220,7 @@ export function AdminPosProductInfoModal({
                       </span>
                       {variation.sku && (
                         <span className="text-gray-400" dir="ltr">
-                          {variation.sku}
+                          {t("admin.posProductModal.sku")}: {variation.sku}
                         </span>
                       )}
                       {variation.credit_price !== null && (
