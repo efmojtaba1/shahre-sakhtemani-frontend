@@ -130,6 +130,35 @@ function WheelColumn({
     return () => el.removeEventListener("wheel", onWheel);
   }, [items.length]);
 
+  // کشیدن با دست (تاچ) — مثل چرخ انتخاب موبایل: هر ارتفاع ردیف، یک استپ
+  const touchStartYRef = useRef(0);
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    function onTouchStart(e: TouchEvent) {
+      touchStartYRef.current = e.touches[0].clientY;
+    }
+    function onTouchMove(e: TouchEvent) {
+      // جلوگیری از اسکرول صفحه هنگام کشیدن روی ستون
+      e.preventDefault();
+      const deltaY = touchStartYRef.current - e.touches[0].clientY;
+      const steps = Math.round(deltaY / COLUMN_ROW_HEIGHT_PX);
+      if (steps === 0) return;
+      touchStartYRef.current = e.touches[0].clientY;
+      const next = Math.min(
+        items.length - 1,
+        Math.max(0, indexRef.current + steps)
+      );
+      if (next !== indexRef.current) onChangeRef.current(next);
+    }
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+    };
+  }, [items.length]);
+
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <span className="text-center text-xs font-dana-medium text-zinc-500 dark:text-gray-400">
@@ -138,7 +167,7 @@ function WheelColumn({
       <div
         ref={containerRef}
         className="relative overflow-hidden rounded-lg border border-gray-100 dark:border-white/10"
-        style={{ height: COLUMN_ROW_HEIGHT_PX * COLUMN_VISIBLE_ROWS }}
+        style={{ height: COLUMN_ROW_HEIGHT_PX * COLUMN_VISIBLE_ROWS, touchAction: "none" }}
       >
         {/* نوار انتخاب ثابت — همیشه دقیقاً ردیف وسط */}
         <div
