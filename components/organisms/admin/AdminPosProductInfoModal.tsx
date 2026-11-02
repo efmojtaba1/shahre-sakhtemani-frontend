@@ -120,20 +120,23 @@ export function AdminPosProductInfoModal({
                 </span>
               </p>
             )}
-            {qrUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={qrUrl}
-                alt="QR"
-                className="mt-1.5 h-16 w-16 rounded-md bg-white p-0.5"
-              />
-            )}
-            {product.barcode && (
-              <p className="mt-0.5 text-xs font-dana text-gray-400" dir="ltr">
+          </div>
+          {/* کیوآر + عدد بارکد — بلوک فشرده کنار هدر تا مودال بلند نشود */}
+          {product.barcode && (
+            <div className="flex shrink-0 flex-col items-center gap-1">
+              {qrUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={qrUrl}
+                  alt="QR"
+                  className="h-12 w-12 rounded-md bg-white p-0.5"
+                />
+              )}
+              <p className="max-w-24 truncate text-[11px] font-dana text-gray-400" dir="ltr">
                 {product.barcode}
               </p>
-            )}
-          </div>
+            </div>
+          )}
           <button
             type="button"
             onClick={onClose}
