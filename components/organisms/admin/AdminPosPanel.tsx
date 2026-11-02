@@ -1834,8 +1834,9 @@ export function AdminPosPanel() {
                     <tr key={item.variationId} className="border-t border-gray-100 dark:border-white/10">
                       <td className="px-3 py-2.5 text-center align-middle text-sm text-gray-500">{formatIntegerDigits(index + 1, locale)}</td>
                       <td className="min-w-0 px-2 py-2.5 align-middle text-zinc-700 dark:text-white">
-                        <span className="block truncate font-dana-medium max-lg:line-clamp-2 max-lg:whitespace-normal">{item.name}</span>
-                        <span className="block truncate text-xs text-gray-400 max-lg:whitespace-normal">
+                        {/* موبایل: نام یک‌خطی؛ خط تنوع/موجودی فقط دسکتاپ */}
+                        <span className="block truncate font-dana-medium">{item.name}</span>
+                        <span className="block truncate text-xs text-gray-400 max-lg:hidden">
                           {item.variationName || "تنوع پیش‌فرض"} • موجودی: {formatIntegerDigits(item.maxQty, locale)}
                         </span>
                       </td>
