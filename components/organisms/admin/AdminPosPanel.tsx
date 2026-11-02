@@ -27,6 +27,7 @@ import {
   toPersianDigits,
 } from "@/lib/i18n/format";
 import {
+  fetchPosProduct,
   fetchPosProducts,
   findPosCustomerByPhone,
   usePosCustomerSearch,
@@ -286,16 +287,20 @@ export function AdminPosPanel() {
       setInfoProductState({ product: cached, variationId: item.variationId });
       return;
     }
-    // حالت ویرایش/ریفرش: محصول در کش نیست — با نام جستجو می‌شود
+    // سبد از پیش‌نویس localStorage برگشته یا با اسکن اضافه شده — کش خالی است؛
+    // با شناسه محصول از endpoint جزئیات واکشی می‌شود (نه جستجوی نام)
     try {
-      const results = await fetchPosProducts(item.name);
-      const match = results.find((p) => p.id === item.productId) ?? null;
-      if (match) {
-        productsCacheRef.current.set(match.id, match);
-        setInfoProductState({ product: match, variationId: item.variationId });
+      const product = await fetchPosProduct(item.productId);
+      if (product) {
+        productsCacheRef.current.set(product.id, product);
+        setInfoProductState({ product, variationId: item.variationId });
+      } else {
+        toast.error(t("admin.posNoResults"));
       }
-    } catch {
-      // خطای شبکه — مودال باز نمی‌شود
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : t("admin.posNoResults")
+      );
     }
   };
   const {
@@ -894,6 +899,10 @@ export function AdminPosPanel() {
         queryFn: ({ signal }) => fetchPosProducts(value, signal),
         staleTime: 30_000,
       });
+      // محصولات اسکن‌شده هم کش می‌شوند تا مودال اطلاعات بدون واکشی باز شود
+      for (const product of products) {
+        productsCacheRef.current.set(product.id, product);
+      }
       const product =
         products.find((item) => item.barcode === value) ?? products[0];
       if (product) {

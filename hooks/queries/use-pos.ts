@@ -49,6 +49,18 @@ export function usePosProductSearch(q: string, enabled = true) {
   });
 }
 
+/** جزئیات یک محصول با شناسه — مودال اطلاعات محصول (تصویر، تنوع‌ها، آمار فروش) */
+export async function fetchPosProduct(
+  id: number,
+  signal?: AbortSignal
+): Promise<PosSearchProduct | null> {
+  const res = await queryFetch<{ data: PosSearchProduct | null }>(
+    `/backend/admin/pos/products/${id}`,
+    { signal }
+  );
+  return res.data ?? null;
+}
+
 function extractUserRows(payload: unknown): Record<string, unknown>[] {
   let current = payload;
   for (let depth = 0; depth < 4; depth += 1) {
