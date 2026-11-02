@@ -318,25 +318,53 @@ export function AdminIssuedInvoicesPanel() {
     return statusLabelFor(row, t);
   }
 
+  /** تشخیص «نامی که در واقع شماره موبایل است» — فروش گذری با نام خالی */
+  function isPhoneLike(value?: string | null): boolean {
+    return Boolean(value && /^\d{7,15}$/.test(value.replace(/[\s-]/g, "")));
+  }
+
   /** اطلاعات کاربر هر ردیف — از فیلدهای خریدار فاکتور/پیش‌فاکتور یا کاربر سفارش */
   function customerInfoFor(row: IssuedInvoiceRow): InvoiceCustomerInfo {
+    // اگر «نام» در واقع شماره موبایل ذخیره شده، به فیلد موبایل منتقل می‌شود
+    const splitPhoneFromName = (
+      name: string | null | undefined,
+      phone: string | null | undefined
+    ): { name: string; phone: string | null } => {
+      if (isPhoneLike(name)) {
+        return { name: "", phone: phone || name || null };
+      }
+      return { name: name ?? "", phone: phone ?? null };
+    };
+
     if (row.kind === "official" && row.invoice) {
+      const split = splitPhoneFromName(
+        row.invoice.buyer_full_name,
+        row.invoice.buyer_phone
+      );
       return {
-        name: row.invoice.buyer_full_name,
-        phone: row.invoice.buyer_phone,
+        name: split.name,
+        phone: split.phone,
         nationalCode: row.invoice.buyer_national_code,
       };
     }
     if (row.kind === "proforma" && row.proforma) {
+      const split = splitPhoneFromName(
+        row.proforma.buyer_name,
+        row.proforma.buyer_phone
+      );
       return {
-        name: row.proforma.buyer_name ?? "",
-        phone: row.proforma.buyer_phone,
+        name: split.name,
+        phone: split.phone,
         nationalCode: row.proforma.buyer_national_code ?? null,
       };
     }
+    const split = splitPhoneFromName(
+      row.customer,
+      row.orderUser?.phone ?? null
+    );
     return {
-      name: row.customer,
-      phone: row.orderUser?.phone ?? null,
+      name: split.name,
+      phone: split.phone,
       nationalCode: row.orderUser?.national_code ?? null,
     };
   }
@@ -582,7 +610,7 @@ export function AdminIssuedInvoicesPanel() {
   ];
 
   return (
-    <div ref={panelRootRef} className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} lg:pb-0`}>
+    <div ref={panelRootRef} className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.issuedInvoices")}
@@ -714,7 +742,6 @@ export function AdminIssuedInvoicesPanel() {
         <AdminListWithScrollbarRail
           contentKey={`${kindFilter}-${search}-${appliedFrom}-${appliedTo}-${filteredRows.length}`}
           snapOnMobile
-          listRingClassName="lg:rounded-b-none lg:border-b-0"
         >
           <DataTable<IssuedInvoiceRow>
             columns={columns}

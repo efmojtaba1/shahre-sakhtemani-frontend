@@ -15,7 +15,12 @@ import {
 import {
   computeFlashSalePrice,
 } from "@/lib/admin-flash-sale-display";
-import { formatAmountDigits, formatIntegerDigits } from "@/lib/i18n/format";
+import {
+  ensureDigitsForLocale,
+  formatAmountDigits,
+  formatIntegerDigits,
+  normalizeAmountDigits,
+} from "@/lib/i18n/format";
 import {
   combineDiscountCodeDateTime,
   compareDiscountCodeRange,
@@ -376,13 +381,13 @@ export function AdminFlashSaleCreatePanel({
                 <div className="col-span-3 min-w-0 lg:col-span-3">
                   <Input
                     label={discountLabel}
-                    type="number"
+                    type="text"
                     dir="ltr"
                     inputMode="numeric"
                     placeholder={t("admin.flashSale.discountPercentPlaceholder")}
                     min={1}
                     max={99}
-                    value={discountPercent}
+                    value={ensureDigitsForLocale(discountPercent, locale)}
                     error={fieldErrors.discount}
                     inlineError
                     inlineErrorOverlay={Boolean(
@@ -393,7 +398,10 @@ export function AdminFlashSaleCreatePanel({
                       setFieldErrors((p) => ({ ...p, discount: undefined }))
                     }
                     onChange={(e) => {
-                      const next = e.target.value.replace(/\D/g, "").slice(0, 2);
+                      // ارقام فارسی/عربی به لاتین نرمال می‌شود؛ state همیشه لاتین
+                      const next = normalizeAmountDigits(e.target.value)
+                        .replace(/\D/g, "")
+                        .slice(0, 2);
                       setDiscountPercent(next);
                       if (fieldErrors.discount) {
                         setFieldErrors((p) => ({ ...p, discount: undefined }));
@@ -406,12 +414,12 @@ export function AdminFlashSaleCreatePanel({
               <div className="col-span-3 min-w-0 max-lg:[&_label]:text-xs lg:col-span-3">
                 <Input
                   label={t("admin.flashSale.saleQuantity")}
-                  type="number"
+                  type="text"
                   dir="ltr"
                   inputMode="numeric"
                   min={1}
                   max={product.stock}
-                  value={saleQuantity}
+                  value={ensureDigitsForLocale(saleQuantity, locale)}
                   error={fieldErrors.sale_quantity}
                   inlineError
                   inlineErrorOverlay={Boolean(
@@ -425,7 +433,11 @@ export function AdminFlashSaleCreatePanel({
                   }}
                   onChange={(e) => {
                     setStockExceededMessage(null);
-                    const next = e.target.value.replace(/\D/g, "");
+                    // ارقام فارسی/عربی به لاتین نرمال می‌شود؛ state همیشه لاتین
+                    const next = normalizeAmountDigits(e.target.value).replace(
+                      /\D/g,
+                      ""
+                    );
                     if (next.trim()) {
                       const qty = Number(next);
                       if (!Number.isNaN(qty) && qty > product.stock) {
