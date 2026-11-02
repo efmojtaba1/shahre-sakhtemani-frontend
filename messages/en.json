@@ -1281,6 +1281,8 @@
       "title": "Select product",
       "sku": "SKU",
       "barcode": "Barcode",
+      "category": "Category",
+      "supplier": "Supplier",
       "unit": "Unit",
       "stock": "Stock",
       "price": "Current price",

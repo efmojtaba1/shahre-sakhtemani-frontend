@@ -51,29 +51,38 @@ export function AdminPosProductInfoModal({
         className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-zinc-900"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* هدر: تصویر + نام + دسته/تامین‌کننده + بارکد */}
+        {/* هدر: تصویر + نام + دسته‌بندی/تامین‌کننده زیر هم + بارکد */}
         <div className="flex shrink-0 items-start gap-3 border-b border-gray-100 p-4 dark:border-white/10">
           {product.main_image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={product.main_image}
               alt={product.name}
-              className="h-16 w-16 shrink-0 rounded-xl object-cover"
+              className="h-20 w-20 shrink-0 rounded-xl object-cover"
             />
           ) : (
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gray-100 dark:bg-zinc-800">
-              <Icon name="cube" className="h-7 w-7 text-gray-400" />
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-gray-100 dark:bg-zinc-800">
+              <Icon name="cube" className="h-9 w-9 text-gray-400" />
             </div>
           )}
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-base font-morabba-medium text-zinc-800 dark:text-white">
               {product.name}
             </h3>
-            {(product.category_name || product.supplier_name) && (
+            {product.category_name && (
+              <p className="mt-1 truncate text-xs font-dana text-gray-500 dark:text-gray-400">
+                {t("admin.posProductModal.category")}:{" "}
+                <span className="font-dana-demibold text-zinc-700 dark:text-gray-200">
+                  {product.category_name}
+                </span>
+              </p>
+            )}
+            {product.supplier_name && (
               <p className="mt-0.5 truncate text-xs font-dana text-gray-500 dark:text-gray-400">
-                {[product.category_name, product.supplier_name]
-                  .filter(Boolean)
-                  .join(" • ")}
+                {t("admin.posProductModal.supplier")}:{" "}
+                <span className="font-dana-demibold text-zinc-700 dark:text-gray-200">
+                  {product.supplier_name}
+                </span>
               </p>
             )}
             {product.barcode && (
@@ -133,12 +142,26 @@ export function AdminPosProductInfoModal({
                         : "border-gray-100 dark:border-white/10"
                     }`}
                   >
+                    {/* ردیف اول: نام تنوع + بج قیمت فروش (درشت) */}
                     <div className="flex items-center justify-between gap-2">
                       <span className="min-w-0 truncate text-sm font-dana-demibold text-zinc-700 dark:text-white">
                         {variation.name || "تنوع پیش‌فرض"}
                       </span>
+                      <span className="flex shrink-0 items-center gap-1.5 rounded-lg bg-orange-100/70 px-2 py-1 dark:bg-orange-500/15">
+                        {hasDiscount && (
+                          <span className="text-[11px] font-dana text-gray-400 line-through">
+                            {formatMoney(variation.price)}
+                          </span>
+                        )}
+                        <span className="text-base font-dana-demibold tabular-nums text-orange-600 dark:text-orange-300">
+                          {formatMoney(variation.final_price)}
+                        </span>
+                      </span>
+                    </div>
+                    {/* ردیف دوم: موجودی + SKU + قیمت امانی */}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-dana">
                       <span
-                        className={`shrink-0 text-xs font-dana tabular-nums ${
+                        className={`tabular-nums ${
                           variation.quantity <= 0
                             ? "text-red-500"
                             : "text-gray-500 dark:text-gray-400"
@@ -148,21 +171,11 @@ export function AdminPosProductInfoModal({
                         {formatIntegerDigits(variation.quantity, locale)}
                         {product.unit_label ? ` ${product.unit_label}` : ""}
                       </span>
-                    </div>
-                    {variation.sku && (
-                      <p className="mt-0.5 text-[11px] font-dana text-gray-400" dir="ltr">
-                        {variation.sku}
-                      </p>
-                    )}
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-dana">
-                      {hasDiscount && (
-                        <span className="text-gray-400 line-through">
-                          {formatMoney(variation.price)}
+                      {variation.sku && (
+                        <span className="text-gray-400" dir="ltr">
+                          {variation.sku}
                         </span>
                       )}
-                      <span className="font-dana-demibold text-orange-500 dark:text-orange-300">
-                        {formatMoney(variation.final_price)}
-                      </span>
                       {variation.credit_price !== null && (
                         <span className="text-gray-500 dark:text-gray-400">
                           {t("admin.posProductModal.creditPrice")}:{" "}
