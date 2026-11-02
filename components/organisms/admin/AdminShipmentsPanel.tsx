@@ -400,6 +400,7 @@ export function AdminShipmentsPanel({
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder={t("admin.shipmentsSearchPlaceholder")}
+          placeholderMobile={t("admin.shipmentsSearchPlaceholderShort")}
           endAction={
             <AdminBarcodeScanButton
               onScan={(code) => {

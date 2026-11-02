@@ -1962,7 +1962,7 @@ export function AdminProductForm({
                               placeholder={t("admin.catalog.fixedAttributesPlaceholder")}
                               searchPlaceholder={t("admin.catalog.fixedAttributesPlaceholder")}
                               menuVariant="combobox"
-                              chipsReservedClassName="max-lg:min-h-[2.5rem] max-lg:max-h-[6rem] max-lg:overflow-y-auto no-scrollbar"
+                              chipsReservedClassName="max-lg:max-h-[6rem] max-lg:overflow-y-auto no-scrollbar"
                               options={valueOptions(attr.id, valueMap)}
                               selectedIds={fixedValues[attr.id] ?? []}
                               onChange={(ids) =>

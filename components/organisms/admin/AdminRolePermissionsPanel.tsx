@@ -168,7 +168,8 @@ export function AdminRolePermissionsPanel({
               className={SECONDARY_ACTION_CLASS}
             >
               <PlusIcon />
-              <span>{t("admin.addPermission")}</span>
+              <span className="lg:hidden">{t("admin.addPermissionShort")}</span>
+              <span className="hidden lg:inline">{t("admin.addPermission")}</span>
             </button>
           )}
           <button type="button" onClick={onBack} className={SECONDARY_ACTION_CLASS}>
@@ -288,7 +289,7 @@ export function AdminRolePermissionsPanel({
               type="button"
               onClick={saveRole}
               disabled={updateRole.isPending || permsLoading || !editLabel.trim()}
-              className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
+              className={`${ADMIN_SECONDARY_ACTION_CLASS} max-lg:w-full justify-center disabled:cursor-not-allowed disabled:opacity-50`}
             >
               {updateRole.isPending ? t("common.saving") : t("common.save")}
             </button>

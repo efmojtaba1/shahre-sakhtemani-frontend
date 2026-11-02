@@ -247,12 +247,12 @@ export function AdminPurchaseListPanel() {
 
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 max-lg:flex-nowrap max-lg:gap-2">
+        <div className="min-w-0">
+          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white max-lg:text-base">
             {t("admin.purchaseListTitle")}
           </h2>
-          <p className="mt-0.5 text-xs font-dana text-gray-400">
+          <p className="mt-0.5 text-xs font-dana text-gray-400 max-lg:hidden">
             {t("admin.purchaseListSubtitle", {
               count: filtered.length,
               shortage: totalShortage,

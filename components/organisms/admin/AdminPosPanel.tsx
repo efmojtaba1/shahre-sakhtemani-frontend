@@ -1343,12 +1343,13 @@ export function AdminPosPanel() {
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
       <div className={isProforma
-        ? "grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto]"
+        ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[1fr_1fr_auto_auto]"
         : issueInvoice
-        ? "grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[auto_1.5fr_1fr_1fr_auto_auto]"
-        : "grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_auto]"
+        ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-2 lg:grid-cols-[auto_1.5fr_1fr_1fr_auto_auto]"
+        : "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[1fr_1fr_auto_auto_auto]"
       }>
-        <div className="col-span-full flex h-[70px] flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
+        {/* ویو موبایل: رسمی → موبایل+کدملی یک ردیف؛ عادی/پیش‌فاکتور → نام(⅔)+موبایل(⅓) یک ردیف */}
+        <div className="col-span-full flex h-[70px] flex-col gap-1.5 max-lg:col-span-full lg:col-span-1">
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             {t("admin.posInvoiceType")}
           </span>
@@ -1383,7 +1384,7 @@ export function AdminPosPanel() {
           </div>
         </div>
         <div
-          className={`relative z-[60] ${
+          className={`relative z-[60] max-lg:col-span-2 ${
             customerSearchOpen ? "max-lg:z-[60]" : "max-lg:z-0"
           }`}
         >
@@ -1538,7 +1539,7 @@ export function AdminPosPanel() {
             }
           />
         )}
-        <div className={`flex h-[70px] flex-col gap-1.5 ${isProforma ? "hidden" : ""}`}>
+        <div className={`flex h-[70px] flex-col gap-1.5 ${isProforma ? "hidden" : ""} ${issueInvoice ? "max-lg:col-span-2" : "max-lg:col-span-3"}`}>
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             {t("admin.posSaleType")}:
           </span>
@@ -1575,8 +1576,8 @@ export function AdminPosPanel() {
             </span>
           )}
         </div>
-        {/* تب فاکتورهای امروز — انتهای همان ردیف */}
-        <div className="flex h-[70px] flex-col gap-1.5">
+        {/* تب فاکتورهای امروز — انتهای همان ردیف؛ در ویو موبایل نمایش داده نمی‌شود */}
+        <div className="flex h-[70px] flex-col gap-1.5 max-lg:hidden">
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             {t("admin.posInvoicesTab")}
           </span>
@@ -1788,13 +1789,13 @@ export function AdminPosPanel() {
         ref={cartSectionRef}
         className="flex min-h-0 flex-col rounded-2xl border border-gray-100 dark:border-white/10 lg:flex-1"
       >
-        <div className="admin-list-scroller-hidden max-h-[calc(100vh-23rem)] min-h-[12rem] overflow-x-auto overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1">
+        <div className="admin-list-scroller-hidden max-h-[calc(100vh-23rem)] min-h-[12rem] overflow-x-auto overflow-y-auto max-lg:max-h-[calc(100dvh-38rem)] max-lg:min-h-[8rem] lg:max-h-none lg:min-h-0 lg:flex-1">
             <table className="w-full min-w-[760px] border-collapse text-sm font-dana">
               <colgroup>
                 <col className="w-[44px]" />
                 <col />
                 <col className="w-[120px]" />
-                <col className="w-[92px]" />
+                <col className="w-[110px]" />
                 <col className="w-[110px]" />
                 <col className="w-[110px]" />
                 <col className="w-[130px]" />
@@ -1824,8 +1825,8 @@ export function AdminPosPanel() {
                     <tr key={item.variationId} className="border-t border-gray-100 dark:border-white/10">
                       <td className="px-3 py-2.5 text-center align-middle text-sm text-gray-500">{index + 1}</td>
                       <td className="min-w-0 px-2 py-2.5 align-middle text-zinc-700 dark:text-white">
-                        <span className="block truncate font-dana-medium">{item.name}</span>
-                        <span className="block truncate text-xs text-gray-400">
+                        <span className="block truncate font-dana-medium max-lg:whitespace-normal">{item.name}</span>
+                        <span className="block truncate text-xs text-gray-400 max-lg:whitespace-normal">
                           {item.variationName || "تنوع پیش‌فرض"} • موجودی: {formatIntegerDigits(item.maxQty, locale)}
                         </span>
                       </td>
@@ -1840,51 +1841,35 @@ export function AdminPosPanel() {
                         />
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle">
-                        <div className="relative">
-                          <Input
-                            label={t("admin.posQty")}
-                            hideLabel
-                            type="number"
-                            inputMode="numeric"
-                            min={1}
-                            max={item.maxQty}
-                            value={item.qty === 0 ? "" : item.qty}
-                            onChange={(e) => {
-                              const raw = e.target.value;
-                              if (raw === "") {
-                                updateCartItem(item.variationId, { qty: 0 });
+                        {/* استپر تعداد مثل مودال اسکن با دوربین: + و − در دو سمت تعداد */}
+                        <div className="flex items-center justify-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (item.qty >= item.maxQty) {
+                                toast.error(`${t("admin.posInsufficientStock")} — ${item.name}`);
                                 return;
                               }
-                              const parsed = parseInt(raw, 10);
-                              if (!Number.isNaN(parsed)) {
-                                updateCartItem(item.variationId, {
-                                  qty: Math.max(1, Math.min(parsed, item.maxQty)),
-                                });
+                              updateCartItem(item.variationId, { qty: item.qty + 1 });
+                            }}
+                            aria-label="افزایش تعداد"
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
+                          >+</button>
+                          <span className="min-w-8 text-center text-sm font-dana-demibold tabular-nums text-zinc-700 dark:text-white">
+                            {formatIntegerDigits(item.qty, locale)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (item.qty <= 1) {
+                                removeCartItem(item.variationId);
+                                return;
                               }
+                              updateCartItem(item.variationId, { qty: item.qty - 1 });
                             }}
-                            onBlur={() => {
-                              if (item.qty < 1) updateCartItem(item.variationId, { qty: 1 });
-                            }}
-                            quantitySpinners
-                            inputClassName="h-[38px] px-2 pe-6 text-center tabular-nums"
-                            aria-label={t("admin.posQty")}
-                          />
-                          <div className="pointer-events-none absolute inset-y-0 end-1 flex w-4 flex-col justify-center text-[8px] leading-[9px] text-zinc-400">
-                            <button
-                              type="button"
-                              tabIndex={-1}
-                              className="pointer-events-auto h-3 leading-[9px] hover:text-zinc-700 dark:hover:text-white"
-                              onClick={() => updateCartItem(item.variationId, { qty: Math.min(item.maxQty, Math.max(1, item.qty || 1) + 1) })}
-                              aria-label="افزایش تعداد"
-                            >▲</button>
-                            <button
-                              type="button"
-                              tabIndex={-1}
-                              className="pointer-events-auto h-3 leading-[9px] hover:text-zinc-700 dark:hover:text-white"
-                              onClick={() => updateCartItem(item.variationId, { qty: Math.max(1, (item.qty || 1) - 1) })}
-                              aria-label="کاهش تعداد"
-                            >▼</button>
-                          </div>
+                            aria-label="کاهش تعداد"
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
+                          >−</button>
                         </div>
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle">

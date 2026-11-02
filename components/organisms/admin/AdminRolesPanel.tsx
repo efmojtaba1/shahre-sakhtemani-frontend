@@ -14,6 +14,7 @@ import {
 } from "@/hooks/queries/use-admin-roles";
 import type { MockRole } from "@/data/mock-panel-data";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { useIsMobileView } from "@/hooks/use-is-mobile-view";
 import { AdminPermissionCreatePanel } from "@/components/organisms/admin/AdminPermissionCreatePanel";
 import { AdminRolePermissionsPanel } from "@/components/organisms/admin/AdminRolePermissionsPanel";
 import { isDuplicateAdminRoleLabel } from "@/lib/admin-role-duplicate";
@@ -52,6 +53,7 @@ const TRANSIENT_MESSAGE_FADE_MS = 500;
 
 export function AdminRolesPanel() {
   const { t } = useLocale();
+  const isMobileView = useIsMobileView();
   const { data: roles = [], isLoading, isError, refetch } = useAdminRoles();
   const { data: permissions = [] } = useAdminPermissionsList();
   const createRole = useCreateAdminRole();
@@ -224,7 +226,7 @@ export function AdminRolesPanel() {
         </div>
 
         <div className={ROLES_PANEL_RING_CLASS}>
-          <p className="shrink-0 text-xs leading-snug font-dana text-gray-500">
+          <p className="shrink-0 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-dana text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
             {t("admin.rolesManageHint")}
           </p>
 
@@ -234,7 +236,8 @@ export function AdminRolesPanel() {
           </h3>
 
           <div className="flex flex-wrap items-center gap-2">
-            {ADMIN_ROLE_TEMPLATE_KEYS.slice(0, 5).map((key) => {
+            {/* موبایل: فقط دو قالب اول تا باتم … در همان ردیف بماند */}
+            {ADMIN_ROLE_TEMPLATE_KEYS.slice(0, isMobileView && !showMoreRoleTemplates ? 2 : 5).map((key) => {
               const templateLabel = t(key);
               return (
                 <button

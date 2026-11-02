@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { useIsMobileView } from "@/hooks/use-is-mobile-view";
 import { useRtlTextField } from "@/hooks/use-rtl-text-field";
 
 /** ring بیرونی با overflow والد بریده می‌شد — هاله فوکوس با inset داخل همان قاب */
@@ -12,6 +13,8 @@ interface AdminPanelSearchBarProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  /** پلیس‌هولدر کوتاه‌تر برای ویو موبایل */
+  placeholderMobile?: string;
   /** دکمه‌ها یا فیلترها — سمت راست نوار (inline-end در RTL) */
   trailing?: ReactNode;
   /** آیکون یا دکمه داخل فیلد جستجو، سمت چپ (inline-start در RTL) — قبل از آیکون جستجو */
@@ -30,6 +33,7 @@ export function AdminPanelSearchBar({
   value,
   onChange,
   placeholder,
+  placeholderMobile,
   trailing,
   leading,
   endAction,
@@ -37,6 +41,7 @@ export function AdminPanelSearchBar({
   onKeyDown,
 }: AdminPanelSearchBarProps) {
   const { t, dir: localeDir } = useLocale();
+  const isMobileView = useIsMobileView();
   const { ref, dir, rtlClass, wrapOnChange } = useRtlTextField(
     localeDir,
     undefined,
@@ -79,7 +84,11 @@ export function AdminPanelSearchBar({
           value={value}
           onChange={wrapOnChange((e) => onChange(e.target.value))}
           onKeyDown={onKeyDown}
-          placeholder={placeholder ?? t("common.search")}
+          placeholder={
+            isMobileView && placeholderMobile
+              ? placeholderMobile
+              : placeholder ?? t("common.search")
+          }
           aria-label={t("common.search")}
           className={`h-full w-full border-0 bg-transparent ${leading ? "ps-14" : "ps-12"} ${endAction ? "pe-12" : "pe-3"} text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${rtlClass} ${inputClassName}`.trim()}
         />

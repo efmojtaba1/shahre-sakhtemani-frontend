@@ -11,6 +11,7 @@ import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/Admi
 import { AdminMd3DateRangePicker } from "@/components/molecules/admin/AdminMd3DateRangePicker";
 import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
+import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
@@ -34,6 +35,8 @@ interface IssuedInvoiceRow {
   id: string;
   kind: IssuedKind;
   number: string;
+  /** شماره سفارش مرتبط — کلیک روی شماره، جزئیات سفارش را باز می‌کند */
+  orderNumber?: string;
   customer: string;
   amount: number;
   status: string;
@@ -132,6 +135,9 @@ export function AdminIssuedInvoicesPanel() {
   const [actionError, setActionError] = useState("");
   const calendarBtnRef = useRef<HTMLButtonElement>(null);
   const calendarPopoverRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  /** ریشهٔ فرم — مرکز افقی پاپ‌آور تقویم نسبت به فرم (نه ویوپورت) */
+  const panelRootRef = useRef<HTMLDivElement>(null);
   const [calendarPopoverStyle, setCalendarPopoverStyle] = useState<{
     top: number;
     left: number;
@@ -167,14 +173,17 @@ export function AdminIssuedInvoicesPanel() {
     }
   }
 
-  // موقعیت پاپ‌اور تقویم — زیر آیکون تقویم، با فاصله از لبه‌های صفحه
+  // موقعیت پاپ‌آور تقویم — زیر آیکون تقویم، وسط‌چین نسبت به فرم، با فاصله از لبه‌های صفحه
   useLayoutEffect(() => {
     if (!dateRangeOpen) return;
     const rect = calendarBtnRef.current?.getBoundingClientRect();
     if (!rect) return;
     const width = 300;
     const estimatedHeight = 400;
-    let left = rect.left + rect.width / 2 - width / 2;
+    const rootRect = panelRootRef.current?.getBoundingClientRect();
+    let left = rootRect
+      ? rootRect.left + rootRect.width / 2 - width / 2
+      : rect.left + rect.width / 2 - width / 2;
     left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
     let top = rect.bottom + 6;
     if (top + estimatedHeight > window.innerHeight - 8) {
@@ -204,6 +213,7 @@ export function AdminIssuedInvoicesPanel() {
       id: `official-${inv.id}`,
       kind: "official" as const,
       number: inv.invoice_number,
+      orderNumber: inv.order?.order_number,
       customer: inv.buyer_full_name || inv.buyer_phone || "—",
       amount: inv.final_amount,
       status: inv.status,
@@ -215,6 +225,10 @@ export function AdminIssuedInvoicesPanel() {
       id: `proforma-${p.id}`,
       kind: "proforma" as const,
       number: p.proforma_number,
+      orderNumber: p.converted_order_id
+        ? orderRows.find((o: MockAdminOrder) => o.id === p.converted_order_id)
+            ?.order_number
+        : undefined,
       customer: p.buyer_name || p.buyer_phone || "—",
       amount: p.final_amount,
       status: p.status,
@@ -228,6 +242,7 @@ export function AdminIssuedInvoicesPanel() {
         id: `normal-${o.id}`,
         kind: "normal" as const,
         number: o.order_number,
+        orderNumber: o.order_number,
         customer: o.customer,
         amount: o.total,
         status: o.status,
@@ -364,14 +379,29 @@ export function AdminIssuedInvoicesPanel() {
       header: t("admin.orderNumber"),
       align: "start" as const,
       className: "min-w-0 px-1 py-2 whitespace-nowrap",
-      render: (r: IssuedInvoiceRow) => (
-        <span
-          dir="ltr"
-          className="inline-block max-w-full truncate text-orange-300 max-lg:max-w-full max-lg:text-xs"
-        >
-          {r.number}
-        </span>
-      ),
+      render: (r: IssuedInvoiceRow) =>
+        r.orderNumber ? (
+          <button
+            type="button"
+            dir="ltr"
+            onClick={() =>
+              router.push(
+                `/admin/orders/${encodeURIComponent(r.orderNumber ?? "")}`,
+                { scroll: false }
+              )
+            }
+            className="inline-block max-w-full cursor-pointer truncate text-start text-orange-300 transition hover:text-orange-400 max-lg:max-w-full max-lg:text-xs"
+          >
+            {r.number}
+          </button>
+        ) : (
+          <span
+            dir="ltr"
+            className="inline-block max-w-full truncate text-orange-300 max-lg:max-w-full max-lg:text-xs"
+          >
+            {r.number}
+          </span>
+        ),
     },
     {
       key: "customer",
@@ -482,7 +512,7 @@ export function AdminIssuedInvoicesPanel() {
   ];
 
   return (
-    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+    <div ref={panelRootRef} className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.issuedInvoices")}
@@ -494,6 +524,7 @@ export function AdminIssuedInvoicesPanel() {
           value={search}
           onChange={setSearch}
           placeholder={t("admin.issuedInvoicesSearchPlaceholder")}
+          placeholderMobile={t("admin.issuedInvoicesSearchPlaceholderShort")}
           endAction={
             <button
               ref={calendarBtnRef}

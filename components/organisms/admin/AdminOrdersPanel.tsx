@@ -327,14 +327,6 @@ export function AdminOrdersPanel({
         render: (r: MockAdminOrder) => (
           <span className="inline-flex items-center gap-1.5 text-orange-300 max-lg:max-w-full max-lg:truncate max-lg:text-xs">
             <span className="max-lg:truncate">{r.order_number}</span>
-            {r.channel === "pickup" && (
-              <span
-                className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 max-lg:inline dark:text-emerald-400 lg:hidden"
-                title={t("admin.pos.pickupTagTitle")}
-              >
-                {t("admin.pos.pickup")}
-              </span>
-            )}
           </span>
         ),
       },
@@ -541,6 +533,7 @@ export function AdminOrdersPanel({
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder={t("admin.ordersSearchPlaceholder")}
+          placeholderMobile={t("admin.ordersSearchPlaceholderShort")}
           endAction={
             <AdminBarcodeScanButton
               onScan={(code) => {
@@ -559,7 +552,7 @@ export function AdminOrdersPanel({
                     current === "online" ? "all" : "online"
                   )
                 }
-                className={`shrink-0 cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-dana transition-all ${
+                className={`shrink-0 cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-dana transition-all max-lg:hidden ${
                   channelFilter === "online"
                     ? "border-orange-300/50 bg-orange-300/20 text-orange-300 dark:text-orange-200"
                     : "border-gray-200 text-zinc-600 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-300 dark:hover:text-orange-200"
@@ -575,7 +568,7 @@ export function AdminOrdersPanel({
                     current === "pickup" ? "all" : "pickup"
                   )
                 }
-                className={`shrink-0 cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-dana transition-all ${
+                className={`shrink-0 cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-dana transition-all max-lg:hidden ${
                   channelFilter === "pickup"
                     ? "border-orange-300/50 bg-orange-300/20 text-orange-300 dark:text-orange-200"
                     : "border-gray-200 text-zinc-600 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-300 dark:hover:text-orange-200"

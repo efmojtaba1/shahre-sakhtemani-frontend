@@ -119,8 +119,11 @@ export function Input({
   requiredMark = false,
   ...props
 }: InputProps) {
-  const { dir: localeDir } = useLocale();
+  const { dir: localeDir, locale } = useLocale();
   const centerErrors = contentCenter || errorCenter;
+  /** اعداد در locale فارسی — سایز بزرگ‌تر برای خوانایی (فقط فیلدهای عددی) */
+  const numericSizeClass =
+    locale === "fa" && props.type === "number" ? " text-lg" : "";
   const inlineErrorAlignClass = centerErrors
     ? "inline-error-center"
     : inlineErrorInputClass(localeDir);
@@ -236,7 +239,7 @@ export function Input({
           value={controlledValue}
           placeholder={effectivePlaceholder}
           aria-invalid={showFieldErrorState || undefined}
-          className={`${fieldBaseClass} ${fieldAlignClass} ${
+          className={`${fieldBaseClass} ${fieldAlignClass} ${numericSizeClass} ${
             showFieldErrorState
               ? variant === "linear" || useAdornmentLayout
                 ? ""

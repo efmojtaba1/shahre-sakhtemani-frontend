@@ -356,7 +356,7 @@ export function AdminFlashSalesPanel() {
       : t("admin.flashSale.createTitle");
 
     return (
-      <div className={`${ADMIN_PANEL_FADE_OVERLAY_CLASS} gap-2`}>
+      <div className={`${ADMIN_PANEL_FADE_OVERLAY_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} gap-2`}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">

@@ -220,11 +220,15 @@ export function AdminLocaleTimeField({
   const valueAlign = contentCenter ? "text-center w-full" : "text-start w-full";
   const placeholder = t("admin.discountCode.timePlaceholder");
 
-  const triggerClass = compact
-    ? "min-h-[2rem] rounded-lg px-2.5 py-1.5 pe-8 text-xs"
-    : desktopCompact
-      ? "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm lg:min-h-[2rem] lg:rounded-lg lg:px-2.5 lg:py-1.5 lg:pe-8 lg:text-xs"
-      : "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm";
+  /** اعداد در locale فارسی — سایز بزرگ‌تر برای خوانایی */
+  const faSizeSuffix = locale === "fa" ? (compact ? " text-sm" : " text-lg") : "";
+  const triggerClass = `${
+    compact
+      ? "min-h-[2rem] rounded-lg px-2.5 py-1.5 pe-8 text-xs"
+      : desktopCompact
+        ? "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm lg:min-h-[2rem] lg:rounded-lg lg:px-2.5 lg:py-1.5 lg:pe-8 lg:text-xs"
+        : "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm"
+  }${faSizeSuffix}`;
 
   const labelClass = compact
     ? "text-xs"

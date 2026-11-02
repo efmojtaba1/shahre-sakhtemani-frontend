@@ -85,7 +85,16 @@ export function AdminUsersPanel() {
 
     return [
       { header: t("admin.name"), value: (r) => r.name },
+      { header: t("admin.mobile"), dir: "ltr", value: (r) => r.mobile ?? "—" },
       { header: t("admin.email"), dir: "ltr", value: (r) => r.email },
+      {
+        header: t("admin.locationsPanel.province"),
+        value: (r) => r.province ?? "—",
+      },
+      {
+        header: t("admin.locationsPanel.city"),
+        value: (r) => r.city ?? "—",
+      },
       {
         header: t("admin.role"),
         align: "center",
