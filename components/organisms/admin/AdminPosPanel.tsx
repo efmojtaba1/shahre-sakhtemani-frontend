@@ -2120,7 +2120,7 @@ export function AdminPosPanel() {
       {/* ── سبد خرید ── */}
       <div
         ref={cartSectionRef}
-        className="flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10"
+        className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10"
       >
         <div className="admin-list-scroller-hidden min-h-[8rem] flex-1 overflow-x-auto overflow-y-auto lg:min-h-0">
             <table className="w-full min-w-[760px] border-collapse text-sm font-dana">
@@ -2149,8 +2149,11 @@ export function AdminPosPanel() {
               <tbody>
                 {cart.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-sm text-gray-400">
-                      {t("admin.posCartEmpty")}
+                    <td colSpan={8} className="p-0">
+                      {/* سازمان‌دهی افقی جدول پیام را جابه‌جا می‌کرد؛ پیام به‌صورت مرکزی روی باکس سبد می‌نشیند */}
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <span className="text-sm text-gray-400">{t("admin.posCartEmpty")}</span>
+                      </div>
                     </td>
                   </tr>
                 ) : (
