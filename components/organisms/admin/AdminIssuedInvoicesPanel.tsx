@@ -16,11 +16,14 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { formatTimeByLocale } from "@/lib/i18n/format";
 import { AdminInvoiceCustomerInfoModal, type InvoiceCustomerInfo } from "@/components/organisms/admin/AdminInvoiceCustomerInfoModal";
+import { AdminProformaPrint } from "@/components/organisms/admin/AdminProformaPrint";
+import { AdminPrintIcon } from "@/components/atoms/icons/AdminPrintIcon";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
 import { useAdminOrders } from "@/hooks/queries/use-admin-panel";
 import {
   downloadInvoicePdf,
+  openInvoicePdfForPrint,
   useCancelInvoice,
   useInvoices,
   useProformaAction,
@@ -141,6 +144,10 @@ export function AdminIssuedInvoicesPanel() {
   const [customerInfo, setCustomerInfo] = useState<InvoiceCustomerInfo | null>(
     null
   );
+  /** مودال چاپ پیش‌فاکتور */
+  const [printProformaId, setPrintProformaId] = useState<number | null>(null);
+  /** باز کردن PDF فاکتور رسمی برای چاپ */
+  const [printBusy, setPrintBusy] = useState<number | null>(null);
   const calendarBtnRef = useRef<HTMLButtonElement>(null);
   const calendarPopoverRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -552,21 +559,40 @@ export function AdminIssuedInvoicesPanel() {
       className: "min-w-0 whitespace-nowrap max-lg:w-[24%] max-lg:px-0.5",
       render: (r: IssuedInvoiceRow) => {
         if (r.kind === "official" && r.invoice) {
+          const invoice = r.invoice;
           return (
             <div className="flex flex-wrap items-center justify-center gap-1.5">
               <button
                 type="button"
-                disabled={pdfBusy === r.invoice.id}
+                title={t("admin.invoicePrintTitle")}
+                disabled={printBusy === invoice.id}
+                onClick={async () => {
+                  setPrintBusy(invoice.id);
+                  try {
+                    await openInvoicePdfForPrint(invoice.id);
+                  } catch {
+                    toast.error(t("admin.invoicePdfError"));
+                  } finally {
+                    setPrintBusy(null);
+                  }
+                }}
+                className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-white/10"
+              >
+                <AdminPrintIcon className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                disabled={pdfBusy === invoice.id}
                 onClick={() => handlePdf(r)}
                 className="rounded-lg bg-gray-100 px-2 py-1 text-xs font-dana text-zinc-700 transition hover:bg-gray-200 disabled:opacity-50 dark:bg-zinc-700 dark:text-white"
               >
-                {pdfBusy === r.invoice.id ? "…" : t("admin.invoiceActionPdf")}
+                {pdfBusy === invoice.id ? "…" : t("admin.invoiceActionPdf")}
               </button>
-              {r.invoice.status === "issued" && (
+              {invoice.status === "issued" && (
                 <button
                   type="button"
                   onClick={() => {
-                    setCancelTarget(r.invoice ?? null);
+                    setCancelTarget(invoice);
                     setCancelReason("");
                     setActionError("");
                   }}
@@ -581,14 +607,33 @@ export function AdminIssuedInvoicesPanel() {
         if (r.kind === "proforma" && r.proforma) {
           return (
             <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <button
+                type="button"
+                title={t("admin.invoicePrintTitle")}
+                onClick={() => setPrintProformaId(r.proforma?.id ?? null)}
+                className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 dark:text-gray-300 dark:hover:bg-white/10"
+              >
+                <AdminPrintIcon className="h-4 w-4" />
+              </button>
               {proformaCanConvert(r.status) && (
                 <button
                   type="button"
                   disabled={proformaAction.isPending}
-                  onClick={() => runProformaAction(r, "convert")}
+                  // تبدیل از طریق فرم فروش حضوری انجام می‌شود — اطلاعات خریدار
+                  // کامل می‌شود و بعد از ثبت سفارش، پیش‌فاکتور تبدیل‌شده می‌شود
+                  onClick={() =>
+                    router.push(`/admin/pos?proforma=${r.proforma?.id ?? ""}`, {
+                      scroll: false,
+                    })
+                  }
                   className="rounded-lg bg-gray-100 px-2 py-1 text-xs font-dana text-zinc-700 transition hover:bg-gray-200 disabled:opacity-50 dark:bg-zinc-700 dark:text-white"
                 >
-                  {t("admin.invoiceActionConvert")}
+                  <span className="lg:hidden">
+                    {t("admin.invoiceActionConvertShort")}
+                  </span>
+                  <span className="hidden lg:inline">
+                    {t("admin.invoiceActionConvert")}
+                  </span>
                 </button>
               )}
               {proformaCanCancel(r.status) && (
@@ -758,6 +803,12 @@ export function AdminIssuedInvoicesPanel() {
       <AdminInvoiceCustomerInfoModal
         info={customerInfo}
         onClose={() => setCustomerInfo(null)}
+      />
+
+      <AdminProformaPrint
+        proformaId={printProformaId}
+        open={printProformaId !== null}
+        onClose={() => setPrintProformaId(null)}
       />
     </div>
   );

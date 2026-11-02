@@ -1168,6 +1168,8 @@
     "invoiceActionPdf": "PDF",
     "invoiceActionCancel": "إلغاء",
     "invoiceActionConvert": "تحويل إلى طلب",
+    "invoiceActionConvertShort": "تحويل",
+    "invoicePrintTitle": "طباعة",
     "invoiceCancelReasonPlaceholder": "سبب الإلغاء (إلزامي)",
     "invoiceCancelConfirmTitle": "إلغاء الفاتورة الرسمية",
     "invoiceCancelReverseNote": "سجّل هذا الإجراء قيداً محاسبياً عكسياً ولا يمكن التراجع عنه.",

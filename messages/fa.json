@@ -1273,6 +1273,8 @@
     "invoiceActionPdf": "PDF",
     "invoiceActionCancel": "ابطال",
     "invoiceActionConvert": "تبدیل به سفارش",
+    "invoiceActionConvertShort": "تبدیل",
+    "invoicePrintTitle": "چاپ",
     "invoiceCancelReasonPlaceholder": "علت ابطال (الزامی)",
     "invoiceCancelConfirmTitle": "ابطال فاکتور رسمی",
     "invoiceCancelReverseNote": "این عملیات سند معکوس حسابداری ثبت می‌کند و برگشت‌ناپذیر است.",

@@ -86,6 +86,8 @@ interface PosDraft {
   saleType: "cash" | "credit";
   invoiceMode: "normal" | "official" | "proforma";
   paymentAmountEdited: boolean;
+  /** پیش‌فاکتور مبدأ — بعد از ثبت سفارش، تبدیل‌شده علامت می‌خورد */
+  sourceProformaId?: number | null;
 }
 
 /** پیش‌نویس فقط وقتی معنا دارد که چیزی وارد شده باشد (سبد یا مشخصات مشتری) */
@@ -176,6 +178,8 @@ export function AdminPosPanel() {
   // بازیابی فقط یک بار بعد از اولین mount کلاینت؛ ثبت موفق یا ریست فرم، پیش‌نویس را خالی می‌کند.
   const [draftRestored, setDraftRestored] = useState(false);
   const draftRestoreAttemptedRef = useRef(false);
+  /** پیش‌فاکتور مبدأ — با ثبت سفارش عادی/رسمی، در بک‌اند تبدیل‌شده علامت می‌خورد */
+  const [sourceProformaId, setSourceProformaId] = useState<number | null>(null);
   /* eslint-disable react-hooks/set-state-in-effect -- بازیابی پیش‌نویس از localStorage فقط پس از mount ممکن است؛ خواندن حین رندر با SSR/hydration ناسازگار است */
   useEffect(() => {
     if (draftRestoreAttemptedRef.current) return;
@@ -192,6 +196,7 @@ export function AdminPosPanel() {
       }
       if (typeof draft.walkInCustomer === "boolean") setWalkInCustomer(draft.walkInCustomer);
       if (typeof draft.selectedCustomerId === "number") setSelectedCustomerId(draft.selectedCustomerId);
+      if (typeof draft.sourceProformaId === "number") setSourceProformaId(draft.sourceProformaId);
       if (Array.isArray(draft.paymentRows) && draft.paymentRows.length > 0) {
         setPaymentRows(draft.paymentRows);
         if (typeof draft.paymentAmountEdited === "boolean") setPaymentAmountEdited(draft.paymentAmountEdited);
@@ -227,6 +232,7 @@ export function AdminPosPanel() {
       try {
         const proforma = await fetchProformaDetail(id);
         if (cancelled || !proforma) return;
+        setSourceProformaId(id);
         setCart(
           proforma.items.map((it) => ({
             variationId: it.product_variation_id,
@@ -279,6 +285,7 @@ export function AdminPosPanel() {
       saleType,
       invoiceMode,
       paymentAmountEdited,
+      sourceProformaId,
     };
     try {
       window.localStorage.setItem(POS_DRAFT_KEY, JSON.stringify(draft));
@@ -296,6 +303,7 @@ export function AdminPosPanel() {
     saleType,
     invoiceMode,
     paymentAmountEdited,
+    sourceProformaId,
   ]);
 
   // تشخیص عرض viewport برای متن کوتاه placeholder در موبایل
@@ -1101,6 +1109,7 @@ export function AdminPosPanel() {
     setAutoRemainderPaymentIndex(null);
     setInvoiceMode("normal");
     setEditingOrderId(null);
+    setSourceProformaId(null);
     seededEditingIdRef.current = null;
     payoutReferenceRef.current = null;
     setTimeout(() => searchInputRef.current?.focus(), 0);
@@ -1143,6 +1152,8 @@ export function AdminPosPanel() {
         })),
       sale_type: saleType,
       issue_invoice: issueInvoice,
+      // پیش‌فاکتور مبدأ — بعد از ثبت سفارش، وضعیت آن «تبدیل‌شده» می‌شود
+      source_proforma_id: sourceProformaId ?? undefined,
     };
   };
 

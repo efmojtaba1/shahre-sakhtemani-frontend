@@ -196,6 +196,20 @@ export async function fetchProformaDetail(
   return res.data ?? null;
 }
 
+/** باز کردن PDF فاکتور رسمی در تب جدید برای چاپ */
+export async function openInvoicePdfForPrint(invoiceId: number): Promise<void> {
+  const { withAuthHeader } = await import("@/lib/query/fetcher");
+  const res = await fetch(`/backend/admin/invoices/${invoiceId}/pdf`, {
+    headers: withAuthHeader(),
+  });
+  if (!res.ok) throw new Error("خطا در دریافت PDF فاکتور");
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  window.open(url, "_blank");
+  // تب جدید به URL نیاز دارد — دیرتر آزاد می‌شود
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 /* ═══════════ سفارش خرید (فاز ۳) ═══════════ */
 
 export function usePurchaseOrders() {

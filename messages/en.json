@@ -1269,6 +1269,8 @@
     "invoiceActionPdf": "PDF",
     "invoiceActionCancel": "Cancel",
     "invoiceActionConvert": "Convert to order",
+    "invoiceActionConvertShort": "Convert",
+    "invoicePrintTitle": "Print",
     "invoiceCancelReasonPlaceholder": "Cancellation reason (required)",
     "invoiceCancelConfirmTitle": "Cancel official invoice",
     "invoiceCancelReverseNote": "This posts a reversing accounting entry and is irreversible.",
