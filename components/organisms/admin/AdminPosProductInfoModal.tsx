@@ -122,9 +122,9 @@ export function AdminPosProductInfoModal({
               </p>
             )}
           </div>
-          {/* کیوآر + عدد بارکد — بلوک فشرده کنار هدر تا مودال بلند نشود */}
+          {/* کیوآر + عدد بارکد — فقط دسکتاپ (در موبایل نمایش داده نمی‌شود) */}
           {product.barcode && (
-            <div className="flex shrink-0 flex-col items-center gap-1">
+            <div className="hidden shrink-0 flex-col items-center gap-1 lg:flex">
               {qrUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
