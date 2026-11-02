@@ -2129,8 +2129,14 @@ export function AdminPosPanel() {
                 <col className="max-lg:w-[160px]" />
                 <col className="w-[120px]" />
                 <col className="w-[110px]" />
-                <col className="w-[110px]" />
-                <col className="w-[110px]" />
+                <col className="w-[110px] max-lg:w-[110px]" />
+                <col
+                  className={
+                    cart.some((item) => item.discountType === "amount")
+                      ? "w-[110px] max-lg:w-[136px]"
+                      : "w-[110px] max-lg:w-[120px]"
+                  }
+                />
                 <col className="w-[130px]" />
                 <col className="w-[40px]" />
               </colgroup>
