@@ -41,6 +41,7 @@ import {
   type PosCustomerSearchResult,
 } from "@/hooks/queries/use-pos";
 import { useCreateProforma } from "@/hooks/queries/use-admin-finance";
+import { AdminPosProductInfoModal } from "@/components/organisms/admin/AdminPosProductInfoModal";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { numberToPersianWords } from "@/lib/persian-words";
 import type {
@@ -117,6 +118,14 @@ export function AdminPosPanel() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeProductIndex, setActiveProductIndex] = useState(-1);
   const [cart, setCart] = useState<PosCartItem[]>([]);
+  // مودال اطلاعات محصول (کلیک روی نام محصول در سبد) — تنوع ردیف کلیک‌شده هایلایت می‌شود
+  const [infoProductState, setInfoProductState] = useState<{
+    product: PosSearchProduct;
+    variationId: number;
+  } | null>(null);
+  const infoProduct = infoProductState?.product ?? null;
+  /** کش محصولات دیده‌شده در جستجو — برای باز کردن مودال بدون درخواست مجدد */
+  const productsCacheRef = useRef(new Map<number, PosSearchProduct>());
   const [saleType, setSaleType] = useState<"cash" | "credit">("cash");
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
     { method: "pos", amount: 0, reference: "" },
@@ -262,6 +271,33 @@ export function AdminPosPanel() {
         .some((value) => String(value).toLowerCase().includes(normalizedQuery))
     );
   }, [search, searchDebouncing, searchResults, searching]);
+
+  // هر محصولی که در جستجو دیده شد کش می‌شود تا مودال اطلاعات بدون درخواست باز شود
+  useEffect(() => {
+    for (const product of searchResults) {
+      productsCacheRef.current.set(product.id, product);
+    }
+  }, [searchResults]);
+
+  /** کلیک روی نام محصول در سبد — مودال اطلاعات محصول (تصویر، تنوع‌ها، موجودی، قیمت‌ها) */
+  const openProductInfo = async (item: PosCartItem) => {
+    const cached = productsCacheRef.current.get(item.productId);
+    if (cached) {
+      setInfoProductState({ product: cached, variationId: item.variationId });
+      return;
+    }
+    // حالت ویرایش/ریفرش: محصول در کش نیست — با نام جستجو می‌شود
+    try {
+      const results = await fetchPosProducts(item.name);
+      const match = results.find((p) => p.id === item.productId) ?? null;
+      if (match) {
+        productsCacheRef.current.set(match.id, match);
+        setInfoProductState({ product: match, variationId: item.variationId });
+      }
+    } catch {
+      // خطای شبکه — مودال باز نمی‌شود
+    }
+  };
   const {
     data: customerSearchResults = [],
     isFetching: searchingCustomers,
@@ -1834,8 +1870,15 @@ export function AdminPosPanel() {
                     <tr key={item.variationId} className="border-t border-gray-100 dark:border-white/10">
                       <td className="px-3 py-2.5 text-center align-middle text-sm text-gray-500">{formatIntegerDigits(index + 1, locale)}</td>
                       <td className="min-w-0 px-2 py-2.5 align-middle text-zinc-700 dark:text-white">
-                        {/* موبایل: نام یک‌خطی؛ خط تنوع/موجودی فقط دسکتاپ */}
-                        <span className="block truncate font-dana-medium">{item.name}</span>
+                        {/* موبایل: نام یک‌خطی؛ خط تنوع/موجودی فقط دسکتاپ — کلیک روی نام: مودال اطلاعات محصول */}
+                        <button
+                          type="button"
+                          onClick={() => openProductInfo(item)}
+                          title={item.name}
+                          className="block max-w-full cursor-pointer truncate text-start font-dana-medium transition hover:text-orange-500 dark:hover:text-orange-300"
+                        >
+                          {item.name}
+                        </button>
                         <span className="block truncate text-xs text-gray-400 max-lg:hidden">
                           {item.variationName || "تنوع پیش‌فرض"} • موجودی: {formatIntegerDigits(item.maxQty, locale)}
                         </span>
@@ -2145,6 +2188,15 @@ export function AdminPosPanel() {
           </button>
         )}
       </div>
+
+      {/* ───────── مودال اطلاعات محصول (کلیک روی نام در سبد) ───────── */}
+      {infoProduct && (
+        <AdminPosProductInfoModal
+          product={infoProduct}
+          highlightVariationId={infoProductState?.variationId}
+          onClose={() => setInfoProductState(null)}
+        />
+      )}
 
       {/* ───────── مودال موفقیت ───────── */}
       {showSuccessModal && lastOrder && (

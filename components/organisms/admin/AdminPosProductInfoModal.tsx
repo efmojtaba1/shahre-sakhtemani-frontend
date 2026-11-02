@@ -1,0 +1,185 @@
+"use client";
+
+import { useEffect } from "react";
+import { Icon } from "@/components/atoms/Icon";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useCurrency } from "@/components/providers/CurrencyProvider";
+import { formatIntegerDigits } from "@/lib/i18n/format";
+import type { PosSearchProduct } from "@/types/pos";
+
+/**
+ * مودال اطلاعات محصول در صندوق فروش — با کلیک روی نام محصول در سبد باز می‌شود:
+ * تصویر، مشخصات، بالاترین/پایین‌ترین قیمت فروش (بین تنوع‌ها) و سطوح قیمت
+ * (هر تنوع با موجودی و قیمت‌های اصلی/فعلی/امانی).
+ */
+export function AdminPosProductInfoModal({
+  product,
+  highlightVariationId,
+  onClose,
+}: {
+  product: PosSearchProduct;
+  highlightVariationId?: number;
+  onClose: () => void;
+}) {
+  const { t, locale } = useLocale();
+  const { formatMoney } = useCurrency();
+
+  // بستن با Escape
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  const sellableVariations = product.variations.filter(
+    (v) => v.is_active && v.final_price > 0
+  );
+  const prices = sellableVariations.map((v) => v.final_price);
+  const maxPrice = prices.length ? Math.max(...prices) : 0;
+  const minPrice = prices.length ? Math.min(...prices) : 0;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-zinc-900"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* هدر: تصویر + نام + دسته/تامین‌کننده + بارکد */}
+        <div className="flex shrink-0 items-start gap-3 border-b border-gray-100 p-4 dark:border-white/10">
+          {product.main_image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={product.main_image}
+              alt={product.name}
+              className="h-16 w-16 shrink-0 rounded-xl object-cover"
+            />
+          ) : (
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gray-100 dark:bg-zinc-800">
+              <Icon name="cube" className="h-7 w-7 text-gray-400" />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-base font-morabba-medium text-zinc-800 dark:text-white">
+              {product.name}
+            </h3>
+            {(product.category_name || product.supplier_name) && (
+              <p className="mt-0.5 truncate text-xs font-dana text-gray-500 dark:text-gray-400">
+                {[product.category_name, product.supplier_name]
+                  .filter(Boolean)
+                  .join(" • ")}
+              </p>
+            )}
+            {product.barcode && (
+              <p className="mt-0.5 text-xs font-dana text-gray-400" dir="ltr">
+                {product.barcode}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("admin.posProductModal.close")}
+            className="shrink-0 cursor-pointer rounded-lg p-1 text-gray-400 transition hover:text-zinc-700 dark:hover:text-white"
+          >
+            <Icon name="x-mark" className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* بالاترین/پایین‌ترین قیمت فروش بین تنوع‌ها */}
+        <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-gray-100 p-3 dark:border-white/10">
+          <div className="rounded-xl bg-gray-50 p-2.5 text-center dark:bg-zinc-800">
+            <p className="text-[11px] font-dana text-gray-500 dark:text-gray-400">
+              {t("admin.posProductModal.maxPrice")}
+            </p>
+            <p className="mt-1 text-sm font-dana-demibold text-zinc-800 dark:text-white">
+              {formatMoney(maxPrice)}
+            </p>
+          </div>
+          <div className="rounded-xl bg-gray-50 p-2.5 text-center dark:bg-zinc-800">
+            <p className="text-[11px] font-dana text-gray-500 dark:text-gray-400">
+              {t("admin.posProductModal.minPrice")}
+            </p>
+            <p className="mt-1 text-sm font-dana-demibold text-zinc-800 dark:text-white">
+              {formatMoney(minPrice)}
+            </p>
+          </div>
+        </div>
+
+        {/* سطوح قیمت — هر تنوع با موجودی و قیمت‌ها */}
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <p className="mb-2 text-xs font-dana-medium text-zinc-700 dark:text-white">
+            {t("admin.posProductModal.priceLevels")}
+          </p>
+          {product.variations.length === 0 ? (
+            <p className="py-6 text-center text-sm font-dana text-gray-400">
+              {t("admin.posProductModal.noVariation")}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {product.variations.map((variation) => {
+                const highlighted = variation.id === highlightVariationId;
+                const hasDiscount =
+                  variation.has_discount && variation.final_price < variation.price;
+                return (
+                  <div
+                    key={variation.id}
+                    className={`rounded-xl border p-2.5 ${
+                      highlighted
+                        ? "border-orange-300/60 bg-orange-50/60 dark:border-orange-300/30 dark:bg-orange-500/10"
+                        : "border-gray-100 dark:border-white/10"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate text-sm font-dana-demibold text-zinc-700 dark:text-white">
+                        {variation.name || "تنوع پیش‌فرض"}
+                      </span>
+                      <span
+                        className={`shrink-0 text-xs font-dana tabular-nums ${
+                          variation.quantity <= 0
+                            ? "text-red-500"
+                            : "text-gray-500 dark:text-gray-400"
+                        }`}
+                      >
+                        {t("admin.posProductModal.stock")}:{" "}
+                        {formatIntegerDigits(variation.quantity, locale)}
+                        {product.unit_label ? ` ${product.unit_label}` : ""}
+                      </span>
+                    </div>
+                    {variation.sku && (
+                      <p className="mt-0.5 text-[11px] font-dana text-gray-400" dir="ltr">
+                        {variation.sku}
+                      </p>
+                    )}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-dana">
+                      {hasDiscount && (
+                        <span className="text-gray-400 line-through">
+                          {formatMoney(variation.price)}
+                        </span>
+                      )}
+                      <span className="font-dana-demibold text-orange-500 dark:text-orange-300">
+                        {formatMoney(variation.final_price)}
+                      </span>
+                      {variation.credit_price !== null && (
+                        <span className="text-gray-500 dark:text-gray-400">
+                          {t("admin.posProductModal.creditPrice")}:{" "}
+                          {formatMoney(variation.credit_price)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

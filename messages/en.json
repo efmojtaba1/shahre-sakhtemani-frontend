@@ -1286,11 +1286,13 @@
       "price": "Current price",
       "lastSold": "Last sold price",
       "maxPrice": "Max sale price",
+      "minPrice": "Lowest sale price",
       "creditPrice": "Credit price",
       "creditSale": "Installment sale",
       "select": "Select",
       "close": "Close",
       "noVariation": "No variation",
+      "priceLevels": "Price levels",
       "add": "Add to cart"
     }
   },
