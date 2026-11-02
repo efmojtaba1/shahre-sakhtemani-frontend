@@ -14,7 +14,7 @@ import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail"
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { normalizeFixedAttributeValues } from "@/lib/admin-fixed-attribute-values";
-import { formatAmountDigits } from "@/lib/i18n/format";
+import { formatAmountDigits, formatIntegerDigits } from "@/lib/i18n/format";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
@@ -2457,8 +2457,8 @@ export function AdminProductForm({
                     <SubmitSummaryRow
                       label={t("admin.catalog.productImages")}
                       value={t("admin.catalog.summaryImagesCount", {
-                        count: imageCount,
-                        max: MAX_IMAGES,
+                        count: formatIntegerDigits(imageCount, locale),
+                        max: formatIntegerDigits(MAX_IMAGES, locale),
                       })}
                     />
                   </div>

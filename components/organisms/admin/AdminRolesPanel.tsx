@@ -14,6 +14,7 @@ import {
 } from "@/hooks/queries/use-admin-roles";
 import type { MockRole } from "@/data/mock-panel-data";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { formatIntegerDigits } from "@/lib/i18n/format";
 import { useIsMobileView } from "@/hooks/use-is-mobile-view";
 import { AdminPermissionCreatePanel } from "@/components/organisms/admin/AdminPermissionCreatePanel";
 import { AdminRolePermissionsPanel } from "@/components/organisms/admin/AdminRolePermissionsPanel";
@@ -52,7 +53,7 @@ const TRANSIENT_MESSAGE_VISIBLE_MS = 3_000;
 const TRANSIENT_MESSAGE_FADE_MS = 500;
 
 export function AdminRolesPanel() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const isMobileView = useIsMobileView();
   const { data: roles = [], isLoading, isError, refetch } = useAdminRoles();
   const { data: permissions = [] } = useAdminPermissionsList();
@@ -357,7 +358,7 @@ export function AdminRolesPanel() {
           >
             <p className="mb-2 shrink-0 text-xs font-dana text-gray-500">
               {roles.length > 0
-                ? t("admin.rolesListCount", { count: roles.length })
+                ? t("admin.rolesListCount", { count: formatIntegerDigits(roles.length, locale) })
                 : t("admin.rolesListEmpty")}
             </p>
             <div className="scroll-linear min-h-0 flex-1 overflow-y-auto lg:overscroll-contain">

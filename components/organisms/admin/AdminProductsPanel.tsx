@@ -27,7 +27,7 @@ import {
 } from "@/lib/admin-export-products";
 import { printAdminProductsList } from "@/lib/admin-print-products";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
-import { formatAmountDigits } from "@/lib/i18n/format";
+import { formatAmountDigits, formatIntegerDigits } from "@/lib/i18n/format";
 import type { AdminProductRow } from "@/types/admin-product";
 
 /** هم‌تراز با دکمه «محصول جدید» — بدون حاشیه/رینگ */
@@ -231,7 +231,7 @@ export function AdminProductsPanel() {
       className:
         "max-lg:w-[13%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1 max-lg:text-xs lg:w-[8%] lg:whitespace-nowrap",
       render: (row: AdminProductRow) => (
-        <span className="mx-auto inline-block tabular-nums">{row.stock}</span>
+        <span className="mx-auto inline-block tabular-nums">{formatIntegerDigits(row.stock, locale)}</span>
       ),
     },
     {

@@ -6,6 +6,7 @@ import { Icon } from "@/components/atoms/Icon";
 import Link from "next/link";
 import { useAdminDashboard } from "@/hooks/queries/use-admin-panel";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { formatIntegerDigits } from "@/lib/i18n/format";
 import { ADMIN_NAV_GROUPS } from "@/config/dashboard-nav";
 import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 
@@ -58,7 +59,7 @@ export function AdminDashboard() {
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-dana-demibold text-zinc-700 dark:text-white truncate group-hover:text-brand dark:group-hover:text-[rgb(253_186_116)] transition-colors">{t("admin.dashboard.allOrders")}</p>
-                      <p className="text-xs font-dana text-gray-400 dark:text-gray-500 group-hover:text-brand-dark/70 dark:group-hover:text-[rgb(253_186_116/0.7)] transition-colors">{t("admin.dashboard.todayOrders", { count: stats.orders_today })}</p>
+                      <p className="text-xs font-dana text-gray-400 dark:text-gray-500 group-hover:text-brand-dark/70 dark:group-hover:text-[rgb(253_186_116/0.7)] transition-colors">{t("admin.dashboard.todayOrders", { count: formatIntegerDigits(stats.orders_today, locale) })}</p>
                     </div>
                   </div>
                 </Link>

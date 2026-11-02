@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { formatIntegerDigits } from "@/lib/i18n/format";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import type { DataTableColumn } from "@/components/molecules/dashboard/DataTable";
@@ -97,7 +98,7 @@ export function AdminPurchaseListPanel() {
         header: t("admin.purchaseListColStock"),
         align: "center",
         render: (row) => (
-          <span className="font-dana-demibold text-red-500">{row.quantity}</span>
+          <span className="font-dana-demibold text-red-500">{formatIntegerDigits(row.quantity, locale)}</span>
         ),
         className: "max-lg:w-[12%] max-lg:min-w-0 max-lg:whitespace-nowrap",
       },
@@ -107,7 +108,7 @@ export function AdminPurchaseListPanel() {
         align: "center",
         render: (row) => (
           <span className="font-dana-demibold text-zinc-700 dark:text-white">
-            {row.reorder_point}
+            {formatIntegerDigits(row.reorder_point, locale)}
           </span>
         ),
         className: "max-lg:w-[12%] max-lg:min-w-0 max-lg:whitespace-nowrap",
@@ -139,7 +140,7 @@ export function AdminPurchaseListPanel() {
           "max-lg:hidden lg:w-[14%] lg:min-w-0 lg:whitespace-nowrap",
       },
     ];
-  }, [t, formatMoney, unitLabel]);
+  }, [t, formatMoney, unitLabel, locale]);
 
   const exportColumns = useMemo((): ExportColumn[] => {
     return [
@@ -161,17 +162,18 @@ export function AdminPurchaseListPanel() {
       },
       {
         header: t("admin.purchaseListColStock"),
-        value: (r) => String(r.quantity),
+        value: (r) => formatIntegerDigits(r.quantity, locale),
         align: "center",
       },
       {
         header: t("admin.purchaseListColReorder"),
-        value: (r) => String(r.reorder_point),
+        value: (r) => formatIntegerDigits(r.reorder_point, locale),
         align: "center",
       },
       {
         header: t("admin.purchaseListColShortage"),
-        value: (r) => String(Math.max(0, r.reorder_point - r.quantity)),
+        value: (r) =>
+          formatIntegerDigits(Math.max(0, r.reorder_point - r.quantity), locale),
         align: "center",
       },
       {
@@ -179,7 +181,7 @@ export function AdminPurchaseListPanel() {
         value: (r) => formatMoney(r.price),
       },
     ];
-  }, [t, formatMoney, unitLabel]);
+  }, [t, formatMoney, unitLabel, locale]);
 
   const printLabels = useMemo(
     () => ({
@@ -254,8 +256,8 @@ export function AdminPurchaseListPanel() {
           </h2>
           <p className="mt-0.5 text-xs font-dana text-gray-400 max-lg:hidden">
             {t("admin.purchaseListSubtitle", {
-              count: filtered.length,
-              shortage: totalShortage,
+              count: formatIntegerDigits(filtered.length, locale),
+              shortage: formatIntegerDigits(totalShortage, locale),
             })}
           </p>
         </div>

@@ -14,7 +14,7 @@ import { filterAdminProducts } from "@/lib/admin-product-search";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
-import { formatAmountDigits } from "@/lib/i18n/format";
+import { formatAmountDigits, formatIntegerDigits } from "@/lib/i18n/format";
 import type { AdminProductRow } from "@/types/admin-product";
 
 /**
@@ -100,7 +100,7 @@ export function AdminProductsPendingPanel() {
       className:
         "max-lg:w-[13%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1 max-lg:text-xs lg:w-[8%] lg:whitespace-nowrap",
       render: (row: AdminProductRow) => (
-        <span className="mx-auto inline-block tabular-nums">{row.stock}</span>
+        <span className="mx-auto inline-block tabular-nums">{formatIntegerDigits(row.stock, locale)}</span>
       ),
     },
     {

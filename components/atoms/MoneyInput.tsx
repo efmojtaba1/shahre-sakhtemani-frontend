@@ -98,7 +98,7 @@ export function MoneyInput({
           ? placeholderMobile
           : placeholder ?? t("common.moneyPlaceholder", unitVars)
       }
-      inputClassName={`${inputClassName}${locale === "fa" ? " text-lg" : ""}`}
+      inputClassName={`${inputClassName}${locale === "fa" ? " text-xl" : ""}`}
       className={mergedClassName}
       value={displayValue}
       onChange={(e) => onChange(parseAmountInput(e.target.value))}

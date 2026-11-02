@@ -250,7 +250,7 @@ export function AdminLocaleTimeField({
   const placeholder = t("admin.discountCode.timePlaceholder");
 
   /** اعداد در locale فارسی — سایز بزرگ‌تر برای خوانایی */
-  const faSizeSuffix = locale === "fa" ? (compact ? " text-sm" : " text-lg") : "";
+  const faSizeSuffix = locale === "fa" ? (compact ? " text-base" : " text-xl") : "";
   const triggerClass = `${
     compact
       ? "min-h-[2rem] rounded-lg px-2.5 py-1.5 pe-8 text-xs"

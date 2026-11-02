@@ -7,6 +7,7 @@ import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { ADMIN_FINANCE_UI_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { formatIntegerDigits } from "@/lib/i18n/format";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
   useCreateRefund,
@@ -173,7 +174,7 @@ export function AdminRefundCreateModal({
  * ثبت مرجوعی از مودال AdminRefundCreateModal (دکمهٔ «ثبت مرجوعی» هدر) انجام می‌شود.
  */
 export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
-  const { formatDateTime } = useLocale();
+  const { formatDateTime, locale } = useLocale();
   const { formatMoney } = useCurrency();
   const { data: refunds = [], isLoading } = useRefunds(orderNumber);
 
@@ -193,7 +194,9 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
       header: "اقلام",
       render: (r: RefundRow) => (
         <span className="text-xs">
-          {(r.items ?? []).map((i) => `#${i.order_item_id}×${i.quantity}`).join("، ") || "—"}
+          {(r.items ?? [])
+            .map((i) => `#${i.order_item_id}×${formatIntegerDigits(i.quantity, locale)}`)
+            .join("، ") || "—"}
         </span>
       ),
     },

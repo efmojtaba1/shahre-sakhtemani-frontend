@@ -1592,7 +1592,7 @@ export function AdminPosPanel() {
             مشاهده
             {recentOrders.length > 0 && (
               <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
-                {recentOrders.length}
+                {formatIntegerDigits(recentOrders.length, locale)}
               </span>
             )}
           </button>

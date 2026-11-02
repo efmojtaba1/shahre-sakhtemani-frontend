@@ -123,7 +123,7 @@ export function Input({
   const centerErrors = contentCenter || errorCenter;
   /** اعداد در locale فارسی — سایز بزرگ‌تر برای خوانایی (فقط فیلدهای عددی) */
   const numericSizeClass =
-    locale === "fa" && props.type === "number" ? " text-lg" : "";
+    locale === "fa" && props.type === "number" ? " text-xl" : "";
   const inlineErrorAlignClass = centerErrors
     ? "inline-error-center"
     : inlineErrorInputClass(localeDir);
