@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { formatIntegerDigits } from "@/lib/i18n/format";
+import { generateQrDataUrl } from "@/lib/generate-qr";
 import type { PosSearchProduct } from "@/types/pos";
 
 /**
@@ -33,11 +34,45 @@ export function AdminPosProductInfoModal({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
+  // کیوآر کد بارکد محصول — بالای متن بارکد نمایش داده می‌شود
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!product.barcode) return;
+    let cancelled = false;
+    generateQrDataUrl(product.barcode, { size: 128, margin: 1 }).then((url) => {
+      if (!cancelled) setQrUrl(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [product.barcode]);
+
   // آمار تاریخی قیمت فروش واقعی (از بک‌اند) — null یعنی فروشی ثبت نشده
-  const soldStats: Array<{ label: string; value: number | null | undefined }> = [
-    { label: t("admin.posProductModal.maxPrice"), value: product.max_sold_price },
-    { label: t("admin.posProductModal.minPrice"), value: product.min_sold_price },
-    { label: t("admin.posProductModal.lastSold"), value: product.last_sold_price },
+  // هر کارت رنگ پس‌زمینه مناسب خودش را دارد
+  const soldStats: Array<{
+    label: string;
+    value: number | null | undefined;
+    cardClass: string;
+    labelClass: string;
+  }> = [
+    {
+      label: t("admin.posProductModal.maxPrice"),
+      value: product.max_sold_price,
+      cardClass: "bg-rose-50 dark:bg-rose-500/10",
+      labelClass: "text-rose-600/80 dark:text-rose-300/80",
+    },
+    {
+      label: t("admin.posProductModal.minPrice"),
+      value: product.min_sold_price,
+      cardClass: "bg-emerald-50 dark:bg-emerald-500/10",
+      labelClass: "text-emerald-600/80 dark:text-emerald-300/80",
+    },
+    {
+      label: t("admin.posProductModal.lastSold"),
+      value: product.last_sold_price,
+      cardClass: "bg-orange-50 dark:bg-orange-500/10",
+      labelClass: "text-orange-600/80 dark:text-orange-300/80",
+    },
   ];
 
   return (
@@ -85,6 +120,14 @@ export function AdminPosProductInfoModal({
                 </span>
               </p>
             )}
+            {qrUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={qrUrl}
+                alt="QR"
+                className="mt-1.5 h-16 w-16 rounded-md bg-white p-0.5"
+              />
+            )}
             {product.barcode && (
               <p className="mt-0.5 text-xs font-dana text-gray-400" dir="ltr">
                 {product.barcode}
@@ -101,14 +144,14 @@ export function AdminPosProductInfoModal({
           </button>
         </div>
 
-        {/* آمار تاریخی قیمت فروش واقعی — بیشترین/کمترین/آخرین */}
+        {/* آمار تاریخی قیمت فروش واقعی — بیشترین/کمترین/آخرین؛ هر کارت رنگ خودش */}
         <div className="grid shrink-0 grid-cols-3 gap-2 border-b border-gray-100 p-3 dark:border-white/10">
           {soldStats.map((stat) => (
             <div
               key={stat.label}
-              className="rounded-xl bg-gray-50 p-2.5 text-center dark:bg-zinc-800"
+              className={`rounded-xl p-2.5 text-center ${stat.cardClass}`}
             >
-              <p className="truncate text-[11px] font-dana text-gray-500 dark:text-gray-400">
+              <p className={`truncate text-[11px] font-dana ${stat.labelClass}`}>
                 {stat.label}
               </p>
               <p className="mt-1 text-sm font-dana-demibold text-zinc-800 dark:text-white">
