@@ -14,6 +14,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import { useAdminProducts } from "@/hooks/queries/use-admin-products";
+import { useUpdateFlashSale } from "@/hooks/queries/use-admin-flash-sales";
 import { queryKeys } from "@/lib/query/keys";
 import { filterAdminProducts } from "@/lib/admin-product-search";
 import {
@@ -58,6 +59,8 @@ export function AdminFlashSalesPanel() {
     product: AdminProductRow;
     existingSale?: MockFlashSale;
   } | null>(null);
+  /** تغییر سریع تعداد فروش ویژه از خود لیست — استپر +/- ستون تعداد در موبایل */
+  const updateSale = useUpdateFlashSale();
 
   const { data: products = [], isLoading, isFetching, isError, refetch } =
     useAdminProducts();
@@ -228,7 +231,8 @@ export function AdminFlashSalesPanel() {
         key: "stock",
         header: t("admin.stock"),
         align: "center" as const,
-        className: "max-lg:w-[14%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-xs",
+        // ستون موجودی در ویو موبایل نمایش داده نمی‌شود (جای آن ستون تعداد است)
+        className: "max-lg:hidden",
         render: (row: AdminProductRow) => formatIntegerDigits(row.stock, locale),
       },
       {
@@ -273,14 +277,79 @@ export function AdminFlashSalesPanel() {
           </>
         ),
         align: "center" as const,
-        // ستون تعداد در ویو موبایل نمایش داده نمی‌شود
-        className: "max-lg:hidden lg:w-0 lg:whitespace-nowrap lg:px-4",
+        className: "max-lg:w-[20%] max-lg:min-w-0 max-lg:px-1 lg:w-0 lg:whitespace-nowrap lg:px-4",
         render: (row: AdminProductRow) => {
           const sale = resolveFlashSaleForProduct(flashSales, row.name);
           if (!sale) {
             return <span className="text-sm font-dana text-gray-400">—</span>;
           }
-          return formatIntegerDigits(sale.sale_quantity, locale);
+          const busy = updateSale.isPending && updateSale.variables?.id === sale.id;
+          const stepButtonClass =
+            "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300";
+          const onError = (e: unknown) =>
+            toast.error(e instanceof Error ? e.message : t("common.error"));
+          return (
+            <>
+              {/* موبایل: استپر +/- در دو سمت تعداد — شبیه مودال اسکن با دوربین */}
+              <div
+                className="flex items-center justify-center gap-1 lg:hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  aria-label="+"
+                  disabled={busy}
+                  onClick={() => {
+                    if (sale.sale_quantity >= row.stock) {
+                      toast.error(t("admin.flashSale.saleQuantityExceedsStock"));
+                      return;
+                    }
+                    updateSale.mutate(
+                      {
+                        id: sale.id,
+                        sale_quantity: sale.sale_quantity + 1,
+                        discount_type: sale.discount_type,
+                        discount_percent: sale.discount_percent,
+                        discount_amount: sale.discount_amount,
+                        starts_at: sale.starts_at,
+                        ends_at: sale.ends_at,
+                        is_active: sale.is_active,
+                      },
+                      { onError }
+                    );
+                  }}
+                  className={stepButtonClass}
+                >+</button>
+                <span className="min-w-7 text-center text-sm font-dana-demibold tabular-nums text-zinc-700 dark:text-white">
+                  {formatIntegerDigits(sale.sale_quantity, locale)}
+                </span>
+                <button
+                  type="button"
+                  aria-label="−"
+                  disabled={busy || sale.sale_quantity <= 1}
+                  onClick={() =>
+                    updateSale.mutate(
+                      {
+                        id: sale.id,
+                        sale_quantity: sale.sale_quantity - 1,
+                        discount_type: sale.discount_type,
+                        discount_percent: sale.discount_percent,
+                        discount_amount: sale.discount_amount,
+                        starts_at: sale.starts_at,
+                        ends_at: sale.ends_at,
+                        is_active: sale.is_active,
+                      },
+                      { onError }
+                    )
+                  }
+                  className={stepButtonClass}
+                >−</button>
+              </div>
+              <span className="hidden lg:inline">
+                {formatIntegerDigits(sale.sale_quantity, locale)}
+              </span>
+            </>
+          );
         },
       },
       {
@@ -329,7 +398,7 @@ export function AdminFlashSalesPanel() {
         },
       },
     ];
-  }, [t, locale, unitLabel, formatMoney, flashSales, openFormForProduct]);
+  }, [t, locale, unitLabel, formatMoney, flashSales, openFormForProduct, updateSale]);
 
   if (isLoading) {
     return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
