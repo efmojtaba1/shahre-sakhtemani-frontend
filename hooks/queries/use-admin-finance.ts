@@ -164,6 +164,38 @@ export function useProformaAction() {
   });
 }
 
+/** یک ردیف پیش‌فاکتور با جزئیات کامل — برای بارگذاری در فرم فروش حضوری */
+export interface ProformaDetailItem {
+  id: number;
+  product_id: number;
+  product_variation_id: number;
+  product_name: string;
+  variation_name: string | null;
+  quantity: number;
+  unit_price: number;
+  discount_amount: number;
+  total_price: number;
+  /** موجودی فعلی تنوع — برای سقف تعداد در فرم فروش حضوری */
+  variation?: { id: number; product_id: number; quantity: number } | null;
+}
+
+export interface ProformaDetail extends ProformaRow {
+  buyer_address?: string | null;
+  items: ProformaDetailItem[];
+}
+
+/** جزئیات یک پیش‌فاکتور با اقلام — ویرایش در فرم فروش حضوری */
+export async function fetchProformaDetail(
+  id: number,
+  signal?: AbortSignal
+): Promise<ProformaDetail | null> {
+  const res = await queryFetch<{ data: ProformaDetail | null }>(
+    `/backend/admin/proformas/${id}`,
+    { signal }
+  );
+  return res.data ?? null;
+}
+
 /* ═══════════ سفارش خرید (فاز ۳) ═══════════ */
 
 export function usePurchaseOrders() {

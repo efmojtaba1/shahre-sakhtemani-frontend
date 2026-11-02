@@ -1040,6 +1040,14 @@ export interface MockAdminOrder {
   total: number;
   status: string;
   created_at: string;
+  /** کاربر ثبت‌کننده — برای مودال اطلاعات کاربر در فاکتورهای صادر شده */
+  user?: {
+    id: number;
+    first_name: string;
+    last_name: string;
+    phone: string | null;
+    national_code: string | null;
+  } | null;
 }
 
 export const MOCK_ADMIN_ORDERS: MockAdminOrder[] = [

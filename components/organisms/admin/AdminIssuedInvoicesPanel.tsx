@@ -14,6 +14,8 @@ import { Icon } from "@/components/atoms/Icon";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
+import { formatTimeByLocale } from "@/lib/i18n/format";
+import { AdminInvoiceCustomerInfoModal, type InvoiceCustomerInfo } from "@/components/organisms/admin/AdminInvoiceCustomerInfoModal";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
 import { useAdminOrders } from "@/hooks/queries/use-admin-panel";
@@ -37,6 +39,8 @@ interface IssuedInvoiceRow {
   number: string;
   /** شماره سفارش مرتبط — کلیک روی شماره، جزئیات سفارش را باز می‌کند */
   orderNumber?: string;
+  /** کاربر سفارش‌های عادی — برای مودال اطلاعات کاربر */
+  orderUser?: MockAdminOrder["user"];
   customer: string;
   amount: number;
   status: string;
@@ -112,7 +116,7 @@ function proformaCanCancel(status: string): boolean {
  * فاکتور رسمی) و پیش‌فاکتورها با جستجو، فیلتر نوع و بازهٔ تاریخ شمسی.
  */
 export function AdminIssuedInvoicesPanel() {
-  const { t, locale, formatDateTime } = useLocale();
+  const { t, locale, formatDate } = useLocale();
   const { formatMoney } = useCurrency();
 
   const orders = useAdminOrders();
@@ -133,6 +137,10 @@ export function AdminIssuedInvoicesPanel() {
   );
   const [cancelReason, setCancelReason] = useState("");
   const [actionError, setActionError] = useState("");
+  /** مودال اطلاعات کاربر — کلیک روی نام کاربر در جدول */
+  const [customerInfo, setCustomerInfo] = useState<InvoiceCustomerInfo | null>(
+    null
+  );
   const calendarBtnRef = useRef<HTMLButtonElement>(null);
   const calendarPopoverRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -243,6 +251,7 @@ export function AdminIssuedInvoicesPanel() {
         kind: "normal" as const,
         number: o.order_number,
         orderNumber: o.order_number,
+        orderUser: o.user ?? null,
         customer: o.customer,
         amount: o.total,
         status: o.status,
@@ -307,6 +316,29 @@ export function AdminIssuedInvoicesPanel() {
 
   function statusLabel(row: IssuedInvoiceRow): string {
     return statusLabelFor(row, t);
+  }
+
+  /** اطلاعات کاربر هر ردیف — از فیلدهای خریدار فاکتور/پیش‌فاکتور یا کاربر سفارش */
+  function customerInfoFor(row: IssuedInvoiceRow): InvoiceCustomerInfo {
+    if (row.kind === "official" && row.invoice) {
+      return {
+        name: row.invoice.buyer_full_name,
+        phone: row.invoice.buyer_phone,
+        nationalCode: row.invoice.buyer_national_code,
+      };
+    }
+    if (row.kind === "proforma" && row.proforma) {
+      return {
+        name: row.proforma.buyer_name ?? "",
+        phone: row.proforma.buyer_phone,
+        nationalCode: row.proforma.buyer_national_code ?? null,
+      };
+    }
+    return {
+      name: row.customer,
+      phone: row.orderUser?.phone ?? null,
+      nationalCode: row.orderUser?.national_code ?? null,
+    };
   }
 
   const handlePdf = async (row: IssuedInvoiceRow) => {
@@ -378,39 +410,68 @@ export function AdminIssuedInvoicesPanel() {
       key: "number",
       header: t("admin.orderNumber"),
       align: "start" as const,
-      className: "min-w-0 px-1 py-2 whitespace-nowrap",
-      render: (r: IssuedInvoiceRow) =>
-        r.orderNumber ? (
-          <button
-            type="button"
-            dir="ltr"
-            onClick={() =>
-              router.push(
-                `/admin/orders/${encodeURIComponent(r.orderNumber ?? "")}`,
-                { scroll: false }
-              )
-            }
-            className="inline-block max-w-full cursor-pointer truncate text-start text-orange-300 transition hover:text-orange-400 max-lg:max-w-full max-lg:text-xs"
-          >
-            {r.number}
-          </button>
-        ) : (
+      className: "min-w-0 px-1 whitespace-nowrap",
+      render: (r: IssuedInvoiceRow) => {
+        // پیش‌فاکتور: کلیک روی شماره → باز شدن در فرم فروش حضوری برای ویرایش
+        if (r.kind === "proforma" && r.proforma) {
+          return (
+            <button
+              type="button"
+              dir="ltr"
+              title={t("admin.invoiceOpenProformaInPos")}
+              onClick={() =>
+                router.push(`/admin/pos?proforma=${r.proforma?.id ?? ""}`, {
+                  scroll: false,
+                })
+              }
+              className="inline-block max-w-full cursor-pointer truncate text-start text-orange-300 transition hover:text-orange-400 max-lg:max-w-full max-lg:text-xs"
+            >
+              {r.number}
+            </button>
+          );
+        }
+        if (r.orderNumber) {
+          return (
+            <button
+              type="button"
+              dir="ltr"
+              onClick={() =>
+                router.push(
+                  `/admin/orders/${encodeURIComponent(r.orderNumber ?? "")}`,
+                  { scroll: false }
+                )
+              }
+              className="inline-block max-w-full cursor-pointer truncate text-start text-orange-300 transition hover:text-orange-400 max-lg:max-w-full max-lg:text-xs"
+            >
+              {r.number}
+            </button>
+          );
+        }
+        return (
           <span
             dir="ltr"
             className="inline-block max-w-full truncate text-orange-300 max-lg:max-w-full max-lg:text-xs"
           >
             {r.number}
           </span>
-        ),
+        );
+      },
     },
     {
       key: "customer",
       header: t("admin.customer"),
       align: "start" as const,
       className:
-        "min-w-0 px-1 py-2 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
+        "min-w-0 px-1 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
       render: (r: IssuedInvoiceRow) => (
-        <span className="inline-block max-lg:hidden lg:inline">{r.customer}</span>
+        <button
+          type="button"
+          title={t("admin.invoiceCustomerInfoTitle")}
+          onClick={() => setCustomerInfo(customerInfoFor(r))}
+          className="inline-block max-w-full cursor-pointer truncate text-start transition hover:text-orange-400 max-lg:hidden lg:inline"
+        >
+          {r.customer}
+        </button>
       ),
     },
     {
@@ -442,8 +503,17 @@ export function AdminIssuedInvoicesPanel() {
       className:
         "min-w-0 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
       render: (r: IssuedInvoiceRow) => (
-        <span dir="ltr" className="inline-block tabular-nums">
-          {formatDateTime(r.date)}
+        // تاریخ در خط اول، ساعت در خط بعدی زیر آن
+        <span className="inline-flex flex-col items-center gap-0.5 leading-tight">
+          <span dir="ltr" className="tabular-nums">
+            {formatDate(r.date)}
+          </span>
+          <span
+            dir="ltr"
+            className="text-[10px] tabular-nums text-gray-400 dark:text-gray-500"
+          >
+            {formatTimeByLocale(r.date, locale)}
+          </span>
         </span>
       ),
     },
@@ -512,7 +582,7 @@ export function AdminIssuedInvoicesPanel() {
   ];
 
   return (
-    <div ref={panelRootRef} className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+    <div ref={panelRootRef} className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} lg:pb-0`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.issuedInvoices")}
@@ -644,6 +714,7 @@ export function AdminIssuedInvoicesPanel() {
         <AdminListWithScrollbarRail
           contentKey={`${kindFilter}-${search}-${appliedFrom}-${appliedTo}-${filteredRows.length}`}
           snapOnMobile
+          listRingClassName="lg:rounded-b-none lg:border-b-0"
         >
           <DataTable<IssuedInvoiceRow>
             columns={columns}
@@ -652,9 +723,15 @@ export function AdminIssuedInvoicesPanel() {
             wrapperClassName="rounded-none border-0"
             scrollable={false}
             stickyHeader
+            compact
           />
         </AdminListWithScrollbarRail>
       </PanelLoadState>
+
+      <AdminInvoiceCustomerInfoModal
+        info={customerInfo}
+        onClose={() => setCustomerInfo(null)}
+      />
     </div>
   );
 }

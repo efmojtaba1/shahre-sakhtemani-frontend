@@ -41,7 +41,8 @@ import {
   usePosTaxRate,
   type PosCustomerSearchResult,
 } from "@/hooks/queries/use-pos";
-import { useCreateProforma } from "@/hooks/queries/use-admin-finance";
+import { useCreateProforma, fetchProformaDetail } from "@/hooks/queries/use-admin-finance";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AdminPosProductInfoModal } from "@/components/organisms/admin/AdminPosProductInfoModal";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { numberToPersianWords } from "@/lib/persian-words";
@@ -208,6 +209,61 @@ export function AdminPosPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  // ── باز کردن پیش‌فاکتور از فاکتورهای صادر شده — /admin/pos?proforma={id} ──
+  // اقلام با قیمت همان پیش‌فاکتور و مشتری/نوع فاکتور آمادهٔ ویرایش seed می‌شود
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const proformaParam = searchParams.get("proforma");
+  const proformaSeededRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!proformaParam) return;
+    const id = Number(proformaParam);
+    if (!Number.isFinite(id) || id <= 0 || proformaSeededRef.current === id)
+      return;
+    proformaSeededRef.current = id;
+    let cancelled = false;
+    (async () => {
+      try {
+        const proforma = await fetchProformaDetail(id);
+        if (cancelled || !proforma) return;
+        setCart(
+          proforma.items.map((it) => ({
+            variationId: it.product_variation_id,
+            productId: it.product_id,
+            name: it.product_name,
+            variationName: it.variation_name ?? "",
+            unitLabel: null,
+            price: it.unit_price,
+            creditPrice: null,
+            maxQty: Math.max(it.variation?.quantity ?? 0, it.quantity),
+            isCreditSale: false,
+            qty: it.quantity,
+            discount: it.discount_amount ?? 0,
+            discountType: "amount" as const,
+            unitPrice: it.unit_price,
+          }))
+        );
+        setCustomer({
+          name: proforma.buyer_name ?? t("admin.posGuestCustomer"),
+          phone: proforma.buyer_phone ?? "",
+          nationalCode: proforma.buyer_national_code ?? "",
+        });
+        // خریدار پیش‌فاکتور لزوماً کاربر ثبت‌شده نیست — فیلدها دستی قابل ویرایش بمانند
+        setWalkInCustomer(true);
+        setSelectedCustomerId(null);
+        setInvoiceMode("proforma");
+        toast.success(t("admin.posProformaLoaded"));
+        // پاک‌سازی پارامتر — رفرش صفحه نباید دوباره پیش‌فاکتور را بریزد
+        router.replace("/admin/pos", { scroll: false });
+      } catch {
+        if (!cancelled) toast.error(t("admin.posProformaLoadFailed"));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [proformaParam, router, t]);
 
   // ── ذخیرهٔ لحظه‌ای پیش‌نویس — هر تغییر فرم همان لحظه ماندگار می‌شود ──
   useEffect(() => {
