@@ -33,12 +33,12 @@ export function AdminPosProductInfoModal({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
-  const sellableVariations = product.variations.filter(
-    (v) => v.is_active && v.final_price > 0
-  );
-  const prices = sellableVariations.map((v) => v.final_price);
-  const maxPrice = prices.length ? Math.max(...prices) : 0;
-  const minPrice = prices.length ? Math.min(...prices) : 0;
+  // آمار تاریخی قیمت فروش واقعی (از بک‌اند) — null یعنی فروشی ثبت نشده
+  const soldStats: Array<{ label: string; value: number | null | undefined }> = [
+    { label: t("admin.posProductModal.maxPrice"), value: product.max_sold_price },
+    { label: t("admin.posProductModal.minPrice"), value: product.min_sold_price },
+    { label: t("admin.posProductModal.lastSold"), value: product.last_sold_price },
+  ];
 
   return (
     <div
@@ -92,24 +92,21 @@ export function AdminPosProductInfoModal({
           </button>
         </div>
 
-        {/* بالاترین/پایین‌ترین قیمت فروش بین تنوع‌ها */}
-        <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-gray-100 p-3 dark:border-white/10">
-          <div className="rounded-xl bg-gray-50 p-2.5 text-center dark:bg-zinc-800">
-            <p className="text-[11px] font-dana text-gray-500 dark:text-gray-400">
-              {t("admin.posProductModal.maxPrice")}
-            </p>
-            <p className="mt-1 text-sm font-dana-demibold text-zinc-800 dark:text-white">
-              {formatMoney(maxPrice)}
-            </p>
-          </div>
-          <div className="rounded-xl bg-gray-50 p-2.5 text-center dark:bg-zinc-800">
-            <p className="text-[11px] font-dana text-gray-500 dark:text-gray-400">
-              {t("admin.posProductModal.minPrice")}
-            </p>
-            <p className="mt-1 text-sm font-dana-demibold text-zinc-800 dark:text-white">
-              {formatMoney(minPrice)}
-            </p>
-          </div>
+        {/* آمار تاریخی قیمت فروش واقعی — بیشترین/کمترین/آخرین */}
+        <div className="grid shrink-0 grid-cols-3 gap-2 border-b border-gray-100 p-3 dark:border-white/10">
+          {soldStats.map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-xl bg-gray-50 p-2.5 text-center dark:bg-zinc-800"
+            >
+              <p className="truncate text-[11px] font-dana text-gray-500 dark:text-gray-400">
+                {stat.label}
+              </p>
+              <p className="mt-1 text-sm font-dana-demibold text-zinc-800 dark:text-white">
+                {stat.value != null ? formatMoney(stat.value) : "—"}
+              </p>
+            </div>
+          ))}
         </div>
 
         {/* سطوح قیمت — هر تنوع با موجودی و قیمت‌ها */}

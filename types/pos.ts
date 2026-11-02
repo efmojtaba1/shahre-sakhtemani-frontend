@@ -27,6 +27,10 @@ export interface PosSearchProduct {
   is_credit_sale: boolean;
   category_name: string | null;
   supplier_name: string | null;
+  /** آمار قیمت فروش واقعی از اقلام سفارش‌های لغو‌نشده — null یعنی فروشی ثبت نشده */
+  min_sold_price?: number | null;
+  max_sold_price?: number | null;
+  last_sold_price?: number | null;
   variations: PosProductVariation[];
 }
 
