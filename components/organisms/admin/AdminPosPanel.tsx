@@ -1494,52 +1494,57 @@ export function AdminPosPanel() {
             </div>
           )}
         </div>
-        <Input
-          label={t("admin.posCustomerPhone")}
-          dir="ltr"
-          contentCenter
-          readOnly={!walkInCustomer}
-          className={`text-center placeholder:whitespace-nowrap ${issueInvoice ? "max-lg:col-span-2" : ""}`}
-          inputClassName="whitespace-nowrap placeholder:text-xs sm:placeholder:text-sm"
-          value={formatPhoneDisplay(customer.phone, locale)}
-          placeholder={
-            walkInCustomer
-              ? isMobileViewport
-                ? "ورود موبایل"
-                : "موبایل را وارد کنید"
-              : locale === "fa"
-                ? "—"
-                : "-"
-          }
-          onChange={(event) => {
-            if (!walkInCustomer) return;
-            setCustomer((current) => ({
-              ...current,
-              phone: normalizeAmountDigits(event.target.value).replace(/\D/g, "").slice(0, 20),
-            }));
-          }}
-          onFocus={handleCustomerPhoneFocus}
-          onBlur={handleCustomerPhoneBlur}
-        />
-        {issueInvoice && (
+        {/* wrapper: کلاس col-span باید روی آیتم گرید بنشیند، نه روی input داخلی */}
+        <div className={`text-center ${issueInvoice ? "max-lg:col-span-2" : ""}`}>
           <Input
-            label={t("admin.posCustomerNationalCode")}
+            label={t("admin.posCustomerPhone")}
             dir="ltr"
             contentCenter
-            fillHeight={isMobileViewport}
-            inputMode="numeric"
-            className="text-center placeholder:text-center max-lg:col-span-3"
-            value={formatNationalCodeDisplay(customer.nationalCode, locale)}
-            onChange={(e) =>
-              setCustomer((c) => ({
-                ...c,
-                nationalCode: normalizeAmountDigits(e.target.value).replace(
-                  /\D/g,
-                  ""
-                ),
-              }))
+            readOnly={!walkInCustomer}
+            className="text-center placeholder:whitespace-nowrap"
+            inputClassName="whitespace-nowrap placeholder:text-xs sm:placeholder:text-sm"
+            value={formatPhoneDisplay(customer.phone, locale)}
+            placeholder={
+              walkInCustomer
+                ? isMobileViewport
+                  ? "ورود موبایل"
+                  : "موبایل را وارد کنید"
+                : locale === "fa"
+                  ? "—"
+                  : "-"
             }
+            onChange={(event) => {
+              if (!walkInCustomer) return;
+              setCustomer((current) => ({
+                ...current,
+                phone: normalizeAmountDigits(event.target.value).replace(/\D/g, "").slice(0, 20),
+              }));
+            }}
+            onFocus={handleCustomerPhoneFocus}
+            onBlur={handleCustomerPhoneBlur}
           />
+        </div>
+        {issueInvoice && (
+          <div className="max-lg:col-span-3">
+            <Input
+              label={t("admin.posCustomerNationalCode")}
+              dir="ltr"
+              contentCenter
+              fillHeight={isMobileViewport}
+              inputMode="numeric"
+              className="text-center placeholder:text-center"
+              value={formatNationalCodeDisplay(customer.nationalCode, locale)}
+              onChange={(e) =>
+                setCustomer((c) => ({
+                  ...c,
+                  nationalCode: normalizeAmountDigits(e.target.value).replace(
+                    /\D/g,
+                    ""
+                  ),
+                }))
+              }
+            />
+          </div>
         )}
         <div className={`flex h-[70px] flex-col gap-1.5 max-lg:col-span-3 ${isProforma ? "hidden" : ""}`}>
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
