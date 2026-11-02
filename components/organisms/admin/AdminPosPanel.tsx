@@ -1649,6 +1649,73 @@ export function AdminPosPanel() {
     </div>
   );
 
+  // محتوای جمع‌بندی — هم در فرم و هم در مودال ثبت موبایل استفاده می‌شود
+  const summaryInner = (
+    <div className="flex flex-col gap-1 text-sm">
+      <div className="flex justify-between text-gray-500 dark:text-gray-300">
+        <span>جمع کل</span>
+        <span>{formatMoney(cartTotals.subtotal)}</span>
+      </div>
+      {cartTotals.discount > 0 && (
+        <div className="flex justify-between text-red-500">
+          <span>{t("admin.posDiscountTotal")}</span>
+          <span>{formatMoney(cartTotals.discount)}</span>
+        </div>
+      )}
+      {/* مالیات همیشه نمایش داده می‌شود — حتی با نرخ صفر */}
+      <div className="flex justify-between text-gray-500 dark:text-gray-300">
+        <span>
+          {t("admin.posTax")} ({formatAmountDigits(cartTotals.taxRate, locale)}%)
+        </span>
+        <span>{formatMoney(cartTotals.tax)}</span>
+      </div>
+      {isEditing && originalPaid > 0 && (
+        <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+          <span>{t("admin.posPaid")}</span>
+          <span>{formatMoney(originalPaid)}</span>
+        </div>
+      )}
+      <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
+        <span>
+          {isPayoutMode
+            ? t("admin.posPayToCustomer")
+            : isEditing
+              ? t("admin.posDue")
+              : "قابل پرداخت"}
+        </span>
+        {isPayoutMode ? (
+          <span className="font-dana-demibold text-red-500">
+            {formatMoney(overpayAmount)}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={injectFinalAmount}
+            disabled={!canInjectFinalAmount || isProforma}
+            title={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
+            aria-label={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
+            className={
+              canInjectFinalAmount
+                ? "cursor-pointer rounded-lg px-1 font-dana-demibold text-orange-500 transition hover:text-orange-600 dark:text-orange-300 dark:hover:text-orange-200"
+                : "font-dana-demibold"
+            }
+          >
+            {formatMoney(paymentTarget)}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  // بلوک جمع‌بندی فرم (در موبایل بدون جداکننده افقی بالای جمع کل)
+  const summaryBlock = (
+    <div
+      className={`min-w-0 ${isProforma ? "" : "border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-4 md:pt-0"}`}
+    >
+      {summaryInner}
+    </div>
+  );
+
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
@@ -2218,63 +2285,7 @@ export function AdminPosPanel() {
             {paymentsEditor}
           </div>
 
-                    {/* در پیش‌فاکتور روش پرداخت مخفی است — خط جداکننده بالای جمع کل هم نباشد */}
-          <div className={`min-w-0 ${isProforma ? "" : "border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-4 md:pt-0"}`}>
-            <div className="flex flex-col gap-1 text-sm">
-            <div className="flex justify-between text-gray-500 dark:text-gray-300">
-              <span>جمع کل</span>
-              <span>{formatMoney(cartTotals.subtotal)}</span>
-            </div>
-            {cartTotals.discount > 0 && (
-              <div className="flex justify-between text-red-500">
-                <span>{t("admin.posDiscountTotal")}</span>
-                <span>{formatMoney(cartTotals.discount)}</span>
-              </div>
-            )}
-            {/* مالیات همیشه نمایش داده می‌شود — حتی با نرخ صفر */}
-            <div className="flex justify-between text-gray-500 dark:text-gray-300">
-              <span>
-                {t("admin.posTax")} ({formatAmountDigits(cartTotals.taxRate, locale)}%)
-              </span>
-              <span>{formatMoney(cartTotals.tax)}</span>
-            </div>
-            {isEditing && originalPaid > 0 && (
-              <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-                <span>{t("admin.posPaid")}</span>
-                <span>{formatMoney(originalPaid)}</span>
-              </div>
-            )}
-            <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
-              <span>
-                {isPayoutMode
-                  ? t("admin.posPayToCustomer")
-                  : isEditing
-                    ? t("admin.posDue")
-                    : "قابل پرداخت"}
-              </span>
-              {isPayoutMode ? (
-                <span className="font-dana-demibold text-red-500">
-                  {formatMoney(overpayAmount)}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={injectFinalAmount}
-                  disabled={!canInjectFinalAmount || isProforma}
-                  title={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
-                  aria-label={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
-                  className={
-                    canInjectFinalAmount
-                      ? "cursor-pointer rounded-lg px-1 font-dana-demibold text-orange-500 transition hover:text-orange-600 dark:text-orange-300 dark:hover:text-orange-200"
-                      : "font-dana-demibold"
-                  }
-                >
-                  {formatMoney(paymentTarget)}
-                </button>
-              )}
-            </div>
-            </div>
-          </div>
+          {summaryBlock}
         </div>
       </div>
       </div>
@@ -2376,6 +2387,10 @@ export function AdminPosPanel() {
                 <div className="flex flex-col gap-1.5">{saleTypeInner}</div>
               )}
               {paymentsEditor}
+              {/* جمع‌بندی — همان بلوک فرم، داخل مودال هم نمایش داده می‌شود */}
+              <div className="border-t border-gray-100 pt-3 dark:border-white/10">
+                {summaryInner}
+              </div>
             </div>
             <button
               type="button"
