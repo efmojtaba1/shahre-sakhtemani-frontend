@@ -115,7 +115,7 @@ function loadPosDraft(): PosDraft | null {
  */
 export function AdminPosPanel() {
   const { t, locale } = useLocale();
-  const { formatMoney } = useCurrency();
+  const { formatMoney, unitLabel } = useCurrency();
 
   // ── state ──
   const [search, setSearch] = useState("");
@@ -1042,6 +1042,7 @@ export function AdminPosPanel() {
   };
 
   // ── مدیریت ردیف‌های پرداخت ──
+  const lastRemainderToastRef = useRef(0);
   const updatePaymentRow = (idx: number, patch: Partial<PaymentRow>) => {
     setPaymentRows((prev) => {
       const next = prev.map((row, i) =>
@@ -1062,6 +1063,30 @@ export function AdminPosPanel() {
           ...next[0],
           amount: Math.max(0, totalDue - otherPayments - selectedAmount),
         };
+      }
+      // مودال ثبت موبایل: با ویرایش مبلغ ردیف اول، بلافاصله روش نقدی با
+      // مابه‌التفاوت درج/به‌روز می‌شود (مثل رفتار قبلی هنگام ثبت) و اگر مبلغ
+      // به سقف رسید، ردیف نقدی صفر می‌شود
+      if (idx === 0 && showMobileSubmitModal && patch.amount !== undefined) {
+        const edited = Math.max(0, Math.round(patch.amount ?? 0));
+        const remainder = Math.round(paymentTarget - edited);
+        const cashIdx = next.findIndex(
+          (row, i) => i > 0 && row.method === "cash"
+        );
+        if (remainder > 0) {
+          if (cashIdx >= 0) {
+            next[cashIdx] = { ...next[cashIdx], amount: remainder };
+          } else {
+            next.push({ method: "cash", amount: remainder, reference: "" });
+            const now = Date.now();
+            if (now - lastRemainderToastRef.current > 2000) {
+              lastRemainderToastRef.current = now;
+              toast.error(t("admin.posPaymentMismatch"));
+            }
+          }
+        } else if (cashIdx >= 0) {
+          next[cashIdx] = { ...next[cashIdx], amount: 0 };
+        }
       }
       return next;
     });
@@ -1531,7 +1556,7 @@ export function AdminPosPanel() {
 
   const paymentsEditor = (
     <div className="min-w-0 md:pe-4">
-      <div className="mb-1 grid grid-cols-[8rem_8rem_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
+      <div className="mb-1 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
         <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
           {isPayoutMode ? "روش پرداخت به مشتری" : "روش پرداخت"}
         </span>
@@ -1545,7 +1570,7 @@ export function AdminPosPanel() {
       </div>
       <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
         {paymentRows.map((row, idx) => (
-          <div key={idx} className="grid grid-cols-[8rem_8rem_34px] items-center gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
+          <div key={idx} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] items-center gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
             <div className="min-w-0">
               <select
                 value={row.method}
@@ -1569,18 +1594,22 @@ export function AdminPosPanel() {
                 ))}
               </select>
             </div>
-            <div className="min-w-0">
+            <div className="relative min-w-0">
               <Input
                 label={t("admin.posPaymentAmount")}
                 hideLabel
                 type="text"
                 inputMode="numeric"
                 value={formatAmountInputValue(row.amount, locale, true)}
-                inputClassName="h-[34px] py-1.5"
+                inputClassName="h-[34px] py-1.5 max-lg:h-[42px] max-lg:text-lg max-lg:pe-14"
                 onChange={(e) =>
                   updatePaymentRow(idx, { amount: parseUnitPrice(e.target.value) })
                 }
               />
+              {/* واحد پول کنار مبلغ — فقط در ویو موبایل (مودال ثبت) */}
+              <span className="pointer-events-none absolute inset-y-0 end-3 hidden items-center text-xs font-dana text-gray-400 max-lg:flex lg:hidden">
+                {unitLabel}
+              </span>
             </div>
             <div className="hidden min-w-0 md:block">
               <Input
@@ -2352,7 +2381,7 @@ export function AdminPosPanel() {
               type="button"
               disabled={createSale.isPending || updateSale.isPending || createProforma.isPending}
               onClick={handleSubmit}
-              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} mt-4 w-full`}
+              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} mt-4 w-full justify-center font-dana-demibold`}
             >
               {createSale.isPending || updateSale.isPending || createProforma.isPending ? (
                 t("admin.posSubmitting")
