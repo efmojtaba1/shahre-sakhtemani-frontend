@@ -1346,10 +1346,10 @@ export function AdminPosPanel() {
       <div className={`shrink-0 ${isProforma
         ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[1fr_1fr_auto_auto]"
         : issueInvoice
-        ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_1fr_1fr_auto_auto]"
+        ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-6 lg:grid-cols-[auto_1.5fr_1fr_1fr_auto_auto]"
         : "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[1fr_1fr_auto_auto_auto]"
       }`}>
-        {/* ویو موبایل: هر سه حالت — نام (⅔) + موبایل (⅓) در یک ردیف؛ کدملی (رسمی) ردیف کامل */}
+        {/* ویو موبایل: هر سه حالت — نام (⅔) + موبایل (⅓) یک ردیف؛ رسمی: کدملی + نوع فروش یک ردیف */}
         <div className="col-span-full flex h-[70px] flex-col gap-1.5 max-lg:col-span-full lg:col-span-1">
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             {t("admin.posInvoiceType")}
@@ -1385,7 +1385,7 @@ export function AdminPosPanel() {
           </div>
         </div>
         <div
-          className={`relative z-[60] max-lg:col-span-2 ${
+          className={`relative z-[60] ${issueInvoice ? "max-lg:col-span-4" : "max-lg:col-span-2"} ${
             customerSearchOpen ? "max-lg:z-[60]" : "max-lg:z-0"
           }`}
         >
@@ -1499,7 +1499,7 @@ export function AdminPosPanel() {
           dir="ltr"
           contentCenter
           readOnly={!walkInCustomer}
-          className="text-center placeholder:whitespace-nowrap"
+          className={`text-center placeholder:whitespace-nowrap ${issueInvoice ? "max-lg:col-span-2" : ""}`}
           inputClassName="whitespace-nowrap placeholder:text-xs sm:placeholder:text-sm"
           value={formatPhoneDisplay(customer.phone, locale)}
           placeholder={
@@ -1526,6 +1526,7 @@ export function AdminPosPanel() {
             label={t("admin.posCustomerNationalCode")}
             dir="ltr"
             contentCenter
+            fillHeight={isMobileViewport}
             inputMode="numeric"
             className="text-center placeholder:text-center max-lg:col-span-3"
             value={formatNationalCodeDisplay(customer.nationalCode, locale)}
