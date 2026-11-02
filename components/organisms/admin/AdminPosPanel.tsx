@@ -2051,14 +2051,13 @@ export function AdminPosPanel() {
                 <span>{formatMoney(cartTotals.discount)}</span>
               </div>
             )}
-            {cartTotals.taxRate > 0 && cartTotals.tax > 0 && (
-              <div className="flex justify-between text-gray-500 dark:text-gray-300">
-                <span>
-                  {t("admin.posTax")} ({formatAmountDigits(cartTotals.taxRate, locale)}%)
-                </span>
-                <span>{formatMoney(cartTotals.tax)}</span>
-              </div>
-            )}
+            {/* مالیات همیشه نمایش داده می‌شود — حتی با نرخ صفر */}
+            <div className="flex justify-between text-gray-500 dark:text-gray-300">
+              <span>
+                {t("admin.posTax")} ({formatAmountDigits(cartTotals.taxRate, locale)}%)
+              </span>
+              <span>{formatMoney(cartTotals.tax)}</span>
+            </div>
             {isEditing && originalPaid > 0 && (
               <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
                 <span>{t("admin.posPaid")}</span>
