@@ -56,7 +56,8 @@ export async function fetchPosProduct(
 ): Promise<PosSearchProduct | null> {
   const res = await queryFetch<{ data: PosSearchProduct | null }>(
     `/backend/admin/pos/products/${id}`,
-    { signal }
+    // اولین باز شدن مودال ممکن است آمار را برای اولین بار بسازد — سقف بالاتر
+    { signal, timeoutMs: 20_000 }
   );
   return res.data ?? null;
 }
