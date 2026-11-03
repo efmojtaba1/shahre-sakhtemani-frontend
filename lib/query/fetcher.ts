@@ -29,6 +29,28 @@ export function withAuthHeader(headers?: HeadersInit): Record<string, string> {
 export const ADMIN_WRITE_TIMEOUT_MS = 45_000;
 
 /**
+ * آدرس مستقیم API برای مرورگر.
+ *
+ * همهٔ مسیرهای فرانت با `/backend/...` نوشته شده‌اند که در next.config به
+ * Vercel rewrite وصل است؛ یعنی هر درخواست یک hop اضافه می‌خورد:
+ * مرورگر → Vercel → بک‌اند (پارس‌پک) → Supabase. مسیر مستقیم API همان
+ * پاسخ را با یک hop کمتر می‌دهد و CORS دامنهٔ سایت روی بک‌اند باز است
+ * (کلاینت axios از قبل همین کار را می‌کند). برای خاموش‌کردن:
+ * NEXT_PUBLIC_API_DIRECT=0
+ */
+const DIRECT_API_BASE =
+  process.env.NEXT_PUBLIC_API_DIRECT_URL ?? "https://api.shahrsakhtemani.ir/api";
+
+const USE_DIRECT_API = process.env.NEXT_PUBLIC_API_DIRECT !== "0";
+
+/** /backend/admin/pos/products?q=x → https://api…/api/admin/pos/products?q=x */
+function directUrlFor(path: string): string | null {
+  if (!USE_DIRECT_API) return null;
+  if (!path.startsWith("/backend/")) return null;
+  return `${DIRECT_API_BASE}${path.slice("/backend".length)}`;
+}
+
+/**
  * fetch استاندارد برای React Query (BFF و API داخلی)
  */
 export async function queryFetch<T>(
@@ -54,7 +76,7 @@ export async function queryFetch<T>(
   }, timeoutMs);
 
   try {
-    const res = await fetch(path, {
+    const res = await fetch(directUrlFor(path) ?? path, {
       ...fetchInit,
       signal: controller.signal,
       headers: withAuthHeader(fetchInit.headers),

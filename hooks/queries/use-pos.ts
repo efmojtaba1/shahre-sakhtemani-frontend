@@ -62,30 +62,26 @@ export async function fetchPosProduct(
   return res.data ?? null;
 }
 
-function extractUserRows(payload: unknown): Record<string, unknown>[] {
-  let current = payload;
-  for (let depth = 0; depth < 4; depth += 1) {
-    if (Array.isArray(current)) {
-      return current.filter(
-        (item): item is Record<string, unknown> =>
-          typeof item === "object" && item !== null
-      );
-    }
-    if (typeof current !== "object" || current === null) return [];
-    current = (current as Record<string, unknown>).data;
-  }
-  return [];
-}
-
 async function fetchPosCustomers(query: string): Promise<PosCustomerSearchResult[]> {
+  // endpoint سبک POS: یک کوئری روی ستون‌های لازم.
+  // /admin/users مسیر صفحهٔ کاربران است (شمارش کل + کیف پول + مدیا + نقش‌ها
+  // + استعلام امانی ≈ ۶ کوئری) و با ~۳۲۰ms به‌ازای هر کوئری، سرچ را کند می‌کرد.
   const params = new URLSearchParams({ per_page: "8" });
-  if (query.trim()) params.set("search", query.trim());
-  const response = await queryFetch<unknown>(`/backend/admin/users?${params}`);
-  return extractUserRows(response)
+  if (query.trim()) params.set("q", query.trim());
+  const response = await queryFetch<{
+    data?: Array<{
+      id: number;
+      name?: string;
+      mobile?: string;
+      email?: string;
+      national_code?: string;
+    }>;
+  }>(`/backend/admin/pos/customers?${params}`);
+  return (response.data ?? [])
     .map((user) => ({
       id: Number(user.id),
-      name: String(user.name ?? [user.first_name, user.last_name].filter(Boolean).join(" ")).trim(),
-      mobile: String(user.mobile ?? user.phone ?? ""),
+      name: String(user.name ?? "").trim(),
+      mobile: String(user.mobile ?? ""),
       email: String(user.email ?? ""),
       national_code: String(user.national_code ?? ""),
     }))

@@ -23,6 +23,11 @@ export function AdminAccessGuard({ children }: { children: React.ReactNode }) {
     queryFn: () => api.get("/user/profile").then((r) => r.data),
     enabled: typeof window !== "undefined" && Boolean(getToken()),
     retry: false,
+    // نتیجهٔ بررسی دسترسی کش می‌شود: هر کوئری به بک‌اند (از ایران) چند صد
+    // میلی‌ثانیه هزینه دارد و بک‌اند خودش مجوز هر API را چک می‌کند. بدون این
+    // کش، هر جابه‌جایی در پنل یک «در حال بررسی دسترسی...» اضافه می‌ساخت.
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 
   useEffect(() => {

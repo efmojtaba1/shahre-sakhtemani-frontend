@@ -379,11 +379,22 @@ export function AdminPosPanel() {
       );
     }
   };
+  // ── debounce سرچ مشتری ──
+  // بدون debounce، هر حرف یک درخواست جدا می‌فرستاد؛ چون هر درخواست از ایران
+  // تا سرور و دیتابیس صدها میلی‌ثانیه است، تایپ‌کردن کند می‌شد.
+  const [debouncedCustomerQuery, setDebouncedCustomerQuery] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedCustomerQuery(customer.name.trim());
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [customer.name]);
+
   const {
     data: customerSearchResults = [],
     isFetching: searchingCustomers,
   } = usePosCustomerSearch(
-    customer.name,
+    debouncedCustomerQuery,
     customerSearchOpen && !walkInCustomer && selectedCustomerId === null
   );
   const displayedCustomerResults = useMemo(() => {
