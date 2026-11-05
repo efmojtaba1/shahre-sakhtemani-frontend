@@ -40,6 +40,8 @@ export interface MoneyInputProps
   inputClassName?: string;
   /** مخفی کردن لیبل (ارتفاع آن حذف می‌شود) — برای ردیف‌های تکراری در جدول */
   hideLabel?: boolean;
+  /** بدون text-xl ارقام fa — هم‌سایز بقیهٔ فیلدهای فرم (فرم‌های فشرده) */
+  compact?: boolean;
 }
 
 function useLgDown() {
@@ -72,6 +74,7 @@ export function MoneyInput({
   contentCenter = false,
   labelAlign = "start",
   fillHeight = false,
+  compact = false,
   ...props
 }: MoneyInputProps) {
   const { locale, t } = useLocale();
@@ -98,7 +101,9 @@ export function MoneyInput({
           ? placeholderMobile
           : placeholder ?? t("common.moneyPlaceholder", unitVars)
       }
-      inputClassName={`${inputClassName}${locale === "fa" ? " text-xl" : ""}`}
+      inputClassName={`${
+        locale === "fa" && !compact ? " text-xl" : ""
+      } ${inputClassName}`}
       className={mergedClassName}
       value={displayValue}
       onChange={(e) => onChange(parseAmountInput(e.target.value))}

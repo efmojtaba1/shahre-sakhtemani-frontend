@@ -136,6 +136,16 @@ body {
   color: #fff;
 }
 
+/* ── تراز فیلدهای وسط‌چین (contentCenter) — کلاس در JS ارجاع می‌شود و باید از
+   اولین paint (SSR) اعمال شود؛ بدون تعریف CSS، مقدار ltr چپ‌چین نقاشی و بعد
+   از هیدریشن به وسط می‌پرد ── */
+.field-text-center {
+  text-align: center;
+}
+.field-text-center::placeholder {
+  text-align: center;
+}
+
 /* ── کرسر pointer برای همه عناصر تعاملی (Tailwind v4 روی preflight دکمه‌ها را default کرده) ── */
 /* دقیقاً مثل کافیشاپ: ارتفاع مرجع پنل — فرم محصول (lg:h-[var(...)]) و سایدبار
    روی همین می‌نشینند؛ اگر ست نشود گرید تصاویر محصول به ۲۴px جمع می‌شود. */

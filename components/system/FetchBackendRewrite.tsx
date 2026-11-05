@@ -8,8 +8,11 @@ import { useEffect } from "react";
  * پنل‌های ادمین بی‌صدا خالی می‌شوند. API از سمت خودش CORS دامنهٔ www را باز
  * کرده (پری‌فایت 204 با هدر authorization) — پس fetch مرورگر را یک‌جا بازنویسی
  * می‌کنیم تا مستقیم به API برود. SSR و درخواست‌های غیر /backend دست‌نخورده.
+ * مقصد با NEXT_PUBLIC_API_DIRECT_URL بازنویسی‌پذیر است (QA با بک‌اند لوکل)؛
+ * پیش‌فرض همان API پروداکشن.
  */
-const ABSOLUTE_API = "https://api.shahrsakhtemani.ir/api";
+const ABSOLUTE_API =
+  process.env.NEXT_PUBLIC_API_DIRECT_URL ?? "https://api.shahrsakhtemani.ir/api";
 
 declare global {
   interface Window {

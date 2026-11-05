@@ -28,6 +28,8 @@ interface AdminLocaleTimeFieldProps {
   compact?: boolean;
   /** فشرده فقط در دسکتاپ — موبایل اندازه عادی */
   desktopCompact?: boolean;
+  /** فقط مقدار fa یک پله کوچک‌تر (text-base به‌جای text-xl) — ابعاد تریگر دست‌نخورده */
+  compactValue?: boolean;
 }
 
 const FORM_EDGE_GAP = 8;
@@ -225,6 +227,7 @@ export function AdminLocaleTimeField({
   contentCenter = false,
   compact = false,
   desktopCompact = false,
+  compactValue = false,
 }: AdminLocaleTimeFieldProps) {
   const { locale, t } = useLocale();
   const fieldId = useId();
@@ -249,14 +252,17 @@ export function AdminLocaleTimeField({
   const valueAlign = contentCenter ? "text-center w-full" : "text-start w-full";
   const placeholder = t("admin.discountCode.timePlaceholder");
 
-  /** اعداد در locale فارسی — سایز بزرگ‌تر برای خوانایی */
-  const faSizeSuffix = locale === "fa" ? (compact ? " text-base" : " text-xl") : "";
+  /** اعداد در locale فارسی — سایز بزرگ‌تر برای خوانایی؛ compactValue خود تریگر text-base است */
+  const faSizeSuffix =
+    locale === "fa" ? (compact ? " text-base" : compactValue ? "" : " text-xl") : "";
   const triggerClass = `${
     compact
       ? "min-h-[2rem] rounded-lg px-2.5 py-1.5 pe-8 text-xs"
       : desktopCompact
         ? "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm lg:min-h-[2rem] lg:rounded-lg lg:px-2.5 lg:py-1.5 lg:pe-8 lg:text-xs"
-        : "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm"
+        : compactValue
+          ? "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-base"
+          : "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm"
   }${faSizeSuffix}`;
 
   const labelClass = compact

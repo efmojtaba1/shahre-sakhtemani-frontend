@@ -345,6 +345,21 @@ export function AdminFlashSaleCreatePanel({
                   }
                   onChange={(_name, id) => {
                     if (id !== "percent" && id !== "fixed") return;
+                    // درصدی → مبلغی: مبلغ تخفیف از همان درصد قبلی روی قیمت اصلی محاسبه و درج می‌شود
+                    if (id === "fixed" && discountType === "percent") {
+                      const pct = Number(discountPercent);
+                      if (
+                        discountPercent.trim() !== "" &&
+                        Number.isFinite(pct) &&
+                        pct >= 1 &&
+                        pct <= 99 &&
+                        displayUnitPrice > 0
+                      ) {
+                        setDiscountAmount(
+                          Math.round((displayUnitPrice * pct) / 100)
+                        );
+                      }
+                    }
                     setDiscountType(id);
                     if (fieldErrors.discount) {
                       setFieldErrors((p) => ({ ...p, discount: undefined }));
@@ -360,6 +375,7 @@ export function AdminFlashSaleCreatePanel({
                     label={`${t("admin.flashSale.discountAmount")} (${unitLabel})`}
                     placeholder={t("admin.flashSale.discountAmountPlaceholder")}
                     showUnitAdornment={false}
+                    compact
                     value={discountAmount}
                     onChange={(value) => {
                       setDiscountAmount(value);
@@ -485,6 +501,7 @@ export function AdminFlashSaleCreatePanel({
                 label={t("admin.flashSale.startsAt")}
                 centerAboveOnMobile
                 trailingIcon="calendar"
+                compactValue
                 value={startsAt}
                 onChange={(next) => {
                   setStartsAt(next);
@@ -505,6 +522,7 @@ export function AdminFlashSaleCreatePanel({
               <AdminLocaleTimeField
                 label={t("admin.flashSale.startsAtTime")}
                 contentCenter
+                compactValue
                 value={startsAtTime}
                 error={fieldErrors.starts_at_time}
                 inlineError
@@ -528,7 +546,8 @@ export function AdminFlashSaleCreatePanel({
               <AdminLocaleDateField
                 label={t("admin.flashSale.endsAt")}
                 centerAboveOnMobile
-                trailingIcon="calendar-clock"
+                trailingIcon="calendar"
+                compactValue
                 value={endsAt}
                 onChange={(next) => {
                   setEndsAt(next);
@@ -549,6 +568,7 @@ export function AdminFlashSaleCreatePanel({
               <AdminLocaleTimeField
                 label={t("admin.flashSale.endsAtTime")}
                 contentCenter
+                compactValue
                 value={endsAtTime}
                 error={fieldErrors.ends_at_time}
                 inlineError
