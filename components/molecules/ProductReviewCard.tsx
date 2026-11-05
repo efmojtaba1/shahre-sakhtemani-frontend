@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { LOCALE_DIRECTION } from "@/config/i18n";
-import { formatDateByLocale, localeToNumberFormat } from "@/lib/i18n/format";
+import { formatDateByLocale, localeToNumberFormat, normalizeNumberSeparators } from "@/lib/i18n/format";
 import type { LocaleCode } from "@/types";
 import type { ProductReview } from "@/types/models";
 import {
@@ -125,9 +125,9 @@ function ReviewRatingScore({
       className="font-morabba-medium text-orange-400 leading-none tabular-nums shrink-0"
       dir="ltr"
     >
-      <span className="text-3xl">{rating.toLocaleString(numLocale)}</span>
+      <span className="text-3xl">{normalizeNumberSeparators(rating.toLocaleString(numLocale))}</span>
       <span className="text-base text-gray-400 dark:text-gray-500 font-dana ms-1">
-        / {max.toLocaleString(numLocale)}
+        / {normalizeNumberSeparators(max.toLocaleString(numLocale))}
       </span>
     </p>
   );

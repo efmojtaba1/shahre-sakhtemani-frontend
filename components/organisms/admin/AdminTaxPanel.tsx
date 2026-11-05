@@ -6,6 +6,7 @@ import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_FINANCE_UI_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { downloadTaxExport } from "@/hooks/queries/use-admin-accounting";
 import { useTaxReport } from "@/hooks/queries/use-admin-finance";
+import { normalizeNumberSeparators } from "@/lib/i18n/format";
 
 function Card({ label, value, tone }: { label: string; value: string; tone?: "green" | "red" }) {
   return (
@@ -94,7 +95,7 @@ export function AdminTaxPanel() {
         <p className="font-dana text-red-500">{error}</p>
       ) : (
         <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
-          <Card label="تعداد فاکتور مشمول" value={(data?.sales.count ?? 0).toLocaleString("fa-IR")} />
+          <Card label="تعداد فاکتور مشمول" value={normalizeNumberSeparators((data?.sales.count ?? 0).toLocaleString("fa-IR"))} />
           <Card label="مبنای فروش" value={formatMoney(data?.sales.base ?? 0)} />
           <Card label="مالیات فروش" value={formatMoney(data?.sales.tax ?? 0)} />
           <Card label="مالیات برگشتی" value={formatMoney(data?.refunds.tax ?? 0)} tone="red" />
@@ -104,9 +105,9 @@ export function AdminTaxPanel() {
             value={formatMoney(data?.tax_payable ?? 0)}
             tone={(data?.tax_payable ?? 0) >= 0 ? "green" : "red"}
           />
-          <Card label="فاکتورهای ابطال‌شده" value={(data?.cancelled.count ?? 0).toLocaleString("fa-IR")} />
+          <Card label="فاکتورهای ابطال‌شده" value={normalizeNumberSeparators((data?.cancelled.count ?? 0).toLocaleString("fa-IR"))} />
           <Card label="مالیات ابطال‌شده" value={formatMoney(data?.cancelled.tax ?? 0)} />
-          <Card label="تعداد مرجوعی" value={(data?.refunds.count ?? 0).toLocaleString("fa-IR")} />
+          <Card label="تعداد مرجوعی" value={normalizeNumberSeparators((data?.refunds.count ?? 0).toLocaleString("fa-IR"))} />
         </div>
       )}
 

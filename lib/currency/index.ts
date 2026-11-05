@@ -1,4 +1,8 @@
-import { formatAmountDigits, intlLocaleForNumbers } from "@/lib/i18n/format";
+import {
+  formatAmountDigits,
+  intlLocaleForNumbers,
+  normalizeNumberSeparators,
+} from "@/lib/i18n/format";
 import type { ExchangeRate, LocaleCode } from "@/types";
 
 /** نرخ‌های پیش‌فرض تا دریافت از API */
@@ -139,11 +143,13 @@ export function formatPrice(
   }
 
   try {
-    return new Intl.NumberFormat(intlLocaleForNumbers(locale), {
-      style: "currency",
-      currency: currencyCode,
-      maximumFractionDigits: 2,
-    }).format(amount);
+    return normalizeNumberSeparators(
+      new Intl.NumberFormat(intlLocaleForNumbers(locale), {
+        style: "currency",
+        currency: currencyCode,
+        maximumFractionDigits: 2,
+      }).format(amount)
+    );
   } catch {
     return `${formatAmountDigits(amount, locale)} ${label}`;
   }

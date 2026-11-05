@@ -6,7 +6,7 @@ import { Icon } from "@/components/atoms/Icon";
 import Link from "next/link";
 import { useAdminDashboard } from "@/hooks/queries/use-admin-panel";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { formatIntegerDigits } from "@/lib/i18n/format";
+import { formatIntegerDigits, normalizeNumberSeparators } from "@/lib/i18n/format";
 import { ADMIN_NAV_GROUPS } from "@/config/dashboard-nav";
 import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 
@@ -35,16 +35,16 @@ export function AdminDashboard() {
             <section>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
                 <Link href="/admin/users">
-                  <StatCard label={t("admin.dashboard.users")} value={stats.users.toLocaleString(numLocale)} icon="user" active />
+                  <StatCard label={t("admin.dashboard.users")} value={normalizeNumberSeparators(stats.users.toLocaleString(numLocale))} icon="user" active />
                 </Link>
                 <Link href="/admin/products">
-                  <StatCard label={t("admin.dashboard.productsTotal")} value={stats.products_total.toLocaleString(numLocale)} icon="cube" active />
+                  <StatCard label={t("admin.dashboard.productsTotal")} value={normalizeNumberSeparators(stats.products_total.toLocaleString(numLocale))} icon="cube" active />
                 </Link>
                 <Link href="/admin/orders">
-                  <StatCard label={t("admin.dashboard.ordersToday")} value={stats.orders_today.toLocaleString(numLocale)} icon="shopping-bag" active />
+                  <StatCard label={t("admin.dashboard.ordersToday")} value={normalizeNumberSeparators(stats.orders_today.toLocaleString(numLocale))} icon="shopping-bag" active />
                 </Link>
                 <Link href="/admin/financials/withdrawals">
-                  <StatCard label={t("admin.dashboard.withdrawalsPending")} value={stats.withdrawals_pending.toLocaleString(numLocale)} icon="shopping-cart" active />
+                  <StatCard label={t("admin.dashboard.withdrawalsPending")} value={normalizeNumberSeparators(stats.withdrawals_pending.toLocaleString(numLocale))} icon="shopping-cart" active />
                 </Link>
               </div>
             </section>

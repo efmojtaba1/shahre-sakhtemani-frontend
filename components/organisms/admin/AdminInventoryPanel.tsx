@@ -6,6 +6,7 @@ import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_FINANCE_UI_CLASS, ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { normalizeNumberSeparators } from "@/lib/i18n/format";
 import {
   useInventoryValuation,
   useStockMovements,
@@ -71,7 +72,7 @@ export function AdminInventoryPanel() {
                 { key: "product", header: "محصول", render: (r) => r.product_name ?? "—" },
                 { key: "variation", header: "تنوع", render: (r) => r.variation_name ?? "—" },
                 { key: "sku", header: "SKU", render: (r) => <span dir="ltr">{r.sku ?? "—"}</span> },
-                { key: "qty", header: "موجودی", render: (r) => <span dir="ltr">{r.quantity.toLocaleString("fa-IR")}</span> },
+                { key: "qty", header: "موجودی", render: (r) => <span dir="ltr">{normalizeNumberSeparators(r.quantity.toLocaleString("fa-IR"))}</span> },
                 { key: "cost", header: "بای واحد", render: (r) => <span dir="ltr">{formatMoney(r.unit_cost)}</span> },
                 {
                   key: "source",
@@ -126,11 +127,11 @@ export function AdminInventoryPanel() {
                         }
                       >
                         {r.change_amount > 0 ? "+" : ""}
-                        {r.change_amount.toLocaleString("fa-IR")}
+                        {normalizeNumberSeparators(r.change_amount.toLocaleString("fa-IR"))}
                       </span>
                     ),
                   },
-                  { key: "new", header: "موجودی جدید", render: (r) => <span dir="ltr">{r.new_stock.toLocaleString("fa-IR")}</span> },
+                  { key: "new", header: "موجودی جدید", render: (r) => <span dir="ltr">{normalizeNumberSeparators(r.new_stock.toLocaleString("fa-IR"))}</span> },
                   { key: "reason", header: "علت", render: (r) => r.reason },
                   { key: "user", header: "کاربر", render: (r) => r.user ?? "سیستم" },
                 ]}

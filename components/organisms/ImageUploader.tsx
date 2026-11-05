@@ -7,7 +7,7 @@ import {
 } from "@/config/upload";
 import { uploadImage } from "@/lib/upload/client";
 import { useImagePreview } from "@/hooks/useImagePreview";
-import { localeToNumberFormat } from "@/lib/i18n/format";
+import { localeToNumberFormat, normalizeNumberSeparators } from "@/lib/i18n/format";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import type {
   ImageResizeMode,
@@ -21,7 +21,7 @@ function formatBytes(bytes: number, numLocale: string): string {
   const sizes = ["بایت", "کیلوبایت", "مگابایت"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   const value = parseFloat((bytes / Math.pow(k, i)).toFixed(2));
-  return `${value.toLocaleString(numLocale)} ${sizes[i]}`;
+  return `${normalizeNumberSeparators(value.toLocaleString(numLocale))} ${sizes[i]}`;
 }
 
 /**

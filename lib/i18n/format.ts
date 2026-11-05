@@ -192,6 +192,19 @@ export function ensureDigitsForLocale(text: string, locale: LocaleCode): string 
   return latin;
 }
 
+/**
+ * جداکنندهٔ هزارگان/اعشار را به کاراکترهای همه‌جا-baseline تبدیل می‌کند.
+ *
+ * «٬» (U+066C) و «٫» (U+066B) در فونت‌های fallback (Noto Naskh اندروید، Times،
+ * Arial و…) به‌صورت بالا-خط (superscript) رندر می‌شوند و در موبایل «بالای عدد»
+ * دیده می‌شوند؛ کاما/نقطهٔ ASCII در همهٔ فونت‌ها روی خط پایه‌اند و ظاهر دسکتاپ
+ * را روی هر دستگاهی تکرار می‌کنند. bidi هم امن است: CS بین دو رقم هم‌نوع
+ * (W4) به خود اعداد می‌پیوندد و ترتیب نمایش عوض نمی‌شود.
+ */
+export function normalizeNumberSeparators(text: string): string {
+  return text.replace(/\u066C/g, ",").replace(/\u066B/g, ".");
+}
+
 /** استخراج مبلغ عددی از متن ورودی (با یا بدون جداکننده هزارگان) */
 export function parseAmountInput(input: string): number {
   const digits = normalizeAmountDigits(input).replace(/\D/g, "");
@@ -208,7 +221,7 @@ export function formatAmountDigits(
 ): string {
   if (!Number.isFinite(amount) || amount < 0) return "";
   const formatted = amount.toLocaleString(intlLocaleForNumbers(locale), options);
-  return ensureDigitsForLocale(formatted, locale);
+  return ensureDigitsForLocale(normalizeNumberSeparators(formatted), locale);
 }
 
 /** نمایش اعداد صحیح (تعداد، شمارش) با ارقام مناسب locale */
@@ -221,7 +234,7 @@ export function formatIntegerDigits(value: number, locale: LocaleCode): string {
     maximumFractionDigits: 0,
     minimumFractionDigits: 0,
   });
-  return ensureDigitsForLocale(formatted, locale);
+  return ensureDigitsForLocale(normalizeNumberSeparators(formatted), locale);
 }
 
 /** ویژگی‌های نمایش عدد در UI — جداسازی bidi و فونت مناسب */

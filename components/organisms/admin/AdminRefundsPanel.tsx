@@ -7,7 +7,7 @@ import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { ADMIN_FINANCE_UI_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { formatIntegerDigits } from "@/lib/i18n/format";
+import { formatIntegerDigits, normalizeNumberSeparators } from "@/lib/i18n/format";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
   useCreateRefund,
@@ -124,7 +124,7 @@ export function AdminRefundCreateModal({
                   {item.name}
                   {item.variation_name ? ` — ${item.variation_name}` : ""}{" "}
                   <span className="text-zinc-400">
-                    (موجود در سفارش: {item.quantity.toLocaleString("fa-IR")} ×{" "}
+                    (موجود در سفارش: {normalizeNumberSeparators(item.quantity.toLocaleString("fa-IR"))} ×{" "}
                     {formatMoney(item.unit_price)})
                   </span>
                 </span>

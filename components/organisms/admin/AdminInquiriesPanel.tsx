@@ -9,6 +9,7 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState";
 import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
+import { normalizeNumberSeparators } from "@/lib/i18n/format";
 
 /** استعلام قیمت محصول — فیلدهای واقعی بک‌اند */
 interface AdminInquiry {
@@ -94,7 +95,7 @@ export default function AdminInquiriesPanel() {
       render: (r: AdminInquiry) =>
         r.qty ? (
           <span className="num">
-            {Number(r.qty).toLocaleString("fa-IR")} {r.unit || ""}
+            {normalizeNumberSeparators(Number(r.qty).toLocaleString("fa-IR"))} {r.unit || ""}
           </span>
         ) : (
           "—"

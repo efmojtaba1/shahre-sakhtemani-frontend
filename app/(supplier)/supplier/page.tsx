@@ -103,8 +103,8 @@ export default function SupplierPage() {
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="محصولات فعال" value={String((dash?.data as Record<string, unknown> | undefined)?.active_products ?? "—")} icon="🧱" />
         <StatCard label="سفارش‌های امروز" value={String((dash?.data as Record<string, unknown> | undefined)?.today_orders ?? "—")} icon="📦" />
-        <StatCard label="فروش این ماه (تومان)" value="۱۲۰٬۰۰۰٬۰۰۰" icon="💳" />
-        <StatCard label="طلب تسویه (تومان)" value="۱۸٬۵۰۰٬۰۰۰" icon="⏳" />
+        <StatCard label="فروش این ماه (تومان)" value="۱۲۰,۰۰۰,۰۰۰" icon="💳" />
+        <StatCard label="طلب تسویه (تومان)" value="۱۸,۵۰۰,۰۰۰" icon="⏳" />
       {/* actions — vacation mode + CSV export */}
       <div className="mb-4 flex flex-wrap gap-2">
         <button

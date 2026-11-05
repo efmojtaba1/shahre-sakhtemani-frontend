@@ -61,7 +61,7 @@ export function ParallaxSection() {
           {[
             ["+۵۰", "کارخانه طرف قرارداد"],
             ["+۱۲هزار", "تن تحویل ماهانه"],
-            ["+۲٬۴۰۰", "مشتری فعال"],
+            ["+۲,۴۰۰", "مشتری فعال"],
           ].map(([v, l]) => (
             <div key={l}>
               <p className="num font-display text-2xl md:text-4xl">{v}</p>

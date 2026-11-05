@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AccountShell } from "@/features/account/AccountShell";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 import { api, setToken } from "@/lib/api/client";
+import { normalizeNumberSeparators } from "@/lib/i18n/format";
 
 /**
  * حساب کاربری — موبایل دقیقاً طبق «پنل کاربر.png» فیگما:
@@ -162,7 +163,7 @@ export default function AccountPage() {
                 {m.label}
                 {m.label === "کیف پول" && wallet !== null && (
                   <span className="ms-2 text-xs text-ink-secondary">
-                    ( موجودی {wallet.toLocaleString("fa-IR")} تومان )
+                    ( موجودی {normalizeNumberSeparators(wallet.toLocaleString("fa-IR"))} تومان )
                   </span>
                 )}
               </span>
