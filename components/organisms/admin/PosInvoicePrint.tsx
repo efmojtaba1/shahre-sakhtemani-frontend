@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
-import { generateQrDataUrl } from "@/lib/generate-qr";
 import { generateBarcodeSvg } from "@/lib/generate-barcode";
 import { formatIntegerDigits } from "@/lib/i18n/format";
 import type { PosOrder } from "@/types/pos";
@@ -18,13 +17,11 @@ interface Props {
  * مدال پیش‌نمایش و چاپ فاکتور فروش حضوری
  *
  * از pipeline بارکد پروژه استفاده می‌کند:
- *  - QR (دوربین موبایل) → lib/generate-qr.ts
  *  - EAN-13/Code128 (اسکنر لیزری) → lib/generate-barcode.ts
  */
 export function PosInvoicePrint({ order, open, onClose }: Props) {
   const { t, locale } = useLocale();
   const { formatMoney, formatMoneyNoUnit } = useCurrency();
-  const [qrUrl, setQrUrl] = useState<string | null>(null);
 
   // بارکد خطی مستقیماً از order مشتقال می‌شود (سنکرون و ارزان) — بدون state و effect
   const barcodeSvg = useMemo(
@@ -42,20 +39,6 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
 
   // مسیرسازی RTL برای چاپ فارسی
   const dir = locale === "en" ? "ltr" : "rtl";
-
-  useEffect(() => {
-    if (!open || !order) return;
-
-    let cancelled = false;
-    (async () => {
-      const qr = await generateQrDataUrl(order.barcode, { size: 120, margin: 1 });
-      if (!cancelled) setQrUrl(qr);
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open, order]);
 
   // کلید ESC برای بستن
   useEffect(() => {
@@ -110,23 +93,13 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
 
         {/* بدنه قابل چاپ */}
         <div className="scrollbar-ghost overflow-y-auto px-6 py-5 print:overflow-visible">
-          <div className="relative">
-            <div className="text-start">
-              <h2 className="text-xl font-extrabold tracking-tight">
-                فروشگاه شهر ساختمانی
-              </h2>
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                فاکتور فروش حضوری
-              </p>
-            </div>
-            {qrUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={qrUrl}
-                alt="QR فاکتور"
-                className="absolute top-0 end-0 h-[72px] w-[72px]"
-              />
-            ) : null}
+          <div className="text-center">
+            <h2 className="text-xl font-extrabold tracking-tight">
+              فروشگاه شهر ساختمانی
+            </h2>
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              فاکتور فروش
+            </p>
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-dashed border-zinc-300 py-3 text-[11px] dark:border-zinc-600">
@@ -248,12 +221,6 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
               <span>مبلغ نهایی</span>
               <span className="tabular-nums">
                 {formatMoney(order.final_amount)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-zinc-500 dark:text-zinc-400">پرداخت‌شده</span>
-              <span className="tabular-nums text-emerald-600">
-                {formatMoney(paid)}
               </span>
             </div>
             {remaining > 0 ? (
