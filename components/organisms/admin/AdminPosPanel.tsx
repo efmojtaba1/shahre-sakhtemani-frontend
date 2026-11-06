@@ -236,31 +236,49 @@ export function AdminPosPanel() {
         if (cancelled || !proforma) return;
         setSourceProformaId(id);
         setCart(
-          proforma.items.map((it) => ({
-            variationId: it.product_variation_id,
-            productId: it.product_id,
-            name: it.product_name,
-            variationName: it.variation_name ?? "",
-            unitLabel: null,
-            price: it.unit_price,
-            creditPrice: null,
-            maxQty: Math.max(it.variation?.quantity ?? 0, it.quantity),
-            isCreditSale: false,
-            qty: it.quantity,
-            discount: it.discount_amount ?? 0,
-            discountType: "amount" as const,
-            unitPrice: it.unit_price,
-          }))
+          proforma.items.map((it) => {
+            // بروزرسانی قیمت از دیتابیس — قانون تبدیل (به ترتیب اولویت):
+            // ۱) در فروش ویژهٔ فعال امروز → قیمت فروش ویژه و حذف تخفیف دستیِ پیش‌فاکتور
+            //    (وگرنه تخفیف دوبار اعمال می‌شد)
+            // ۲) حراجِ وریشن (sale_price) → قیمت خود پیش‌فاکتور، مگر قیمت امروز ارزون‌تر باشد
+            // ۳) بدون هیچ تخفیف فعال → قیمت فعلی حتی اگر گران‌تر از پیش‌فاکتور باشد
+            // وریشن حذف‌شده → fallback به قیمت خود پیش‌فاکتور.
+            const currentPrice = it.current_unit_price ?? it.unit_price;
+            const inFlashSale = it.flash_sale_active === true;
+            const unitPrice = inFlashSale
+              ? currentPrice
+              : it.sale_active
+                ? Math.min(it.unit_price, currentPrice)
+                : currentPrice;
+            const discount = inFlashSale ? 0 : (it.discount_amount ?? 0);
+            return {
+              variationId: it.product_variation_id,
+              productId: it.product_id,
+              name: it.product_name,
+              variationName: it.variation_name ?? "",
+              unitLabel: null,
+              price: unitPrice,
+              creditPrice: null,
+              maxQty: Math.max(it.variation?.quantity ?? 0, it.quantity),
+              isCreditSale: false,
+              qty: it.quantity,
+              discount,
+              discountType: "amount" as const,
+              unitPrice,
+            };
+          })
         );
+        // تبدیل به فاکتور: نوع پیش‌فرض رسمی — گذری خاموش و انتظار برای نام مشتری.
+        // اگر پیش‌فاکتور خریدار داشت، فرم با اطلاعات او پیش‌پر می‌شود.
+        setWalkInCustomer(false);
+        setSelectedCustomerId(null);
+        setInvoiceMode("official");
         setCustomer({
-          name: proforma.buyer_name ?? t("admin.posGuestCustomer"),
+          name: proforma.buyer_name ?? "",
           phone: proforma.buyer_phone ?? "",
           nationalCode: proforma.buyer_national_code ?? "",
         });
-        // خریدار پیش‌فاکتور لزوماً کاربر ثبت‌شده نیست — فیلدها دستی قابل ویرایش بمانند
-        setWalkInCustomer(true);
-        setSelectedCustomerId(null);
-        setInvoiceMode("proforma");
+        setTimeout(() => focusCustomerNameInput(), 0);
         toast.success(t("admin.posProformaLoaded"));
         // پاک‌سازی پارامتر — رفرش صفحه نباید دوباره پیش‌فاکتور را بریزد
         router.replace("/admin/pos", { scroll: false });
@@ -271,6 +289,7 @@ export function AdminPosPanel() {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- focusCustomerNameInput فقط به refs تکیه دارد؛ افزودنش به deps افکت را با هر رندر دوباره اجرا می‌کند
   }, [proformaParam, router, t]);
 
   // مودال ثبت موبایل — بستن با Escape
@@ -1769,7 +1788,7 @@ export function AdminPosPanel() {
             {t("admin.posInvoiceType")}
           </span>
           <div className="flex min-h-0 flex-1 gap-1.5">
-            {((isEditing
+            {((isEditing || sourceProformaId
               ? (["normal", "official"] as const)
               : (["normal", "official", "proforma"] as const)
             ) as readonly ("normal" | "official" | "proforma")[]).map((mode) => (
@@ -2384,7 +2403,11 @@ export function AdminPosPanel() {
               t("admin.posSubmitting")
             ) : (
               <>
-                {isProforma ? t("admin.posSubmitProforma") : t("admin.posSubmit")}
+                {isProforma
+                  ? t("admin.posSubmitProforma")
+                  : sourceProformaId
+                    ? t("admin.posSubmitAsInvoice")
+                    : t("admin.posSubmit")}
                 <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
               </>
             )}
@@ -2415,7 +2438,11 @@ export function AdminPosPanel() {
           >
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-morabba-medium text-zinc-800 dark:text-white">
-                {t("admin.posSubmit")}
+                {isProforma
+                  ? t("admin.posSubmitProforma")
+                  : sourceProformaId
+                    ? t("admin.posSubmitAsInvoice")
+                    : t("admin.posSubmit")}
               </h3>
               <button
                 type="button"
@@ -2449,7 +2476,11 @@ export function AdminPosPanel() {
                 t("admin.posSubmitting")
               ) : (
                 <>
-                  {t("admin.posSubmit")}
+                  {isProforma
+                    ? t("admin.posSubmitProforma")
+                    : sourceProformaId
+                      ? t("admin.posSubmitAsInvoice")
+                      : t("admin.posSubmit")}
                   <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
                 </>
               )}

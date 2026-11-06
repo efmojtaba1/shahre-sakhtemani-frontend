@@ -177,6 +177,12 @@ export interface ProformaDetailItem {
   total_price: number;
   /** موجودی فعلی تنوع — برای سقف تعداد در فرم فروش حضوری */
   variation?: { id: number; product_id: number; quantity: number } | null;
+  /** قیمت فروش امروز تنوع — اگر در فروش ویژهٔ فعال باشد همان flash_price، وگرنه final_price؛ null اگر وریشن حذف شده */
+  current_unit_price?: number | null;
+  /** آیا تنوع در فروش ویژهٔ فعالِ امروز است (flash_price معتبر با ظرفیت مانده) */
+  flash_sale_active?: boolean;
+  /** آیا حراجِ تنوع (sale_price) ست است */
+  sale_active?: boolean;
 }
 
 export interface ProformaDetail extends ProformaRow {

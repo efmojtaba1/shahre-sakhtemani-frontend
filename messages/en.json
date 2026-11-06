@@ -1194,6 +1194,7 @@
     "posIssueInvoiceHint": "نیاز به کد ملی خریدار",
     "posSubmit": "ثبت فروش",
     "posSubmitProforma": "ثبت پیش‌فاکتور",
+    "posSubmitAsInvoice": "Register as Invoice",
     "posPayToCustomer": "Payment to Customer",
     "posPayoutMismatch": "The customer payout amount must equal the overpaid amount.",
     "posPayoutWalletGuest": "Wallet credit is only possible for registered customers; choose another method.",

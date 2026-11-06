@@ -1095,6 +1095,7 @@
     "posIssueInvoiceHint": "نیاز به کد ملی خریدار",
     "posSubmit": "ثبت فروش",
     "posSubmitProforma": "إصدار فاتورة مبدئية",
+    "posSubmitAsInvoice": "التسجيل كفاتورة",
     "posPayToCustomer": "الدفع للعميل",
     "posPayoutMismatch": "يجب أن يساوي مبلغ الدفع للعميل المبلغ المدفوع زيادة.",
     "posPayoutWalletGuest": "شحن المحفظة ممكن فقط للعملاء المسجلين؛ اختر طريقة أخرى.",
