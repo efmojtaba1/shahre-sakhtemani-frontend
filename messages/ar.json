@@ -1125,6 +1125,7 @@
     "posCashRemainderPos": "جهاز الكارت",
     "posCreditSaleLocked": "البيع الآجل غير متاح للزبون العابر — اختر زبونًا أولاً",
     "posOfficialRequiresCustomer": "اسم الزبون مطلوب للفاتورة الرسمية",
+    "posCustomerInfoRequired": "حدد الزبون أو أدخل رقم هاتف الزبون العابر",
     "posInvoice": "فاکتور",
     "posViewDetail": "مشاهده جزئیات",
     "posCustomerInfo": "خریدار",

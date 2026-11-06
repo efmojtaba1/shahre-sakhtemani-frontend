@@ -1219,6 +1219,7 @@
     "posCashRemainderPos": "کارتخوان",
     "posCreditSaleLocked": "Credit sale is not available for walk-in customers — select a customer first",
     "posOfficialRequiresCustomer": "Customer name is required for an official invoice",
+    "posCustomerInfoRequired": "Select a customer or enter the walk-in customer's mobile number",
     "posCancelOrder": "Cancel invoice",
     "posCancelConfirm": "این فاکتور باطل می‌شود و موجودی به انبار برمی‌گردد. مطمئنید؟",
     "posAddPayment": "ثبت پرداخت",

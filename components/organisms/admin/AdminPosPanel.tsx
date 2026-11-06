@@ -1049,6 +1049,22 @@ export function AdminPosPanel() {
       return;
     }
     setInvoiceMode(mode);
+    // برگشت از رسمی: رسمی مشتری را خالی کرده و گذری را خاموش کرده است؛
+    // اگر مشتری انتخاب/وارد نشده باشد، بدون این بازگردانی ثبتِ عادی با
+    // مشتریِ کاملاً خالی از گاردهای handleSubmit می‌گذرد
+    if (
+      mode !== "official" &&
+      !walkInCustomer &&
+      selectedCustomerId === null &&
+      !customer.name.trim() &&
+      !customer.phone.trim()
+    ) {
+      setCustomer({ name: t("admin.posGuestCustomer"), phone: "", nationalCode: "" });
+      setWalkInCustomer(true);
+      setSelectedCustomerId(null);
+      setCustomerSearchOpen(false);
+      setActiveCustomerIndex(-1);
+    }
     if (mode === "official" && saleType === "credit") handleSaleTypeChange("cash");
   };
 
@@ -1335,6 +1351,17 @@ export function AdminPosPanel() {
     }
     if (walkInCustomer && !customer.phone.trim()) {
       toast.warn(t("admin.posGuestCustomerPhoneRequired"));
+      return;
+    }
+    // گارد محافظ: گذری خاموش ولی هیچ مشتری‌ای انتخاب/وارد نشده
+    // (مسیرهای جانبی مثل بازیابی draft) — ثبت بدون خریدار ممنوع
+    if (
+      !walkInCustomer &&
+      selectedCustomerId === null &&
+      !customer.phone.trim() &&
+      (!customer.name.trim() || customer.name.trim() === guestCustomerLabel)
+    ) {
+      toast.error(t("admin.posCustomerInfoRequired"));
       return;
     }
     if (issueInvoice && !customer.name.trim()) {

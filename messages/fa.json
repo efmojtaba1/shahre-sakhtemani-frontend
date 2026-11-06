@@ -1223,6 +1223,7 @@
     "posCashRemainderPos": "کارتخوان",
     "posCreditSaleLocked": "فروش امانی برای مشتری گذری در دسترس نیست — ابتدا مشتری را انتخاب کنید",
     "posOfficialRequiresCustomer": "برای فاکتور رسمی، نام مشتری الزامی است",
+    "posCustomerInfoRequired": "مشتری را انتخاب کنید یا شماره موبایل مشتری گذری را وارد کنید",
     "posCancelOrder": "ابطال فاکتور",
     "posCancelConfirm": "این فاکتور باطل می‌شود و موجودی به انبار برمی‌گردد. مطمئنید؟",
     "posAddPayment": "ثبت پرداخت",
