@@ -4,8 +4,6 @@ export { useProducts } from "./use-products";
 export {
   useProfile,
   useUpdateProfile,
-  useRequestContactOtp,
-  useVerifyContactOtp,
   type UserProfile,
 } from "./use-profile";
 export { useServerCart, useSyncCart } from "./use-cart-api";

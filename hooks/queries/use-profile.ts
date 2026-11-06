@@ -14,11 +14,17 @@ export interface UserProfile {
   city?: string;
   street_address?: string;
   postal_code?: string;
+  /** فیلدهای اختیاری از UserResource بک‌اند — صفحهٔ حساب کاربری نقش/موجودی را از همین جواب می‌خواند */
+  phone?: string | null;
+  is_admin?: boolean;
+  wallet?: { balance?: number } | null;
 }
 
 async function fetchProfile(): Promise<UserProfile> {
+  // مسیر استاندارد پروژه: /backend/* → مستقیم به api.shahrsakhtemani.ir/api/*
+  // (مسیر قبلی /api/user/profile در Next هیچ route/rewrite‌ای نداشت و همیشه ۴۰۴ می‌شد)
   const data = await queryFetch<{ data?: UserProfile; user?: UserProfile }>(
-    "/api/user/profile"
+    "/backend/user/profile"
   );
   const profile = data.data ?? data.user;
   if (!profile) throw new Error("PROFILE_NOT_FOUND");
@@ -36,11 +42,13 @@ export function useProfile() {
 export function useUpdateProfile() {
   const qc = useQueryClient();
   return useMutation({
+    // بک‌اند: POST /api/user/profile/update (ProfileController::update) — PATCH/مسیر دیگر 405 می‌دهد.
+    // تغییر ایمیل/موبایل از این endpoint نیست — روت‌های امن /api/user/{request,verify}-email/phone-change (AccountChangeController).
     mutationFn: async (body: Partial<UserProfile>) => {
       const res = await queryFetch<{ data?: UserProfile; message?: string }>(
-        "/api/user/profile",
+        "/backend/user/profile/update",
         {
-          method: "PATCH",
+          method: "POST",
           body: JSON.stringify(body),
         }
       );
@@ -72,55 +80,6 @@ export function useUpdateProfile() {
             : prev.postal_code,
         };
       });
-      qc.invalidateQueries({ queryKey: queryKeys.auth.me() });
-    },
-  });
-}
-
-export function useRequestContactOtp() {
-  return useMutation({
-    mutationFn: async (body: {
-      type: "email" | "mobile";
-      value: string;
-    }) => {
-      const res = await queryFetch<{
-        success?: boolean;
-        message?: string;
-      }>("/api/user/profile/request-otp", {
-        method: "POST",
-        body: JSON.stringify(body),
-      });
-      if (res.success === false) {
-        throw new Error(res.message ?? "OTP_REQUEST_FAILED");
-      }
-      return res;
-    },
-  });
-}
-
-export function useVerifyContactOtp() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: {
-      type: "email" | "mobile";
-      value: string;
-      code: string;
-    }) => {
-      const res = await queryFetch<{ data: UserProfile }>(
-        "/api/user/profile/verify-otp",
-        {
-          method: "POST",
-          body: JSON.stringify(body),
-        }
-      );
-      return res.data;
-    },
-    onSuccess: (data) => {
-      if (data) {
-        qc.setQueryData(queryKeys.user.profile(), data);
-      } else {
-        qc.invalidateQueries({ queryKey: queryKeys.user.profile() });
-      }
       qc.invalidateQueries({ queryKey: queryKeys.auth.me() });
     },
   });

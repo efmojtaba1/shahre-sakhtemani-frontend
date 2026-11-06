@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AccountShell } from "@/features/account/AccountShell";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
-import { api, setToken } from "@/lib/api/client";
-import { normalizeNumberSeparators } from "@/lib/i18n/format";
+import { useProfile } from "@/hooks/queries/use-profile";
+import { formatPrice } from "@/lib/design-tokens";
 
 /**
  * حساب کاربری — موبایل دقیقاً طبق «پنل کاربر.png» فیگما:
@@ -47,35 +47,30 @@ const SELLER_PANEL_ROW = {
 export default function AccountPage() {
   usePasskey();
   const router = useRouter();
-  const [phone, setPhone] = useState<string>("");
-  const [wallet, setWallet] = useState<number | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
 
-  useEffect(() => {
-    api
-      .get("/user/profile")
-      .then((r) => {
-        const d = r.data?.data ?? r.data;
-        setPhone(d?.phone ?? d?.mobile ?? "");
-        setWallet(
-          typeof d?.wallet?.balance === "number" ? d.wallet.balance : null,
-        );
-        setIsAdmin(d?.is_admin === true);
-      })
-      .catch(() => {});
-  }, []);
+  // پروفایل از کش React Query (staleTime 60s) — ورود دوباره به این صفحه بدون درخواست تازه،
+  // نقش از همان جواب اولین رندر در دسترس است و برچسب ردیف پنل هیچ‌وقت اشتباه نشان داده نمی‌شود.
+  const { data: profile, isError: profileError } = useProfile();
 
-  // ردیف پنل — ادمین: «پنل مدیریت» به /admin؛ سایر کاربران: «پنل فروش» به /supplier
+  const phone = profile?.phone ?? "";
+  const wallet =
+    typeof profile?.wallet?.balance === "number"
+      ? profile.wallet.balance
+      : null;
+  const isAdmin = profile?.is_admin === true;
+
+  // ردیف پنل — ادمین: «پنل مدیریت» به /admin؛ سایر کاربران: «پنل فروش» به /supplier.
+  // تا وقتی نقش نامعلوم است (پروفایل نیامده) ردیف اصلاً رندر نمی‌شود — اسکلتون جای آن می‌نشیند.
+  // خطای پروفایل = مثل قبل fallback به «پنل فروش» (پیش‌فرض امن برای کاربر عادی).
+  const roleKnown = profile !== undefined || profileError;
   const panelRow = isAdmin ? ADMIN_PANEL_ROW : SELLER_PANEL_ROW;
-  const menu = [...MENU, panelRow];
+  const menu = roleKnown ? [...MENU, panelRow] : MENU;
 
+  const { logout: authLogout } = useAuth();
+  // خروج از طریق AuthProvider: توکن + کل کش React Query (شامل پروفایل/نقش) پاک می‌شود
+  // تا کاربر بعدی برچسب نقش کاربر قبلی را از کش نبیند.
   const logout = async () => {
-    try {
-      await api.post("/auth/logout");
-    } catch {
-      /* ignore */
-    }
-    setToken(null);
+    await authLogout();
     router.push("/");
   };
 
@@ -163,13 +158,15 @@ export default function AccountPage() {
                 {m.label}
                 {m.label === "کیف پول" && wallet !== null && (
                   <span className="ms-2 text-xs text-ink-secondary">
-                    ( موجودی {normalizeNumberSeparators(wallet.toLocaleString("fa-IR"))} تومان )
+                    ( موجودی {formatPrice(wallet)} تومان )
                   </span>
                 )}
               </span>
               <span className="shrink-0 text-ink-secondary">{m.icon}</span>
             </Link>
           ))}
+          {/* تا مشخص شدن نقش، ردیف پنل اسکلتون می‌ماند — نه «پنل فروش» اشتباه */}
+          {!roleKnown && <PanelRowSkeleton variant="mobile" />}
         </nav>
 
         {/* خروج */}
@@ -266,10 +263,35 @@ export default function AccountPage() {
               <span className="mr-auto text-ink-faint">←</span>
             </Link>
           ))}
+          {!roleKnown && <PanelRowSkeleton variant="desktop" />}
         </div>
 
       </div>
     </AccountShell>
+  );
+}
+
+/** اسکلتون ردیف پنل — تا وقتی نقش کاربر از پروفایل معلوم نیست (هم‌قوارهٔ ردیف واقعی، بدون پرش layout) */
+function PanelRowSkeleton({ variant }: { variant: "mobile" | "desktop" }) {
+  if (variant === "mobile") {
+    return (
+      <div className="flex items-center gap-3 px-2 py-3.5" aria-hidden>
+        <span className="flex min-w-0 flex-1 justify-end">
+          <span className="h-4 w-28 animate-pulse rounded bg-surface-muted" />
+        </span>
+        <span className="size-[21px] shrink-0 animate-pulse rounded bg-surface-muted" />
+      </div>
+    );
+  }
+  return (
+    <div
+      className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 shadow-sm"
+      aria-hidden
+    >
+      <span className="size-5 shrink-0 animate-pulse rounded bg-surface-muted" />
+      <span className="h-4 w-28 animate-pulse rounded bg-surface-muted" />
+      <span className="mr-auto size-4 animate-pulse rounded bg-surface-muted" />
+    </div>
   );
 }
 
