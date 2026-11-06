@@ -62,7 +62,7 @@ export function AdminAccessGuard({ children }: { children: React.ReactNode }) {
 
   if (!checked) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-surface-muted">
+      <div className="flex min-h-dvh items-center justify-center bg-surface-muted dark:bg-zinc-900">
         <div className="flex items-center gap-3 text-sm text-ink-secondary">
           <span className="size-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
           در حال بررسی دسترسی...

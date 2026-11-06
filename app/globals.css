@@ -259,26 +259,35 @@ select.bg-field:focus {
   box-shadow: 0 0 0 2px rgba(90, 87, 214, 0.18);
 }
 
-/* ── Dark theme global overrides (admin panels) ── */
-.dark body {
+/* ── Dark theme overrides — فقط سطوح پنلی (ادمین/تامین‌کننده/حساب) ──
+   فروشگاه و صفحات احراز هویت لایت-فیرست طراحی شده‌اند و نباید از دارک ادمین
+   ارث ببرند (باگ: فیلد مشکی روی شیت سفید لاگین). اسکوپ: ریشهٔ پنل‌ها با :is؛
+   body با :has تا فقط صفحات پنلی بدنهٔ تیره بگیرند؛ پاپ‌اورهای لایت ادمین
+   (admin-pop-light) عمداً خارج اسکوپ دارک می‌مانند. */
+.dark body:has(:is(.dashboard-shell, .account-panel)) {
   background: #18181b;
   color: #e4e4e7;
 }
-.dark .bg-surface-muted { background: #1f1f23; }
-.dark input.bg-field,
-.dark textarea.bg-field,
-.dark select.bg-field {
+/* bg-surface-muted با متغیر — ریشهٔ خودِ پنل (مثل account root) هم پوشش می‌گیرد */
+.dark :is(.dashboard-shell, .account-panel) {
+  --color-surface-muted: #1f1f23;
+}
+.dark :is(.dashboard-shell, .account-panel) input.bg-field,
+.dark :is(.dashboard-shell, .account-panel) textarea.bg-field,
+.dark :is(.dashboard-shell, .account-panel) select.bg-field {
   background: #1f1f23;
   color: #e4e4e7;
   border: 1px solid #3f3f46;
 }
-.dark input.bg-field:focus,
-.dark textarea.bg-field:focus,
-.dark select.bg-field:focus {
+.dark :is(.dashboard-shell, .account-panel) input.bg-field:focus,
+.dark :is(.dashboard-shell, .account-panel) textarea.bg-field:focus,
+.dark :is(.dashboard-shell, .account-panel) select.bg-field:focus {
   border-color: #fdba74;
   box-shadow: 0 0 0 2px rgba(253, 186, 116, 0.2);
 }
-.dark .bg-field::placeholder { color: #71717a; }
+.dark :is(.dashboard-shell, .account-panel) .bg-field::placeholder {
+  color: #71717a;
+}
 
 /* ── Light-mode admin contrast layer (a11y) ──
    پنل ادمین روی پالت دارک طراحی شده و کلاس‌های طلایی/خاکستری آن (orange-300،
