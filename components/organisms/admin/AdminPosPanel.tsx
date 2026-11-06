@@ -124,6 +124,21 @@ export function AdminPosPanel() {
   const [cart, setCart] = useState<PosCartItem[]>([]);
   // ورود دستی تعداد: پیش‌نویس تایپ هر ردیف — حین تایپ فیلد همان چیزی را نشان می‌دهد که کاربر می‌نویسد
   const [qtyDrafts, setQtyDrafts] = useState<Record<number, string>>({});
+  // پیش‌نویس نمایش فیلدهای مبلغ‌دار (قیمت/تخفیف/پرداخت) — حین فوکوس value از پیش‌نویس می‌آید تا
+  // React مقدار DOM را بازنویسی نکند (پرش caret)؛ blur پیش‌نویس را پاک و فرمت نهایی را می‌گذارد
+  const [amountDrafts, setAmountDrafts] = useState<Record<string, string>>({});
+  const setAmountDraft = (key: string, value: string | undefined) => {
+    setAmountDrafts((prev) => {
+      if (value === undefined) {
+        if (!(key in prev)) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      }
+      if (prev[key] === value) return prev;
+      return { ...prev, [key]: value };
+    });
+  };
   // مودال اطلاعات محصول (کلیک روی نام محصول در سبد) — تنوع ردیف کلیک‌شده هایلایت می‌شود
   const [infoProductState, setInfoProductState] = useState<{
     product: PosSearchProduct;
@@ -1036,17 +1051,45 @@ export function AdminPosPanel() {
     setCart((prev) => prev.filter((c) => c.variationId !== variationId));
   };
 
-  // ── ورود دستی تعداد: ارقام فارسی/عربی → لاتین (state و payload لاتین می‌ماند)؛
-  // حین تایپ سبد با مقدار clampشده به بازه [1, موجودی] به‌روز می‌شود و فیلد خودِ تایپ را نشان می‌دهد ──
-  const handleQtyInput = (item: PosCartItem, raw: string) => {
-    const normalized = raw
-      .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
-      .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
-      .replace(/[٬،,\s]/g, "")
-      .replace(/\D/g, "");
-    setQtyDrafts((prev) => ({ ...prev, [item.variationId]: normalized }));
-    if (!normalized) return; // فیلد خالی وسط تایپ — مقدار سبد دست نمی‌خورد
-    const parsed = Number(normalized);
+  // ── نمایش زندهٔ ارقام فارسی در فیلد عددی — مستقل از زبان کیبورد سیستم (خواستهٔ کاربر):
+  // تبدیل رقم‌ها ۱:۱ است؛ caret بر اساس «تعداد رقم‌های قبل از caret» در متن تازه بازگردانده می‌شود
+  // (group=true: نمایش گروه‌بندی‌شدهٔ مبلغ با همان فرمت formatAmountDigits و عبور caret از میان
+  // جداکننده‌ها تا بعدِ رقمِ هدف). بدون این، بازنویسی value توسط React caret را به انتها می‌برد. ──
+  const applyNumericDigitDisplay = (input: HTMLInputElement, group = false): string => {
+    const raw = input.value;
+    const caret = input.selectionStart ?? raw.length;
+    const latinRaw = normalizeAmountDigits(raw);
+    const digitsBefore = (latinRaw.slice(0, caret).match(/\d/g) ?? []).length;
+    const digits = latinRaw.replace(/\D/g, "");
+    const display = group
+      ? digits
+        ? formatAmountDigits(Number(digits), locale)
+        : ""
+      : locale === "fa"
+        ? toPersianDigits(digits)
+        : digits;
+    if (input.value !== display) {
+      input.value = display;
+      let position = 0;
+      let seen = 0;
+      const digitRe = /[0-9\u06F0-\u06F9\u0660-\u0669]/;
+      while (position < display.length && seen < digitsBefore) {
+        if (digitRe.test(display[position])) seen += 1;
+        position += 1;
+      }
+      input.setSelectionRange(position, position);
+    }
+    return display;
+  };
+
+  // ── ورود دستی تعداد: فیلد در لوکل fa همیشه ارقام فارسی و وسط‌چین نشان می‌دهد (هر کیبوردی)؛
+  // سبد همان لحظه با عدد نرمال‌شده و clamp به بازه [1, موجودی] به‌روز می‌شود؛ blur فرمت نهایی می‌دهد ──
+  const handleQtyInput = (item: PosCartItem, input: HTMLInputElement) => {
+    const display = applyNumericDigitDisplay(input);
+    setQtyDrafts((prev) => ({ ...prev, [item.variationId]: display }));
+    const digits = normalizeAmountDigits(display).replace(/\D/g, "");
+    if (!digits) return; // بدون رقم وسط تایپ — مقدار سبد دست نمی‌خورد
+    const parsed = Number(digits);
     if (Number.isFinite(parsed)) {
       updateCartItem(item.variationId, {
         qty: Math.min(Math.max(parsed, 1), item.maxQty),
@@ -1054,7 +1097,7 @@ export function AdminPosPanel() {
     }
   };
 
-  // پایان تایپ (blur): پیش‌نویس پاک می‌شود و فیلد مقدار نهایی سبد را نشان می‌دهد؛
+  // پایان تایپ (blur): پیش‌نویس پاک می‌شود و فیلد مقدار نهایی سبد را فارسی/گروه‌بندی‌شده نشان می‌دهد؛
   // اگر تایپ از سقف موجودی گذشته بود مثل دکمهٔ + توست موجودی می‌آید
   const commitQtyInput = (item: PosCartItem) => {
     const draft = qtyDrafts[item.variationId];
@@ -1064,7 +1107,12 @@ export function AdminPosPanel() {
       delete next[item.variationId];
       return next;
     });
-    const parsed = draft ? Number(draft) : NaN;
+    const normalized = draft
+      ? normalizeAmountDigits(draft)
+          .replace(/[٬،,\s]/g, "")
+          .replace(/\D/g, "")
+      : "";
+    const parsed = normalized ? Number(normalized) : NaN;
     if (Number.isFinite(parsed) && parsed > item.maxQty) {
       toast.error(`${t("admin.posInsufficientStock")} — ${item.name}`);
     }
@@ -1693,11 +1741,15 @@ export function AdminPosPanel() {
                 hideLabel
                 type="text"
                 inputMode="numeric"
-                value={formatAmountInputValue(row.amount, locale, true)}
+                dir="ltr"
+                value={amountDrafts[`pay:${idx}`] ?? formatAmountInputValue(row.amount, locale, true)}
                 inputClassName="h-[34px] py-1.5 max-lg:h-[42px] max-lg:text-lg max-lg:pe-14"
-                onChange={(e) =>
-                  updatePaymentRow(idx, { amount: parseUnitPrice(e.target.value) })
-                }
+                onChange={(e) => {
+                  const display = applyNumericDigitDisplay(e.currentTarget, true);
+                  setAmountDraft(`pay:${idx}`, display);
+                  updatePaymentRow(idx, { amount: parseUnitPrice(display) });
+                }}
+                onBlur={() => setAmountDraft(`pay:${idx}`, undefined)}
               />
               {/* واحد پول کنار مبلغ — فقط در ویو موبایل (مودال ثبت) */}
               <span className="pointer-events-none absolute inset-y-0 end-3 hidden items-center text-xs font-dana text-gray-400 max-lg:flex lg:hidden">
@@ -2281,8 +2333,14 @@ export function AdminPosPanel() {
                         <input
                           type="text"
                           inputMode="numeric"
-                          value={formatAmountInputValue(item.unitPrice, locale, false)}
-                          onChange={(e) => updateCartItem(item.variationId, { unitPrice: parseUnitPrice(e.target.value) })}
+                          dir="ltr"
+                          value={amountDrafts[`price:${item.variationId}`] ?? formatAmountInputValue(item.unitPrice, locale, false)}
+                          onChange={(e) => {
+                            const display = applyNumericDigitDisplay(e.currentTarget, true);
+                            setAmountDraft(`price:${item.variationId}`, display);
+                            updateCartItem(item.variationId, { unitPrice: parseUnitPrice(display) });
+                          }}
+                          onBlur={() => setAmountDraft(`price:${item.variationId}`, undefined)}
                           aria-label={t("admin.posPrice")}
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />
@@ -2307,14 +2365,8 @@ export function AdminPosPanel() {
                             type="text"
                             inputMode="numeric"
                             dir="ltr"
-                            value={
-                              qtyDrafts[item.variationId] !== undefined
-                                ? locale === "fa"
-                                  ? toPersianDigits(qtyDrafts[item.variationId])
-                                  : qtyDrafts[item.variationId]
-                                : formatIntegerDigits(item.qty, locale)
-                            }
-                            onChange={(e) => handleQtyInput(item, e.target.value)}
+                            value={qtyDrafts[item.variationId] ?? formatIntegerDigits(item.qty, locale)}
+                            onChange={(e) => handleQtyInput(item, e.currentTarget)}
                             onBlur={() => commitQtyInput(item)}
                             aria-label={t("admin.posQty")}
                             className="h-[38px] w-12 shrink-0 rounded-xl border border-gray-200 bg-white px-0.5 text-center text-sm font-dana-demibold tabular-nums text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
@@ -2365,9 +2417,12 @@ export function AdminPosPanel() {
                         <input
                           type="text"
                           inputMode="numeric"
-                          value={formatAmountInputValue(item.discount, locale, true)}
+                          dir="ltr"
+                          value={amountDrafts[`discount:${item.variationId}`] ?? formatAmountInputValue(item.discount, locale, true)}
                           onChange={(e) => {
-                            const parsed = parseUnitPrice(e.target.value);
+                            const display = applyNumericDigitDisplay(e.currentTarget, true);
+                            setAmountDraft(`discount:${item.variationId}`, display);
+                            const parsed = parseUnitPrice(display);
                             const maxDiscount =
                               item.discountType === "percent"
                                 ? 100
@@ -2376,6 +2431,7 @@ export function AdminPosPanel() {
                               discount: Math.min(parsed, maxDiscount),
                             });
                           }}
+                          onBlur={() => setAmountDraft(`discount:${item.variationId}`, undefined)}
                           aria-label={t("admin.posDiscount")}
                           placeholder=""
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
