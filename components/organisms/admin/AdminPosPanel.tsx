@@ -2225,7 +2225,7 @@ export function AdminPosPanel() {
                 <col className="w-[44px]" />
                 <col className="max-lg:w-[160px]" />
                 <col className="w-[120px]" />
-                <col className="w-[110px]" />
+                <col className="w-[144px]" />
                 <col className="w-[110px] max-lg:w-[110px]" />
                 <col
                   className={
@@ -2287,8 +2287,9 @@ export function AdminPosPanel() {
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         />
                       </td>
-                      <td className="px-3 py-2.5 text-center align-middle">
-                        {/* استپر تعداد: + و − در دو سمت فیلد ورود دستی — هم‌قد فیلدهای کناری (h-[38px]) */}
+                      <td className="px-1.5 py-2.5 text-center align-middle">
+                        {/* استپر تعداد: + و − در دو سمت فیلد ورود دستی — مربعی و هم‌قد فیلدهای کناری (۳۸×۳۸)؛
+                            عرض ستون ۱۴۴px تا فیلد له نشود (له‌شدن = چسبیدن عدد به لبه در RTL) */}
                         <div className="flex items-center justify-center gap-1">
                           <button
                             type="button"
@@ -2300,11 +2301,12 @@ export function AdminPosPanel() {
                               updateCartItem(item.variationId, { qty: item.qty + 1 });
                             }}
                             aria-label="افزایش تعداد"
-                            className="flex h-[38px] w-7 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
+                            className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
                           >+</button>
                           <input
                             type="text"
                             inputMode="numeric"
+                            dir="ltr"
                             value={
                               qtyDrafts[item.variationId] !== undefined
                                 ? locale === "fa"
@@ -2315,7 +2317,7 @@ export function AdminPosPanel() {
                             onChange={(e) => handleQtyInput(item, e.target.value)}
                             onBlur={() => commitQtyInput(item)}
                             aria-label={t("admin.posQty")}
-                            className="h-[38px] w-10 min-w-0 rounded-xl border border-gray-200 bg-white px-0.5 text-center text-sm font-dana-demibold tabular-nums text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                            className="h-[38px] w-12 shrink-0 rounded-xl border border-gray-200 bg-white px-0.5 text-center text-sm font-dana-demibold tabular-nums text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                           />
                           <button
                             type="button"
@@ -2327,7 +2329,7 @@ export function AdminPosPanel() {
                               updateCartItem(item.variationId, { qty: item.qty - 1 });
                             }}
                             aria-label="کاهش تعداد"
-                            className="flex h-[38px] w-7 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
+                            className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
                           >−</button>
                         </div>
                       </td>
