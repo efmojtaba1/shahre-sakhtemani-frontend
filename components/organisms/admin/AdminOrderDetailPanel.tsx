@@ -134,6 +134,8 @@ interface AdminOrderDetailPanelProps {
   backLabelKey?: string;
   /** کلید ترجمه عنوان صفحه */
   profileTitleKey?: string;
+  /** کلید ترجمه عنوان خلاصه‌شدهٔ صفحه — فقط موبایل (ردیف اول هدر) */
+  profileTitleShortKey?: string;
   /** سفارش عادی یا جزئیات مرسوله — هر دو ۳ تب */
   variant?: "order" | "shipment";
   /** تب اولیه هنگام باز شدن جزئیات */
@@ -147,6 +149,7 @@ export function AdminOrderDetailPanel({
   onBack,
   backLabelKey = "common.back",
   profileTitleKey = "admin.orderProfileTitle",
+  profileTitleShortKey = "admin.orderProfileTitleShort",
   variant = "order",
   initialTab,
   supplierId,
@@ -372,11 +375,13 @@ export function AdminOrderDetailPanel({
 
   return (
     <div className={ADMIN_PANEL_INNER_FILL_CLASS}>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+      {/* موبایل دو ردیف: (۱) عنوان خلاصه + شماره سفارش + بج وضعیت (۲) دکمه‌ها — دسکتاپ تک‌ردیف مثل قبل */}
+      <div className="flex shrink-0 flex-col gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
-              {t(profileTitleKey)}
+              <span className="lg:hidden">{t(profileTitleShortKey)}</span>
+              <span className="hidden lg:inline">{t(profileTitleKey)}</span>
             </h1>
             <span
               dir="ltr"
@@ -385,7 +390,7 @@ export function AdminOrderDetailPanel({
               {order.order_number}
             </span>
             {order.created_at && (
-              <span className="text-sm font-dana font-normal text-gray-500 dark:text-gray-400">
+              <span className="hidden text-sm font-dana font-normal text-gray-500 dark:text-gray-400 lg:inline">
                 {dateParts[0]}
                 <span dir="ltr" className="inline-block tabular-nums">
                   {orderDate}
@@ -394,9 +399,12 @@ export function AdminOrderDetailPanel({
               </span>
             )}
           </div>
-          <StatusBadge status={orderStatus} className="shrink-0" />
+          <StatusBadge
+            status={orderStatus}
+            className="shrink-0 max-lg:ms-auto"
+          />
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 max-lg:w-full">
           {activeTab === "adjustments" ? (
             // در تب اصلاحیه‌ها، اکشن‌های وضعیت سفارش جایش را دکمهٔ اصلاحیه جدید و ثبت مرجوعی می‌گیرد
             <>

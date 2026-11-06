@@ -368,6 +368,7 @@ export function AdminShipmentsPanel({
           orderNumber={selectedOrderNumber}
           onBack={closeDetail}
           profileTitleKey="admin.shipmentOrderDetailTitle"
+          profileTitleShortKey="admin.shipmentOrderDetailTitleShort"
           variant="shipment"
           initialTab={detailTab}
           supplierId={resolvedSupplierId}
