@@ -14,7 +14,12 @@ import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail"
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { normalizeFixedAttributeValues } from "@/lib/admin-fixed-attribute-values";
-import { formatAmountDigits, formatIntegerDigits } from "@/lib/i18n/format";
+import {
+  ensureDigitsForLocale,
+  formatAmountDigits,
+  formatIntegerDigits,
+  normalizeAmountDigits,
+} from "@/lib/i18n/format";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
@@ -2172,6 +2177,8 @@ export function AdminProductForm({
                     hideLabel={vi !== 0}
                     placeholder=""
                     showUnitAdornment={false}
+                    compact
+                    inputClassName="lg:text-base!"
                     className={VARIANT_NUMERIC_CENTER_CLASS}
                     value={row.price}
                     onChange={(price) => updateVariant(vi, { price })}
@@ -2193,6 +2200,8 @@ export function AdminProductForm({
                       hideLabel={vi !== 0}
                       placeholder=""
                       showUnitAdornment={false}
+                      compact
+                      inputClassName="lg:text-base!"
                       className={VARIANT_NUMERIC_CENTER_CLASS}
                       value={row.credit_price ?? 0}
                       onChange={(price) =>
@@ -2217,13 +2226,25 @@ export function AdminProductForm({
                     label={vi === 0 ? t("admin.stock") : ""}
                     hideLabel={vi !== 0}
                     dir="ltr"
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     quantitySpinners
                     className={VARIANT_NUMERIC_CENTER_CLASS}
-                    value={row.stock === 0 ? "" : String(row.stock)}
+                    value={
+                      row.stock === 0
+                        ? ""
+                        : ensureDigitsForLocale(String(row.stock), locale)
+                    }
                     onChange={(e) =>
                       updateVariant(vi, {
-                        stock: Number(e.target.value) || 0,
+                        // ارقام فارسی/عربی به لاتین نرمال می‌شود؛ state همیشه لاتین
+                        stock:
+                          Number(
+                            normalizeAmountDigits(e.target.value).replace(
+                              /\D/g,
+                              ""
+                            )
+                          ) || 0,
                       })
                     }
                     error={
@@ -2242,14 +2263,31 @@ export function AdminProductForm({
                     label={vi === 0 ? t("admin.catalog.reorderPoint") : ""}
                     hideLabel={vi !== 0}
                     dir="ltr"
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     min={0}
                     quantitySpinners
                     className={VARIANT_NUMERIC_CENTER_CLASS}
-                    value={(row.reorder_point ?? 0) === 0 ? "" : String(row.reorder_point ?? 0)}
+                    value={
+                      (row.reorder_point ?? 0) === 0
+                        ? ""
+                        : ensureDigitsForLocale(
+                            String(row.reorder_point ?? 0),
+                            locale
+                          )
+                    }
                     onChange={(e) =>
                       updateVariant(vi, {
-                        reorder_point: Math.max(0, Number(e.target.value) || 0),
+                        // ارقام فارسی/عربی به لاتین نرمال می‌شود؛ state همیشه لاتین
+                        reorder_point: Math.max(
+                          0,
+                          Number(
+                            normalizeAmountDigits(e.target.value).replace(
+                              /\D/g,
+                              ""
+                            )
+                          ) || 0
+                        ),
                       })
                     }
                   />
