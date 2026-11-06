@@ -122,6 +122,8 @@ export function AdminPosPanel() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeProductIndex, setActiveProductIndex] = useState(-1);
   const [cart, setCart] = useState<PosCartItem[]>([]);
+  // ورود دستی تعداد: پیش‌نویس تایپ هر ردیف — حین تایپ فیلد همان چیزی را نشان می‌دهد که کاربر می‌نویسد
+  const [qtyDrafts, setQtyDrafts] = useState<Record<number, string>>({});
   // مودال اطلاعات محصول (کلیک روی نام محصول در سبد) — تنوع ردیف کلیک‌شده هایلایت می‌شود
   const [infoProductState, setInfoProductState] = useState<{
     product: PosSearchProduct;
@@ -1034,6 +1036,40 @@ export function AdminPosPanel() {
     setCart((prev) => prev.filter((c) => c.variationId !== variationId));
   };
 
+  // ── ورود دستی تعداد: ارقام فارسی/عربی → لاتین (state و payload لاتین می‌ماند)؛
+  // حین تایپ سبد با مقدار clampشده به بازه [1, موجودی] به‌روز می‌شود و فیلد خودِ تایپ را نشان می‌دهد ──
+  const handleQtyInput = (item: PosCartItem, raw: string) => {
+    const normalized = raw
+      .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+      .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+      .replace(/[٬،,\s]/g, "")
+      .replace(/\D/g, "");
+    setQtyDrafts((prev) => ({ ...prev, [item.variationId]: normalized }));
+    if (!normalized) return; // فیلد خالی وسط تایپ — مقدار سبد دست نمی‌خورد
+    const parsed = Number(normalized);
+    if (Number.isFinite(parsed)) {
+      updateCartItem(item.variationId, {
+        qty: Math.min(Math.max(parsed, 1), item.maxQty),
+      });
+    }
+  };
+
+  // پایان تایپ (blur): پیش‌نویس پاک می‌شود و فیلد مقدار نهایی سبد را نشان می‌دهد؛
+  // اگر تایپ از سقف موجودی گذشته بود مثل دکمهٔ + توست موجودی می‌آید
+  const commitQtyInput = (item: PosCartItem) => {
+    const draft = qtyDrafts[item.variationId];
+    setQtyDrafts((prev) => {
+      if (prev[item.variationId] === undefined) return prev;
+      const next = { ...prev };
+      delete next[item.variationId];
+      return next;
+    });
+    const parsed = draft ? Number(draft) : NaN;
+    if (Number.isFinite(parsed) && parsed > item.maxQty) {
+      toast.error(`${t("admin.posInsufficientStock")} — ${item.name}`);
+    }
+  };
+
   // ── تغییر نوع فروش (نقدی/امانی) ──
   const handleSaleTypeChange = (type: "cash" | "credit") => {
     // مشتری گذری یا فاکتور رسمی نمی‌تواند امانی بخرد
@@ -1732,35 +1768,39 @@ export function AdminPosPanel() {
           <span>{formatMoney(originalPaid)}</span>
         </div>
       )}
-      <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
-        <span>
-          {isPayoutMode
-            ? t("admin.posPayToCustomer")
-            : isEditing
-              ? t("admin.posDue")
-              : "قابل پرداخت"}
-        </span>
-        {isPayoutMode ? (
-          <span className="font-dana-demibold text-red-500">
-            {formatMoney(overpayAmount)}
+      {/* باقیمانده فقط وقتی نمایش داده می‌شود که واقعاً مانده داشته باشد —
+          فاکتور تسویه‌شده در حال ویرایش ردیف صفر نشان نمی‌دهد (پرداخت به مشتری جدا و همیشه نمایش) */}
+      {(!isEditing || isPayoutMode || paymentTarget > 0) && (
+        <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
+          <span>
+            {isPayoutMode
+              ? t("admin.posPayToCustomer")
+              : isEditing
+                ? t("admin.posDue")
+                : "قابل پرداخت"}
           </span>
-        ) : (
-          <button
-            type="button"
-            onClick={injectFinalAmount}
-            disabled={!canInjectFinalAmount || isProforma}
-            title={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
-            aria-label={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
-            className={
-              canInjectFinalAmount
-                ? "cursor-pointer rounded-lg px-1 font-dana-demibold text-orange-500 transition hover:text-orange-600 dark:text-orange-300 dark:hover:text-orange-200"
-                : "font-dana-demibold"
-            }
-          >
-            {formatMoney(paymentTarget)}
-          </button>
-        )}
-      </div>
+          {isPayoutMode ? (
+            <span className="font-dana-demibold text-red-500">
+              {formatMoney(overpayAmount)}
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={injectFinalAmount}
+              disabled={!canInjectFinalAmount || isProforma}
+              title={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
+              aria-label={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
+              className={
+                canInjectFinalAmount
+                  ? "cursor-pointer rounded-lg px-1 font-dana-demibold text-orange-500 transition hover:text-orange-600 dark:text-orange-300 dark:hover:text-orange-200"
+                  : "font-dana-demibold"
+              }
+            >
+              {formatMoney(paymentTarget)}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -2248,7 +2288,7 @@ export function AdminPosPanel() {
                         />
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle">
-                        {/* استپر تعداد مثل مودال اسکن با دوربین: + و − در دو سمت تعداد */}
+                        {/* استپر تعداد: + و − در دو سمت فیلد ورود دستی — هم‌قد فیلدهای کناری (h-[38px]) */}
                         <div className="flex items-center justify-center gap-1">
                           <button
                             type="button"
@@ -2260,11 +2300,23 @@ export function AdminPosPanel() {
                               updateCartItem(item.variationId, { qty: item.qty + 1 });
                             }}
                             aria-label="افزایش تعداد"
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
+                            className="flex h-[38px] w-7 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
                           >+</button>
-                          <span className="min-w-8 text-center text-sm font-dana-demibold tabular-nums text-zinc-700 dark:text-white">
-                            {formatIntegerDigits(item.qty, locale)}
-                          </span>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={
+                              qtyDrafts[item.variationId] !== undefined
+                                ? locale === "fa"
+                                  ? toPersianDigits(qtyDrafts[item.variationId])
+                                  : qtyDrafts[item.variationId]
+                                : formatIntegerDigits(item.qty, locale)
+                            }
+                            onChange={(e) => handleQtyInput(item, e.target.value)}
+                            onBlur={() => commitQtyInput(item)}
+                            aria-label={t("admin.posQty")}
+                            className="h-[38px] w-10 min-w-0 rounded-xl border border-gray-200 bg-white px-0.5 text-center text-sm font-dana-demibold tabular-nums text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                          />
                           <button
                             type="button"
                             onClick={() => {
@@ -2275,7 +2327,7 @@ export function AdminPosPanel() {
                               updateCartItem(item.variationId, { qty: item.qty - 1 });
                             }}
                             aria-label="کاهش تعداد"
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
+                            className="flex h-[38px] w-7 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
                           >−</button>
                         </div>
                       </td>
