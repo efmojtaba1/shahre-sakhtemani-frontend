@@ -130,6 +130,20 @@ export function AdminUserCreatePanel({
     ],
     [t]
   );
+  const emailField = (
+    <Input
+      label={t("admin.email")}
+      value={email}
+      dir="ltr"
+      type="email"
+      autoComplete="off"
+      error={fieldErrors.email}
+      inlineError
+      onErrorDismiss={() => clearFieldError("email")}
+      onChange={(e) => setEmail(e.target.value)}
+      className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
+    />
+  );
 
   function clearFieldError(key: UserCreateFieldKey) {
     setFieldErrors((prev) => {
@@ -242,7 +256,7 @@ export function AdminUserCreatePanel({
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
             <div
               className={`${USER_CREATE_ROW_IDENTITY_CLASS} ${
-                isEditing ? "sm:grid-cols-3" : ""
+                isEditing ? "sm:grid-cols-4" : ""
               }`}
             >
               <Input
@@ -280,6 +294,7 @@ export function AdminUserCreatePanel({
                 onChange={(e) => setNationalCode(digitsOnly(e.target.value))}
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
+              {isEditing && emailField}
               {!isEditing && (
                 <SearchableSelect
                   label={t("admin.role")}
@@ -306,48 +321,35 @@ export function AdminUserCreatePanel({
               />
             )}
 
-            <div className={USER_CREATE_ROW_CREDENTIALS_CLASS}>
-              <Input
-                label={t("admin.email")}
-                value={email}
-                dir="ltr"
-                type="email"
-                autoComplete="off"
-                error={fieldErrors.email}
-                inlineError
-                onErrorDismiss={() => clearFieldError("email")}
-                onChange={(e) => setEmail(e.target.value)}
-                className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
-              />
-              {!isEditing && (
-                <>
-                  <Input
-                    label={t("auth.passwordLabel")}
-                    value={password}
-                    dir="ltr"
-                    type="password"
-                    autoComplete="new-password"
-                    error={fieldErrors.password}
-                    inlineError
-                    onErrorDismiss={() => clearFieldError("password")}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
-                  />
-                  <Input
-                    label={t("auth.confirmPassword")}
-                    value={confirmPassword}
-                    dir="ltr"
-                    type="password"
-                    autoComplete="new-password"
-                    error={fieldErrors.password_confirmation}
-                    inlineError
-                    onErrorDismiss={() => clearFieldError("password_confirmation")}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
-                  />
-                </>
-              )}
-            </div>
+            {!isEditing && (
+              <div className={USER_CREATE_ROW_CREDENTIALS_CLASS}>
+                {emailField}
+                <Input
+                  label={t("auth.passwordLabel")}
+                  value={password}
+                  dir="ltr"
+                  type="password"
+                  autoComplete="new-password"
+                  error={fieldErrors.password}
+                  inlineError
+                  onErrorDismiss={() => clearFieldError("password")}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
+                />
+                <Input
+                  label={t("auth.confirmPassword")}
+                  value={confirmPassword}
+                  dir="ltr"
+                  type="password"
+                  autoComplete="new-password"
+                  error={fieldErrors.password_confirmation}
+                  inlineError
+                  onErrorDismiss={() => clearFieldError("password_confirmation")}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
+                />
+              </div>
+            )}
 
             <ProvinceCityFields
               value={location}

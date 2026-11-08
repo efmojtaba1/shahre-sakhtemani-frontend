@@ -133,7 +133,7 @@ export function useUpdateAdminUser() {
       const data = await queryFetch<{ data: AdminUserApiResponse }>(
         `/backend/admin/users/${userId}`,
         {
-          method: "PUT",
+          method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         }
