@@ -535,9 +535,15 @@ export function AdminPosPanel() {
   // نام معتبر (غیرِ «مشتری گذری») وارد شده، مشتری انتخاب نشده، جستجو تمام شده
   // و نتیجه‌ای برنگشته → فرم ایجاد مشتری پیشنهاد می‌شود.
   const guestCustomerLabel = t("admin.posGuestCustomer");
+  const normalizeCustomerSearchText = (value: string) =>
+    value.trim().toLocaleLowerCase().replace(/ي/g, "ی").replace(/ك/g, "ک");
+  const customerSearchQueryIsCurrent =
+    normalizeCustomerSearchText(debouncedCustomerQuery) ===
+    normalizeCustomerSearchText(customer.name);
   const customerLookupMissing =
     !walkInCustomer &&
     selectedCustomerId === null &&
+    customerSearchQueryIsCurrent &&
     !searchingCustomers &&
     customer.name.trim().length >= 2 &&
     customer.name.trim() !== guestCustomerLabel &&
