@@ -2531,8 +2531,8 @@ export function AdminPosPanel() {
                           }}
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-1.5 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                         >
-                          <option value="amount">مبلغ</option>
-                          <option value="percent">درصد</option>
+                          <option value="amount">{t("admin.flashSale.typeFixed")}</option>
+                          <option value="percent">{t("admin.flashSale.typePercent")}</option>
                         </select>
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle">
