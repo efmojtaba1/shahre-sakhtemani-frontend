@@ -1204,8 +1204,17 @@ export function AdminPosPanel() {
     setActiveCustomerIndex(-1);
     if (mode === "official" && saleType === "credit") handleSaleTypeChange("cash");
     setTimeout(() => {
-      if (mode === "official" && customer.name.trim() && customer.phone.trim()) {
+      const customerDetailsAreComplete =
+        customer.name.trim() && customer.phone.trim();
+      if (customerDetailsAreComplete && mode === "official") {
         document.getElementById("pos-customer-national-code-input")?.focus();
+        return;
+      }
+      if (
+        customerDetailsAreComplete &&
+        (mode === "normal" || mode === "proforma")
+      ) {
+        searchInputRef.current?.focus();
         return;
       }
       focusCustomerNameInput();
