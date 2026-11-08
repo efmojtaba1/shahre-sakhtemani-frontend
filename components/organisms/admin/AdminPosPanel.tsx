@@ -197,8 +197,13 @@ export function AdminPosPanel() {
   /** شناسهٔ یکتای هر عملیات «پرداخت به مشتری» — برای idempotency کیف پول */
   const payoutReferenceRef = useRef<string | null>(null);
   const focusCustomerNameInput = useCallback(() => {
-    document.getElementById("pos-customer-name-input")?.focus();
-  }, []);
+    const input = document.getElementById("pos-customer-name-input");
+    if (!(input instanceof HTMLInputElement)) return;
+    input.focus();
+    if (locale === "fa" && input.value.length === 0) {
+      input.setSelectionRange(0, 0);
+    }
+  }, [locale]);
   const queryClient = useQueryClient();
 
   // ── پیش‌نویس فرم: خروج از صفحه و بازگشت، داده‌ها را نگه می‌دارد ──
@@ -2080,6 +2085,7 @@ export function AdminPosPanel() {
                 id="pos-customer-name-input"
                 label={t("admin.posCustomerName")}
                 value={customer.name}
+                dir={locale === "fa" ? "rtl" : undefined}
                 className={locale === "fa" ? "text-right" : ""}
                 enterAdvancesFocus={false}
                 trailingSlot={
