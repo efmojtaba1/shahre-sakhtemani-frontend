@@ -388,6 +388,7 @@ export function AdminFlashSaleCreatePanel({
                     error={fieldErrors.discount}
                     inlineError
                     contentCenter
+                    className="!text-center"
                     onErrorDismiss={() =>
                       setFieldErrors((p) => ({ ...p, discount: undefined }))
                     }
@@ -410,6 +411,7 @@ export function AdminFlashSaleCreatePanel({
                       fieldErrors.discount && discountPercent.trim()
                     )}
                     contentCenter
+                    className="!text-center"
                     onErrorDismiss={() =>
                       setFieldErrors((p) => ({ ...p, discount: undefined }))
                     }
@@ -443,6 +445,7 @@ export function AdminFlashSaleCreatePanel({
                   )}
                   quantitySpinners
                   contentCenter
+                  className="!text-center"
                   onErrorDismiss={() => {
                     setStockExceededMessage(null);
                     setFieldErrors((p) => ({ ...p, sale_quantity: undefined }));
