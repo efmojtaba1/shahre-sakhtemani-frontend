@@ -163,6 +163,7 @@ export function AdminPosPanel() {
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [activeCustomerIndex, setActiveCustomerIndex] = useState(-1);
   const [showCreateCustomer, setShowCreateCustomer] = useState(false);
+  const [editingCustomerProfile, setEditingCustomerProfile] = useState(false);
   /** نوع فاکتور POS — عادی / رسمی / پیش‌فاکتور (پیش‌فاکتور فقط سند است، فروش ثبت نمی‌شود) */
   const [invoiceMode, setInvoiceMode] = useState<
     "normal" | "official" | "proforma"
@@ -538,6 +539,14 @@ export function AdminPosPanel() {
         : 0);
   const openCreateCustomer = () => {
     setCustomerSearchOpen(false);
+    setEditingCustomerProfile(false);
+    setShowCreateCustomer(true);
+  };
+
+  const openEditCustomer = () => {
+    if (selectedCustomerId === null) return;
+    setCustomerSearchOpen(false);
+    setEditingCustomerProfile(true);
     setShowCreateCustomer(true);
   };
 
@@ -1020,11 +1029,6 @@ export function AdminPosPanel() {
       .catch(() => {
         /* خطای جستجو بی‌صدا رد می‌شود — فرم مشتری گذری سر جایش می‌ماند */
       });
-  };
-
-  // فوکوس فیلد موبایل با نام وارد‌شده و بدون نتیجه — فرم ایجاد مشتری باز می‌شود
-  const handleCustomerPhoneFocus = () => {
-    if (customerLookupMissing) openCreateCustomer();
   };
 
   // ── اسکن بارکد/QR و افزودن فوری محصول به سبد ──
@@ -1643,26 +1647,49 @@ export function AdminPosPanel() {
     searchInputRef.current?.focus();
   }, []);
 
-  // ── فرم ایجاد مشتری (وقتی مشتری در لیست کاربران یافت نشد) ──
+  // ── فرم ایجاد/ویرایش مشتری ──
   if (showCreateCustomer) {
     return (
       <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
         <AdminUserCreatePanel
-          initialValues={{ name: customer.name, mobile: customer.phone }}
-          submitLabel={t("admin.posCreateCustomerAndContinue")}
+          initialValues={
+            editingCustomerProfile
+              ? undefined
+              : { name: customer.name, mobile: customer.phone }
+          }
+          editUser={
+            editingCustomerProfile && selectedCustomerId !== null
+              ? {
+                  id: selectedCustomerId,
+                  name: customer.name,
+                  mobile: customer.phone,
+                  email: customerSearchResults.find(
+                    (result) => result.id === selectedCustomerId
+                  )?.email ?? "",
+                  national_code: customer.nationalCode,
+                }
+              : undefined
+          }
+          submitLabel={
+            editingCustomerProfile
+              ? t("admin.posEditCustomerAndContinue")
+              : t("admin.posCreateCustomerAndContinue")
+          }
           optionalCredentials
           onBack={() => {
             setShowCreateCustomer(false);
+            setEditingCustomerProfile(false);
             // بازگشت بدون ایجاد — فوکوس روی جستجوی محصول
             setTimeout(() => searchInputRef.current?.focus(), 0);
           }}
           onCreated={(createdUser) => {
             setShowCreateCustomer(false);
+            setEditingCustomerProfile(false);
             if (createdUser) {
               setCustomer({
                 name: createdUser.name || customer.name,
                 phone: String(createdUser.phone ?? createdUser.mobile ?? customer.phone),
-                nationalCode: customer.nationalCode,
+                nationalCode: createdUser.national_code ?? customer.nationalCode,
               });
               setSelectedCustomerId(Number(createdUser.id));
               setWalkInCustomer(false);
@@ -1965,45 +1992,61 @@ export function AdminPosPanel() {
             customerSearchOpen ? "max-lg:z-[60]" : "max-lg:z-0"
           }`}
         >
-          <Input
-            id="pos-customer-name-input"
-            label={t("admin.posCustomerName")}
-            value={customer.name}
-            enterAdvancesFocus={false}
-            trailingSlot={
+          <div className="flex items-end gap-1">
+            <div className="min-w-0 flex-1">
+              <Input
+                id="pos-customer-name-input"
+                label={t("admin.posCustomerName")}
+                value={customer.name}
+                enterAdvancesFocus={false}
+                trailingSlot={
+                  <button
+                    type="button"
+                    aria-label={t("admin.posCustomerName")}
+                    aria-expanded={customerSearchOpen}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => setCustomerSearchOpen((open) => !open)}
+                    className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+                  >
+                    <Icon
+                      name="chevron-down"
+                      className={`h-4 w-4 transition-transform ${customerSearchOpen ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                }
+                onFocus={(event) => {
+                  setCustomerSearchOpen(true);
+                  if (walkInCustomer) event.currentTarget.select();
+                }}
+                onBlur={() => window.setTimeout(() => setCustomerSearchOpen(false), 120)}
+                onKeyDown={handleCustomerNameKeyDown}
+                onChange={(event) => {
+                  const name = event.target.value;
+                  setCustomer((current) => ({
+                    name,
+                    phone: selectedCustomerId === null ? current.phone : "",
+                    nationalCode: selectedCustomerId === null ? current.nationalCode : "",
+                  }));
+                  setWalkInCustomer(false);
+                  setSelectedCustomerId(null);
+                  setCustomerSearchOpen(true);
+                  setActiveCustomerIndex(-1);
+                }}
+              />
+            </div>
+            {selectedCustomerId !== null && (
               <button
                 type="button"
-                aria-label={t("admin.posCustomerName")}
-                aria-expanded={customerSearchOpen}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => setCustomerSearchOpen((open) => !open)}
-                className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+                onClick={openEditCustomer}
+                title={t("admin.editUserTitle")}
+                aria-label={t("admin.editUserTitle")}
+                className="mb-0.5 h-10 shrink-0 rounded-xl border border-gray-200 px-2.5 text-xs font-dana-medium text-zinc-600 transition hover:border-orange-300 hover:text-orange-600 dark:border-white/15 dark:text-gray-300 dark:hover:text-orange-300"
               >
-                <Icon
-                  name="chevron-down"
-                  className={`h-4 w-4 transition-transform ${customerSearchOpen ? "rotate-180" : ""}`}
-                />
+                {t("common.edit")}
               </button>
-            }
-            onFocus={(event) => {
-              setCustomerSearchOpen(true);
-              if (walkInCustomer) event.currentTarget.select();
-            }}
-            onBlur={() => window.setTimeout(() => setCustomerSearchOpen(false), 120)}
-            onKeyDown={handleCustomerNameKeyDown}
-            onChange={(event) => {
-              const name = event.target.value;
-              setCustomer((current) => ({
-                name,
-                phone: selectedCustomerId === null ? current.phone : "",
-                nationalCode: selectedCustomerId === null ? current.nationalCode : "",
-              }));
-              setWalkInCustomer(false);
-              setSelectedCustomerId(null);
-              setCustomerSearchOpen(true);
-              setActiveCustomerIndex(-1);
-            }}
-          />
+            )}
+          </div>
           {customerSearchOpen && (
             <div className="scrollbar-ghost absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
               <button
@@ -2097,7 +2140,6 @@ export function AdminPosPanel() {
                 phone: normalizeAmountDigits(event.target.value).replace(/\D/g, "").slice(0, 20),
               }));
             }}
-            onFocus={handleCustomerPhoneFocus}
             onBlur={handleCustomerPhoneBlur}
           />
         </div>

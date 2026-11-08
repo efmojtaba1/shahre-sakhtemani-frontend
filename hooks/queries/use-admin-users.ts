@@ -36,10 +36,10 @@ export function useAdminUser(id: number | null) {
 export type CreateAdminUserBody = {
   name: string;
   /** ایمیل/رمز اختیاری — مشتریِ فروش حضوری ممکن است حساب کامل نداشته باشد */
-  email?: string;
+  email?: string | null;
   password?: string;
   password_confirmation?: string;
-  national_code?: string;
+  national_code?: string | null;
   mobile?: string;
   role?: "customer" | "supplier";
   province?: string;
@@ -66,6 +66,38 @@ export function useCreateAdminUser() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.users() });
+    },
+  });
+}
+
+export function useUpdateAdminUser() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      body,
+    }: {
+      userId: number;
+      body: CreateAdminUserBody;
+    }) => {
+      const data = await queryFetch<{ data: MockAdminUser }>(
+        `/backend/admin/users/${userId}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      );
+      return normalizeAdminUser(data.data) as CreatedAdminUser;
+    },
+    onSuccess: (user) => {
+      qc.setQueryData(queryKeys.admin.user(user.id), user);
+      qc.setQueryData<MockAdminUser[]>(queryKeys.admin.users(), (prev) =>
+        prev?.map((item) => (item.id === user.id ? user : item))
+      );
+      qc.invalidateQueries({ queryKey: queryKeys.admin.users() });
+      qc.invalidateQueries({ queryKey: ["admin", "pos", "customers"] });
     },
   });
 }

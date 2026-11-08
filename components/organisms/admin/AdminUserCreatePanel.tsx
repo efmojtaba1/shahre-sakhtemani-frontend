@@ -10,6 +10,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import type { ProvinceCityValue } from "@/lib/iran-locations/types";
 import {
   useCreateAdminUser,
+  useUpdateAdminUser,
   type CreateAdminUserBody,
   type CreatedAdminUser,
 } from "@/hooks/queries/use-admin-users";
@@ -34,6 +35,8 @@ interface AdminUserCreatePanelProps {
   onCreated: (user?: CreatedAdminUser) => void;
   /** مقادیر اولیه از فرم فراخوان (مثلاً POS: نام/موبایل خریدار) */
   initialValues?: { name?: string; mobile?: string };
+  /** مشتری موجود برای ویرایش از فرم POS */
+  editUser?: Pick<CreatedAdminUser, "id" | "name" | "mobile" | "email" | "national_code">;
   /** متن دکمه ثبت — در حالت POS «ایجاد مشتری و ادامه فروش» */
   submitLabel?: string;
   /** (deprecated) قبلاً ایمیل/رمز را اختیاری می‌کرد؛ حالا در همه حالت‌ها اختیاری‌اند - برای سازگاری POS حفظ شده */
@@ -100,17 +103,20 @@ export function AdminUserCreatePanel({
   onBack,
   onCreated,
   initialValues,
+  editUser,
   submitLabel,
 }: AdminUserCreatePanelProps) {
   const { t, dir: localeDir } = useLocale();
   const create = useCreateAdminUser();
+  const update = useUpdateAdminUser();
+  const isEditing = Boolean(editUser);
 
-  const [name, setName] = useState(initialValues?.name ?? "");
-  const [email, setEmail] = useState("");
+  const [name, setName] = useState(editUser?.name ?? initialValues?.name ?? "");
+  const [email, setEmail] = useState(editUser?.email ?? "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [nationalCode, setNationalCode] = useState("");
-  const [mobile, setMobile] = useState(initialValues?.mobile ?? "");
+  const [nationalCode, setNationalCode] = useState(editUser?.national_code ?? "");
+  const [mobile, setMobile] = useState(editUser?.mobile ?? initialValues?.mobile ?? "");
   const [role, setRole] = useState<"customer" | "supplier">("customer");
   const [shopName, setShopName] = useState("");
   const [location, setLocation] = useState<ProvinceCityValue>(EMPTY_LOCATION);
@@ -148,7 +154,7 @@ export function AdminUserCreatePanel({
       errors.national_code = t("admin.validation.nationalIdInvalid");
     }
     // ایمیل اختیاری — اما اگر وارد شد، رمز و تکرارش اجباری است
-    if (email.trim()) {
+    if (!isEditing && email.trim()) {
       if (!password.trim()) {
         errors.password = t("auth.validation.passwordRequired");
       }
@@ -178,7 +184,7 @@ export function AdminUserCreatePanel({
       email: email.trim() || undefined,
       password: password.trim() || undefined,
       password_confirmation: confirmPassword.trim() || undefined,
-      national_code: nationalCode.trim() || undefined,
+      national_code: isEditing ? nationalCode.trim() || null : nationalCode.trim() || undefined,
       mobile: mobile.trim(),
       role,
       province: location.provinceName.trim() || undefined,
@@ -189,8 +195,10 @@ export function AdminUserCreatePanel({
     };
 
     try {
-      const createdUser = await create.mutateAsync(body);
-      onCreated(createdUser);
+      const savedUser = editUser
+        ? await update.mutateAsync({ userId: editUser.id, body })
+        : await create.mutateAsync(body);
+      onCreated(savedUser);
     } catch (err) {
       const apiError = err as ApiError;
       const rawErrors = apiError.errors ?? {};
@@ -220,7 +228,7 @@ export function AdminUserCreatePanel({
     >
       <div className="flex shrink-0 items-center justify-between gap-3">
         <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
-          {t("admin.createUserTitle")}
+          {isEditing ? t("admin.editUserTitle") : t("admin.createUserTitle")}
         </h1>
         <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
           <AdminBackIcon />
@@ -231,7 +239,11 @@ export function AdminUserCreatePanel({
       <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
         <div className={ADMIN_USER_CREATE_INNER_CLASS}>
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
-            <div className={USER_CREATE_ROW_IDENTITY_CLASS}>
+            <div
+              className={`${USER_CREATE_ROW_IDENTITY_CLASS} ${
+                isEditing ? "sm:grid-cols-3" : ""
+              }`}
+            >
               <Input
                 label={t("checkout.fullName")}
                 value={name}
@@ -267,19 +279,21 @@ export function AdminUserCreatePanel({
                 onChange={(e) => setNationalCode(digitsOnly(e.target.value))}
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
-              <SearchableSelect
-                label={t("admin.role")}
-                options={roleOptions}
-                value={roleOptions.find((o) => o.id === role)?.name ?? ""}
-                selectedId={role}
-                onChange={(_n, id) =>
-                  setRole(id === "supplier" ? "supplier" : "customer")
-                }
-                required
-              />
+              {!isEditing && (
+                <SearchableSelect
+                  label={t("admin.role")}
+                  options={roleOptions}
+                  value={roleOptions.find((o) => o.id === role)?.name ?? ""}
+                  selectedId={role}
+                  onChange={(_n, id) =>
+                    setRole(id === "supplier" ? "supplier" : "customer")
+                  }
+                  required
+                />
+              )}
             </div>
 
-            {role === "supplier" && (
+            {!isEditing && role === "supplier" && (
               <Input
                 label={t("admin.shopName")}
                 value={shopName}
@@ -291,101 +305,107 @@ export function AdminUserCreatePanel({
               />
             )}
 
-            <div className={USER_CREATE_ROW_CREDENTIALS_CLASS}>
-              <Input
-                label={t("admin.email")}
-                value={email}
-                dir="ltr"
-                type="email"
-                autoComplete="off"
-                error={fieldErrors.email}
-                inlineError
-                onErrorDismiss={() => clearFieldError("email")}
-                onChange={(e) => setEmail(e.target.value)}
-                className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
-              />
-              <Input
-                label={t("auth.passwordLabel")}
-                value={password}
-                dir="ltr"
-                type="password"
-                autoComplete="new-password"
-                error={fieldErrors.password}
-                inlineError
-                onErrorDismiss={() => clearFieldError("password")}
-                onChange={(e) => setPassword(e.target.value)}
-                className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
-              />
-              <Input
-                label={t("auth.confirmPassword")}
-                value={confirmPassword}
-                dir="ltr"
-                type="password"
-                autoComplete="new-password"
-                error={fieldErrors.password_confirmation}
-                inlineError
-                onErrorDismiss={() => clearFieldError("password_confirmation")}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
-              />
-            </div>
-
-            <ProvinceCityFields
-              value={location}
-              onChange={setLocation}
-              className="shrink-0"
-              provinceError={fieldErrors.province}
-              cityError={fieldErrors.city}
-              inlineErrors
-              onProvinceErrorDismiss={() => clearFieldError("province")}
-              onCityErrorDismiss={() => clearFieldError("city")}
-              requiredStars={false}
-              trailingField={
+            {!isEditing && (
+              <div className={USER_CREATE_ROW_CREDENTIALS_CLASS}>
                 <Input
-                  label={t("admin.postalCode")}
-                  value={postalCode}
+                  label={t("admin.email")}
+                  value={email}
                   dir="ltr"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  autoComplete="postal-code"
-                  onChange={(e) => setPostalCode(digitsOnly(e.target.value))}
+                  type="email"
+                  autoComplete="off"
+                  error={fieldErrors.email}
+                  inlineError
+                  onErrorDismiss={() => clearFieldError("email")}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
                 />
-              }
-            />
+                <Input
+                  label={t("auth.passwordLabel")}
+                  value={password}
+                  dir="ltr"
+                  type="password"
+                  autoComplete="new-password"
+                  error={fieldErrors.password}
+                  inlineError
+                  onErrorDismiss={() => clearFieldError("password")}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
+                />
+                <Input
+                  label={t("auth.confirmPassword")}
+                  value={confirmPassword}
+                  dir="ltr"
+                  type="password"
+                  autoComplete="new-password"
+                  error={fieldErrors.password_confirmation}
+                  inlineError
+                  onErrorDismiss={() => clearFieldError("password_confirmation")}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
+                />
+              </div>
+            )}
 
-            <div className="flex min-h-0 flex-1 flex-col gap-1">
-              <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
-                {t("admin.address")}
-              </label>
-              <textarea
-                value={streetAddress}
-                onFocus={() => {
-                  if (fieldErrors.address) clearFieldError("address");
-                }}
-                onChange={(e) => {
-                  setStreetAddress(e.target.value);
-                  if (fieldErrors.address) clearFieldError("address");
-                }}
-                placeholder={
-                  addressInvalid ? fieldErrors.address : undefined
+            {!isEditing && (
+              <ProvinceCityFields
+                value={location}
+                onChange={setLocation}
+                className="shrink-0"
+                provinceError={fieldErrors.province}
+                cityError={fieldErrors.city}
+                inlineErrors
+                onProvinceErrorDismiss={() => clearFieldError("province")}
+                onCityErrorDismiss={() => clearFieldError("city")}
+                requiredStars={false}
+                trailingField={
+                  <Input
+                    label={t("admin.postalCode")}
+                    value={postalCode}
+                    dir="ltr"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="postal-code"
+                    onChange={(e) => setPostalCode(digitsOnly(e.target.value))}
+                  />
                 }
-                aria-invalid={addressInvalid || undefined}
-                className={`${ADMIN_USER_CREATE_USER_ADDRESS_CLASS} ${
-                  addressInvalid
-                    ? `border-red-500 placeholder:text-red-500 dark:placeholder:text-red-400 ${inlineErrorInputClass(localeDir)}`
-                    : ""
-                }`}
               />
-            </div>
+            )}
+
+            {!isEditing && (
+              <div className="flex min-h-0 flex-1 flex-col gap-1">
+                <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
+                  {t("admin.address")}
+                </label>
+                <textarea
+                  value={streetAddress}
+                  onFocus={() => {
+                    if (fieldErrors.address) clearFieldError("address");
+                  }}
+                  onChange={(e) => {
+                    setStreetAddress(e.target.value);
+                    if (fieldErrors.address) clearFieldError("address");
+                  }}
+                  placeholder={
+                    addressInvalid ? fieldErrors.address : undefined
+                  }
+                  aria-invalid={addressInvalid || undefined}
+                  className={`${ADMIN_USER_CREATE_USER_ADDRESS_CLASS} ${
+                    addressInvalid
+                      ? `border-red-500 placeholder:text-red-500 dark:placeholder:text-red-400 ${inlineErrorInputClass(localeDir)}`
+                      : ""
+                  }`}
+                />
+              </div>
+            )}
           </div>
 
           <div className={`shrink-0 border-t pt-2 ${ADMIN_USER_DIVIDER_CLASS}`}>
             <button
               type="submit"
-              disabled={create.isPending}
+              disabled={create.isPending || update.isPending}
               className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
-              {create.isPending
+              {create.isPending || update.isPending
                 ? t("common.saving")
                 : submitLabel ?? t("admin.addUser")}
             </button>
