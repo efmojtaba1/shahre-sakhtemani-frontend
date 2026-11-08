@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useIsMobileView } from "@/hooks/use-is-mobile-view";
 import { useRtlTextField } from "@/hooks/use-rtl-text-field";
@@ -24,6 +24,8 @@ interface AdminPanelSearchBarProps {
   /** کلاس اضافه روی input جستجو */
   inputClassName?: string;
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  /** ریف بیرونی روی input جستجو — برای فوکوس برنامه‌ای (مثلاً POS بعد از انتخاب مشتری) */
+  inputRef?: RefObject<HTMLInputElement | null>;
 }
 
 /**
@@ -39,6 +41,7 @@ export function AdminPanelSearchBar({
   endAction,
   inputClassName = "",
   onKeyDown,
+  inputRef,
 }: AdminPanelSearchBarProps) {
   const { t, dir: localeDir } = useLocale();
   const isMobileView = useIsMobileView();
@@ -78,7 +81,10 @@ export function AdminPanelSearchBar({
           </svg>
         </span>
         <input
-          ref={ref}
+          ref={(el) => {
+            ref.current = el;
+            if (inputRef) inputRef.current = el;
+          }}
           type="search"
           dir={dir}
           value={value}

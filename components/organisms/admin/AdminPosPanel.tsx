@@ -957,9 +957,15 @@ export function AdminPosPanel() {
       } else {
         setTimeout(() => searchInputRef.current?.focus(), 0);
       }
-    } else {
-      // مشتری انتخاب شد — فوکوس روی جستجوی محصول برای ادامه اسکن
+    } else if (selected.mobile.trim()) {
+      // مشتری دارای شماره موبایل — فوکوس روی جستجوی محصول برای تایپ/اسکن
       setTimeout(() => searchInputRef.current?.focus(), 0);
+    } else {
+      // مشتری بدون شماره موبایل — فیلد موبایل منتظر ورود شماره می‌ماند
+      setTimeout(
+        () => document.getElementById("pos-customer-phone-input")?.focus(),
+        0
+      );
     }
   };
 
@@ -1836,6 +1842,15 @@ export function AdminPosPanel() {
     />
   );
 
+  // فیلد موبایل: برای مشتری گذری و مشتریِ انتخاب‌شدهٔ بدونِ موبایل قابل ویرایش است؛
+  // بعد از بازیابی پیش‌نویس نتیجهٔ انتخاب در دسترس نیست — با مقدار فعلی قضاوت می‌شود
+  const phoneEditable =
+    walkInCustomer ||
+    (selectedCustomerId !== null &&
+      (selectedCustomerResult
+        ? !selectedCustomerResult.mobile.trim()
+        : !customer.phone.trim()));
+
   const saleTypeInner = (
     <>
       <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
@@ -2280,12 +2295,12 @@ export function AdminPosPanel() {
             label={t("admin.posCustomerPhone")}
             dir="ltr"
             contentCenter
-            readOnly={!walkInCustomer}
+            readOnly={!phoneEditable}
             className="text-center placeholder:whitespace-nowrap"
             inputClassName="whitespace-nowrap placeholder:text-xs sm:placeholder:text-sm"
             value={formatPhoneDisplay(customer.phone, locale)}
             placeholder={
-              walkInCustomer
+              phoneEditable
                 ? isMobileViewport
                   ? "ورود موبایل"
                   : "موبایل را وارد کنید"
@@ -2294,7 +2309,7 @@ export function AdminPosPanel() {
                   : "-"
             }
             onChange={(event) => {
-              if (!walkInCustomer) return;
+              if (!phoneEditable) return;
               setCustomer((current) => ({
                 ...current,
                 phone: normalizeAmountDigits(event.target.value).replace(/\D/g, "").slice(0, 20),
@@ -2351,6 +2366,7 @@ export function AdminPosPanel() {
             setActiveProductIndex(-1);
           }}
           onKeyDown={handleSearchKeyDown}
+          inputRef={searchInputRef}
           placeholder={t("admin.posSearchPlaceholder")}
           inputClassName="font-dana"
           endAction={
