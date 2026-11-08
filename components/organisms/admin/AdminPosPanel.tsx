@@ -1982,7 +1982,13 @@ export function AdminPosPanel() {
       {/* باقیمانده فقط وقتی نمایش داده می‌شود که واقعاً مانده داشته باشد —
           فاکتور تسویه‌شده در حال ویرایش ردیف صفر نشان نمی‌دهد (پرداخت به مشتری جدا و همیشه نمایش) */}
       {(!isEditing || isPayoutMode || paymentTarget > 0) && (
-        <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
+        <div
+          className={`flex justify-between border-t border-gray-100 pt-1 font-dana-demibold dark:border-white/10 ${
+            isPayoutMode
+              ? "text-red-500 dark:text-red-400"
+              : "text-zinc-800 dark:text-white"
+          }`}
+        >
           <span>
             {isPayoutMode
               ? t("admin.posOverpayment")
