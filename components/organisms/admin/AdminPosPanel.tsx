@@ -1788,6 +1788,7 @@ export function AdminPosPanel() {
       contentCenter
       fillHeight={isMobileViewport}
       inputMode="numeric"
+      maxLength={10}
       className="text-center placeholder:text-center"
       value={formatNationalCodeDisplay(customer.nationalCode, locale)}
       onChange={(e) =>
@@ -1796,13 +1797,15 @@ export function AdminPosPanel() {
           nationalCode: normalizeAmountDigits(e.target.value).replace(
             /\D/g,
             ""
-          ),
+          ).slice(0, 10),
         }))
       }
       onKeyDown={(event) => {
         if (event.key === "Enter") {
           event.preventDefault();
-          searchInputRef.current?.focus();
+          if (normalizeAmountDigits(customer.nationalCode).replace(/\D/g, "").length === 10) {
+            searchInputRef.current?.focus();
+          }
         }
       }}
     />
