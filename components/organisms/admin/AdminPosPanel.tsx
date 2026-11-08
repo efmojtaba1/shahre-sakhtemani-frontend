@@ -2088,7 +2088,26 @@ export function AdminPosPanel() {
                     aria-label={t("admin.posCustomerName")}
                     aria-expanded={customerSearchOpen}
                     onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => setCustomerSearchOpen((open) => !open)}
+                    onClick={() => {
+                      if (customerSearchOpen) {
+                        setCustomerSearchOpen(false);
+                        return;
+                      }
+
+                      setCustomerSearchOpen(true);
+                      if (customer.name.trim()) {
+                        const input = document.getElementById(
+                          "pos-customer-name-input"
+                        );
+                        if (input instanceof HTMLInputElement) {
+                          input.focus();
+                          input.setSelectionRange(
+                            input.value.length,
+                            input.value.length
+                          );
+                        }
+                      }
+                    }}
                     className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
                   >
                     <Icon
