@@ -2017,6 +2017,7 @@ export function AdminPosPanel() {
                 id="pos-customer-name-input"
                 label={t("admin.posCustomerName")}
                 value={customer.name}
+                className={locale === "fa" ? "text-right" : ""}
                 enterAdvancesFocus={false}
                 trailingSlot={
                   <button
