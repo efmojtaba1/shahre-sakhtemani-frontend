@@ -545,7 +545,7 @@ export function AdminIssuedInvoicesPanel() {
           </span>
           <span
             dir="ltr"
-            className="text-[10px] tabular-nums text-gray-400 dark:text-gray-500"
+            className="text-xs tabular-nums text-gray-400 dark:text-gray-500"
           >
             {formatTimeByLocale(r.date, locale)}
           </span>
