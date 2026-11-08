@@ -164,6 +164,8 @@ export function AdminPosPanel() {
   }));
   const [walkInCustomer, setWalkInCustomer] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null);
+  const [selectedCustomerResult, setSelectedCustomerResult] =
+    useState<PosCustomerSearchResult | null>(null);
   const [customerSearchOpen, setCustomerSearchOpen] = useState(true);
   const [activeCustomerIndex, setActiveCustomerIndex] = useState(-1);
   const [showCreateCustomer, setShowCreateCustomer] = useState(false);
@@ -465,7 +467,15 @@ export function AdminPosPanel() {
       .toLocaleLowerCase()
       .replace(/ي/g, "ی")
       .replace(/ك/g, "ک");
-    return customerSearchResults.filter((candidate) =>
+    const results =
+      selectedCustomerId !== null &&
+      selectedCustomerResult?.id === selectedCustomerId &&
+      !customerSearchResults.some(
+        (candidate) => candidate.id === selectedCustomerId
+      )
+        ? [...customerSearchResults, selectedCustomerResult]
+        : customerSearchResults;
+    return results.filter((candidate) =>
       [candidate.name, candidate.mobile, candidate.email]
         .filter(Boolean)
         .some((value) =>
@@ -476,7 +486,13 @@ export function AdminPosPanel() {
             .includes(query)
         )
     );
-  }, [customer.name, customerSearchResults, walkInCustomer]);
+  }, [
+    customer.name,
+    customerSearchResults,
+    selectedCustomerId,
+    selectedCustomerResult,
+    walkInCustomer,
+  ]);
   // تاریخ امروز به وقت تهران — بک‌اند created_at را با timezone Asia/Tehran ذخیره می‌کند
   // و whereDate روی همان تاریخ اعمال می‌شود؛ پس فیلتر «فاکتورهای امروز» باید همین
   // تاریخ باشد وگرنه فاکتورهای روزهای دیگر هم در مودال نمایش داده می‌شوند.
@@ -925,6 +941,7 @@ export function AdminPosPanel() {
       nationalCode: selected.national_code,
     });
     setSelectedCustomerId(selected.id);
+    setSelectedCustomerResult(selected);
     setWalkInCustomer(false);
     setCustomerSearchOpen(false);
     setActiveCustomerIndex(-1);
@@ -949,6 +966,7 @@ export function AdminPosPanel() {
   const selectWalkInCustomer = () => {
     setCustomer({ name: t("admin.posGuestCustomer"), phone: "", nationalCode: "" });
     setSelectedCustomerId(null);
+    setSelectedCustomerResult(null);
     setWalkInCustomer(true);
     setCustomerSearchOpen(false);
     setActiveCustomerIndex(-1);
@@ -1070,6 +1088,7 @@ export function AdminPosPanel() {
           nationalCode: match.national_code,
         });
         setSelectedCustomerId(match.id);
+        setSelectedCustomerResult(match);
         setWalkInCustomer(false);
         setCustomerSearchOpen(false);
         setActiveCustomerIndex(-1);
@@ -2148,6 +2167,15 @@ export function AdminPosPanel() {
                 onKeyDown={handleCustomerNameKeyDown}
                 onChange={(event) => {
                   const name = event.target.value;
+                  if (locale === "fa" && name.length === 0) {
+                    const input = event.currentTarget;
+                    window.requestAnimationFrame(() => {
+                      input.dir = "rtl";
+                      input.style.direction = "rtl";
+                      input.style.textAlign = "right";
+                      input.setSelectionRange(0, 0);
+                    });
+                  }
                   setCustomer((current) => ({
                     name,
                     phone: selectedCustomerId === null ? current.phone : "",
@@ -2155,6 +2183,7 @@ export function AdminPosPanel() {
                   }));
                   setWalkInCustomer(false);
                   setSelectedCustomerId(null);
+                  setSelectedCustomerResult(null);
                   setCustomerSearchOpen(true);
                   setActiveCustomerIndex(-1);
                 }}
