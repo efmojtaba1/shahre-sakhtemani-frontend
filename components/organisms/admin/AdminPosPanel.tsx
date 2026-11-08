@@ -154,20 +154,20 @@ export function AdminPosPanel() {
   const [paymentAmountEdited, setPaymentAmountEdited] = useState(false);
   const [autoRemainderPaymentIndex, setAutoRemainderPaymentIndex] = useState<number | null>(null);
   const [customer, setCustomer] = useState(() => ({
-    name: t("admin.posGuestCustomer"),
+    name: "",
     phone: "",
     nationalCode: "",
   }));
-  const [walkInCustomer, setWalkInCustomer] = useState(true);
+  const [walkInCustomer, setWalkInCustomer] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null);
-  const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
+  const [customerSearchOpen, setCustomerSearchOpen] = useState(true);
   const [activeCustomerIndex, setActiveCustomerIndex] = useState(-1);
   const [showCreateCustomer, setShowCreateCustomer] = useState(false);
   const [editingCustomerProfile, setEditingCustomerProfile] = useState(false);
   /** نوع فاکتور POS — عادی / رسمی / پیش‌فاکتور (پیش‌فاکتور فقط سند است، فروش ثبت نمی‌شود) */
   const [invoiceMode, setInvoiceMode] = useState<
     "normal" | "official" | "proforma"
-  >("normal");
+  >("official");
   const issueInvoice = invoiceMode === "official";
   const isProforma = invoiceMode === "proforma";
   const [lastOrder, setLastOrder] = useState<PosOrder | null>(null);
@@ -230,6 +230,11 @@ export function AdminPosPanel() {
         setInvoiceMode(draft.invoiceMode);
       }
     }
+    setCustomerSearchOpen(!draft);
+    setTimeout(() => {
+      if (draft) searchInputRef.current?.focus();
+      else focusCustomerNameInput();
+    }, 0);
     setDraftRestored(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1156,37 +1161,18 @@ export function AdminPosPanel() {
   };
 
   // ── تغییر نوع فاکتور (عادی/رسمی/پیش‌فاکتور) ──
-  // رسمی: مشتری گذری مجاز نیست — نام خالی می‌شود و فوکوس روی فیلد نام می‌رود
-  // رسمی: فروش امانی مجاز نیست — اگر امانی بود به نقدی برمی‌گردد
+  // با تغییر نوع، مشتری قبلی پاک می‌شود تا اپراتور مشتری مناسب را دوباره انتخاب کند.
   const handleInvoiceTypeChange = (mode: "normal" | "official" | "proforma") => {
-    if (mode === "official" && walkInCustomer) {
-      setCustomer({ name: "", phone: "", nationalCode: "" });
-      setWalkInCustomer(false);
-      setSelectedCustomerId(null);
-      setInvoiceMode("official");
-      if (saleType === "credit") handleSaleTypeChange("cash");
-      setCustomerSearchOpen(true);
-      setTimeout(() => focusCustomerNameInput(), 0);
-      return;
-    }
+    if (mode === invoiceMode) return;
+
     setInvoiceMode(mode);
-    // برگشت از رسمی: رسمی مشتری را خالی کرده و گذری را خاموش کرده است؛
-    // اگر مشتری انتخاب/وارد نشده باشد، بدون این بازگردانی ثبتِ عادی با
-    // مشتریِ کاملاً خالی از گاردهای handleSubmit می‌گذرد
-    if (
-      mode !== "official" &&
-      !walkInCustomer &&
-      selectedCustomerId === null &&
-      !customer.name.trim() &&
-      !customer.phone.trim()
-    ) {
-      setCustomer({ name: t("admin.posGuestCustomer"), phone: "", nationalCode: "" });
-      setWalkInCustomer(true);
-      setSelectedCustomerId(null);
-      setCustomerSearchOpen(false);
-      setActiveCustomerIndex(-1);
-    }
+    setCustomer({ name: "", phone: "", nationalCode: "" });
+    setWalkInCustomer(false);
+    setSelectedCustomerId(null);
+    setCustomerSearchOpen(true);
+    setActiveCustomerIndex(-1);
     if (mode === "official" && saleType === "credit") handleSaleTypeChange("cash");
+    setTimeout(() => focusCustomerNameInput(), 0);
   };
 
   // ── مدیریت ردیف‌های پرداخت ──
@@ -1304,20 +1290,22 @@ export function AdminPosPanel() {
   // ── ثبت فروش / ذخیرهٔ ویرایش ──
   const resetSaleForm = useCallback(() => {
     setCart([]);
-    setCustomer({ name: t("admin.posGuestCustomer"), phone: "", nationalCode: "" });
-    setWalkInCustomer(true);
+    setCustomer({ name: "", phone: "", nationalCode: "" });
+    setWalkInCustomer(false);
     setSelectedCustomerId(null);
+    setCustomerSearchOpen(true);
+    setActiveCustomerIndex(-1);
     setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
     setPaymentAmountEdited(false);
     setAutoRemainderPaymentIndex(null);
-    setInvoiceMode("normal");
+    setInvoiceMode("official");
     setEditingOrderId(null);
     setSourceProformaId(null);
     setShowMobileSubmitModal(false);
     seededEditingIdRef.current = null;
     payoutReferenceRef.current = null;
-    setTimeout(() => searchInputRef.current?.focus(), 0);
-  }, [t]);
+    setTimeout(() => focusCustomerNameInput(), 0);
+  }, [focusCustomerNameInput]);
 
   // کلیک «فروش حضوری» در سایدبار وقتی روی همین صفحه‌ایم، ناوبری same-URL است و کاری نمی‌کند —
   // در حالت تبدیل پیش‌فاکتور فرم باید به فروش عادی برگردد وگرنه کاربر بدون راه خروج گیر می‌کند
@@ -1641,11 +1629,6 @@ export function AdminPosPanel() {
   const handlePrint = (order: PosOrder) => {
     setPrintOrder(order);
   };
-
-  // فوکوس اولیه روی جستجو (آماده برای اسکنر)
-  useEffect(() => {
-    searchInputRef.current?.focus();
-  }, []);
 
   // ── فرم ایجاد/ویرایش مشتری ──
   if (showCreateCustomer) {
