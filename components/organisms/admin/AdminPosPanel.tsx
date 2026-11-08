@@ -878,8 +878,18 @@ export function AdminPosPanel() {
     setWalkInCustomer(false);
     setCustomerSearchOpen(false);
     setActiveCustomerIndex(-1);
-    // مشتری انتخاب شد — فوکوس روی جستجوی محصول برای ادامه اسکن
-    setTimeout(() => searchInputRef.current?.focus(), 0);
+    if (issueInvoice) {
+      setTimeout(
+        () =>
+          document
+            .getElementById("pos-customer-national-code-input")
+            ?.focus(),
+        0
+      );
+    } else {
+      // مشتری انتخاب شد — فوکوس روی جستجوی محصول برای ادامه اسکن
+      setTimeout(() => searchInputRef.current?.focus(), 0);
+    }
   };
 
   const selectWalkInCustomer = () => {
@@ -891,6 +901,10 @@ export function AdminPosPanel() {
     // فاکتور رسمی با مشتری گذری سازگار نیست — به عادی برمی‌گردد
     // (پیش‌فاکتور با گذری سازگار است — سند است، فروش نیست)
     if (invoiceMode === "official") setInvoiceMode("normal");
+    setTimeout(
+      () => document.getElementById("pos-customer-phone-input")?.focus(),
+      0
+    );
   };
 
   const handleCustomerNameKeyDown = (
@@ -1179,7 +1193,7 @@ export function AdminPosPanel() {
         i === idx ? { ...row, ...patch } : row
       );
       if (idx > 0 && patch.amount !== undefined) {
-        const totalDue = paymentTarget;
+        const totalDue = isPayoutMode ? overpayAmount : paymentTarget;
         const otherPayments = next.reduce(
           (sum, row, i) => (i === 0 || i === idx ? sum : sum + row.amount),
           0
@@ -1199,7 +1213,8 @@ export function AdminPosPanel() {
       // به سقف رسید، ردیف نقدی صفر می‌شود
       if (idx === 0 && showMobileSubmitModal && patch.amount !== undefined) {
         const edited = Math.max(0, Math.round(patch.amount ?? 0));
-        const remainder = Math.round(paymentTarget - edited);
+        const targetAmount = isPayoutMode ? overpayAmount : paymentTarget;
+        const remainder = Math.round(targetAmount - edited);
         const cashIdx = next.findIndex(
           (row, i) => i > 0 && row.method === "cash"
         );
@@ -1227,7 +1242,8 @@ export function AdminPosPanel() {
   const addPaymentRow = () => {
     setPaymentRows((prev) => {
       const paid = prev.reduce((sum, row) => sum + (row.amount || 0), 0);
-      const remainder = Math.max(0, Math.round(paymentTarget - paid));
+      const targetAmount = isPayoutMode ? overpayAmount : paymentTarget;
+      const remainder = Math.max(0, Math.round(targetAmount - paid));
       return [...prev, { method: "cash", amount: remainder, reference: "" }];
     });
   };
@@ -1265,8 +1281,24 @@ export function AdminPosPanel() {
     setPaymentAmountEdited(false);
   };
 
+  const injectPayoutAmount = () => {
+    setPaymentRows((rows) =>
+      rows.map((row, index) => ({
+        ...row,
+        amount: index === 0 ? overpayAmount : 0,
+      }))
+    );
+    setAmountDrafts((drafts) => {
+      const next = { ...drafts };
+      paymentRows.forEach((_, index) => delete next[`pay:${index}`]);
+      return next;
+    });
+    setAutoRemainderPaymentIndex(null);
+    setPaymentAmountEdited(true);
+  };
+
   // ── ثبت فروش / ذخیرهٔ ویرایش ──
-  const resetSaleForm = () => {
+  const resetSaleForm = useCallback(() => {
     setCart([]);
     setCustomer({ name: t("admin.posGuestCustomer"), phone: "", nationalCode: "" });
     setWalkInCustomer(true);
@@ -1281,7 +1313,19 @@ export function AdminPosPanel() {
     seededEditingIdRef.current = null;
     payoutReferenceRef.current = null;
     setTimeout(() => searchInputRef.current?.focus(), 0);
-  };
+  }, [t]);
+
+  // کلیک «فروش حضوری» در سایدبار وقتی روی همین صفحه‌ایم، ناوبری same-URL است و کاری نمی‌کند —
+  // در حالت تبدیل پیش‌فاکتور فرم باید به فروش عادی برگردد وگرنه کاربر بدون راه خروج گیر می‌کند
+  useEffect(() => {
+    if (!sourceProformaId) return;
+    const handler = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      if (target?.closest?.('a[href="/admin/pos"]')) resetSaleForm();
+    };
+    document.addEventListener("click", handler, true);
+    return () => document.removeEventListener("click", handler, true);
+  }, [sourceProformaId, resetSaleForm]);
 
   const buildSalePayload = (
     paymentsForSubmit: PaymentRow[]
@@ -1497,7 +1541,7 @@ export function AdminPosPanel() {
     if (isPayoutMode) {
       const payoutRows = paymentRows.filter((row) => row.amount > 0);
       const payoutSum = payoutRows.reduce((sum, row) => sum + row.amount, 0);
-      if (Math.abs(payoutSum - overpayAmount) >= 1000) {
+      if (Math.round(payoutSum) !== Math.round(overpayAmount)) {
         toast.error(t("admin.posPayoutMismatch"));
         return;
       }
@@ -1634,8 +1678,9 @@ export function AdminPosPanel() {
   // ── بلوک‌های مشترک فرم و مودال ثبت موبایل ──
   // در ویو موبایل، کد ملی (رسمی)، نوع فروش (عادی) و روش‌های پرداخت از فرم
   // محو می‌شوند و در مودالی که با «ثبت فروش» باز می‌شود ظاهر می‌شوند.
-  const nationalCodeInput = (
+  const nationalCodeInput = (id: string) => (
     <Input
+      id={id}
       label={t("admin.posCustomerNationalCode")}
       dir="ltr"
       contentCenter
@@ -1699,7 +1744,7 @@ export function AdminPosPanel() {
     <div className="min-w-0 md:pe-4">
       <div className="mb-1 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
         <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-          {isPayoutMode ? "روش پرداخت به مشتری" : "روش پرداخت"}
+          روش پرداخت
         </span>
         <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
           {t("admin.posPaymentAmount")}
@@ -1832,9 +1877,15 @@ export function AdminPosPanel() {
                 : "قابل پرداخت"}
           </span>
           {isPayoutMode ? (
-            <span className="font-dana-demibold text-red-500">
+            <button
+              type="button"
+              onClick={injectPayoutAmount}
+              className="cursor-pointer rounded-lg px-1 font-dana-demibold text-red-500 transition hover:text-red-600 dark:hover:text-red-400"
+              title={t("admin.posPayToCustomer")}
+              aria-label={t("admin.posPayToCustomer")}
+            >
               {formatMoney(overpayAmount)}
-            </span>
+            </button>
           ) : (
             <button
               type="button"
@@ -2022,6 +2073,7 @@ export function AdminPosPanel() {
         {/* wrapper: کلاس col-span باید روی آیتم گرید بنشیند، نه روی input داخلی */}
         <div className={`text-center ${issueInvoice ? "max-lg:col-span-2" : ""}`}>
           <Input
+            id="pos-customer-phone-input"
             label={t("admin.posCustomerPhone")}
             dir="ltr"
             contentCenter
@@ -2050,8 +2102,9 @@ export function AdminPosPanel() {
           />
         </div>
         {issueInvoice && (
-          // کد ملی در ویو موبایل به مودال ثبت منتقل می‌شود
-          <div className="max-lg:col-span-3 max-lg:hidden">{nationalCodeInput}</div>
+          <div className="max-lg:col-span-3">
+            {nationalCodeInput("pos-customer-national-code-input")}
+          </div>
         )}
         <div className={`flex h-[70px] flex-col gap-1.5 max-lg:col-span-3 max-lg:hidden ${isProforma ? "hidden" : ""}`}>
           {saleTypeInner}
@@ -2495,33 +2548,48 @@ export function AdminPosPanel() {
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            disabled={createSale.isPending || updateSale.isPending || createProforma.isPending || cart.length === 0}
-            onClick={() => {
-              // موبایل: کد ملی/نوع فروش/پرداخت‌ها در مودال ثبت‌اند — دکمه فقط مودال را باز می‌کند
-              // (پیش‌فاکتور و ویرایش مثل قبل مستقیم ثبت می‌شوند)
-              if (isMobileViewport && !isProforma && !isEditing) {
-                setShowMobileSubmitModal(true);
-                return;
-              }
-              handleSubmit();
-            }}
-            className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
-          >
-            {createSale.isPending || updateSale.isPending || createProforma.isPending ? (
-              t("admin.posSubmitting")
-            ) : (
-              <>
-                {isProforma
-                  ? t("admin.posSubmitProforma")
-                  : sourceProformaId
-                    ? t("admin.posSubmitAsInvoice")
-                    : t("admin.posSubmit")}
-                <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
-              </>
-            )}
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={createSale.isPending || updateSale.isPending || createProforma.isPending || cart.length === 0}
+              onClick={() => {
+                // موبایل: کد ملی/نوع فروش/پرداخت‌ها در مودال ثبت‌اند — دکمه فقط مودال را باز می‌کند
+                // (پیش‌فاکتور و ویرایش مثل قبل مستقیم ثبت می‌شوند)
+                if (isMobileViewport && !isProforma && !isEditing) {
+                  setShowMobileSubmitModal(true);
+                  return;
+                }
+                handleSubmit();
+              }}
+              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
+            >
+              {createSale.isPending || updateSale.isPending || createProforma.isPending ? (
+                t("admin.posSubmitting")
+              ) : (
+                <>
+                  {isProforma
+                    ? t("admin.posSubmitProforma")
+                    : sourceProformaId
+                      ? t("admin.posSubmitAsInvoice")
+                      : t("admin.posSubmit")}
+                  <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
+                </>
+              )}
+            </button>
+            {sourceProformaId ? (
+              <button
+                type="button"
+                disabled={createSale.isPending || updateSale.isPending || createProforma.isPending}
+                onClick={() => {
+                  resetSaleForm();
+                  router.push("/admin/issued-invoices");
+                }}
+                className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
+              >
+                {t("common.cancel")}
+              </button>
+            ) : null}
+          </div>
         )}
       </div>
 
@@ -2565,7 +2633,8 @@ export function AdminPosPanel() {
             </div>
             <div className="space-y-3">
               {/* رسمی: کد ملی اینجا وارد می‌شود؛ نوع فروش برای رسمی نمایش داده نمی‌شود */}
-              {issueInvoice && nationalCodeInput}
+              {issueInvoice &&
+                nationalCodeInput("pos-modal-customer-national-code-input")}
               {/* عادی: نوع فروش (نقدی/امانی) اینجا انتخاب می‌شود */}
               {!issueInvoice && !isProforma && (
                 <div className="flex flex-col gap-1.5">{saleTypeInner}</div>
