@@ -1191,8 +1191,9 @@ export function AdminPosPanel() {
   const handleInvoiceTypeChange = (mode: "normal" | "official" | "proforma") => {
     if (mode === invoiceMode) return;
 
+    const hasCustomerName = Boolean(customer.name.trim());
     setInvoiceMode(mode);
-    if (!customer.name.trim()) {
+    if (!hasCustomerName) {
       setCustomer({ name: "", phone: "", nationalCode: "" });
       setWalkInCustomer(false);
       setSelectedCustomerId(null);
@@ -1200,7 +1201,7 @@ export function AdminPosPanel() {
       setWalkInCustomer(false);
       setSelectedCustomerId(null);
     }
-    setCustomerSearchOpen(true);
+    setCustomerSearchOpen(!hasCustomerName);
     setActiveCustomerIndex(-1);
     if (mode === "official" && saleType === "credit") handleSaleTypeChange("cash");
     setTimeout(() => {
@@ -1217,7 +1218,7 @@ export function AdminPosPanel() {
         searchInputRef.current?.focus();
         return;
       }
-      focusCustomerNameInput();
+      if (!hasCustomerName) focusCustomerNameInput();
     }, 0);
   };
 
