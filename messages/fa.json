@@ -1204,6 +1204,7 @@
     "posSubmitProforma": "ثبت پیش‌فاکتور",
     "posSubmitAsInvoice": "ثبت به‌عنوان فاکتور",
     "posPayToCustomer": "پرداخت به مشتری",
+    "posOverpayment": "اضافه دریافتی",
     "posPayoutMismatch": "مبلغ پرداخت به مشتری باید با مبلغ اضافه‌پرداختی برابر باشد.",
     "posPayoutWalletGuest": "شارژ کیف پول فقط برای مشتریان ثبت‌نام‌شده ممکن است؛ روش دیگری انتخاب کنید.",
     "posSubmitting": "در حال ثبت...",

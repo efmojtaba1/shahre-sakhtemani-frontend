@@ -1432,6 +1432,8 @@ export function AdminPosPanel() {
           payout_reference: payoutReferenceRef.current,
           sale_type: saleType,
           customer: payload.customer,
+          discount_amount: 0,
+          tax_rate: cartTotals.taxRate,
         },
       },
       {
@@ -1461,6 +1463,8 @@ export function AdminPosPanel() {
             payments: payload.payments,
             sale_type: saleType,
             customer: payload.customer,
+            discount_amount: 0,
+            tax_rate: cartTotals.taxRate,
           },
         },
         {
@@ -1918,7 +1922,7 @@ export function AdminPosPanel() {
         <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
           <span>
             {isPayoutMode
-              ? t("admin.posPayToCustomer")
+              ? t("admin.posOverpayment")
               : isEditing
                 ? t("admin.posDue")
                 : "قابل پرداخت"}

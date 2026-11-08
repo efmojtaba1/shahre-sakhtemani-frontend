@@ -1200,6 +1200,7 @@
     "posSubmitProforma": "ثبت پیش‌فاکتور",
     "posSubmitAsInvoice": "Register as Invoice",
     "posPayToCustomer": "Payment to Customer",
+    "posOverpayment": "Overpayment",
     "posPayoutMismatch": "The customer payout amount must equal the overpaid amount.",
     "posPayoutWalletGuest": "Wallet credit is only possible for registered customers; choose another method.",
     "posSubmitting": "در حال ثبت...",

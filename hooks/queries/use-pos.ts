@@ -202,6 +202,8 @@ export function usePosProformas(fromDate?: string, toDate?: string) {
  * نرخ مالیات از تنظیمات را اعمال می‌کند؛ فرانت باید همان را در
  * «قابل پرداخت» بشمارد وگرنه مشتری با پرداخت دقیق، نسیه ثبت می‌شود.
  */
+const DEFAULT_POS_TAX_RATE = 10;
+
 async function fetchPosTaxRate(): Promise<number> {
   try {
     const res = await queryFetch<{
@@ -209,12 +211,12 @@ async function fetchPosTaxRate(): Promise<number> {
     }>("/backend/admin/settings");
     const rows = Object.values(res.data ?? {}).flat();
     const row = rows.find((r) => r.key === "tax_rate");
-    if (!row || row.value === null || row.value === "") return 0;
+    if (!row || row.value === null || row.value === "") return DEFAULT_POS_TAX_RATE;
     const parsed = Number(row.value);
-    return Number.isFinite(parsed) ? parsed : 0;
+    return Number.isFinite(parsed) ? parsed : DEFAULT_POS_TAX_RATE;
   } catch {
-    // اگر endpoint در دسترس نبود (مثلاً دسترسی اپراتور)، بدون خطا نرخ صفر برمی‌گردد
-    return 0;
+    // نرخ پیش‌فرض باید با TaxService::DEFAULT_RATE در بک‌اند یکسان باشد.
+    return DEFAULT_POS_TAX_RATE;
   }
 }
 

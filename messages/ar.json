@@ -1101,6 +1101,7 @@
     "posSubmitProforma": "إصدار فاتورة مبدئية",
     "posSubmitAsInvoice": "التسجيل كفاتورة",
     "posPayToCustomer": "الدفع للعميل",
+    "posOverpayment": "المبلغ المدفوع بالزيادة",
     "posPayoutMismatch": "يجب أن يساوي مبلغ الدفع للعميل المبلغ المدفوع زيادة.",
     "posPayoutWalletGuest": "شحن المحفظة ممكن فقط للعملاء المسجلين؛ اختر طريقة أخرى.",
     "posSubmitting": "در حال ثبت...",
