@@ -2086,7 +2086,11 @@ export function AdminPosPanel() {
                 label={t("admin.posCustomerName")}
                 value={customer.name}
                 dir={locale === "fa" ? "rtl" : undefined}
-                className={locale === "fa" ? "text-right" : ""}
+                style={
+                  locale === "fa"
+                    ? { direction: "rtl", textAlign: "right" }
+                    : undefined
+                }
                 enterAdvancesFocus={false}
                 trailingSlot={
                   <button
