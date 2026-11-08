@@ -1203,7 +1203,13 @@ export function AdminPosPanel() {
     setCustomerSearchOpen(true);
     setActiveCustomerIndex(-1);
     if (mode === "official" && saleType === "credit") handleSaleTypeChange("cash");
-    setTimeout(() => focusCustomerNameInput(), 0);
+    setTimeout(() => {
+      if (mode === "official" && customer.name.trim() && customer.phone.trim()) {
+        document.getElementById("pos-customer-national-code-input")?.focus();
+        return;
+      }
+      focusCustomerNameInput();
+    }, 0);
   };
 
   // ── مدیریت ردیف‌های پرداخت ──
