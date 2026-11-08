@@ -444,10 +444,10 @@ export function AdminPosPanel() {
     isFetching: searchingCustomers,
   } = usePosCustomerSearch(
     debouncedCustomerQuery,
-    customerSearchOpen && !walkInCustomer && selectedCustomerId === null
+    customerSearchOpen && !walkInCustomer
   );
   const displayedCustomerResults = useMemo(() => {
-    if (walkInCustomer || selectedCustomerId !== null) return [];
+    if (walkInCustomer) return [];
     const query = customer.name
       .trim()
       .toLocaleLowerCase()
@@ -464,7 +464,7 @@ export function AdminPosPanel() {
             .includes(query)
         )
     );
-  }, [customer.name, customerSearchResults, selectedCustomerId, walkInCustomer]);
+  }, [customer.name, customerSearchResults, walkInCustomer]);
   // تاریخ امروز به وقت تهران — بک‌اند created_at را با timezone Asia/Tehran ذخیره می‌کند
   // و whereDate روی همان تاریخ اعمال می‌شود؛ پس فیلتر «فاکتورهای امروز» باید همین
   // تاریخ باشد وگرنه فاکتورهای روزهای دیگر هم در مودال نمایش داده می‌شوند.
@@ -533,7 +533,7 @@ export function AdminPosPanel() {
   // ── ساختار گزینه‌های dropdown مشتری ──
   // مشتری گذری فقط در عادی/پیش‌فاکتور است؛ نتیجه‌ها و ردیف ایجاد مشتری بعد از آن می‌آیند.
   const showCustomerResultsSection =
-    !walkInCustomer && selectedCustomerId === null;
+    !walkInCustomer;
   const customerCreateVisible =
     showCustomerResultsSection &&
     customerLookupMissing &&
@@ -1192,9 +1192,14 @@ export function AdminPosPanel() {
     if (mode === invoiceMode) return;
 
     setInvoiceMode(mode);
-    setCustomer({ name: "", phone: "", nationalCode: "" });
-    setWalkInCustomer(false);
-    setSelectedCustomerId(null);
+    if (!customer.name.trim()) {
+      setCustomer({ name: "", phone: "", nationalCode: "" });
+      setWalkInCustomer(false);
+      setSelectedCustomerId(null);
+    } else if (mode === "official" && walkInCustomer) {
+      setWalkInCustomer(false);
+      setSelectedCustomerId(null);
+    }
     setCustomerSearchOpen(true);
     setActiveCustomerIndex(-1);
     if (mode === "official" && saleType === "credit") handleSaleTypeChange("cash");
@@ -2044,7 +2049,7 @@ export function AdminPosPanel() {
                       {t("admin.posGuestCustomer")}
                     </button>
                   )}
-                  {!walkInCustomer && selectedCustomerId === null && (
+                  {!walkInCustomer && (
                     <>
                       {hasWalkInOption && (
                         <div className="my-1 border-t border-gray-100 dark:border-white/10" />
