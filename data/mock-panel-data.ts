@@ -472,7 +472,9 @@ export interface MockAdminUser {
   national_code?: string;
   created_at?: string;
   province?: string;
+  province_id?: number | null;
   city?: string;
+  city_id?: number | null;
   street_address?: string;
   postal_code?: string;
   shop_name?: string;

@@ -41,16 +41,65 @@ export type CreateAdminUserBody = {
   password_confirmation?: string;
   national_code?: string | null;
   mobile?: string;
+  province_id?: number | null;
+  city_id?: number | null;
   role?: "customer" | "supplier";
   province?: string;
   city?: string;
-  street_address?: string;
-  postal_code?: string;
+  postal_code?: string | null;
+  street_address?: string | null;
   shop_name?: string;
 };
 
 /** کاربر ایجادشده — UserResource بک‌اند phone می‌فرستد (نه mobile) */
 export type CreatedAdminUser = MockAdminUser & { phone?: string };
+
+export type AdminUserProfile = CreatedAdminUser & {
+  province_id?: number | null;
+  city_id?: number | null;
+};
+
+type AdminUserApiResponse = Omit<Partial<MockAdminUser>, "email"> & {
+  id: number;
+  email?: string | null;
+  first_name?: string;
+  last_name?: string | null;
+  phone?: string;
+  address?: {
+    province_id: number;
+    province: string | null;
+    city_id: number;
+    city: string | null;
+    postal_code: string | null;
+    street_address: string | null;
+  } | null;
+};
+
+function normalizeAdminUserProfile(user: AdminUserApiResponse): AdminUserProfile {
+  const normalized = normalizeAdminUser({
+    ...user,
+    name: user.name ?? ([user.first_name, user.last_name].filter(Boolean).join(" ") || user.phone || ""),
+    email: user.email ?? "",
+    role: user.role ?? "customer",
+  });
+  return {
+    ...normalized,
+    mobile: user.mobile ?? user.phone ?? "",
+    province_id: user.address?.province_id ?? null,
+    province: user.address?.province ?? "",
+    city_id: user.address?.city_id ?? null,
+    city: user.address?.city ?? "",
+    postal_code: user.address?.postal_code ?? "",
+    street_address: user.address?.street_address ?? "",
+  };
+}
+
+export async function fetchAdminUserProfile(id: number): Promise<AdminUserProfile> {
+  const data = await queryFetch<{ data: AdminUserApiResponse }>(
+    `/backend/admin/users/${id}`
+  );
+  return normalizeAdminUserProfile(data.data);
+}
 
 export function useCreateAdminUser() {
   const qc = useQueryClient();
@@ -62,7 +111,7 @@ export function useCreateAdminUser() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      return normalizeAdminUser(data.data) as CreatedAdminUser;
+      return normalizeAdminUserProfile(data.data);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.users() });
@@ -81,7 +130,7 @@ export function useUpdateAdminUser() {
       userId: number;
       body: CreateAdminUserBody;
     }) => {
-      const data = await queryFetch<{ data: MockAdminUser }>(
+      const data = await queryFetch<{ data: AdminUserApiResponse }>(
         `/backend/admin/users/${userId}`,
         {
           method: "PUT",
@@ -89,7 +138,7 @@ export function useUpdateAdminUser() {
           body: JSON.stringify(body),
         }
       );
-      return normalizeAdminUser(data.data) as CreatedAdminUser;
+      return normalizeAdminUserProfile(data.data);
     },
     onSuccess: (user) => {
       qc.setQueryData(queryKeys.admin.user(user.id), user);

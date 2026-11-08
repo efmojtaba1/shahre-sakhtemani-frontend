@@ -14,6 +14,10 @@ import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcod
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import { AdminUserCreatePanel } from "@/components/organisms/admin/AdminUserCreatePanel";
 import {
+  fetchAdminUserProfile,
+  type AdminUserProfile,
+} from "@/hooks/queries/use-admin-users";
+import {
   ADMIN_MOBILE_FIXED_VIEW_CLASS,
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
@@ -164,6 +168,9 @@ export function AdminPosPanel() {
   const [activeCustomerIndex, setActiveCustomerIndex] = useState(-1);
   const [showCreateCustomer, setShowCreateCustomer] = useState(false);
   const [editingCustomerProfile, setEditingCustomerProfile] = useState(false);
+  const [editingCustomerProfileUser, setEditingCustomerProfileUser] =
+    useState<AdminUserProfile | null>(null);
+  const [loadingCustomerProfile, setLoadingCustomerProfile] = useState(false);
   /** نوع فاکتور POS — عادی / رسمی / پیش‌فاکتور (پیش‌فاکتور فقط سند است، فروش ثبت نمی‌شود) */
   const [invoiceMode, setInvoiceMode] = useState<
     "normal" | "official" | "proforma"
@@ -548,11 +555,20 @@ export function AdminPosPanel() {
     setShowCreateCustomer(true);
   };
 
-  const openEditCustomer = () => {
+  const openEditCustomer = async () => {
     if (selectedCustomerId === null) return;
-    setCustomerSearchOpen(false);
-    setEditingCustomerProfile(true);
-    setShowCreateCustomer(true);
+    setLoadingCustomerProfile(true);
+    try {
+      const profile = await fetchAdminUserProfile(selectedCustomerId);
+      setEditingCustomerProfileUser(profile);
+      setCustomerSearchOpen(false);
+      setEditingCustomerProfile(true);
+      setShowCreateCustomer(true);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setLoadingCustomerProfile(false);
+    }
   };
 
   // ── نمایش ارقام — فقط برای خوانایی (موبایل ۴-۳-۴، فارسی وقتی سایت فارسی است) ──
@@ -1640,19 +1656,7 @@ export function AdminPosPanel() {
               ? undefined
               : { name: customer.name, mobile: customer.phone }
           }
-          editUser={
-            editingCustomerProfile && selectedCustomerId !== null
-              ? {
-                  id: selectedCustomerId,
-                  name: customer.name,
-                  mobile: customer.phone,
-                  email: customerSearchResults.find(
-                    (result) => result.id === selectedCustomerId
-                  )?.email ?? "",
-                  national_code: customer.nationalCode,
-                }
-              : undefined
-          }
+          editUser={editingCustomerProfile ? editingCustomerProfileUser ?? undefined : undefined}
           submitLabel={
             editingCustomerProfile
               ? t("admin.posEditCustomerAndContinue")
@@ -1662,12 +1666,14 @@ export function AdminPosPanel() {
           onBack={() => {
             setShowCreateCustomer(false);
             setEditingCustomerProfile(false);
+            setEditingCustomerProfileUser(null);
             // بازگشت بدون ایجاد — فوکوس روی جستجوی محصول
             setTimeout(() => searchInputRef.current?.focus(), 0);
           }}
           onCreated={(createdUser) => {
             setShowCreateCustomer(false);
             setEditingCustomerProfile(false);
+            setEditingCustomerProfileUser(null);
             if (createdUser) {
               setCustomer({
                 name: createdUser.name || customer.name,
@@ -1976,7 +1982,7 @@ export function AdminPosPanel() {
           }`}
         >
           <div className="flex items-end gap-1">
-            <div className="min-w-0 flex-1">
+            <div className="relative min-w-0 flex-1">
               <Input
                 id="pos-customer-name-input"
                 label={t("admin.posCustomerName")}
@@ -2016,6 +2022,71 @@ export function AdminPosPanel() {
                   setActiveCustomerIndex(-1);
                 }}
               />
+              {customerSearchOpen && (
+                <div className="scrollbar-ghost absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
+                  <button
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={selectWalkInCustomer}
+                    className={`flex w-full items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm transition ${activeCustomerIndex === 0 ? "bg-orange-50 text-zinc-900 dark:bg-orange-500/10 dark:text-white" : "text-zinc-800 hover:bg-gray-50 dark:text-white dark:hover:bg-white/5"}`}
+                  >
+                    {t("admin.posGuestCustomer")}
+                  </button>
+                  {!walkInCustomer && selectedCustomerId === null && (
+                    <>
+                      <div className="my-1 border-t border-gray-100 dark:border-white/10" />
+                      {displayedCustomerResults.length > 0 ? (
+                        displayedCustomerResults.map((candidate, index) => (
+                          <button
+                            key={candidate.id}
+                            type="button"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => selectCustomer(candidate)}
+                            className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition ${index + 1 === activeCustomerIndex ? "bg-orange-50 dark:bg-orange-500/10" : "hover:bg-gray-50 dark:hover:bg-white/5"}`}
+                          >
+                            <span className="font-dana-medium text-sm text-zinc-800 dark:text-white">
+                              {candidate.name}
+                            </span>
+                            <span className="text-xs text-gray-500 dark:text-gray-400">
+                              {[candidate.mobile, candidate.email].filter(Boolean).join(" · ")}
+                            </span>
+                          </button>
+                        ))
+                      ) : searchingCustomers ? (
+                        <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                          {t("admin.posCustomerSearching")}
+                        </p>
+                      ) : customerLookupMissing ? (
+                        <button
+                          type="button"
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={openCreateCustomer}
+                          data-active={
+                            activeCustomerIndex === customerOptionCount - 1 || undefined
+                          }
+                          className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start transition ${
+                            activeCustomerIndex === customerOptionCount - 1
+                              ? "bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-300"
+                              : "text-orange-500 hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10"
+                          }`}
+                        >
+                          <Icon name="plus" className="h-4 w-4 shrink-0" />
+                          <span className="hidden whitespace-nowrap font-dana-medium text-sm sm:inline">
+                            {t("admin.posCreateCustomerAndContinue")}
+                          </span>
+                          <span className="whitespace-nowrap font-dana-medium text-sm sm:hidden">
+                            {t("admin.posNewCustomer")}
+                          </span>
+                        </button>
+                      ) : (
+                        <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                          {t("admin.posCustomerNoResults")}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
             {selectedCustomerId !== null && (
               <button
@@ -2024,77 +2095,13 @@ export function AdminPosPanel() {
                 onClick={openEditCustomer}
                 title={t("admin.editUserTitle")}
                 aria-label={t("admin.editUserTitle")}
-                className="mb-0.5 h-10 shrink-0 rounded-xl border border-gray-200 px-2.5 text-xs font-dana-medium text-zinc-600 transition hover:border-orange-300 hover:text-orange-600 dark:border-white/15 dark:text-gray-300 dark:hover:text-orange-300"
+                disabled={loadingCustomerProfile}
+                className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 disabled:opacity-50 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
               >
-                {t("common.edit")}
+                <Icon name="pencil-square" className="h-5 w-5 shrink-0" />
               </button>
             )}
           </div>
-          {customerSearchOpen && (
-            <div className="scrollbar-ghost absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
-              <button
-                type="button"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={selectWalkInCustomer}
-                className={`flex w-full items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm transition ${activeCustomerIndex === 0 ? "bg-orange-50 text-zinc-900 dark:bg-orange-500/10 dark:text-white" : "text-zinc-800 hover:bg-gray-50 dark:text-white dark:hover:bg-white/5"}`}
-              >
-                {t("admin.posGuestCustomer")}
-              </button>
-              {!walkInCustomer && selectedCustomerId === null && (
-                <>
-                  <div className="my-1 border-t border-gray-100 dark:border-white/10" />
-                  {displayedCustomerResults.length > 0 ? (
-                    displayedCustomerResults.map((candidate, index) => (
-                      <button
-                        key={candidate.id}
-                        type="button"
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => selectCustomer(candidate)}
-                        className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition ${index + 1 === activeCustomerIndex ? "bg-orange-50 dark:bg-orange-500/10" : "hover:bg-gray-50 dark:hover:bg-white/5"}`}
-                      >
-                        <span className="font-dana-medium text-sm text-zinc-800 dark:text-white">
-                          {candidate.name}
-                        </span>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">
-                          {[candidate.mobile, candidate.email].filter(Boolean).join(" · ")}
-                        </span>
-                      </button>
-                    ))
-                  ) : searchingCustomers ? (
-                    <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                      {t("admin.posCustomerSearching")}
-                    </p>
-                  ) : customerLookupMissing ? (
-                    <button
-                      type="button"
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={openCreateCustomer}
-                      data-active={
-                        activeCustomerIndex === customerOptionCount - 1 || undefined
-                      }
-                      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start transition ${
-                        activeCustomerIndex === customerOptionCount - 1
-                          ? "bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-300"
-                          : "text-orange-500 hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10"
-                      }`}
-                    >
-                      <Icon name="plus" className="h-4 w-4 shrink-0" />
-                      <span className="hidden whitespace-nowrap font-dana-medium text-sm sm:inline">
-                        {t("admin.posCreateCustomerAndContinue")}
-                      </span>
-                      <span className="whitespace-nowrap font-dana-medium text-sm sm:hidden">
-                        {t("admin.posNewCustomer")}
-                      </span>
-                    </button>
-                  ) : (
-                    <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                      {t("admin.posCustomerNoResults")}
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
-          )}
         </div>
         {/* wrapper: کلاس col-span باید روی آیتم گرید بنشیند، نه روی input داخلی */}
         <div className={`text-center ${issueInvoice ? "max-lg:col-span-2" : ""}`}>
@@ -2131,9 +2138,11 @@ export function AdminPosPanel() {
             {nationalCodeInput("pos-customer-national-code-input")}
           </div>
         )}
-        <div className={`flex h-[70px] flex-col gap-1.5 max-lg:col-span-3 max-lg:hidden ${isProforma ? "hidden" : ""}`}>
-          {saleTypeInner}
-        </div>
+        {!issueInvoice && !isProforma && (
+          <div className="flex h-[70px] flex-col gap-1.5 max-lg:col-span-3 max-lg:hidden">
+            {saleTypeInner}
+          </div>
+        )}
         {/* تب فاکتورهای امروز — انتهای همان ردیف؛ در ویو موبایل نمایش داده نمی‌شود */}
         <div className="flex h-[70px] flex-col gap-1.5 max-lg:hidden">
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
