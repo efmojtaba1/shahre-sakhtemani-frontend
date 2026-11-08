@@ -54,6 +54,8 @@ interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "dir"> 
   keepInlineErrorWhileEditing?: boolean;
   /** اسپینر افزایش/کاهش تعداد — بدون پس‌زمینه */
   quantitySpinners?: boolean;
+  /** نمایش اعداد هم‌اندازهٔ سایر فیلدهای فرم */
+  compactNumbers?: boolean;
   /** Enter به فیلد بعدی برود (Tab بومی مرورگر) */
   enterAdvancesFocus?: boolean;
   /** مخفی کردن لیبل (ارتفاع آن حذف می‌شود) — برای ردیف‌های تکراری در جدول */
@@ -114,6 +116,7 @@ export function Input({
   leadingAdornment,
   keepInlineErrorWhileEditing = false,
   quantitySpinners = false,
+  compactNumbers = false,
   enterAdvancesFocus = true,
   hideLabel = false,
   requiredMark = false,
@@ -123,7 +126,9 @@ export function Input({
   const centerErrors = contentCenter || errorCenter;
   /** اعداد در locale فارسی — سایز بزرگ‌تر برای خوانایی (فقط فیلدهای عددی) */
   const numericSizeClass =
-    locale === "fa" && props.type === "number" ? " text-xl" : "";
+    locale === "fa" && props.type === "number" && !compactNumbers
+      ? " text-xl"
+      : "";
   const inlineErrorAlignClass = centerErrors
     ? "inline-error-center"
     : inlineErrorInputClass(localeDir);

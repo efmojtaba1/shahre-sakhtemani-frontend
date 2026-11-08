@@ -328,6 +328,7 @@ export function AdminDiscountCodeCreatePanel({
                     type="number"
                     dir="ltr"
                     inputMode="numeric"
+                    compactNumbers
                     min={1}
                     max={99}
                     contentCenter
@@ -359,6 +360,7 @@ export function AdminDiscountCodeCreatePanel({
                     showUnitAdornment={false}
                     contentCenter
                     fillHeight
+                    compact
                     placeholderMobile={mobileMoneyPlaceholder}
                     inputClassName={MOBILE_MONEY_FIELD_CLASS}
                     value={form.valueFixed}
@@ -387,6 +389,7 @@ export function AdminDiscountCodeCreatePanel({
                   showUnitAdornment={false}
                   contentCenter
                   fillHeight
+                  compact
                   placeholderMobile={mobileMoneyPlaceholder}
                   inputClassName={MOBILE_MONEY_FIELD_CLASS}
                   value={form.minOrderAmount}
@@ -407,6 +410,7 @@ export function AdminDiscountCodeCreatePanel({
                     showUnitAdornment={false}
                     contentCenter
                     fillHeight
+                    compact
                     placeholderMobile={mobileMoneyPlaceholder}
                     inputClassName={MOBILE_MONEY_FIELD_CLASS}
                     value={form.maxDiscountAmount}
@@ -430,6 +434,7 @@ export function AdminDiscountCodeCreatePanel({
                   showUnitAdornment={false}
                   contentCenter
                   fillHeight
+                  compact
                   placeholderMobile={mobileMoneyPlaceholder}
                   inputClassName={MOBILE_MONEY_FIELD_CLASS}
                   value={form.maxDiscountAmount}
@@ -444,6 +449,7 @@ export function AdminDiscountCodeCreatePanel({
               <AdminLocaleDateField
                 label={t("admin.flashSale.startsAt")}
                 trailingIcon="calendar"
+                compactValue
                 value={form.startsAt}
                 onChange={(next) => {
                   setForm((p) => ({ ...p, startsAt: next }));
@@ -464,6 +470,7 @@ export function AdminDiscountCodeCreatePanel({
               <AdminLocaleTimeField
                 label={t("admin.discountCode.startsAtTime")}
                 contentCenter
+                compactValue
                 value={form.startsAtTime}
                 error={fieldErrors.starts_at_time}
                 inlineError
@@ -486,6 +493,7 @@ export function AdminDiscountCodeCreatePanel({
               <AdminLocaleDateField
                 label={t("admin.ends")}
                 trailingIcon="calendar-clock"
+                compactValue
                 value={form.endsAt}
                 onChange={(next) => {
                   setForm((p) => ({ ...p, endsAt: next }));
@@ -506,6 +514,7 @@ export function AdminDiscountCodeCreatePanel({
               <AdminLocaleTimeField
                 label={t("admin.discountCode.endsAtTime")}
                 contentCenter
+                compactValue
                 value={form.endsAtTime}
                 error={fieldErrors.ends_at_time}
                 inlineError

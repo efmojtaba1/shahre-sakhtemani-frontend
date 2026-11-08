@@ -19,7 +19,7 @@ export function PanelShell({
 }) {
   return (
     <div
-      className="dashboard-shell min-h-dvh bg-surface-muted dark:bg-zinc-900"
+      className="admin-panel dashboard-shell min-h-dvh bg-surface-muted dark:bg-zinc-900"
       style={
         {
           // ارتفاع واقعی سایدبار پنل ادمین CITY — ثابت. padding بالای صفحه

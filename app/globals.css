@@ -180,6 +180,15 @@ body {
   unicode-bidi: embed;
 }
 
+.admin-panel :is(
+  input[type="number"],
+  input[inputmode="numeric"],
+  input[inputmode="decimal"]
+) {
+  direction: ltr;
+  text-align: center;
+}
+
 /* ── اسلایدر محدوده قیمت (پرت از کافه‌شاپ) — دستگیره دایره‌ای ── */
 .shop-price-range-thumb {
   width: 18px;
