@@ -140,7 +140,11 @@ export function Input({
   const inputId = id ?? props.name;
   const [isEditing, setIsEditing] = useState(false);
   const { ref, dir: fieldDir, rtlClass, rtlListenerProps, wrapOnChange, wrapOnBlur } =
-    useRtlTextField<HTMLInputElement>(localeDir, dir, value);
+    useRtlTextField<HTMLInputElement>(
+      localeDir,
+      isNumericInput ? "ltr" : dir,
+      value
+    );
   const controlledValue = value ?? "";
   const isEmpty = !String(controlledValue).trim();
   const hasEmptyInlineError =

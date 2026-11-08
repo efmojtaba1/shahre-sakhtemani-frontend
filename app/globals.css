@@ -185,8 +185,8 @@ body {
   input[inputmode="numeric"],
   input[inputmode="decimal"]
 ) {
-  direction: ltr;
-  text-align: center;
+  direction: ltr !important;
+  text-align: center !important;
 }
 
 /* ── اسلایدر محدوده قیمت (پرت از کافه‌شاپ) — دستگیره دایره‌ای ── */
