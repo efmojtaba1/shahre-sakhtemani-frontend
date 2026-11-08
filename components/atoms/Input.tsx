@@ -123,7 +123,12 @@ export function Input({
   ...props
 }: InputProps) {
   const { dir: localeDir, locale } = useLocale();
-  const centerErrors = contentCenter || errorCenter;
+  const isNumericInput =
+    props.type === "number" ||
+    props.inputMode === "numeric" ||
+    props.inputMode === "decimal";
+  const centerContent = contentCenter || isNumericInput;
+  const centerErrors = centerContent || errorCenter;
   /** اعداد در locale فارسی — سایز بزرگ‌تر برای خوانایی (فقط فیلدهای عددی) */
   const numericSizeClass =
     locale === "fa" && props.type === "number" && !compactNumbers
@@ -143,7 +148,7 @@ export function Input({
   const showInvalid = hasEmptyInlineError;
   /** فیلد پر — خطای اعتبارسنجی زیر ورودی (حتی با فوکوس فعال) */
   const showBelowInlineError = Boolean(error) && inlineError && !isEmpty;
-  /** فیلد ltr در locale راست‌چین — overlay جایگزین placeholder (مگر contentCenter) */
+  /** فیلد ltr در locale راست‌چین — overlay جایگزین placeholder (مگر وسط‌چین) */
   const showLtrInlineErrorOverlay =
     showInvalid && localeDir === "rtl" && dir === "ltr" && !centerErrors;
   const showInlineErrorPlaceholder = showInvalid && !showLtrInlineErrorOverlay;
@@ -160,7 +165,7 @@ export function Input({
     : showCenteredErrorOverlay
       ? ""
       : placeholder;
-  const fieldAlignClass = contentCenter
+  const fieldAlignClass = centerContent
     ? `${fieldDir === "ltr" ? "ltr-field" : "rtl-field"} field-text-center`
     : rtlClass;
   const centeredErrorOverlayClass = centerErrors
@@ -195,9 +200,9 @@ export function Input({
 
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !contentCenter) return;
+    if (!el || !centerContent) return;
     el.style.textAlign = "center";
-  }, [contentCenter, controlledValue, fieldDir, ref]);
+  }, [centerContent, controlledValue, fieldDir, ref]);
 
   const rootSpacing = variant === "linear" ? "space-y-1" : "space-y-1.5";
 
@@ -319,7 +324,7 @@ export function Input({
         )}
         {showCenteredErrorOverlay && (
           <span
-            dir={contentCenter ? localeDir : localeDir === "rtl" ? "rtl" : "ltr"}
+            dir={centerContent ? localeDir : localeDir === "rtl" ? "rtl" : "ltr"}
             className={`pointer-events-none absolute inset-0 z-[1] flex w-full items-center px-4 text-sm font-dana transition-opacity duration-500 ${centeredErrorOverlayClass} ${inlineErrorFading ? "opacity-0" : "opacity-100"} ${
               feedbackVariant === "success"
                 ? "text-emerald-600 dark:text-emerald-400"

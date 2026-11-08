@@ -531,19 +531,21 @@ export function AdminPosPanel() {
     customer.name.trim() !== guestCustomerLabel &&
     displayedCustomerResults.length === 0;
   // ── ساختار گزینه‌های dropdown مشتری ──
-  // index 0 = «مشتری گذری»؛ سپس نتیجه‌ها (1..N)؛ یا ردیف «ایجاد مشتری» (index 1)
+  // مشتری گذری فقط در عادی/پیش‌فاکتور است؛ نتیجه‌ها و ردیف ایجاد مشتری بعد از آن می‌آیند.
   const showCustomerResultsSection =
     !walkInCustomer && selectedCustomerId === null;
   const customerCreateVisible =
     showCustomerResultsSection &&
     customerLookupMissing &&
     displayedCustomerResults.length === 0;
+  const hasWalkInOption = !issueInvoice;
+  const customerResultOffset = hasWalkInOption ? 1 : 0;
   const customerResultCount = showCustomerResultsSection
     ? displayedCustomerResults.length
     : 0;
-  // تعداد گزینه‌های انتخاب‌پذیر (شامل «مشتری گذری»)
+  // تعداد گزینه‌های انتخاب‌پذیر (مشتری گذری فقط برای فاکتور عادی/پیش‌فاکتور)
   const customerOptionCount =
-    1 +
+    customerResultOffset +
     (customerResultCount > 0
       ? customerResultCount
       : customerCreateVisible
@@ -909,13 +911,17 @@ export function AdminPosPanel() {
     setCustomerSearchOpen(false);
     setActiveCustomerIndex(-1);
     if (issueInvoice) {
-      setTimeout(
-        () =>
-          document
-            .getElementById("pos-customer-national-code-input")
-            ?.focus(),
-        0
-      );
+      if (!selected.national_code.trim()) {
+        setTimeout(
+          () =>
+            document
+              .getElementById("pos-customer-national-code-input")
+              ?.focus(),
+          0
+        );
+      } else {
+        setTimeout(() => searchInputRef.current?.focus(), 0);
+      }
     } else {
       // مشتری انتخاب شد — فوکوس روی جستجوی محصول برای ادامه اسکن
       setTimeout(() => searchInputRef.current?.focus(), 0);
@@ -966,15 +972,19 @@ export function AdminPosPanel() {
         // ردیف «ایجاد مشتری» آخرین گزینه است (وقتی نتیجه‌ای نباشد)
         if (customerCreateVisible && idx === customerOptionCount - 1) {
           openCreateCustomer();
-        } else if (idx >= 1 && customerResultCount > 0) {
-          selectCustomer(displayedCustomerResults[idx - 1]);
-        } else if (idx === 0) {
+        } else if (
+          idx >= customerResultOffset &&
+          idx < customerResultOffset + customerResultCount &&
+          customerResultCount > 0
+        ) {
+          selectCustomer(displayedCustomerResults[idx - customerResultOffset]);
+        } else if (hasWalkInOption && idx === 0) {
           selectWalkInCustomer();
         } else if (customerResultCount > 0) {
           selectCustomer(displayedCustomerResults[0]);
         } else if (customerCreateVisible) {
           openCreateCustomer();
-        } else {
+        } else if (hasWalkInOption) {
           selectWalkInCustomer();
         }
       };
@@ -2024,17 +2034,21 @@ export function AdminPosPanel() {
               />
               {customerSearchOpen && (
                 <div className="scrollbar-ghost absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
-                  <button
-                    type="button"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={selectWalkInCustomer}
-                    className={`flex w-full items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm transition ${activeCustomerIndex === 0 ? "bg-orange-50 text-zinc-900 dark:bg-orange-500/10 dark:text-white" : "text-zinc-800 hover:bg-gray-50 dark:text-white dark:hover:bg-white/5"}`}
-                  >
-                    {t("admin.posGuestCustomer")}
-                  </button>
+                  {hasWalkInOption && (
+                    <button
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={selectWalkInCustomer}
+                      className={`flex w-full items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm transition ${activeCustomerIndex === 0 ? "bg-orange-50 text-zinc-900 dark:bg-orange-500/10 dark:text-white" : "text-zinc-800 hover:bg-gray-50 dark:text-white dark:hover:bg-white/5"}`}
+                    >
+                      {t("admin.posGuestCustomer")}
+                    </button>
+                  )}
                   {!walkInCustomer && selectedCustomerId === null && (
                     <>
-                      <div className="my-1 border-t border-gray-100 dark:border-white/10" />
+                      {hasWalkInOption && (
+                        <div className="my-1 border-t border-gray-100 dark:border-white/10" />
+                      )}
                       {displayedCustomerResults.length > 0 ? (
                         displayedCustomerResults.map((candidate, index) => (
                           <button
@@ -2042,7 +2056,7 @@ export function AdminPosPanel() {
                             type="button"
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => selectCustomer(candidate)}
-                            className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition ${index + 1 === activeCustomerIndex ? "bg-orange-50 dark:bg-orange-500/10" : "hover:bg-gray-50 dark:hover:bg-white/5"}`}
+                            className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition ${index + customerResultOffset === activeCustomerIndex ? "bg-orange-50 dark:bg-orange-500/10" : "hover:bg-gray-50 dark:hover:bg-white/5"}`}
                           >
                             <span className="font-dana-medium text-sm text-zinc-800 dark:text-white">
                               {candidate.name}

@@ -360,6 +360,23 @@ export function AdminFlashSaleCreatePanel({
                         );
                       }
                     }
+                    // مبلغی → درصدی: درصد معادل از قیمت اصلی محاسبه می‌شود.
+                    if (id === "percent" && discountType === "fixed") {
+                      const amount = Math.round(discountAmount);
+                      if (amount > 0 && displayUnitPrice > 0) {
+                        setDiscountPercent(
+                          String(
+                            Math.min(
+                              99,
+                              Math.max(
+                                1,
+                                Math.round((amount / displayUnitPrice) * 100)
+                              )
+                            )
+                          )
+                        );
+                      }
+                    }
                     setDiscountType(id);
                     if (fieldErrors.discount) {
                       setFieldErrors((p) => ({ ...p, discount: undefined }));
