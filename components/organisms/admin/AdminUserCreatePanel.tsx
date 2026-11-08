@@ -17,6 +17,7 @@ import {
 } from "@/hooks/queries/use-admin-users";
 import { adminUserRoleLabel } from "@/lib/admin-user-display";
 import { digitsOnly } from "@/lib/digits-only";
+import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 import { inlineErrorInputClass } from "@/lib/i18n/inline-error-align";
 import {
   ADMIN_USER_CREATE_FIELD_BORDER_CLASS,
@@ -100,7 +101,7 @@ export function AdminUserCreatePanel({
   editUser,
   submitLabel,
 }: AdminUserCreatePanelProps) {
-  const { t, dir: localeDir } = useLocale();
+  const { t, dir: localeDir, locale } = useLocale();
   const create = useCreateAdminUser();
   const update = useUpdateAdminUser();
   const isEditing = Boolean(editUser);
@@ -270,7 +271,7 @@ export function AdminUserCreatePanel({
               />
               <Input
                 label={t("admin.mobile")}
-                value={mobile}
+                value={ensureDigitsForLocale(mobile, locale)}
                 dir="ltr"
                 inputMode="numeric"
                 pattern="[0-9]*"
@@ -279,11 +280,13 @@ export function AdminUserCreatePanel({
                 error={fieldErrors.mobile}
                 inlineError
                 onErrorDismiss={() => clearFieldError("mobile")}
-                onChange={(e) => setMobile(digitsOnly(e.target.value))}
+                onChange={(e) =>
+                  setMobile(digitsOnly(normalizeAmountDigits(e.target.value)))
+                }
               />
               <Input
                 label={t("admin.nationalId")}
-                value={nationalCode}
+                value={ensureDigitsForLocale(nationalCode, locale)}
                 dir="ltr"
                 inputMode="numeric"
                 pattern="[0-9]*"
@@ -291,7 +294,11 @@ export function AdminUserCreatePanel({
                 error={fieldErrors.national_code}
                 inlineError
                 onErrorDismiss={() => clearFieldError("national_code")}
-                onChange={(e) => setNationalCode(digitsOnly(e.target.value))}
+                onChange={(e) =>
+                  setNationalCode(
+                    digitsOnly(normalizeAmountDigits(e.target.value))
+                  )
+                }
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
               {isEditing && emailField}
@@ -364,12 +371,16 @@ export function AdminUserCreatePanel({
               trailingField={
                 <Input
                   label={t("admin.postalCode")}
-                  value={postalCode}
+                  value={ensureDigitsForLocale(postalCode, locale)}
                   dir="ltr"
                   inputMode="numeric"
                   pattern="[0-9]*"
                   autoComplete="postal-code"
-                  onChange={(e) => setPostalCode(digitsOnly(e.target.value))}
+                  onChange={(e) =>
+                    setPostalCode(
+                      digitsOnly(normalizeAmountDigits(e.target.value))
+                    )
+                  }
                 />
               }
             />
