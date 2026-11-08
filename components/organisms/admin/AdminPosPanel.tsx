@@ -194,11 +194,18 @@ export function AdminPosPanel() {
   const cartSectionRef = useRef<HTMLDivElement>(null);
   const [searchResultsHeight, setSearchResultsHeight] = useState<number | null>(null);
   const seededEditingIdRef = useRef<number | null>(null);
+  const suppressCustomerDropdownOnFocusRef = useRef(false);
   /** شناسهٔ یکتای هر عملیات «پرداخت به مشتری» — برای idempotency کیف پول */
   const payoutReferenceRef = useRef<string | null>(null);
-  const focusCustomerNameInput = useCallback(() => {
+  const focusCustomerNameInput = useCallback((keepDropdownClosed = false) => {
     const input = document.getElementById("pos-customer-name-input");
     if (!(input instanceof HTMLInputElement)) return;
+    if (keepDropdownClosed) {
+      setCustomerSearchOpen(false);
+      if (document.activeElement !== input) {
+        suppressCustomerDropdownOnFocusRef.current = true;
+      }
+    }
     input.focus();
     if (locale === "fa" && input.value.length === 0) {
       input.setSelectionRange(0, 0);
@@ -1206,24 +1213,11 @@ export function AdminPosPanel() {
       setWalkInCustomer(false);
       setSelectedCustomerId(null);
     }
-    setCustomerSearchOpen(!hasCustomerName);
+    setCustomerSearchOpen(false);
     setActiveCustomerIndex(-1);
     if (mode === "official" && saleType === "credit") handleSaleTypeChange("cash");
     setTimeout(() => {
-      const customerDetailsAreComplete =
-        customer.name.trim() && customer.phone.trim();
-      if (customerDetailsAreComplete && mode === "official") {
-        document.getElementById("pos-customer-national-code-input")?.focus();
-        return;
-      }
-      if (
-        customerDetailsAreComplete &&
-        (mode === "normal" || mode === "proforma")
-      ) {
-        searchInputRef.current?.focus();
-        return;
-      }
-      if (!hasCustomerName) focusCustomerNameInput();
+      focusCustomerNameInput(true);
     }, 0);
   };
 
@@ -2133,7 +2127,12 @@ export function AdminPosPanel() {
                   </button>
                 }
                 onFocus={(event) => {
-                  setCustomerSearchOpen(true);
+                  if (suppressCustomerDropdownOnFocusRef.current) {
+                    suppressCustomerDropdownOnFocusRef.current = false;
+                    setCustomerSearchOpen(false);
+                  } else {
+                    setCustomerSearchOpen(true);
+                  }
                   if (walkInCustomer) event.currentTarget.select();
                 }}
                 onBlur={() => window.setTimeout(() => setCustomerSearchOpen(false), 120)}
