@@ -1244,6 +1244,26 @@ export function AdminPosPanel() {
           ...next[0],
           amount: Math.max(0, totalDue - otherPayments - selectedAmount),
         };
+      } else if (idx === 0 && isPayoutMode && patch.amount !== undefined && next.length > 1) {
+        const totalDue = overpayAmount;
+        const balancingIndex =
+          autoRemainderPaymentIndex !== null && autoRemainderPaymentIndex > 0
+            ? autoRemainderPaymentIndex
+            : next.length - 1;
+        const otherPayments = next.reduce(
+          (sum, row, i) =>
+            i === 0 || i === balancingIndex ? sum : sum + row.amount,
+          0
+        );
+        const firstAmount = Math.min(
+          Math.max(0, patch.amount),
+          Math.max(0, totalDue - otherPayments)
+        );
+        next[0] = { ...next[0], amount: firstAmount };
+        next[balancingIndex] = {
+          ...next[balancingIndex],
+          amount: Math.max(0, totalDue - otherPayments - firstAmount),
+        };
       }
       // مودال ثبت موبایل: با ویرایش مبلغ ردیف اول، بلافاصله روش نقدی با
       // مابه‌التفاوت درج/به‌روز می‌شود (مثل رفتار قبلی هنگام ثبت) و اگر مبلغ
@@ -1584,7 +1604,39 @@ export function AdminPosPanel() {
     if (isPayoutMode) {
       const payoutRows = paymentRows.filter((row) => row.amount > 0);
       const payoutSum = payoutRows.reduce((sum, row) => sum + row.amount, 0);
-      if (Math.round(payoutSum) !== Math.round(overpayAmount)) {
+      const payoutRemainder = Math.round(overpayAmount - payoutSum);
+      if (payoutRemainder > 0) {
+        const existingRemainder =
+          autoRemainderPaymentIndex === null
+            ? undefined
+            : paymentRows[autoRemainderPaymentIndex];
+        if (
+          existingRemainder?.method !== "cash" ||
+          existingRemainder.amount !== payoutRemainder
+        ) {
+          const baseRows = paymentRows.filter(
+            (_, index) => index !== autoRemainderPaymentIndex
+          );
+          const nextRows = [
+            ...baseRows,
+            {
+              method: "cash" as const,
+              amount: Math.max(
+                0,
+                Math.round(
+                  overpayAmount -
+                    baseRows.reduce((sum, row) => sum + row.amount, 0)
+                )
+              ),
+              reference: "",
+            },
+          ];
+          setPaymentRows(nextRows);
+          setAutoRemainderPaymentIndex(nextRows.length - 1);
+          toast.error(t("admin.posPayoutMismatch"));
+          return;
+        }
+      } else if (payoutRemainder < 0) {
         toast.error(t("admin.posPayoutMismatch"));
         return;
       }
