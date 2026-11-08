@@ -204,16 +204,24 @@ export async function fetchProformaDetail(
 
 /** باز کردن PDF فاکتور رسمی در تب جدید برای چاپ */
 export async function openInvoicePdfForPrint(invoiceId: number): Promise<void> {
-  const { withAuthHeader } = await import("@/lib/query/fetcher");
-  const res = await fetch(`/backend/admin/invoices/${invoiceId}/pdf`, {
-    headers: withAuthHeader(),
-  });
-  if (!res.ok) throw new Error("خطا در دریافت PDF فاکتور");
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  window.open(url, "_blank");
-  // تب جدید به URL نیاز دارد — دیرتر آزاد می‌شود
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  const printWindow = window.open("about:blank", "_blank");
+  if (!printWindow) throw new Error("مرورگر اجازه باز کردن پیش‌نمایش فاکتور را نداد");
+
+  try {
+    const { withAuthHeader } = await import("@/lib/query/fetcher");
+    const res = await fetch(`/backend/admin/invoices/${invoiceId}/pdf`, {
+      headers: withAuthHeader(),
+    });
+    if (!res.ok) throw new Error("خطا در دریافت PDF فاکتور");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    printWindow.location.href = url;
+    // تب جدید برای پیش‌نمایش PDF به URL نیاز دارد — دیرتر آزاد می‌شود.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (error) {
+    printWindow.close();
+    throw error;
+  }
 }
 
 /* ═══════════ سفارش خرید (فاز ۳) ═══════════ */
@@ -781,5 +789,5 @@ export async function downloadInvoicePdf(invoiceId: number, invoiceNumber: strin
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
