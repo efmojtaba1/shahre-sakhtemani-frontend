@@ -1800,6 +1800,12 @@ export function AdminPosPanel() {
           ),
         }))
       }
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          searchInputRef.current?.focus();
+        }
+      }}
     />
   );
 
