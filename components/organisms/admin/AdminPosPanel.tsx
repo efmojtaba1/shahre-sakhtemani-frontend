@@ -2958,7 +2958,7 @@ export function AdminPosPanel() {
                 onClick={() => {
                   setShowSuccessModal(false);
                   setLastOrder(null);
-                  searchInputRef.current?.focus();
+                  setTimeout(() => focusCustomerNameInput(true), 0);
                 }}
               >
                 {t("admin.posSuccessNewSale")}
