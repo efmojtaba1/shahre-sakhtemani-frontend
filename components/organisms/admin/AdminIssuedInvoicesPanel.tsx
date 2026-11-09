@@ -381,8 +381,10 @@ export function AdminIssuedInvoicesPanel() {
     setPdfBusy(row.invoice.id);
     try {
       await downloadInvoicePdf(row.invoice.id, row.invoice.invoice_number);
-    } catch {
-      toast.error(t("admin.invoicePdfError"));
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : t("admin.invoicePdfError")
+      );
     } finally {
       setPdfBusy(null);
     }
@@ -570,8 +572,12 @@ export function AdminIssuedInvoicesPanel() {
                   setPrintBusy(invoice.id);
                   try {
                     await openInvoicePdfForPrint(invoice.id);
-                  } catch {
-                    toast.error(t("admin.invoicePdfError"));
+                  } catch (error) {
+                    toast.error(
+                      error instanceof Error
+                        ? error.message
+                        : t("admin.invoicePdfError")
+                    );
                   } finally {
                     setPrintBusy(null);
                   }

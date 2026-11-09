@@ -202,18 +202,50 @@ export async function fetchProformaDetail(
   return res.data ?? null;
 }
 
+async function fetchInvoicePdf(invoiceId: number): Promise<Blob> {
+  const { withAuthHeader } = await import("@/lib/query/fetcher");
+  const headers = withAuthHeader({ Accept: "application/pdf" });
+  delete headers["Content-Type"];
+  const res = await fetch(`/backend/admin/invoices/${invoiceId}/pdf`, {
+    headers,
+  });
+
+  if (!res.ok) {
+    const responseText = await res.text();
+    let message = `خطا در دریافت PDF فاکتور (HTTP ${res.status})`;
+    try {
+      const payload = JSON.parse(responseText) as { message?: unknown };
+      if (typeof payload.message === "string" && payload.message.trim()) {
+        message = payload.message;
+      }
+    } catch {
+      if (responseText.trim()) message = responseText.trim();
+    }
+    throw new Error(message);
+  }
+
+  const blob = await res.blob();
+  const headerType = res.headers.get("content-type")?.split(";")[0].trim();
+  const pdfBlob =
+    blob.type === "application/pdf" || headerType === "application/pdf"
+      ? blob
+      : new Blob([blob], { type: "application/pdf" });
+  const signature = new TextDecoder().decode(
+    await pdfBlob.slice(0, 5).arrayBuffer()
+  );
+  if (signature !== "%PDF-") {
+    throw new Error("پاسخ سرور فایل PDF معتبر نیست.");
+  }
+  return pdfBlob;
+}
+
 /** باز کردن PDF فاکتور رسمی در تب جدید برای چاپ */
 export async function openInvoicePdfForPrint(invoiceId: number): Promise<void> {
   const printWindow = window.open("about:blank", "_blank");
   if (!printWindow) throw new Error("مرورگر اجازه باز کردن پیش‌نمایش فاکتور را نداد");
 
   try {
-    const { withAuthHeader } = await import("@/lib/query/fetcher");
-    const res = await fetch(`/backend/admin/invoices/${invoiceId}/pdf`, {
-      headers: withAuthHeader(),
-    });
-    if (!res.ok) throw new Error("خطا در دریافت PDF فاکتور");
-    const blob = await res.blob();
+    const blob = await fetchInvoicePdf(invoiceId);
     const url = URL.createObjectURL(blob);
     printWindow.location.href = url;
     // تب جدید برای پیش‌نمایش PDF به URL نیاز دارد — دیرتر آزاد می‌شود.
@@ -776,12 +808,7 @@ export function useUpdateChequeStatus() {
  * دانلود PDF فاکتور رسمی — با هدر احراز، از طریق blob
  */
 export async function downloadInvoicePdf(invoiceId: number, invoiceNumber: string): Promise<void> {
-  const { withAuthHeader } = await import("@/lib/query/fetcher");
-  const res = await fetch(`/backend/admin/invoices/${invoiceId}/pdf`, {
-    headers: withAuthHeader(),
-  });
-  if (!res.ok) throw new Error("خطا در دریافت PDF فاکتور");
-  const blob = await res.blob();
+  const blob = await fetchInvoicePdf(invoiceId);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
