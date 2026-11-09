@@ -1241,8 +1241,10 @@ export function AdminPosPanel() {
       setWalkInCustomer(false);
       setSelectedCustomerId(null);
     } else if (mode === "official" && walkInCustomer) {
+      setCustomer({ name: "", phone: "", nationalCode: "" });
       setWalkInCustomer(false);
       setSelectedCustomerId(null);
+      setSelectedCustomerResult(null);
     }
     setCustomerSearchOpen(false);
     setActiveCustomerIndex(-1);
