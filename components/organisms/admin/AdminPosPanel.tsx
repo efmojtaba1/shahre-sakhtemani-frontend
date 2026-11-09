@@ -2109,6 +2109,7 @@ export function AdminPosPanel() {
                 key={mode}
                 type="button"
                 aria-pressed={invoiceMode === mode}
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => handleInvoiceTypeChange(mode)}
                 className={
                   // flex-auto (نه flex-1): هر دکمه حداقل به اندازهٔ متن خودش است
