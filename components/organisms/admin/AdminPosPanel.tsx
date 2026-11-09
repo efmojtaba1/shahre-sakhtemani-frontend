@@ -251,10 +251,10 @@ export function AdminPosPanel() {
         setInvoiceMode(draft.invoiceMode);
       }
     }
-    setCustomerSearchOpen(!draft);
+    setCustomerSearchOpen(false);
     setTimeout(() => {
       if (draft) searchInputRef.current?.focus();
-      else focusCustomerNameInput();
+      else focusCustomerNameInput(true);
     }, 0);
     setDraftRestored(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1497,7 +1497,6 @@ export function AdminPosPanel() {
       },
       {
         onSuccess: (order) => {
-          toast.success(t("admin.posEditSuccessMessage"));
           setLastOrder(order);
           setShowSuccessModal(true);
           resetSaleForm(false);
@@ -1528,7 +1527,6 @@ export function AdminPosPanel() {
         },
         {
           onSuccess: (order) => {
-            toast.success(t("admin.posEditSuccessMessage"));
             setLastOrder(order);
             setShowSuccessModal(true);
             resetSaleForm(false);
@@ -1542,7 +1540,6 @@ export function AdminPosPanel() {
     }
     createSale.mutate(payload, {
       onSuccess: (order) => {
-        toast.success(t("admin.posSuccessMessage"));
         setLastOrder(order);
         setShowSuccessModal(true);
         resetSaleForm(false);
