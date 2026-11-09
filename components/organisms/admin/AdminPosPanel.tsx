@@ -1410,6 +1410,8 @@ export function AdminPosPanel() {
     payoutReferenceRef.current = null;
     if (focusCustomer) {
       setTimeout(() => focusCustomerNameInput(true), 0);
+    } else if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
     }
   }, [focusCustomerNameInput]);
 
