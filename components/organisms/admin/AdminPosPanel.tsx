@@ -1385,7 +1385,7 @@ export function AdminPosPanel() {
   };
 
   // ── ثبت فروش / ذخیرهٔ ویرایش ──
-  const resetSaleForm = useCallback(() => {
+  const resetSaleForm = useCallback((focusCustomer = true) => {
     setCart([]);
     setCustomer({ name: "", phone: "", nationalCode: "" });
     setWalkInCustomer(false);
@@ -1402,7 +1402,9 @@ export function AdminPosPanel() {
     setShowMobileSubmitModal(false);
     seededEditingIdRef.current = null;
     payoutReferenceRef.current = null;
-    setTimeout(() => focusCustomerNameInput(true), 0);
+    if (focusCustomer) {
+      setTimeout(() => focusCustomerNameInput(true), 0);
+    }
   }, [focusCustomerNameInput]);
 
   // کلیک «فروش حضوری» در سایدبار وقتی روی همین صفحه‌ایم، ناوبری same-URL است و کاری نمی‌کند —
@@ -1492,7 +1494,7 @@ export function AdminPosPanel() {
           toast.success(t("admin.posEditSuccessMessage"));
           setLastOrder(order);
           setShowSuccessModal(true);
-          resetSaleForm();
+          resetSaleForm(false);
         },
         onError: (err) => {
           toast.error(err.message || t("admin.posEditFailedMessage"));
@@ -1523,7 +1525,7 @@ export function AdminPosPanel() {
             toast.success(t("admin.posEditSuccessMessage"));
             setLastOrder(order);
             setShowSuccessModal(true);
-            resetSaleForm();
+            resetSaleForm(false);
           },
           onError: (err) => {
             toast.error(err.message || t("admin.posEditFailedMessage"));
@@ -1537,7 +1539,7 @@ export function AdminPosPanel() {
         toast.success(t("admin.posSuccessMessage"));
         setLastOrder(order);
         setShowSuccessModal(true);
-        resetSaleForm();
+        resetSaleForm(false);
       },
       onError: (err) => {
         toast.error(err.message || t("admin.posFailedMessage"));
@@ -2762,7 +2764,7 @@ export function AdminPosPanel() {
             <button
               type="button"
               disabled={createSale.isPending || updateSale.isPending}
-              onClick={resetSaleForm}
+              onClick={() => resetSaleForm()}
               className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
             >
               {t("common.cancel")}
