@@ -1390,7 +1390,8 @@ export function AdminPosPanel() {
     setCustomer({ name: "", phone: "", nationalCode: "" });
     setWalkInCustomer(false);
     setSelectedCustomerId(null);
-    setCustomerSearchOpen(true);
+    setSelectedCustomerResult(null);
+    setCustomerSearchOpen(false);
     setActiveCustomerIndex(-1);
     setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
     setPaymentAmountEdited(false);
@@ -1401,7 +1402,7 @@ export function AdminPosPanel() {
     setShowMobileSubmitModal(false);
     seededEditingIdRef.current = null;
     payoutReferenceRef.current = null;
-    setTimeout(() => focusCustomerNameInput(), 0);
+    setTimeout(() => focusCustomerNameInput(true), 0);
   }, [focusCustomerNameInput]);
 
   // کلیک «فروش حضوری» در سایدبار وقتی روی همین صفحه‌ایم، ناوبری same-URL است و کاری نمی‌کند —
