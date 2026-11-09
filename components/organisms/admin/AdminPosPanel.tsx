@@ -1238,6 +1238,12 @@ export function AdminPosPanel() {
 
     const productSearchHasFocus =
       document.activeElement === searchInputRef.current;
+    const walkInPhoneHasFocus =
+      walkInCustomer &&
+      (invoiceMode === "normal" || invoiceMode === "proforma") &&
+      (mode === "normal" || mode === "proforma") &&
+      document.activeElement ===
+        document.getElementById("pos-customer-phone-input");
     const hasCustomerName = Boolean(customer.name.trim());
     setInvoiceMode(mode);
     if (!hasCustomerName) {
@@ -1253,7 +1259,7 @@ export function AdminPosPanel() {
     setCustomerSearchOpen(false);
     setActiveCustomerIndex(-1);
     if (mode === "official" && saleType === "credit") handleSaleTypeChange("cash");
-    if (!productSearchHasFocus) {
+    if (!productSearchHasFocus && !walkInPhoneHasFocus) {
       setTimeout(() => {
         focusCustomerNameInput(true);
       }, 0);
