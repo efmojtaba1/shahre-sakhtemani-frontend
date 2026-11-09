@@ -1234,6 +1234,8 @@ export function AdminPosPanel() {
   const handleInvoiceTypeChange = (mode: "normal" | "official" | "proforma") => {
     if (mode === invoiceMode) return;
 
+    const productSearchHasFocus =
+      document.activeElement === searchInputRef.current;
     const hasCustomerName = Boolean(customer.name.trim());
     setInvoiceMode(mode);
     if (!hasCustomerName) {
@@ -1249,9 +1251,11 @@ export function AdminPosPanel() {
     setCustomerSearchOpen(false);
     setActiveCustomerIndex(-1);
     if (mode === "official" && saleType === "credit") handleSaleTypeChange("cash");
-    setTimeout(() => {
-      focusCustomerNameInput(true);
-    }, 0);
+    if (!productSearchHasFocus) {
+      setTimeout(() => {
+        focusCustomerNameInput(true);
+      }, 0);
+    }
   };
 
   // ── مدیریت ردیف‌های پرداخت ──
