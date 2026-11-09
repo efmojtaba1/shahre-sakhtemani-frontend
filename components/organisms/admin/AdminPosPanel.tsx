@@ -197,9 +197,11 @@ export function AdminPosPanel() {
   const [searchResultsHeight, setSearchResultsHeight] = useState<number | null>(null);
   const seededEditingIdRef = useRef<number | null>(null);
   const suppressCustomerDropdownOnFocusRef = useRef(false);
+  const successModalOpenRef = useRef(false);
   /** شناسهٔ یکتای هر عملیات «پرداخت به مشتری» — برای idempotency کیف پول */
   const payoutReferenceRef = useRef<string | null>(null);
   const focusCustomerNameInput = useCallback((keepDropdownClosed = false) => {
+    if (successModalOpenRef.current) return;
     const input = document.getElementById("pos-customer-name-input");
     if (!(input instanceof HTMLInputElement)) return;
     if (keepDropdownClosed) {
@@ -1499,6 +1501,7 @@ export function AdminPosPanel() {
       },
       {
         onSuccess: (order) => {
+          successModalOpenRef.current = true;
           setLastOrder(order);
           setShowSuccessModal(true);
           resetSaleForm(false);
@@ -1529,6 +1532,7 @@ export function AdminPosPanel() {
         },
         {
           onSuccess: (order) => {
+            successModalOpenRef.current = true;
             setLastOrder(order);
             setShowSuccessModal(true);
             resetSaleForm(false);
@@ -1542,6 +1546,7 @@ export function AdminPosPanel() {
     }
     createSale.mutate(payload, {
       onSuccess: (order) => {
+        successModalOpenRef.current = true;
         setLastOrder(order);
         setShowSuccessModal(true);
         resetSaleForm(false);
@@ -2965,6 +2970,7 @@ export function AdminPosPanel() {
                 onClick={() => {
                   setShowSuccessModal(false);
                   setLastOrder(null);
+                  successModalOpenRef.current = false;
                   setTimeout(() => focusCustomerNameInput(true), 0);
                 }}
               >
