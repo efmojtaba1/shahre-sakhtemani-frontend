@@ -1117,6 +1117,22 @@ export function AdminPosPanel() {
       });
   };
 
+  const handleCustomerPhoneKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (
+      event.key !== "Enter" ||
+      issueInvoice ||
+      isProforma ||
+      !phoneEditable
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    searchInputRef.current?.focus();
+  };
+
   // ── اسکن بارکد/QR و افزودن فوری محصول به سبد ──
   const handleScan = async (value: string) => {
     setSearch(value);
@@ -2334,6 +2350,7 @@ export function AdminPosPanel() {
             dir="ltr"
             inputMode="numeric"
             contentCenter
+            enterAdvancesFocus={false}
             readOnly={!phoneEditable}
             className="text-center placeholder:whitespace-nowrap"
             inputClassName="whitespace-nowrap placeholder:text-xs sm:placeholder:text-sm"
@@ -2355,6 +2372,7 @@ export function AdminPosPanel() {
               }));
             }}
             onBlur={handleCustomerPhoneBlur}
+            onKeyDown={handleCustomerPhoneKeyDown}
           />
         </div>
         {issueInvoice && (
