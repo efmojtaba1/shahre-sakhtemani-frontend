@@ -1196,6 +1196,7 @@
     "posPaidBeforeEdit": "Previous payment",
     "posPaidAfterEdit": "Final amount paid",
     "posDue": "باقی‌مانده",
+    "posDueFromCustomer": "Amount due from customer",
     "posIssueInvoice": "Official",
     "posIssueInvoiceHint": "نیاز به کد ملی خریدار",
     "posSubmit": "ثبت فروش",
