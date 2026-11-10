@@ -195,6 +195,7 @@ export function AdminPosPanel() {
   const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
   const [editReason, setEditReason] = useState("");
   const [editReasonSuggestionsOpen, setEditReasonSuggestionsOpen] = useState(false);
+  const [paymentMethodDropdownIndex, setPaymentMethodDropdownIndex] = useState<number | null>(null);
   const {
     data: orderRevisions = [],
     isLoading: isLoadingRevisions,
@@ -2022,32 +2023,81 @@ export function AdminPosPanel() {
             }`}
           >
             <div className="min-w-0">
-              <select
-                value={row.method}
-                onChange={(e) => {
-                  const method = e.target.value as PosPaymentMethod;
-                  updatePaymentRow(idx, {
-                    method,
-                    reference:
-                      isEditing && method !== "card_to_card"
-                        ? ""
-                        : row.reference,
-                  });
-                }}
-                className="h-[34px] w-full appearance-none rounded-xl border border-gray-200 bg-white ps-3 pe-7 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                style={{
-                  backgroundImage:
-                    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-                  backgroundRepeat: "no-repeat",
-                  backgroundPosition: "left 8px center",
-                }}
-              >
-                {PAYMENT_METHODS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {t(m.labelKey)}
-                  </option>
-                ))}
-              </select>
+              {isEditing ? (
+                <div className="relative">
+                  <button
+                    type="button"
+                    aria-label={t("admin.posPayments")}
+                    aria-haspopup="listbox"
+                    aria-expanded={paymentMethodDropdownIndex === idx}
+                    onClick={() =>
+                      setPaymentMethodDropdownIndex((openIndex) =>
+                        openIndex === idx ? null : idx
+                      )
+                    }
+                    className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-xl border border-gray-200 bg-white px-3 text-start text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  >
+                    <span className="truncate">{t(PAYMENT_METHODS.find((method) => method.value === row.method)?.labelKey ?? PAYMENT_METHODS[0].labelKey)}</span>
+                    <Icon
+                      name="chevron-down"
+                      className={`ms-1 h-4 w-4 shrink-0 transition-transform ${paymentMethodDropdownIndex === idx ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  {paymentMethodDropdownIndex === idx && (
+                    <div
+                      role="listbox"
+                      className="scrollbar-ghost absolute inset-x-0 top-full z-[70] mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0"
+                    >
+                      {PAYMENT_METHODS.map((method) => (
+                        <button
+                          key={method.value}
+                          type="button"
+                          role="option"
+                          aria-selected={row.method === method.value}
+                          onClick={() => {
+                            updatePaymentRow(idx, {
+                              method: method.value,
+                              reference:
+                                method.value !== "card_to_card"
+                                  ? ""
+                                  : row.reference,
+                            });
+                            setPaymentMethodDropdownIndex(null);
+                          }}
+                          className={`flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm text-zinc-800 transition dark:text-white ${
+                            row.method === method.value
+                              ? "bg-orange-50 dark:bg-orange-500/10"
+                              : "hover:bg-gray-100 dark:hover:bg-white/10"
+                          }`}
+                        >
+                          {t(method.labelKey)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <select
+                  value={row.method}
+                  onChange={(e) => {
+                    const method = e.target.value as PosPaymentMethod;
+                    updatePaymentRow(idx, { method });
+                  }}
+                  className="h-[34px] w-full appearance-none rounded-xl border border-gray-200 bg-white ps-3 pe-7 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  style={{
+                    backgroundImage:
+                      "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
+                    backgroundRepeat: "no-repeat",
+                    backgroundPosition: "left 8px center",
+                  }}
+                >
+                  {PAYMENT_METHODS.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {t(m.labelKey)}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
             <div className="relative min-w-0">
               <Input
@@ -2149,7 +2199,7 @@ export function AdminPosPanel() {
                             setEditReasonSuggestionsOpen(false);
                             document.getElementById("pos-edit-reason-input")?.blur();
                           }}
-                          className="flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm text-zinc-800 transition hover:bg-gray-50 dark:text-white dark:hover:bg-white/5"
+                          className="flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm text-zinc-800 transition hover:bg-gray-100 dark:text-white dark:hover:bg-white/10"
                         >
                           {reason}
                         </button>
