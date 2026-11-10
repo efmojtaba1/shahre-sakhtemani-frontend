@@ -1975,7 +1975,7 @@ export function AdminPosPanel() {
         className={`mb-1 grid items-end gap-1.5 ${
           isEditing
             ? hasCardToCardPayment
-              ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,0.8fr)_minmax(0,1.2fr)_34px]"
+              ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[9rem_8rem_minmax(0,0.9fr)_minmax(0,1.3fr)_34px]"
               : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
             : showPaymentReference
               ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
@@ -1989,12 +1989,12 @@ export function AdminPosPanel() {
           {t("admin.posPaymentAmount")}
         </span>
         {isEditing && hasCardToCardPayment && (
-          <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+          <span className="whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white">
             {t("admin.posPaymentReference")}
           </span>
         )}
         {isEditing && (
-          <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+          <span className="whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white">
             {t("admin.posEditReason")}
           </span>
         )}
@@ -2014,7 +2014,7 @@ export function AdminPosPanel() {
             className={`grid items-center gap-1.5 ${
               isEditing
                 ? hasCardToCardPayment
-                  ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,0.8fr)_minmax(0,1.2fr)_34px]"
+                  ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[9rem_8rem_minmax(0,0.9fr)_minmax(0,1.3fr)_34px]"
                   : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
                 : showPaymentReference
                   ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
@@ -2079,7 +2079,7 @@ export function AdminPosPanel() {
                   hideLabel
                   value={row.reference}
                   maxLength={100}
-                  inputClassName="h-[34px] py-1.5 max-lg:text-xs"
+                  inputClassName={`h-[34px] py-1.5 max-lg:text-xs ${row.method === "card_to_card" ? "text-center" : ""}`}
                   onChange={(e) => updatePaymentRow(idx, { reference: e.target.value })}
                 />
               </div>
@@ -3074,7 +3074,7 @@ export function AdminPosPanel() {
         {/* پرداخت‌ها — در پیش‌فاکتور فقط جمع‌بندی نمایش داده می‌شود */}
         <div
           ref={paymentSummaryRef}
-          className={`grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 ${isProforma ? "" : "md:grid-cols-[1.8fr_1.2fr] md:gap-1.5"}`}
+          className={`grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 ${isProforma ? "" : isEditing && hasCardToCardPayment ? "md:grid-cols-[2.2fr_0.8fr] md:gap-1.5" : "md:grid-cols-[1.8fr_1.2fr] md:gap-1.5"}`}
         >
           <div className={`max-lg:hidden ${isProforma ? "hidden" : ""}`}>
             {paymentsEditor}
