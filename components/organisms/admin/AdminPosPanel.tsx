@@ -194,6 +194,7 @@ export function AdminPosPanel() {
   const [invoicesSearch, setInvoicesSearch] = useState("");
   const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
   const [editReason, setEditReason] = useState("");
+  const [editReasonSuggestionsOpen, setEditReasonSuggestionsOpen] = useState(false);
   const {
     data: orderRevisions = [],
     isLoading: isLoadingRevisions,
@@ -1964,18 +1965,23 @@ export function AdminPosPanel() {
     </>
   );
 
+  const showPaymentReference = paymentRows.some(
+    (row) => row.method === "pos" || row.method === "card_to_card"
+  );
   const paymentsEditor = (
     <div className="min-w-0 md:pe-4">
-      <div className="mb-1 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] items-end gap-1.5 md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]">
+      <div className={`mb-1 grid items-end gap-1.5 ${showPaymentReference ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]" : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"}`}>
         <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
           روش پرداخت
         </span>
         <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
           {t("admin.posPaymentAmount")}
         </span>
-        <span className="hidden text-sm font-dana-medium text-zinc-700 dark:text-white md:block">
-          {isEditing ? t("admin.posEditReasonPaymentReference") : t("admin.posPaymentReference")}
-        </span>
+        {showPaymentReference && (
+          <span className="hidden text-sm font-dana-medium text-zinc-700 dark:text-white md:block">
+            {t("admin.posPaymentReference")}
+          </span>
+        )}
         <span />
       </div>
       <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
@@ -1983,21 +1989,24 @@ export function AdminPosPanel() {
           <div
             key={idx}
             className={`grid items-center gap-1.5 ${
-              isEditing && idx === 0
-                ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-                : isEditing
-                  ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-                  : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
+              showPaymentReference
+                ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
+                : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
             }`}
           >
             <div className="min-w-0">
               <select
                 value={row.method}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const method = e.target.value as PosPaymentMethod;
                   updatePaymentRow(idx, {
-                    method: e.target.value as PosPaymentMethod,
-                  })
-                }
+                    method,
+                    reference:
+                      method === "pos" || method === "card_to_card"
+                        ? row.reference
+                        : "",
+                  });
+                }}
                 className="h-[34px] w-full appearance-none rounded-xl border border-gray-200 bg-white ps-3 pe-7 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                 style={{
                   backgroundImage:
@@ -2034,30 +2043,21 @@ export function AdminPosPanel() {
                 {unitLabel}
               </span>
             </div>
-            <div
-              className={`${
-                isEditing
-                  ? idx === 0
-                    ? "col-span-3 min-w-0 md:col-span-1"
-                    : "min-w-0"
-                  : "hidden min-w-0 md:block"
-              }`}
-            >
-              <Input
-                label={isEditing && idx === 0 ? t("admin.posEditReason") : t("admin.posPaymentReference")}
-                aria-label={isEditing && idx === 0 ? t("admin.posEditReason") : t("admin.posPaymentReference")}
-                hideLabel
-                value={isEditing && idx === 0 ? editReason : row.reference}
-                placeholder={isEditing && idx === 0 ? t("admin.posEditReasonPlaceholder") : undefined}
-                list={isEditing && idx === 0 ? "pos-edit-reason-options" : undefined}
-                maxLength={isEditing && idx === 0 ? 500 : undefined}
-                inputClassName="h-[34px] py-1.5 max-lg:text-xs"
-                onChange={(e) => {
-                  if (isEditing && idx === 0) setEditReason(e.target.value);
-                  else updatePaymentRow(idx, { reference: e.target.value });
-                }}
-              />
-            </div>
+            {(row.method === "pos" || row.method === "card_to_card") && (
+              <div className="min-w-0">
+                <Input
+                  label={t("admin.posPaymentReference")}
+                  aria-label={t("admin.posPaymentReference")}
+                  hideLabel
+                  value={row.reference}
+                  inputClassName="h-[34px] py-1.5 max-lg:text-xs"
+                  onChange={(e) => updatePaymentRow(idx, { reference: e.target.value })}
+                />
+              </div>
+            )}
+            {showPaymentReference &&
+              row.method !== "pos" &&
+              row.method !== "card_to_card" && <div aria-hidden="true" />}
             {idx === 0 ? (
               <button
                 type="button"
@@ -2315,16 +2315,6 @@ export function AdminPosPanel() {
 
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
-      {isEditing && (
-        <datalist id="pos-edit-reason-options">
-          <option value={t("admin.posEditReasonQuantity")} />
-          <option value={t("admin.posEditReasonPrice")} />
-          <option value={t("admin.posEditReasonDiscount")} />
-          <option value={t("admin.posEditReasonCustomer")} />
-          <option value={t("admin.posEditReasonPayment")} />
-          <option value={t("admin.posEditReasonOther")} />
-        </datalist>
-      )}
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
       <div className={`shrink-0 ${isProforma
         ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[1fr_1fr_auto_auto]"
@@ -2602,6 +2592,54 @@ export function AdminPosPanel() {
           </button>
         </div>
       </div>
+
+      {isEditing && (
+        <div className="relative z-40 shrink-0">
+          <Input
+            id="pos-edit-reason-input"
+            label={t("admin.posEditReason")}
+            value={editReason}
+            autoComplete="off"
+            maxLength={500}
+            placeholder={t("admin.posEditReasonPlaceholder")}
+            enterAdvancesFocus={false}
+            onFocus={() => setEditReasonSuggestionsOpen(true)}
+            onBlur={() => window.setTimeout(() => setEditReasonSuggestionsOpen(false), 120)}
+            onChange={(event) => {
+              setEditReason(event.target.value);
+              setEditReasonSuggestionsOpen(true);
+            }}
+          />
+          {editReasonSuggestionsOpen && (
+            <div className="scrollbar-ghost absolute inset-x-0 top-full z-50 mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
+              {[
+                t("admin.posEditReasonQuantity"),
+                t("admin.posEditReasonPrice"),
+                t("admin.posEditReasonDiscount"),
+                t("admin.posEditReasonCustomer"),
+                t("admin.posEditReasonPayment"),
+                t("admin.posEditReasonOther"),
+              ]
+                .filter((reason) => !editReason.trim() || reason.toLocaleLowerCase().includes(editReason.trim().toLocaleLowerCase()))
+                .map((reason) => (
+                  <button
+                    key={reason}
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      setEditReason(reason);
+                      setEditReasonSuggestionsOpen(false);
+                      document.getElementById("pos-edit-reason-input")?.blur();
+                    }}
+                    className="flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm text-zinc-800 transition hover:bg-gray-50 dark:text-white dark:hover:bg-white/5"
+                  >
+                    {reason}
+                  </button>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── ناحیه میانی: جستجو + سبد — باقی‌مانده ارتفاع دیوایس؛ در موبایل خودش اسکرول می‌شود ── */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 max-lg:overflow-y-auto">
