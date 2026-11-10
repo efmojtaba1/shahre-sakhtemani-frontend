@@ -2987,26 +2987,16 @@ export function AdminPosPanel() {
               </p>
             </div>
             <div className="mb-4 flex flex-col gap-1 rounded-2xl bg-gray-50 p-3 text-sm dark:bg-zinc-800/60">
-              <div className="flex justify-between">
-                <span className="text-gray-500 dark:text-gray-300">
-                  {t("admin.posFinal")}
-                </span>
-                <span className="font-dana-demibold">
-                  {formatMoney(lastOrder.final_amount)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500 dark:text-gray-300">
-                  {t(
-                    successWasEdit
-                      ? "admin.posPaidAfterEdit"
-                      : "admin.posPaid"
-                  )}
-                </span>
-                <span className="font-dana-demibold text-green-600 dark:text-green-400">
-                  {formatMoney(lastOrder.paid_amount)}
-                </span>
-              </div>
+              {!successWasEdit && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500 dark:text-gray-300">
+                    {t("admin.posFinal")}
+                  </span>
+                  <span className="font-dana-demibold">
+                    {formatMoney(lastOrder.final_amount)}
+                  </span>
+                </div>
+              )}
               {successWasEdit && paidBeforeEdit !== null && (
                 <div className="flex justify-between">
                   <span className="text-gray-500 dark:text-gray-300">
@@ -3024,11 +3014,11 @@ export function AdminPosPanel() {
                   <span className="text-gray-500 dark:text-gray-300">
                     {t("admin.posOverpayment")}
                   </span>
-                  <span className="font-dana-demibold text-orange-600 dark:text-orange-400">
+                  <span className="font-dana-demibold text-red-600 dark:text-red-400">
                     {formatMoney(paidBeforeEdit - lastOrder.final_amount)}
                   </span>
                 </div>
-              ) : lastOrder.due_amount > 0 ? (
+              ) : successWasEdit && lastOrder.due_amount > 0 ? (
                 <div className="flex justify-between">
                   <span className="text-gray-500 dark:text-gray-300">
                     {t("admin.posDue")}
@@ -3038,6 +3028,28 @@ export function AdminPosPanel() {
                   </span>
                 </div>
               ) : null}
+              <div className="flex justify-between">
+                <span className="text-gray-500 dark:text-gray-300">
+                  {t(
+                    successWasEdit
+                      ? "admin.posPaidAfterEdit"
+                      : "admin.posPaid"
+                  )}
+                </span>
+                <span className="font-dana-demibold text-green-600 dark:text-green-400">
+                  {formatMoney(lastOrder.paid_amount)}
+                </span>
+              </div>
+              {!successWasEdit && lastOrder.due_amount > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500 dark:text-gray-300">
+                    {t("admin.posDue")}
+                  </span>
+                  <span className="font-dana-demibold text-amber-700 dark:text-amber-400">
+                    {formatMoney(lastOrder.due_amount)}
+                  </span>
+                </div>
+              )}
             </div>
             <div className="flex gap-2">
               <Button
