@@ -50,6 +50,10 @@ function directUrlFor(path: string): string | null {
   return `${DIRECT_API_BASE}${path.slice("/backend".length)}`;
 }
 
+export function backendUrlFor(path: string): string {
+  return directUrlFor(path) ?? path;
+}
+
 /**
  * fetch استاندارد برای React Query (BFF و API داخلی)
  */
@@ -76,7 +80,7 @@ export async function queryFetch<T>(
   }, timeoutMs);
 
   try {
-    const res = await fetch(directUrlFor(path) ?? path, {
+    const res = await fetch(backendUrlFor(path), {
       ...fetchInit,
       signal: controller.signal,
       headers: withAuthHeader(fetchInit.headers),

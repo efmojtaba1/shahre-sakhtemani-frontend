@@ -204,12 +204,13 @@ export async function fetchProformaDetail(
 }
 
 async function fetchInvoicePdf(invoiceId: number): Promise<Blob> {
-  const { withAuthHeader } = await import("@/lib/query/fetcher");
+  const { backendUrlFor, withAuthHeader } = await import("@/lib/query/fetcher");
   const headers = withAuthHeader({ Accept: "application/pdf" });
   delete headers["Content-Type"];
-  const res = await fetch(`/backend/admin/invoices/${invoiceId}/pdf`, {
-    headers,
-  });
+  const res = await fetch(
+    backendUrlFor(`/backend/admin/invoices/${invoiceId}/pdf`),
+    { headers }
+  );
 
   if (!res.ok) {
     const responseText = await res.text();
