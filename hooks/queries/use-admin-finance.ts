@@ -18,6 +18,7 @@ import type {
   StockMovementRow,
   TaxReportData,
 } from "@/types/admin-accounting";
+import type { PosOrder } from "@/types/pos";
 
 function qs(params: Record<string, string | number | undefined>): string {
   const q = new URLSearchParams();
@@ -237,23 +238,6 @@ async function fetchInvoicePdf(invoiceId: number): Promise<Blob> {
     throw new Error("پاسخ سرور فایل PDF معتبر نیست.");
   }
   return pdfBlob;
-}
-
-/** باز کردن PDF فاکتور رسمی در تب جدید برای چاپ */
-export async function openInvoicePdfForPrint(invoiceId: number): Promise<void> {
-  const printWindow = window.open("about:blank", "_blank");
-  if (!printWindow) throw new Error("مرورگر اجازه باز کردن پیش‌نمایش فاکتور را نداد");
-
-  try {
-    const blob = await fetchInvoicePdf(invoiceId);
-    const url = URL.createObjectURL(blob);
-    printWindow.location.href = url;
-    // تب جدید برای پیش‌نمایش PDF به URL نیاز دارد — دیرتر آزاد می‌شود.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  } catch (error) {
-    printWindow.close();
-    throw error;
-  }
 }
 
 /* ═══════════ سفارش خرید (فاز ۳) ═══════════ */
@@ -595,6 +579,21 @@ export function useInvoices(search?: string) {
       return res.data;
     },
     staleTime: 30 * 1000,
+  });
+}
+
+export function useInvoicePrintPreview(invoiceId: number | null) {
+  return useQuery({
+    queryKey: ["admin", "invoices", "print-preview", invoiceId],
+    queryFn: async () => {
+      const res = await queryFetch<{ data: PosOrder }>(
+        `/backend/admin/invoices/${invoiceId}/print-preview`
+      );
+      return res.data;
+    },
+    enabled: invoiceId !== null,
+    staleTime: 30 * 1000,
+    retry: false,
   });
 }
 

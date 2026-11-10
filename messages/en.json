@@ -1268,6 +1268,7 @@
     "invoiceKindColumn": "Invoice type",
     "invoiceStatusIssued": "Issued",
     "invoiceStatusCancelled": "Cancelled",
+    "invoiceStatusExpired": "Expired",
     "invoiceStatusRefunded": "Refunded",
     "invoiceStatusDraft": "Draft",
     "invoiceStatusSent": "Sent",

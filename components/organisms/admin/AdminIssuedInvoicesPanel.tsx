@@ -17,15 +17,16 @@ import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { formatTimeByLocale } from "@/lib/i18n/format";
 import { AdminInvoiceCustomerInfoModal, type InvoiceCustomerInfo } from "@/components/organisms/admin/AdminInvoiceCustomerInfoModal";
 import { AdminProformaPrint } from "@/components/organisms/admin/AdminProformaPrint";
+import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import { AdminPrintIcon } from "@/components/atoms/icons/AdminPrintIcon";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
 import { useAdminOrders } from "@/hooks/queries/use-admin-panel";
 import {
   downloadInvoicePdf,
-  openInvoicePdfForPrint,
   useCancelInvoice,
   useInvoices,
+  useInvoicePrintPreview,
   useProformaAction,
   useProformas,
   type OfficialInvoiceRow,
@@ -146,8 +147,8 @@ export function AdminIssuedInvoicesPanel() {
   );
   /** مودال چاپ پیش‌فاکتور */
   const [printProformaId, setPrintProformaId] = useState<number | null>(null);
-  /** باز کردن PDF فاکتور رسمی برای چاپ */
-  const [printBusy, setPrintBusy] = useState<number | null>(null);
+  const [printInvoiceId, setPrintInvoiceId] = useState<number | null>(null);
+  const invoicePrintPreview = useInvoicePrintPreview(printInvoiceId);
   const calendarBtnRef = useRef<HTMLButtonElement>(null);
   const calendarPopoverRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -236,20 +237,24 @@ export function AdminIssuedInvoicesPanel() {
       invoice: inv,
     }));
 
-    const proformaList: IssuedInvoiceRow[] = proformaRows.map((p) => ({
-      id: `proforma-${p.id}`,
-      kind: "proforma" as const,
-      number: p.proforma_number,
-      orderNumber: p.converted_order_id
-        ? orderRows.find((o: MockAdminOrder) => o.id === p.converted_order_id)
-            ?.order_number
-        : undefined,
-      customer: p.buyer_name || p.buyer_phone || "—",
-      amount: p.final_amount,
-      status: p.status,
-      date: p.created_at,
-      proforma: p,
-    }));
+    // پیش‌فاکتور تبدیل‌شده به فاکتور/سفارش دیگر نباید در لیست بماند —
+    // خود سفارش/فاکتور جدید جداگانه در همین لیست نمایش داده می‌شود.
+    const proformaList: IssuedInvoiceRow[] = proformaRows
+      .filter((p) => p.status !== "converted" && !p.converted_order_id)
+      .map((p) => ({
+        id: `proforma-${p.id}`,
+        kind: "proforma" as const,
+        number: p.proforma_number,
+        orderNumber: p.converted_order_id
+          ? orderRows.find((o: MockAdminOrder) => o.id === p.converted_order_id)
+              ?.order_number
+          : undefined,
+        customer: p.buyer_name || p.buyer_phone || "—",
+        amount: p.final_amount,
+        status: p.status,
+        date: p.created_at,
+        proforma: p,
+      }));
 
     const normal: IssuedInvoiceRow[] = orderRows
       .filter((o: MockAdminOrder) => !officialOrderNumbers.has(o.order_number))
@@ -316,6 +321,8 @@ export function AdminIssuedInvoicesPanel() {
       return translate("admin.invoiceStatusApproved");
     if (row.status === "converted")
       return translate("admin.invoiceStatusConverted");
+    if (row.status === "expired")
+      return translate("admin.invoiceStatusExpired");
     if (row.status === "cancelled")
       return translate("admin.invoiceStatusCancelled");
     return row.status;
@@ -567,21 +574,8 @@ export function AdminIssuedInvoicesPanel() {
               <button
                 type="button"
                 title={t("admin.invoicePrintTitle")}
-                disabled={printBusy === invoice.id}
-                onClick={async () => {
-                  setPrintBusy(invoice.id);
-                  try {
-                    await openInvoicePdfForPrint(invoice.id);
-                  } catch (error) {
-                    toast.error(
-                      error instanceof Error
-                        ? error.message
-                        : t("admin.invoicePdfError")
-                    );
-                  } finally {
-                    setPrintBusy(null);
-                  }
-                }}
+                disabled={printInvoiceId === invoice.id}
+                onClick={() => setPrintInvoiceId(invoice.id)}
                 className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-white/10"
               >
                 <AdminPrintIcon className="h-4 w-4" />
@@ -815,6 +809,21 @@ export function AdminIssuedInvoicesPanel() {
         proformaId={printProformaId}
         open={printProformaId !== null}
         onClose={() => setPrintProformaId(null)}
+      />
+
+      <PosInvoicePrint
+        order={invoicePrintPreview.data ?? null}
+        open={printInvoiceId !== null}
+        loading={invoicePrintPreview.isLoading}
+        error={
+          invoicePrintPreview.error instanceof Error
+            ? invoicePrintPreview.error.message
+            : invoicePrintPreview.error
+              ? t("admin.invoicePdfError")
+              : null
+        }
+        onRetry={() => void invoicePrintPreview.refetch()}
+        onClose={() => setPrintInvoiceId(null)}
       />
     </div>
   );

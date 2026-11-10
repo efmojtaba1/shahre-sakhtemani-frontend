@@ -326,7 +326,14 @@ export function AdminOrdersPanel({
         }`,
         render: (r: MockAdminOrder) => (
           <span className="inline-flex items-center gap-1.5 text-orange-300 max-lg:max-w-full max-lg:truncate max-lg:text-xs">
-            <span className="max-lg:truncate">{r.order_number}</span>
+            <span
+              className={`max-lg:truncate ${
+                showShippingLabelColumn ? "lg:inline-block lg:max-w-[9rem] lg:truncate" : ""
+              }`}
+              title={r.order_number}
+            >
+              {r.order_number}
+            </span>
           </span>
         ),
       },
@@ -424,7 +431,19 @@ export function AdminOrdersPanel({
       ...baseColumns,
       {
         key: "shipping_label",
-        header: t("admin.shippingLabelColumn"),
+        header: (
+          <>
+            <span className="lg:hidden">
+              {t("admin.printShippingLabelShortMobile")}
+            </span>
+            <span
+              className="hidden lg:inline"
+              title={t("admin.shippingLabelColumn")}
+            >
+              {t("admin.printShippingLabelShortMobile")}
+            </span>
+          </>
+        ),
         align: "center" as const,
         className: "min-w-0 whitespace-nowrap max-lg:w-[17%] max-lg:px-0.5 max-lg:py-2",
         render: (r: MockAdminOrder) =>
@@ -442,7 +461,6 @@ export function AdminOrdersPanel({
             >
               <AdminPrintIcon className="h-4 w-4 shrink-0 max-lg:h-3.5 max-lg:w-3.5" />
               <span className="lg:hidden whitespace-nowrap">{t("admin.printShippingLabelShortMobile")}</span>
-              <span className="hidden lg:inline whitespace-nowrap">{t("admin.printShippingLabelShort")}</span>
             </button>
           ) : (
             <span className="text-gray-400">—</span>

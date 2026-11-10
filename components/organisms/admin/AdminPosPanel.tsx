@@ -610,11 +610,13 @@ export function AdminPosPanel() {
   };
 
   // ── نمایش ارقام — فقط برای خوانایی (موبایل ۴-۳-۴، فارسی وقتی سایت فارسی است) ──
-  const formatPhoneDisplay = (raw: string, loc: string) => {
+  const formatPhoneDisplay = (raw: string, loc: string, mobile = false) => {
     const latin = normalizeAmountDigits(raw).replace(/\D/g, "");
     if (!latin) return "";
+    // در موبایل بدون فاصله‌گذاری گروهی — فیلد باریک است و متن وسط‌چین
+    // از دو طرف بیرون می‌زند (فیلدهای عددی باید وسط فرم بمانند).
     const grouped =
-      latin.length === 11
+      !mobile && latin.length === 11
         ? `${latin.slice(0, 4)} ${latin.slice(4, 7)} ${latin.slice(7)}`
         : latin;
     return loc === "fa" ? toPersianDigits(grouped) : grouped;
@@ -2314,11 +2316,12 @@ export function AdminPosPanel() {
             id="pos-customer-phone-input"
             label={t("admin.posCustomerPhone")}
             dir="ltr"
+            inputMode="numeric"
             contentCenter
             readOnly={!phoneEditable}
             className="text-center placeholder:whitespace-nowrap"
             inputClassName="whitespace-nowrap placeholder:text-xs sm:placeholder:text-sm"
-            value={formatPhoneDisplay(customer.phone, locale)}
+            value={formatPhoneDisplay(customer.phone, locale, isMobileViewport)}
             placeholder={
               phoneEditable
                 ? isMobileViewport

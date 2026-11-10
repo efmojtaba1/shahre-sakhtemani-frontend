@@ -1167,6 +1167,7 @@
     "invoiceKindColumn": "نوع الفاتورة",
     "invoiceStatusIssued": "صادرة",
     "invoiceStatusCancelled": "ملغاة",
+    "invoiceStatusExpired": "منتهية الصلاحية",
     "invoiceStatusRefunded": "مستردة",
     "invoiceStatusDraft": "مسودة",
     "invoiceStatusSent": "مرسلة",

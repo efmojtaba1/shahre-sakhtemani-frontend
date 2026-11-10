@@ -11,15 +11,25 @@ interface Props {
   order: PosOrder | null;
   open: boolean;
   onClose: () => void;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 /**
- * مدال پیش‌نمایش و چاپ فاکتور فروش حضوری
+ * مدال پیش‌نمایش و چاپ فاکتور فروش حضوری و رسمی
  *
  * از pipeline بارکد پروژه استفاده می‌کند:
  *  - EAN-13/Code128 (اسکنر لیزری) → lib/generate-barcode.ts
  */
-export function PosInvoicePrint({ order, open, onClose }: Props) {
+export function PosInvoicePrint({
+  order,
+  open,
+  onClose,
+  loading = false,
+  error = null,
+  onRetry,
+}: Props) {
   const { t, locale } = useLocale();
   const { formatMoney, formatMoneyNoUnit } = useCurrency();
 
@@ -52,12 +62,52 @@ export function PosInvoicePrint({ order, open, onClose }: Props) {
 
   // هنگام چاپ: فقط خودِ فاکتور چاپ شود (بقیهٔ صفحه/مودال‌ها پنهان)
   useEffect(() => {
-    if (!open) return;
+    if (!open || !order) return;
     document.body.classList.add("pos-invoice-printing");
     return () => document.body.classList.remove("pos-invoice-printing");
-  }, [open]);
+  }, [open, order]);
 
-  if (!open || !order) return null;
+  if (!open) return null;
+
+  if (!order) {
+    return (
+      <div
+        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+      >
+        <div
+          dir={dir}
+          className="w-full max-w-[480px] rounded-2xl bg-white p-6 text-center font-sans text-zinc-900 shadow-2xl dark:bg-zinc-900 dark:text-zinc-100"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <h3 className="text-sm font-bold">پیش‌نمایش فاکتور</h3>
+          <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-300">
+            {loading ? "در حال دریافت اطلاعات فاکتور…" : error}
+          </p>
+          <div className="mt-5 flex justify-center gap-2">
+            {error && onRetry ? (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="rounded-lg bg-orange-500 px-4 py-2 text-xs font-bold text-white transition hover:bg-orange-600"
+              >
+                تلاش مجدد
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg px-4 py-2 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              بستن
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const items = order.items ?? [];
   const paid = (order.payments ?? []).reduce((s, p) => s + (p.amount ?? 0), 0);
