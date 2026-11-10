@@ -1097,7 +1097,7 @@
     "posPaidBeforeEdit": "الدفعة السابقة",
     "posPaidAfterEdit": "المبلغ المدفوع النهائي",
     "posDue": "باقی‌مانده",
-    "posDueFromCustomer": "المبلغ المستحق من العميل",
+    "posDueFromCustomer": "المبلغ المستلم",
     "posIssueInvoice": "رسمية",
     "posIssueInvoiceHint": "نیاز به کد ملی خریدار",
     "posSubmit": "ثبت فروش",

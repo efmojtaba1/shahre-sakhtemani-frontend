@@ -1200,7 +1200,7 @@
     "posPaidBeforeEdit": "پرداخت قبلی",
     "posPaidAfterEdit": "مبلغ پرداخت نهایی",
     "posDue": "باقی‌مانده",
-    "posDueFromCustomer": "مبلغ قابل دریافت از مشتری",
+    "posDueFromCustomer": "مبلغ دریافتی",
     "posIssueInvoice": "رسمی",
     "posIssueInvoiceHint": "نیاز به کد ملی خریدار",
     "posSubmit": "ثبت فروش",
