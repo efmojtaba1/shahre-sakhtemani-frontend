@@ -75,6 +75,8 @@ export const queryKeys = {
     posOrders: (params?: Record<string, unknown>) =>
       ["admin", "pos", "orders", params ?? {}] as const,
     posOrder: (id: number | string) => ["admin", "pos", "order", id] as const,
+    posOrderRevisions: (id: number | string) =>
+      ["admin", "pos", "order", id, "revisions"] as const,
     // ─── حسابداری و مالی (فازهای ۲-۷ نقشه راه) ───
     accounting: {
       trialBalance: () => ["admin", "accounting", "trialBalance"] as const,

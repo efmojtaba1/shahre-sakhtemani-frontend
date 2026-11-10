@@ -44,6 +44,7 @@ import {
   usePosOrder,
   usePosTaxRate,
   type PosCustomerSearchResult,
+  usePosOrderRevisions,
 } from "@/hooks/queries/use-pos";
 import { useCreateProforma, fetchProformaDetail } from "@/hooks/queries/use-admin-finance";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -54,6 +55,8 @@ import type {
   PosCartItem,
   PosCreateSalePayload,
   PosOrder,
+  PosOrderRevision,
+  PosOrderRevisionSnapshot,
   PosPaymentMethod,
   PosSearchProduct,
 } from "@/types/pos";
@@ -185,10 +188,17 @@ export function AdminPosPanel() {
   const [paidBeforeEdit, setPaidBeforeEdit] = useState<number | null>(null);
   const [printOrder, setPrintOrder] = useState<PosOrder | null>(null);
   const [showInvoicesForm, setShowInvoicesForm] = useState(false);
+  const [revisionOrder, setRevisionOrder] = useState<PosOrder | null>(null);
   /** مودال ثبت موبایل — کد ملی/نوع فروش/پرداخت‌ها در موبایل داخل این مودال‌اند */
   const [showMobileSubmitModal, setShowMobileSubmitModal] = useState(false);
   const [invoicesSearch, setInvoicesSearch] = useState("");
   const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
+  const [editReason, setEditReason] = useState("");
+  const {
+    data: orderRevisions = [],
+    isLoading: isLoadingRevisions,
+    error: revisionsError,
+  } = usePosOrderRevisions(revisionOrder?.id ?? null);
   const [cashRemainderAmount, setCashRemainderAmount] = useState<number | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -554,6 +564,7 @@ export function AdminPosPanel() {
       return;
     }
     setEditingOrderId(order.id);
+    setEditReason("");
     seededEditingIdRef.current = null; // اجازهٔ seed مجدد
     setShowInvoicesForm(false);
   };
@@ -1439,6 +1450,7 @@ export function AdminPosPanel() {
     setAutoRemainderPaymentIndex(null);
     setInvoiceMode("official");
     setEditingOrderId(null);
+    setEditReason("");
     setSourceProformaId(null);
     setShowMobileSubmitModal(false);
     seededEditingIdRef.current = null;
@@ -1528,6 +1540,7 @@ export function AdminPosPanel() {
             method: row.method,
             amount: row.amount,
           })),
+          reason: editReason.trim(),
           payout_reference: payoutReferenceRef.current,
           sale_type: saleType,
           customer: payload.customer,
@@ -1562,6 +1575,7 @@ export function AdminPosPanel() {
           body: {
             items: payload.items,
             payments: payload.payments,
+            reason: editReason.trim(),
             sale_type: saleType,
             customer: payload.customer,
             discount_amount: 0,
@@ -1637,6 +1651,10 @@ export function AdminPosPanel() {
   const handleSubmit = () => {
     if (cart.length === 0) {
       toast.error(t("admin.posCartEmpty"));
+      return;
+    }
+    if (isEditing && editReason.trim().length < 3) {
+      toast.error(t("admin.posEditReasonRequired"));
       return;
     }
     // پیش‌فاکتور: فقط سند صادر می‌شود — نه فروش، نه پرداخت، نه کسر موجودی
@@ -2128,6 +2146,149 @@ export function AdminPosPanel() {
     >
       {summaryInner}
     </div>
+  );
+
+  const renderRevisionSnapshot = (
+    title: string,
+    snapshot: PosOrderRevisionSnapshot
+  ) => (
+    <div className="min-w-0 rounded-xl bg-gray-50 p-3 dark:bg-zinc-800/60">
+      <h4 className="mb-2 font-dana-demibold text-sm text-zinc-800 dark:text-white">
+        {title}
+      </h4>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+        <span className="text-gray-500">{t("admin.posFinal")}</span>
+        <span className="text-left">{formatMoney(snapshot.final_amount)}</span>
+        <span className="text-gray-500">{t("admin.posPaid")}</span>
+        <span className="text-left">{formatMoney(snapshot.paid_amount)}</span>
+        <span className="text-gray-500">{t("admin.posDue")}</span>
+        <span className="text-left">{formatMoney(snapshot.due_amount)}</span>
+        <span className="text-gray-500">{t("admin.posTax")}</span>
+        <span className="text-left">{formatMoney(snapshot.tax_amount)}</span>
+        <span className="text-gray-500">{t("admin.posDiscountTotal")}</span>
+        <span className="text-left">{formatMoney(snapshot.total_discount_amount)}</span>
+      </div>
+      <div className="mt-3 border-t border-gray-200 pt-2 dark:border-white/10">
+        <p className="mb-1 text-xs font-dana-medium text-gray-500">
+          {t("admin.posRevisionItems")}
+        </p>
+        {snapshot.items.map((item, index) => (
+          <div
+            key={`${item.product_variation_id}-${index}`}
+            className="flex justify-between gap-2 py-0.5 text-xs"
+          >
+            <span className="min-w-0 truncate">
+              {item.product_name} {item.variation_name} × {item.quantity}
+            </span>
+            <span className="shrink-0">{formatMoney(item.total_price)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 border-t border-gray-200 pt-2 dark:border-white/10">
+        <p className="mb-1 text-xs font-dana-medium text-gray-500">
+          {t("admin.posRevisionPayments")}
+        </p>
+        {snapshot.payments.length === 0 ? (
+          <p className="text-xs text-gray-400">—</p>
+        ) : (
+          snapshot.payments.map((payment) => (
+            <div
+              key={payment.id}
+              className="flex justify-between gap-2 py-0.5 text-xs"
+            >
+              <span>{paymentMethodLabel(payment.method)}</span>
+              <span>{formatMoney(payment.amount)}</span>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+
+  const paymentMethodLabel = (method: string) => {
+    const labels: Record<string, string> = {
+      cash: "admin.posMethodCash",
+      pos: "admin.posMethodPos",
+      card_to_card: "admin.posMethodCardToCard",
+      wallet: "admin.posMethodWallet",
+      credit: "admin.posMethodCredit",
+    };
+    const label = labels[method];
+    return label ? t(label) : method;
+  };
+
+  const renderRevision = (revision: PosOrderRevision) => (
+    <article
+      key={revision.id}
+      className="rounded-2xl border border-gray-100 p-4 dark:border-white/10"
+    >
+      <div className="mb-3 flex flex-wrap justify-between gap-2 text-xs text-gray-500">
+        <span>
+          {t("admin.posRevisionDate")}:{" "}
+          {new Date(revision.created_at).toLocaleString(locale)}
+        </span>
+        <span>
+          {t("admin.posRevisionOperator")}:{" "}
+          {revision.creator?.name ?? "—"}
+        </span>
+      </div>
+      <p className="mb-3 text-sm text-zinc-700 dark:text-gray-200">
+        <span className="font-dana-demibold">
+          {t("admin.posRevisionReason")}:
+        </span>{" "}
+        {revision.reason}
+      </p>
+      <div className="grid gap-3 md:grid-cols-2">
+        {renderRevisionSnapshot(
+          t("admin.posRevisionBefore"),
+          revision.old_values
+        )}
+        {renderRevisionSnapshot(
+          t("admin.posRevisionAfter"),
+          revision.new_values
+        )}
+      </div>
+      <div className="mt-3 border-t border-gray-100 pt-3 dark:border-white/10">
+        <h4 className="mb-2 text-sm font-dana-demibold text-zinc-700 dark:text-gray-200">
+          {t("admin.posRevisionJournal")}
+        </h4>
+        {revision.journal_entries.length === 0 ? (
+          <p className="text-xs text-gray-400">
+            {t("admin.posRevisionNoJournal")}
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {revision.journal_entries.map((entry) => (
+              <div
+                key={entry.id}
+                className="rounded-xl bg-gray-50 p-3 text-xs dark:bg-zinc-800/60"
+              >
+                <p className="font-dana-demibold text-zinc-700 dark:text-white">
+                  {entry.entry_number} — {entry.description}
+                </p>
+                <div className="mt-2 space-y-1">
+                  {entry.lines.map((line) => (
+                    <div
+                      key={line.id}
+                      className="flex justify-between gap-2 text-gray-500 dark:text-gray-300"
+                    >
+                      <span>
+                        {line.account.code} — {line.account.name}
+                      </span>
+                      <span className="shrink-0">
+                        {t("admin.posRevisionDebit")}: {formatMoney(line.debit)}
+                        {" / "}
+                        {t("admin.posRevisionCredit")}: {formatMoney(line.credit)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </article>
   );
 
   return (
@@ -2803,30 +2964,55 @@ export function AdminPosPanel() {
       {/* دکمه ثبت — بیرون کارت سبد، با فاصله مناسب از قاب کلی فرم */}
       <div className="shrink-0">
         {isEditing ? (
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={createSale.isPending || updateSale.isPending || createProforma.isPending || cart.length === 0}
-              onClick={handleSubmit}
-              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
+          <div>
+            <label
+              htmlFor="pos-edit-reason"
+              className="mb-1.5 block text-sm font-dana-medium text-zinc-700 dark:text-gray-200"
             >
-              {createSale.isPending || updateSale.isPending || createProforma.isPending ? (
-                t("admin.posEditSubmitting")
-              ) : (
-                <>
-                  {t("admin.posEditInvoice")}
-                  <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              disabled={createSale.isPending || updateSale.isPending}
-              onClick={() => resetSaleForm()}
-              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
-            >
-              {t("common.cancel")}
-            </button>
+              {t("admin.posEditReason")}
+            </label>
+            <input
+              id="pos-edit-reason"
+              list="pos-edit-reason-options"
+              value={editReason}
+              onChange={(event) => setEditReason(event.target.value)}
+              maxLength={500}
+              placeholder={t("admin.posEditReasonPlaceholder")}
+              className="mb-3 h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-800 outline-none transition focus:border-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+            />
+            <datalist id="pos-edit-reason-options">
+              <option value={t("admin.posEditReasonQuantity")} />
+              <option value={t("admin.posEditReasonPrice")} />
+              <option value={t("admin.posEditReasonDiscount")} />
+              <option value={t("admin.posEditReasonCustomer")} />
+              <option value={t("admin.posEditReasonPayment")} />
+              <option value={t("admin.posEditReasonOther")} />
+            </datalist>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={createSale.isPending || updateSale.isPending || createProforma.isPending || cart.length === 0 || editReason.trim().length < 3}
+                onClick={handleSubmit}
+                className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
+              >
+                {createSale.isPending || updateSale.isPending || createProforma.isPending ? (
+                  t("admin.posEditSubmitting")
+                ) : (
+                  <>
+                    {t("admin.posEditInvoice")}
+                    <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                disabled={createSale.isPending || updateSale.isPending}
+                onClick={() => resetSaleForm()}
+                className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
+              >
+                {t("common.cancel")}
+              </button>
+            </div>
           </div>
         ) : (
           <div className="flex gap-2">
@@ -3188,6 +3374,28 @@ export function AdminPosPanel() {
                           >
                             {order.payment_status_label}
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => setRevisionOrder(order)}
+                            title={t("admin.posRevisionHistoryOpen")}
+                            aria-label={t("admin.posRevisionHistoryOpen")}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                          >
+                            <svg
+                              className="h-4 w-4"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={1.8}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
+                              <path d="M3 3v5h5" />
+                              <path d="M12 7v5l3 2" />
+                            </svg>
+                          </button>
                           {/* ویرایش — کنار بج وضعیت، قبل از آیکون چاپ */}
                           <button
                             type="button"
@@ -3215,6 +3423,60 @@ export function AdminPosPanel() {
                 ))}
               </div>
             </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {revisionOrder && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pos-revision-history-title"
+            className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-3xl bg-white shadow-2xl dark:bg-zinc-900"
+          >
+            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/10">
+              <h3
+                id="pos-revision-history-title"
+                className="font-dana-demibold text-lg text-zinc-800 dark:text-white"
+              >
+                {t("admin.posRevisionHistory")} — {revisionOrder.order_number}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRevisionOrder(null)}
+                className="text-gray-400 transition hover:text-gray-600 dark:hover:text-gray-200"
+                aria-label={t("common.close")}
+              >
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                >
+                  <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="pos-invoices-scrollbar flex-1 space-y-3 overflow-y-auto p-5">
+              {isLoadingRevisions ? (
+                <p className="py-8 text-center text-sm text-gray-400">
+                  {t("admin.posRevisionLoading")}
+                </p>
+              ) : revisionsError ? (
+                <p role="alert" className="py-8 text-center text-sm text-red-500">
+                  {revisionsError.message}
+                </p>
+              ) : orderRevisions.length === 0 ? (
+                <p className="py-8 text-center text-sm text-gray-400">
+                  {t("admin.posRevisionEmpty")}
+                </p>
+              ) : (
+                orderRevisions.map(renderRevision)
+              )}
             </div>
           </div>
         </div>

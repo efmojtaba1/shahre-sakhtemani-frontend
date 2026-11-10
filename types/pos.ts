@@ -142,6 +142,66 @@ export interface PosOrder {
   payments: PosOrderPayment[];
 }
 
+export interface PosOrderRevisionSnapshot {
+  items: {
+    product_variation_id: number;
+    product_name: string;
+    variation_name: string;
+    quantity: number;
+    unit_price: number;
+    discount_amount: number;
+    total_price: number;
+  }[];
+  payments: {
+    id: number;
+    amount: number;
+    method: PosPaymentMethod | string;
+    status: string;
+    reference_id: string | null;
+  }[];
+  total_items_amount: number;
+  total_discount_amount: number;
+  tax_rate: number;
+  tax_amount: number;
+  final_amount: number;
+  paid_amount: number;
+  due_amount: number;
+  sold_to: PosOrder["sold_to"];
+  invoice: {
+    invoice_number: string;
+    total_amount: number;
+    discount_amount: number;
+    tax_rate: number;
+    tax_amount: number;
+    final_amount: number;
+    buyer_full_name: string;
+    buyer_national_code: string;
+    buyer_phone: string;
+  } | null;
+}
+
+export interface PosOrderRevision {
+  id: number;
+  reason: string;
+  old_values: PosOrderRevisionSnapshot;
+  new_values: PosOrderRevisionSnapshot;
+  created_at: string;
+  creator: { id: number; name: string } | null;
+  journal_entries: {
+    id: number;
+    entry_number: string;
+    entry_date: string;
+    description: string;
+    status: string;
+    lines: {
+      id: number;
+      debit: number;
+      credit: number;
+      account: { id: number; code: string; name: string };
+    }[];
+  }[];
+}
+
 export interface PosCreateSalePayload {
   /** شناسه کاربر انتخاب‌شده/تازه‌ساخته — برای چسباندن کد ملی به پروفایل */
   customer_id?: number;

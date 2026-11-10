@@ -7,6 +7,7 @@ import { ADMIN_WRITE_TIMEOUT_MS } from "@/lib/query/fetcher";
 import type {
   PosSearchProduct,
   PosOrder,
+  PosOrderRevision,
   PosCreateSalePayload,
   PosPaymentMethod,
 } from "@/types/pos";
@@ -247,6 +248,24 @@ export function usePosOrder(id: number | string | null) {
   });
 }
 
+async function fetchPosOrderRevisions(
+  id: number | string
+): Promise<PosOrderRevision[]> {
+  const res = await queryFetch<{ data: PosOrderRevision[] }>(
+    `/backend/admin/pos/orders/${id}/revisions`
+  );
+  return res.data;
+}
+
+export function usePosOrderRevisions(id: number | string | null) {
+  return useQuery({
+    queryKey: queryKeys.admin.posOrderRevisions(id ?? 0),
+    queryFn: () => fetchPosOrderRevisions(id as number | string),
+    enabled: id !== null && id !== undefined,
+    staleTime: 10 * 1000,
+  });
+}
+
 async function createPosSale(
   payload: PosCreateSalePayload
 ): Promise<PosOrder> {
@@ -323,6 +342,7 @@ async function cancelPosSale(orderId: number | string): Promise<PosOrder> {
 
 interface UpdatePosSaleBody {
   items: PosCreateSalePayload["items"];
+  reason: string;
   payments?: PosCreateSalePayload["payments"];
   /** پرداخت به مشتری — بازپرداخت مبلغ اضافه وقتی جمع فاکتور با ویرایش کم شده است */
   payouts?: { method: PosPaymentMethod; amount: number }[];
@@ -361,6 +381,9 @@ export function useUpdatePosSale() {
     }) => updatePosSale(orderId, body),
     onSuccess: (_data, { orderId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.posOrder(orderId) });
+      qc.invalidateQueries({
+        queryKey: queryKeys.admin.posOrderRevisions(orderId),
+      });
       qc.invalidateQueries({ queryKey: ["admin", "pos"] });
       qc.invalidateQueries({ queryKey: queryKeys.admin.orders() });
       // تغییر موجودی — لیست/جزئیات محصولات تازه شود
