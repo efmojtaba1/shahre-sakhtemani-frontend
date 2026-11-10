@@ -608,6 +608,8 @@
     "userRegisteredDate": "تاريخ التسجيل {date}",
     "postalCode": "الرمز البريدي",
     "roleSupplier": "مورد",
+    "roleSeller": "بائع",
+    "roleUser": "مستخدم عادي",
     "roleAdmin": "مدير",
     "nationalId": "الرقم الوطني",
     "roleSuperAdmin": "المدير الأعلى",

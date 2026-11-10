@@ -105,11 +105,9 @@ export function AdminUserDetailPanel({
         <div
           className={`mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b pb-3 ${ADMIN_USER_DIVIDER_CLASS}`}
         >
-          <h2 className="min-w-0 font-dana-demibold text-lg text-zinc-700 dark:text-white">
+          <h2 className="flex min-w-0 flex-wrap items-center gap-3 font-dana-demibold text-lg text-zinc-700 dark:text-white">
             <span>{user.name}</span>
-            <span className="mx-3 text-base font-dana font-normal text-gray-500 dark:text-gray-400">
-              ({roleLabel})
-            </span>
+            <StatusBadge status={user.account_status} />
             {user.created_at && (
               <span className="text-sm font-dana font-normal text-gray-500 dark:text-gray-400">
                 {registeredParts[0]}
@@ -129,7 +127,6 @@ export function AdminUserDetailPanel({
               variant="detail"
               onError={setStatusError}
             />
-            <StatusBadge status={user.account_status} />
           </div>
         </div>
 

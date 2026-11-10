@@ -629,6 +629,8 @@
     "userRegisteredDate": "تاریخ عضویت {date}",
     "postalCode": "کد پستی",
     "roleSupplier": "تأمین‌کننده",
+    "roleSeller": "فروشنده",
+    "roleUser": "کاربر عادی",
     "roleAdmin": "مدیر",
     "roleSuperAdmin": "مدیر ارشد",
     "superAdminViewInfo": "مشاهده اطلاعات مدیر ارشد",

@@ -11,11 +11,13 @@ export function adminUserRoleLabel(
 ): string {
   const labels: Record<string, string> = {
     customer: t("admin.customer"),
+    user: t("admin.roleUser"),
+    seller: t("admin.roleSeller"),
     supplier: t("admin.roleSupplier"),
     admin: t("admin.roleAdmin"),
     super_admin: t("admin.roleSuperAdmin"),
   };
-  return labels[role] ?? role;
+  return labels[role.trim().toLowerCase().replace(/[\s-]+/g, "_")] ?? role;
 }
 
 /** برچسب فیلد فروشگاه — برای مدیر: نام وبسایت */

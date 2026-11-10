@@ -630,6 +630,8 @@
     "userRegisteredDate": "Member since {date}",
     "postalCode": "Postal code",
     "roleSupplier": "Supplier",
+    "roleSeller": "Seller",
+    "roleUser": "User",
     "roleAdmin": "Admin",
     "roleSuperAdmin": "Super admin",
     "superAdminViewInfo": "View super admin info",
