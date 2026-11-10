@@ -1188,6 +1188,8 @@
     "posInjectFinalAmount": "درج مبلغ قابل پرداخت در فیلد پرداخت",
     "posPaymentMismatch": "مبلغ پرداختی با جمع فاکتور برابر نیست",
     "posPaymentReference": "شماره مرجع (اختیاری)",
+    "posPaymentDescription": "توضیحات (اختیاری)",
+    "posPaymentReferenceOrDescription": "شماره مرجع / توضیحات",
     "posSaleType": "نوع فروش",
     "posSaleTypeCash": "نقدی",
     "posSaleTypeCredit": "امانی",
