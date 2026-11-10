@@ -110,7 +110,10 @@ export function PosInvoicePrint({
   }
 
   const items = order.items ?? [];
-  const paid = (order.payments ?? []).reduce((s, p) => s + (p.amount ?? 0), 0);
+  const payments = order.payments ?? [];
+  const receivedPayments = payments.filter((payment) => payment.amount > 0);
+  const refundedPayments = payments.filter((payment) => payment.amount < 0);
+  const paid = payments.reduce((sum, payment) => sum + (payment.amount ?? 0), 0);
   const remaining = (order.final_amount ?? 0) - paid;
 
   const handlePrint = () => {
@@ -282,17 +285,36 @@ export function PosInvoicePrint({
           </div>
 
           {/* روش‌های پرداخت */}
-          {(order.payments ?? []).length > 0 ? (
+          {receivedPayments.length > 0 ? (
             <div className="mt-3 text-[11px]">
               <div className="font-bold">روش پرداخت</div>
               <div className="mt-1 flex flex-wrap gap-1.5">
-                {order.payments.map((p, i) => (
+                {receivedPayments.map((p) => (
                   <span
-                    key={i}
+                    key={p.id}
                     className="rounded-full bg-zinc-100 px-2 py-0.5 dark:bg-zinc-800"
                   >
                     {PAYMENT_LABELS[p.method] ?? p.method}: {formatMoney(p.amount)}
                   </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {refundedPayments.length > 0 ? (
+            <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
+              <div className="font-bold">{t("admin.posPayToCustomer")}</div>
+              <div className="mt-1 space-y-1">
+                {refundedPayments.map((payment) => (
+                  <div
+                    key={payment.id}
+                    className="flex justify-between gap-3"
+                  >
+                    <span>{PAYMENT_LABELS[payment.method] ?? payment.method}</span>
+                    <span className="shrink-0 font-bold tabular-nums">
+                      {formatMoney(Math.abs(payment.amount))}
+                    </span>
+                  </div>
                 ))}
               </div>
             </div>

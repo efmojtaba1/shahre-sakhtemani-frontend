@@ -2934,7 +2934,7 @@ export function AdminPosPanel() {
           role="dialog"
           aria-modal="true"
           tabIndex={-1}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 outline-none"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 outline-none"
         >
           <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
             <div className="mb-4 text-center">
