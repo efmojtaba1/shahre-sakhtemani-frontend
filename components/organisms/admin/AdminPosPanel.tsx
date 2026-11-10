@@ -2044,6 +2044,8 @@ export function AdminPosPanel() {
           className={`flex justify-between border-t border-gray-100 pt-1 font-dana-demibold dark:border-white/10 ${
             isPayoutMode
               ? "text-red-500 dark:text-red-400"
+              : isEditing && paymentTarget > 0
+                ? "text-orange-500 dark:text-orange-300"
               : "text-zinc-800 dark:text-white"
           }`}
         >
