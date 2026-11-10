@@ -1094,6 +1094,8 @@
     "posTax": "مالیات",
     "posFinal": "مبلغ نهایی",
     "posPaid": "پرداخت‌شده",
+    "posPaidBeforeEdit": "الدفعة السابقة",
+    "posPaidAfterEdit": "المبلغ المدفوع النهائي",
     "posDue": "باقی‌مانده",
     "posIssueInvoice": "رسمية",
     "posIssueInvoiceHint": "نیاز به کد ملی خریدار",

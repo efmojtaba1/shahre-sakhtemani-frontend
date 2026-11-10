@@ -182,6 +182,7 @@ export function AdminPosPanel() {
   const [lastOrder, setLastOrder] = useState<PosOrder | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successWasEdit, setSuccessWasEdit] = useState(false);
+  const [paidBeforeEdit, setPaidBeforeEdit] = useState<number | null>(null);
   const [printOrder, setPrintOrder] = useState<PosOrder | null>(null);
   const [showInvoicesForm, setShowInvoicesForm] = useState(false);
   /** مودال ثبت موبایل — کد ملی/نوع فروش/پرداخت‌ها در موبایل داخل این مودال‌اند */
@@ -1539,6 +1540,7 @@ export function AdminPosPanel() {
           successModalOpenRef.current = true;
           setLastOrder(order);
           setSuccessWasEdit(true);
+          setPaidBeforeEdit(originalPaid);
           setShowSuccessModal(true);
           resetSaleForm(false);
         },
@@ -1571,6 +1573,7 @@ export function AdminPosPanel() {
             successModalOpenRef.current = true;
             setLastOrder(order);
             setSuccessWasEdit(true);
+            setPaidBeforeEdit(originalPaid);
             setShowSuccessModal(true);
             resetSaleForm(false);
           },
@@ -1586,6 +1589,7 @@ export function AdminPosPanel() {
         successModalOpenRef.current = true;
         setLastOrder(order);
         setSuccessWasEdit(false);
+        setPaidBeforeEdit(null);
         setShowSuccessModal(true);
         resetSaleForm(false);
       },
@@ -2993,13 +2997,38 @@ export function AdminPosPanel() {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500 dark:text-gray-300">
-                  {t("admin.posPaid")}
+                  {t(
+                    successWasEdit
+                      ? "admin.posPaidAfterEdit"
+                      : "admin.posPaid"
+                  )}
                 </span>
                 <span className="font-dana-demibold text-green-600 dark:text-green-400">
                   {formatMoney(lastOrder.paid_amount)}
                 </span>
               </div>
-              {lastOrder.due_amount > 0 && (
+              {successWasEdit && paidBeforeEdit !== null && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500 dark:text-gray-300">
+                    {t("admin.posPaidBeforeEdit")}
+                  </span>
+                  <span className="font-dana-demibold">
+                    {formatMoney(paidBeforeEdit)}
+                  </span>
+                </div>
+              )}
+              {successWasEdit &&
+              paidBeforeEdit !== null &&
+              paidBeforeEdit > lastOrder.final_amount ? (
+                <div className="flex justify-between">
+                  <span className="text-gray-500 dark:text-gray-300">
+                    {t("admin.posOverpayment")}
+                  </span>
+                  <span className="font-dana-demibold text-orange-600 dark:text-orange-400">
+                    {formatMoney(paidBeforeEdit - lastOrder.final_amount)}
+                  </span>
+                </div>
+              ) : lastOrder.due_amount > 0 ? (
                 <div className="flex justify-between">
                   <span className="text-gray-500 dark:text-gray-300">
                     {t("admin.posDue")}
@@ -3008,7 +3037,7 @@ export function AdminPosPanel() {
                     {formatMoney(lastOrder.due_amount)}
                   </span>
                 </div>
-              )}
+              ) : null}
             </div>
             <div className="flex gap-2">
               <Button

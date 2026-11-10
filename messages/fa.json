@@ -1197,6 +1197,8 @@
     "posRowTotal": "جمع ردیف",
     "posFinal": "مبلغ نهایی",
     "posPaid": "پرداخت‌شده",
+    "posPaidBeforeEdit": "پرداخت قبلی",
+    "posPaidAfterEdit": "مبلغ پرداخت نهایی",
     "posDue": "باقی‌مانده",
     "posIssueInvoice": "رسمی",
     "posIssueInvoiceHint": "نیاز به کد ملی خریدار",

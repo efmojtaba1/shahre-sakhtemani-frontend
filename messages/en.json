@@ -1193,6 +1193,8 @@
     "posTax": "Tax",
     "posFinal": "مبلغ نهایی",
     "posPaid": "پرداخت‌شده",
+    "posPaidBeforeEdit": "Previous payment",
+    "posPaidAfterEdit": "Final amount paid",
     "posDue": "باقی‌مانده",
     "posIssueInvoice": "Official",
     "posIssueInvoiceHint": "نیاز به کد ملی خریدار",
