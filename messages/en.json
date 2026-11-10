@@ -1220,7 +1220,7 @@
     "posPrintInvoiceAction": "Print invoice",
     "posEditInvoiceAction": "Edit invoice",
     "posEditReason": "Reason for invoice correction (required)",
-    "posEditReasonChoose": "Choose a suggested reason",
+    "posEditReasonPaymentReference": "Correction reason / payment reference",
     "posEditReasonPlaceholder": "Choose a suggested reason or enter your own",
     "posEditReasonRequired": "Enter a reason to correct the invoice.",
     "posEditReasonQuantity": "Correct item quantities",
