@@ -2125,7 +2125,7 @@ export function AdminPosPanel() {
                   }}
                 />
                 {editReasonSuggestionsOpen && (
-                  <div className="scrollbar-ghost absolute inset-x-0 top-full z-[70] mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
+                  <div className="scrollbar-ghost absolute inset-x-0 top-full z-[70] mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0">
                     {[
                       t("admin.posEditReasonQuantity"),
                       t("admin.posEditReasonPrice"),
