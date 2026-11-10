@@ -199,6 +199,7 @@ export function AdminPosPanel() {
   const seededEditingIdRef = useRef<number | null>(null);
   const suppressCustomerDropdownOnFocusRef = useRef(false);
   const successModalOpenRef = useRef(false);
+  const successModalRef = useRef<HTMLDivElement>(null);
   /** شناسهٔ یکتای هر عملیات «پرداخت به مشتری» — برای idempotency کیف پول */
   const payoutReferenceRef = useRef<string | null>(null);
   const focusCustomerNameInput = useCallback((keepDropdownClosed = false) => {
@@ -217,6 +218,12 @@ export function AdminPosPanel() {
     }
   }, [locale]);
   const queryClient = useQueryClient();
+
+  useLayoutEffect(() => {
+    if (showSuccessModal) {
+      successModalRef.current?.focus({ preventScroll: true });
+    }
+  }, [showSuccessModal]);
 
   // ── پیش‌نویس فرم: خروج از صفحه و بازگشت، داده‌ها را نگه می‌دارد ──
   // بازیابی فقط یک بار بعد از اولین mount کلاینت؛ ثبت موفق یا ریست فرم، پیش‌نویس را خالی می‌کند.
@@ -2922,7 +2929,13 @@ export function AdminPosPanel() {
 
       {/* ───────── مودال موفقیت ───────── */}
       {showSuccessModal && lastOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div
+          ref={successModalRef}
+          role="dialog"
+          aria-modal="true"
+          tabIndex={-1}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 outline-none"
+        >
           <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
             <div className="mb-4 text-center">
               <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
