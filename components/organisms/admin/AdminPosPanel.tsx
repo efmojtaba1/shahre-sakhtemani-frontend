@@ -2571,6 +2571,59 @@ export function AdminPosPanel() {
         </div>
       </div>
 
+      {isEditing && (
+        <div className="shrink-0 rounded-xl border border-orange-200 bg-orange-50/70 p-3 dark:border-orange-400/20 dark:bg-orange-500/5">
+          <label
+            htmlFor="pos-edit-reason"
+            className="mb-1.5 block text-sm font-dana-demibold text-zinc-700 dark:text-gray-200"
+          >
+            {t("admin.posEditReason")}
+          </label>
+          <select
+            value={
+              [
+                t("admin.posEditReasonQuantity"),
+                t("admin.posEditReasonPrice"),
+                t("admin.posEditReasonDiscount"),
+                t("admin.posEditReasonCustomer"),
+                t("admin.posEditReasonPayment"),
+              ].includes(editReason)
+                ? editReason
+                : ""
+            }
+            onChange={(event) => {
+              if (event.target.value) setEditReason(event.target.value);
+            }}
+            className="mb-2 h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+          >
+            <option value="">{t("admin.posEditReasonChoose")}</option>
+            <option value={t("admin.posEditReasonQuantity")}>
+              {t("admin.posEditReasonQuantity")}
+            </option>
+            <option value={t("admin.posEditReasonPrice")}>
+              {t("admin.posEditReasonPrice")}
+            </option>
+            <option value={t("admin.posEditReasonDiscount")}>
+              {t("admin.posEditReasonDiscount")}
+            </option>
+            <option value={t("admin.posEditReasonCustomer")}>
+              {t("admin.posEditReasonCustomer")}
+            </option>
+            <option value={t("admin.posEditReasonPayment")}>
+              {t("admin.posEditReasonPayment")}
+            </option>
+          </select>
+          <input
+            id="pos-edit-reason"
+            value={editReason}
+            onChange={(event) => setEditReason(event.target.value)}
+            maxLength={500}
+            placeholder={t("admin.posEditReasonPlaceholder")}
+            className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-zinc-800 outline-none transition focus:border-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+          />
+        </div>
+      )}
+
       {/* ── ناحیه میانی: جستجو + سبد — باقی‌مانده ارتفاع دیوایس؛ در موبایل خودش اسکرول می‌شود ── */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 max-lg:overflow-y-auto">
       {/* ── نوار جستجو ── */}
@@ -2964,55 +3017,30 @@ export function AdminPosPanel() {
       {/* دکمه ثبت — بیرون کارت سبد، با فاصله مناسب از قاب کلی فرم */}
       <div className="shrink-0">
         {isEditing ? (
-          <div>
-            <label
-              htmlFor="pos-edit-reason"
-              className="mb-1.5 block text-sm font-dana-medium text-zinc-700 dark:text-gray-200"
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={createSale.isPending || updateSale.isPending || createProforma.isPending || cart.length === 0 || editReason.trim().length < 3}
+              onClick={handleSubmit}
+              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
             >
-              {t("admin.posEditReason")}
-            </label>
-            <input
-              id="pos-edit-reason"
-              list="pos-edit-reason-options"
-              value={editReason}
-              onChange={(event) => setEditReason(event.target.value)}
-              maxLength={500}
-              placeholder={t("admin.posEditReasonPlaceholder")}
-              className="mb-3 h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-800 outline-none transition focus:border-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-            />
-            <datalist id="pos-edit-reason-options">
-              <option value={t("admin.posEditReasonQuantity")} />
-              <option value={t("admin.posEditReasonPrice")} />
-              <option value={t("admin.posEditReasonDiscount")} />
-              <option value={t("admin.posEditReasonCustomer")} />
-              <option value={t("admin.posEditReasonPayment")} />
-              <option value={t("admin.posEditReasonOther")} />
-            </datalist>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={createSale.isPending || updateSale.isPending || createProforma.isPending || cart.length === 0 || editReason.trim().length < 3}
-                onClick={handleSubmit}
-                className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
-              >
-                {createSale.isPending || updateSale.isPending || createProforma.isPending ? (
-                  t("admin.posEditSubmitting")
-                ) : (
-                  <>
-                    {t("admin.posEditInvoice")}
-                    <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                disabled={createSale.isPending || updateSale.isPending}
-                onClick={() => resetSaleForm()}
-                className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
-              >
-                {t("common.cancel")}
-              </button>
-            </div>
+              {createSale.isPending || updateSale.isPending || createProforma.isPending ? (
+                t("admin.posEditSubmitting")
+              ) : (
+                <>
+                  {t("admin.posEditInvoice")}
+                  <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={createSale.isPending || updateSale.isPending}
+              onClick={() => resetSaleForm()}
+              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
+            >
+              {t("common.cancel")}
+            </button>
           </div>
         ) : (
           <div className="flex gap-2">

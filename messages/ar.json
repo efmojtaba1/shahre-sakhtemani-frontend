@@ -1125,6 +1125,7 @@
     "posPrintInvoiceAction": "طباعة الفاتورة",
     "posEditInvoiceAction": "تعديل الفاتورة",
     "posEditReason": "سبب تعديل الفاتورة (مطلوب)",
+    "posEditReasonChoose": "اختر سببًا مقترحًا",
     "posEditReasonPlaceholder": "اختر سببًا مقترحًا أو اكتب سببك",
     "posEditReasonRequired": "أدخل سببًا لتعديل الفاتورة.",
     "posEditReasonQuantity": "تصحيح كميات الأصناف",
