@@ -1128,6 +1128,7 @@
     "posEditInvoiceAction": "تعديل الفاتورة",
     "posEditReason": "سبب تعديل الفاتورة (مطلوب)",
     "posEditReasonPlaceholder": "اختر سبب التعديل أو اكتبه",
+    "posEditReasonCardToCardPlaceholder": "اختر سببًا أو اكتبه",
     "posEditReasonRequired": "أدخل سببًا لتعديل الفاتورة.",
     "posEditReasonQuantity": "تصحيح كميات الأصناف",
     "posEditReasonPrice": "تصحيح الأسعار",

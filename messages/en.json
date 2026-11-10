@@ -1223,6 +1223,7 @@
     "posEditInvoiceAction": "Edit invoice",
     "posEditReason": "Reason for invoice correction (required)",
     "posEditReasonPlaceholder": "Select or type a correction reason",
+    "posEditReasonCardToCardPlaceholder": "Select or type a reason",
     "posEditReasonRequired": "Enter a reason to correct the invoice.",
     "posEditReasonQuantity": "Correct item quantities",
     "posEditReasonPrice": "Correct prices",

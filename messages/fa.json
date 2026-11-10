@@ -1227,6 +1227,7 @@
     "posEditInvoiceAction": "ویرایش فاکتور",
     "posEditReason": "دلیل اصلاح فاکتور (الزامی)",
     "posEditReasonPlaceholder": "دلیل را انتخاب یا تایپ کنید",
+    "posEditReasonCardToCardPlaceholder": "انتخاب یا تایپ دلیل",
     "posEditReasonRequired": "برای اصلاح فاکتور، دلیل را وارد کنید.",
     "posEditReasonQuantity": "اصلاح تعداد اقلام",
     "posEditReasonPrice": "اصلاح قیمت",

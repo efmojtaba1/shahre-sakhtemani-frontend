@@ -2097,7 +2097,11 @@ export function AdminPosPanel() {
                   value={editReason}
                   autoComplete="off"
                   maxLength={500}
-                  placeholder={t("admin.posEditReasonPlaceholder")}
+                  placeholder={t(
+                    row.method === "card_to_card"
+                      ? "admin.posEditReasonCardToCardPlaceholder"
+                      : "admin.posEditReasonPlaceholder"
+                  )}
                   trailingSlot={
                     <button
                       type="button"
