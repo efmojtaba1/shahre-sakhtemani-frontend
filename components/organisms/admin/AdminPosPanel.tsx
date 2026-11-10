@@ -181,6 +181,7 @@ export function AdminPosPanel() {
   const isProforma = invoiceMode === "proforma";
   const [lastOrder, setLastOrder] = useState<PosOrder | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [successWasEdit, setSuccessWasEdit] = useState(false);
   const [printOrder, setPrintOrder] = useState<PosOrder | null>(null);
   const [showInvoicesForm, setShowInvoicesForm] = useState(false);
   /** مودال ثبت موبایل — کد ملی/نوع فروش/پرداخت‌ها در موبایل داخل این مودال‌اند */
@@ -1514,6 +1515,7 @@ export function AdminPosPanel() {
         onSuccess: (order) => {
           successModalOpenRef.current = true;
           setLastOrder(order);
+          setSuccessWasEdit(true);
           setShowSuccessModal(true);
           resetSaleForm(false);
         },
@@ -1545,6 +1547,7 @@ export function AdminPosPanel() {
           onSuccess: (order) => {
             successModalOpenRef.current = true;
             setLastOrder(order);
+            setSuccessWasEdit(true);
             setShowSuccessModal(true);
             resetSaleForm(false);
           },
@@ -1559,6 +1562,7 @@ export function AdminPosPanel() {
       onSuccess: (order) => {
         successModalOpenRef.current = true;
         setLastOrder(order);
+        setSuccessWasEdit(false);
         setShowSuccessModal(true);
         resetSaleForm(false);
       },
@@ -2937,7 +2941,11 @@ export function AdminPosPanel() {
                 </svg>
               </div>
               <h3 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
-                {t("admin.posSuccessMessage")}
+                {t(
+                  successWasEdit
+                    ? "admin.posEditSuccessMessage"
+                    : "admin.posSuccessMessage"
+                )}
               </h3>
               <p className="mt-1 text-sm text-gray-400">
                 {t("admin.posInvoice")}: {lastOrder.order_number}
