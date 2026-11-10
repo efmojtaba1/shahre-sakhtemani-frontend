@@ -580,6 +580,7 @@
     "suppliersFilterAll": "الكل",
     "suppliersStatusFilter": "تصفية حالة المورد",
     "userProfileTitle": "ملف المستخدم",
+    "userWalletBalance": "رصيد المحفظة",
     "addUser": "إضافة مستخدم",
     "addSupplier": "تسجيل شريك",
     "createSupplierTitle": "تسجيل شريك",
@@ -597,6 +598,7 @@
       "addressRequired": "العنوان مطلوب",
       "nationalIdRequired": "رقم الهوية مطلوب",
       "nationalIdInvalid": "الرقم الوطني المدخل غير صالح.",
+      "postalCodeInvalid": "يجب أن يتكون الرمز البريدي من 10 أرقام.",
       "cooperationRequired": "يرجى اختيار مجال التعاون",
       "nationalDocRequired": "يرجى رفع صورة الهوية",
       "businessDocRequired": "يرجى رفع رخصة العمل"
@@ -1072,6 +1074,7 @@
     "posPhoneMatchedCustomer": "هذا الرقم يخص عميلاً مسجَّلاً؛ تم إدراج بيانات {name} في النموذج",
     "posProductSearching": "جارٍ البحث عن المنتجات...",
     "posCustomerPhone": "شماره تماس",
+    "posIranianMobileInvalid": "يجب أن يبدأ رقم الهاتف المحمول بـ 09 وأن يتكون من 11 رقمًا",
     "posCustomerNationalCode": "کد ملی",
     "posInvoiceType": "نوع الفاتورة",
     "posRegularInvoice": "عادية",

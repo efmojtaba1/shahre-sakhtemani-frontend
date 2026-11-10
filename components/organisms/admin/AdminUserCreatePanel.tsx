@@ -55,6 +55,7 @@ type UserCreateFieldKey =
   | "shop_name"
   | "province"
   | "city"
+  | "postal_code"
   | "address";
 
 type UserCreateFieldErrors = Partial<Record<UserCreateFieldKey, string>>;
@@ -66,7 +67,8 @@ function mapFieldErrors(errors: Record<string, string[]>): UserCreateFieldErrors
     national_code: "national_code", password: "password",
     password_confirmation: "password_confirmation",
     shop_name: "shop_name", province: "province",
-    city: "city", street_address: "address", address: "address",
+    city: "city", postal_code: "postal_code",
+    street_address: "address", address: "address",
   };
   const mapped: UserCreateFieldErrors = {};
   for (const [key, messages] of Object.entries(errors)) {
@@ -166,6 +168,9 @@ export function AdminUserCreatePanel({
     // کد ملی اختیاری — اگر وارد شد باید ۱۰ رقم معتبر باشد
     if (nationalCode.trim() && !/^[0-9]{10}$/.test(nationalCode.trim())) {
       errors.national_code = t("admin.validation.nationalIdInvalid");
+    }
+    if (postalCode.trim() && !/^\d{10}$/.test(postalCode.trim())) {
+      errors.postal_code = t("admin.validation.postalCodeInvalid");
     }
     // ایمیل اختیاری — اما اگر وارد شد، رمز و تکرارش اجباری است
     if (!isEditing && email.trim()) {
@@ -376,11 +381,16 @@ export function AdminUserCreatePanel({
                   inputMode="numeric"
                   pattern="[0-9]*"
                   autoComplete="postal-code"
-                  onChange={(e) =>
-                    setPostalCode(
-                      digitsOnly(normalizeAmountDigits(e.target.value))
-                    )
-                  }
+                  error={fieldErrors.postal_code}
+                  inlineError
+                  contentCenter={locale === "fa"}
+                  inputClassName={locale === "fa" ? "text-center" : ""}
+                  onErrorDismiss={() => clearFieldError("postal_code")}
+                  onChange={(e) => {
+                    const digits = digitsOnly(normalizeAmountDigits(e.target.value));
+                    setPostalCode(digits.slice(0, 10));
+                    if (fieldErrors.postal_code) clearFieldError("postal_code");
+                  }}
                 />
               }
             />

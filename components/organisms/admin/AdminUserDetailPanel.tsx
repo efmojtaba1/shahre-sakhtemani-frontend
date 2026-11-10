@@ -6,12 +6,15 @@ import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminUserTableActions } from "@/components/molecules/admin/AdminUserTableActions";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { useAdminUser } from "@/hooks/queries/use-admin-users";
 import {
   adminUserRoleLabel,
   adminUserShopFieldLabel,
   resolveAdminUserShopDisplay,
 } from "@/lib/admin-user-display";
+import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
+import { normalizeAmountDigits, toPersianDigits } from "@/lib/i18n/format";
 import { useAdminSettings } from "@/hooks/queries/use-admin-settings";
 import {
   ADMIN_USER_CREATE_GRID_3_CLASS,
@@ -40,7 +43,8 @@ export function AdminUserDetailPanel({
   userId,
   onBack,
 }: AdminUserDetailPanelProps) {
-  const { t, formatDate } = useLocale();
+  const { t, formatDate, locale } = useLocale();
+  const { formatMoney } = useCurrency();
   const { data: user, isLoading } = useAdminUser(userId);
   const { data: siteSettings } = useAdminSettings();
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -77,6 +81,12 @@ export function AdminUserDetailPanel({
     user,
     siteSettings?.shop_name
   );
+  const postalCode = user.postal_code?.trim() ?? "";
+  const postalCodeDigits = normalizeAmountDigits(postalCode).replace(/\D/g, "");
+  const displayedPostalCode =
+    locale === "fa" && /^\d{10}$/.test(postalCodeDigits)
+      ? toPersianDigits(postalCodeDigits)
+      : displayValue(postalCode);
 
   return (
     <div className={ADMIN_USER_FORM_FILL_CLASS}>
@@ -138,11 +148,17 @@ export function AdminUserDetailPanel({
             />
             <Input
               label={t("admin.mobile")}
-              value={displayValue(user.mobile)}
+              value={
+                user.mobile?.trim()
+                  ? formatMobileForDisplay(user.mobile, locale)
+                  : "—"
+              }
               readOnly
               dir="ltr"
               fillHeight
-              className={READONLY_FIELD_CLASS}
+              contentCenter={locale === "fa"}
+              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+              inputClassName={locale === "fa" ? "text-center" : ""}
             />
             <Input
               label={t("admin.nationalId")}
@@ -154,7 +170,7 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-4">
+          <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
             <Input
               label={t("admin.role")}
               value={roleLabel}
@@ -162,28 +178,34 @@ export function AdminUserDetailPanel({
               fillHeight
               className={READONLY_FIELD_CLASS}
             />
-            {showShopField && (
-              <div className="grid min-w-0 sm:col-span-2">
-                <Input
-                  label={adminUserShopFieldLabel(user.role, t)}
-                  value={displayValue(shopDisplay)}
-                  readOnly
-                  fillHeight
-                  className={READONLY_FIELD_CLASS}
-                />
-              </div>
-            )}
-            <div className={showShopField ? "" : "sm:col-span-3"}>
+            <Input
+              label={t("admin.email")}
+              value={displayValue(user.email)}
+              readOnly
+              dir="ltr"
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+            <Input
+              label={t("admin.userWalletBalance")}
+              value={formatMoney(Number(user.wallet?.balance ?? 0))}
+              readOnly
+              fillHeight
+              className={`${READONLY_FIELD_CLASS} tabular-nums`}
+            />
+          </div>
+
+          {showShopField && (
+            <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
               <Input
-                label={t("admin.email")}
-                value={displayValue(user.email)}
+                label={adminUserShopFieldLabel(user.role, t)}
+                value={displayValue(shopDisplay)}
                 readOnly
-                dir="ltr"
                 fillHeight
                 className={READONLY_FIELD_CLASS}
               />
             </div>
-          </div>
+          )}
 
           <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
             <Input
@@ -202,11 +224,13 @@ export function AdminUserDetailPanel({
             />
             <Input
               label={t("admin.postalCode")}
-              value={displayValue(user.postal_code)}
+              value={displayedPostalCode}
               readOnly
               dir="ltr"
               fillHeight
-              className={READONLY_FIELD_CLASS}
+              contentCenter={locale === "fa"}
+              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+              inputClassName={locale === "fa" ? "text-center" : ""}
             />
           </div>
 

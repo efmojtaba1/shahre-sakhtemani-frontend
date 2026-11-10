@@ -587,6 +587,7 @@
     "suppliersFilterAll": "همه",
     "suppliersStatusFilter": "فیلتر وضعیت تأمین‌کننده",
     "userProfileTitle": "مشاهده کاربر",
+    "userWalletBalance": "موجودی کیف پول",
     "addUser": "ایجاد کاربر",
     "addSupplier": "ثبت همکار",
     "createSupplierTitle": "ثبت همکار",
@@ -618,6 +619,7 @@
       "addressRequired": "آدرس الزامی است",
       "nationalIdRequired": "کد ملی الزامی است",
       "nationalIdInvalid": "کد ملی وارد شده معتبر نیست.",
+      "postalCodeInvalid": "کد پستی باید ۱۰ رقم باشد.",
       "cooperationRequired": "زمینه همکاری را انتخاب کنید",
       "nationalDocRequired": "تصویر کارت ملی را آپلود کنید",
       "businessDocRequired": "مجوز کسب‌وکار را آپلود کنید"
@@ -1174,6 +1176,7 @@
     "posProductSearching": "در حال جستجوی محصولات...",
     "posCustomerPhone": "شماره تماس",
     "posGuestCustomerPhoneRequired": "برای ثبت فاکتور مشتری گذری، شماره موبایل را وارد کنید",
+    "posIranianMobileInvalid": "شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد",
     "posCustomerNationalCode": "کد ملی",
     "posInvoiceType": "نوع فاکتور",
     "posRegularInvoice": "عادی",

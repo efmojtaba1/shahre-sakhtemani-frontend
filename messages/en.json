@@ -588,6 +588,7 @@
     "suppliersFilterAll": "All",
     "suppliersStatusFilter": "Supplier status filter",
     "userProfileTitle": "User profile",
+    "userWalletBalance": "Wallet balance",
     "addUser": "Add user",
     "addSupplier": "Register partner",
     "createSupplierTitle": "Register partner",
@@ -619,6 +620,7 @@
       "addressRequired": "Address is required",
       "nationalIdRequired": "National ID is required",
       "nationalIdInvalid": "The entered national ID is not valid.",
+      "postalCodeInvalid": "The postal code must contain 10 digits.",
       "cooperationRequired": "Select a cooperation area",
       "nationalDocRequired": "Upload national ID image",
       "businessDocRequired": "Upload business license"
@@ -1170,6 +1172,7 @@
     "posPhoneMatchedCustomer": "This number belongs to registered customer {name} — their details were filled in",
     "posProductSearching": "Searching products...",
     "posCustomerPhone": "شماره تماس",
+    "posIranianMobileInvalid": "The mobile number must start with 09 and contain 11 digits",
     "posCustomerNationalCode": "کد ملی",
     "posInvoiceType": "نوع فاکتور",
     "posRegularInvoice": "Regular",

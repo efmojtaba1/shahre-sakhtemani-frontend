@@ -478,6 +478,7 @@ export interface MockAdminUser {
   street_address?: string;
   postal_code?: string;
   shop_name?: string;
+  wallet?: { balance?: number | null } | null;
 }
 
 export const MOCK_ADMIN_USERS: MockAdminUser[] = [

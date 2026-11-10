@@ -1668,6 +1668,15 @@ export function AdminPosPanel() {
       toast.warn(t("admin.posGuestCustomerPhoneRequired"));
       return;
     }
+    if (
+      locale === "fa" &&
+      phoneEditable &&
+      customer.phone.trim() &&
+      !/^09\d{9}$/.test(customer.phone.trim())
+    ) {
+      toast.error(t("admin.posIranianMobileInvalid"));
+      return;
+    }
     // گارد محافظ: گذری خاموش ولی هیچ مشتری‌ای انتخاب/وارد نشده
     // (مسیرهای جانبی مثل بازیابی draft) — ثبت بدون خریدار ممنوع
     if (
@@ -2709,9 +2718,20 @@ export function AdminPosPanel() {
             }
             onChange={(event) => {
               if (!phoneEditable) return;
+              const digits = normalizeAmountDigits(event.target.value)
+                .replace(/\D/g, "")
+                .slice(0, locale === "fa" ? 11 : 20);
+              const phone =
+                locale !== "fa" || digits.length === 0
+                  ? digits
+                  : digits[0] !== "0"
+                    ? ""
+                    : digits.length > 1 && digits[1] !== "9"
+                      ? "0"
+                      : digits;
               setCustomer((current) => ({
                 ...current,
-                phone: normalizeAmountDigits(event.target.value).replace(/\D/g, "").slice(0, 20),
+                phone,
               }));
             }}
             onBlur={handleCustomerPhoneBlur}
