@@ -45,12 +45,35 @@ export function AdminUserDetailPanel({
 }: AdminUserDetailPanelProps) {
   const { t, formatDate, locale } = useLocale();
   const { formatMoney } = useCurrency();
-  const { data: user, isLoading } = useAdminUser(userId);
+  const {
+    data: user,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useAdminUser(userId);
   const { data: siteSettings } = useAdminSettings();
   const [statusError, setStatusError] = useState<string | null>(null);
 
   if (isLoading) {
     return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+  }
+
+  if (isError) {
+    return (
+      <div className="space-y-3">
+        <p className="font-dana text-red-500">
+          {error instanceof Error ? error.message : t("admin.usersLoadError")}
+        </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="text-sm font-dana text-orange-300 hover:underline"
+        >
+          {t("common.retry")}
+        </button>
+      </div>
+    );
   }
 
   if (!user) {

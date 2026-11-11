@@ -9,29 +9,8 @@ import {
   type AdminUserAccountStatus,
 } from "@/lib/admin-user-status";
 import {
-  MOCK_ADMIN_USERS,
   type MockAdminUser,
 } from "@/data/mock-panel-data";
-
-async function fetchAdminUser(id: string): Promise<MockAdminUser | null> {
-  try {
-    const data = await queryFetch<{ data: MockAdminUser }>(
-      `/backend/admin/users/${id}`
-    );
-    return data.data ? normalizeAdminUser(data.data) : null;
-  } catch {
-    const user = MOCK_ADMIN_USERS.find((u) => u.id === Number(id));
-    return user ? normalizeAdminUser(user) : null;
-  }
-}
-
-export function useAdminUser(id: number | null) {
-  return useQuery({
-    queryKey: queryKeys.admin.user(id ?? ""),
-    queryFn: () => fetchAdminUser(String(id)),
-    enabled: id != null,
-  });
-}
 
 export type CreateAdminUserBody = {
   name: string;
@@ -92,6 +71,21 @@ function normalizeAdminUserProfile(user: AdminUserApiResponse): AdminUserProfile
     postal_code: user.address?.postal_code ?? "",
     street_address: user.address?.street_address ?? "",
   };
+}
+
+async function fetchAdminUser(id: string): Promise<AdminUserProfile | null> {
+  const data = await queryFetch<{ data: AdminUserApiResponse }>(
+    `/backend/admin/users/${id}`
+  );
+  return data.data ? normalizeAdminUserProfile(data.data) : null;
+}
+
+export function useAdminUser(id: number | null) {
+  return useQuery({
+    queryKey: queryKeys.admin.user(id ?? ""),
+    queryFn: () => fetchAdminUser(String(id)),
+    enabled: id != null,
+  });
 }
 
 export async function fetchAdminUserProfile(id: number): Promise<AdminUserProfile> {
