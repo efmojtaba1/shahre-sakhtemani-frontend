@@ -130,8 +130,10 @@ export function AdminRolesPanel() {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setMessage(null);
     setLabelError(null);
     const trimmed = label.trim();
+    const trimmedRoleName = roleName.trim();
     if (!trimmed) {
       setError(t("admin.roleLabelRequired"));
       return;
@@ -140,21 +142,38 @@ export function AdminRolesPanel() {
       showDuplicateLabelError();
       return;
     }
+    if (
+      trimmedRoleName &&
+      roles.some(
+        (role) => role.name.trim().toLowerCase() === trimmedRoleName.toLowerCase()
+      )
+    ) {
+      setError(t("admin.roleAlreadyExists"));
+      return;
+    }
     try {
       await createRole.mutateAsync({
         label: trimmed,
-        name: roleName.trim() || undefined,
+        name: trimmedRoleName || undefined,
       });
       setLabel("");
       setRoleName("");
+      setMessage(t("admin.roleCreated"));
     } catch (err) {
-      const apiMessage =
-        err instanceof Error && err.message ? err.message : "";
-      if (
+      const apiError = err as Error & {
+        status?: number;
+        errors?: Record<string, string[]>;
+      };
+      const apiMessage = apiError.message?.toLowerCase() ?? "";
+      const isDuplicate =
+        Boolean(apiError.errors?.name?.length) ||
+        Boolean(apiError.errors?.label?.length) ||
         apiMessage.includes("وجود دارد") ||
-        apiMessage.toLowerCase().includes("exists")
-      ) {
-        showDuplicateLabelError();
+        apiMessage.includes("already been taken") ||
+        apiMessage.includes("already exists") ||
+        apiMessage.includes("has already been used");
+      if (isDuplicate) {
+        setError(t("admin.roleAlreadyExists"));
         return;
       }
       setError(t("admin.roleCreateError"));
