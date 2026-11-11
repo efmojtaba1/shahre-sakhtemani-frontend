@@ -110,6 +110,12 @@ export function AdminUserDetailPanel({
     locale === "fa" && /^\d{10}$/.test(postalCodeDigits)
       ? toPersianDigits(postalCodeDigits)
       : displayValue(postalCode);
+  const nationalCode = user.national_code?.trim() ?? "";
+  const nationalCodeDigits = normalizeAmountDigits(nationalCode).replace(/\D/g, "");
+  const displayedNationalCode =
+    locale === "fa" && /^\d{10}$/.test(nationalCodeDigits)
+      ? toPersianDigits(nationalCodeDigits)
+      : displayValue(nationalCode);
 
   return (
     <div className={ADMIN_USER_FORM_FILL_CLASS}>
@@ -182,11 +188,13 @@ export function AdminUserDetailPanel({
             />
             <Input
               label={t("admin.nationalId")}
-              value={displayValue(user.national_code)}
+              value={displayedNationalCode}
               readOnly
               dir="ltr"
               fillHeight
-              className={READONLY_FIELD_CLASS}
+              contentCenter={locale === "fa"}
+              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+              inputClassName={locale === "fa" ? "text-center" : ""}
             />
           </div>
 
