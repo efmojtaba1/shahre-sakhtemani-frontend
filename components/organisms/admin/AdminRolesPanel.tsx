@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
@@ -49,10 +49,6 @@ const ROLE_CARD_DANGER_CLASS =
   "cursor-pointer text-xs font-dana text-red-500 transition-colors hover:text-red-400";
 
 
-/** مدت نمایش پیام موقت قبل از محو شدن (ms) */
-const TRANSIENT_MESSAGE_VISIBLE_MS = 3_000;
-const TRANSIENT_MESSAGE_FADE_MS = 500;
-
 export function AdminRolesPanel() {
   const { t, locale } = useLocale();
   const isMobileView = useIsMobileView();
@@ -66,37 +62,8 @@ export function AdminRolesPanel() {
   const [selectedRoleId, setSelectedRoleId] = useState<number | null>(null);
   const [showCreatePermission, setShowCreatePermission] = useState(false);
   const [showMoreRoleTemplates, setShowMoreRoleTemplates] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [messageFading, setMessageFading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const showPermissions = selectedRoleId != null;
-
-  // ریست «در حال محو شدن» با هر تغییر پیام — الگوی «تنظیم state هنگام رندر»
-  // (به‌جای setState همگام داخل effect)
-  const [prevMessage, setPrevMessage] = useState(message);
-  if (message !== prevMessage) {
-    setPrevMessage(message);
-    setMessageFading(false);
-  }
-  useEffect(() => {
-    if (!message) return;
-    const fadeTimer = window.setTimeout(
-      () => setMessageFading(true),
-      TRANSIENT_MESSAGE_VISIBLE_MS
-    );
-    const clearTimer = window.setTimeout(
-      () => {
-        setMessage(null);
-        setMessageFading(false);
-      },
-      TRANSIENT_MESSAGE_VISIBLE_MS + TRANSIENT_MESSAGE_FADE_MS
-    );
-    return () => {
-      window.clearTimeout(fadeTimer);
-      window.clearTimeout(clearTimer);
-    };
-  }, [message]);
 
   function showDuplicateLabelError() {
     toast.error(t("admin.roleAlreadyExists"));
@@ -104,8 +71,6 @@ export function AdminRolesPanel() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setMessage(null);
     const trimmed = label.trim();
     const trimmedRoleName = roleName.trim();
     if (!trimmed) {
@@ -155,15 +120,13 @@ export function AdminRolesPanel() {
   }
 
   async function handleDelete(id: number) {
-    setMessage(null);
-    setError(null);
     try {
       await deleteRole.mutateAsync(id);
-      setMessage(t("admin.roleDeleted"));
+      toast.success(t("admin.roleDeleted"));
     } catch (err) {
       const apiMessage =
         err instanceof Error && err.message ? err.message : null;
-      setError(apiMessage ?? t("admin.roleDeleteError"));
+      toast.error(apiMessage ?? t("admin.roleDeleteError"));
     }
   }
 
@@ -318,22 +281,6 @@ export function AdminRolesPanel() {
             </Button>
           </div>
 
-          {(message || error) && (
-            <div className="space-y-0.5">
-              {message && (
-                <p
-                  className={`text-xs font-dana text-emerald-600 transition-opacity duration-500 ${
-                    messageFading ? "opacity-0" : "opacity-100"
-                  }`}
-                >
-                  {message}
-                </p>
-              )}
-              {error && (
-                <p className="text-xs font-dana text-red-500">{error}</p>
-              )}
-            </div>
-          )}
           </form>
 
           <section
