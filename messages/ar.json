@@ -640,6 +640,8 @@
     "addRole": "إضافة دور",
     "roleLabel": "اسم الدور",
     "roleLabelPlaceholder": "مثال: كاتب",
+    "roleName": "الاسم النظامي (بالإنجليزية)",
+    "roleNameRequired": "الاسم النظامي للدور مطلوب.",
     "roleTemplatesMore": "اقتراحات أدوار إضافية",
     "roleTemplateAdmin": "مسؤول",
     "roleTemplateCourier": "مندوب توصيل",

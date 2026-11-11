@@ -52,8 +52,11 @@ export function AdminRolePermissionsPanel({
   const updateRole = useUpdateAdminRole();
   const [editLabel, setEditLabel] = useState("");
   const [editingLabel, setEditingLabel] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editingName, setEditingName] = useState(false);
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const labelInputRef = useRef<HTMLInputElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   const role = roles.find((r) => r.id === roleId);
 
@@ -86,6 +89,7 @@ export function AdminRolePermissionsPanel({
     setPrevSyncRole(role);
     setPrevSyncPerms(permissions);
     setEditLabel(role.label);
+    setEditName(role.name);
     let ids = resolvePermissionIds(role);
     // مدیر ارشد همیشه تمام دسترسی‌ها را دارد — حتی اگر رابطه‌ای در
     // دیتابیس ثبت نشده بود، نمایش فقط‌خواندنی همه را تیک می‌زند.
@@ -95,12 +99,18 @@ export function AdminRolePermissionsPanel({
     }
     setChecked(new Set(ids));
     setEditingLabel(false);
+    setEditingName(false);
   }
 
   useLayoutEffect(() => {
     if (!editingLabel) return;
     focusInlineEditInput(labelInputRef.current);
   }, [editingLabel]);
+
+  useLayoutEffect(() => {
+    if (!editingName) return;
+    focusInlineEditInput(nameInputRef.current);
+  }, [editingName]);
 
   function toggleLabelEdit() {
     if (editingLabel) {
@@ -109,6 +119,15 @@ export function AdminRolePermissionsPanel({
       return;
     }
     setEditingLabel(true);
+  }
+
+  function toggleNameEdit() {
+    if (editingName) {
+      setEditName(role?.name ?? "");
+      setEditingName(false);
+      return;
+    }
+    setEditingName(true);
   }
 
   function togglePermission(id: number) {
@@ -125,15 +144,21 @@ export function AdminRolePermissionsPanel({
       toast.error(t("admin.roleLabelRequired"));
       return;
     }
+    if (!editName.trim()) {
+      toast.error(t("admin.roleNameRequired"));
+      return;
+    }
     try {
       await updateRole.mutateAsync({
         id: roleId,
         payload: {
           label: editLabel.trim(),
+          name: editName.trim(),
           permissionIds: Array.from(checked),
         },
       });
       setEditingLabel(false);
+      setEditingName(false);
       toast.success(t("admin.roleSaved"));
     } catch (err) {
       const apiMessage =
@@ -180,56 +205,79 @@ export function AdminRolePermissionsPanel({
       </div>
 
       <div className={PANEL_RING_CLASS}>
-        <div className="shrink-0 space-y-1.5">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-              {t("admin.roleLabel")}
-            </span>
-            <p
-              className="shrink-0 text-xs font-dana text-gray-500"
-              dir="ltr"
-              title={
-                role.isSystem
-                  ? `${t("admin.systemRole")} · ${role.name}`
-                  : role.name
-              }
-            >
-              {role.isSystem
-                ? `${t("admin.systemRole")} · ${role.name}`
-                : role.name}
-            </p>
-          </div>
+        <div className="grid shrink-0 gap-3 sm:grid-cols-2">
           {isSuperAdmin && (
-            <p className="shrink-0 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-dana text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+            <p className="rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-dana text-blue-700 dark:bg-blue-500/10 dark:text-blue-300 sm:col-span-2">
               {t("admin.superAdminReadonlyHint")}
             </p>
           )}
-          <div className="flex items-stretch gap-2">
-            <div className="min-w-0 flex-1">
-              {editingLabel && !isSuperAdmin ? (
-                <input
-                  ref={labelInputRef}
-                  value={editLabel}
-                  onChange={(e) => setEditLabel(e.target.value)}
-                  className={`${ROLE_LABEL_INPUT_CLASS} w-full`}
-                  aria-label={t("admin.roleLabel")}
-                />
-              ) : (
-                <div className={ROLE_LABEL_READONLY_CLASS}>
-                  <span className="min-w-0 truncate">{editLabel}</span>
-                </div>
-              )}
+          <div className="min-w-0 space-y-1.5">
+            <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+              {t("admin.roleLabel")}
+            </span>
+            <div className="flex items-stretch gap-2">
+              <div className="min-w-0 flex-1">
+                {editingLabel && !isSuperAdmin ? (
+                  <input
+                    ref={labelInputRef}
+                    value={editLabel}
+                    onChange={(e) => setEditLabel(e.target.value)}
+                    className={`${ROLE_LABEL_INPUT_CLASS} w-full`}
+                    aria-label={t("admin.roleLabel")}
+                  />
+                ) : (
+                  <div className={ROLE_LABEL_READONLY_CLASS}>
+                    <span className="min-w-0 truncate">{editLabel}</span>
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={toggleLabelEdit}
+                className={EDIT_LABEL_BTN_CLASS}
+                aria-label={t("admin.editRoleName")}
+                aria-pressed={editingLabel}
+                disabled={isSuperAdmin}
+              >
+                <PencilIcon />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={toggleLabelEdit}
-              className={EDIT_LABEL_BTN_CLASS}
-              aria-label={t("admin.editRoleName")}
-              aria-pressed={editingLabel}
-              disabled={isSuperAdmin}
-            >
-              <PencilIcon />
-            </button>
+          </div>
+          <div className="min-w-0 space-y-1.5">
+            <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+              {t("admin.roleName")}
+            </span>
+            <div className="flex items-stretch gap-2">
+              <div className="min-w-0 flex-1">
+                {editingName && !isSuperAdmin ? (
+                  <input
+                    ref={nameInputRef}
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className={`${ROLE_LABEL_INPUT_CLASS} w-full text-left`}
+                    aria-label={t("admin.roleName")}
+                    dir="ltr"
+                  />
+                ) : (
+                  <div
+                    className={`${ROLE_LABEL_READONLY_CLASS} justify-start`}
+                    dir="ltr"
+                  >
+                    <span className="min-w-0 truncate">{editName}</span>
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={toggleNameEdit}
+                className={EDIT_LABEL_BTN_CLASS}
+                aria-label={t("admin.editRoleName")}
+                aria-pressed={editingName}
+                disabled={isSuperAdmin}
+              >
+                <PencilIcon />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -288,7 +336,12 @@ export function AdminRolePermissionsPanel({
             <button
               type="button"
               onClick={saveRole}
-              disabled={updateRole.isPending || permsLoading || !editLabel.trim()}
+              disabled={
+                updateRole.isPending ||
+                permsLoading ||
+                !editLabel.trim() ||
+                !editName.trim()
+              }
               className={`${ADMIN_SECONDARY_ACTION_CLASS} max-lg:w-full justify-center disabled:cursor-not-allowed disabled:opacity-50`}
             >
               {updateRole.isPending ? t("common.saving") : t("common.save")}

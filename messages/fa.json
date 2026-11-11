@@ -661,6 +661,7 @@
     "roleLabel": "عنوان نقش",
     "roleLabelPlaceholder": "مثلاً: مدیر محتوا",
     "roleName": "نام سیستمی (انگلیسی)",
+    "roleNameRequired": "نام سیستمی نقش الزامی است.",
     "roleNamePlaceholder": "content-manager",
     "roleTemplatesMore": "نقش‌های بیشتر",
     "roleTemplateAdmin": "ادمین",

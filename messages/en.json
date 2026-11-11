@@ -662,6 +662,7 @@
     "roleLabel": "Role title",
     "roleLabelPlaceholder": "e.g. Content Manager",
     "roleName": "System name (English)",
+    "roleNameRequired": "The system role name is required.",
     "roleNamePlaceholder": "content-manager",
     "roleTemplatesMore": "More role suggestions",
     "roleTemplateAdmin": "Admin",
