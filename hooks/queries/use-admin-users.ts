@@ -41,6 +41,8 @@ export type AdminUserProfile = CreatedAdminUser & {
 type AdminUserApiResponse = Omit<Partial<MockAdminUser>, "email"> & {
   id: number;
   email?: string | null;
+  role?: string;
+  roles?: Array<string | { name?: string; slug?: string }>;
   first_name?: string;
   last_name?: string | null;
   phone?: string;
@@ -59,7 +61,6 @@ function normalizeAdminUserProfile(user: AdminUserApiResponse): AdminUserProfile
     ...user,
     name: user.name ?? ([user.first_name, user.last_name].filter(Boolean).join(" ") || user.phone || ""),
     email: user.email ?? "",
-    role: user.role ?? "customer",
   });
   return {
     ...normalized,

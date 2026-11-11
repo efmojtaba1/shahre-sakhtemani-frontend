@@ -113,7 +113,13 @@ export function normalizeAdminUser<T extends {
   is_active?: boolean;
   account_status?: AdminUserAccountStatus;
   is_banned?: boolean;
-}>(user: T): T & { account_status: AdminUserAccountStatus; is_active: boolean } {
+}>(
+  user: T
+): T & {
+  account_status: AdminUserAccountStatus;
+  is_active: boolean;
+  role: string;
+} {
   const anyUser = user as Record<string, unknown>;
   // بک‌اند فیلد عددی status (0/1/2) و status_text می‌فرستد.
   const numericStatus = typeof anyUser.status === "number" ? anyUser.status : undefined;
@@ -127,6 +133,35 @@ export function normalizeAdminUser<T extends {
   const first = anyUser.first_name as string | undefined;
   const last = anyUser.last_name as string | undefined;
   const roles = anyUser.roles as unknown;
+  const roleNames = Array.isArray(roles)
+    ? roles
+        .map((role) => {
+          if (typeof role === "string") return role;
+          if (!role || typeof role !== "object") return "";
+          const value = role as { name?: unknown; slug?: unknown };
+          return typeof value.name === "string"
+            ? value.name
+            : typeof value.slug === "string"
+              ? value.slug
+              : "";
+        })
+        .filter(Boolean)
+    : [];
+  const rolePriority: Record<string, number> = {
+    super_admin: 0,
+    admin: 1,
+    supplier: 2,
+    seller: 3,
+    user: 4,
+    customer: 4,
+  };
+  const normalizedRoleNames = roleNames.map((role) =>
+    role.trim().toLowerCase().replace(/[\s-]+/g, "_")
+  );
+  const prioritizedRole = normalizedRoleNames
+    .filter((role) => Object.prototype.hasOwnProperty.call(rolePriority, role))
+    .sort((a, b) => rolePriority[a] - rolePriority[b])[0];
+  const firstRole = normalizedRoleNames[0];
   const name =
     (anyUser.name as string | undefined) ??
     ([first ?? "", last ?? ""].filter(Boolean).join(" ").trim() ||
@@ -134,12 +169,10 @@ export function normalizeAdminUser<T extends {
       (anyUser.email as string | undefined) ||
       "");
   const role =
+    prioritizedRole ??
     (anyUser.role as string | undefined) ??
-    (Array.isArray(roles) && roles.length
-      ? typeof roles[0] === "string"
-        ? (roles[0] as string)
-        : String((roles[0] as { name?: string })?.name ?? (roles[0] as { slug?: string })?.slug ?? "customer")
-      : (anyUser.is_admin ? "admin" : "customer"));
+    firstRole ??
+    (anyUser.is_admin ? "admin" : "customer");
   return {
     ...user,
     name,
