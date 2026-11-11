@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
@@ -67,8 +68,6 @@ export function AdminRolesPanel() {
   const [showMoreRoleTemplates, setShowMoreRoleTemplates] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [messageFading, setMessageFading] = useState(false);
-  const [labelError, setLabelError] = useState<string | null>(null);
-  const [labelErrorFading, setLabelErrorFading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const showPermissions = selectedRoleId != null;
@@ -99,43 +98,18 @@ export function AdminRolesPanel() {
     };
   }, [message]);
 
-  const [prevLabelError, setPrevLabelError] = useState(labelError);
-  if (labelError !== prevLabelError) {
-    setPrevLabelError(labelError);
-    setLabelErrorFading(false);
-  }
-  useEffect(() => {
-    if (!labelError) return;
-    const fadeTimer = window.setTimeout(
-      () => setLabelErrorFading(true),
-      TRANSIENT_MESSAGE_VISIBLE_MS
-    );
-    const clearTimer = window.setTimeout(
-      () => {
-        setLabelError(null);
-        setLabelErrorFading(false);
-      },
-      TRANSIENT_MESSAGE_VISIBLE_MS + TRANSIENT_MESSAGE_FADE_MS
-    );
-    return () => {
-      window.clearTimeout(fadeTimer);
-      window.clearTimeout(clearTimer);
-    };
-  }, [labelError]);
-
   function showDuplicateLabelError() {
-    setLabelError(t("admin.roleAlreadyExists"));
+    toast.error(t("admin.roleAlreadyExists"));
   }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setMessage(null);
-    setLabelError(null);
     const trimmed = label.trim();
     const trimmedRoleName = roleName.trim();
     if (!trimmed) {
-      setError(t("admin.roleLabelRequired"));
+      toast.error(t("admin.roleLabelRequired"));
       return;
     }
     if (isDuplicateAdminRoleLabel(roles, trimmed)) {
@@ -148,7 +122,7 @@ export function AdminRolesPanel() {
         (role) => role.name.trim().toLowerCase() === trimmedRoleName.toLowerCase()
       )
     ) {
-      setError(t("admin.roleAlreadyExists"));
+      toast.error(t("admin.roleAlreadyExists"));
       return;
     }
     try {
@@ -158,7 +132,7 @@ export function AdminRolesPanel() {
       });
       setLabel("");
       setRoleName("");
-      setMessage(t("admin.roleCreated"));
+      toast.success(t("admin.roleCreated"));
     } catch (err) {
       const apiError = err as Error & {
         status?: number;
@@ -173,10 +147,10 @@ export function AdminRolesPanel() {
         apiMessage.includes("already exists") ||
         apiMessage.includes("has already been used");
       if (isDuplicate) {
-        setError(t("admin.roleAlreadyExists"));
+        toast.error(t("admin.roleAlreadyExists"));
         return;
       }
-      setError(t("admin.roleCreateError"));
+      toast.error(t("admin.roleCreateError"));
     }
   }
 
@@ -266,7 +240,6 @@ export function AdminRolesPanel() {
                   onClick={() => {
                     setLabel(templateLabel);
                     setRoleName(ROLE_TEMPLATE_SLUGS[key] ?? "");
-                    setLabelError(null);
                   }}
                   className={TEMPLATE_CHIP_CLASS}
                 >
@@ -287,7 +260,6 @@ export function AdminRolesPanel() {
                     onClick={() => {
                       setLabel(templateLabel);
                       setRoleName(ROLE_TEMPLATE_SLUGS[key] ?? "");
-                      setLabelError(null);
                     }}
                     className={TEMPLATE_CHIP_CLASS}
                   >
@@ -325,13 +297,6 @@ export function AdminRolesPanel() {
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder={t("admin.roleLabelPlaceholder")}
                 className={PLAIN_FIELD_CLASS}
-                error={labelError ?? undefined}
-                inlineErrorOverlay={Boolean(labelError)}
-                inlineErrorFading={labelErrorFading}
-                onErrorDismiss={() => {
-                  setLabelError(null);
-                  setLabelErrorFading(false);
-                }}
               />
             </div>
             <div className="min-w-0 flex-1 sm:max-w-[14rem]">
