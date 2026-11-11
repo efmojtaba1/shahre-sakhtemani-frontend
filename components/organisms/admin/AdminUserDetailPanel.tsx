@@ -208,10 +208,15 @@ export function AdminUserDetailPanel({
             />
             <Input
               label={t("admin.userWalletBalance")}
-              value={formatMoney(Number(user.wallet?.balance ?? 0))}
+              value={formatMoney(Number(user.wallet?.balance ?? 0)).replace(
+                /[ \u00a0]/,
+                "\u00a0\u00a0"
+              )}
               readOnly
               fillHeight
-              className={`${READONLY_FIELD_CLASS} tabular-nums`}
+              contentCenter
+              className={`${READONLY_FIELD_CLASS} tabular-nums text-center`}
+              inputClassName="text-center"
             />
           </div>
 
