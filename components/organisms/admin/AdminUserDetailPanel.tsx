@@ -97,7 +97,7 @@ export function AdminUserDetailPanel({
     ? formatDate(user.created_at)
     : "—";
   const registeredParts = t("admin.userRegisteredDate").split("{date}");
-  const roleLabel = adminUserRoleLabel(user.role, t);
+  const roleLabel = user.role_label?.trim() || adminUserRoleLabel(user.role, t);
   const showShopField =
     user.role === "admin" || user.role === "supplier";
   const shopDisplay = resolveAdminUserShopDisplay(

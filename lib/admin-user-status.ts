@@ -119,6 +119,7 @@ export function normalizeAdminUser<T extends {
   account_status: AdminUserAccountStatus;
   is_active: boolean;
   role: string;
+  role_label?: string;
 } {
   const anyUser = user as Record<string, unknown>;
   // بک‌اند فیلد عددی status (0/1/2) و status_text می‌فرستد.
@@ -133,19 +134,33 @@ export function normalizeAdminUser<T extends {
   const first = anyUser.first_name as string | undefined;
   const last = anyUser.last_name as string | undefined;
   const roles = anyUser.roles as unknown;
-  const roleNames = Array.isArray(roles)
+  const roleEntries = Array.isArray(roles)
     ? roles
         .map((role) => {
-          if (typeof role === "string") return role;
-          if (!role || typeof role !== "object") return "";
-          const value = role as { name?: unknown; slug?: unknown };
-          return typeof value.name === "string"
-            ? value.name
-            : typeof value.slug === "string"
-              ? value.slug
-              : "";
+          if (typeof role === "string") return { name: role };
+          if (!role || typeof role !== "object") return null;
+          const value = role as {
+            name?: unknown;
+            slug?: unknown;
+            label?: unknown;
+          };
+          const name =
+            typeof value.name === "string"
+              ? value.name
+              : typeof value.slug === "string"
+                ? value.slug
+                : "";
+          return name
+            ? {
+                name,
+                label:
+                  typeof value.label === "string" && value.label.trim()
+                    ? value.label.trim()
+                    : undefined,
+              }
+            : null;
         })
-        .filter(Boolean)
+        .filter((role): role is { name: string; label?: string } => role !== null)
     : [];
   const rolePriority: Record<string, number> = {
     super_admin: 0,
@@ -155,28 +170,42 @@ export function normalizeAdminUser<T extends {
     user: 4,
     customer: 4,
   };
-  const normalizedRoleNames = roleNames.map((role) =>
-    role.trim().toLowerCase().replace(/[\s-]+/g, "_")
+  const normalizedRoleEntries = roleEntries.map((role) => ({
+    ...role,
+    normalizedName: role.name.trim().toLowerCase().replace(/[\s-]+/g, "_"),
+  }));
+  const prioritizedRole = normalizedRoleEntries
+    .filter((role) =>
+      Object.prototype.hasOwnProperty.call(rolePriority, role.normalizedName)
+    )
+    .sort(
+      (a, b) =>
+        rolePriority[a.normalizedName] - rolePriority[b.normalizedName]
+    )[0];
+  const firstRole = normalizedRoleEntries[0]?.normalizedName;
+  const explicitRole =
+    typeof anyUser.role === "string" && anyUser.role.trim()
+      ? anyUser.role.trim().toLowerCase().replace(/[\s-]+/g, "_")
+      : undefined;
+  const role =
+    prioritizedRole?.normalizedName ??
+    explicitRole ??
+    firstRole ??
+    (anyUser.is_admin ? "admin" : "customer");
+  const selectedRole = normalizedRoleEntries.find(
+    (entry) => entry.normalizedName === role
   );
-  const prioritizedRole = normalizedRoleNames
-    .filter((role) => Object.prototype.hasOwnProperty.call(rolePriority, role))
-    .sort((a, b) => rolePriority[a] - rolePriority[b])[0];
-  const firstRole = normalizedRoleNames[0];
   const name =
     (anyUser.name as string | undefined) ??
     ([first ?? "", last ?? ""].filter(Boolean).join(" ").trim() ||
       (anyUser.phone as string | undefined) ||
       (anyUser.email as string | undefined) ||
       "");
-  const role =
-    prioritizedRole ??
-    (anyUser.role as string | undefined) ??
-    firstRole ??
-    (anyUser.is_admin ? "admin" : "customer");
   return {
     ...user,
     name,
     role,
+    role_label: selectedRole?.label,
     account_status,
     is_active: account_status === "active",
   };

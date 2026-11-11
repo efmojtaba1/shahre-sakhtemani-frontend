@@ -42,7 +42,7 @@ type AdminUserApiResponse = Omit<Partial<MockAdminUser>, "email"> & {
   id: number;
   email?: string | null;
   role?: string;
-  roles?: Array<string | { name?: string; slug?: string }>;
+  roles?: Array<string | { name?: string; slug?: string; label?: string | null }>;
   first_name?: string;
   last_name?: string | null;
   phone?: string;
