@@ -183,10 +183,6 @@ export function AdminRolesPanel() {
         </div>
 
         <div className={ROLES_PANEL_RING_CLASS}>
-          <p className="shrink-0 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-dana text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
-            {t("admin.rolesManageHint")}
-          </p>
-
           <form onSubmit={handleCreate} className="shrink-0 space-y-3">
           <h3 className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
             {t("admin.addRole")}

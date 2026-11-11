@@ -649,7 +649,6 @@
       "deactivate": "Deactivate",
       "ban": "Ban"
     },
-    "rolesManageHint": "Add a new role or click a role card to edit its name and permissions.",
     "backToRolesList": "Back to roles",
     "roleNotFound": "Role not found",
     "openRolePermissions": "Edit role {role}",

@@ -628,7 +628,6 @@
       "deactivate": "تعطيل",
       "ban": "حظر"
     },
-    "rolesManageHint": "أضف دوراً جديداً أو انقر على بطاقة الدور لتعديل اسمه وصلاحياته.",
     "backToRolesList": "العودة إلى الأدوار",
     "roleNotFound": "الدور غير موجود",
     "openRolePermissions": "تعديل دور {role}",

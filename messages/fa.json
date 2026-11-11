@@ -648,7 +648,6 @@
       "deactivate": "غیرفعال",
       "ban": "بن کردن"
     },
-    "rolesManageHint": "نقش جدید اضافه کنید یا روی کارت نقش کلیک کنید تا نام و دسترسی‌های آن را ویرایش کنید.",
     "backToRolesList": "بازگشت به نقش‌ها",
     "roleNotFound": "نقش یافت نشد",
     "openRolePermissions": "ویرایش نقش {role}",
