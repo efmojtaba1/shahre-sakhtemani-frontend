@@ -46,7 +46,6 @@ import type { AdminSupplierListKind } from "@/components/molecules/admin/AdminSu
 export type { AdminSupplierListKind };
 
 const PARTNER_ACCOUNT_STATUS_FILTERS: AdminPartnerAccountStatusFilter[] = [
-  "all",
   "active",
   "inactive",
 ];
@@ -410,6 +409,17 @@ export function AdminSupplierApplicationsListPanel({
             kind === "approved-partners" ? (
               <>
                 <AdminPanelSearchStatusFilters
+                  filters={PARTNER_ACCOUNT_STATUS_FILTERS}
+                  value={partnerAccountFilter}
+                  onChange={(f) =>
+                    setPartnerAccountFilter(
+                      f === partnerAccountFilter ? "all" : f
+                    )
+                  }
+                  getLabel={partnerAccountFilterLabel}
+                  ariaLabel={t("admin.partnersStatusFilter")}
+                />
+                <AdminPanelSearchStatusFilters
                   filters={["all", ...roleFilterOptions] as string[]}
                   value={roleFilter}
                   onChange={(v) => setRoleFilter(v)}
@@ -418,13 +428,6 @@ export function AdminSupplierApplicationsListPanel({
                   }
                   ariaLabel={t("admin.partnersRoleFilter")}
                   variant="dropdown"
-                />
-                <AdminPanelSearchStatusFilters
-                  filters={PARTNER_ACCOUNT_STATUS_FILTERS}
-                  value={partnerAccountFilter}
-                  onChange={setPartnerAccountFilter}
-                  getLabel={partnerAccountFilterLabel}
-                  ariaLabel={t("admin.partnersStatusFilter")}
                 />
               </>
             ) : undefined
