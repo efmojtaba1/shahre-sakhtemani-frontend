@@ -57,7 +57,8 @@ export function AdminOrdersPanel({
   initialTab,
 }: AdminOrdersPanelProps) {
   const { t, locale, formatDateTime, formatDate } = useLocale();
-  const { formatMoney } = useCurrency();
+  const { formatMoneyNoUnit, unitLabel } = useCurrency();
+  const amountColumnHeader = `${t("admin.amount")} (${unitLabel})`;
   const router = useRouter();
   const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
@@ -177,9 +178,9 @@ export function AdminOrdersPanel({
       },
       { header: t("admin.customer"), value: (r) => r.customer },
       {
-        header: t("admin.amount"),
+        header: amountColumnHeader,
         align: "center",
-        value: (r) => formatMoney(r.total),
+        value: (r) => formatMoneyNoUnit(r.total),
       },
       {
         header: t("admin.status"),
@@ -193,7 +194,7 @@ export function AdminOrdersPanel({
         value: (r) => formatDate(r.created_at),
       },
     ];
-  }, [t, formatMoney, formatDate]);
+  }, [t, amountColumnHeader, formatMoneyNoUnit, formatDate]);
 
   const exportLabels = useMemo(() => {
     return {
@@ -368,7 +369,7 @@ export function AdminOrdersPanel({
       },
       {
         key: "total",
-        header: t("admin.amount"),
+        header: amountColumnHeader,
         align: "center" as const,
         className: `min-w-0 whitespace-nowrap ${
           showShippingLabelColumn ? "max-lg:w-[20%]" : "max-lg:w-[24%]"
@@ -378,7 +379,7 @@ export function AdminOrdersPanel({
             <span className="inline-block lg:hidden" dir="ltr">
               {formatAmountDigits(r.total, locale)}
             </span>
-            <span className="hidden lg:inline">{formatMoney(r.total)}</span>
+            <span className="hidden lg:inline">{formatMoneyNoUnit(r.total)}</span>
           </>
         ),
       },
@@ -469,7 +470,8 @@ export function AdminOrdersPanel({
     ];
   }, [
     t,
-    formatMoney,
+    amountColumnHeader,
+    formatMoneyNoUnit,
     formatDate,
     locale,
     showShippingLabelColumn,
