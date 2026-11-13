@@ -348,7 +348,6 @@ export function AdminPosPanel() {
         setWalkInCustomer(false);
         setSelectedCustomerId(null);
         setSelectedCustomerResult(null);
-        setCustomerSearchOpen(true);
         setActiveCustomerIndex(-1);
         setInvoiceMode("official");
         const proformaBuyerName = (proforma.buyer_name ?? "").trim();
