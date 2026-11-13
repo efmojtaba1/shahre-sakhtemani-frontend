@@ -376,6 +376,14 @@ export function AdminFlashSalesPanel() {
                 } admin-action-btn--grow relative max-lg:px-2 max-lg:py-1 max-lg:text-xs max-lg:leading-tight lg:w-full lg:min-w-0 lg:max-w-full`}
               >
                 <span
+                  className={`whitespace-nowrap ${
+                    hasSale ? "" : "invisible"
+                  }`}
+                  aria-hidden={!hasSale}
+                >
+                  {hasSale ? t("common.edit") : t("admin.flashSale.registerShort")}
+                </span>
+                <span
                   className={`absolute inset-0 flex items-center justify-center whitespace-nowrap ${
                     hasSale ? "invisible" : ""
                   }`}
