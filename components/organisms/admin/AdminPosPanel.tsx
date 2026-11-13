@@ -252,11 +252,18 @@ export function AdminPosPanel() {
     if (draft) {
       if (Array.isArray(draft.cart) && draft.cart.length > 0) setCart(draft.cart);
       if (draft.customer) {
+        // نام «مشتری گذری» هرگز به فیلد نام برنمی‌گردد — فیلد باید خالی و آمادهٔ تایپ باشد
+        const draftName = draft.customer.name ?? "";
+        const draftIsGuest =
+          !draftName.trim() || draftName.trim() === t("admin.posGuestCustomer");
         setCustomer({
-          name: draft.customer.name ?? t("admin.posGuestCustomer"),
+          name: draftIsGuest ? "" : draftName,
           phone: draft.customer.phone ?? "",
           nationalCode: draft.customer.nationalCode ?? "",
         });
+        if (draftIsGuest && !draft.customer.phone?.trim()) {
+          setWalkInCustomer(false);
+        }
       }
       if (typeof draft.walkInCustomer === "boolean") setWalkInCustomer(draft.walkInCustomer);
       if (typeof draft.selectedCustomerId === "number") setSelectedCustomerId(draft.selectedCustomerId);
