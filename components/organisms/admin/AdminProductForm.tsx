@@ -385,6 +385,10 @@ const VARIANT_NARROW_FIELD_CLASS = "min-w-0 w-full max-lg:w-24";
 
 const VARIANT_ATTR_FIELD_CLASS = "min-w-0 w-full max-lg:w-32";
 
+/** لیبل فیلدهای ردیف تنوع در دسکتاپ هرگز دوخطی نمی‌شود — روی div پوشاننده
+ *  می‌آید نه className خود Input (که به <input> داخلی اعمال می‌شود و به لیبل نمی‌رسد) */
+const VARIANT_LABEL_NOWRAP_CLASS = "lg:[&_label]:whitespace-nowrap";
+
 const VARIANT_TRASH_CELL_CLASS = "flex min-w-0 items-end justify-center";
 
 const VARIANT_NUMERIC_CENTER_CLASS =
@@ -2085,18 +2089,18 @@ export function AdminProductForm({
                 className={VARIANT_ROW_CLASS}
                 style={
                   {
-                    // وزن ستون‌های دسکتاپ: ویژگی‌ها و SKU هم‌عرضِ قبل؛
-                    // قیمت/قیمت اعتباری ۴/۳ و موجودی/نقطه سفارش ۲/۳ عرض
-                    // فعلی — جمع فرع‌ها با تعداد ستون‌های قبلی برابر می‌ماند
-                    // تا فضای آزادشدهٔ موجودی/نقطه سفارش تماماً به قیمت‌ها
-                    // برسد و لیبل‌شان با فروش اعتباری فعال دوخطی نشود.
+                    // عرض ستون‌های دسکتاپ — فیلدهای قیمت/قیمت اعتباری باریک‌تر
+                    // (لیبل‌شان با whitespace-nowrap روی wrapper، دوخطی نمی‌شود)
+                    // و ستون‌های عددی لیبل‌دار کف min-content دارند.
                     ["--variant-grid-template" as string]: [
                       `repeat(${variantAttrs.length}, minmax(0, 1fr))`,
                       "minmax(0, 1fr)", // SKU
-                      "minmax(0, 1.33fr)", // قیمت
-                      ...(creditSale ? ["minmax(0, 1.33fr)"] : []), // قیمت اعتباری
-                      "minmax(0, 0.67fr)", // موجودی
-                      "minmax(0, 0.67fr)", // نقطه سفارش
+                      "minmax(min-content, 0.98fr)", // قیمت
+                      ...(creditSale
+                        ? ["minmax(min-content, 0.98fr)"]
+                        : []), // قیمت اعتباری
+                      "minmax(min-content, 0.67fr)", // موجودی
+                      "minmax(min-content, 0.82fr)", // نقطه سفارش
                       "auto", // سطل حذف
                     ].join(" "),
                   } as React.CSSProperties
@@ -2136,7 +2140,7 @@ export function AdminProductForm({
                     />
                   </div>
                 ))}
-                <div className={VARIANT_FIELD_CLASS}>
+                <div className={`${VARIANT_FIELD_CLASS} ${VARIANT_LABEL_NOWRAP_CLASS}`}>
                   <Input
                     label={
                       vi === 0 ? (
@@ -2145,7 +2149,11 @@ export function AdminProductForm({
                             {t("admin.catalog.warehouseSkuMobile")}
                           </span>
                           <span className="hidden lg:inline">
-                            {t("admin.catalog.warehouseSku")}
+                            {/* در حالت فروش اعتباری، «(SKU)» از لیبل حذف می‌شود
+                                تا ستون باریک‌تر شود و لیبل دوخطی نشود */}
+                            {creditSale
+                              ? t("admin.catalog.warehouseSkuMobile")
+                              : t("admin.catalog.warehouseSku")}
                           </span>
                         </>
                       ) : (
@@ -2171,14 +2179,15 @@ export function AdminProductForm({
                     onErrorDismiss={() => setShowPendingVariantErrors(false)}
                   />
                 </div>
-                <div className={VARIANT_FIELD_CLASS}>
+                <div
+                  className={`${VARIANT_FIELD_CLASS} ${VARIANT_LABEL_NOWRAP_CLASS}`}
+                >
                   <MoneyInput
                     label={vi === 0 ? t("admin.catalog.variantPrice", unitVars) : ""}
                     hideLabel={vi !== 0}
                     placeholder=""
                     showUnitAdornment={false}
                     compact
-                    inputClassName="lg:text-base!"
                     className={VARIANT_NUMERIC_CENTER_CLASS}
                     value={row.price}
                     onChange={(price) => updateVariant(vi, { price })}
@@ -2194,14 +2203,15 @@ export function AdminProductForm({
                   />
                 </div>
                 {creditSale && (
-                  <div className={VARIANT_FIELD_CLASS}>
+                  <div
+                    className={`${VARIANT_FIELD_CLASS} ${VARIANT_LABEL_NOWRAP_CLASS}`}
+                  >
                     <MoneyInput
                       label={vi === 0 ? t("admin.catalog.variantCreditPrice", unitVars) : ""}
                       hideLabel={vi !== 0}
                       placeholder=""
                       showUnitAdornment={false}
                       compact
-                      inputClassName="lg:text-base!"
                       className={VARIANT_NUMERIC_CENTER_CLASS}
                       value={row.credit_price ?? 0}
                       onChange={(price) =>
@@ -2221,7 +2231,9 @@ export function AdminProductForm({
                     />
                   </div>
                 )}
-                <div className={VARIANT_NARROW_FIELD_CLASS}>
+                <div
+                  className={`${VARIANT_NARROW_FIELD_CLASS} ${VARIANT_LABEL_NOWRAP_CLASS}`}
+                >
                   <Input
                     label={vi === 0 ? t("admin.stock") : ""}
                     hideLabel={vi !== 0}
@@ -2258,7 +2270,9 @@ export function AdminProductForm({
                     onErrorDismiss={() => setShowPendingVariantErrors(false)}
                   />
                 </div>
-                <div className={VARIANT_NARROW_FIELD_CLASS}>
+                <div
+                  className={`${VARIANT_NARROW_FIELD_CLASS} ${VARIANT_LABEL_NOWRAP_CLASS}`}
+                >
                   <Input
                     label={vi === 0 ? t("admin.catalog.reorderPoint") : ""}
                     hideLabel={vi !== 0}
