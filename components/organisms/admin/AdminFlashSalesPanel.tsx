@@ -373,10 +373,10 @@ export function AdminFlashSalesPanel() {
                 onClick={() => openFormForProduct(row)}
                 className={`${
                   hasSale ? ADMIN_ACTION_NEUTRAL : ADMIN_ACTION_SUCCESS
-                } admin-action-btn--grow max-lg:px-2 max-lg:py-1 max-lg:text-xs max-lg:leading-tight lg:w-full lg:min-w-0 lg:max-w-full`}
+                } admin-action-btn--grow relative max-lg:px-2 max-lg:py-1 max-lg:text-xs max-lg:leading-tight lg:w-full lg:min-w-0 lg:max-w-full`}
               >
                 <span
-                  className={`whitespace-nowrap ${
+                  className={`absolute inset-0 flex items-center justify-center whitespace-nowrap ${
                     hasSale ? "invisible" : ""
                   }`}
                   aria-hidden={hasSale}
@@ -384,7 +384,7 @@ export function AdminFlashSalesPanel() {
                   {t("admin.flashSale.registerShort")}
                 </span>
                 <span
-                  className={`whitespace-nowrap ${
+                  className={`absolute inset-0 flex items-center justify-center whitespace-nowrap ${
                     hasSale ? "" : "invisible"
                   }`}
                   aria-hidden={!hasSale}
