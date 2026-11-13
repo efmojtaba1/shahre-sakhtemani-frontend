@@ -12,6 +12,17 @@ import type {
   PosPaymentMethod,
 } from "@/types/pos";
 
+function invalidatePosCustomerWallet(
+  queryClient: ReturnType<typeof useQueryClient>,
+  customerId: number | null
+) {
+  if (customerId === null) return;
+  queryClient.invalidateQueries({
+    queryKey: queryKeys.admin.user(customerId),
+  });
+  queryClient.invalidateQueries({ queryKey: queryKeys.admin.users() });
+}
+
 export interface PosCustomerSearchResult {
   id: number;
   name: string;
@@ -285,9 +296,10 @@ export function useCreatePosSale() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: createPosSale,
-    onSuccess: () => {
+    onSuccess: (order) => {
       qc.invalidateQueries({ queryKey: ["admin", "pos"] });
       qc.invalidateQueries({ queryKey: queryKeys.admin.orders() });
+      invalidatePosCustomerWallet(qc, order.wallet_customer_id);
       // کسر موجودی — لیست/جزئیات محصولات در پنل مدیریت تازه شود
       qc.invalidateQueries({ queryKey: queryKeys.admin.products() });
       qc.invalidateQueries({ queryKey: ["admin", "product"] });
@@ -322,9 +334,10 @@ export function useAddPosPayment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: addPosPayment,
-    onSuccess: (_data, { orderId }) => {
+    onSuccess: (order, { orderId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.posOrder(orderId) });
       qc.invalidateQueries({ queryKey: ["admin", "pos"] });
+      invalidatePosCustomerWallet(qc, order.wallet_customer_id);
     },
   });
 }
@@ -379,13 +392,14 @@ export function useUpdatePosSale() {
       orderId: number | string;
       body: UpdatePosSaleBody;
     }) => updatePosSale(orderId, body),
-    onSuccess: (_data, { orderId }) => {
+    onSuccess: (order, { orderId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.posOrder(orderId) });
       qc.invalidateQueries({
         queryKey: queryKeys.admin.posOrderRevisions(orderId),
       });
       qc.invalidateQueries({ queryKey: ["admin", "pos"] });
       qc.invalidateQueries({ queryKey: queryKeys.admin.orders() });
+      invalidatePosCustomerWallet(qc, order.wallet_customer_id);
       // تغییر موجودی — لیست/جزئیات محصولات تازه شود
       qc.invalidateQueries({ queryKey: queryKeys.admin.products() });
       qc.invalidateQueries({ queryKey: ["admin", "product"] });

@@ -1586,6 +1586,16 @@ export function AdminProductForm({
     setVariants((rows) => [...rows, newVariantRow()]);
   }
 
+  // Enter در نقطه سفارش ردیف آخر: فوکوس به دکمه افزودن تنوع برود —
+  // Enter دوباره = افزودن تنوع بعدی بدون برداشتن دست از کیبورد
+  const addVariantButtonRef = useRef<HTMLButtonElement>(null);
+
+  function handleReorderPointEnterKey(vi: number, e: React.KeyboardEvent) {
+    if (e.key !== "Enter" || vi !== variants.length - 1) return;
+    e.preventDefault();
+    addVariantButtonRef.current?.focus();
+  }
+
   function handleVariantTrash(index: number) {
     if (variants.length <= 1) {
       setVariants([newVariantRow()]);
@@ -2290,6 +2300,7 @@ export function AdminProductForm({
                             locale
                           )
                     }
+                    onKeyDown={(e) => handleReorderPointEnterKey(vi, e)}
                     onChange={(e) =>
                       updateVariant(vi, {
                         // ارقام فارسی/عربی به لاتین نرمال می‌شود؛ state همیشه لاتین
@@ -2330,6 +2341,7 @@ export function AdminProductForm({
                     <div className="flex shrink-0 justify-center pb-1">
                       <button
                         type="button"
+                        ref={addVariantButtonRef}
                         onClick={handleAddVariantRow}
                         aria-label={t("admin.catalog.addVariant")}
                         disabled={!pendingVariantComplete}
