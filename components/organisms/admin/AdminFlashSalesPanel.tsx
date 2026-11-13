@@ -364,7 +364,7 @@ export function AdminFlashSalesPanel() {
             : t("admin.flashSale.register");
           return (
             <div
-              className={`${adminTableActionsRowClass(true, true)} min-w-0 max-w-full lg:w-full`}
+              className={`${adminTableActionsRowClass(false, true)} min-w-0 max-w-full lg:w-full`}
               onClick={(e) => e.stopPropagation()}
             >
               <button
