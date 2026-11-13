@@ -207,10 +207,14 @@ async function fetchInvoicePdf(invoiceId: number): Promise<Blob> {
   const { backendUrlFor, withAuthHeader } = await import("@/lib/query/fetcher");
   const headers = withAuthHeader({ Accept: "application/pdf" });
   delete headers["Content-Type"];
-  const res = await fetch(
-    backendUrlFor(`/backend/admin/invoices/${invoiceId}/pdf`),
-    { headers }
-  );
+  const pdfPath = `/backend/admin/invoices/${invoiceId}/pdf`;
+  let res: Response;
+  try {
+    // مسیر مستقیم API (یک hop کمتر)؛ قطعی شبکه/CORS → fallback روی proxy BFF
+    res = await fetch(backendUrlFor(pdfPath), { headers });
+  } catch {
+    res = await fetch(pdfPath, { headers });
+  }
 
   if (!res.ok) {
     const responseText = await res.text();
