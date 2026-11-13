@@ -343,12 +343,19 @@ export function AdminPosPanel() {
           })
         );
         // تبدیل به فاکتور: نوع پیش‌فرض رسمی — گذری خاموش و انتظار برای نام مشتری.
-        // اگر پیش‌فاکتور خریدار داشت، فرم با اطلاعات او پیش‌پر می‌شود.
+        // اگر پیش‌فاکتور خریدار داشت، فرم با اطلاعات او پیش‌پر می‌شود؛
+        // برچسب «مشتری گذری» هرگز در فیلد نام درج نمی‌شود — فیلد خالی می‌ماند.
         setWalkInCustomer(false);
         setSelectedCustomerId(null);
+        setSelectedCustomerResult(null);
+        setCustomerSearchOpen(true);
+        setActiveCustomerIndex(-1);
         setInvoiceMode("official");
+        const proformaBuyerName = (proforma.buyer_name ?? "").trim();
+        const buyerIsGuest =
+          !proformaBuyerName || proformaBuyerName === t("admin.posGuestCustomer");
         setCustomer({
-          name: proforma.buyer_name ?? "",
+          name: buyerIsGuest ? "" : proformaBuyerName,
           phone: proforma.buyer_phone ?? "",
           nationalCode: proforma.buyer_national_code ?? "",
         });
