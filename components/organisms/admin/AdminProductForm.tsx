@@ -2100,7 +2100,7 @@ export function AdminProductForm({
                         ? ["minmax(min-content, 0.98fr)"]
                         : []), // قیمت اعتباری
                       "minmax(min-content, 0.67fr)", // موجودی
-                      "minmax(min-content, 0.82fr)", // نقطه سفارش
+                      "minmax(min-content, 0.67fr)", // نقطه سفارش — هم‌عرض موجودی
                       "auto", // سطل حذف
                     ].join(" "),
                   } as React.CSSProperties
