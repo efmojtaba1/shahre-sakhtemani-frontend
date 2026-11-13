@@ -356,8 +356,7 @@ export function AdminFlashSalesPanel() {
         key: "actions",
         header: t("common.actions"),
         align: "center" as const,
-        className:
-          "max-lg:w-[16%] max-lg:min-w-0 max-lg:px-1 lg:w-[6.25rem] lg:min-w-[6.25rem] lg:max-w-[6.25rem] lg:overflow-hidden lg:whitespace-nowrap",
+        className: "max-lg:w-[16%] max-lg:min-w-0 max-lg:px-1 lg:w-[7rem] lg:min-w-[7rem] lg:max-w-[7rem] lg:overflow-hidden lg:whitespace-nowrap",
         render: (row: AdminProductRow) => {
           const hasSale = hasFlashSaleForProduct(flashSales, row.name);
           const actionTitle = hasSale
@@ -365,7 +364,7 @@ export function AdminFlashSalesPanel() {
             : t("admin.flashSale.register");
           return (
             <div
-              className={`${adminTableActionsRowClass(false, true)} min-w-0 max-w-full max-lg:gap-1 lg:w-full`}
+              className={`${adminTableActionsRowClass(true, true)} min-w-0 max-w-full lg:w-full`}
               onClick={(e) => e.stopPropagation()}
             >
               <button
@@ -374,10 +373,10 @@ export function AdminFlashSalesPanel() {
                 onClick={() => openFormForProduct(row)}
                 className={`${
                   hasSale ? ADMIN_ACTION_NEUTRAL : ADMIN_ACTION_SUCCESS
-                } inline-grid place-items-center admin-action-btn--shrink max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight lg:box-border lg:w-full lg:min-w-0 lg:max-w-full lg:px-2 lg:py-px lg:text-xs`}
+                } admin-action-btn--grow max-lg:px-2 max-lg:py-1 max-lg:text-xs max-lg:leading-tight lg:w-full lg:min-w-0 lg:max-w-full`}
               >
                 <span
-                  className={`col-start-1 row-start-1 whitespace-nowrap ${
+                  className={`whitespace-nowrap ${
                     hasSale ? "invisible" : ""
                   }`}
                   aria-hidden={hasSale}
@@ -385,7 +384,7 @@ export function AdminFlashSalesPanel() {
                   {t("admin.flashSale.registerShort")}
                 </span>
                 <span
-                  className={`col-start-1 row-start-1 whitespace-nowrap ${
+                  className={`whitespace-nowrap ${
                     hasSale ? "" : "invisible"
                   }`}
                   aria-hidden={!hasSale}

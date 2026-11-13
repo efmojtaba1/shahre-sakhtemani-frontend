@@ -733,41 +733,58 @@ export function AdminIssuedInvoicesPanel() {
           )}
       </div>
 
-      {cancelTarget && (
-        <div className="shrink-0 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
-          <p className="mb-3 text-sm font-dana-medium text-zinc-700 dark:text-white">
-            {t("admin.invoiceCancelConfirmTitle")}{" "}
-            <span dir="ltr">{cancelTarget.invoice_number}</span> —{" "}
-            {t("admin.invoiceCancelReverseNote")}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <input
-              type="text"
-              value={cancelReason}
-              onChange={(e) => setCancelReason(e.target.value)}
-              placeholder={t("admin.invoiceCancelReasonPlaceholder")}
-              className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
-            />
-            <Button
-              className="!py-1.5 !px-4 !text-xs !bg-red-500"
-              disabled={cancelInvoice.isPending || !cancelReason.trim()}
-              onClick={submitCancel}
+      {cancelTarget &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[300] flex items-center justify-center bg-black/40 p-4"
+            onClick={() => !cancelInvoice.isPending && setCancelTarget(null)}
+            role="dialog"
+            aria-modal="true"
+          >
+            <div
+              className="w-full max-w-sm rounded-3xl bg-white p-4 shadow-2xl dark:bg-zinc-900"
+              onClick={(e) => e.stopPropagation()}
             >
-              {cancelInvoice.isPending ? "…" : t("admin.invoiceActionCancel")}
-            </Button>
-            <Button
-              variant="ghost"
-              className="!py-1.5 !px-4 !text-xs"
-              onClick={() => setCancelTarget(null)}
-            >
-              {t("common.cancel")}
-            </Button>
-          </div>
-          {actionError && (
-            <p className="mt-2 text-xs font-dana text-red-500">{actionError}</p>
-          )}
-        </div>
-      )}
+              <p className="mb-3 text-sm font-dana-medium text-zinc-700 dark:text-white">
+                {t("admin.invoiceCancelConfirmTitle")}{" "}
+                <span dir="ltr">{cancelTarget.invoice_number}</span> —{" "}
+                {t("admin.invoiceCancelReverseNote")}
+              </p>
+              <input
+                type="text"
+                autoFocus
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && cancelReason.trim() && !cancelInvoice.isPending)
+                    submitCancel();
+                }}
+                placeholder={t("admin.invoiceCancelReasonPlaceholder")}
+                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+              />
+              <div className="mt-3 flex gap-3">
+                <Button
+                  className="!py-1.5 !px-4 !text-xs !bg-red-500"
+                  disabled={cancelInvoice.isPending || !cancelReason.trim()}
+                  onClick={submitCancel}
+                >
+                  {cancelInvoice.isPending ? "…" : t("admin.invoiceActionCancel")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="!py-1.5 !px-4 !text-xs"
+                  onClick={() => setCancelTarget(null)}
+                >
+                  {t("common.cancel")}
+                </Button>
+              </div>
+              {actionError && (
+                <p className="mt-2 text-xs font-dana text-red-500">{actionError}</p>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
 
       {actionError && !cancelTarget && (
         <p className="shrink-0 text-xs font-dana text-red-500">{actionError}</p>
