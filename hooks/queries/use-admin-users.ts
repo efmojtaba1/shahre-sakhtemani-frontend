@@ -22,7 +22,7 @@ export type CreateAdminUserBody = {
   mobile?: string;
   province_id?: number | null;
   city_id?: number | null;
-  role?: "customer" | "supplier";
+  role?: string;
   province?: string;
   city?: string;
   postal_code?: string | null;
@@ -105,6 +105,31 @@ export function useCreateAdminUser() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+      });
+      return normalizeAdminUserProfile(data.data);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.users() });
+    },
+  });
+}
+
+/** ثبت کاربر با مدارک — multipart (فایل‌ها با کلید documents[type]) */
+export function useCreateAdminUserWithDocuments() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ body, documents }: { body: CreateAdminUserBody; documents: Record<string, File> }) => {
+      const fd = new FormData();
+      for (const [key, value] of Object.entries(body)) {
+        if (value !== undefined && value !== null) fd.append(key, String(value));
+      }
+      for (const [type, file] of Object.entries(documents)) {
+        fd.append(`documents[${type}]`, file);
+      }
+      const data = await queryFetch<{ data: MockAdminUser }>("/backend/admin/users", {
+        method: "POST",
+        body: fd,
       });
       return normalizeAdminUserProfile(data.data);
     },

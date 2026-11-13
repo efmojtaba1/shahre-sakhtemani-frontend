@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -8,8 +8,10 @@ import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import type { ProvinceCityValue } from "@/lib/iran-locations/types";
+import { useAdminRoles } from "@/hooks/queries/use-admin-roles";
 import {
   useCreateAdminUser,
+  useCreateAdminUserWithDocuments,
   useUpdateAdminUser,
   type CreateAdminUserBody,
   type AdminUserProfile,
@@ -95,6 +97,10 @@ const USER_CREATE_ROW_IDENTITY_CLASS =
 /** ردیف دوم فرم ایجاد کاربر — ایمیل/رمز/تکرار رمز */
 const USER_CREATE_ROW_CREDENTIALS_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-3";
+/** ردیف دوم در حالت همکاری — عرض فیلد نام فروشگاه بیشتر، رمزها باریک‌تر */
+const USER_CREATE_ROW_CREDENTIALS_PARTNER_MODIFIER = "sm:grid-cols-[1.4fr_1fr_1fr]";
+/** ردیف نام فروشگاه در حالت همکاری */
+const USER_CREATE_ROW_PARTNER_CLASS = "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2";
 
 export function AdminUserCreatePanel({
   onBack,
@@ -105,6 +111,7 @@ export function AdminUserCreatePanel({
 }: AdminUserCreatePanelProps) {
   const { t, dir: localeDir, locale } = useLocale();
   const create = useCreateAdminUser();
+  const createWithDocs = useCreateAdminUserWithDocuments();
   const update = useUpdateAdminUser();
   const isEditing = Boolean(editUser);
 
@@ -114,8 +121,9 @@ export function AdminUserCreatePanel({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [nationalCode, setNationalCode] = useState(editUser?.national_code ?? "");
   const [mobile, setMobile] = useState(editUser?.mobile ?? initialValues?.mobile ?? "");
-  const [role, setRole] = useState<"customer" | "supplier">("customer");
+  const [role, setRole] = useState<string>("customer");
   const [shopName, setShopName] = useState("");
+  const { data: systemRoles } = useAdminRoles();
   const [location, setLocation] = useState<ProvinceCityValue>(() => ({
     provinceId: editUser?.province_id ?? null,
     provinceName: editUser?.province ?? "",
@@ -126,13 +134,43 @@ export function AdminUserCreatePanel({
   const [streetAddress, setStreetAddress] = useState(editUser?.street_address ?? "");
   const [fieldErrors, setFieldErrors] = useState<UserCreateFieldErrors>({});
 
-  const roleOptions = useMemo(
-    () => [
-      { id: "customer", name: adminUserRoleLabel("customer", t) },
-      { id: "supplier", name: adminUserRoleLabel("supplier", t) },
-    ],
-    [t]
-  );
+  // نقش‌های سیستمی — همه به‌جز مدیر ارشد (مشتری نقش پیش‌فرض است)
+  const roleOptions = useMemo(() => {
+    const roles = (systemRoles ?? [])
+      .filter((r) => r.name !== "super_admin" && r.name !== "admin")
+      .map((r) => ({ id: r.name, name: r.label || adminUserRoleLabel(r.name, t) }));
+    if (!roles.some((r) => r.id === "customer")) {
+      roles.unshift({ id: "customer", name: adminUserRoleLabel("customer", t) });
+    }
+    return roles;
+  }, [systemRoles, t]);
+
+  /** نقش‌های همکاری که رکورد تامین‌کننده می‌سازند — فروشنده/تامین‌کننده */
+  const isPartnerRole = !isEditing && (role === "seller" || role === "supplier");
+  /** نقش پیک — مدارک وسیله نقلیه/گواهینامه */
+  const isCourierRole = !isEditing && role === "courier";
+  /** مدارک انتخاب‌شده به تفکیک نوع */
+  const [documents, setDocuments] = useState<Record<string, File>>({});
+
+  const docInputRefs = {
+    national_card: useRef<HTMLInputElement>(null),
+    birth_certificate: useRef<HTMLInputElement>(null),
+    business_license: useRef<HTMLInputElement>(null),
+    vehicle_card: useRef<HTMLInputElement>(null),
+    driving_license: useRef<HTMLInputElement>(null),
+  };
+
+  /** نقش‌های دیگر (غیر همکاری/پیک) — مدارک شناسایی اختیاری */
+  const showIdentityDocs = !isEditing && !isPartnerRole && !isCourierRole && role !== "customer";
+
+  function setDocument(type: string, file: File | null) {
+    setDocuments((prev) => {
+      const next = { ...prev };
+      if (file) next[type] = file;
+      else delete next[type];
+      return next;
+    });
+  }
   const emailField = (
     <Input
       label={t("admin.email")}
@@ -183,7 +221,7 @@ export function AdminUserCreatePanel({
         errors.password_confirmation = t("auth.passwordMismatch");
       }
     }
-    if (role === "supplier" && !shopName.trim()) {
+    if (isPartnerRole && !shopName.trim()) {
       errors.shop_name = t("admin.validation.shopNameRequired");
     }
     if (Object.keys(errors).length > 0) {
@@ -212,13 +250,16 @@ export function AdminUserCreatePanel({
       postal_code: isEditing ? postalCode.trim() || null : postalCode.trim() || undefined,
       street_address: isEditing ? streetAddress.trim() || null : streetAddress.trim() || undefined,
       role,
-      shop_name: role === "supplier" ? shopName.trim() : undefined,
+      shop_name: isPartnerRole ? shopName.trim() : undefined,
     };
 
     try {
+      const hasDocuments = Object.keys(documents).length > 0;
       const savedUser = editUser
         ? await update.mutateAsync({ userId: editUser.id, body })
-        : await create.mutateAsync(body);
+        : hasDocuments
+          ? await createWithDocs.mutateAsync({ body, documents })
+          : await create.mutateAsync(body);
       onCreated(savedUser);
     } catch (err) {
       const apiError = err as ApiError;
@@ -240,6 +281,16 @@ export function AdminUserCreatePanel({
 
   const addressInvalid =
     Boolean(fieldErrors.address) && !streetAddress.trim();
+
+  /** استایل دکمه آپلود مدرک — قرمز در صورت خطا بدون فایل */
+  function docButtonClass(hasFile: boolean) {
+    return `${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} ${
+      !hasFile && showDocError
+        ? "border-red-500 text-red-500 dark:text-red-400"
+        : ""
+    }`;
+  }
+  const showDocError = false; // مدارک در ایجاد کاربر اختیاری‌اند
 
   return (
     <form
@@ -313,28 +364,37 @@ export function AdminUserCreatePanel({
                   options={roleOptions}
                   value={roleOptions.find((o) => o.id === role)?.name ?? ""}
                   selectedId={role}
-                  onChange={(_n, id) =>
-                    setRole(id === "supplier" ? "supplier" : "customer")
-                  }
+                  onChange={(_n, id) => {
+                    const nextRole = typeof id === "string" ? id : "customer";
+                    setRole(nextRole);
+                    setDocuments({});
+                    if (fieldErrors.shop_name) clearFieldError("shop_name");
+                  }}
                   required
                 />
               )}
             </div>
 
-            {!isEditing && role === "supplier" && (
-              <Input
-                label={t("admin.shopName")}
-                value={shopName}
-                requiredMark
-                error={fieldErrors.shop_name}
-                inlineError
-                onErrorDismiss={() => clearFieldError("shop_name")}
-                onChange={(e) => setShopName(e.target.value)}
-              />
+            {!isEditing && isPartnerRole && (
+              <div className={USER_CREATE_ROW_PARTNER_CLASS}>
+                <Input
+                  label={t("admin.shopName")}
+                  value={shopName}
+                  requiredMark
+                  error={fieldErrors.shop_name}
+                  inlineError
+                  onErrorDismiss={() => clearFieldError("shop_name")}
+                  onChange={(e) => setShopName(e.target.value)}
+                />
+              </div>
             )}
 
             {!isEditing && (
-              <div className={USER_CREATE_ROW_CREDENTIALS_CLASS}>
+              <div
+                className={`${USER_CREATE_ROW_CREDENTIALS_CLASS} ${
+                  isPartnerRole ? USER_CREATE_ROW_CREDENTIALS_PARTNER_MODIFIER : ""
+                }`}
+              >
                 {emailField}
                 <Input
                   label={t("auth.passwordLabel")}
@@ -360,6 +420,128 @@ export function AdminUserCreatePanel({
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
                 />
+              </div>
+            )}
+
+            {/* دکمه‌های آپلود مدارک — متناسب با نقش انتخابی */}
+            {!isEditing && (isPartnerRole || isCourierRole || showIdentityDocs) && (
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <input
+                  ref={docInputRefs.national_card}
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setDocument("national_card_front", f);
+                  }}
+                />
+                <input
+                  ref={docInputRefs.birth_certificate}
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setDocument("birth_certificate", f);
+                  }}
+                />
+                <input
+                  ref={docInputRefs.business_license}
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setDocument("business_license", f);
+                  }}
+                />
+                <input
+                  ref={docInputRefs.vehicle_card}
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setDocument("vehicle_card", f);
+                  }}
+                />
+                <input
+                  ref={docInputRefs.driving_license}
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setDocument("driving_license", f);
+                  }}
+                />
+                {(isPartnerRole || isCourierRole) && (
+                  <button
+                    type="button"
+                    onClick={() => docInputRefs.business_license.current?.click()}
+                    className={docButtonClass(Boolean(documents.business_license))}
+                  >
+                    {documents.business_license
+                      ? t("admin.documentSelected", { name: documents.business_license.name })
+                      : t("admin.uploadBusinessLicense")}
+                  </button>
+                )}
+                {!isPartnerRole && !isCourierRole && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => docInputRefs.birth_certificate.current?.click()}
+                      className={docButtonClass(Boolean(documents.birth_certificate))}
+                    >
+                      {documents.birth_certificate
+                        ? t("admin.documentSelected", { name: documents.birth_certificate.name })
+                        : t("admin.uploadBirthCertificate")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => docInputRefs.national_card.current?.click()}
+                      className={docButtonClass(Boolean(documents.national_card_front))}
+                    >
+                      {documents.national_card_front
+                        ? t("admin.documentSelected", { name: documents.national_card_front.name })
+                        : t("admin.uploadNationalCard")}
+                    </button>
+                  </>
+                )}
+                {isPartnerRole && (
+                  <button
+                    type="button"
+                    onClick={() => docInputRefs.national_card.current?.click()}
+                    className={docButtonClass(Boolean(documents.national_card_front))}
+                  >
+                    {documents.national_card_front
+                      ? t("admin.documentSelected", { name: documents.national_card_front.name })
+                      : t("admin.uploadNationalCard")}
+                  </button>
+                )}
+                {isCourierRole && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => docInputRefs.vehicle_card.current?.click()}
+                      className={docButtonClass(Boolean(documents.vehicle_card))}
+                    >
+                      {documents.vehicle_card
+                        ? t("admin.documentSelected", { name: documents.vehicle_card.name })
+                        : t("admin.uploadVehicleCard")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => docInputRefs.driving_license.current?.click()}
+                      className={docButtonClass(Boolean(documents.driving_license))}
+                    >
+                      {documents.driving_license
+                        ? t("admin.documentSelected", { name: documents.driving_license.name })
+                        : t("admin.uploadDrivingLicense")}
+                    </button>
+                  </>
+                )}
               </div>
             )}
 
@@ -424,10 +606,10 @@ export function AdminUserCreatePanel({
           <div className={`shrink-0 border-t pt-2 ${ADMIN_USER_DIVIDER_CLASS}`}>
             <button
               type="submit"
-              disabled={create.isPending || update.isPending}
+              disabled={create.isPending || createWithDocs.isPending || update.isPending}
               className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
-              {create.isPending || update.isPending
+              {create.isPending || createWithDocs.isPending || update.isPending
                 ? t("common.saving")
                 : submitLabel ?? t("admin.addUser")}
             </button>

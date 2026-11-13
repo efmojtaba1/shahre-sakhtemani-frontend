@@ -1010,6 +1010,12 @@
     "reviewSupplierApplication": "مراجعة طلب الشراكة",
     "viewPartnerInfo": "عرض معلومات الشركاء",
     "supplierRequestDate": "تاريخ الطلب {date}",
+    "uploadNationalCard": "رفع بطاقة الهوية الوطنية",
+    "uploadBusinessLicense": "رفع رخصة العمل",
+    "documentSelected": "تم الاختيار: {name}",
+    "uploadBirthCertificate": "رفع نسخة شهادة الميلاد",
+    "uploadVehicleCard": "رفع بطاقة المركبة",
+    "uploadDrivingLicense": "رفع صورة رخصة القيادة",
     "documents": "المستندات",
     "downloadDoc": "تحميل",
     "documentPreview": {
