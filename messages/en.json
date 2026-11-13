@@ -1348,7 +1348,8 @@
       "noVariation": "No variation",
       "priceLevels": "Price levels",
       "add": "Add to cart"
-    }
+    },
+    "partnersRoleFilter": "Partner role filter"
   },
   "dashboard": {
     "title": {

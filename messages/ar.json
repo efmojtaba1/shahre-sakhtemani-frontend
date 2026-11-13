@@ -1248,7 +1248,8 @@
       "noVariation": "لم يتم العثور على المتغير",
       "priceLevels": "مستويات السعر",
       "add": "إضافة إلى السلة"
-    }
+    },
+    "partnersRoleFilter": "تصفية دور الشريك"
   },
   "dashboard": {
     "title": {

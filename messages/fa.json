@@ -1352,7 +1352,8 @@
       "noVariation": "تنوع یافت نشد",
       "priceLevels": "سطوح قیمت",
       "add": "اضافه به سبد"
-    }
+    },
+    "partnersRoleFilter": "فیلتر نقش همکار"
   },
   "dashboard": {
     "title": {

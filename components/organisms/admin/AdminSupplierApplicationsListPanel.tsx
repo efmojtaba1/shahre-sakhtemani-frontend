@@ -14,6 +14,7 @@ import { AdminSupplierTableActions } from "@/components/molecules/admin/AdminSup
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAdminSuppliers } from "@/hooks/queries/use-admin-suppliers";
+import { useAdminRoles } from "@/hooks/queries/use-admin-roles";
 import {
   adminUserAccountStatusLabel,
   type AdminUserAccountStatus,
@@ -64,6 +65,8 @@ const PARTNERS_TABLE_CLASS =
 
 interface AdminSupplierApplicationsListPanelProps {
   kind: AdminSupplierListKind;
+  /** نمایش دکمه ثبت همکار (لیست همکاران) */
+  showCreateButton?: boolean;
 }
 
 /**
@@ -71,14 +74,32 @@ interface AdminSupplierApplicationsListPanelProps {
  */
 export function AdminSupplierApplicationsListPanel({
   kind,
+  showCreateButton: showCreateButtonProp,
 }: AdminSupplierApplicationsListPanelProps) {
   const { t, locale, formatDateTime } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
   const [partnerAccountFilter, setPartnerAccountFilter] =
     useState<AdminPartnerAccountStatusFilter>("all");
+  const [roleFilter, setRoleFilter] = useState("all");
   const [showCreate, setShowCreate] = useState(false);
   const [exportError, setExportError] = useState("");
   const { data: apps = [], isLoading, isFetching } = useAdminSuppliers();
+  const { data: roles = [] } = useAdminRoles();
+
+  /**
+   * نقش‌های قابل انتخاب در فیلتر — کاربر عادی و مدیر حذف می‌شوند:
+   * کاربران عادی در بخش «کاربران» دیده می‌شوند و مدیر نقش همکاری نیست.
+   */
+  const roleFilterOptions = useMemo(
+    () =>
+      roles
+        .filter(
+          (r) =>
+            !["admin", "super_admin", "customer", "user"].includes(r.name)
+        )
+        .map((r) => r.label),
+    [roles]
+  );
 
   const listStatusFilter = kind === "pending-requests" ? "pending" : "approved";
   const listBasePath =
@@ -93,7 +114,7 @@ export function AdminSupplierApplicationsListPanel({
     kind === "pending-requests"
       ? "admin.suppliersSearchPlaceholder"
       : "admin.partnersSearchPlaceholder";
-  const showCreateButton = kind === "pending-requests";
+  const showCreateButton = showCreateButtonProp ?? kind === "pending-requests";
 
   const filteredApps = useMemo(() => {
     const byListStatus = filterAdminSuppliersByStatus(apps, listStatusFilter);
@@ -104,8 +125,12 @@ export function AdminSupplierApplicationsListPanel({
             partnerAccountFilter
           )
         : byListStatus;
-    return filterAdminSuppliers(byAccount, searchQuery);
-  }, [apps, searchQuery, listStatusFilter, kind, partnerAccountFilter]);
+    return filterAdminSuppliers(byAccount, searchQuery).filter((row) => {
+      if (roleFilter === "all") return true;
+      const rowRole = (row.cooperation_role ?? "").trim();
+      return rowRole === roleFilter;
+    });
+  }, [apps, searchQuery, listStatusFilter, kind, partnerAccountFilter, roleFilter]);
 
   function partnerAccountFilterLabel(
     filter: AdminPartnerAccountStatusFilter
@@ -383,13 +408,25 @@ export function AdminSupplierApplicationsListPanel({
           placeholder={t(searchPlaceholderKey)}
           trailing={
             kind === "approved-partners" ? (
-              <AdminPanelSearchStatusFilters
-                filters={PARTNER_ACCOUNT_STATUS_FILTERS}
-                value={partnerAccountFilter}
-                onChange={setPartnerAccountFilter}
-                getLabel={partnerAccountFilterLabel}
-                ariaLabel={t("admin.partnersStatusFilter")}
-              />
+              <>
+                <AdminPanelSearchStatusFilters
+                  filters={["all", ...roleFilterOptions] as string[]}
+                  value={roleFilter}
+                  onChange={(v) => setRoleFilter(v)}
+                  getLabel={(f) =>
+                    f === "all" ? t("admin.partnersFilterAll") : f
+                  }
+                  ariaLabel={t("admin.partnersRoleFilter")}
+                  variant="dropdown"
+                />
+                <AdminPanelSearchStatusFilters
+                  filters={PARTNER_ACCOUNT_STATUS_FILTERS}
+                  value={partnerAccountFilter}
+                  onChange={setPartnerAccountFilter}
+                  getLabel={partnerAccountFilterLabel}
+                  ariaLabel={t("admin.partnersStatusFilter")}
+                />
+              </>
             ) : undefined
           }
         />
