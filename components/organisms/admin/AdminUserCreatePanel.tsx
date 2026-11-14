@@ -548,6 +548,8 @@ export function AdminUserCreatePanel({
                 }
                 aria-invalid={addressInvalid || undefined}
                 className={`${ADMIN_USER_CREATE_USER_ADDRESS_CLASS} ${
+                  docButtons.length > 0 ? "min-h-14" : ""
+                } ${
                   addressInvalid
                     ? `border-red-500 placeholder:text-red-500 dark:placeholder:text-red-400 ${inlineErrorInputClass(localeDir)}`
                     : ""
