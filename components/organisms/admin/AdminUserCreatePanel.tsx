@@ -97,8 +97,8 @@ const USER_CREATE_ROW_IDENTITY_CLASS =
 /** ردیف دوم فرم ایجاد کاربر — ایمیل/رمز/تکرار رمز */
 const USER_CREATE_ROW_CREDENTIALS_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-3";
-/** ردیف دکمه‌های آپلود مدارک — همه در یک ردیف، عرض مساوی بین دکمه‌ها */
-const USER_CREATE_DOC_BUTTONS_CLASS = "grid shrink-0 items-stretch gap-2 grid-cols-2";
+/** ردیف دکمه‌های آپلود مدارک — یک ردیف؛ تعداد ستون‌ها inline style بر اساس تعداد دکمه */
+const USER_CREATE_DOC_BUTTONS_CLASS = "grid shrink-0 items-stretch gap-2";
 
 export function AdminUserCreatePanel({
   onBack,
@@ -161,6 +161,85 @@ export function AdminUserCreatePanel({
 
   /** نقش‌های دیگر (غیر همکاری/پیک) — مدارک شناسایی اختیاری */
   const showIdentityDocs = !isEditing && !isPartnerRole && !isCourierRole && role !== "user";
+
+  /** دکمه‌های آپلود مدارک بر اساس نقش — همه در یک ردیف با عرض مساوی */
+  const docButtons = useMemo(() => {
+    if (isPartnerRole) {
+      return [
+        { type: "business_license", ref: "business_license" as const, label: t("admin.uploadBusinessLicense") },
+        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard") },
+      ];
+    }
+    if (isCourierRole) {
+      return [
+        { type: "vehicle_card", ref: "vehicle_card" as const, label: t("admin.uploadVehicleCard") },
+        { type: "driving_license", ref: "driving_license" as const, label: t("admin.uploadDrivingLicense") },
+      ];
+    }
+    if (showIdentityDocs) {
+      return [
+        { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate") },
+        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard") },
+      ];
+    }
+    return [];
+  }, [isPartnerRole, isCourierRole, showIdentityDocs, t]);
+
+  /** ورودی‌های فایل مخفی برای هر نوع مدرک — خارج از رندر شرطی تا ref همیشه مونت باشد */
+  const docFileInputs = (
+    <>
+      <input
+        ref={docInputRefs.national_card}
+        type="file"
+        accept="image/*,.pdf"
+        className="sr-only"
+        onChange={(e) => {
+          const f = e.target.files?.[0] ?? null;
+          setDocument("national_card_front", f);
+        }}
+      />
+      <input
+        ref={docInputRefs.birth_certificate}
+        type="file"
+        accept="image/*,.pdf"
+        className="sr-only"
+        onChange={(e) => {
+          const f = e.target.files?.[0] ?? null;
+          setDocument("birth_certificate", f);
+        }}
+      />
+      <input
+        ref={docInputRefs.business_license}
+        type="file"
+        accept="image/*,.pdf"
+        className="sr-only"
+        onChange={(e) => {
+          const f = e.target.files?.[0] ?? null;
+          setDocument("business_license", f);
+        }}
+      />
+      <input
+        ref={docInputRefs.vehicle_card}
+        type="file"
+        accept="image/*,.pdf"
+        className="sr-only"
+        onChange={(e) => {
+          const f = e.target.files?.[0] ?? null;
+          setDocument("vehicle_card", f);
+        }}
+      />
+      <input
+        ref={docInputRefs.driving_license}
+        type="file"
+        accept="image/*,.pdf"
+        className="sr-only"
+        onChange={(e) => {
+          const f = e.target.files?.[0] ?? null;
+          setDocument("driving_license", f);
+        }}
+      />
+    </>
+  );
 
   function setDocument(type: string, file: File | null) {
     setDocuments((prev) => {
@@ -419,128 +498,6 @@ export function AdminUserCreatePanel({
               </div>
             )}
 
-            {/* دکمه‌های آپلود مدارک — همه در یک ردیف با عرض مساوی */}
-            {!isEditing && (isPartnerRole || isCourierRole || showIdentityDocs) && (
-              <div className={USER_CREATE_DOC_BUTTONS_CLASS}>
-                <input
-                  ref={docInputRefs.national_card}
-                  type="file"
-                  accept="image/*,.pdf"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0] ?? null;
-                    setDocument("national_card_front", f);
-                  }}
-                />
-                <input
-                  ref={docInputRefs.birth_certificate}
-                  type="file"
-                  accept="image/*,.pdf"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0] ?? null;
-                    setDocument("birth_certificate", f);
-                  }}
-                />
-                <input
-                  ref={docInputRefs.business_license}
-                  type="file"
-                  accept="image/*,.pdf"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0] ?? null;
-                    setDocument("business_license", f);
-                  }}
-                />
-                <input
-                  ref={docInputRefs.vehicle_card}
-                  type="file"
-                  accept="image/*,.pdf"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0] ?? null;
-                    setDocument("vehicle_card", f);
-                  }}
-                />
-                <input
-                  ref={docInputRefs.driving_license}
-                  type="file"
-                  accept="image/*,.pdf"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0] ?? null;
-                    setDocument("driving_license", f);
-                  }}
-                />
-                {(isPartnerRole || isCourierRole) && (
-                  <button
-                    type="button"
-                    onClick={() => docInputRefs.business_license.current?.click()}
-                    className={docButtonClass(Boolean(documents.business_license))}
-                  >
-                    {documents.business_license
-                      ? t("admin.documentSelected", { name: documents.business_license.name })
-                      : t("admin.uploadBusinessLicense")}
-                  </button>
-                )}
-                {!isPartnerRole && !isCourierRole && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => docInputRefs.birth_certificate.current?.click()}
-                      className={docButtonClass(Boolean(documents.birth_certificate))}
-                    >
-                      {documents.birth_certificate
-                        ? t("admin.documentSelected", { name: documents.birth_certificate.name })
-                        : t("admin.uploadBirthCertificate")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => docInputRefs.national_card.current?.click()}
-                      className={docButtonClass(Boolean(documents.national_card_front))}
-                    >
-                      {documents.national_card_front
-                        ? t("admin.documentSelected", { name: documents.national_card_front.name })
-                        : t("admin.uploadNationalCard")}
-                    </button>
-                  </>
-                )}
-                {isPartnerRole && (
-                  <button
-                    type="button"
-                    onClick={() => docInputRefs.national_card.current?.click()}
-                    className={docButtonClass(Boolean(documents.national_card_front))}
-                  >
-                    {documents.national_card_front
-                      ? t("admin.documentSelected", { name: documents.national_card_front.name })
-                      : t("admin.uploadNationalCard")}
-                  </button>
-                )}
-                {isCourierRole && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => docInputRefs.vehicle_card.current?.click()}
-                      className={docButtonClass(Boolean(documents.vehicle_card))}
-                    >
-                      {documents.vehicle_card
-                        ? t("admin.documentSelected", { name: documents.vehicle_card.name })
-                        : t("admin.uploadVehicleCard")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => docInputRefs.driving_license.current?.click()}
-                      className={docButtonClass(Boolean(documents.driving_license))}
-                    >
-                      {documents.driving_license
-                        ? t("admin.documentSelected", { name: documents.driving_license.name })
-                        : t("admin.uploadDrivingLicense")}
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-
             <ProvinceCityFields
               value={location}
               onChange={setLocation}
@@ -597,6 +554,28 @@ export function AdminUserCreatePanel({
                 }`}
               />
             </div>
+
+            {/* دکمه‌های آپلود مدارک — بعد از آدرس، قبل از دکمه ثبت؛ عرض مساوی بین دکمه‌ها */}
+            {!isEditing && docButtons.length > 0 && (
+              <div
+                className={USER_CREATE_DOC_BUTTONS_CLASS}
+                style={{ gridTemplateColumns: `repeat(${docButtons.length}, minmax(0, 1fr))` }}
+              >
+                {docButtons.map((btn) => (
+                  <button
+                    key={btn.type}
+                    type="button"
+                    onClick={() => docInputRefs[btn.ref].current?.click()}
+                    className={docButtonClass(Boolean(documents[btn.type]))}
+                  >
+                    {documents[btn.type]
+                      ? t("admin.documentSelected", { name: documents[btn.type]!.name })
+                      : btn.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {docFileInputs}
           </div>
 
           <div className={`shrink-0 border-t pt-2 ${ADMIN_USER_DIVIDER_CLASS}`}>
