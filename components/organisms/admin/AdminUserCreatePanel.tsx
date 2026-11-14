@@ -496,7 +496,7 @@ export function AdminUserCreatePanel({
                       onClick={() => setShowPassword((v) => !v)}
                       className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
                     >
-                      <Icon name={showPassword ? "eye-slash" : "eye"} className="h-4 w-4" />
+                      <Icon name={showPassword ? "eye" : "eye-slash"} className="h-4 w-4" />
                     </button>
                   }
                   autoComplete="new-password"
@@ -520,7 +520,7 @@ export function AdminUserCreatePanel({
                       onClick={() => setShowPassword((v) => !v)}
                       className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
                     >
-                      <Icon name={showPassword ? "eye-slash" : "eye"} className="h-4 w-4" />
+                      <Icon name={showPassword ? "eye" : "eye-slash"} className="h-4 w-4" />
                     </button>
                   }
                   autoComplete="new-password"
