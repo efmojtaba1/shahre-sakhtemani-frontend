@@ -46,6 +46,12 @@ const USER_STATUS_FILTERS: AdminUserStatusFilter[] = [
   "banned",
 ];
 
+/** منوی موبایل وضعیت — «همه» فقط اینجا لازم است (دسکتاپ با کلیک دوباره ریست می‌شود) */
+const USER_STATUS_FILTERS_MOBILE: AdminUserStatusFilter[] = [
+  "all",
+  ...USER_STATUS_FILTERS,
+];
+
 export function AdminUsersPanel() {
   const { t, locale, formatDateTime } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
@@ -320,6 +326,7 @@ export function AdminUsersPanel() {
                   }
                   getLabel={statusFilterLabel}
                   ariaLabel={t("admin.usersStatusFilter")}
+                  mobileFilters={USER_STATUS_FILTERS_MOBILE}
                 />
                 <AdminPanelSearchStatusFilters
                   filters={["all", ...roleFilterOptions.map((r) => r.id)] as string[]}

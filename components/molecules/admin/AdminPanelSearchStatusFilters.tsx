@@ -60,6 +60,11 @@ interface AdminPanelSearchStatusFiltersProps<T extends string> {
   getLabel: (filter: T) => ReactNode;
   ariaLabel: string;
   /**
+   * آیتم‌های منوی موبایل وقتی با filters یکی نیستند — مثلاً چیپ‌های وضعیت که
+   * «همه» را در دسکتاپ ندارند ولی منوی موبایل برای ریست کردن به آن نیاز دارد.
+   */
+  mobileFilters?: readonly T[];
+  /**
    * دسکتاپ: chips (پیش‌فرض) یا dropdown.
    * dropdown — همان منوی موبایل، در همهٔ ویوها؛ برای فیلترهای چندوضعیتی
    * مثل سفارشات و مرسولات که چیپ‌ها جا نمی‌شوند.
@@ -237,12 +242,14 @@ export function AdminPanelSearchStatusFilters<T extends string>({
   onChange,
   getLabel,
   ariaLabel,
+  mobileFilters,
   variant = "chips",
 }: AdminPanelSearchStatusFiltersProps<T>) {
+  const dropdownFilters = mobileFilters ?? filters;
   if (variant === "dropdown") {
     return (
       <MobileFilterPanelDropdown
-        filters={filters}
+        filters={dropdownFilters}
         value={value}
         onChange={onChange}
         getLabel={getLabel}
@@ -255,7 +262,7 @@ export function AdminPanelSearchStatusFilters<T extends string>({
   return (
     <>
       <MobileFilterPanelDropdown
-        filters={filters}
+        filters={dropdownFilters}
         value={value}
         onChange={onChange}
         getLabel={getLabel}
