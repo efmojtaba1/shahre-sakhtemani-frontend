@@ -39,8 +39,8 @@ import {
   type AdminTableListColumn,
 } from "@/lib/admin-table-list-export";
 
+/** دکمه‌های وضعیت — بیرون از لیست فیلتر نقش؛ کلیک دوباره فیلتر را برمی‌دارد */
 const USER_STATUS_FILTERS: AdminUserStatusFilter[] = [
-  "all",
   "active",
   "inactive",
   "banned",
@@ -315,7 +315,9 @@ export function AdminUsersPanel() {
                 <AdminPanelSearchStatusFilters
                   filters={USER_STATUS_FILTERS}
                   value={statusFilter}
-                  onChange={setStatusFilter}
+                  onChange={(f) =>
+                    setStatusFilter(f === statusFilter ? "all" : f)
+                  }
                   getLabel={statusFilterLabel}
                   ariaLabel={t("admin.usersStatusFilter")}
                 />

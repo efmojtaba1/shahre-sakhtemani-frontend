@@ -83,14 +83,9 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/users", labelKey: "dashboard.nav.users", icon: "user" },
       {
-        href: "/admin/users/suppliers",
+        href: "/admin/suppliers",
         labelKey: "dashboard.nav.suppliers",
         icon: "briefcase",
-      },
-      {
-        href: "/admin/users/partners",
-        labelKey: "dashboard.nav.partnersList",
-        icon: "users",
       },
       {
         href: "/admin/roles",

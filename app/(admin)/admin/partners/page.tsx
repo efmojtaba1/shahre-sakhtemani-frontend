@@ -1,7 +1,6 @@
-import { AdminPartnersPanel } from "@/components/organisms/admin/AdminPartnersPanel";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "همکاران" };
-
+/** فرم همکاران حذف شد — فیلتر نقش در لیست کاربران جایگزین آن است */
 export default function Page() {
-  return <AdminPartnersPanel />;
+  redirect("/admin/users");
 }
