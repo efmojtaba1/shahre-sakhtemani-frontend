@@ -170,6 +170,7 @@ export function AdminUserCreatePanel({
       return [
         { type: "business_license", ref: "business_license" as const, label: t("admin.uploadBusinessLicense") },
         { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard") },
+        { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate") },
       ];
     }
     if (isCourierRole) {
@@ -177,6 +178,7 @@ export function AdminUserCreatePanel({
         { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard") },
         { type: "vehicle_card", ref: "vehicle_card" as const, label: t("admin.uploadVehicleCard") },
         { type: "driving_license", ref: "driving_license" as const, label: t("admin.uploadDrivingLicense") },
+        { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate") },
       ];
     }
     if (showIdentityDocs) {
