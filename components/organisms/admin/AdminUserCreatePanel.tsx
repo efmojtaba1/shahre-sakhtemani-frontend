@@ -121,7 +121,7 @@ export function AdminUserCreatePanel({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [nationalCode, setNationalCode] = useState(editUser?.national_code ?? "");
   const [mobile, setMobile] = useState(editUser?.mobile ?? initialValues?.mobile ?? "");
-  const [role, setRole] = useState<string>("customer");
+  const [role, setRole] = useState<string>("user");
   const [shopName, setShopName] = useState("");
   const { data: systemRoles } = useAdminRoles();
   const [location, setLocation] = useState<ProvinceCityValue>(() => ({
@@ -134,13 +134,14 @@ export function AdminUserCreatePanel({
   const [streetAddress, setStreetAddress] = useState(editUser?.street_address ?? "");
   const [fieldErrors, setFieldErrors] = useState<UserCreateFieldErrors>({});
 
-  // نقش‌های سیستمی — همه به‌جز مدیر ارشد (مشتری نقش پیش‌فرض است)
+  // نقش‌های سیستمی — همه به‌جز مدیر ارشد (کاربر عادی نقش پیش‌فرض است)
   const roleOptions = useMemo(() => {
     const roles = (systemRoles ?? [])
       .filter((r) => r.name !== "super_admin" && r.name !== "admin")
       .map((r) => ({ id: r.name, name: r.label || adminUserRoleLabel(r.name, t) }));
-    if (!roles.some((r) => r.id === "customer")) {
-      roles.unshift({ id: "customer", name: adminUserRoleLabel("customer", t) });
+    // «مشتری» فقط نام نمایشی نقش user است — دوباره تزریق نمی‌شود
+    if (!roles.some((r) => r.id === "user")) {
+      roles.unshift({ id: "user", name: adminUserRoleLabel("user", t) });
     }
     return roles;
   }, [systemRoles, t]);
@@ -161,7 +162,7 @@ export function AdminUserCreatePanel({
   };
 
   /** نقش‌های دیگر (غیر همکاری/پیک) — مدارک شناسایی اختیاری */
-  const showIdentityDocs = !isEditing && !isPartnerRole && !isCourierRole && role !== "customer";
+  const showIdentityDocs = !isEditing && !isPartnerRole && !isCourierRole && role !== "user";
 
   function setDocument(type: string, file: File | null) {
     setDocuments((prev) => {
@@ -365,7 +366,7 @@ export function AdminUserCreatePanel({
                   value={roleOptions.find((o) => o.id === role)?.name ?? ""}
                   selectedId={role}
                   onChange={(_n, id) => {
-                    const nextRole = typeof id === "string" ? id : "customer";
+                    const nextRole = typeof id === "string" ? id : "user";
                     setRole(nextRole);
                     setDocuments({});
                     if (fieldErrors.shop_name) clearFieldError("shop_name");
