@@ -149,7 +149,7 @@ export function AdminUserCreatePanel({
   /** نقش‌های همکاری که رکورد تامین‌کننده می‌سازند — فروشنده/تامین‌کننده */
   const isPartnerRole = !isEditing && (role === "seller" || role === "supplier");
   /** نقش پیک — مدارک وسیله نقلیه/گواهینامه */
-  const isCourierRole = !isEditing && role === "courier";
+  const isCourierRole = !isEditing && (role === "courier" || role === "driver");
   /** مدارک انتخاب‌شده به تفکیک نوع */
   const [documents, setDocuments] = useState<Record<string, File>>({});
 
@@ -175,10 +175,10 @@ export function AdminUserCreatePanel({
     }
     if (isCourierRole) {
       return [
-        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard") },
-        { type: "vehicle_card", ref: "vehicle_card" as const, label: t("admin.uploadVehicleCard") },
-        { type: "driving_license", ref: "driving_license" as const, label: t("admin.uploadDrivingLicense") },
         { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate") },
+        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard") },
+        { type: "driving_license", ref: "driving_license" as const, label: t("admin.uploadDrivingLicense") },
+        { type: "vehicle_card", ref: "vehicle_card" as const, label: t("admin.uploadVehicleCard") },
       ];
     }
     if (showIdentityDocs) {
