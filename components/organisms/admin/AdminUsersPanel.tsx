@@ -11,6 +11,7 @@ import { AdminUserDetailPanel } from "@/components/organisms/admin/AdminUserDeta
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
+import { useAdminRoles } from "@/hooks/queries/use-admin-roles";
 import { queryKeys } from "@/lib/query/keys";
 import { adminUserRoleLabel } from "@/lib/admin-user-display";
 import {
@@ -49,12 +50,12 @@ export function AdminUsersPanel() {
   const { t, locale, formatDateTime } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<AdminUserStatusFilter>("all");
-const [roleFilter, setRoleFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState("all");
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [exportError, setExportError] = useState("");
   const { data: roles = [] } = useAdminRoles();
-const { data: rawUsers = [], isLoading, isError, refetch } = useAdminCatalog<MockAdminUser>(
+  const { data: rawUsers = [], isLoading, isError, refetch } = useAdminCatalog<MockAdminUser>(
     queryKeys.admin.users(),
     "/backend/admin/users"
   );
@@ -318,15 +319,15 @@ const { data: rawUsers = [], isLoading, isError, refetch } = useAdminCatalog<Moc
                   getLabel={statusFilterLabel}
                   ariaLabel={t("admin.usersStatusFilter")}
                 />
-              <AdminPanelSearchStatusFilters
-                filters={["all", ...roleFilterOptions.map((r) => r.id)] as string[]}
-                value={roleFilter}
-                onChange={(v) => setRoleFilter(v)}
-                getLabel={(f) => {
-                  if (f === "all") return t("admin.partnersFilterAll");
-                  const opt = roleFilterOptions.find((r) => r.id === f);
-                  return opt ? opt.label : f;
-                }}
+                <AdminPanelSearchStatusFilters
+                  filters={["all", ...roleFilterOptions.map((r) => r.id)] as string[]}
+                  value={roleFilter}
+                  onChange={(v) => setRoleFilter(v)}
+                  getLabel={(f) => {
+                    if (f === "all") return t("admin.partnersFilterAll");
+                    const opt = roleFilterOptions.find((r) => r.id === f);
+                    return opt ? opt.label : f;
+                  }}
                   ariaLabel={t("admin.usersRoleFilter")}
                   variant="dropdown"
                 />
