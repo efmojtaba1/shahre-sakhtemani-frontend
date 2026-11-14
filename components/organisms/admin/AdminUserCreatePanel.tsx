@@ -487,6 +487,7 @@ export function AdminUserCreatePanel({
                   value={password}
                   dir="ltr"
                   type={showPassword ? "text" : "password"}
+                  trailingSlotPosition="right"
                   trailingSlot={
                     <button
                       type="button"
@@ -510,6 +511,7 @@ export function AdminUserCreatePanel({
                   value={confirmPassword}
                   dir="ltr"
                   type={showPassword ? "text" : "password"}
+                  trailingSlotPosition="right"
                   trailingSlot={
                     <button
                       type="button"
