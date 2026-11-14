@@ -525,7 +525,7 @@ export function AdminUserCreatePanel({
             <ProvinceCityFields
               value={location}
               onChange={setLocation}
-              className="shrink-0"
+              className="shrink-0 gap-2"
               provinceError={fieldErrors.province}
               cityError={fieldErrors.city}
               inlineErrors
