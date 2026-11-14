@@ -174,6 +174,7 @@ export function AdminUserCreatePanel({
     }
     if (isCourierRole) {
       return [
+        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard") },
         { type: "vehicle_card", ref: "vehicle_card" as const, label: t("admin.uploadVehicleCard") },
         { type: "driving_license", ref: "driving_license" as const, label: t("admin.uploadDrivingLicense") },
       ];
