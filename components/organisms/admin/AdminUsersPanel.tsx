@@ -326,7 +326,7 @@ export function AdminUsersPanel() {
                   value={roleFilter}
                   onChange={(v) => setRoleFilter(v)}
                   getLabel={(f) => {
-                    if (f === "all") return t("admin.partnersFilterAll");
+                    if (f === "all") return t("admin.usersFilterAll");
                     const opt = roleFilterOptions.find((r) => r.id === f);
                     return opt ? opt.label : f;
                   }}
