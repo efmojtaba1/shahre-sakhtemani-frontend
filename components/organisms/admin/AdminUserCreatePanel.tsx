@@ -97,10 +97,10 @@ const USER_CREATE_ROW_IDENTITY_CLASS =
 /** ردیف دوم فرم ایجاد کاربر — ایمیل/رمز/تکرار رمز */
 const USER_CREATE_ROW_CREDENTIALS_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-3";
-/** ردیف دوم در حالت همکاری — عرض فیلد نام فروشگاه بیشتر، رمزها باریک‌تر */
-const USER_CREATE_ROW_CREDENTIALS_PARTNER_MODIFIER = "sm:grid-cols-[1.4fr_1fr_1fr]";
-/** ردیف نام فروشگاه در حالت همکاری */
-const USER_CREATE_ROW_PARTNER_CLASS = "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2";
+/** ردیف دوم در حالت همکاری — نام فروشگاه 40%، ایمیل 30%، رمز و تکرار هرکدام 15% */
+const USER_CREATE_ROW_CREDENTIALS_PARTNER_MODIFIER = "sm:grid-cols-[40fr_30fr_15fr_15fr]";
+/** ردیف دکمه‌های آپلود مدارک — همه در یک ردیف، عرض مساوی بین دکمه‌ها */
+const USER_CREATE_DOC_BUTTONS_CLASS = "grid shrink-0 items-stretch gap-2 grid-cols-2";
 
 export function AdminUserCreatePanel({
   onBack,
@@ -376,26 +376,25 @@ export function AdminUserCreatePanel({
               )}
             </div>
 
-            {!isEditing && isPartnerRole && (
-              <div className={USER_CREATE_ROW_PARTNER_CLASS}>
-                <Input
-                  label={t("admin.shopName")}
-                  value={shopName}
-                  requiredMark
-                  error={fieldErrors.shop_name}
-                  inlineError
-                  onErrorDismiss={() => clearFieldError("shop_name")}
-                  onChange={(e) => setShopName(e.target.value)}
-                />
-              </div>
-            )}
-
             {!isEditing && (
               <div
-                className={`${USER_CREATE_ROW_CREDENTIALS_CLASS} ${
-                  isPartnerRole ? USER_CREATE_ROW_CREDENTIALS_PARTNER_MODIFIER : ""
+                className={`${
+                  isPartnerRole
+                    ? USER_CREATE_ROW_CREDENTIALS_PARTNER_MODIFIER
+                    : USER_CREATE_ROW_CREDENTIALS_CLASS
                 }`}
               >
+                {isPartnerRole && (
+                  <Input
+                    label={t("admin.shopName")}
+                    value={shopName}
+                    requiredMark
+                    error={fieldErrors.shop_name}
+                    inlineError
+                    onErrorDismiss={() => clearFieldError("shop_name")}
+                    onChange={(e) => setShopName(e.target.value)}
+                  />
+                )}
                 {emailField}
                 <Input
                   label={t("auth.passwordLabel")}
@@ -424,9 +423,9 @@ export function AdminUserCreatePanel({
               </div>
             )}
 
-            {/* دکمه‌های آپلود مدارک — متناسب با نقش انتخابی */}
+            {/* دکمه‌های آپلود مدارک — همه در یک ردیف با عرض مساوی */}
             {!isEditing && (isPartnerRole || isCourierRole || showIdentityDocs) && (
-              <div className="flex shrink-0 flex-wrap gap-2">
+              <div className={USER_CREATE_DOC_BUTTONS_CLASS}>
                 <input
                   ref={docInputRefs.national_card}
                   type="file"
