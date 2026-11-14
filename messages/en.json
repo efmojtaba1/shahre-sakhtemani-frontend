@@ -1,5 +1,7 @@
 {
   "common": {
+    "show": "Show",
+    "hide": "Hide",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",

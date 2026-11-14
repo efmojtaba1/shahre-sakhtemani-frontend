@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { Input } from "@/components/atoms/Input";
+import { Icon } from "@/components/atoms/Icon";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
@@ -120,6 +121,7 @@ export function AdminUserCreatePanel({
   const [nationalCode, setNationalCode] = useState(editUser?.national_code ?? "");
   const [mobile, setMobile] = useState(editUser?.mobile ?? initialValues?.mobile ?? "");
   const [role, setRole] = useState<string>("user");
+  const [showPassword, setShowPassword] = useState(false);
   const [shopName, setShopName] = useState("");
   const { data: systemRoles } = useAdminRoles();
   const [location, setLocation] = useState<ProvinceCityValue>(() => ({
@@ -475,7 +477,18 @@ export function AdminUserCreatePanel({
                   label={t("auth.passwordLabel")}
                   value={password}
                   dir="ltr"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
+                  trailingSlot={
+                    <button
+                      type="button"
+                      aria-label={showPassword ? t("common.hide") : t("common.show")}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+                    >
+                      <Icon name={showPassword ? "eye-slash" : "eye"} className="h-4 w-4" />
+                    </button>
+                  }
                   autoComplete="new-password"
                   error={fieldErrors.password}
                   inlineError
@@ -487,7 +500,18 @@ export function AdminUserCreatePanel({
                   label={t("auth.confirmPassword")}
                   value={confirmPassword}
                   dir="ltr"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
+                  trailingSlot={
+                    <button
+                      type="button"
+                      aria-label={showPassword ? t("common.hide") : t("common.show")}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+                    >
+                      <Icon name={showPassword ? "eye-slash" : "eye"} className="h-4 w-4" />
+                    </button>
+                  }
                   autoComplete="new-password"
                   error={fieldErrors.password_confirmation}
                   inlineError
@@ -547,9 +571,7 @@ export function AdminUserCreatePanel({
                   addressInvalid ? fieldErrors.address : undefined
                 }
                 aria-invalid={addressInvalid || undefined}
-                className={`${ADMIN_USER_CREATE_USER_ADDRESS_CLASS} ${
-                  docButtons.length > 0 ? "min-h-14" : ""
-                } ${
+                className={`${docButtons.length > 0 ? ADMIN_USER_CREATE_USER_ADDRESS_CLASS.replace("min-h-20", "min-h-14") : ADMIN_USER_CREATE_USER_ADDRESS_CLASS} ${
                   addressInvalid
                     ? `border-red-500 placeholder:text-red-500 dark:placeholder:text-red-400 ${inlineErrorInputClass(localeDir)}`
                     : ""
