@@ -341,6 +341,13 @@ export function AdminUserCreatePanel({
           ? await createWithDocs.mutateAsync({ body, documents })
           : await create.mutateAsync(body);
       onCreated(savedUser);
+      toast.success(
+        editUser
+          ? t("admin.userUpdateSuccess")
+          : isPartnerRole
+            ? t("admin.partnerCreateSuccess")
+            : t("admin.userCreateSuccess")
+      );
     } catch (err) {
       const apiError = err as ApiError;
       const rawErrors = apiError.errors ?? {};
