@@ -142,7 +142,7 @@ export function ProvinceCityFields({
 
   return (
     <div
-      className={`grid grid-cols-1 items-start gap-4 ${rowGridClass} ${className}`.trim()}
+      className={`grid grid-cols-1 items-start ${className || "gap-4"} ${rowGridClass}`.trim()}
     >
       <SearchableSelect
         menuVariant={menuVariant}
