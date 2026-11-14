@@ -49,10 +49,12 @@ export function AdminUsersPanel() {
   const { t, locale, formatDateTime } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<AdminUserStatusFilter>("all");
+const [roleFilter, setRoleFilter] = useState("all");
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [exportError, setExportError] = useState("");
-  const { data: rawUsers = [], isLoading, isError, refetch } = useAdminCatalog<MockAdminUser>(
+  const { data: roles = [] } = useAdminRoles();
+const { data: rawUsers = [], isLoading, isError, refetch } = useAdminCatalog<MockAdminUser>(
     queryKeys.admin.users(),
     "/backend/admin/users"
   );
@@ -60,6 +62,14 @@ export function AdminUsersPanel() {
   const users = useMemo(
     () => rawUsers.map((u) => normalizeAdminUser(u)),
     [rawUsers]
+  );
+
+  const roleFilterOptions = useMemo(
+    () =>
+      roles
+        .filter((r) => !["admin", "super_admin"].includes(r.name))
+        .map((r) => ({ id: r.name, label: r.label || adminUserRoleLabel(r.name, t) })),
+    [roles, t]
   );
 
   const filteredUsers = useMemo(() => {
@@ -70,8 +80,10 @@ export function AdminUsersPanel() {
       (role) => adminUserRoleLabel(role, t),
       (status) => adminUserAccountStatusLabel(status, t)
     );
-    return sortAdminUsersSystemAdminFirst(searched);
-  }, [users, searchQuery, statusFilter, t]);
+    const byRole =
+      roleFilter === "all" ? searched : searched.filter((u) => u.role === roleFilter);
+    return sortAdminUsersSystemAdminFirst(byRole);
+  }, [users, searchQuery, statusFilter, roleFilter, t]);
 
   function statusFilterLabel(filter: AdminUserStatusFilter): string {
     if (filter === "all") return t("admin.usersFilterAll");
@@ -298,18 +310,32 @@ export function AdminUsersPanel() {
             onChange={setSearchQuery}
             placeholder={t("admin.usersSearchPlaceholder")}
             trailing={
+              <>
+                <AdminPanelSearchStatusFilters
+                  filters={USER_STATUS_FILTERS}
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  getLabel={statusFilterLabel}
+                  ariaLabel={t("admin.usersStatusFilter")}
+                />
               <AdminPanelSearchStatusFilters
-                filters={USER_STATUS_FILTERS}
-                value={statusFilter}
-                onChange={setStatusFilter}
-                getLabel={statusFilterLabel}
-                ariaLabel={t("admin.usersStatusFilter")}
-              />
+                filters={["all", ...roleFilterOptions.map((r) => r.id)] as string[]}
+                value={roleFilter}
+                onChange={(v) => setRoleFilter(v)}
+                getLabel={(f) => {
+                  if (f === "all") return t("admin.partnersFilterAll");
+                  const opt = roleFilterOptions.find((r) => r.id === f);
+                  return opt ? opt.label : f;
+                }}
+                  ariaLabel={t("admin.usersRoleFilter")}
+                  variant="dropdown"
+                />
+              </>
             }
           />
         </div>
         <AdminListWithScrollbarRail
-          contentKey={`${searchQuery}-${statusFilter}-${filteredUsers.length}`}
+          contentKey={`${searchQuery}-${statusFilter}-${roleFilter}-${filteredUsers.length}`}
           snapOnMobile
         >
           <DataTable

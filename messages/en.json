@@ -583,6 +583,7 @@
     "usersSearchPlaceholder": "Search by name, email, role, or status (active, inactive, banned)…",
     "usersFilterAll": "All",
     "usersStatusFilter": "User status filter",
+    "usersRoleFilter": "Role filter",
     "suppliersSearchPlaceholder": "Search by name, shop, or contact…",
     "partnersSearchPlaceholder": "Search by name, shop, or contact…",
     "partnersFilterAll": "All",

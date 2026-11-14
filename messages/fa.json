@@ -582,6 +582,7 @@
     "usersSearchPlaceholder": "جستجو بر اساس نام، ایمیل، نقش یا وضعیت (فعال، غیرفعال، بن شده)…",
     "usersFilterAll": "همه",
     "usersStatusFilter": "فیلتر وضعیت کاربر",
+    "usersRoleFilter": "فیلتر نقش",
     "suppliersSearchPlaceholder": "جستجو بر اساس نام، فروشگاه یا تماس…",
     "partnersSearchPlaceholder": "جستجو بر اساس نام، فروشگاه یا تماس…",
     "partnersFilterAll": "همه",

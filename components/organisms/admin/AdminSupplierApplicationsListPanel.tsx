@@ -388,7 +388,7 @@ export function AdminSupplierApplicationsListPanel({
               printAriaLabel={t("admin.printPartnersList")}
             />
           )}
-          {showCreateButton && (
+          {showCreateButton && kind === "pending-requests" && (
             <button
               type="button"
               onClick={() => setShowCreate(true)}

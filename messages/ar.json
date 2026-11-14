@@ -575,6 +575,7 @@
     "usersSearchPlaceholder": "البحث بالاسم أو البريد أو الدور أو الحالة (نشط، غير نشط، محظور)…",
     "usersFilterAll": "الكل",
     "usersStatusFilter": "تصفية حالة المستخدم",
+    "usersRoleFilter": "تصفية الدور",
     "suppliersSearchPlaceholder": "البحث بالاسم أو المتجر أو التواصل…",
     "partnersSearchPlaceholder": "البحث بالاسم أو المتجر أو التواصل…",
     "partnersFilterAll": "الكل",
