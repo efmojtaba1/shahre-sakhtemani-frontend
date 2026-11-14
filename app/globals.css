@@ -147,10 +147,10 @@ body {
 }
 
 /* ── فرم ایجاد کاربر ادمین — ردیف دوم در حالت نقش همکاری (فروشنده/تامین‌کننده):
-   نام فروشگاه 40%، ایمیل 30%، رمز و تکرار رمز هرکدام 15% ── */
+   نام فروشگاه و ایمیل هرکدام یک‌سوم، رمز و تکرار رمز مابقی به‌طور مساوی ── */
 @media (min-width: 640px) {
   .admin-user-partner-row {
-    grid-template-columns: 40fr 30fr 15fr 15fr !important;
+    grid-template-columns: 1fr 1fr 0.75fr 0.75fr !important;
   }
 }
 
