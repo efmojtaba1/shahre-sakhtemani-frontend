@@ -97,8 +97,6 @@ const USER_CREATE_ROW_IDENTITY_CLASS =
 /** ردیف دوم فرم ایجاد کاربر — ایمیل/رمز/تکرار رمز */
 const USER_CREATE_ROW_CREDENTIALS_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-3";
-/** ردیف دوم در حالت همکاری — نام فروشگاه 40%، ایمیل 30%، رمز و تکرار هرکدام 15% */
-const USER_CREATE_ROW_CREDENTIALS_PARTNER_MODIFIER = "sm:grid-cols-[40fr_30fr_15fr_15fr]";
 /** ردیف دکمه‌های آپلود مدارک — همه در یک ردیف، عرض مساوی بین دکمه‌ها */
 const USER_CREATE_DOC_BUTTONS_CLASS = "grid shrink-0 items-stretch gap-2 grid-cols-2";
 
@@ -379,10 +377,8 @@ export function AdminUserCreatePanel({
             {!isEditing && (
               <div
                 className={`${
-                  isPartnerRole
-                    ? USER_CREATE_ROW_CREDENTIALS_PARTNER_MODIFIER
-                    : USER_CREATE_ROW_CREDENTIALS_CLASS
-                }`}
+                  USER_CREATE_ROW_CREDENTIALS_CLASS
+                } ${isPartnerRole ? "admin-user-partner-row" : ""}`}
               >
                 {isPartnerRole && (
                   <Input
