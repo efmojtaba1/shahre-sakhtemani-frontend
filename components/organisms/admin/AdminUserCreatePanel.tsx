@@ -282,6 +282,8 @@ export function AdminUserCreatePanel({
     }
     if (!mobile.trim()) {
       errors.mobile = t("checkout.validation.mobileRequired");
+    } else if (!/^09\d{9}$/.test(mobile.trim())) {
+      errors.mobile = t("admin.posIranianMobileInvalid");
     }
     // کد ملی اختیاری — اگر وارد شد باید ۱۰ رقم معتبر باشد
     if (nationalCode.trim() && !/^[0-9]{10}$/.test(nationalCode.trim())) {
