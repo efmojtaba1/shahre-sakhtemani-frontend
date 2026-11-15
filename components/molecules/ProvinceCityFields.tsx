@@ -16,6 +16,7 @@ interface ProvinceCityFieldsProps {
   onProvinceErrorDismiss?: () => void;
   onCityErrorDismiss?: () => void;
   className?: string;
+  trailingFieldClassName?: string;
   menuVariant?: "combobox" | "panel";
   /** فیلد سوم در همان ردیف (مثلا‌ً کد پستی) */
   trailingField?: ReactNode;
@@ -58,6 +59,7 @@ export function ProvinceCityFields({
   onProvinceErrorDismiss,
   onCityErrorDismiss,
   className = "",
+  trailingFieldClassName = "",
   menuVariant,
   trailingField,
   rowBreakpoint = "sm",
@@ -182,7 +184,11 @@ export function ProvinceCityFields({
         onErrorDismiss={onCityErrorDismiss}
         required={requiredStars}
       />
-      {trailingField}
+      {trailingFieldClassName ? (
+        <div className={trailingFieldClassName}>{trailingField}</div>
+      ) : (
+        trailingField
+      )}
     </div>
   );
 }

@@ -18,7 +18,7 @@ import {
   type AdminUserProfile,
   type CreatedAdminUser,
 } from "@/hooks/queries/use-admin-users";
-import { adminUserRoleLabel } from "@/lib/admin-user-display";
+import { adminUserRoleLabel, isAdminCourierRole } from "@/lib/admin-user-display";
 import { digitsOnly } from "@/lib/digits-only";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 import { inlineErrorInputClass } from "@/lib/i18n/inline-error-align";
@@ -137,7 +137,7 @@ export function AdminUserCreatePanel({
   // نقش‌های سیستمی — همه به‌جز مدیر ارشد (کاربر عادی نقش پیش‌فرض است)
   const roleOptions = useMemo(() => {
     const roles = (systemRoles ?? [])
-      .filter((r) => r.name !== "super_admin" && r.name !== "admin")
+      .filter((r) => r.name !== "super_admin")
       .map((r) => ({ id: r.name, name: r.label || adminUserRoleLabel(r.name, t) }));
     // «مشتری» فقط نام نمایشی نقش user است — دوباره تزریق نمی‌شود
     if (!roles.some((r) => r.id === "user")) {
@@ -148,8 +148,13 @@ export function AdminUserCreatePanel({
 
   /** نقش‌های همکاری که رکورد تامین‌کننده می‌سازند — فروشنده/تامین‌کننده */
   const isPartnerRole = !isEditing && (role === "seller" || role === "supplier");
-  /** نقش پیک — مدارک وسیله نقلیه/گواهینامه */
-  const isCourierRole = !isEditing && (role === "courier" || role === "driver");
+  /** نقش پیک/راننده — مدارک وسیله نقلیه/گواهینامه */
+  const isCourierRole =
+    !isEditing &&
+    isAdminCourierRole(
+      role,
+      roleOptions.find((o) => o.id === role)?.name ?? ""
+    );
   /** مدارک انتخاب‌شده به تفکیک نوع */
   const [documents, setDocuments] = useState<Record<string, File>>({});
 
@@ -539,7 +544,9 @@ export function AdminUserCreatePanel({
             <ProvinceCityFields
               value={location}
               onChange={setLocation}
-              className="shrink-0 gap-2"
+              className="admin-user-location-row shrink-0 gap-2"
+              trailingFieldClassName="admin-user-location-trailing"
+              rowBreakpoint="sm"
               provinceError={fieldErrors.province}
               cityError={fieldErrors.city}
               inlineErrors

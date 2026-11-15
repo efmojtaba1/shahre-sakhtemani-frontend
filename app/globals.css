@@ -153,6 +153,31 @@ body {
   .admin-user-partner-row {
     grid-template-columns: 1fr 1fr 0.5fr 0.5fr !important;
   }
+
+  .admin-user-partner-row > :first-child {
+    grid-column: 1;
+  }
+
+  .admin-user-partner-row > :nth-child(2) {
+    grid-column: 2;
+  }
+
+  .admin-user-partner-row > :nth-child(3) {
+    grid-column: 3;
+  }
+
+  .admin-user-partner-row > :nth-child(4) {
+    grid-column: 4;
+  }
+
+  /* ردیف استان/شهر/کدپستی همان خطوط ردیف فروشگاه/ایمیل/رمز را دنبال کند */
+  .admin-user-location-row {
+    grid-template-columns: 1fr 1fr 0.5fr 0.5fr !important;
+  }
+
+  .admin-user-location-row > .admin-user-location-trailing {
+    grid-column: span 2;
+  }
 }
 
 /* ── کرسر pointer برای همه عناصر تعاملی (Tailwind v4 روی preflight دکمه‌ها را default کرده) ── */

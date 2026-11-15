@@ -11,7 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 const FILTER_CHIP_BASE =
-  "cursor-pointer shrink-0 rounded-lg border px-2.5 py-1 text-xs font-dana transition-all";
+  "inline-flex h-8 cursor-pointer shrink-0 items-center rounded-lg border px-2.5 text-xs font-dana transition-all";
 const FILTER_CHIP_ACTIVE =
   "border-orange-300/50 bg-orange-300/20 text-orange-300 dark:text-orange-200";
 const FILTER_CHIP_IDLE =

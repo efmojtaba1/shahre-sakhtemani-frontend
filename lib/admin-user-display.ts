@@ -20,6 +20,26 @@ export function adminUserRoleLabel(
   return labels[role.trim().toLowerCase().replace(/[\s-]+/g, "_")] ?? role;
 }
 
+/** نام‌های سیستمی نقش پیک — courier در پنل ساخته می‌شود، driver معادل آن */
+const COURIER_ROLE_SLUGS = new Set(["courier", "driver", "peyk", "pyk"]);
+
+/** «راننده» هم همان مدارک پیک را دارد؛ ممکن است برچسب نقش فارسی باشد */
+const COURIER_ROLE_LABEL_PATTERN = /پیک|راننده|courier|driver/i;
+
+/**
+ * آیا این نقش، پیک است؟ (مدارک شناسایی + گواهینامه + کارت خودرو)
+ * برچسب هم چک می‌شود چون نقش‌های ساخته‌شده در پنل ممکن است نام سیستمی
+ * غیرمنتظره بگیرند (مثلاً «راننده» → slug تولیدشده، نه driver).
+ */
+export function isAdminCourierRole(
+  roleName: string,
+  roleLabel?: string
+): boolean {
+  const slug = roleName.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (COURIER_ROLE_SLUGS.has(slug)) return true;
+  return COURIER_ROLE_LABEL_PATTERN.test(roleLabel ?? "");
+}
+
 /** برچسب فیلد فروشگاه — برای مدیر: نام وبسایت */
 export function adminUserShopFieldLabel(
   role: string,

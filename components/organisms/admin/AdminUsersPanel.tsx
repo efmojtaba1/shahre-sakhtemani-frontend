@@ -74,7 +74,7 @@ export function AdminUsersPanel() {
   const roleFilterOptions = useMemo(
     () =>
       roles
-        .filter((r) => !["admin", "super_admin"].includes(r.name))
+        .filter((r) => r.name !== "super_admin")
         .map((r) => ({ id: r.name, label: r.label || adminUserRoleLabel(r.name, t) })),
     [roles, t]
   );
