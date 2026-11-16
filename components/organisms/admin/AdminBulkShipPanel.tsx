@@ -12,13 +12,13 @@ import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { useAdminOrders, useBulkShipOrder } from "@/hooks/queries/use-admin-panel";
+import { useIsMobileView } from "@/hooks/use-is-mobile-view";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import {
   ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { formatAmountDigits } from "@/lib/i18n/format";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
-import { AdminBarcodeScanModal } from "@/components/molecules/admin/AdminBarcodeScanModal";
 import type { MockAdminOrder } from "@/data/mock-panel-data";
 import { toast } from "react-toastify";
 
@@ -32,18 +32,30 @@ function isScannable(order: MockAdminOrder) {
   return order.status === "processing";
 }
 
+/** سفارشی که در مودال اسکن موبایل به لیست اضافه شده است */
+interface MobileScanEntry {
+  order: MockAdminOrder;
+  /** null = منتظر اسکن کد رهگیری */
+  trackingCode: string | null;
+  shipped: boolean;
+}
+
 export function AdminBulkShipPanel() {
   const { t, locale, formatDate } = useLocale();
   const { formatMoney, unitLabel } = useCurrency();
   const router = useRouter();
   const { data: orders = [] } = useAdminOrders();
   const bulkShip = useBulkShipOrder();
+  const isMobileView = useIsMobileView();
 
   const [shippedOrders, setShippedOrders] = useState<ShippedOrder[]>([]);
   const [trackingModalOpen, setTrackingModalOpen] = useState(false);
   const [trackingOrder, setTrackingOrder] = useState<MockAdminOrder | null>(null);
-  const [scanOpen, setScanOpen] = useState(false);
+
+  const [mobileScanEntries, setMobileScanEntries] = useState<MobileScanEntry[]>([]);
+  const mobileScanBusyRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const pendingMobileScanRef = useRef<MobileScanEntry[]>([]);
 
   const ordersByCode = useMemo(() => {
     const map = new Map<string, MockAdminOrder>();
@@ -57,6 +69,67 @@ export function AdminBulkShipPanel() {
   const focusScanInput = useCallback(() => {
     requestAnimationFrame(() => inputRef.current?.focus());
   }, []);
+
+  const handleMobileScan = useCallback(async (rawCode: string) => {
+    const code = rawCode.trim();
+    if (!code || mobileScanBusyRef.current) return;
+
+    const pendingEntry = pendingMobileScanRef.current.find((entry) => !entry.shipped);
+    if (pendingEntry) {
+      if (
+        code === pendingEntry.order.barcode?.trim() ||
+        code === pendingEntry.order.order_number.trim()
+      ) {
+        return;
+      }
+      mobileScanBusyRef.current = true;
+      pendingMobileScanRef.current = pendingMobileScanRef.current.map((entry) =>
+        entry.order.id === pendingEntry.order.id ? { ...entry, trackingCode: code } : entry
+      );
+      setMobileScanEntries(pendingMobileScanRef.current);
+      try {
+        await bulkShip.mutateAsync({
+          orderCode: pendingEntry.order.barcode ?? pendingEntry.order.order_number,
+          trackingCode: code,
+        });
+        pendingMobileScanRef.current = pendingMobileScanRef.current.map((entry) =>
+          entry.order.id === pendingEntry.order.id ? { ...entry, shipped: true } : entry
+        );
+        setMobileScanEntries(pendingMobileScanRef.current);
+        setShippedOrders((entries) => entries.some((entry) => entry.id === pendingEntry.order.id)
+          ? entries
+          : [{ ...pendingEntry.order, status: "shipped", tracking_code: code }, ...entries]);
+        toast.success(`${pendingEntry.order.order_number} — ${t("admin.bulkShipShipped")}`);
+      } catch (error) {
+        pendingMobileScanRef.current = pendingMobileScanRef.current.map((entry) =>
+          entry.order.id === pendingEntry.order.id ? { ...entry, trackingCode: null } : entry
+        );
+        setMobileScanEntries(pendingMobileScanRef.current);
+        toast.error(error instanceof Error ? error.message : t("common.error"));
+      } finally {
+        mobileScanBusyRef.current = false;
+      }
+      return;
+    }
+
+    const order = ordersByCode.get(code);
+    if (!order) {
+      toast.error(t("admin.bulkShipOrderNotFound"));
+      return;
+    }
+    if (!isScannable(order)) {
+      toast.warning(t("admin.bulkShipAlreadyShipped"));
+      return;
+    }
+    if (shippedOrders.some((entry) => entry.id === order.id) ||
+      pendingMobileScanRef.current.some((entry) => entry.order.id === order.id)) {
+      toast.info(t("admin.bulkShipDuplicate"));
+      return;
+    }
+    const nextEntries = [...pendingMobileScanRef.current, { order, trackingCode: null, shipped: false }];
+    pendingMobileScanRef.current = nextEntries;
+    setMobileScanEntries(nextEntries);
+  }, [bulkShip, ordersByCode, shippedOrders, t]);
 
   const handleTrackingSubmit = useCallback(
     async (trackingCode: string) => {
@@ -90,6 +163,10 @@ export function AdminBulkShipPanel() {
 
   const addScannedCode = useCallback(
     (rawCode: string) => {
+      if (isMobileView) {
+        void handleMobileScan(rawCode);
+        return;
+      }
       const code = rawCode.trim();
       if (!code) return;
       const found = ordersByCode.get(code);
@@ -112,7 +189,7 @@ export function AdminBulkShipPanel() {
       setTrackingOrder(found);
       setTrackingModalOpen(true);
     },
-    [ordersByCode, shippedOrders, t, focusScanInput]
+    [handleMobileScan, isMobileView, ordersByCode, shippedOrders, t, focusScanInput]
   );
 
   function handleCameraScan(code: string) {
@@ -271,16 +348,14 @@ export function AdminBulkShipPanel() {
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <DeliveryTruckIcon
-            className="h-8 w-8 shrink-0 text-orange-300"
+            className="h-8 w-8 shrink-0 text-orange-300 max-lg:hidden"
           />
-          <div>
-            <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
-              {t("admin.bulkShipTitle")}
-            </h1>
-            <p className="mt-0.5 text-xs font-dana text-gray-500 dark:text-gray-400">
-              {t("admin.bulkShipHint")}
-            </p>
-          </div>
+          <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
+            {t("admin.bulkShipTitle")}
+          </h1>
+          <p className="mt-0.5 hidden text-xs font-dana text-gray-500 dark:text-gray-400 lg:block">
+            {t("admin.bulkShipHint")}
+          </p>
         </div>
         <button
           type="button"
@@ -296,7 +371,7 @@ export function AdminBulkShipPanel() {
         <div className="relative min-w-0 [&_input]:min-h-11">
           <label
             htmlFor={SCAN_INPUT_ID}
-            className="mb-1.5 block text-sm font-dana-medium text-zinc-700 dark:text-white"
+            className="mb-1.5 hidden text-sm font-dana-medium text-zinc-700 dark:text-white lg:block"
           >
             {t("admin.barcode")}
           </label>
@@ -318,8 +393,32 @@ export function AdminBulkShipPanel() {
             />
             <span className="absolute inset-y-0 right-2 z-10 flex items-center">
               <AdminBarcodeScanButton
+                continuous={isMobileView}
+                headerEnd={isMobileView ? (
+                  <span className="rounded-full bg-orange-500 px-3 py-1 text-sm font-dana-demibold text-white">
+                    {mobileScanEntries.filter((entry) => entry.shipped).length}
+                  </span>
+                ) : undefined}
+                scanPanel={isMobileView ? (close) => (
+                  <div className="flex min-h-0 flex-col gap-3 p-4">
+                    <p className="shrink-0 text-sm font-dana-demibold text-white">{t("admin.bulkShipScannedList")}</p>
+                    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+                      {mobileScanEntries.map((entry) => (
+                        <div key={entry.order.id} className="flex items-center justify-between gap-3 rounded-xl bg-white/10 px-3 py-2 text-white">
+                          <span className="truncate font-dana text-sm">{entry.order.order_number}</span>
+                          <span className="shrink-0 text-xs text-orange-200">
+                            {entry.shipped ? entry.trackingCode : t("admin.trackingCode")}
+                          </span>
+                        </div>
+                      ))}
+                      {mobileScanEntries.length === 0 ? <p className="text-center font-dana text-sm text-white/70">{t("admin.bulkShipEmpty")}</p> : null}
+                    </div>
+                    <button type="button" onClick={close} className="min-h-11 shrink-0 rounded-xl bg-orange-500 px-4 font-dana-demibold text-white">
+                      {t("common.close")}
+                    </button>
+                  </div>
+                ) : undefined}
                 onScan={(code) => {
-                  setScanOpen(false);
                   handleCameraScan(code);
                 }}
               />
@@ -328,7 +427,7 @@ export function AdminBulkShipPanel() {
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center justify-between">
+      <div className="hidden shrink-0 items-center justify-between lg:flex">
         <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
           {t("admin.bulkShipShippedList")} ({shippedOrders.length})
         </span>
@@ -371,11 +470,7 @@ export function AdminBulkShipPanel() {
         }}
         onSubmit={handleTrackingSubmit}
       />
-      <AdminBarcodeScanModal
-        open={scanOpen}
-        onScan={handleCameraScan}
-        onClose={() => setScanOpen(false)}
-      />
+
     </div>
   );
 }

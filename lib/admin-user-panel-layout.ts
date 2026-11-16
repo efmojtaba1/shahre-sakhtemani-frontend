@@ -37,7 +37,7 @@ export const ADMIN_USER_CREATE_BODY_CLASS =
 
 /** بدنه فرم ایجاد کاربر — آدرس فضای باقی‌مانده را پر می‌کند */
 export const ADMIN_USER_CREATE_USER_BODY_CLASS =
-  "flex min-h-0 flex-1 flex-col gap-2";
+  "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto";
 
 /** حاشیه/رینگ فوکوس هماهنگ با سایر فیلدهای boxed ادمین */
 export const ADMIN_USER_CREATE_FIELD_BORDER_CLASS =

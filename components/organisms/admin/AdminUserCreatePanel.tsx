@@ -144,6 +144,7 @@ const USER_CREATE_ROW_CREDENTIALS_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-3";
 /** ردیف دکمه‌های آپلود مدارک — یک ردیف؛ تعداد ستون‌ها inline style بر اساس تعداد دکمه */
 const USER_CREATE_DOC_BUTTONS_CLASS = "grid shrink-0 items-stretch gap-2";
+const addressFieldClass = ADMIN_USER_CREATE_USER_ADDRESS_CLASS;
 
 export function AdminUserCreatePanel({
   ...props
@@ -715,7 +716,7 @@ function AdminUserCreatePanelForm({
               }
             />
 
-            <div className="flex min-h-0 flex-1 flex-col gap-1">
+            <div className="flex flex-1 flex-col gap-1">
               <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
                 {t("admin.address")}
               </label>
@@ -732,7 +733,7 @@ function AdminUserCreatePanelForm({
                   addressInvalid ? fieldErrors.address : undefined
                 }
                 aria-invalid={addressInvalid || undefined}
-                className={`${docButtons.length > 0 ? ADMIN_USER_CREATE_USER_ADDRESS_CLASS.replace("min-h-20", "min-h-14") : ADMIN_USER_CREATE_USER_ADDRESS_CLASS} ${
+                className={`${addressFieldClass} ${
                   addressInvalid
                     ? `border-red-500 placeholder:text-red-500 dark:placeholder:text-red-400 ${inlineErrorInputClass(localeDir)}`
                     : ""

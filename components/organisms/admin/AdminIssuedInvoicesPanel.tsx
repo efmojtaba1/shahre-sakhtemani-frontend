@@ -121,7 +121,8 @@ function proformaCanCancel(status: string): boolean {
  */
 export function AdminIssuedInvoicesPanel() {
   const { t, locale, formatDate } = useLocale();
-  const { formatMoney } = useCurrency();
+  const { formatMoneyNoUnit, unitLabel } = useCurrency();
+  const amountColumnHeader = `${t("admin.amount")} (${unitLabel})`;
 
   const orders = useAdminOrders();
   const invoices = useInvoices();
@@ -520,10 +521,10 @@ export function AdminIssuedInvoicesPanel() {
     },
     {
       key: "amount",
-      header: t("admin.amount"),
+      header: amountColumnHeader,
       align: "center" as const,
       className: "min-w-0 whitespace-nowrap max-lg:w-[22%] max-lg:px-1",
-      render: (r: IssuedInvoiceRow) => <span>{formatMoney(r.amount)}</span>,
+      render: (r: IssuedInvoiceRow) => <span>{formatMoneyNoUnit(r.amount)}</span>,
     },
     {
       key: "status",
@@ -591,14 +592,16 @@ export function AdminIssuedInvoicesPanel() {
               {invoice.status === "issued" && (
                 <button
                   type="button"
+                  title={t("admin.invoiceActionCancel")}
+                  aria-label={t("admin.invoiceActionCancel")}
                   onClick={() => {
                     setCancelTarget(invoice);
                     setCancelReason("");
                     setActionError("");
                   }}
-                  className="rounded-lg px-2 py-1 text-xs font-dana text-red-500 transition hover:bg-red-50 dark:hover:bg-red-500/10"
+                  className="rounded-lg p-1.5 text-red-500 transition hover:bg-red-50 dark:hover:bg-red-500/10"
                 >
-                  {t("admin.invoiceActionCancel")}
+                  <Icon name="x-circle" className="h-4 w-4" />
                 </button>
               )}
             </div>
@@ -618,6 +621,8 @@ export function AdminIssuedInvoicesPanel() {
               {proformaCanConvert(r.status) && (
                 <button
                   type="button"
+                  title={t("admin.invoiceActionConvert")}
+                  aria-label={t("admin.invoiceActionConvert")}
                   disabled={proformaAction.isPending}
                   // تبدیل از طریق فرم فروش حضوری انجام می‌شود — اطلاعات خریدار
                   // کامل می‌شود و بعد از ثبت سفارش، پیش‌فاکتور تبدیل‌شده می‌شود
@@ -626,14 +631,9 @@ export function AdminIssuedInvoicesPanel() {
                       scroll: false,
                     })
                   }
-                  className="rounded-lg bg-gray-100 px-2 py-1 text-xs font-dana text-zinc-700 transition hover:bg-gray-200 disabled:opacity-50 dark:bg-zinc-700 dark:text-white"
+                  className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-white/10"
                 >
-                  <span className="lg:hidden">
-                    {t("admin.invoiceActionConvertShort")}
-                  </span>
-                  <span className="hidden lg:inline">
-                    {t("admin.invoiceActionConvert")}
-                  </span>
+                  <Icon name="arrow-left-right" className="h-4 w-4" />
                 </button>
               )}
               {proformaCanCancel(r.status) && (
@@ -641,9 +641,11 @@ export function AdminIssuedInvoicesPanel() {
                   type="button"
                   disabled={proformaAction.isPending}
                   onClick={() => runProformaAction(r, "cancel")}
-                  className="rounded-lg px-2 py-1 text-xs font-dana text-red-500 transition hover:bg-red-50 dark:hover:bg-red-500/10"
+                  title={t("admin.invoiceActionCancel")}
+                  aria-label={t("admin.invoiceActionCancel")}
+                  className="rounded-lg p-1.5 text-red-500 transition hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-500/10"
                 >
-                  {t("admin.invoiceActionCancel")}
+                  <Icon name="x-circle" className="h-4 w-4" />
                 </button>
               )}
             </div>

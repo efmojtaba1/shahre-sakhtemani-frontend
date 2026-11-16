@@ -1993,7 +1993,9 @@ export function AdminPosPanel() {
     (row) => row.method === "card_to_card"
   );
   const showPaymentReference = !isEditing;
-  const paymentsEditor = (
+  const renderPaymentsEditor = (opts?: { hideReference?: boolean }) => {
+    const effectiveShowReference = showPaymentReference && !(opts?.hideReference ?? false);
+    return (
     <div className="min-w-0 md:pe-4">
       <div
         className={`mb-1 grid items-end gap-1.5 ${
@@ -2001,7 +2003,7 @@ export function AdminPosPanel() {
             ? hasCardToCardPayment
               ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[9rem_8rem_minmax(0,0.9fr)_minmax(0,1.3fr)_34px]"
               : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-            : showPaymentReference
+            : effectiveShowReference
               ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
               : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
         }`}
@@ -2022,7 +2024,7 @@ export function AdminPosPanel() {
             {t("admin.posEditReason")}
           </span>
         )}
-        {!isEditing && showPaymentReference && (
+        {!isEditing && effectiveShowReference && (
           <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
             {paymentRows[0]?.method === "card_to_card"
               ? t("admin.posPaymentReferenceTracking")
@@ -2040,9 +2042,9 @@ export function AdminPosPanel() {
                 ? hasCardToCardPayment
                   ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[9rem_8rem_minmax(0,0.9fr)_minmax(0,1.3fr)_34px]"
                   : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-                : showPaymentReference
-                  ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-                  : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
+                : effectiveShowReference
+                ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
+                : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
             }`}
           >
             <div className="min-w-0">
@@ -2130,7 +2132,7 @@ export function AdminPosPanel() {
                 inputMode="numeric"
                 dir="ltr"
                 value={amountDrafts[`pay:${idx}`] ?? formatAmountInputValue(row.amount, locale, true)}
-                inputClassName="h-[34px] py-1.5 max-lg:h-[42px] max-lg:text-lg max-lg:pe-14"
+                inputClassName="h-[34px] py-1.5 max-lg:pe-14"
                 onChange={(e) => {
                   const display = applyNumericDigitDisplay(e.currentTarget, true);
                   setAmountDraft(`pay:${idx}`, display);
@@ -2144,7 +2146,7 @@ export function AdminPosPanel() {
               </span>
             </div>
             {((isEditing && row.method === "card_to_card") ||
-              (!isEditing && showPaymentReference)) && (
+              (!isEditing && effectiveShowReference)) && (
               <div className="min-w-0">
                 <Input
                   label={!isEditing && row.method !== "card_to_card" ? t("admin.posPaymentDescription") : t("admin.posPaymentReference")}
@@ -2262,7 +2264,9 @@ export function AdminPosPanel() {
         ))}
       </div>
     </div>
-  );
+    );
+  };
+  const paymentsEditor = renderPaymentsEditor();
 
   // محتوای جمع‌بندی — هم در فرم و هم در مودال ثبت موبایل استفاده می‌شود
   const summaryInner = (
@@ -2498,7 +2502,7 @@ export function AdminPosPanel() {
       <div className={`shrink-0 ${isProforma
         ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[1fr_1fr_auto_auto]"
         : issueInvoice
-        ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-6 lg:grid-cols-[auto_1.5fr_1fr_1fr_auto_auto]"
+        ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-6 lg:grid-cols-[auto_1.5fr_1fr_1fr_auto]"
         : "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[1fr_1fr_auto_auto_auto]"
       }`}>
         {/* ویو موبایل: هر سه حالت — نام (⅔) + موبایل (⅓) یک ردیف؛ رسمی: کدملی + نوع فروش یک ردیف */}
@@ -2744,7 +2748,7 @@ export function AdminPosPanel() {
           />
         </div>
         {issueInvoice && (
-          <div className="max-lg:col-span-3">
+          <div className="max-lg:hidden">
             {nationalCodeInput("pos-customer-national-code-input")}
           </div>
         )}
@@ -3284,7 +3288,7 @@ export function AdminPosPanel() {
               {!issueInvoice && !isProforma && (
                 <div className="flex flex-col gap-1.5">{saleTypeInner}</div>
               )}
-              {paymentsEditor}
+              {renderPaymentsEditor({ hideReference: true })}
               {/* جمع‌بندی — همان بلوک فرم، داخل مودال هم نمایش داده می‌شود */}
               <div className="border-t border-gray-100 pt-3 dark:border-white/10">
                 {summaryInner}

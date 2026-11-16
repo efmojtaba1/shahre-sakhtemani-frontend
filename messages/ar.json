@@ -1041,7 +1041,7 @@
     "barcodeAutoGenerate": "يتم إنشاء الباركود تلقائيًا",
     "bulkShipTitle": "الإرسال الجماعي للطلبات",
     "bulkShipHint": "امسح باركود كل طلب باستخدام قارئ الباركود أو الكاميرا لإضافته إلى القائمة، ثم قم بتحويلها جميعًا إلى «تم الإرسال» دفعة واحدة.",
-    "bulkShipScanPlaceholder": "امسح أو اكتب الباركود…",
+    "bulkShipScanPlaceholder": "امسح أو اكتب الباركود",
     "bulkShipScannedList": "الطلبات الممسوحة",
     "bulkShipEmpty": "لم يتم مسح أي طلب بعد.",
     "bulkShipOrderNotFound": "لم يتم العثور على طلب بهذا الباركود.",

@@ -96,7 +96,7 @@ export function AdminPanelSearchBar({
               : placeholder ?? t("common.search")
           }
           aria-label={t("common.search")}
-          className={`h-full w-full border-0 bg-transparent ${leading ? "ps-14" : "ps-12"} ${endAction ? "pe-12" : "pe-3"} text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${rtlClass} ${inputClassName}`.trim()}
+          className={`h-full w-full border-0 bg-transparent ${leading ? "ps-14" : "ps-12"} ${endAction ? "pe-12" : "pe-3"} text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${rtlClass} ${localeDir === "rtl" ? "admin-search-rtl" : ""} ${inputClassName}`.trim()}
         />
       </div>
       {trailing ? (

@@ -1134,7 +1134,7 @@
     "barcodeAutoGenerate": "Barcode is generated automatically",
     "bulkShipTitle": "Bulk ship orders",
     "bulkShipHint": "Scan each order's barcode with a scanner or camera to add it to the list, then mark them all as shipped at once.",
-    "bulkShipScanPlaceholder": "Scan or type the barcode…",
+    "bulkShipScanPlaceholder": "Scan or type the barcode",
     "bulkShipScannedList": "Scanned orders",
     "bulkShipEmpty": "No order scanned yet.",
     "bulkShipOrderNotFound": "No order found with this barcode.",
