@@ -11,6 +11,7 @@ import { Input } from "@/components/atoms/Input";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
+import { AdminPosTerminalSettings } from "@/components/molecules/admin/AdminPosTerminalSettings";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import { AdminUserCreatePanel } from "@/components/organisms/admin/AdminUserCreatePanel";
 import {
@@ -51,6 +52,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AdminPosProductInfoModal } from "@/components/organisms/admin/AdminPosProductInfoModal";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { numberToPersianWords } from "@/lib/persian-words";
+import { loadPosTerminalConfig, sendToTerminal } from "@/lib/pos-terminal";
 import type {
   PosCartItem,
   PosCreateSalePayload,
@@ -115,6 +117,17 @@ function loadPosDraft(): PosDraft | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * شناسهٔ یکتا برای هر ثبت اضافه‌پرداخت — تلاش دوبارهٔ همان کلیک با کلید جدید می‌آید و
+ * دوبار واریز کیف پول ممکن نمی‌شود (بک‌اند اضافه‌پرداخت را هم رد می‌کند).
+ * در سطح ماژول است تا فراخوانی impure در بدنهٔ رندر کامپوننت رخ ندهد.
+ */
+function generatePayoutReference(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 /**
@@ -1540,10 +1553,7 @@ export function AdminPosPanel() {
     if (editingOrderId === null) return;
     // شناسهٔ تازه برای هر ثبت — تلاش دوبارهٔ همان کلیک با کلید جدید می‌آید و
     // دوبار واریز کیف پول ممکن نیست (بک‌اند اضافه‌پرداخت را هم رد می‌کند).
-    payoutReferenceRef.current =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    payoutReferenceRef.current = generatePayoutReference();
     const payload = buildSalePayload([]);
     updateSale.mutate(
       {
@@ -1663,7 +1673,41 @@ export function AdminPosPanel() {
     );
   };
 
-  const handleSubmit = () => {
+  // ارسال مبلغ ردیف‌های کارتخوان به دستگاه (در صورت فعال‌بودن سرویس واسط) —
+  // خروجی null یعنی تراکنش ناموفق/برقرار نشد و ثبت باید متوقف شود؛ در موفقیت
+  // شماره پیگیری در reference ردیف‌ها نشسته می‌شود.
+  const sendPosRowsToTerminal = async (
+    rows: PaymentRow[]
+  ): Promise<PaymentRow[] | null> => {
+    const config = loadPosTerminalConfig();
+    if (!config?.enabled || !config.url.trim()) return rows;
+    const posRows = rows.filter(
+      (row) => row.method === "pos" && row.amount > 0
+    );
+    if (posRows.length === 0) return rows;
+    const annotated = [...rows];
+    for (const row of posRows) {
+      const result = await sendToTerminal(config, row.amount);
+      if (!result.success) {
+        toast.error(
+          result.message === "unreachable"
+            ? t("admin.posTerminalUnreachable")
+            : result.message || t("admin.posTerminalFailed")
+        );
+        return null;
+      }
+      const index = annotated.indexOf(row);
+      if (index !== -1) {
+        annotated[index] = {
+          ...row,
+          reference: result.trace ?? result.rrn ?? row.reference,
+        };
+      }
+    }
+    return annotated;
+  };
+
+  const handleSubmit = async () => {
     if (cart.length === 0) {
       toast.error(t("admin.posCartEmpty"));
       return;
@@ -1775,11 +1819,15 @@ export function AdminPosPanel() {
       return;
     }
 
+    // ارسال مبلغ ردیف‌های کارتخوان به دستگاه — با تأیید تراکنش ادامه می‌یابد
+    const terminalRows = await sendPosRowsToTerminal(basePaymentRows);
+    if (terminalRows === null) return;
+
     // رندینگ: اختلاف زیر ۱۰۰۰ تومان (نتیجهٔ رند کردن قابل پرداخت به هزارگان)
     // پذیرفته می‌شود و به‌عنوان پرداخت کامل ثبت می‌گردد.
     if (remainder < 0 && Math.abs(remainder) < 1000) {
-      paymentsForSubmit = basePaymentRows;
-      if (autoRemainderPaymentIndex !== null) setPaymentRows(basePaymentRows);
+      paymentsForSubmit = terminalRows;
+      if (autoRemainderPaymentIndex !== null) setPaymentRows(terminalRows);
       setAutoRemainderPaymentIndex(null);
       submitSale(paymentsForSubmit);
       return;
@@ -1792,7 +1840,7 @@ export function AdminPosPanel() {
 
     if (remainder > 0 && remainder < 1000) {
       // باقیماندهٔ رندینگ — پذیرفته می‌شود؛ ردیف‌های صفر حذف و ثبت ادامه می‌یابد
-      paymentsForSubmit = basePaymentRows.filter((row) => row.amount > 0);
+      paymentsForSubmit = terminalRows.filter((row) => row.amount > 0);
       if (autoRemainderPaymentIndex !== null) setPaymentRows(paymentsForSubmit);
       setAutoRemainderPaymentIndex(null);
       submitSale(paymentsForSubmit);
@@ -1800,14 +1848,14 @@ export function AdminPosPanel() {
     }
 
     if (remainder > 0) {
-      // کارتخوان + نقدی با هم: مودال دریافت وجه باقیمانده باز می‌شود
-      const hasPosRow = paymentRows.some((row) => row.method === "pos");
-      const hasCashRow = paymentRows.some((row) => row.method === "cash");
-      if (hasPosRow && hasCashRow && paymentRows.length > 1) {
+      // مودال دریافت وجه باقیمانده — دکمه‌هایش همان روش‌هایی است که کاربر اضافه کرده
+      if (terminalRows.some((row) => row.amount > 0)) {
+        // رفرنس تراکنش‌های کارتخوان در state بنشیند تا مودال باقیمانده و ثبت از آن استفاده کنند
+        setPaymentRows(terminalRows);
         setCashRemainderAmount(remainder);
         return;
       }
-      // حالت تک‌ردیفی (رفتار قبلی): خطا + درج خودکار نقدی زیر کارتخوان
+      // بدون ردیف پرداختِ مؤثر (رفتار قبلی): خطا + درج خودکار نقدی
       const existingRemainder =
         autoRemainderPaymentIndex === null
           ? undefined
@@ -1816,7 +1864,7 @@ export function AdminPosPanel() {
         existingRemainder?.method !== "cash" ||
         existingRemainder.amount !== remainder
       ) {
-        const nextRows = [...basePaymentRows, {
+        const nextRows = [...terminalRows, {
           method: "cash" as const,
           amount: remainder,
           reference: "",
@@ -1828,8 +1876,8 @@ export function AdminPosPanel() {
         return;
       }
     } else {
-      paymentsForSubmit = basePaymentRows;
-      if (autoRemainderPaymentIndex !== null) setPaymentRows(basePaymentRows);
+      paymentsForSubmit = terminalRows;
+      if (autoRemainderPaymentIndex !== null) setPaymentRows(terminalRows);
       setAutoRemainderPaymentIndex(null);
     }
 
@@ -1840,20 +1888,41 @@ export function AdminPosPanel() {
   // پرداخت باقیمانده به‌صورت ردیف جدید ثبت می‌شود (نه ادغام در ردیف موجود) تا
   // هر دو روش (کارتخوان + نقدی) در فاکتور و پیش‌نمایش نمایش داده شوند.
   // cash: دریافت نقدی از مشتری؛ pos: مبلغ باقیمانده به دستگاه کارتخوان ارسال می‌شود
-  const confirmCashRemainder = (method: "cash" | "pos") => {
+  const confirmCashRemainder = async (method: PosPaymentMethod) => {
     if (cashRemainderAmount === null) return;
+    // کارتخوان: مبلغ باقیمانده هم به دستگاه ارسال می‌شود (ردیف‌های قبلی ارسال شده‌اند)
+    let remainderReference = "";
+    if (method === "pos") {
+      const sent = await sendPosRowsToTerminal([
+        { method, amount: cashRemainderAmount, reference: "" },
+      ]);
+      if (!sent) return;
+      remainderReference = sent[0]?.reference ?? "";
+    }
     const base = paymentRows.filter(
       (_, index) => index !== autoRemainderPaymentIndex
     );
     const nextRows: PaymentRow[] = [
       ...base.filter((row) => row.amount > 0),
-      { method, amount: cashRemainderAmount, reference: "" },
+      { method, amount: cashRemainderAmount, reference: remainderReference },
     ];
     setPaymentRows(nextRows);
     setAutoRemainderPaymentIndex(null);
     setCashRemainderAmount(null);
     submitSale(nextRows);
   };
+
+  // روش‌های مودال باقیمانده = همان روش‌هایی که کاربر در همین ثبت اضافه کرده
+  const remainderMethods = useMemo(() => {
+    if (cashRemainderAmount === null) return [] as PosPaymentMethod[];
+    const added = new Set<PosPaymentMethod>();
+    for (const row of paymentRows) {
+      if (row.amount > 0) added.add(row.method);
+    }
+    return PAYMENT_METHODS.filter((method) => added.has(method.value)).map(
+      (method) => method.value
+    );
+  }, [cashRemainderAmount, paymentRows]);
 
   // ── چاپ فاکتور ──
   const handlePrint = (order: PosOrder) => {
@@ -2056,7 +2125,7 @@ export function AdminPosPanel() {
           روش پرداخت
         </span>
         <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-          {t("admin.posPaymentAmount")}
+          {t("admin.posPaymentAmount")} ({unitLabel})
         </span>
         {isEditing && hasCardToCardPayment && (
           <span className="whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white">
@@ -2075,7 +2144,7 @@ export function AdminPosPanel() {
               : t("admin.posPaymentDescription")}
           </span>
         )}
-        <span />
+        <AdminPosTerminalSettings />
       </div>
       <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
         {paymentRows.map((row, idx) => (
@@ -2177,7 +2246,7 @@ export function AdminPosPanel() {
                 inputMode="numeric"
                 dir="ltr"
                 value={amountDrafts[`pay:${idx}`] ?? formatAmountInputValue(row.amount, locale, true)}
-                inputClassName="h-[34px] py-1.5 max-lg:h-[42px] max-lg:text-lg max-lg:pe-14 max-lg:text-center"
+                inputClassName="h-[34px] py-1.5 max-lg:h-[42px] max-lg:text-lg max-lg:text-center"
                 onChange={(e) => {
                   const display = applyNumericDigitDisplay(e.currentTarget, true);
                   setAmountDraft(`pay:${idx}`, display);
@@ -2185,10 +2254,6 @@ export function AdminPosPanel() {
                 }}
                 onBlur={() => setAmountDraft(`pay:${idx}`, undefined)}
               />
-              {/* واحد پول کنار مبلغ — فقط در ویو موبایل (مودال ثبت) */}
-              <span className="pointer-events-none absolute inset-y-0 end-3 hidden items-center text-xs font-dana text-gray-400 max-lg:flex lg:hidden">
-                {unitLabel}
-              </span>
             </div>
             {((isEditing && row.method === "card_to_card") ||
               (!isEditing && effectiveShowReference)) && (
@@ -2290,7 +2355,7 @@ export function AdminPosPanel() {
                 onClick={addPaymentRow}
                 aria-label={t("admin.posAddPaymentRow")}
                 title={t("admin.posAddPaymentRow")}
-                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 max-lg:col-span-full max-lg:justify-self-start max-lg:h-[38px] max-lg:w-[38px] dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
               >
                 <Icon name="plus" className="h-5 w-5 shrink-0" />
               </button>
@@ -3718,9 +3783,9 @@ export function AdminPosPanel() {
         </div>
       )}
 
-      {/* ───────── مودال دریافت وجه باقیمانده — روش‌ها متناسب با خودشان ───────── */}
+      {/* مودال دریافت وجه باقیمانده — بالاتر از مودال ثبت فروش (z-130 > z-120) */}
       {cashRemainderAmount !== null && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
             <div className="mb-4 text-center">
               <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
@@ -3736,7 +3801,7 @@ export function AdminPosPanel() {
                 })}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-center gap-2">
               <Button
                 variant="outline"
                 className="flex-1 whitespace-nowrap"
@@ -3744,20 +3809,19 @@ export function AdminPosPanel() {
               >
                 {t("common.cancel")}
               </Button>
-              <Button
-                variant="primary"
-                className="flex-1 whitespace-nowrap"
-                onClick={() => confirmCashRemainder("cash")}
-              >
-                {t("admin.posCashRemainderConfirm")}
-              </Button>
-              <Button
-                variant="primary"
-                className="flex-1 whitespace-nowrap"
-                onClick={() => confirmCashRemainder("pos")}
-              >
-                {t("admin.posCashRemainderPos")}
-              </Button>
+              {remainderMethods.map((method) => (
+                <Button
+                  key={method}
+                  variant="primary"
+                  className="min-w-[7.5rem] flex-1 whitespace-nowrap"
+                  onClick={() => confirmCashRemainder(method)}
+                >
+                  {t(
+                    PAYMENT_METHODS.find((m) => m.value === method)?.labelKey ??
+                      "admin.posMethodCash"
+                  )}
+                </Button>
+              ))}
             </div>
           </div>
         </div>

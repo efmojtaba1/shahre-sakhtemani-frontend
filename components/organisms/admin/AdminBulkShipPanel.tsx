@@ -17,7 +17,7 @@ import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-style
 import {
   ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
-import { formatAmountDigits } from "@/lib/i18n/format";
+import { formatAmountDigits, formatIntegerDigits } from "@/lib/i18n/format";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import type { MockAdminOrder } from "@/data/mock-panel-data";
 import { toast } from "react-toastify";
@@ -360,7 +360,17 @@ export function AdminBulkShipPanel() {
             {t("admin.bulkShipHint")}
           </p>
         </div>
-        <button
+        <div className="flex shrink-0 items-center gap-2">
+          {/* بج شمارش ارسال‌شده‌ها — فقط دسکتاپ؛ موبایل بج خودش را داخل مودال اسکن دارد */}
+          {shippedOrders.length > 0 && (
+            <span
+              title={t("admin.bulkShipShippedList")}
+              className="hidden shrink-0 rounded-full bg-orange-500 px-2.5 py-1 text-xs font-dana-demibold text-white lg:inline-flex lg:items-center"
+            >
+              {formatIntegerDigits(shippedOrders.length, locale)}
+            </span>
+          )}
+          <button
           type="button"
           onClick={() => router.push("/admin/orders")}
           className={ADMIN_SECONDARY_ACTION_CLASS}
@@ -368,6 +378,7 @@ export function AdminBulkShipPanel() {
           <AdminBackIcon />
           <span>{t("admin.orders")}</span>
         </button>
+        </div>
       </div>
 
       <div className="shrink-0">
@@ -428,22 +439,6 @@ export function AdminBulkShipPanel() {
             </span>
           </div>
         </div>
-      </div>
-
-      <div className="hidden shrink-0 items-center justify-between lg:flex">
-        <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-          {t("admin.bulkShipShippedList")} ({shippedOrders.length})
-        </span>
-        {shippedOrders.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => setShippedOrders([])}
-            disabled={bulkShip.isPending}
-            className="text-xs font-dana text-gray-400 transition-colors hover:text-red-500 disabled:opacity-50"
-          >
-            {t("common.clear")}
-          </button>
-        ) : null}
       </div>
 
       <AdminListWithScrollbarRail

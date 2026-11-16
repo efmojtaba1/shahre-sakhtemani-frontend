@@ -509,6 +509,7 @@ export function AdminFlashSaleCreatePanel({
                   label={`${t("admin.flashSale.price")}${priceUnitSuffix}`}
                   value={flashSalePriceLabel}
                   readOnly
+                  onFocus={(event) => event.currentTarget.blur()}
                   dir="ltr"
                   contentCenter
                 />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
@@ -48,6 +48,88 @@ const FLASH_SALE_TABLE_CLASS =
 type FlashSaleListFilter = "all" | "registered";
 
 const FLASH_SALE_LIST_FILTERS: FlashSaleListFilter[] = ["all", "registered"];
+
+/**
+ * استپر تعداد فروش ویژه در ویو موبایل — هر لمس بلافاصله نمایش داده می‌شود و
+ * ثبت نهایی با تاخیر کوتاه انجام می‌شود تا لمس‌های پشت‌سرهم فقط یک درخواست
+ * بفرستند (رفتار کند قبلی: یک درخواست شبکه به‌ازای هر لمس).
+ */
+function SaleQuantityStepper({
+  saleQuantity,
+  stock,
+  disabled,
+  onCommit,
+}: {
+  saleQuantity: number;
+  stock: number;
+  disabled: boolean;
+  /** ثبت مقدار نهایی — done پس از موفقیت یا خطا صدا زده می‌شود تا حالت انتظار پاک شود */
+  onCommit: (qty: number, done: () => void) => void;
+}) {
+  const { locale } = useLocale();
+  const [pendingQty, setPendingQty] = useState<number | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const pendingRef = useRef<number | null>(null);
+  const displayQty = pendingQty ?? saleQuantity;
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  // سرور مقدار کامیت‌شده را تأیید کرد — حالت انتظار بدون پرش نمایشی پاک می‌شود
+  if (pendingQty !== null && saleQuantity === pendingQty) {
+    setPendingQty(null);
+  }
+
+  function step(delta: number) {
+    const next = Math.min(stock, Math.max(1, displayQty + delta));
+    if (next === displayQty) return;
+    pendingRef.current = next;
+    setPendingQty(next);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      const target = pendingRef.current;
+      pendingRef.current = null;
+      if (target === null) {
+        setPendingQty(null);
+        return;
+      }
+      onCommit(target, () => setPendingQty(null));
+    }, 700);
+  }
+
+  const stepButtonClass =
+    "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-gray-200 bg-white text-sm leading-none text-zinc-600 transition active:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300";
+
+  return (
+    <div className="flex items-center justify-center gap-1">
+      <button
+        type="button"
+        aria-label="+"
+        disabled={disabled || displayQty >= stock}
+        onClick={() => step(1)}
+        className={stepButtonClass}
+      >
+        +
+      </button>
+      <span className="min-w-6 text-center text-sm font-dana-demibold tabular-nums text-zinc-700 dark:text-white">
+        {formatIntegerDigits(displayQty, locale)}
+      </span>
+      <button
+        type="button"
+        aria-label="−"
+        disabled={disabled || displayQty <= 1}
+        onClick={() => step(-1)}
+        className={stepButtonClass}
+      >
+        −
+      </button>
+    </div>
+  );
+}
 
 export function AdminFlashSalesPanel() {
   const { t, locale, formatDateTime } = useLocale();
@@ -277,37 +359,28 @@ export function AdminFlashSalesPanel() {
           </>
         ),
         align: "center" as const,
-        className: "max-lg:w-[20%] max-lg:min-w-0 max-lg:px-1 lg:w-0 lg:whitespace-nowrap lg:px-4",
+        className: "max-lg:w-[28%] max-lg:min-w-0 max-lg:px-1 lg:w-0 lg:whitespace-nowrap lg:px-4",
         render: (row: AdminProductRow) => {
           const sale = resolveFlashSaleForProduct(flashSales, row.name);
           if (!sale) {
             return <span className="text-sm font-dana text-gray-400">—</span>;
           }
           const busy = updateSale.isPending && updateSale.variables?.id === sale.id;
-          const stepButtonClass =
-            "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300";
           const onError = (e: unknown) =>
             toast.error(e instanceof Error ? e.message : t("common.error"));
           return (
             <>
-              {/* موبایل: استپر +/- در دو سمت تعداد — شبیه مودال اسکن با دوربین */}
-              <div
-                className="flex items-center justify-center gap-1 lg:hidden"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  aria-label="+"
+              {/* موبایل: استپر با ثبت بهینه — هر لمس فوری نمایش داده می‌شود و ثبت نهایی با تاخیر کوتاه */}
+              <div className="lg:hidden" onClick={(e) => e.stopPropagation()}>
+                <SaleQuantityStepper
+                  saleQuantity={sale.sale_quantity}
+                  stock={row.stock}
                   disabled={busy}
-                  onClick={() => {
-                    if (sale.sale_quantity >= row.stock) {
-                      toast.error(t("admin.flashSale.saleQuantityExceedsStock"));
-                      return;
-                    }
+                  onCommit={(qty, done) => {
                     updateSale.mutate(
                       {
                         id: sale.id,
-                        sale_quantity: sale.sale_quantity + 1,
+                        sale_quantity: qty,
                         discount_type: sale.discount_type,
                         discount_percent: sale.discount_percent,
                         discount_amount: sale.discount_amount,
@@ -315,35 +388,16 @@ export function AdminFlashSalesPanel() {
                         ends_at: sale.ends_at,
                         is_active: sale.is_active,
                       },
-                      { onError }
+                      {
+                        onSuccess: () => done(),
+                        onError: (e) => {
+                          onError(e);
+                          done();
+                        },
+                      }
                     );
                   }}
-                  className={stepButtonClass}
-                >+</button>
-                <span className="min-w-7 text-center text-sm font-dana-demibold tabular-nums text-zinc-700 dark:text-white">
-                  {formatIntegerDigits(sale.sale_quantity, locale)}
-                </span>
-                <button
-                  type="button"
-                  aria-label="−"
-                  disabled={busy || sale.sale_quantity <= 1}
-                  onClick={() =>
-                    updateSale.mutate(
-                      {
-                        id: sale.id,
-                        sale_quantity: sale.sale_quantity - 1,
-                        discount_type: sale.discount_type,
-                        discount_percent: sale.discount_percent,
-                        discount_amount: sale.discount_amount,
-                        starts_at: sale.starts_at,
-                        ends_at: sale.ends_at,
-                        is_active: sale.is_active,
-                      },
-                      { onError }
-                    )
-                  }
-                  className={stepButtonClass}
-                >−</button>
+                />
               </div>
               <span className="hidden lg:inline">
                 {formatIntegerDigits(sale.sale_quantity, locale)}
@@ -485,6 +539,7 @@ export function AdminFlashSalesPanel() {
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder={t("admin.flashSale.searchPlaceholder")}
+          placeholderMobile={t("admin.flashSale.searchPlaceholderShort")}
           endAction={
             <AdminBarcodeScanButton
               onScan={(code) => {

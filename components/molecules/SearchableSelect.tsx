@@ -445,7 +445,7 @@ export function SearchableSelect({
             }}
             onKeyDown={onKeyDown}
             className={`${FIELD_CLASS} ${rtlClass} ${
-              !searchable ? "cursor-pointer pe-10" : ""
+              !searchable ? "cursor-pointer caret-transparent pe-10" : ""
             } ${
               showInvalid
                 ? "border-red-500 focus:border-red-500 focus:ring-red-500/25"
