@@ -266,23 +266,23 @@ function AdminUserCreatePanelForm({
   const docButtons = useMemo(() => {
     if (isPartnerRole) {
       return [
-        { type: "business_license", ref: "business_license" as const, label: t("admin.uploadBusinessLicense") },
-        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard") },
-        { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate") },
+        { type: "business_license", ref: "business_license" as const, label: t("admin.uploadBusinessLicense"), shortLabel: t("admin.uploadBusinessLicenseShort") },
+        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard"), shortLabel: t("admin.uploadNationalCardShort") },
+        { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate"), shortLabel: t("admin.uploadBirthCertificateShort") },
       ];
     }
     if (isCourierRole) {
       return [
-        { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate") },
-        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard") },
-        { type: "driving_license", ref: "driving_license" as const, label: t("admin.uploadDrivingLicense") },
-        { type: "vehicle_card", ref: "vehicle_card" as const, label: t("admin.uploadVehicleCard") },
+        { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate"), shortLabel: t("admin.uploadBirthCertificateShort") },
+        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard"), shortLabel: t("admin.uploadNationalCardShort") },
+        { type: "driving_license", ref: "driving_license" as const, label: t("admin.uploadDrivingLicense"), shortLabel: t("admin.uploadDrivingLicenseShort") },
+        { type: "vehicle_card", ref: "vehicle_card" as const, label: t("admin.uploadVehicleCard"), shortLabel: t("admin.uploadVehicleCardShort") },
       ];
     }
     if (showIdentityDocs) {
       return [
-        { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate") },
-        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard") },
+        { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate"), shortLabel: t("admin.uploadBirthCertificateShort") },
+        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard"), shortLabel: t("admin.uploadNationalCardShort") },
       ];
     }
     return [];
@@ -754,9 +754,22 @@ function AdminUserCreatePanelForm({
                     onClick={() => docInputRefs[btn.ref].current?.click()}
                     className={docButtonClass(Boolean(documents[btn.type]))}
                   >
-                    {documents[btn.type]
-                      ? t("admin.documentSelected", { name: documents[btn.type]!.name })
-                      : btn.label}
+                    {/* موبایل: برچسب کوتاه تا دکمه‌های مدارک کوتاه‌تر بمانند */}
+                    {documents[btn.type] ? (
+                      <>
+                        <span className="max-lg:hidden">
+                          {t("admin.documentSelected", { name: documents[btn.type]!.name })}
+                        </span>
+                        <span className="hidden max-lg:inline">
+                          {t("admin.documentSelectedShort")}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="max-lg:hidden">{btn.label}</span>
+                        <span className="hidden max-lg:inline">{btn.shortLabel}</span>
+                      </>
+                    )}
                   </button>
                 ))}
               </div>

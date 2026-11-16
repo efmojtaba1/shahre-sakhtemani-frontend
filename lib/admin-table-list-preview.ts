@@ -3,7 +3,6 @@ import {
   escapeAdminListHtml,
   type AdminTableListColumn,
 } from "@/lib/admin-table-list-document";
-import { openHtmlPreview } from "@/lib/open-html-preview";
 import type { LocaleCode } from "@/types";
 
 export interface AdminTableListPreviewLabels {
@@ -169,18 +168,15 @@ export function openAdminTableListPrintPreview<T>(
   locale: LocaleCode
 ): void {
   const html = buildAdminTableListPreviewHtml({ rows, columns, labels, locale });
-  const printWindow = openHtmlPreview(html);
-  if (printWindow) {
-    printWindow.focus();
-    return;
-  }
 
-  // Popup blockers can reject the new tab without providing visible feedback.
-  // Print from an iframe instead so the list still reaches the browser print UI.
+  // چاپ مستقیم از iframe مخفی — window.open حتی با کلیک مستقیم می‌تواند بلاک
+  // یا خنثی شود و کاربر فقط «هیچ اتفاقی نیفتاد» ببیند؛ print از iframe مخفی
+  // از popup blocker عبور می‌کند و دیالوگ چاپ (با پیش‌نمایش خودش) را می‌گشاید.
   const iframe = document.createElement("iframe");
   iframe.title = "admin-list-print";
+  iframe.setAttribute("aria-hidden", "true");
   iframe.style.cssText =
-    "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;z-index:-1";
+    "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;z-index:-1";
 
   const cleanup = () => {
     window.clearTimeout(cleanupTimer);
@@ -192,17 +188,19 @@ export function openAdminTableListPrintPreview<T>(
     "load",
     () => {
       const frameWindow = iframe.contentWindow;
-      if (!frameWindow) {
+      const frameDoc = iframe.contentDocument;
+      if (!frameWindow || !frameDoc) {
         cleanup();
         return;
       }
 
       frameWindow.addEventListener("afterprint", cleanup, { once: true });
       cleanupTimer = window.setTimeout(cleanup, 120_000);
-      window.setTimeout(() => {
+      // همان انتظار مسیر PDF — رندر کامل سند پیش از فراخوانی print
+      void waitAfterIframeLoad(frameDoc).then(() => {
         frameWindow.focus();
         frameWindow.print();
-      }, 100);
+      });
     },
     { once: true }
   );

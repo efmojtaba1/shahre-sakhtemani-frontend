@@ -316,18 +316,22 @@ export function AdminUsersPanel() {
             value={searchQuery}
             onChange={setSearchQuery}
             placeholder={t("admin.usersSearchPlaceholder")}
+            placeholderMobile={t("admin.usersSearchPlaceholderShort")}
             trailing={
               <>
-                <AdminPanelSearchStatusFilters
-                  filters={USER_STATUS_FILTERS}
-                  value={statusFilter}
-                  onChange={(f) =>
-                    setStatusFilter(f === statusFilter ? "all" : f)
-                  }
-                  getLabel={statusFilterLabel}
-                  ariaLabel={t("admin.usersStatusFilter")}
-                  mobileFilters={USER_STATUS_FILTERS_MOBILE}
-                />
+                {/* فیلتر وضعیت فقط دسکتاپ — در موبایل دراپ‌داون آن لازم نیست */}
+                <div className="max-lg:hidden">
+                  <AdminPanelSearchStatusFilters
+                    filters={USER_STATUS_FILTERS}
+                    value={statusFilter}
+                    onChange={(f) =>
+                      setStatusFilter(f === statusFilter ? "all" : f)
+                    }
+                    getLabel={statusFilterLabel}
+                    ariaLabel={t("admin.usersStatusFilter")}
+                    mobileFilters={USER_STATUS_FILTERS_MOBILE}
+                  />
+                </div>
                 <AdminPanelSearchStatusFilters
                   filters={["all", ...roleFilterOptions.map((r) => r.id)] as string[]}
                   value={roleFilter}

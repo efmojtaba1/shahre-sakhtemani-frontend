@@ -1918,7 +1918,7 @@ export function AdminPosPanel() {
       fillHeight={isMobileViewport}
       inputMode="numeric"
       maxLength={10}
-      inputClassName="max-lg:text-lg"
+      inputClassName="max-lg:text-lg max-lg:h-[42px] max-lg:min-h-0 max-lg:py-1.5"
       className="text-center placeholder:text-center"
       value={formatNationalCodeDisplay(customer.nationalCode, locale)}
       onChange={(e) =>
@@ -2129,6 +2129,7 @@ export function AdminPosPanel() {
               <Input
                 label={t("admin.posPaymentAmount")}
                 hideLabel
+                contentCenter={isMobileViewport}
                 type="text"
                 inputMode="numeric"
                 dir="ltr"
@@ -2246,7 +2247,7 @@ export function AdminPosPanel() {
                 onClick={addPaymentRow}
                 aria-label={t("admin.posAddPaymentRow")}
                 title={t("admin.posAddPaymentRow")}
-                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 max-lg:col-span-full max-lg:justify-self-start max-lg:h-[38px] max-lg:w-[38px] dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
               >
                 <Icon name="plus" className="h-5 w-5 shrink-0" />
               </button>
@@ -2985,8 +2986,8 @@ export function AdminPosPanel() {
                 <col
                   className={
                     cart.some((item) => item.discountType === "amount")
-                      ? "w-[110px] max-lg:w-[176px]"
-                      : "w-[110px] max-lg:w-[120px]"
+                      ? "w-[110px] max-lg:w-[276px]"
+                      : "w-[110px] max-lg:w-[136px]"
                   }
                 />
                 <col className="w-[130px]" />

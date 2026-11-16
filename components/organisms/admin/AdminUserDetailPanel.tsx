@@ -164,13 +164,14 @@ export function AdminUserDetailPanel({
         )}
 
         <div className={ADMIN_USER_SCROLL_BODY_CLASS}>
-          <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
+          {/* موبایل: نام تمام‌عرض، موبایل و کد ملی یک ردیف — دسکتاپ: همان سه‌ستون */}
+          <div className="grid shrink-0 items-stretch grid-cols-2 gap-2 sm:grid-cols-3">
             <Input
               label={t("checkout.fullName")}
               value={displayValue(user.name)}
               readOnly
               fillHeight
-              className={READONLY_FIELD_CLASS}
+              className={`${READONLY_FIELD_CLASS} col-span-2 sm:col-span-1`}
             />
             <Input
               label={t("admin.mobile")}

@@ -10,7 +10,6 @@ export const ADMIN_ROLE_TEMPLATE_KEYS = [
   "admin.roleTemplateMarketer",
   "admin.roleTemplateWriter",
   "admin.roleTemplateAccountant",
-  "admin.roleTemplateSupport",
 ] as const;
 
 /** با کلیک روی «…» در انتهای ردیف */
