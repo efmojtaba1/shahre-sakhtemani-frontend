@@ -1860,6 +1860,49 @@ export function AdminPosPanel() {
     setPrintOrder(order);
   };
 
+  // کیبورد موبایل — با باز شدن کیبورد، شیت ثبت فروش به اندازهٔ ناحیهٔ پوشیده
+  // بالا می‌آید و ارتفاعش محدود می‌شود تا فیلد مبلغ/کد ملی زیر کیبورد نرود.
+  const [mobileSubmitKeyboardShift, setMobileSubmitKeyboardShift] = useState(0);
+  const mobileSubmitSheetRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!showMobileSubmitModal) return;
+    const visualViewport = window.visualViewport;
+    if (!visualViewport) return;
+    const update = () => {
+      const covered = Math.max(
+        0,
+        window.innerHeight - visualViewport.height - visualViewport.offsetTop
+      );
+      // نوسان‌های کوچک (نوار آدرس مرورگر و…) نادیده گرفته می‌شوند
+      setMobileSubmitKeyboardShift(covered >= 60 ? Math.round(covered) : 0);
+    };
+    const raf = requestAnimationFrame(update);
+    visualViewport.addEventListener("resize", update);
+    visualViewport.addEventListener("scroll", update);
+    return () => {
+      cancelAnimationFrame(raf);
+      visualViewport.removeEventListener("resize", update);
+      visualViewport.removeEventListener("scroll", update);
+    };
+  }, [showMobileSubmitModal]);
+
+  // با هر تغییر ارتفاع کیبورد، فیلد فوکوس‌شده داخل ناحیهٔ قابل‌دید شیت دیده شود
+  useEffect(() => {
+    if (!mobileSubmitKeyboardShift) return;
+    const raf = requestAnimationFrame(() => {
+      const scroller = mobileSubmitSheetRef.current;
+      const active = document.activeElement as HTMLElement | null;
+      if (!scroller || !active || !scroller.contains(active)) return;
+      const scrollerRect = scroller.getBoundingClientRect();
+      const fieldRect = active.getBoundingClientRect();
+      if (fieldRect.top >= scrollerRect.top && fieldRect.bottom <= scrollerRect.bottom) return;
+      const target =
+        fieldRect.top - scrollerRect.top - scroller.clientHeight / 2 + fieldRect.height / 2;
+      scroller.scrollBy({ top: target });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [mobileSubmitKeyboardShift]);
+
   // ── فرم ایجاد/ویرایش مشتری ──
   if (showCreateCustomer) {
     return (
@@ -3262,7 +3305,16 @@ export function AdminPosPanel() {
           aria-modal="true"
         >
           <div
+            ref={mobileSubmitSheetRef}
             className="max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-white p-4 shadow-2xl dark:bg-zinc-900"
+            style={
+              mobileSubmitKeyboardShift
+                ? {
+                    transform: `translateY(-${mobileSubmitKeyboardShift}px)`,
+                    maxHeight: `${Math.max(240, window.innerHeight - mobileSubmitKeyboardShift - 16)}px`,
+                  }
+                : undefined
+            }
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
