@@ -1918,6 +1918,7 @@ export function AdminPosPanel() {
       fillHeight={isMobileViewport}
       inputMode="numeric"
       maxLength={10}
+      inputClassName="max-lg:text-lg"
       className="text-center placeholder:text-center"
       value={formatNationalCodeDisplay(customer.nationalCode, locale)}
       onChange={(e) =>
@@ -2060,7 +2061,7 @@ export function AdminPosPanel() {
                         openIndex === idx ? null : idx
                       )
                     }
-                    className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-xl border border-gray-200 bg-white px-3 text-start text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                    className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-xl border border-gray-200 bg-white px-3 text-start text-sm text-zinc-700 max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                   >
                     <span className="truncate">{t(PAYMENT_METHODS.find((method) => method.value === row.method)?.labelKey ?? PAYMENT_METHODS[0].labelKey)}</span>
                     <Icon
@@ -2108,7 +2109,7 @@ export function AdminPosPanel() {
                     const method = e.target.value as PosPaymentMethod;
                     updatePaymentRow(idx, { method });
                   }}
-                  className="h-[34px] w-full appearance-none rounded-xl border border-gray-200 bg-white ps-3 pe-7 text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  className="h-[34px] w-full appearance-none rounded-xl border border-gray-200 bg-white ps-3 pe-7 text-sm max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                   style={{
                     backgroundImage:
                       "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
@@ -2132,7 +2133,7 @@ export function AdminPosPanel() {
                 inputMode="numeric"
                 dir="ltr"
                 value={amountDrafts[`pay:${idx}`] ?? formatAmountInputValue(row.amount, locale, true)}
-                inputClassName="h-[34px] py-1.5 max-lg:pe-14"
+                inputClassName="h-[34px] py-1.5 max-lg:h-[42px] max-lg:text-lg max-lg:pe-14 max-lg:text-center"
                 onChange={(e) => {
                   const display = applyNumericDigitDisplay(e.currentTarget, true);
                   setAmountDraft(`pay:${idx}`, display);
@@ -2984,7 +2985,7 @@ export function AdminPosPanel() {
                 <col
                   className={
                     cart.some((item) => item.discountType === "amount")
-                      ? "w-[110px] max-lg:w-[136px]"
+                      ? "w-[110px] max-lg:w-[176px]"
                       : "w-[110px] max-lg:w-[120px]"
                   }
                 />

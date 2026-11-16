@@ -346,14 +346,17 @@ export function AdminBulkShipPanel() {
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <DeliveryTruckIcon
-            className="h-8 w-8 shrink-0 text-orange-300 max-lg:hidden"
-          />
-          <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
-            {t("admin.bulkShipTitle")}
-          </h1>
-          <p className="mt-0.5 hidden text-xs font-dana text-gray-500 dark:text-gray-400 lg:block">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <DeliveryTruckIcon
+              className="h-8 w-8 shrink-0 text-orange-300 max-lg:hidden"
+            />
+            <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
+              {t("admin.bulkShipTitle")}
+            </h1>
+          </div>
+          {/* متن راهنما فقط دسکتاپ — زیر عنوان، هم‌تراز با متن عنوان (ps-10 = آیکون 32 + فاصله 8) */}
+          <p className="mt-0.5 hidden ps-10 text-xs font-dana text-gray-500 dark:text-gray-400 lg:block">
             {t("admin.bulkShipHint")}
           </p>
         </div>
