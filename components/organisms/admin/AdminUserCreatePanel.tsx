@@ -564,13 +564,16 @@ function AdminUserCreatePanelForm({
                 dir="ltr"
                 inputMode="numeric"
                 pattern="[0-9]*"
+                maxLength={11}
                 autoComplete="tel"
                 requiredMark
                 error={fieldErrors.mobile}
                 inlineError
                 onErrorDismiss={() => clearFieldError("mobile")}
                 onChange={(e) =>
-                  setMobile(digitsOnly(normalizeAmountDigits(e.target.value)))
+                  setMobile(
+                    digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 11)
+                  )
                 }
               />
               <Input
@@ -579,13 +582,14 @@ function AdminUserCreatePanelForm({
                 dir="ltr"
                 inputMode="numeric"
                 pattern="[0-9]*"
+                maxLength={10}
                 autoComplete="off"
                 error={fieldErrors.national_code}
                 inlineError
                 onErrorDismiss={() => clearFieldError("national_code")}
                 onChange={(e) =>
                   setNationalCode(
-                    digitsOnly(normalizeAmountDigits(e.target.value))
+                    digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 10)
                   )
                 }
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
