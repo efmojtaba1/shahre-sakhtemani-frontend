@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "react-toastify";
 import { Input } from "@/components/atoms/Input";
 import { Icon } from "@/components/atoms/Icon";
@@ -44,6 +44,8 @@ interface AdminUserCreatePanelProps {
   editUser?: AdminUserProfile;
   /** متن دکمه ثبت — در حالت POS «ایجاد مشتری و ادامه فروش» */
   submitLabel?: string;
+  /** فوکوس خودکار فیلد موبایل هنگام ساخت مشتری از POS */
+  focusMobileOnMount?: boolean;
   /** (deprecated) قبلاً ایمیل/رمز را اختیاری می‌کرد؛ حالا در همه حالت‌ها اختیاری‌اند - برای سازگاری POS حفظ شده */
   optionalCredentials?: boolean;
 }
@@ -63,6 +65,48 @@ type UserCreateFieldKey =
 
 type UserCreateFieldErrors = Partial<Record<UserCreateFieldKey, string>>;
 type ApiError = Error & { status?: number; errors?: Record<string, string[]> };
+type UserCreateDraft = {
+  name: string;
+  email: string;
+  nationalCode: string;
+  mobile: string;
+  role: string;
+  shopName: string;
+  location: ProvinceCityValue;
+  postalCode: string;
+  streetAddress: string;
+};
+
+const USER_CREATE_DRAFT_KEY = "admin-user-create-draft-v1";
+
+function readUserCreateDraft(): UserCreateDraft | null {
+  try {
+    const raw = window.sessionStorage.getItem(USER_CREATE_DRAFT_KEY);
+    if (!raw) return null;
+    const draft = JSON.parse(raw) as Partial<UserCreateDraft>;
+    if (typeof draft.name !== "string" || typeof draft.mobile !== "string") {
+      return null;
+    }
+    return {
+      name: draft.name,
+      email: typeof draft.email === "string" ? draft.email : "",
+      nationalCode: typeof draft.nationalCode === "string" ? draft.nationalCode : "",
+      mobile: draft.mobile,
+      role: typeof draft.role === "string" ? draft.role : "user",
+      shopName: typeof draft.shopName === "string" ? draft.shopName : "",
+      location: draft.location ?? {
+        provinceId: null,
+        provinceName: "",
+        cityName: "",
+        cityId: null,
+      },
+      postalCode: typeof draft.postalCode === "string" ? draft.postalCode : "",
+      streetAddress: typeof draft.streetAddress === "string" ? draft.streetAddress : "",
+    };
+  } catch {
+    return null;
+  }
+}
 
 function mapFieldErrors(errors: Record<string, string[]>): UserCreateFieldErrors {
   const fields: Record<string, UserCreateFieldKey> = {
@@ -102,36 +146,60 @@ const USER_CREATE_ROW_CREDENTIALS_CLASS =
 const USER_CREATE_DOC_BUTTONS_CLASS = "grid shrink-0 items-stretch gap-2";
 
 export function AdminUserCreatePanel({
+  ...props
+}: AdminUserCreatePanelProps) {
+  const isHydrated = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
+  return (
+    <AdminUserCreatePanelForm
+      key={isHydrated ? "hydrated" : "server"}
+      {...props}
+      restoreDraft={isHydrated}
+    />
+  );
+}
+
+function AdminUserCreatePanelForm({
   onBack,
   onCreated,
   initialValues,
   editUser,
   submitLabel,
-}: AdminUserCreatePanelProps) {
+  focusMobileOnMount,
+  restoreDraft,
+}: AdminUserCreatePanelProps & { restoreDraft: boolean }) {
   const { t, dir: localeDir, locale } = useLocale();
   const create = useCreateAdminUser();
   const createWithDocs = useCreateAdminUserWithDocuments();
   const update = useUpdateAdminUser();
   const isEditing = Boolean(editUser);
+  const canPersistDraft = restoreDraft && !isEditing && !initialValues;
 
-  const [name, setName] = useState(editUser?.name ?? initialValues?.name ?? "");
-  const [email, setEmail] = useState(editUser?.email ?? "");
+  const [draft] = useState(() =>
+    canPersistDraft && typeof window !== "undefined" ? readUserCreateDraft() : null
+  );
+  const [name, setName] = useState(editUser?.name ?? draft?.name ?? initialValues?.name ?? "");
+  const [email, setEmail] = useState(editUser?.email ?? draft?.email ?? "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [nationalCode, setNationalCode] = useState(editUser?.national_code ?? "");
-  const [mobile, setMobile] = useState(editUser?.mobile ?? initialValues?.mobile ?? "");
-  const [role, setRole] = useState<string>("user");
+  const [nationalCode, setNationalCode] = useState(editUser?.national_code ?? draft?.nationalCode ?? "");
+  const [mobile, setMobile] = useState(editUser?.mobile ?? draft?.mobile ?? initialValues?.mobile ?? "");
+  const [role, setRole] = useState<string>(draft?.role ?? "user");
   const [showPassword, setShowPassword] = useState(false);
-  const [shopName, setShopName] = useState("");
+  const [shopName, setShopName] = useState(draft?.shopName ?? "");
   const { data: systemRoles } = useAdminRoles();
   const [location, setLocation] = useState<ProvinceCityValue>(() => ({
-    provinceId: editUser?.province_id ?? null,
-    provinceName: editUser?.province ?? "",
-    cityName: editUser?.city ?? "",
-    cityId: editUser?.city_id ?? null,
+    provinceId: editUser?.province_id ?? draft?.location.provinceId ?? null,
+    provinceName: editUser?.province ?? draft?.location.provinceName ?? "",
+    cityName: editUser?.city ?? draft?.location.cityName ?? "",
+    cityId: editUser?.city_id ?? draft?.location.cityId ?? null,
   }));
-  const [postalCode, setPostalCode] = useState(editUser?.postal_code ?? "");
-  const [streetAddress, setStreetAddress] = useState(editUser?.street_address ?? "");
+  const [postalCode, setPostalCode] = useState(editUser?.postal_code ?? draft?.postalCode ?? "");
+  const [streetAddress, setStreetAddress] = useState(editUser?.street_address ?? draft?.streetAddress ?? "");
   const [fieldErrors, setFieldErrors] = useState<UserCreateFieldErrors>({});
 
   // نقش‌های سیستمی — همه به‌جز مدیر ارشد (کاربر عادی نقش پیش‌فرض است)
@@ -157,6 +225,30 @@ export function AdminUserCreatePanel({
     );
   /** مدارک انتخاب‌شده به تفکیک نوع */
   const [documents, setDocuments] = useState<Record<string, File>>({});
+
+  useEffect(() => {
+    if (!canPersistDraft) return;
+    const hasDraftContent = Boolean(
+      name || email || nationalCode || mobile || shopName || postalCode || streetAddress ||
+      location.provinceName || location.cityName || role !== "user"
+    );
+    if (!hasDraftContent) {
+      try {
+        window.sessionStorage.removeItem(USER_CREATE_DRAFT_KEY);
+      } catch {
+        // فرم خالی باقی می‌ماند حتی اگر storage در دسترس نباشد.
+      }
+      return;
+    }
+    const savedDraft: UserCreateDraft = {
+      name, email, nationalCode, mobile, role, shopName, location, postalCode, streetAddress,
+    };
+    try {
+      window.sessionStorage.setItem(USER_CREATE_DRAFT_KEY, JSON.stringify(savedDraft));
+    } catch {
+      // در صورت در دسترس نبودن storage، فرم همچنان در همین mount کار می‌کند.
+    }
+  }, [canPersistDraft, email, location, mobile, name, nationalCode, postalCode, role, shopName, streetAddress]);
 
   const docInputRefs = {
     national_card: useRef<HTMLInputElement>(null),
@@ -259,6 +351,33 @@ export function AdminUserCreatePanel({
       return next;
     });
   }
+
+  function clearForm() {
+    const emptyLocation = { provinceId: null, provinceName: "", cityName: "", cityId: null };
+    setName("");
+    setEmail("");
+    setPassword("");
+    setConfirmPassword("");
+    setNationalCode("");
+    setMobile("");
+    setRole("user");
+    setShowPassword(false);
+    setShopName("");
+    setLocation(emptyLocation);
+    setPostalCode("");
+    setStreetAddress("");
+    setFieldErrors({});
+    setDocuments({});
+    try {
+      window.sessionStorage.removeItem(USER_CREATE_DRAFT_KEY);
+    } catch {
+      // پاک‌کردن state محلی حتی اگر storage در دسترس نباشد.
+    }
+    Object.values(docInputRefs).forEach((input) => {
+      if (input.current) input.current.value = "";
+    });
+  }
+
   const emailField = (
     <Input
       label={t("admin.email")}
@@ -351,6 +470,11 @@ export function AdminUserCreatePanel({
           ? await createWithDocs.mutateAsync({ body, documents })
           : await create.mutateAsync(body);
       onCreated(savedUser);
+      try {
+        window.sessionStorage.removeItem(USER_CREATE_DRAFT_KEY);
+      } catch {
+        // موفقیت ثبت کاربر به در دسترس بودن storage وابسته نیست.
+      }
       toast.success(
         editUser
           ? t("admin.userUpdateSuccess")
@@ -399,10 +523,21 @@ export function AdminUserCreatePanel({
         <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
           {isEditing ? t("admin.editUserTitle") : t("admin.createUserTitle")}
         </h1>
-        <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
-          <AdminBackIcon />
-          <span>{t("common.back")}</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {canPersistDraft && (
+            <button
+              type="button"
+              onClick={clearForm}
+              className={ADMIN_USER_SECONDARY_ACTION_CLASS}
+            >
+              {t("admin.clearUserCreateForm")}
+            </button>
+          )}
+          <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
+            <AdminBackIcon />
+            <span>{t("common.back")}</span>
+          </button>
+        </div>
       </div>
 
       <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
@@ -425,6 +560,7 @@ export function AdminUserCreatePanel({
               <Input
                 label={t("admin.mobile")}
                 value={ensureDigitsForLocale(mobile, locale)}
+                autoFocus={focusMobileOnMount && !isEditing}
                 dir="ltr"
                 inputMode="numeric"
                 pattern="[0-9]*"

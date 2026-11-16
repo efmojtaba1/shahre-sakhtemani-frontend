@@ -219,7 +219,7 @@ export function ExportActions({ onCsv, onPdf }: { onCsv?: () => void; onPdf?: ()
       {onPdf && (
         <button
           onClick={onPdf}
-          title="خروجی PDF"
+          title="PDF"
           className="flex size-9 items-center justify-center rounded-lg border border-border-subtle text-xs text-ink-secondary hover:bg-surface-muted"
         >
           PDF

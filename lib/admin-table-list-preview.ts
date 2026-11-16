@@ -170,5 +170,43 @@ export function openAdminTableListPrintPreview<T>(
 ): void {
   const html = buildAdminTableListPreviewHtml({ rows, columns, labels, locale });
   const printWindow = openHtmlPreview(html);
-  printWindow?.focus();
+  if (printWindow) {
+    printWindow.focus();
+    return;
+  }
+
+  // Popup blockers can reject the new tab without providing visible feedback.
+  // Print from an iframe instead so the list still reaches the browser print UI.
+  const iframe = document.createElement("iframe");
+  iframe.title = "admin-list-print";
+  iframe.style.cssText =
+    "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;z-index:-1";
+
+  const cleanup = () => {
+    window.clearTimeout(cleanupTimer);
+    iframe.remove();
+  };
+  let cleanupTimer = 0;
+
+  iframe.addEventListener(
+    "load",
+    () => {
+      const frameWindow = iframe.contentWindow;
+      if (!frameWindow) {
+        cleanup();
+        return;
+      }
+
+      frameWindow.addEventListener("afterprint", cleanup, { once: true });
+      cleanupTimer = window.setTimeout(cleanup, 120_000);
+      window.setTimeout(() => {
+        frameWindow.focus();
+        frameWindow.print();
+      }, 100);
+    },
+    { once: true }
+  );
+
+  iframe.srcdoc = html;
+  document.body.appendChild(iframe);
 }

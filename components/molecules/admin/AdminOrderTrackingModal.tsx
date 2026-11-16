@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Input } from "@/components/atoms/Input";
-import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { AdminBarcodeScanModal } from "@/components/molecules/admin/AdminBarcodeScanModal";
@@ -103,25 +102,13 @@ export function AdminOrderTrackingModal({
         onSubmit={handleSubmit}
         className="relative z-10 flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl dark:border-white/10 dark:bg-zinc-800"
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 dark:border-white/10">
+        <div className="flex shrink-0 items-center border-b border-gray-100 px-4 py-3 dark:border-white/10">
           <h3
             id="admin-order-tracking-title"
             className="font-dana-demibold text-sm text-zinc-700 dark:text-white"
           >
             {t("admin.trackingModal.title")}
           </h3>
-          <button
-            type="button"
-            onClick={() => {
-              setScanOpen(false);
-              onClose();
-            }}
-            disabled={isSubmitting}
-            className={ADMIN_SECONDARY_ACTION_CLASS}
-          >
-            <AdminBackIcon />
-            <span>{t("common.close")}</span>
-          </button>
         </div>
         <div className="flex flex-col gap-4 px-4 py-4">
           <p className="text-sm font-dana text-gray-500 dark:text-gray-400">
@@ -142,6 +129,7 @@ export function AdminOrderTrackingModal({
             autoComplete="off"
             spellCheck={false}
             autoFocus
+            trailingSlotPosition="right"
             trailingSlot={
               <AdminBarcodeScanButton
                 onScan={(code) => {

@@ -301,7 +301,8 @@ export function AdminBulkShipPanel() {
             {t("admin.barcode")}
           </label>
           {/* دکمهٔ اسکن داخل فیلد، گوشهٔ انتهایی (راست برای فیلد LTR) —
-              هم‌الگو با endAction بقیهٔ پنل‌ها؛ pe-12 جای آیکون را رزرو می‌کند */}
+              هم‌الگو با endAction بقیهٔ پنل‌ها؛ pe-14 جای آیکون را رزرو می‌کند و
+              text-right پلیس‌هولدر/متن را کنار آیکون راست‌چین می‌کند */}
           <div className="relative">
             <input
               ref={inputRef}
@@ -313,7 +314,7 @@ export function AdminBulkShipPanel() {
               placeholder={t("admin.bulkShipScanPlaceholder")}
               onKeyDown={handleKeyDown}
               disabled={bulkShip.isPending}
-              className="min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 pe-12 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 disabled:opacity-50 dark:border-white/20 dark:bg-zinc-800 dark:text-white"
+              className="min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 pe-14 text-right text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 disabled:opacity-50 dark:border-white/20 dark:bg-zinc-800 dark:text-white"
             />
             <span className="absolute inset-y-0 right-2 z-10 flex items-center">
               <AdminBarcodeScanButton

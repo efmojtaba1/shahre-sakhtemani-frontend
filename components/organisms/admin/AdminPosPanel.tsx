@@ -1871,6 +1871,7 @@ export function AdminPosPanel() {
               : { name: customer.name, mobile: customer.phone }
           }
           editUser={editingCustomerProfile ? editingCustomerProfileUser ?? undefined : undefined}
+          focusMobileOnMount={!editingCustomerProfile}
           submitLabel={
             editingCustomerProfile
               ? t("admin.posEditCustomerAndContinue")
@@ -2601,15 +2602,6 @@ export function AdminPosPanel() {
                 onKeyDown={handleCustomerNameKeyDown}
                 onChange={(event) => {
                   const name = event.target.value;
-                  if (locale === "fa" && name.length === 0) {
-                    const input = event.currentTarget;
-                    window.requestAnimationFrame(() => {
-                      input.dir = "rtl";
-                      input.style.direction = "rtl";
-                      input.style.textAlign = "right";
-                      input.setSelectionRange(0, 0);
-                    });
-                  }
                   setCustomer((current) => ({
                     name,
                     phone: selectedCustomerId === null ? current.phone : "",
