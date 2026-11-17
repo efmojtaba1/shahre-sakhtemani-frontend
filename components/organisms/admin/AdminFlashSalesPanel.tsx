@@ -389,7 +389,10 @@ export function AdminFlashSalesPanel() {
                         is_active: sale.is_active,
                       },
                       {
-                        onSuccess: () => done(),
+                        // onSuccess عمداً done را صدا نمی‌زند: مقدار بهینه تا
+                        // رسیدن refetch (تأیید سرور) نمایش داده می‌شود و پرش
+                        // عدد به مقدار قبلی رخ نمی‌دهد؛ پاک‌شدن در رندر وقتی
+                        // saleQuantity به مقدار کامیت‌شده رسید انجام می‌شود.
                         onError: (e) => {
                           onError(e);
                           done();

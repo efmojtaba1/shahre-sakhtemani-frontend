@@ -1075,7 +1075,7 @@
     "purchaseListPrintAt": "تاريخ الطباعة: {date}",
     "printPurchaseList": "طباعة قائمة الشراء",
     "posTitle": "فروش حضوری",
-    "posSearchPlaceholder": "بارکد، شماره انبار یا نام محصول...",
+    "posSearchPlaceholder": "بارکد، شماره انبار یا نام محصول",
     "posSearchHint": "با اسکنر بارکد یا تایپ دستی جستجو کنید — Enter اولین محصول را اضافه می‌کند",
     "posNoResults": "محصولی پیدا نشد",
     "posQty": "تعداد",

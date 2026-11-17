@@ -3,7 +3,6 @@
 import type { ReactNode, RefObject } from "react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useIsMobileView } from "@/hooks/use-is-mobile-view";
-import { useRtlTextField } from "@/hooks/use-rtl-text-field";
 
 /** ring بیرونی با overflow والد بریده می‌شد — هاله فوکوس با inset داخل همان قاب */
 const SEARCH_SHELL_CLASS =
@@ -45,11 +44,8 @@ export function AdminPanelSearchBar({
 }: AdminPanelSearchBarProps) {
   const { t, dir: localeDir } = useLocale();
   const isMobileView = useIsMobileView();
-  const { ref, dir, rtlClass, wrapOnChange } = useRtlTextField(
-    localeDir,
-    undefined,
-    value
-  );
+  // تراز و جهت فیلد کاملاً با CSS قفل شده (.admin-search-rtl) — نوشتن استایل
+  // inline در هر کلید (enforce هوک) باعث پرش کرسر در تایپ/پاک‌کردن می‌شد.
 
   return (
     <div className={SEARCH_SHELL_CLASS}>
@@ -81,14 +77,11 @@ export function AdminPanelSearchBar({
           </svg>
         </span>
         <input
-          ref={(el) => {
-            ref.current = el;
-            if (inputRef) inputRef.current = el;
-          }}
+          ref={inputRef}
           type="search"
-          dir={dir}
+          dir={localeDir}
           value={value}
-          onChange={wrapOnChange((e) => onChange(e.target.value))}
+          onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder={
             isMobileView && placeholderMobile
@@ -96,7 +89,7 @@ export function AdminPanelSearchBar({
               : placeholder ?? t("common.search")
           }
           aria-label={t("common.search")}
-          className={`h-full w-full border-0 bg-transparent ${leading ? "ps-14" : "ps-12"} ${endAction ? "pe-12" : "pe-3"} text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${rtlClass} ${localeDir === "rtl" ? "admin-search-rtl" : ""} ${inputClassName}`.trim()}
+          className={`h-full w-full border-0 bg-transparent ${leading ? "ps-14" : "ps-12"} ${endAction ? "pe-12" : "pe-3"} text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${localeDir === "rtl" ? "admin-search-rtl" : "ltr-field text-left placeholder:text-left"} ${inputClassName}`.trim()}
         />
       </div>
       {trailing ? (
