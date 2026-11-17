@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { toast } from "react-toastify";
@@ -25,8 +25,6 @@ export function AdminPosTerminalSettings() {
   const [timeoutSeconds, setTimeoutSeconds] = useState(
     POS_TERMINAL_DEFAULT_TIMEOUT_MS / 1000
   );
-  const rootRef = useRef<HTMLDivElement>(null);
-
   // مقادیر هر بار روی باز شدن پاپ‌آور از localStorage خوانده می‌شوند —
   // نه در effect مونت (setState همزمان در effect ممنوع است) و نه در رندر
   // (ناسازگاری hydration با سرور).
@@ -41,15 +39,6 @@ export function AdminPosTerminalSettings() {
     }
     setOpen((value) => !value);
   }
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open]);
 
   function save() {
     const trimmedUrl = url.trim();
@@ -70,21 +59,40 @@ export function AdminPosTerminalSettings() {
   }
 
   return (
-    <div ref={rootRef} className="relative">
+    <div className="relative flex">
       <button
         type="button"
         aria-label={t("admin.posTerminalSettingsTitle")}
         title={t("admin.posTerminalSettingsTitle")}
         onClick={toggle}
-        className="flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
+        className="flex w-[34px] cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
       >
         <Icon name="cog-6-tooth" className="h-5 w-5" />
       </button>
       {open && (
-        <div className="dropdown-scroll absolute inset-x-0 top-full z-[140] mt-1 w-64 rounded-xl border border-gray-200 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-zinc-900 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0">
-          <p className="mb-2 font-dana-demibold text-sm text-zinc-800 dark:text-white">
-            {t("admin.posTerminalSettingsTitle")}
-          </p>
+        <div
+          className="fixed inset-0 z-[140] flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setOpen(false)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="w-full max-w-xs rounded-3xl bg-white p-5 shadow-2xl dark:bg-zinc-900"
+            onClick={(event) => event.stopPropagation()}
+          >
+          <div className="mb-3 flex items-center justify-between">
+            <p className="font-dana-demibold text-sm text-zinc-800 dark:text-white">
+              {t("admin.posTerminalSettingsTitle")}
+            </p>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label={t("common.close")}
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-zinc-700 dark:hover:bg-white/10 dark:hover:text-white"
+            >
+              <Icon name="x-mark" className="h-4 w-4" />
+            </button>
+          </div>
           <label className="mb-2 flex cursor-pointer items-center gap-2 text-xs font-dana text-zinc-700 dark:text-gray-300">
             <input
               type="checkbox"
@@ -122,6 +130,7 @@ export function AdminPosTerminalSettings() {
           >
             {t("common.save")}
           </button>
+          </div>
         </div>
       )}
     </div>

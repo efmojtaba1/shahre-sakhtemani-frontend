@@ -2872,7 +2872,7 @@ export function AdminPosPanel() {
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             {t("admin.posInvoicesTab")}
           </span>
-          <div className="flex min-h-0 flex-1 items-center gap-1.5">
+          <div className="flex min-h-0 flex-1 items-stretch gap-1.5">
             <button
               type="button"
               onClick={() => setShowInvoicesForm(true)}
