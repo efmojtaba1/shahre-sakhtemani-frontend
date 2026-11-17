@@ -1163,7 +1163,6 @@ export function AdminPosPanel() {
     if (
       event.key !== "Enter" ||
       issueInvoice ||
-      isProforma ||
       !phoneEditable
     ) {
       return;
