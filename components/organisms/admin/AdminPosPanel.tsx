@@ -2144,7 +2144,7 @@ export function AdminPosPanel() {
               : t("admin.posPaymentDescription")}
           </span>
         )}
-        <AdminPosTerminalSettings />
+        <span />
       </div>
       <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
         {paymentRows.map((row, idx) => (
@@ -2872,19 +2872,23 @@ export function AdminPosPanel() {
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             {t("admin.posInvoicesTab")}
           </span>
-          <button
-            type="button"
-            onClick={() => setShowInvoicesForm(true)}
-            className="flex min-h-0 flex-1 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana-demibold text-zinc-700 transition hover:border-orange-300/60 hover:bg-orange-50 dark:border-white/10 dark:bg-zinc-800 dark:text-white dark:hover:bg-orange-500/10"
-          >
-            <Icon name="document-text" className="h-4 w-4" />
-            مشاهده
-            {recentOrders.length > 0 && (
-              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
-                {formatIntegerDigits(recentOrders.length, locale)}
-              </span>
-            )}
-          </button>
+          <div className="flex min-h-0 flex-1 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowInvoicesForm(true)}
+              className="flex min-h-0 flex-1 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana-demibold text-zinc-700 transition hover:border-orange-300/60 hover:bg-orange-50 dark:border-white/10 dark:bg-zinc-800 dark:text-white dark:hover:bg-orange-500/10"
+            >
+              <Icon name="document-text" className="h-4 w-4" />
+              مشاهده
+              {recentOrders.length > 0 && (
+                <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
+                  {formatIntegerDigits(recentOrders.length, locale)}
+                </span>
+              )}
+            </button>
+            {/* تنظیمات کارتخوان — سمت چپ دکمه فاکتورهای امروز؛ هم‌اندازه دکمه افزودن روش پرداخت و بدون بوردر */}
+            <AdminPosTerminalSettings />
+          </div>
         </div>
       </div>
 
