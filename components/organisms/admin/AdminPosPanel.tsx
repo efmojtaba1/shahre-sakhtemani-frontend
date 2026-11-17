@@ -2144,7 +2144,12 @@ export function AdminPosPanel() {
               : t("admin.posPaymentDescription")}
           </span>
         )}
-        <span />
+        {/* تنظیمات کارتخوان — بین ستون توضیحات و دکمه افزودن؛ فقط وقتی روش کارتخوان انتخاب شده */}
+        {paymentRows.some((row) => row.method === "pos") ? (
+          <AdminPosTerminalSettings />
+        ) : (
+          <span />
+        )}
       </div>
       <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
         {paymentRows.map((row, idx) => (
@@ -2608,10 +2613,6 @@ export function AdminPosPanel() {
 
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
-      {/* تنظیمات کارتخوان — گوشه بالا سمت چپ فرم، داخل گوشه گرد (فقط دسکتاپ) */}
-      <div className="absolute left-1.5 top-1.5 z-10 max-lg:hidden">
-        <AdminPosTerminalSettings />
-      </div>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
       <div className={`shrink-0 ${isProforma
         ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[1fr_1fr_auto_auto]"

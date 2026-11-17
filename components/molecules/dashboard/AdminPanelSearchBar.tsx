@@ -78,10 +78,23 @@ export function AdminPanelSearchBar({
         </span>
         <input
           ref={inputRef}
-          type="search"
+          type="text"
+          autoComplete="off"
           dir={localeDir}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            onChange(e.target.value);
+            // پس از پاک‌کردن کامل، کرسر در برخی مرورگرها به لبهٔ چپ فیلد
+            // می‌چسبد — به ابتدای منطقی (راست در RTL) برگردانده می‌شود.
+            if (localeDir === "rtl" && e.target.value === "") {
+              const el = e.target;
+              requestAnimationFrame(() => {
+                if (document.activeElement === el && el.value === "") {
+                  el.setSelectionRange(0, 0);
+                }
+              });
+            }
+          }}
           onKeyDown={onKeyDown}
           placeholder={
             isMobileView && placeholderMobile

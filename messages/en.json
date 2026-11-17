@@ -1154,6 +1154,7 @@
     "purchaseListSubtitle": "{count} items below reorder point — {shortage} units short in total",
     "purchaseListSearchPlaceholder": "Search product, SKU or variant…",
     "purchaseListEmpty": "Nothing is below the reorder point. All products have enough stock.",
+    "purchaseListEmptyMobile": "Nothing is below the reorder point.\nAll products have enough stock.",
     "purchaseListEmptySearch": "No items match your search.",
     "purchaseListLoadError": "Failed to load the purchase list.",
     "purchaseListColProduct": "Product",

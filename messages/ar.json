@@ -1061,6 +1061,7 @@
     "purchaseListSubtitle": "{count} عنصر أقل من نقطة الطلب — إجمالي النقص {shortage} وحدة",
     "purchaseListSearchPlaceholder": "ابحث عن المنتج أو SKU أو التنويع…",
     "purchaseListEmpty": "لا يوجد شيء أقل من نقطة الطلب. جميع المنتجات لديها مخزون كافٍ.",
+    "purchaseListEmptyMobile": "لا يوجد شيء أقل من نقطة الطلب.\nجميع المنتجات لديها مخزون كافٍ.",
     "purchaseListEmptySearch": "لا توجد عناصر تطابق بحثك.",
     "purchaseListLoadError": "فشل تحميل قائمة الشراء.",
     "purchaseListColProduct": "المنتج",

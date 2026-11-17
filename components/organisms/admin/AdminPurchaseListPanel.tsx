@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { useIsMobileView } from "@/hooks/use-is-mobile-view";
 import { formatIntegerDigits } from "@/lib/i18n/format";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -35,6 +36,7 @@ function variantLabel(item: PurchaseListItem): string {
 
 export function AdminPurchaseListPanel() {
   const { t, locale } = useLocale();
+  const isMobileView = useIsMobileView();
   const { formatMoney, unitLabel } = useCurrency();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
@@ -286,7 +288,9 @@ export function AdminPurchaseListPanel() {
           emptyMessage={
             searchQuery
               ? t("admin.purchaseListEmptySearch")
-              : t("admin.purchaseListEmpty")
+              : isMobileView
+                ? t("admin.purchaseListEmptyMobile")
+                : t("admin.purchaseListEmpty")
           }
           wrapperClassName="rounded-none border-0"
           scrollable={false}

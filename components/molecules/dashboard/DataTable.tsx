@@ -96,7 +96,7 @@ export function DataTable<T extends { id: number | string }>({
     : `${HEADER_CLASS}`;
   if (data.length === 0) {
     return (
-      <p className="text-center py-12 text-sm font-dana text-gray-500">
+      <p className="whitespace-pre-line text-center py-12 text-sm font-dana text-gray-500">
         {emptyMessage}
       </p>
     );
