@@ -59,15 +59,15 @@ export function AdminPosTerminalSettings() {
   }
 
   return (
-    <div className="relative flex">
+    <div className="relative">
       <button
         type="button"
         aria-label={t("admin.posTerminalSettingsTitle")}
         title={t("admin.posTerminalSettingsTitle")}
         onClick={toggle}
-        className="flex w-[34px] cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
+        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
       >
-        <Icon name="cog-6-tooth" className="h-5 w-5" />
+        <Icon name="cog-6-tooth" className="h-4 w-4" />
       </button>
       {open && (
         <div

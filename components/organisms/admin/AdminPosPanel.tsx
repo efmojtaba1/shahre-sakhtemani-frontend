@@ -2608,6 +2608,10 @@ export function AdminPosPanel() {
 
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
+      {/* تنظیمات کارتخوان — گوشه بالا سمت چپ فرم، داخل گوشه گرد (فقط دسکتاپ) */}
+      <div className="absolute left-1.5 top-1.5 z-10 max-lg:hidden">
+        <AdminPosTerminalSettings />
+      </div>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
       <div className={`shrink-0 ${isProforma
         ? "grid grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[1fr_1fr_auto_auto]"
@@ -2872,23 +2876,19 @@ export function AdminPosPanel() {
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             {t("admin.posInvoicesTab")}
           </span>
-          <div className="flex min-h-0 flex-1 items-stretch gap-1.5">
-            <button
-              type="button"
-              onClick={() => setShowInvoicesForm(true)}
-              className="flex min-h-0 flex-1 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana-demibold text-zinc-700 transition hover:border-orange-300/60 hover:bg-orange-50 dark:border-white/10 dark:bg-zinc-800 dark:text-white dark:hover:bg-orange-500/10"
-            >
-              <Icon name="document-text" className="h-4 w-4" />
-              مشاهده
-              {recentOrders.length > 0 && (
-                <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
-                  {formatIntegerDigits(recentOrders.length, locale)}
-                </span>
-              )}
-            </button>
-            {/* تنظیمات کارتخوان — سمت چپ دکمه فاکتورهای امروز؛ هم‌اندازه دکمه افزودن روش پرداخت و بدون بوردر */}
-            <AdminPosTerminalSettings />
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowInvoicesForm(true)}
+            className="flex min-h-0 flex-1 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana-demibold text-zinc-700 transition hover:border-orange-300/60 hover:bg-orange-50 dark:border-white/10 dark:bg-zinc-800 dark:text-white dark:hover:bg-orange-500/10"
+          >
+            <Icon name="document-text" className="h-4 w-4" />
+            مشاهده
+            {recentOrders.length > 0 && (
+              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
+                {formatIntegerDigits(recentOrders.length, locale)}
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
