@@ -148,10 +148,15 @@ body {
 
 /* ── نوار جستجوی پنل ادمین در RTL — جهت و تراز از اولین paint قفل باشد.
    چرخش dir مرورگر بعد از تایپ یا set برنامه‌ای مقدار (مثل اسکن بارکد) نباید
-   placeholder را چپ‌چین کند ── */
+   placeholder را چپ‌چین کند؛ !important از هر استایل inline و کلاس دیگری
+   قوی‌تر است ── */
 .admin-search-rtl {
   direction: rtl;
-  text-align: right;
+  text-align: right !important;
+}
+.admin-search-rtl::placeholder {
+  direction: rtl;
+  text-align: right !important;
 }
 
 /* ── فرم ایجاد کاربر ادمین — ردیف دوم در حالت نقش همکاری (فروشنده/تامین‌کننده):
