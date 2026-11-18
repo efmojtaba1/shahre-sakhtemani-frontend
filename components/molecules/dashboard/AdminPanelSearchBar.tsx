@@ -22,6 +22,8 @@ interface AdminPanelSearchBarProps {
   endAction?: ReactNode;
   /** کلاس اضافه روی input جستجو */
   inputClassName?: string;
+  /** محل آیکون جستجو: start (پیش‌فرض، سمت راست در RTL) یا end (سمت چپ در RTL) */
+  iconPosition?: "start" | "end";
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   /** ریف بیرونی روی input جستجو — برای فوکوس برنامه‌ای (مثلاً POS بعد از انتخاب مشتری) */
   inputRef?: RefObject<HTMLInputElement | null>;
@@ -39,9 +41,11 @@ export function AdminPanelSearchBar({
   leading,
   endAction,
   inputClassName = "",
+  iconPosition = "start",
   onKeyDown,
   inputRef,
 }: AdminPanelSearchBarProps) {
+  const iconAtEnd = iconPosition === "end";
   const { t, dir: localeDir } = useLocale();
   const isMobileView = useIsMobileView();
   // تراز و جهت فیلد کاملاً با CSS قفل شده (.admin-search-rtl) — نوشتن استایل
@@ -58,7 +62,7 @@ export function AdminPanelSearchBar({
         ) : null}
         <span
           className={`pointer-events-none absolute inset-y-0 flex items-center text-gray-400 dark:text-gray-300 ${
-            leading ? "start-10" : "start-4"
+            iconAtEnd ? "end-4" : leading ? "start-10" : "start-4"
           }`}
         >
           <svg
@@ -102,7 +106,7 @@ export function AdminPanelSearchBar({
               : placeholder ?? t("common.search")
           }
           aria-label={t("common.search")}
-          className={`h-full w-full border-0 bg-transparent ${leading ? "ps-14" : "ps-12"} ${endAction ? "pe-12" : "pe-3"} text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${localeDir === "rtl" ? "admin-search-rtl" : "ltr-field text-left placeholder:text-left"} ${inputClassName}`.trim()}
+          className={`h-full w-full border-0 bg-transparent ${iconAtEnd ? "ps-3 pe-12" : `${leading ? "ps-14" : "ps-12"} ${endAction ? "pe-12" : "pe-3"}`} text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${localeDir === "rtl" ? "admin-search-rtl" : "ltr-field text-left placeholder:text-left"} ${inputClassName}`.trim()}
         />
       </div>
       {trailing ? (

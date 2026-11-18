@@ -220,31 +220,37 @@ export function AdminMarketPricesPanel() {
     {
       key: "product",
       header: "کالا",
+      className: "whitespace-nowrap",
       render: (r: AdminMarketPriceRow) => <span className="text-ink">{r.product ?? "—"}</span>,
     },
     {
       key: "unit",
       header: "واحد",
+      className: "whitespace-nowrap",
       render: (r: AdminMarketPriceRow) => <span className="text-ink-muted">{r.unit ?? "—"}</span>,
     },
     {
       key: "low",
       header: "پایین‌ترین",
+      className: "whitespace-nowrap",
       render: (r: AdminMarketPriceRow) => <span className="num">{r.low ? formatMoney(Number(r.low)) : "—"}</span>,
     },
     {
       key: "avg",
       header: "میانگین",
+      className: "whitespace-nowrap",
       render: (r: AdminMarketPriceRow) => <span className="num font-bold">{r.avg ? formatMoney(Number(r.avg)) : "—"}</span>,
     },
     {
       key: "high",
       header: "بالاترین",
+      className: "whitespace-nowrap",
       render: (r: AdminMarketPriceRow) => <span className="num">{r.high ? formatMoney(Number(r.high)) : "—"}</span>,
     },
     {
       key: "our_price",
       header: "قیمت ما",
+      className: "whitespace-nowrap",
       render: (r: AdminMarketPriceRow) => (
         <span className="num text-brand">{r.our_price ? formatMoney(Number(r.our_price)) : "—"}</span>
       ),
@@ -252,6 +258,7 @@ export function AdminMarketPricesPanel() {
     {
       key: "trend",
       header: "روند",
+      className: "whitespace-nowrap",
       render: (r: AdminMarketPriceRow) =>
         r.trend === "up" ? (
           <span className="text-danger">▲</span>
@@ -277,10 +284,18 @@ export function AdminMarketPricesPanel() {
         </button>
       </div>
 
-      <AdminPanelSearchBar value={searchQuery} onChange={setSearchQuery} placeholder="جستجوی کالا..." />
+      <AdminPanelSearchBar value={searchQuery} onChange={setSearchQuery} placeholder="جستجوی کالا..." iconPosition="end" />
 
       <AdminListWithScrollbarRail snapOnMobile contentKey={`market-prices-${filtered.length}`}>
-        <DataTable columns={columns} data={filtered} emptyMessage="قیمتی یافت نشد" />
+        <DataTable
+          columns={columns}
+          data={filtered}
+          emptyMessage="قیمتی یافت نشد"
+          wrapperClassName="rounded-none border-0"
+          scrollable={false}
+          stickyHeader
+          tableClassName="min-w-0 lg:min-w-[32rem]"
+        />
       </AdminListWithScrollbarRail>
 
       <MarketPriceFormModal open={modalOpen} onClose={() => setModalOpen(false)} />
