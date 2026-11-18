@@ -1,18 +1,32 @@
 "use client";
 
-import { useRef, useState } from "react";
-import Image from "next/image";
-import { Button } from "@/components/atoms/Button";
-import { ImageUploader } from "@/components/organisms/ImageUploader";
+import { useMemo, useRef, useState } from "react";
+import { Input } from "@/components/atoms/Input";
+import { Textarea } from "@/components/atoms/Textarea";
+import { Icon } from "@/components/atoms/Icon";
+import {
+  FORM_FIELD_LABEL_CLASS,
+  FORM_PANEL_CLASS,
+  LABEL_TO_FIELD_CLASS,
+  PRODUCT_IMAGE_CELL_INNER,
+  PRODUCT_IMAGE_CELL_SHELL,
+  PRODUCT_IMAGE_GRID_CLASS,
+  PRODUCT_TAB_ACTIVE_CLASS,
+  PRODUCT_TAB_IDLE_CLASS,
+  SPECS_TAB_CLASS,
+  TAB_CONTENT_CLASS,
+} from "@/components/organisms/admin/AdminProductForm";
 import {
   useAdminPostProductSearch,
   type AdminPost,
   type AdminPostFormValues,
   type AdminPostProduct,
 } from "@/hooks/queries/use-admin-posts";
-import { ADMIN_USER_PANEL_CLASS } from "@/lib/admin-user-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
-import type { ImageUploadSuccess } from "@/types/upload";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
+import { appToast } from "@/lib/toast";
+import { prepareImageForUpload } from "@/lib/upload/prepare-image-client";
+import { uploadImage } from "@/lib/upload/client";
 
 const STATUS_OPTIONS = [
   { value: 0, label: "پیش‌نویس" },
@@ -21,27 +35,56 @@ const STATUS_OPTIONS = [
   { value: 3, label: "بایگانی شده" },
 ];
 
+const TABS = [
+  { id: 1, label: "مشخصات", mobile: "مشخصات" },
+  { id: 2, label: "متن مقاله", mobile: "متن" },
+  { id: 3, label: "تصاویر", mobile: "تصاویر" },
+  { id: 4, label: "محصولات مرتبط", mobile: "محصولات" },
+  { id: 5, label: "بررسی و انتشار", mobile: "انتشار" },
+] as const;
+
 const MAX_GALLERY = 20;
 const MAX_PRODUCTS = 50;
 const WORDS_PER_MINUTE = 200;
 
-const CARD = "flex flex-col gap-3 rounded-2xl border border-gray-100 bg-white p-4 dark:border-white/10 dark:bg-zinc-800";
-const LABEL = "text-sm font-medium text-zinc-600 dark:text-gray-300";
-const HINT = "text-xs text-zinc-400 dark:text-zinc-500";
-const INPUT = "h-11 w-full rounded-xl bg-field px-4 text-sm text-zinc-700 outline-none dark:text-white";
-const SMALL_BUTTON = "rounded-lg border border-gray-200 px-2 py-1 text-xs text-zinc-600 hover:bg-gray-50 disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
+const INPUT_CLASS =
+  "h-10 w-full rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none dark:text-white";
+const ARTICLE_TEXTAREA_CLASS =
+  "no-scrollbar min-h-[14rem] w-full flex-1 py-2 pe-1 text-sm leading-7 lg:min-h-0";
+const SMALL_ACTION_CLASS =
+  "rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
+const MAIN_COVER_CELL_CLASS =
+  "relative aspect-[16/9] w-full overflow-hidden rounded-xl border-2 border-orange-400";
+const EMPTY_PICK_CLASS =
+  "flex w-full flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 text-xs font-dana text-gray-500 hover:border-orange-300/60 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 cursor-pointer";
 
-interface GalleryDraft {
+interface ArticleImage {
   key: string;
-  path: string;
   url: string;
+  path: string | null;
   alt: string;
+  uploading: boolean;
+}
+
+interface AdminPostFormProps {
+  initial?: AdminPost | null;
+  submitLabel: string;
+  pending: boolean;
+  serverError: string | null;
+  onSubmit: (values: AdminPostFormValues) => void;
+  onCancel: () => void;
 }
 
 function pathFromUrl(url: string): string | null {
   const marker = "/uploads/";
   const index = url.indexOf(marker);
   return index === -1 ? null : url.slice(index + marker.length);
+}
+
+function newKey() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random()}`;
 }
 
 function toLocalInput(iso: string | null | undefined): string {
@@ -60,17 +103,17 @@ function moveItem<T>(list: T[], index: number, delta: number): T[] {
   return next;
 }
 
-interface AdminPostFormProps {
-  initial?: AdminPost | null;
-  submitLabel: string;
-  pending: boolean;
-  serverError: string | null;
-  onSubmit: (values: AdminPostFormValues) => void;
-  onCancel: () => void;
+async function uploadArticleFile(file: File, previewUrl: string) {
+  const prepared = await prepareImageForUpload(file, previewUrl);
+  return uploadImage({
+    file: prepared.file,
+    category: "blogs",
+    originalWidth: prepared.originalWidth,
+  });
 }
 
 /**
- * فرم مشترک ایجاد و ویرایش مقاله — تصویر شاخص، گالری، محصولات مرتبط، فهرست مطالب
+ * فرم مشترک ایجاد و ویرایش مقاله — تب‌بندی و استایل فرم محصول
  */
 export function AdminPostForm({
   initial,
@@ -81,6 +124,9 @@ export function AdminPostForm({
   onCancel,
 }: AdminPostFormProps) {
   const contentRef = useRef<HTMLTextAreaElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const [activeTab, setActiveTab] = useState(1);
   const [title, setTitle] = useState(initial?.translations?.fa?.title ?? initial?.title ?? "");
   const [slug, setSlug] = useState(initial?.translations?.fa?.slug ?? initial?.slug ?? "");
   const [content, setContent] = useState(initial?.translations?.fa?.content ?? initial?.content ?? "");
@@ -88,16 +134,27 @@ export function AdminPostForm({
     typeof initial?.status === "number" ? initial.status : (initial?.status?.value ?? 0)
   );
   const [publishedAt, setPublishedAt] = useState(toLocalInput(initial?.published_at));
-  const [coverUrl, setCoverUrl] = useState<string | null>(initial?.image_url ?? null);
-  const [coverPath, setCoverPath] = useState<string | null>(null);
-  const [coverKey, setCoverKey] = useState(0);
-  const [gallery, setGallery] = useState<GalleryDraft[]>(
-    (initial?.gallery ?? []).flatMap((img) => {
-      const path = pathFromUrl(img.url);
-      return path ? [{ key: `${img.id}`, path, url: img.url, alt: img.alt ?? "" }] : [];
-    })
+  const [cover, setCover] = useState<ArticleImage | null>(() =>
+    initial?.image_url
+      ? {
+          key: "cover",
+          url: initial.image_url,
+          path: pathFromUrl(initial.image_url),
+          alt: "",
+          uploading: false,
+        }
+      : null
   );
-  const [galleryKey, setGalleryKey] = useState(0);
+  const [gallery, setGallery] = useState<ArticleImage[]>(() =>
+    (initial?.gallery ?? []).map((img) => ({
+      key: `saved-${img.id}`,
+      url: img.url,
+      path: pathFromUrl(img.url),
+      alt: img.alt ?? "",
+      uploading: false,
+    }))
+  );
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [products, setProducts] = useState<AdminPostProduct[]>(initial?.products ?? []);
   const [productQuery, setProductQuery] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -106,18 +163,24 @@ export function AdminPostForm({
 
   const words = content.trim() ? content.trim().split(/\s+/).length : 0;
   const readingMinutes = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
-  const headings = content
-    .split("\n")
-    .filter((line) => line.startsWith("## "))
-    .map((line) => line.slice(3).trim())
-    .filter(Boolean);
+  const headings = useMemo(
+    () =>
+      content
+        .split("\n")
+        .filter((line) => line.startsWith("## "))
+        .map((line) => line.slice(3).trim())
+        .filter(Boolean),
+    [content]
+  );
+  const selected = gallery.find((img) => img.key === selectedKey) ?? null;
+  const selectedIndex = selected ? gallery.indexOf(selected) : -1;
+  const anyUploading = !!cover?.uploading || gallery.some((img) => img.uploading);
 
   function insertAtLineStart(prefix: string) {
     const el = contentRef.current;
     const start = el?.selectionStart ?? content.length;
     const lineStart = start === 0 ? 0 : content.lastIndexOf("\n", start - 1) + 1;
-    const next = content.slice(0, lineStart) + prefix + content.slice(lineStart);
-    setContent(next);
+    setContent(content.slice(0, lineStart) + prefix + content.slice(lineStart));
     requestAnimationFrame(() => {
       el?.focus();
       const caret = start + prefix.length;
@@ -125,42 +188,55 @@ export function AdminPostForm({
     });
   }
 
-  function handleSubmit() {
-    setLocalError(null);
-    if (!title.trim() || !content.trim()) {
-      setLocalError("عنوان و متن مقاله الزامی هستند.");
+  async function pickCover(file: File) {
+    const key = newKey();
+    const previewUrl = URL.createObjectURL(file);
+    setCover({ key, url: previewUrl, path: null, alt: "", uploading: true });
+    const result = await uploadArticleFile(file, previewUrl);
+    if (!result.success) {
+      appToast.error(result.error);
+      setCover(null);
       return;
     }
-    if (!coverPath && !coverUrl) {
-      setLocalError("تصویر شاخص الزامی است.");
-      return;
-    }
-    onSubmit({
-      title: title.trim(),
-      content: content.trim(),
-      slug: slug.trim() || undefined,
-      status,
-      publishedAt: publishedAt || null,
-      tags: tagIds,
-      coverPath,
-      gallery: gallery.map((item) => ({ path: item.path, alt: item.alt.trim() })),
-      productIds: products.map((p) => p.id),
-    });
-  }
-
-  function handleCoverUploaded(result: ImageUploadSuccess) {
-    setCoverPath(result.path);
-    setCoverUrl(result.url);
-    setCoverKey((k) => k + 1);
-  }
-
-  function handleGalleryUploaded(result: ImageUploadSuccess) {
-    setGallery((prev) =>
-      prev.length >= MAX_GALLERY
-        ? prev
-        : [...prev, { key: result.path, path: result.path, url: result.url, alt: "" }]
+    setCover((prev) =>
+      prev && prev.key === key ? { ...prev, url: result.url, path: result.path, uploading: false } : prev
     );
-    setGalleryKey((k) => k + 1);
+  }
+
+  async function pickGallery(files: File[]) {
+    const room = MAX_GALLERY - gallery.length;
+    const picked = files.slice(0, Math.max(0, room));
+    if (!picked.length) return;
+    const placeholders = picked.map((file) => ({
+      key: newKey(),
+      file,
+      url: URL.createObjectURL(file),
+    }));
+    setGallery((prev) => [
+      ...prev,
+      ...placeholders.map((p) => ({ key: p.key, url: p.url, path: null, alt: "", uploading: true })),
+    ]);
+    setSelectedKey(placeholders[0].key);
+    await Promise.all(
+      placeholders.map(async (p) => {
+        const result = await uploadArticleFile(p.file, p.url);
+        if (!result.success) {
+          appToast.error(result.error);
+          setGallery((prev) => prev.filter((img) => img.key !== p.key));
+          return;
+        }
+        setGallery((prev) =>
+          prev.map((img) =>
+            img.key === p.key ? { ...img, url: result.url, path: result.path, uploading: false } : img
+          )
+        );
+      })
+    );
+  }
+
+  function removeGalleryImage(key: string) {
+    setGallery((prev) => prev.filter((img) => img.key !== key));
+    setSelectedKey((prev) => (prev === key ? null : prev));
   }
 
   function addProduct(product: AdminPostProduct) {
@@ -170,175 +246,386 @@ export function AdminPostForm({
     setProductQuery("");
   }
 
+  function validate(): { ok: true } | { ok: false; tab: number; message: string } {
+    if (!title.trim()) return { ok: false, tab: 1, message: "عنوان مقاله الزامی است." };
+    if (!content.trim()) return { ok: false, tab: 2, message: "متن مقاله الزامی است." };
+    if (anyUploading) return { ok: false, tab: 3, message: "لطفاً تا پایان آپلود تصاویر صبر کنید." };
+    if (!cover?.path) return { ok: false, tab: 3, message: "تصویر شاخص الزامی است." };
+    return { ok: true };
+  }
+
+  function handleSubmit(e?: React.FormEvent) {
+    e?.preventDefault();
+    setLocalError(null);
+    const check = validate();
+    if (!check.ok) {
+      setLocalError(check.message);
+      setActiveTab(check.tab);
+      return;
+    }
+    onSubmit({
+      title: title.trim(),
+      content: content.trim(),
+      slug: slug.trim() || undefined,
+      status,
+      publishedAt: publishedAt || null,
+      tags: tagIds,
+      coverPath: cover?.path ?? null,
+      gallery: gallery
+        .filter((img) => img.path)
+        .map((img) => ({ path: img.path as string, alt: img.alt.trim() })),
+      productIds: products.map((p) => p.id),
+    });
+  }
+
   const error = localError ?? serverError;
+  const isLast = activeTab === TABS.length;
 
   return (
-    <div className={ADMIN_USER_PANEL_CLASS}>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-2">
-          <div className={CARD}>
-            <label className={LABEL}>
-              عنوان مقاله <span className="text-red-500">*</span>
-            </label>
-            <input className={INPUT} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان مقاله را وارد کنید" />
-            <label className={LABEL}>نامک (slug)</label>
-            <input dir="ltr" className={INPUT} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="my-article" />
-            <p className={HINT}>برای آدرس انگلیسی مقاله. خالی بماند اشکالی ندارد.</p>
-          </div>
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-3 w-full">
+      <div className={`${FORM_PANEL_CLASS} relative`}>
+        <nav className="flex w-full shrink-0 items-stretch gap-1.5 px-4 pb-1 pt-1" aria-label="مراحل ثبت مقاله">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              aria-current={activeTab === tab.id ? "step" : undefined}
+              className={`min-w-0 flex-[1_1_auto] cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-xl px-2 py-1.5 text-center text-xs font-dana-medium transition-all lg:text-sm ${
+                activeTab === tab.id ? PRODUCT_TAB_ACTIVE_CLASS : PRODUCT_TAB_IDLE_CLASS
+              }`}
+            >
+              <span className="lg:hidden">{tab.mobile}</span>
+              <span className="hidden lg:inline">
+                {tab.id}. {tab.label}
+              </span>
+            </button>
+          ))}
+        </nav>
 
-          <div className={CARD}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className={LABEL}>
-                متن مقاله <span className="text-red-500">*</span>
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={SMALL_BUTTON} onClick={() => insertAtLineStart("## ")}>تیتر بخش (H2)</button>
-                <button type="button" className={SMALL_BUTTON} onClick={() => insertAtLineStart("### ")}>زیرتیتر (H3)</button>
-                <button type="button" className={SMALL_BUTTON} onClick={() => insertAtLineStart("- ")}>فهرست گلوله‌ای</button>
+        <div className={TAB_CONTENT_CLASS}>
+          {activeTab === 1 && (
+            <div className={SPECS_TAB_CLASS}>
+              <div className={LABEL_TO_FIELD_CLASS}>
+                <Input
+                  label="عنوان مقاله *"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="عنوان مقاله را وارد کنید"
+                />
               </div>
-            </div>
-            <textarea
-              ref={contentRef}
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              rows={16}
-              placeholder={"مقدمه را اینجا بنویسید.\n\n## عنوان بخش اول\nمتن بخش اول…"}
-              className="w-full rounded-xl bg-field px-4 py-3 text-sm leading-7 text-zinc-700 outline-none dark:text-white"
-            />
-            <p className={HINT}>
-              هر خط جدید با «## » تیتر بخش است و در فهرست مطالب نمایش داده می‌شود. فاصله‌ی خالی بین پاراگراف‌ها می‌گذارد.
-            </p>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400">
-              <span>{words.toLocaleString("fa-IR")} کلمه</span>
-              <span>زمان مطالعه: {readingMinutes.toLocaleString("fa-IR")} دقیقه</span>
-              <span>{headings.length.toLocaleString("fa-IR")} بخش</span>
-            </div>
-          </div>
-
-          <div className={CARD}>
-            <h3 className={LABEL}>فهرست مطالب</h3>
-            {headings.length === 0 ? (
-              <p className={HINT}>با افزودن تیتر بخش (H2) به متن، فهرست مطالب ساخته می‌شود.</p>
-            ) : (
-              <ol className="list-decimal space-y-1 pr-5 text-sm text-zinc-700 dark:text-gray-200">
-                {headings.map((h, i) => (
-                  <li key={`${h}-${i}`}>{h}</li>
-                ))}
-              </ol>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-4">
-          <div className={CARD}>
-            <label className={LABEL}>وضعیت</label>
-            <select value={status} onChange={(e) => setStatus(Number(e.target.value))} className={INPUT}>
-              {STATUS_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-            <label className={LABEL}>زمان انتشار</label>
-            <input type="datetime-local" dir="ltr" className={INPUT} value={publishedAt} onChange={(e) => setPublishedAt(e.target.value)} />
-            <p className={HINT}>اختیاری. برای زمان‌بندی انتشار، تاریخ آینده را انتخاب کنید.</p>
-          </div>
-
-          <div className={CARD}>
-            <label className={LABEL}>
-              تصویر شاخص <span className="text-red-500">*</span>
-            </label>
-            {coverUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={coverUrl} alt="تصویر شاخص" className="max-h-40 w-full rounded-xl border border-gray-200 object-cover dark:border-white/10" />
-            )}
-            <ImageUploader
-              key={`cover-${coverKey}`}
-              category="blogs"
-              label={coverUrl ? "جایگزینی تصویر شاخص" : "آپلود تصویر شاخص"}
-              showAdvancedOptions={false}
-              onUploaded={handleCoverUploaded}
-              className="max-w-none p-4 shadow-none"
-            />
-          </div>
-
-          <div className={CARD}>
-            <label className={LABEL}>گالری تصاویر ({gallery.length.toLocaleString("fa-IR")} از {MAX_GALLERY.toLocaleString("fa-IR")})</label>
-            {gallery.map((item, index) => (
-              <div key={item.key} className="flex items-start gap-2 rounded-xl border border-gray-100 p-2 dark:border-white/10">
-                <Image src={item.url} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-lg object-cover" unoptimized />
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <input
-                    className="h-9 w-full rounded-lg bg-field px-3 text-xs text-zinc-700 outline-none dark:text-white"
-                    value={item.alt}
-                    onChange={(e) => setGallery((prev) => prev.map((g, i) => (i === index ? { ...g, alt: e.target.value } : g)))}
-                    placeholder="توضیح تصویر (alt)"
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className={LABEL_TO_FIELD_CLASS}>
+                  <Input
+                    label="نامک (slug)"
+                    dir="ltr"
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                    placeholder="my-article"
                   />
-                  <div className="flex gap-1.5">
-                    <button type="button" className={SMALL_BUTTON} disabled={index === 0} onClick={() => setGallery((prev) => moveItem(prev, index, -1))}>بالا</button>
-                    <button type="button" className={SMALL_BUTTON} disabled={index === gallery.length - 1} onClick={() => setGallery((prev) => moveItem(prev, index, 1))}>پایین</button>
-                    <button type="button" className={SMALL_BUTTON} onClick={() => setGallery((prev) => prev.filter((_, i) => i !== index))}>حذف</button>
-                  </div>
+                </div>
+                <div className={LABEL_TO_FIELD_CLASS}>
+                  <span className={FORM_FIELD_LABEL_CLASS}>وضعیت</span>
+                  <select value={status} onChange={(e) => setStatus(Number(e.target.value))} className={INPUT_CLASS}>
+                    {STATUS_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
-            ))}
-            {gallery.length < MAX_GALLERY && (
-              <ImageUploader
-                key={`gallery-${galleryKey}`}
-                category="blogs"
-                label="افزودن تصویر به گالری"
-                showAdvancedOptions={false}
-                onUploaded={handleGalleryUploaded}
-                className="max-w-none p-4 shadow-none"
-              />
-            )}
-          </div>
+              <div className={LABEL_TO_FIELD_CLASS}>
+                <span className={FORM_FIELD_LABEL_CLASS}>زمان انتشار</span>
+                <input
+                  type="datetime-local"
+                  dir="ltr"
+                  value={publishedAt}
+                  onChange={(e) => setPublishedAt(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+                <p className="text-xs font-dana text-gray-500">اختیاری. برای زمان‌بندی انتشار، تاریخ آینده را انتخاب کنید.</p>
+              </div>
+            </div>
+          )}
 
-          <div className={CARD}>
-            <label className={LABEL}>محصولات مرتبط ({products.length.toLocaleString("fa-IR")})</label>
-            <input
-              className={INPUT}
-              value={productQuery}
-              onChange={(e) => setProductQuery(e.target.value)}
-              placeholder="جستجوی نام محصول…"
-            />
-            {productQuery.trim() && (
-              <ul className="max-h-48 divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-100 dark:divide-white/10 dark:border-white/10">
-                {(productSearch.data ?? []).length === 0 ? (
-                  <li className="p-3 text-xs text-zinc-500">{productSearch.isFetching ? "در حال جستجو…" : "محصولی یافت نشد"}</li>
-                ) : (
-                  (productSearch.data ?? []).map((product) => (
-                    <li key={product.id}>
-                      <button type="button" onClick={() => addProduct(product)} className="w-full p-2 text-right text-xs text-zinc-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-white/5">
-                        {product.name}
+          {activeTab === 2 && (
+            <div className={SPECS_TAB_CLASS}>
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+                <div className="ms-auto flex flex-wrap gap-1.5">
+                  <button type="button" className={SMALL_ACTION_CLASS} onClick={() => insertAtLineStart("## ")}>تیتر بخش (H2)</button>
+                  <button type="button" className={SMALL_ACTION_CLASS} onClick={() => insertAtLineStart("### ")}>زیرتیتر (H3)</button>
+                  <button type="button" className={SMALL_ACTION_CLASS} onClick={() => insertAtLineStart("- ")}>فهرست گلوله‌ای</button>
+                </div>
+              </div>
+              <Textarea
+                inputRef={contentRef}
+                label="متن مقاله *"
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                fillHeight
+                placeholder={"مقدمه را اینجا بنویسید.\n\n## عنوان بخش اول\nمتن بخش اول…"}
+                className={ARTICLE_TEXTAREA_CLASS}
+              />
+              <div className="flex shrink-0 flex-wrap items-center gap-4 text-xs font-dana text-gray-500">
+                <span>{words.toLocaleString("fa-IR")} کلمه</span>
+                <span>زمان مطالعه: {readingMinutes.toLocaleString("fa-IR")} دقیقه</span>
+                <span>{headings.length.toLocaleString("fa-IR")} بخش</span>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 3 && (
+            <div className={SPECS_TAB_CLASS}>
+              <div className={`${LABEL_TO_FIELD_CLASS} shrink-0`}>
+                <span className={FORM_FIELD_LABEL_CLASS}>تصویر شاخص *</span>
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void pickCover(file);
+                  }}
+                />
+                {cover ? (
+                  <div className={MAIN_COVER_CELL_CLASS}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={cover.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    {cover.uploading && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs font-dana text-white">
+                        در حال آپلود…
+                      </div>
+                    )}
+                    <div className="absolute bottom-2 left-2 flex gap-1.5">
+                      <button type="button" className={`${SMALL_ACTION_CLASS} bg-white/90 dark:bg-zinc-900/90`} onClick={() => coverInputRef.current?.click()} disabled={cover.uploading}>
+                        تعویض
                       </button>
+                      <button type="button" className={`${SMALL_ACTION_CLASS} bg-white/90 text-red-500 dark:bg-zinc-900/90`} onClick={() => setCover(null)} disabled={cover.uploading}>
+                        حذف
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => coverInputRef.current?.click()} className={`${EMPTY_PICK_CLASS} aspect-[16/9] max-h-40`}>
+                    <Icon name="plus" className="h-5 w-5 shrink-0" />
+                    انتخاب تصویر شاخص
+                  </button>
+                )}
+              </div>
+
+              <div className={`${LABEL_TO_FIELD_CLASS} flex min-h-0 flex-1 flex-col overflow-hidden`}>
+                <span className={`${FORM_FIELD_LABEL_CLASS} shrink-0`}>
+                  گالری مقاله ({gallery.length.toLocaleString("fa-IR")}/{MAX_GALLERY.toLocaleString("fa-IR")})
+                </span>
+                <input
+                  ref={galleryInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="sr-only"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    e.target.value = "";
+                    if (files.length) void pickGallery(files);
+                  }}
+                />
+                <div className={`${PRODUCT_IMAGE_GRID_CLASS} content-start`}>
+                  {gallery.map((img) => (
+                    <div key={img.key} className={PRODUCT_IMAGE_CELL_SHELL}>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedKey(img.key)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSelectedKey(img.key);
+                          }
+                        }}
+                        className={`${PRODUCT_IMAGE_CELL_INNER} cursor-pointer ${
+                          selectedKey === img.key ? "border-orange-400" : "border-gray-100 dark:border-white/10"
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={img.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                        {img.uploading && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-[10px] font-dana text-white">
+                            در حال آپلود…
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          aria-label="حذف تصویر"
+                          disabled={img.uploading}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeGalleryImage(img.key);
+                          }}
+                          className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500/90 text-xs text-white disabled:opacity-40"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  {gallery.length < MAX_GALLERY && (
+                    <div className={PRODUCT_IMAGE_CELL_SHELL}>
+                      <button
+                        type="button"
+                        aria-label="افزودن تصویر به گالری"
+                        onClick={() => galleryInputRef.current?.click()}
+                        className={`${PRODUCT_IMAGE_CELL_INNER} flex items-center justify-center border-dashed border-gray-300 text-zinc-500 hover:border-orange-300/60 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 cursor-pointer`}
+                      >
+                        <Icon name="plus" className="h-5 w-5 shrink-0" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {selected ? (
+                  <div className="flex shrink-0 flex-col gap-2 rounded-xl border border-gray-100 p-2 dark:border-white/10">
+                    <Input
+                      label="متن جایگزین تصویر (alt)"
+                      value={selected.alt}
+                      onChange={(e) =>
+                        setGallery((prev) => prev.map((img) => (img.key === selected.key ? { ...img, alt: e.target.value } : img)))
+                      }
+                      placeholder="توضیح کوتاه تصویر"
+                    />
+                    <div className="flex gap-1.5">
+                      <button type="button" className={SMALL_ACTION_CLASS} disabled={selectedIndex <= 0} onClick={() => setGallery((prev) => moveItem(prev, selectedIndex, -1))}>جابه‌جایی به بالا</button>
+                      <button type="button" className={SMALL_ACTION_CLASS} disabled={selectedIndex < 0 || selectedIndex >= gallery.length - 1} onClick={() => setGallery((prev) => moveItem(prev, selectedIndex, 1))}>جابه‌جایی به پایین</button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="shrink-0 text-xs font-dana text-gray-500">برای ویرایش متن alt و ترتیب، روی یک تصویر گالری کلیک کنید.</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 4 && (
+            <div className={SPECS_TAB_CLASS}>
+              <div className={LABEL_TO_FIELD_CLASS}>
+                <Input
+                  label={`جستجوی محصول (${products.length.toLocaleString("fa-IR")} انتخاب‌شده)`}
+                  value={productQuery}
+                  onChange={(e) => setProductQuery(e.target.value)}
+                  placeholder="نام محصول را وارد کنید"
+                />
+              </div>
+              {productQuery.trim() && (
+                <ul className="max-h-40 shrink-0 divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-100 dark:divide-white/10 dark:border-white/10">
+                  {(productSearch.data ?? []).length === 0 ? (
+                    <li className="p-3 text-xs font-dana text-gray-500">
+                      {productSearch.isFetching ? "در حال جستجو…" : "محصولی یافت نشد"}
                     </li>
+                  ) : (
+                    (productSearch.data ?? []).map((product) => (
+                      <li key={product.id}>
+                        <button type="button" onClick={() => addProduct(product)} className="w-full p-2 text-right text-xs font-dana text-zinc-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-white/5">
+                          {product.name}
+                        </button>
+                      </li>
+                    ))
+                  )}
+                </ul>
+              )}
+              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+                {products.length === 0 ? (
+                  <p className="text-xs font-dana text-gray-500">هنوز محصولی به این مقاله متصل نشده است.</p>
+                ) : (
+                  products.map((product, index) => (
+                    <div key={product.id} className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 p-2 dark:border-white/10">
+                      <span className="min-w-0 truncate text-xs font-dana text-zinc-700 dark:text-gray-200">{product.name}</span>
+                      <div className="flex shrink-0 gap-1.5">
+                        <button type="button" className={SMALL_ACTION_CLASS} disabled={index === 0} onClick={() => setProducts((prev) => moveItem(prev, index, -1))}>بالا</button>
+                        <button type="button" className={SMALL_ACTION_CLASS} disabled={index === products.length - 1} onClick={() => setProducts((prev) => moveItem(prev, index, 1))}>پایین</button>
+                        <button type="button" className={SMALL_ACTION_CLASS} onClick={() => setProducts((prev) => prev.filter((p) => p.id !== product.id))}>حذف</button>
+                      </div>
+                    </div>
                   ))
                 )}
-              </ul>
-            )}
-            {products.map((product, index) => (
-              <div key={product.id} className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 p-2 dark:border-white/10">
-                <span className="min-w-0 truncate text-xs text-zinc-700 dark:text-gray-200">{product.name}</span>
-                <div className="flex shrink-0 gap-1.5">
-                  <button type="button" className={SMALL_BUTTON} disabled={index === 0} onClick={() => setProducts((prev) => moveItem(prev, index, -1))}>بالا</button>
-                  <button type="button" className={SMALL_BUTTON} disabled={index === products.length - 1} onClick={() => setProducts((prev) => moveItem(prev, index, 1))}>پایین</button>
-                  <button type="button" className={SMALL_BUTTON} onClick={() => setProducts((prev) => prev.filter((p) => p.id !== product.id))}>حذف</button>
-                </div>
               </div>
-            ))}
+            </div>
+          )}
+
+          {activeTab === 5 && (
+            <div className={SPECS_TAB_CLASS}>
+              <dl className="grid grid-cols-1 gap-2 text-sm font-dana sm:grid-cols-2">
+                <div className="rounded-xl border border-gray-100 p-3 dark:border-white/10">
+                  <dt className="text-xs text-gray-500">عنوان</dt>
+                  <dd className="text-zinc-700 dark:text-white">{title.trim() || "—"}</dd>
+                </div>
+                <div className="rounded-xl border border-gray-100 p-3 dark:border-white/10">
+                  <dt className="text-xs text-gray-500">وضعیت</dt>
+                  <dd className="text-zinc-700 dark:text-white">{STATUS_OPTIONS.find((o) => o.value === status)?.label}</dd>
+                </div>
+                <div className="rounded-xl border border-gray-100 p-3 dark:border-white/10">
+                  <dt className="text-xs text-gray-500">تصویر شاخص</dt>
+                  <dd className="text-zinc-700 dark:text-white">{cover ? "انتخاب شده" : "ثبت نشده"}</dd>
+                </div>
+                <div className="rounded-xl border border-gray-100 p-3 dark:border-white/10">
+                  <dt className="text-xs text-gray-500">گالری / محصولات</dt>
+                  <dd className="text-zinc-700 dark:text-white">
+                    {gallery.length.toLocaleString("fa-IR")} تصویر / {products.length.toLocaleString("fa-IR")} محصول
+                  </dd>
+                </div>
+                <div className="rounded-xl border border-gray-100 p-3 dark:border-white/10 sm:col-span-2">
+                  <dt className="text-xs text-gray-500">فهرست مطالب ({headings.length.toLocaleString("fa-IR")} بخش) — زمان مطالعه {readingMinutes.toLocaleString("fa-IR")} دقیقه</dt>
+                  <dd className="mt-1 min-h-0 overflow-y-auto">
+                    {headings.length === 0 ? (
+                      <span className="text-xs text-gray-500">با افزودن تیتر بخش (H2) در متن، فهرست ساخته می‌شود.</span>
+                    ) : (
+                      <ol className="list-decimal space-y-0.5 pr-5 text-zinc-700 dark:text-gray-200">
+                        {headings.map((h, i) => (
+                          <li key={`${h}-${i}`}>{h}</li>
+                        ))}
+                      </ol>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          )}
+        </div>
+
+        <div className="shrink-0 px-4 pb-3 pt-2">
+          {error && <p className="mb-2 text-sm font-dana text-red-500">{error}</p>}
+          <div className={`grid gap-2 ${activeTab > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+            {activeTab > 1 && (
+              <button type="button" onClick={() => setActiveTab(activeTab - 1)} className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}>
+                قبلی
+              </button>
+            )}
+            {!isLast ? (
+              <button
+                type="button"
+                onClick={() => setActiveTab(activeTab + 1)}
+                className={`${activeTab > 1 ? ADMIN_SECONDARY_ACTION_CLASS : ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`}
+              >
+                ادامه
+              </button>
+            ) : (
+              <div className="flex gap-2">
+                <button type="button" onClick={onCancel} className={`${ADMIN_SECONDARY_ACTION_CLASS} justify-center`}>
+                  انصراف
+                </button>
+                <button
+                  type="submit"
+                  disabled={pending || anyUploading}
+                  className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center disabled:opacity-60`}
+                >
+                  {pending ? "در حال ثبت…" : anyUploading ? "در حال آپلود تصاویر…" : submitLabel}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
-
-      {error && <p className="text-sm text-red-500">{error}</p>}
-
-      <div className="flex items-center gap-3">
-        <Button onClick={handleSubmit} disabled={pending}>
-          {pending ? "در حال ذخیره…" : submitLabel}
-        </Button>
-        <button type="button" onClick={onCancel} className={ADMIN_SECONDARY_ACTION_CLASS}>
-          انصراف
-        </button>
-      </div>
-    </div>
+    </form>
   );
 }

@@ -4,6 +4,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminPostForm } from "@/components/organisms/admin/AdminPostForm";
+import { ADMIN_PRODUCT_PAGE_STACK_CLASS } from "@/components/organisms/admin/AdminProductForm";
 import { useAdminPost, useUpdatePost, type AdminPostFormValues } from "@/hooks/queries/use-admin-posts";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 
@@ -31,7 +32,7 @@ export function AdminPostEditPanel() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={ADMIN_PRODUCT_PAGE_STACK_CLASS}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">ویرایش مقاله</h2>
         <button type="button" onClick={() => router.back()} className={ADMIN_SECONDARY_ACTION_CLASS}>

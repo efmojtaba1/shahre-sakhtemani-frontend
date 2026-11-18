@@ -212,13 +212,13 @@ export const ADMIN_PRODUCT_PAGE_STACK_CLASS =
 export const ADMIN_PRODUCT_FORM_STACK_CLASS =
   "flex min-h-0 flex-1 flex-col gap-3 w-full";
 
-const FORM_PANEL_CLASS =
+export const FORM_PANEL_CLASS =
   "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
 
-const TAB_CONTENT_CLASS =
+export const TAB_CONTENT_CLASS =
   "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
-const SPECS_TAB_CLASS =
+export const SPECS_TAB_CLASS =
   "flex min-h-0 flex-1 flex-col gap-2 overflow-hidden " +
   // فشرده‌سازی فیلدهای این تب: همهٔ inputها و textareaها کم‌ارتفاع‌تر
   // شوند تا جا برای چند تنوع باز بماند (تنظیم ارتفاع فیلد خاص جدا است).
@@ -235,11 +235,11 @@ const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
 /** گرید تصاویر — موبایل: ۳ ستون مربعی؛ دسکتاپ: یک ردیف افقی ۵ تایی
  *  (مثل کافیشاپ) — دکمهٔ افزودن به‌عنوان فرزند آخر، همیشه در موقعیت
  *  تصویر بعدی (سمت چپ در RTL) قرار می‌گیرد. */
-const PRODUCT_IMAGE_GRID_CLASS =
+export const PRODUCT_IMAGE_GRID_CLASS =
   "grid min-h-0 flex-1 max-lg:auto-rows-min max-lg:grid-cols-3 max-lg:gap-2 max-lg:content-start sm:max-lg:gap-3 lg:grid-cols-5 lg:grid-rows-1 lg:items-center lg:gap-3 lg:content-normal";
-const PRODUCT_IMAGE_CELL_SHELL =
+export const PRODUCT_IMAGE_CELL_SHELL =
   "flex w-full max-lg:items-stretch max-lg:justify-center lg:h-28 lg:w-28 lg:shrink-0 lg:items-center lg:justify-center";
-const PRODUCT_IMAGE_CELL_INNER =
+export const PRODUCT_IMAGE_CELL_INNER =
   "relative aspect-square min-h-0 overflow-hidden rounded-xl border-2 max-lg:w-full lg:h-full lg:max-h-full lg:w-auto lg:max-w-full";
 
 const SHIPPING_TAB_CLASS =
@@ -249,10 +249,10 @@ const SHIPPING_TAB_CLASS =
 const SCROLL_NO_BAR_CLASS =
   "dropdown-scroll min-h-0 flex-1 overflow-y-auto lg:overscroll-contain";
 
-const FORM_FIELD_LABEL_CLASS =
+export const FORM_FIELD_LABEL_CLASS =
   "block text-sm font-dana-medium text-zinc-700 dark:text-white";
 
-const LABEL_TO_FIELD_CLASS = "space-y-1.5";
+export const LABEL_TO_FIELD_CLASS = "space-y-1.5";
 
 const SHIPPING_SCOPE_OPTION_BASE =
   "flex min-h-[42px] max-h-[68px] w-full flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border bg-white px-3 outline-none transition-all focus-visible:border-orange-300 focus-visible:ring-2 focus-visible:ring-orange-300/20 dark:bg-zinc-800";
@@ -261,10 +261,10 @@ const SHIPPING_SCOPE_OPTION_ACTIVE =
 const SHIPPING_SCOPE_OPTION_IDLE =
   "border-gray-200 text-zinc-500 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/20 dark:text-gray-400 dark:hover:text-orange-200";
 
-const PRODUCT_TAB_ACTIVE_CLASS =
+export const PRODUCT_TAB_ACTIVE_CLASS =
   "bg-orange-300 text-zinc-800 dark:text-zinc-900";
 
-const PRODUCT_TAB_IDLE_CLASS =
+export const PRODUCT_TAB_IDLE_CLASS =
   "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
 
 const PRODUCT_TABS = [
