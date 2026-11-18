@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
-import { queryFetch, withAuthHeader } from "@/lib/query/fetcher";
+import { queryFetch, withAuthFormHeader } from "@/lib/query/fetcher";
 import { ADMIN_WRITE_TIMEOUT_MS } from "@/lib/query/fetcher";
 
 export interface AdminPostTag {
@@ -17,6 +17,19 @@ export interface AdminPostStatus {
   color?: string | null;
 }
 
+export interface AdminPostGalleryImage {
+  id: number;
+  url: string;
+  alt: string | null;
+}
+
+export interface AdminPostProduct {
+  id: number;
+  name: string;
+  slug: string | null;
+  image_url: string | null;
+}
+
 export interface AdminPost {
   id: number;
   title: string | null;
@@ -24,9 +37,17 @@ export interface AdminPost {
   content: string | null;
   status: AdminPostStatus | number | null;
   image_url: string | null;
+  published_at?: string | null;
   tags?: AdminPostTag[];
+  gallery?: AdminPostGalleryImage[];
+  products?: AdminPostProduct[];
   created_at_jalali: string | null;
   translations?: Record<string, { title?: string; slug?: string; content?: string }>;
+}
+
+export interface AdminPostGalleryItem {
+  path: string;
+  alt: string;
 }
 
 export interface AdminPostFormValues {
@@ -34,10 +55,14 @@ export interface AdminPostFormValues {
   content: string;
   slug?: string;
   status: number;
+  publishedAt?: string | null;
   tags: number[];
-  image: File | null;
-  imageChanged: boolean;
+  coverPath?: string | null;
+  gallery: AdminPostGalleryItem[];
+  productIds: number[];
 }
+
+export type AdminPostProductSearchItem = AdminPostProduct;
 
 function toFormData(v: AdminPostFormValues): FormData {
   const fd = new FormData();
@@ -45,9 +70,26 @@ function toFormData(v: AdminPostFormValues): FormData {
   fd.append("fa[content]", v.content);
   if (v.slug) fd.append("fa[slug]", v.slug);
   fd.append("status", String(v.status));
+  if (v.publishedAt) fd.append("published_at", v.publishedAt);
   v.tags.forEach((t) => fd.append("tags[]", String(t)));
-  if (v.image) fd.append("image", v.image);
+  if (v.coverPath) fd.append("cover_path", v.coverPath);
+  fd.append("gallery_sync", "1");
+  v.gallery.forEach((item, i) => {
+    fd.append(`gallery[${i}][path]`, item.path);
+    fd.append(`gallery[${i}][alt]`, item.alt);
+  });
+  fd.append("product_sync", "1");
+  v.productIds.forEach((id) => fd.append("product_ids[]", String(id)));
   return fd;
+}
+
+async function readError(res: Response, fallback: string): Promise<string> {
+  const data = (await res.json().catch(() => ({}))) as {
+    message?: string;
+    errors?: Record<string, string[]>;
+  };
+  const firstFieldError = Object.values(data.errors ?? {}).flat()[0];
+  return firstFieldError ?? data.message ?? fallback;
 }
 
 export function useAdminPosts() {
@@ -84,24 +126,32 @@ export function useAdminPost(id: number) {
   });
 }
 
+export function useAdminPostProductSearch(q: string) {
+  const term = q.trim();
+  return useQuery({
+    queryKey: ["admin", "postProductSearch", term] as const,
+    queryFn: ({ signal }) =>
+      queryFetch<{ data: AdminPostProductSearchItem[] }>(
+        `/backend/admin/post-products/search?q=${encodeURIComponent(term)}`,
+        { signal }
+      ).then((res) => res.data ?? []),
+    enabled: term.length > 0,
+    staleTime: 30 * 1000,
+    placeholderData: (previousData) => previousData,
+  });
+}
+
 export function useCreatePost() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (values: AdminPostFormValues) => {
       const res = await fetch("/backend/admin/posts", {
         method: "POST",
-        headers: withAuthHeader(),
+        headers: withAuthFormHeader(),
         body: toFormData(values),
-        signal: undefined,
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        message?: string;
-        data?: AdminPost;
-      };
-      if (!res.ok) {
-        throw new Error(data.message ?? "خطا در ایجاد مقاله");
-      }
-      return data;
+      if (!res.ok) throw new Error(await readError(res, "خطا در ایجاد مقاله"));
+      return (await res.json()) as { data?: AdminPost };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.posts() });
@@ -117,17 +167,11 @@ export function useUpdatePost(id: number) {
       fd.append("_method", "PUT");
       const res = await fetch(`/backend/admin/posts/${id}`, {
         method: "POST",
-        headers: withAuthHeader(),
+        headers: withAuthFormHeader(),
         body: fd,
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        message?: string;
-        data?: AdminPost;
-      };
-      if (!res.ok) {
-        throw new Error(data.message ?? "خطا در به‌روزرسانی مقاله");
-      }
-      return data;
+      if (!res.ok) throw new Error(await readError(res, "خطا در به‌روزرسانی مقاله"));
+      return (await res.json()) as { data?: AdminPost };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.posts() });
@@ -141,7 +185,7 @@ export function useDeletePost() {
     mutationFn: async (id: number) => {
       const res = await fetch(`/backend/admin/posts/${id}`, {
         method: "DELETE",
-        headers: withAuthHeader(),
+        headers: withAuthFormHeader(),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as {

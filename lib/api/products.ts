@@ -68,6 +68,19 @@ export const productsApi = {
   settings: () => api.get("/settings").then((r) => r.data),
 };
 
+export interface BlogPostGalleryItem {
+  id: number;
+  url: string;
+  alt: string | null;
+}
+
+export interface BlogPostLinkedProduct {
+  id: number;
+  name: string;
+  slug: string | null;
+  image_url: string | null;
+}
+
 export interface BlogPost {
   id: number;
   title: string;
@@ -79,6 +92,8 @@ export interface BlogPost {
   image_url?: string | null;
   content?: string | null;
   created_at_jalali?: string | null;
+  gallery?: BlogPostGalleryItem[];
+  products?: BlogPostLinkedProduct[];
   /* فیلد نمایشی سمت FE */
   date?: string;
 }

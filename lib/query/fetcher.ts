@@ -8,6 +8,13 @@ function bearerToken(): string | null {
   return window.localStorage.getItem("shahre_sk_token");
 }
 
+export function withAuthFormHeader(): Record<string, string> {
+  const out: Record<string, string> = { Accept: "application/json" };
+  const token = bearerToken();
+  if (token) out.Authorization = `Bearer ${token}`;
+  return out;
+}
+
 export function withAuthHeader(headers?: HeadersInit): Record<string, string> {
   const incoming = (headers as Record<string, string>) ?? {};
   const out: Record<string, string> = {

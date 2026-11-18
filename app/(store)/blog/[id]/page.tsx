@@ -76,6 +76,47 @@ const DEMO_BODY: Record<string, { excerpt?: string; author?: string; date?: stri
   },
 };
 
+type ArticleBlock =
+  | { type: "h2"; id: string; text: string }
+  | { type: "h3"; text: string }
+  | { type: "ul"; items: string[] }
+  | { type: "p"; text: string };
+
+type ArticleH2 = Extract<ArticleBlock, { type: "h2" }>;
+
+/** بدنه‌ی متنی ادمین را به بلوک‌های h2/h3/لیست/پاراگراف تبدیل می‌کند */
+function parseArticleBlocks(body: string): ArticleBlock[] {
+  const blocks: ArticleBlock[] = [];
+  const para: string[] = [];
+  const list: string[] = [];
+  let h2Count = 0;
+  const flush = () => {
+    if (para.length) blocks.push({ type: "p", text: para.splice(0).join("\n") });
+    if (list.length) blocks.push({ type: "ul", items: list.splice(0) });
+  };
+  for (const raw of body.split("\n")) {
+    const line = raw.trim();
+    if (!line) {
+      flush();
+    } else if (line.startsWith("## ")) {
+      flush();
+      h2Count += 1;
+      blocks.push({ type: "h2", id: `section-${h2Count}`, text: line.slice(3).trim() });
+    } else if (line.startsWith("### ")) {
+      flush();
+      blocks.push({ type: "h3", text: line.slice(4).trim() });
+    } else if (line.startsWith("- ")) {
+      if (para.length) flush();
+      list.push(line.slice(2).trim());
+    } else {
+      if (list.length) flush();
+      para.push(line);
+    }
+  }
+  flush();
+  return blocks;
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -175,9 +216,19 @@ export default async function ArticlePage({
     meta.date ?? (post as { created_at_jalali?: string | null }).created_at_jalali;
   const body = post.body ?? meta.body ?? post.excerpt ?? "";
   const faqs = meta.faqs ?? [];
-  const paragraphs = body.split("\n").filter((p) => p.trim());
+  const structured = /^[ \t]*#{2,3} /m.test(body);
+  const blocks = structured ? parseArticleBlocks(body) : [];
+  const legacyParagraphs = structured ? [] : body.split("\n").filter((p) => p.trim());
   const isHeading = (p: string) =>
     /^[۰-۹0-9]+\.|^[•]/.test(p.trim()) || p.length < 45;
+  const h2s = blocks.filter((b): b is ArticleH2 => b.type === "h2");
+  const wordCount = body
+    .replace(/^[ \t]*(#{2,3}|-) /gm, "")
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const readingMinutes = Math.max(1, Math.ceil(wordCount / 200));
+  const gallery = post.gallery ?? [];
+  const products = post.products ?? [];
 
   // مقالات مرتبط واقعی از بک‌اند؛ در خطا دمو
   const relatedRes = await serverApi<{ data: BlogPost[] }>("/shop/posts?per_page=4", 300);
@@ -250,6 +301,7 @@ export default async function ArticlePage({
                   {date}
                 </span>
               )}
+              <span className="num">زمان مطالعه: {readingMinutes.toLocaleString("fa-IR")} دقیقه</span>
             </div>
 
             {/* hero image */}
@@ -262,22 +314,75 @@ export default async function ArticlePage({
               />
             )}
 
+            {h2s.length >= 2 && (
+              <nav
+                aria-label="فهرست مطالب"
+                className="mb-5 rounded-3xl bg-white p-5 shadow-[0_2px_10px_rgba(48,48,66,0.05)]"
+              >
+                <p className="mb-3 text-sm font-bold text-ink">فهرست مطالب</p>
+                <ol className="list-decimal space-y-2 pr-5 text-sm text-ink-secondary">
+                  {h2s.map((h) => (
+                    <li key={h.id}>
+                      <a href={`#${h.id}`} className="transition-colors hover:text-brand">
+                        {h.text}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            )}
+
             {/* body — rounded card like bonmano content */}
             <div className="rounded-3xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)] md:p-10">
-              {paragraphs.map((p, i) =>
-                isHeading(p.trim()) ? (
-                  <h2
-                    key={i}
-                    className="mb-3 mt-7 border-r-4 border-accent pr-3 text-lg font-bold text-ink first:mt-0"
-                  >
-                    {p}
-                  </h2>
-                ) : (
-                  <p key={i} className="mb-5 text-[15px] leading-8 text-ink-secondary">
-                    {p}
-                  </p>
-                ),
-              )}
+              {structured
+                ? blocks.map((b, i) => {
+                    if (b.type === "h2")
+                      return (
+                        <h2
+                          key={i}
+                          id={b.id}
+                          className="mb-3 mt-7 scroll-mt-32 border-r-4 border-accent pr-3 text-lg font-bold text-ink first:mt-0"
+                        >
+                          {b.text}
+                        </h2>
+                      );
+                    if (b.type === "h3")
+                      return (
+                        <h3 key={i} className="mb-2 mt-5 text-base font-bold text-ink">
+                          {b.text}
+                        </h3>
+                      );
+                    if (b.type === "ul")
+                      return (
+                        <ul
+                          key={i}
+                          className="mb-5 list-disc space-y-2 pr-6 text-[15px] leading-8 text-ink-secondary"
+                        >
+                          {b.items.map((item, j) => (
+                            <li key={j}>{item}</li>
+                          ))}
+                        </ul>
+                      );
+                    return (
+                      <p key={i} className="mb-5 whitespace-pre-line text-[15px] leading-8 text-ink-secondary">
+                        {b.text}
+                      </p>
+                    );
+                  })
+                : legacyParagraphs.map((p, i) =>
+                    isHeading(p.trim()) ? (
+                      <h2
+                        key={i}
+                        className="mb-3 mt-7 border-r-4 border-accent pr-3 text-lg font-bold text-ink first:mt-0"
+                      >
+                        {p}
+                      </h2>
+                    ) : (
+                      <p key={i} className="mb-5 text-[15px] leading-8 text-ink-secondary">
+                        {p}
+                      </p>
+                    ),
+                  )}
 
               {/* FAQ accordion (bonmano سوالات متداول) */}
               {faqs.length > 0 && (
@@ -303,7 +408,60 @@ export default async function ArticlePage({
               )}
             </div>
 
-            {/* CTA */}
+            {gallery.length > 0 && (
+              <div className="mt-6 grid grid-cols-2 gap-3 rounded-3xl bg-white p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)] md:grid-cols-3 md:p-5">
+                {gallery.map((g) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={g.id}
+                    src={g.url}
+                    alt={g.alt || post.title}
+                    className="h-32 w-full rounded-2xl object-cover md:h-44"
+                    loading="lazy"
+                  />
+                ))}
+              </div>
+            )}
+
+            {products.length > 0 && (
+              <section className="mt-6 rounded-3xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)] md:p-8">
+                <h2 className="mb-4 text-lg font-bold text-ink">محصولات مرتبط</h2>
+                <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                  {products.map((p) => {
+                    const cardClass = "flex items-center gap-3 rounded-2xl border border-border-subtle/70 p-3";
+                    const content = (
+                      <>
+                        {p.image_url && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={p.image_url}
+                            alt=""
+                            className="size-14 shrink-0 rounded-xl object-cover"
+                            loading="lazy"
+                          />
+                        )}
+                        <span className="line-clamp-2 text-sm font-bold leading-6 text-ink">{p.name}</span>
+                      </>
+                    );
+                    return (
+                      <li key={p.id}>
+                        {p.slug ? (
+                          <Link
+                            href={`/products/${p.slug}`}
+                            className={`${cardClass} transition-colors hover:border-brand`}
+                          >
+                            {content}
+                          </Link>
+                        ) : (
+                          <div className={cardClass}>{content}</div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+
             <div className="mt-6 flex flex-col items-center justify-between gap-3 rounded-3xl bg-gradient-to-l from-header-from to-brand p-6 text-white md:flex-row">
               <p className="text-sm font-bold">نیاز به مشاوره خرید یا استعلام قیمت دارید؟</p>
               <div className="flex gap-2">
