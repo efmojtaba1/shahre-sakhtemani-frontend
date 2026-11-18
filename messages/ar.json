@@ -994,7 +994,8 @@
       "imageOptimizingWait": "يرجى الانتظار حتى ينتهي تحسين الصور.",
       "mainImage": "رئيسية",
       "setAsMain": "تعيين كرئيسية",
-      "reorderPoint": "نقطة إعادة الطلب"
+      "reorderPoint": "نقطة إعادة الطلب",
+      "variantWeight": "الوزن (غ)"
     },
     "backToList": "العودة للقائمة",
     "editProduct": "تعديل المنتج",

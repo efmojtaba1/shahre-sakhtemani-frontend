@@ -985,7 +985,8 @@
         "attribute_values": "مقادیر ویژگی‌ها",
         "shipping_rules": "تعرفه ارسال"
       },
-      "reorderPoint": "نقطه سفارش"
+      "reorderPoint": "نقطه سفارش",
+      "variantWeight": "وزن (گرم)"
     },
     "dashboard": {
       "users": "کاربران",

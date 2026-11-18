@@ -664,21 +664,19 @@ function SupplierShipmentsStatusTable({
         align: "center" as const,
         className:
           "max-lg:w-[26%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
-        render: (row: AdminSupplierShipmentStatus) =>
-          row.status === "shipped" ? (
+        render: (row: AdminSupplierShipmentStatus) => {
+          const label = t(`status.${row.status}`);
+          return (
             <>
               <span className="block min-w-0 truncate text-xs font-dana-medium text-indigo-800 dark:text-indigo-300 lg:hidden">
-                {t("admin.shipmentStatusShipped")}
+                {label}
               </span>
               <span className="hidden lg:inline-flex">
-                <StatusBadge status="shipped" />
+                <StatusBadge status={row.status} label={label} />
               </span>
             </>
-          ) : (
-            <span className="block min-w-0 truncate text-xs font-dana text-amber-700 dark:text-amber-400 max-lg:text-[10px]">
-              {t("admin.supplierShipmentNotShipped")}
-            </span>
-          ),
+          );
+        },
       },
       {
         key: "tracking_code",

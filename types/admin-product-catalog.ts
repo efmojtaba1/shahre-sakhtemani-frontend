@@ -7,6 +7,8 @@ export interface AdminProductVariantDraft {
   stock: number;
   /** نقطه سفارش — وقتی موجودی زیر این مقدار برود، محصول وارد لیست خرید می‌شود */
   reorder_point?: number;
+  /** وزن تنوع به گرم — مبنای محاسبه هزینه ارسال */
+  weight?: number;
   /** attributeId → valueId */
   attribute_values: Record<number, number>;
 }

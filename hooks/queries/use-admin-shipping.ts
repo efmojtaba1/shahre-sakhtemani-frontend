@@ -1,0 +1,136 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
+
+export interface AdminShippingMethodOption {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface AdminShippingRoute {
+  id: number;
+  shipping_method_id: number;
+  shipping_method_name: string | null;
+  from_city_id: number;
+  from_city_name: string | null;
+  to_city_id: number;
+  to_city_name: string | null;
+  base_price: number;
+  price_per_kg: number;
+  free_over_amount: number | null;
+  max_weight_limit: number | null;
+  estimated_days: number | null;
+}
+
+export type AdminShippingRouteInput = Omit<AdminShippingRoute, "id" | "shipping_method_name" | "from_city_name" | "to_city_name">;
+
+const SHIPPING_ROUTES_KEY = ["admin", "shippingRoutes"] as const;
+
+export interface AdminLocationOption {
+  id: number;
+  name: string;
+  province_id?: number;
+}
+
+export function useAdminProvinces() {
+  return useQuery({
+    queryKey: ["admin", "provinces"] as const,
+    queryFn: () =>
+      queryFetch<{ data: AdminLocationOption[] }>("/backend/admin/locations/provinces").then((r) => r.data),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useAdminCities() {
+  return useQuery({
+    queryKey: ["admin", "cities"] as const,
+    queryFn: () =>
+      queryFetch<{ data: AdminLocationOption[] }>("/backend/admin/locations/cities").then((r) => r.data),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useAdminShippingMethods() {
+  return useQuery({
+    queryKey: ["admin", "shippingMethods"] as const,
+    queryFn: () =>
+      queryFetch<{ id: number; code: string; translations: { locale: string; name: string }[] }[]>(
+        "/backend/admin/shipping-methods"
+      ).then((rows) =>
+        rows.map<AdminShippingMethodOption>((row) => ({
+          id: row.id,
+          code: row.code,
+          name: row.translations.find((t) => t.locale === "fa")?.name ?? row.code,
+        }))
+      ),
+    staleTime: 60_000,
+  });
+}
+
+export function useAdminShippingRoutes() {
+  return useQuery({
+    queryKey: SHIPPING_ROUTES_KEY,
+    queryFn: () =>
+      queryFetch<{ data: AdminShippingRoute[] }>("/backend/admin/shipping-routes").then((r) => r.data),
+  });
+}
+
+export function useSaveShippingRoute() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number | null; body: AdminShippingRouteInput }) =>
+      queryFetch<{ data: AdminShippingRoute }>(
+        id ? `/backend/admin/shipping-routes/${id}` : "/backend/admin/shipping-routes",
+        {
+          method: id ? "PATCH" : "POST",
+          body: JSON.stringify(body),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: SHIPPING_ROUTES_KEY }),
+  });
+}
+
+export function useDeleteShippingRoute() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      queryFetch<{ message: string }>(`/backend/admin/shipping-routes/${id}`, {
+        method: "DELETE",
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: SHIPPING_ROUTES_KEY }),
+  });
+}
+
+export interface AdminSupplierOrigin {
+  id: number;
+  shop_name: string | null;
+  city_id: number | null;
+}
+
+export function useAdminSupplierOrigins(page: number) {
+  return useQuery({
+    queryKey: ["admin", "supplierOrigins", page] as const,
+    queryFn: () =>
+      queryFetch<{
+        data: AdminSupplierOrigin[];
+        meta: { current_page: number; last_page: number };
+      }>(`/backend/admin/suppliers?page=${page}`),
+  });
+}
+
+export function useUpdateSupplierCity() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ supplierId, cityId }: { supplierId: number; cityId: number }) =>
+      queryFetch<{ message: string }>(`/backend/admin/suppliers/${supplierId}/city`, {
+        method: "PATCH",
+        body: JSON.stringify({ city_id: cityId }),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "supplierOrigins"] }),
+  });
+}

@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Field } from "@/components/auth/AuthKit";
 import { useCartStore } from "@/stores/cart";
 import { checkoutApi } from "@/lib/api/orders";
-import { toApiError } from "@/lib/api/client";
+import { api, toApiError } from "@/lib/api/client";
 import { formatPrice } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 import { ProvinceCitySelect } from "@/components/ui/ProvinceCitySelect";
@@ -17,6 +17,20 @@ import { ProvinceCitySelect } from "@/components/ui/ProvinceCitySelect";
  * → POST /orders → redirect به درگاه یا صفحه موفقیت.
  */
 type Step = "address" | "payment" | "done";
+
+type ShippingMethodQuote = {
+  id: number;
+  code: string;
+  name: string;
+  estimated_days: number;
+  total_cost: number;
+};
+
+type ShippingQuoteState = {
+  key: string;
+  methods: ShippingMethodQuote[];
+  error: string | null;
+};
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -37,7 +51,43 @@ export default function CheckoutPage() {
   const [postal, setPostal] = useState("");
   const [slot, setSlot] = useState("");
 
-  const shipping = total() > 50_000_000 ? 0 : 2_400_000;
+  const [selectedMethodId, setSelectedMethodId] = useState<number | null>(null);
+  const [quote, setQuote] = useState<ShippingQuoteState | null>(null);
+
+  const quoteKey =
+    province && city && lines.length > 0
+      ? JSON.stringify([province, city, lines.map((l) => [l.productId, l.qty])])
+      : "";
+
+  useEffect(() => {
+    if (!quoteKey) return;
+    let cancelled = false;
+    api
+      .post<{ data: { methods: ShippingMethodQuote[] } }>("/user/shipping/quote", {
+        items: lines.map((l) => ({ product_variation_id: l.productId, quantity: l.qty })),
+        province,
+        city,
+      })
+      .then((res) => {
+        if (!cancelled) setQuote({ key: quoteKey, methods: res.data.data.methods, error: null });
+      })
+      .catch((e) => {
+        if (!cancelled) setQuote({ key: quoteKey, methods: [], error: toApiError(e).message });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [quoteKey, province, city, lines]);
+
+  const currentQuote = quote?.key === quoteKey ? quote : null;
+  const methods = currentQuote?.methods ?? [];
+  const selectedMethod =
+    methods.find((m) => m.id === selectedMethodId) ??
+    methods.reduce<ShippingMethodQuote | undefined>(
+      (cheapest, m) => (!cheapest || m.total_cost < cheapest.total_cost ? m : cheapest),
+      undefined,
+    );
+  const shipping = selectedMethod?.total_cost ?? 0;
   const payable = Math.max(0, total() - discount + shipping);
 
   const applyCoupon = async () => {
@@ -58,7 +108,7 @@ export default function CheckoutPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = (await (await import("@/lib/api/client")).api.post("/user/checkout", {
+      const res = (await api.post("/user/checkout", {
         items: lines.map((l) => ({ product_variation_id: l.productId, quantity: l.qty })),
         coupon_code: coupon || undefined,
         gateway,
@@ -69,11 +119,12 @@ export default function CheckoutPage() {
         address,
         postal_code: postal || undefined,
         delivery_slot: slot || undefined,
+        shipping_method_id: selectedMethod?.id,
         save_address: true,
-      })) as { order_number?: string; redirect_url?: string };
+      })).data as { order_number?: string; redirect_url?: string };
       // typed via any-cast to match backend shape
       if (res.redirect_url) {
-        window.location.href = res.redirect_url;
+        window.location.assign(res.redirect_url);
         return;
       }
       setOrderNumber(res.order_number ?? null);
@@ -188,6 +239,35 @@ export default function CheckoutPage() {
                     <Field label="آدرس کامل" value={address} onChange={(e) => setAddress(e.target.value)} />
                   </div>
                 </div>
+                {quoteKey && (
+                  <div className="mt-4">
+                    <label className="mb-2 block text-right text-sm text-ink-secondary">روش ارسال :</label>
+                    {currentQuote === null ? (
+                      <p className="text-xs text-ink-muted">در حال محاسبه هزینه ارسال...</p>
+                    ) : currentQuote.error ? (
+                      <p className="text-sm text-danger">{currentQuote.error}</p>
+                    ) : methods.length === 0 ? (
+                      <p className="text-sm text-danger">برای این مقصد روش ارسالی در دسترس نیست</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {methods.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setSelectedMethodId(m.id)}
+                            className={`flex w-full items-center justify-between rounded-xl border-2 p-3 text-xs font-bold transition-all ${selectedMethod?.id === m.id ? "border-brand bg-brand/5 text-brand" : "border-border-subtle text-ink-secondary"}`}
+                          >
+                            <span>{m.name}</span>
+                            <span className="num">
+                              {m.total_cost === 0 ? "رایگان" : `${formatPrice(m.total_cost)} تومان`}
+                              {m.estimated_days > 0 && ` — ${m.estimated_days} روز`}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {/* delivery slot per UX doc (line 456: انتخاب بازه زمانی تحویل) */}
                 <div className="mt-4">
                   <label className="mb-2 block text-right text-sm text-ink-secondary">بازه تحویل :</label>
@@ -208,6 +288,10 @@ export default function CheckoutPage() {
                   onClick={() => {
                     if (!receiver.trim() || !address.trim() || !/^09\d{9}$/.test(phone)) {
                       setError("نام، شماره همراه معتبر و آدرس را کامل کنید");
+                      return;
+                    }
+                    if (!selectedMethod) {
+                      setError("یک روش ارسال معتبر برای شهر انتخابی وجود ندارد");
                       return;
                     }
                     setError(null);
@@ -298,7 +382,9 @@ export default function CheckoutPage() {
                 )}
                 <Row
                   label="هزینه ارسال"
-                  value={shipping === 0 ? "رایگان" : `${formatPrice(shipping)} تومان`}
+                  value={
+                    !selectedMethod ? "—" : shipping === 0 ? "رایگان" : `${formatPrice(shipping)} تومان`
+                  }
                 />
                 <div className="border-t border-dashed border-brand/40 pt-2">
                   <Row label="قابل پرداخت" value={`${formatPrice(payable)} تومان`} bold />

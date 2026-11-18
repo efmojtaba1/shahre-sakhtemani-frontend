@@ -985,7 +985,8 @@
         "attribute_values": "Attribute values",
         "shipping_rules": "Shipping rules"
       },
-      "reorderPoint": "Reorder point"
+      "reorderPoint": "Reorder point",
+      "variantWeight": "Weight (g)"
     },
     "dashboard": {
       "users": "Users",

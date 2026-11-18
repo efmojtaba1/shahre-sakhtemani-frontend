@@ -373,7 +373,7 @@ function TabNavButtons({
 }
 
 function newVariantRow(): AdminProductVariantDraft {
-  return { sku: "", price: 0, credit_price: null, stock: 0, reorder_point: 0, attribute_values: {} };
+  return { sku: "", price: 0, credit_price: null, stock: 0, reorder_point: 0, weight: 0, attribute_values: {} };
 }
 
 const VARIANT_ROW_CLASS =
@@ -969,6 +969,7 @@ export function AdminProductForm({
               final_price?: number;
               quantity?: number;
               reorder_point?: number;
+              weight?: number;
             }>;
             if (vars.length) {
               return vars.map((v) => ({
@@ -980,6 +981,7 @@ export function AdminProductForm({
                     : null,
                 stock: Number(v.quantity ?? product.stock ?? 0) || 0,
                 reorder_point: Number(v.reorder_point ?? 0) || 0,
+                weight: Number(v.weight ?? 0) || 0,
                 attribute_values: {},
               }));
             }
@@ -2111,6 +2113,7 @@ export function AdminProductForm({
                         : []), // قیمت اعتباری
                       "minmax(min-content, 0.67fr)", // موجودی
                       "minmax(min-content, 0.67fr)", // نقطه سفارش — هم‌عرض موجودی
+                      "minmax(min-content, 0.67fr)", // وزن (کیلوگرم)
                       "auto", // سطل حذف
                     ].join(" "),
                   } as React.CSSProperties
@@ -2305,6 +2308,36 @@ export function AdminProductForm({
                       updateVariant(vi, {
                         // ارقام فارسی/عربی به لاتین نرمال می‌شود؛ state همیشه لاتین
                         reorder_point: Math.max(
+                          0,
+                          Number(
+                            normalizeAmountDigits(e.target.value).replace(
+                              /\D/g,
+                              ""
+                            )
+                          ) || 0
+                        ),
+                      })
+                    }
+                  />
+                </div>
+                <div
+                  className={`${VARIANT_NARROW_FIELD_CLASS} ${VARIANT_LABEL_NOWRAP_CLASS}`}
+                >
+                  <Input
+                    label={vi === 0 ? t("admin.catalog.variantWeight") : ""}
+                    hideLabel={vi !== 0}
+                    dir="ltr"
+                    type="text"
+                    inputMode="numeric"
+                    className={VARIANT_NUMERIC_CENTER_CLASS}
+                    value={
+                      (row.weight ?? 0) === 0
+                        ? ""
+                        : ensureDigitsForLocale(String(row.weight ?? 0), locale)
+                    }
+                    onChange={(e) =>
+                      updateVariant(vi, {
+                        weight: Math.max(
                           0,
                           Number(
                             normalizeAmountDigits(e.target.value).replace(

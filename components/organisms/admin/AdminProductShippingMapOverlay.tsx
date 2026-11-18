@@ -249,13 +249,17 @@ export function AdminProductShippingMapOverlay({
         await loadScript(LEAFLET_DRAW_JS, "leaflet-draw-js");
         if (cancelled || !(mapHost ?? mapHostRef.current)) return;
 
+        const startCenter = initialZone
+          ? getShippingMapZoneCenter(initialZone)
+          : DEFAULT_CENTER;
         const map = new L.Map(host, {
           key: apiKey,
           maptype: "dreamy",
           poi: false,
           traffic: false,
-          center: [DEFAULT_CENTER.lat, DEFAULT_CENTER.lng],
-          zoom: 11,
+          fadeAnimation: false,
+          center: [startCenter.lat, startCenter.lng],
+          zoom: initialZone ? 13 : 11,
         });
 
         const drawnItems = new L.FeatureGroup();
@@ -266,7 +270,7 @@ export function AdminProductShippingMapOverlay({
           try {
             map.fitBounds(drawnItems.getBounds(), { padding: [32, 32] });
           } catch {
-            map.setView([DEFAULT_CENTER.lat, DEFAULT_CENTER.lng], 11);
+            map.setView([startCenter.lat, startCenter.lng], 13);
           }
           void drawSampleRoute(initialZone);
         }

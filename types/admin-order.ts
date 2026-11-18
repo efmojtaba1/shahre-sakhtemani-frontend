@@ -20,7 +20,7 @@ export interface AdminSupplierShipmentStatus {
   supplier_id: number;
   shipment_id?: number | null;
   supplier_name: string;
-  status: "pending" | "shipped";
+  status: string;
   tracking_code?: string | null;
   items?: AdminSupplierShipmentItem[];
 }
