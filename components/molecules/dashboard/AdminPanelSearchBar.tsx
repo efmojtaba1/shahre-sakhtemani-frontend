@@ -86,19 +86,8 @@ export function AdminPanelSearchBar({
           autoComplete="off"
           dir={localeDir}
           value={value}
-          onChange={(e) => {
-            onChange(e.target.value);
-            // پس از پاک‌کردن کامل، کرسر در برخی مرورگرها به لبهٔ چپ فیلد
-            // می‌چسبد — به ابتدای منطقی (راست در RTL) برگردانده می‌شود.
-            if (localeDir === "rtl" && e.target.value === "") {
-              const el = e.target;
-              requestAnimationFrame(() => {
-                if (document.activeElement === el && el.value === "") {
-                  el.setSelectionRange(0, 0);
-                }
-              });
-            }
-          }}
+          onChange={(e) => onChange(e.target.value)}
+          style={localeDir === "rtl" ? { direction: "rtl", textAlign: "right" } : undefined}
           onKeyDown={onKeyDown}
           placeholder={
             isMobileView && placeholderMobile
