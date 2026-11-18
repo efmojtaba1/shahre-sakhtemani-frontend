@@ -7,7 +7,7 @@ import {
 } from "@/hooks/queries/use-admin-market-prices";
 
 const INPUT_CLASS =
-  "h-11 w-full rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none focus:outline-none";
+  "h-11 w-full rounded-xl bg-field px-4 text-sm font-dana outline-none focus:outline-none";
 
 export function AdminMarketPriceProductSearch({
   selected,
@@ -76,7 +76,7 @@ export function AdminMarketPriceProductSearch({
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={handleKeyDown}
-        className={INPUT_CLASS}
+        className={`${INPUT_CLASS} ${selected ? "text-orange-300" : "text-ink dark:text-white"}`}
       />
       {showList && (
         <div

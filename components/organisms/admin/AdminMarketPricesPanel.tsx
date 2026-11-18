@@ -25,7 +25,7 @@ import {
 const UNIT_PREFIX = "تومان/";
 
 const INPUT_CLASS =
-  "h-11 w-full rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none focus:outline-none";
+  "h-11 w-full rounded-xl bg-field px-4 text-sm font-dana text-ink dark:text-white outline-none focus:outline-none";
 
 const EMPTY_FORM = {
   low: "",
@@ -252,7 +252,7 @@ export function AdminMarketPricesPanel() {
       header: "قیمت ما",
       className: "whitespace-nowrap",
       render: (r: AdminMarketPriceRow) => (
-        <span className="num text-brand">{r.our_price ? formatMoney(Number(r.our_price)) : "—"}</span>
+        <span className="num text-ink dark:text-white">{r.our_price ? formatMoney(Number(r.our_price)) : "—"}</span>
       ),
     },
     {
