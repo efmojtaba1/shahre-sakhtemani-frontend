@@ -320,6 +320,22 @@ select.bg-field:focus {
    ارث ببرند (باگ: فیلد مشکی روی شیت سفید لاگین). اسکوپ: ریشهٔ پنل‌ها با :is؛
    body با :has تا فقط صفحات پنلی بدنهٔ تیره بگیرند؛ پاپ‌اورهای لایت ادمین
    (admin-pop-light) عمداً خارج اسکوپ دارک می‌مانند. */
+.admin-analytics-viz {
+  --viz-series-1: #2a78d6;
+  --viz-series-2: #eb6834;
+  --viz-surface: #ffffff;
+  --viz-grid: #e4e4ea;
+  --viz-baseline: #c9c9e2;
+}
+
+.dark .admin-analytics-viz {
+  --viz-series-1: #3987e5;
+  --viz-series-2: #d95926;
+  --viz-surface: #27272a;
+  --viz-grid: #3f3f46;
+  --viz-baseline: #52525b;
+}
+
 .dark body:has(:is(.dashboard-shell, .account-panel)) {
   background: #18181b;
   color: #e4e4e7;
