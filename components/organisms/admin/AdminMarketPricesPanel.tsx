@@ -7,6 +7,7 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminMarketPriceProductSearch } from "@/components/molecules/admin/AdminMarketPriceProductSearch";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { formatPriceInput } from "@/lib/design-tokens";
@@ -264,13 +265,17 @@ export function AdminMarketPricesPanel() {
 
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
-      <button
-        type="button"
-        onClick={() => setModalOpen(true)}
-        className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`}
-      >
-        ثبت قیمت امروز
-      </button>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">قیمت روز بازار</h2>
+        <button
+          type="button"
+          onClick={() => setModalOpen(true)}
+          className={ADMIN_SECONDARY_ACTION_CLASS}
+        >
+          <Icon name="plus" className="h-4 w-4 shrink-0" />
+          <span>ثبت قیمت امروز</span>
+        </button>
+      </div>
 
       <AdminPanelSearchBar value={searchQuery} onChange={setSearchQuery} placeholder="جستجوی کالا..." />
 
