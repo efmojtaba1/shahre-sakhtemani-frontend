@@ -1,46 +1,209 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "react-toastify";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
-import { Button } from "@/components/atoms/Button";
+import { AdminMarketPriceProductSearch } from "@/components/molecules/admin/AdminMarketPriceProductSearch";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { formatPriceInput } from "@/lib/design-tokens";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
+import { toApiError } from "@/lib/api/client";
 import {
   useAdminMarketPrices,
   useCreateMarketPrice,
+  type AdminMarketPriceProductOption,
   type AdminMarketPriceRow,
 } from "@/hooks/queries/use-admin-market-prices";
 
-const inputCls =
-  "h-11 rounded-xl bg-field px-4 text-sm outline-none focus:outline-none";
+const UNIT_PREFIX = "تومان/";
+
+const INPUT_CLASS =
+  "h-11 w-full rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none focus:outline-none";
+
+const EMPTY_FORM = {
+  low: "",
+  high: "",
+  avg: "",
+  our_price: "",
+  trend: "" as "" | "up" | "down" | "flat",
+};
+
+function parseAmount(value: string): number | undefined {
+  return value.trim() === "" ? undefined : Number(value.replace(/[^\d]/g, ""));
+}
+
+function MarketPriceFormModal({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { locale } = useLocale();
+  const create = useCreateMarketPrice();
+  const [product, setProduct] = useState<AdminMarketPriceProductOption | null>(null);
+  const [unit, setUnit] = useState("");
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [err, setErr] = useState("");
+
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setProduct(null);
+      setUnit("");
+      setForm(EMPTY_FORM);
+      setErr("");
+    }
+  }
+
+  if (!open) return null;
+
+  const avg = parseAmount(form.avg);
+  const canSubmit = !!product && !!avg && !create.isPending;
+
+  async function submit() {
+    if (!product) {
+      setErr("ابتدا محصول را انتخاب کنید");
+      return;
+    }
+    if (!avg) {
+      setErr("میانگین قیمت را وارد کنید");
+      return;
+    }
+    setErr("");
+    try {
+      await create.mutateAsync({
+        product: product.name,
+        unit: unit ? `${UNIT_PREFIX}${unit}` : undefined,
+        low: parseAmount(form.low),
+        high: parseAmount(form.high),
+        avg,
+        our_price: parseAmount(form.our_price),
+        trend: form.trend || undefined,
+      });
+      toast.success("قیمت امروز ثبت شد");
+      onClose();
+    } catch (e) {
+      setErr(toApiError(e).message || "ثبت نشد — اطلاعات را بررسی کنید");
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-label="ثبت قیمت امروز">
+      <button
+        type="button"
+        aria-label="بستن"
+        disabled={create.isPending}
+        onClick={onClose}
+        className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
+      />
+      <div className="relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl dark:border-white/10 dark:bg-zinc-800">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 dark:border-white/10">
+          <h3 className="font-dana-demibold text-sm text-zinc-700 dark:text-white">ثبت قیمت امروز</h3>
+          <button type="button" onClick={onClose} disabled={create.isPending} className={ADMIN_SECONDARY_ACTION_CLASS}>
+            <AdminBackIcon />
+            <span>بستن</span>
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-4 overflow-y-auto px-4 py-4">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">کالا</span>
+            <AdminMarketPriceProductSearch
+              selected={product}
+              onSelect={(next) => {
+                setProduct(next);
+                setUnit("");
+              }}
+              disabled={create.isPending}
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">
+              واحد ({UNIT_PREFIX}…) — از ویژگی‌های محصول
+            </span>
+            <select
+              value={unit}
+              onChange={(e) => setUnit(e.target.value)}
+              disabled={!product || product.unit_options.length === 0}
+              className={`${INPUT_CLASS} disabled:opacity-60`}
+            >
+              <option value="">
+                {!product
+                  ? "ابتدا کالا را انتخاب کنید"
+                  : product.unit_options.length === 0
+                    ? "برای این محصول ویژگی ثبت نشده"
+                    : "انتخاب واحد"}
+              </option>
+              {product?.unit_options.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">پایین‌ترین (تومان)</span>
+              <input dir="ltr" inputMode="numeric" value={form.low} onChange={(e) => setForm({ ...form, low: formatPriceInput(e.target.value, locale) })} className={`num ${INPUT_CLASS}`} />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">میانگین (تومان) *</span>
+              <input dir="ltr" inputMode="numeric" value={form.avg} onChange={(e) => setForm({ ...form, avg: formatPriceInput(e.target.value, locale) })} className={`num ${INPUT_CLASS}`} />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">بالاترین (تومان)</span>
+              <input dir="ltr" inputMode="numeric" value={form.high} onChange={(e) => setForm({ ...form, high: formatPriceInput(e.target.value, locale) })} className={`num ${INPUT_CLASS}`} />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">قیمت ما (خالی = میانگین)</span>
+              <input dir="ltr" inputMode="numeric" value={form.our_price} onChange={(e) => setForm({ ...form, our_price: formatPriceInput(e.target.value, locale) })} className={`num ${INPUT_CLASS}`} />
+            </label>
+          </div>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">روند</span>
+            <select value={form.trend} onChange={(e) => setForm({ ...form, trend: e.target.value as typeof form.trend })} className={INPUT_CLASS}>
+              <option value="">خودکار (نسبت به قیمت قبلی)</option>
+              <option value="up">▲ صعودی</option>
+              <option value="down">▼ نزولی</option>
+              <option value="flat">— ثابت</option>
+            </select>
+          </label>
+
+          {err && <p className="text-sm font-dana text-red-500">{err}</p>}
+
+          <button
+            type="button"
+            onClick={submit}
+            disabled={!canSubmit}
+            className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`}
+          >
+            {create.isPending ? "در حال ثبت…" : "ثبت قیمت امروز"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /**
- * قیمت روز بازار — لیست + ورود دستی.
+ * قیمت روز بازار — ثبت از طریق مودال و لیست قیمت‌های ثبت‌شده.
  */
 export function AdminMarketPricesPanel() {
-  const { locale } = useLocale();
   const { formatMoney } = useCurrency();
   const { data: rows = [] } = useAdminMarketPrices();
-  const create = useCreateMarketPrice();
-
   const [searchQuery, setSearchQuery] = useState("");
-  const [form, setForm] = useState({
-    product: "",
-    unit: "تومان/کیسه ۵۰kg",
-    low: "",
-    high: "",
-    avg: "",
-    our_price: "",
-    trend: "" as "" | "up" | "down" | "flat",
-  });
-  const [err, setErr] = useState<string | null>(null);
-
-  const num = (v: string) =>
-    v.trim() === "" ? undefined : Number(v.replace(/[^\d]/g, ""));
+  const [modalOpen, setModalOpen] = useState(false);
 
   const filtered = rows
     .filter((r) =>
@@ -56,47 +219,33 @@ export function AdminMarketPricesPanel() {
     {
       key: "product",
       header: "کالا",
-      render: (r: AdminMarketPriceRow) => (
-        <span className="text-ink">{r.product ?? "—"}</span>
-      ),
+      render: (r: AdminMarketPriceRow) => <span className="text-ink">{r.product ?? "—"}</span>,
     },
     {
       key: "unit",
       header: "واحد",
-      render: (r: AdminMarketPriceRow) => (
-        <span className="text-ink-muted">{r.unit ?? "—"}</span>
-      ),
+      render: (r: AdminMarketPriceRow) => <span className="text-ink-muted">{r.unit ?? "—"}</span>,
     },
     {
       key: "low",
       header: "پایین‌ترین",
-      render: (r: AdminMarketPriceRow) => (
-        <span className="num">{r.low ? formatMoney(Number(r.low)) : "—"}</span>
-      ),
+      render: (r: AdminMarketPriceRow) => <span className="num">{r.low ? formatMoney(Number(r.low)) : "—"}</span>,
     },
     {
       key: "avg",
       header: "میانگین",
-      render: (r: AdminMarketPriceRow) => (
-        <span className="num font-bold">
-          {r.avg ? formatMoney(Number(r.avg)) : "—"}
-        </span>
-      ),
+      render: (r: AdminMarketPriceRow) => <span className="num font-bold">{r.avg ? formatMoney(Number(r.avg)) : "—"}</span>,
     },
     {
       key: "high",
       header: "بالاترین",
-      render: (r: AdminMarketPriceRow) => (
-        <span className="num">{r.high ? formatMoney(Number(r.high)) : "—"}</span>
-      ),
+      render: (r: AdminMarketPriceRow) => <span className="num">{r.high ? formatMoney(Number(r.high)) : "—"}</span>,
     },
     {
       key: "our_price",
       header: "قیمت ما",
       render: (r: AdminMarketPriceRow) => (
-        <span className="num text-brand">
-          {r.our_price ? formatMoney(Number(r.our_price)) : "—"}
-        </span>
+        <span className="num text-brand">{r.our_price ? formatMoney(Number(r.our_price)) : "—"}</span>
       ),
     },
     {
@@ -113,127 +262,23 @@ export function AdminMarketPricesPanel() {
     },
   ];
 
-  const submit = () => {
-    setErr(null);
-    create.mutate(
-      {
-        product: form.product.trim(),
-        unit: form.unit.trim() || undefined,
-        low: num(form.low),
-        high: num(form.high),
-        avg: num(form.avg),
-        our_price: num(form.our_price),
-        trend: form.trend || undefined,
-      },
-      {
-        onSuccess: () => {
-          setForm({
-            product: "",
-            unit: "تومان/کیسه ۵۰kg",
-            low: "",
-            high: "",
-            avg: "",
-            our_price: "",
-            trend: "",
-          });
-        },
-        onError: () =>
-          setErr("ثبت نشد — نام کالا و میانگین را پر کنید (اعداد بدون جداکننده)."),
-      }
-    );
-  };
-
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
-      <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-        <h2 className="mb-4 text-base font-bold text-ink">ثبت قیمت امروز</h2>
-        <p className="mb-4 text-xs text-ink-muted">
-          قیمت‌ها همین امروز در نوار «قیمت روز سیمان و گچ» صفحه اصلی نمایش داده
-          می‌شوند. روند (▲▼) اگر خالی بماند خودکار نسبت به قیمت قبلی همان کالا
-          محاسبه می‌شود.
-        </p>
-        <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <input
-            placeholder="نام کالا (مثلاً سیمان پورتلند تیپ ۲)"
-            value={form.product}
-            onChange={(e) => setForm({ ...form, product: e.target.value })}
-            className={`${inputCls} sm:col-span-2 lg:col-span-3`}
-          />
-          <input
-            placeholder="واحد (تومان/کیسه ۵۰kg)"
-            value={form.unit}
-            onChange={(e) => setForm({ ...form, unit: e.target.value })}
-            className={inputCls}
-          />
-          <input
-            placeholder="پایین‌ترین (تومان)"
-            dir="ltr"
-            inputMode="numeric"
-            value={form.low}
-            onChange={(e) => setForm({ ...form, low: formatPriceInput(e.target.value, locale) })}
-            className={`num ${inputCls}`}
-          />
-          <input
-            placeholder="میانگین (تومان) *"
-            dir="ltr"
-            inputMode="numeric"
-            value={form.avg}
-            onChange={(e) => setForm({ ...form, avg: formatPriceInput(e.target.value, locale) })}
-            className={`num ${inputCls}`}
-          />
-          <input
-            placeholder="بالاترین (تومان)"
-            dir="ltr"
-            inputMode="numeric"
-            value={form.high}
-            onChange={(e) => setForm({ ...form, high: formatPriceInput(e.target.value, locale) })}
-            className={`num ${inputCls}`}
-          />
-          <input
-            placeholder="قیمت ما (خالی = میانگین)"
-            dir="ltr"
-            inputMode="numeric"
-            value={form.our_price}
-            onChange={(e) => setForm({ ...form, our_price: formatPriceInput(e.target.value, locale) })}
-            className={`num ${inputCls}`}
-          />
-          <select
-            value={form.trend}
-            onChange={(e) =>
-              setForm({ ...form, trend: e.target.value as typeof form.trend })
-            }
-            className={`${inputCls} text-ink-secondary`}
-          >
-            <option value="">روند: خودکار</option>
-            <option value="up">▲ صعودی</option>
-            <option value="down">▼ نزولی</option>
-            <option value="flat">— ثابت</option>
-          </select>
-        </div>
-        <Button
-          onClick={submit}
-          disabled={
-            create.isPending || !form.product.trim() || !num(form.avg)
-          }
-        >
-          {create.isPending ? "..." : "ثبت قیمت امروز"}
-        </Button>
-        {err && <p className="mt-3 text-sm text-danger">{err}</p>}
-      </div>
+      <button
+        type="button"
+        onClick={() => setModalOpen(true)}
+        className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`}
+      >
+        ثبت قیمت امروز
+      </button>
 
-      <AdminPanelSearchBar
-        value={searchQuery}
-        onChange={setSearchQuery}
-        placeholder="جستجوی کالا..."
-      />
+      <AdminPanelSearchBar value={searchQuery} onChange={setSearchQuery} placeholder="جستجوی کالا..." />
 
       <AdminListWithScrollbarRail snapOnMobile contentKey={`market-prices-${filtered.length}`}>
-        <DataTable
-          columns={columns}
-          data={filtered}
-          emptyMessage="قیمتی یافت نشد"
-        />
+        <DataTable columns={columns} data={filtered} emptyMessage="قیمتی یافت نشد" />
       </AdminListWithScrollbarRail>
+
+      <MarketPriceFormModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </div>
   );
 }

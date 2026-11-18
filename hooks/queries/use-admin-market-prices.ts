@@ -54,3 +54,24 @@ export function useCreateMarketPrice() {
     },
   });
 }
+
+export interface AdminMarketPriceProductOption {
+  id: number;
+  name: string;
+  unit_options: string[];
+}
+
+export function useMarketPriceProductSearch(q: string) {
+  const term = q.trim();
+  return useQuery({
+    queryKey: ["admin", "marketPriceProducts", term] as const,
+    queryFn: ({ signal }) =>
+      queryFetch<{ data: AdminMarketPriceProductOption[] }>(
+        `/backend/admin/market-prices/products?q=${encodeURIComponent(term)}`,
+        { signal }
+      ).then((res) => res.data ?? []),
+    enabled: term.length > 0,
+    staleTime: 30 * 1000,
+    placeholderData: (previousData) => previousData,
+  });
+}
