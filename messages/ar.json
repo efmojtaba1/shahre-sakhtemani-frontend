@@ -787,6 +787,22 @@
       "links": "رابط"
     },
     "withdrawals": {
+      "phone": "الهاتف",
+      "account": "رقم الحساب / البطاقة",
+      "createdAt": "تاريخ الطلب",
+      "reference": "رقم التتبع",
+      "approveTitle": "الموافقة وتسجيل الدفع",
+      "rejectTitle": "رفض طلب السحب",
+      "referenceNumber": "رقم التتبع البنكي",
+      "rejectReason": "سبب الرفض",
+      "rejectReasonHint": "10 أحرف على الأقل",
+      "resolved": "تم تحديث حالة الطلب",
+      "filter": {
+        "all": "الكل",
+        "pending": "قيد المراجعة",
+        "paid": "تم الدفع",
+        "rejected": "مرفوض"
+      },
       "supplier": "المورد"
     },
     "active": "نشط",

@@ -3,17 +3,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
 import { queryFetch } from "@/lib/query/fetcher";
-import { MOCK_WITHDRAWALS, type MockWithdrawal } from "@/data/mock-panel-data";
+import type { MockWithdrawal } from "@/data/mock-panel-data";
+
+type ResolveWithdrawalInput =
+  | { id: number; action: "approve"; reference_number: string }
+  | { id: number; action: "reject"; admin_message: string };
 
 async function fetchWithdrawals(): Promise<MockWithdrawal[]> {
-  try {
-    const data = await queryFetch<{ data: MockWithdrawal[] }>(
-      "/backend/admin/withdrawals"
-    );
-    return data.data?.length ? data.data : MOCK_WITHDRAWALS;
-  } catch {
-    return MOCK_WITHDRAWALS;
-  }
+  const res = await queryFetch<{ data: MockWithdrawal[] }>("/backend/admin/withdrawals");
+  return res.data ?? [];
 }
 
 export function useAdminWithdrawals() {
@@ -27,16 +25,10 @@ export function useAdminWithdrawals() {
 export function useResolveWithdrawal() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      id,
-      action,
-    }: {
-      id: number;
-      action: "approve" | "reject";
-    }) =>
-      queryFetch(`/backend/admin/withdrawals/${id}`, {
+    mutationFn: (input: ResolveWithdrawalInput) =>
+      queryFetch(`/backend/admin/withdrawals/${input.id}`, {
         method: "POST",
-        body: JSON.stringify({ action }),
+        body: JSON.stringify(input),
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.withdrawals() });

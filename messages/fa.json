@@ -1007,6 +1007,22 @@
       "links": "لینک"
     },
     "withdrawals": {
+      "phone": "موبایل",
+      "account": "شماره حساب / کارت",
+      "createdAt": "تاریخ درخواست",
+      "reference": "کد پیگیری",
+      "approveTitle": "تأیید و ثبت واریز",
+      "rejectTitle": "رد درخواست برداشت",
+      "referenceNumber": "کد پیگیری بانکی",
+      "rejectReason": "دلیل رد",
+      "rejectReasonHint": "حداقل ۱۰ کاراکتر",
+      "resolved": "وضعیت درخواست به‌روزرسانی شد",
+      "filter": {
+        "all": "همه",
+        "pending": "در انتظار بررسی",
+        "paid": "واریز شده",
+        "rejected": "رد شده"
+      },
       "supplier": "تأمین‌کننده"
     },
     "active": "فعال",

@@ -757,9 +757,14 @@ export const MOCK_SUPPLIER_APPLICATIONS: MockSupplierApplication[] = [
 export interface MockWithdrawal {
   id: number;
   supplier_name: string;
+  phone?: string | null;
+  account?: string | null;
   amount: number;
   status: WithdrawalStatus | "pending";
+  reference_number?: string | null;
+  admin_message?: string | null;
   created_at: string;
+  paid_at?: string | null;
 }
 
 export interface MockBrand {

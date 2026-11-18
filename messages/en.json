@@ -1007,6 +1007,22 @@
       "links": "links"
     },
     "withdrawals": {
+      "phone": "Phone",
+      "account": "Account / card",
+      "createdAt": "Requested at",
+      "reference": "Tracking code",
+      "approveTitle": "Approve and record payout",
+      "rejectTitle": "Reject withdrawal",
+      "referenceNumber": "Bank tracking code",
+      "rejectReason": "Rejection reason",
+      "rejectReasonHint": "At least 10 characters",
+      "resolved": "Withdrawal updated",
+      "filter": {
+        "all": "All",
+        "pending": "Pending review",
+        "paid": "Paid",
+        "rejected": "Rejected"
+      },
       "supplier": "Supplier"
     },
     "active": "Active",
