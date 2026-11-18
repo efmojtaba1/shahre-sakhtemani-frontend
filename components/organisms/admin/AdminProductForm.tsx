@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -1487,7 +1487,7 @@ export function AdminProductForm({
       } else {
         const res = (await create.mutateAsync({
           ...body,
-          is_active: false,
+          is_active: true,
         })) as { data?: { id: number } };
         revokeBlobUrls(galleryImages);
         // پیش‌نویس «ایجاد» پس از ثبت موفق پاک می‌شود و تا unmount دیگر
@@ -1697,42 +1697,38 @@ export function AdminProductForm({
           aria-hidden={mapPickerOpen}
         >
         <nav
-          className="no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto px-4 pt-2 pb-1"
+          className="flex w-full shrink-0 items-stretch gap-1.5 px-4 pb-1"
           aria-label={t("admin.catalog.productFormSteps")}
         >
-          {PRODUCT_TABS.map((tab, idx) => (
-            <Fragment key={tab.id}>
-              {idx > 0 && (
-                <span className="h-4 w-px shrink-0 bg-gray-200 dark:bg-white/10" aria-hidden />
+          {PRODUCT_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              aria-current={activeTab === tab.id ? "step" : undefined}
+              className={`min-w-0 flex-[1_1_auto] cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-xl px-2 py-1.5 text-center text-xs font-dana-medium transition-all lg:text-sm ${
+                activeTab === tab.id
+                  ? PRODUCT_TAB_ACTIVE_CLASS
+                  : PRODUCT_TAB_IDLE_CLASS
+              }`}
+              ref={activeTab === tab.id ? activeTabRef : undefined}
+            >
+              {"mobileLabelKey" in tab ? (
+                <>
+                  <span className="lg:hidden">{t(tab.mobileLabelKey)}</span>
+                  <span className="hidden lg:inline">
+                    {tab.id}. {t(tab.labelKey)}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="lg:hidden">{t(tab.labelKey)}</span>
+                  <span className="hidden lg:inline">
+                    {tab.id}. {t(tab.labelKey)}
+                  </span>
+                </>
               )}
-              <button
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                aria-current={activeTab === tab.id ? "step" : undefined}
-                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-3 py-1.5 text-center text-sm font-dana-medium transition-all ${
-                  activeTab === tab.id
-                    ? PRODUCT_TAB_ACTIVE_CLASS
-                    : PRODUCT_TAB_IDLE_CLASS
-                }`}
-                ref={activeTab === tab.id ? activeTabRef : undefined}
-              >
-                {"mobileLabelKey" in tab ? (
-                  <>
-                    <span className="lg:hidden">{t(tab.mobileLabelKey)}</span>
-                    <span className="hidden lg:inline">
-                      {tab.id}. {t(tab.labelKey)}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="lg:hidden">{t(tab.labelKey)}</span>
-                    <span className="hidden lg:inline">
-                      {tab.id}. {t(tab.labelKey)}
-                    </span>
-                  </>
-                )}
-              </button>
-            </Fragment>
+            </button>
           ))}
         </nav>
 

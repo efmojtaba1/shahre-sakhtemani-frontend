@@ -51,7 +51,30 @@ export default function SupplierProductsPage() {
     { key: "id", header: "#", render: (r) => <span className="num text-ink-muted">{r.id}</span> },
     { key: "name", header: "نام محصول", render: (r) => <span className="font-medium text-ink">{r.name ?? "—"}</span> },
     { key: "price", header: "قیمت", render: (r) => <span className="num">{r.price ? new Intl.NumberFormat("en-US").format(Number(r.price)) : "—"}</span> },
-    { key: "status", header: "وضعیت", render: (r) => <StatusBadge status={String(r.is_active ? "ACTIVE" : "PENDING")} /> },
+    {
+      key: "status",
+      header: "وضعیت",
+      render: (r) => {
+        if (r.approval_status === "rejected") {
+          return (
+            <div className="space-y-1">
+              <StatusBadge status="رد شده" tone="danger" />
+              {Array.isArray(r.rejection_reasons) && r.rejection_reasons.length > 0 && (
+                <ul className="list-disc space-y-0.5 pr-4 text-xs text-danger">
+                  {r.rejection_reasons.map((reason) => (
+                    <li key={reason}>{reason}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        }
+        if (r.approval_status === "pending") {
+          return <StatusBadge status="در انتظار تایید" tone="warning" />;
+        }
+        return r.is_active ? <StatusBadge status="فعال" tone="success" /> : <StatusBadge status="غیرفعال" tone="neutral" />;
+      },
+    },
   ];
 
   return (

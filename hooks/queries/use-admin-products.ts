@@ -125,3 +125,31 @@ export function useToggleAdminProductStatus() {
     },
   });
 }
+
+export function useApproveAdminProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      queryFetch(`/backend/admin/products/${id}/approve`, { method: "POST" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.products() });
+      qc.invalidateQueries({ queryKey: queryKeys.admin.productsPending() });
+      qc.invalidateQueries({ queryKey: queryKeys.shop.products() });
+    },
+  });
+}
+
+export function useRejectAdminProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reasons }: { id: number; reasons: string[] }) =>
+      queryFetch(`/backend/admin/products/${id}/reject`, {
+        method: "POST",
+        body: JSON.stringify({ reasons }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.products() });
+      qc.invalidateQueries({ queryKey: queryKeys.admin.productsPending() });
+    },
+  });
+}

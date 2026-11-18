@@ -14,6 +14,8 @@ export interface SupplierProduct {
   price?: number;
   is_active?: boolean;
   status?: string;
+  approval_status?: "pending" | "approved" | "rejected";
+  rejection_reasons?: string[] | null;
   [k: string]: unknown;
 }
 

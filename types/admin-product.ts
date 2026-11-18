@@ -17,6 +17,8 @@ export interface AdminProductRow {
   supplier_id: number | null;
   /** بارکد محصول — از بک‌اند ProductResource می‌آید */
   barcode?: string | null;
+  /** نام تامین‌کننده محصول (برای محصولات در انتظار تایید) */
+  supplier_name?: string | null;
 }
 
 /** پاسخ GET محصول — شامل متادیتای ویزارد در حالت mock */
