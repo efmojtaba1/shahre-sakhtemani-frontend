@@ -180,11 +180,14 @@ function ScrollableGallery({ count, children }: { count: number; children: React
   const railRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
   const syncingRef = useRef(false);
+  const [overflowing, setOverflowing] = useState(false);
 
   function syncSpacer() {
     const grid = scrollRef.current;
     const spacer = spacerRef.current;
-    if (grid && spacer) spacer.style.height = `${grid.scrollHeight}px`;
+    if (!grid) return;
+    setOverflowing(grid.scrollHeight > grid.clientHeight + 1);
+    if (spacer) spacer.style.height = `${grid.scrollHeight}px`;
   }
 
   function mirrorScroll(from: HTMLDivElement | null, to: HTMLDivElement | null) {
@@ -194,8 +197,11 @@ function ScrollableGallery({ count, children }: { count: number; children: React
     syncingRef.current = false;
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     syncSpacer();
+  }, [count, overflowing]);
+
+  useEffect(() => {
     const grid = scrollRef.current;
     if (!grid) return;
     const observer = new ResizeObserver(syncSpacer);
@@ -212,18 +218,20 @@ function ScrollableGallery({ count, children }: { count: number; children: React
       >
         {children}
       </div>
-      <div
-        className="admin-list-scrollbar-rail-outer group hidden w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10 lg:flex"
-        aria-hidden
-      >
+      {overflowing ? (
         <div
-          ref={railRef}
-          onScroll={() => mirrorScroll(railRef.current, scrollRef.current)}
-          className="admin-list-scrollbar-rail min-h-0 w-[9px] flex-1 overflow-y-auto overflow-x-hidden lg:overscroll-contain"
+          className="admin-list-scrollbar-rail-outer group hidden w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10 lg:flex"
+          aria-hidden
         >
-          <div ref={spacerRef} className="w-px shrink-0" aria-hidden />
+          <div
+            ref={railRef}
+            onScroll={() => mirrorScroll(railRef.current, scrollRef.current)}
+            className="admin-list-scrollbar-rail min-h-0 w-[9px] flex-1 overflow-y-auto overflow-x-hidden lg:overscroll-contain"
+          >
+            <div ref={spacerRef} className="w-px shrink-0" aria-hidden />
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }
