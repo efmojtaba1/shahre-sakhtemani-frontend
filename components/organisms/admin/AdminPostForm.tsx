@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -49,7 +49,6 @@ const TABS = [
   { id: 5, label: "بررسی و انتشار", mobile: "انتشار" },
 ] as const;
 
-const MAX_GALLERY = 9;
 const MAX_PRODUCTS = 50;
 const WORDS_PER_MINUTE = 200;
 
@@ -122,6 +121,59 @@ async function uploadArticleFile(file: File, previewUrl: string) {
     category: "blogs",
     originalWidth: prepared.originalWidth,
   });
+}
+
+function ScrollableGallery({ count, children }: { count: number; children: ReactNode }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  const spacerRef = useRef<HTMLDivElement>(null);
+  const syncingRef = useRef(false);
+
+  function syncSpacer() {
+    const grid = scrollRef.current;
+    const spacer = spacerRef.current;
+    if (grid && spacer) spacer.style.height = `${grid.scrollHeight}px`;
+  }
+
+  function mirrorScroll(from: HTMLDivElement | null, to: HTMLDivElement | null) {
+    if (syncingRef.current || !from || !to) return;
+    syncingRef.current = true;
+    to.scrollTop = from.scrollTop;
+    syncingRef.current = false;
+  }
+
+  useEffect(() => {
+    syncSpacer();
+    const grid = scrollRef.current;
+    if (!grid) return;
+    const observer = new ResizeObserver(syncSpacer);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [count]);
+
+  return (
+    <div className="flex min-h-0 flex-1 items-stretch gap-1">
+      <div
+        ref={scrollRef}
+        onScroll={() => mirrorScroll(scrollRef.current, railRef.current)}
+        className="no-scrollbar grid min-h-0 min-w-0 flex-1 grid-cols-3 content-start gap-2 overflow-y-auto"
+      >
+        {children}
+      </div>
+      <div
+        className="admin-list-scrollbar-rail-outer group hidden w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10 lg:flex"
+        aria-hidden
+      >
+        <div
+          ref={railRef}
+          onScroll={() => mirrorScroll(railRef.current, scrollRef.current)}
+          className="admin-list-scrollbar-rail min-h-0 w-[9px] flex-1 overflow-y-auto overflow-x-hidden lg:overscroll-contain"
+        >
+          <div ref={spacerRef} className="w-px shrink-0" aria-hidden />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -228,8 +280,7 @@ export function AdminPostForm({
   }
 
   async function pickGallery(files: File[]) {
-    const room = MAX_GALLERY - gallery.length;
-    const picked = files.slice(0, Math.max(0, room));
+    const picked = files;
     if (!picked.length) return;
     const placeholders = picked.map((file) => ({
       key: newKey(),
@@ -526,10 +577,10 @@ export function AdminPostForm({
                       <Icon name="plus" className="h-5 w-5 shrink-0" />
                     </span>
                     <span className="text-sm font-dana text-zinc-700 dark:text-white">گالری تصاویر مقاله</span>
-                    <span className="text-xs font-dana text-gray-500">اختیاری — تا {MAX_GALLERY.toLocaleString("fa-IR")} تصویر برای نمایش در صفحه مقاله</span>
+                    <span className="text-xs font-dana text-gray-500">اختیاری — تصاویری برای نمایش در صفحه مقاله</span>
                   </button>
                 ) : (
-                  <div className="grid min-h-0 flex-1 grid-cols-3 content-start gap-2 overflow-y-auto">
+                  <ScrollableGallery count={gallery.length}>
                     {gallery.map((img, index) => (
                       <div key={img.key} className={THUMB_CLASS}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -582,23 +633,21 @@ export function AdminPostForm({
                           aria-label="حذف تصویر"
                           disabled={img.uploading}
                           onClick={() => removeGalleryImage(img.key)}
-                          className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500/90 text-xs text-white disabled:opacity-40"
+                          className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500/90 text-white disabled:opacity-40"
                         >
-                          ×
+                          <Icon name="x-mark" className="h-3 w-3" />
                         </button>
                       </div>
                     ))}
-                    {gallery.length < MAX_GALLERY && (
-                      <button
-                        type="button"
-                        aria-label="افزودن تصویر به گالری"
-                        onClick={() => galleryInputRef.current?.click()}
-                        className="flex aspect-square w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-gray-300 text-zinc-500 hover:border-orange-300/60 hover:text-orange-300 dark:border-white/15 dark:text-gray-400"
-                      >
-                        <Icon name="plus" className="h-5 w-5 shrink-0" />
-                      </button>
-                    )}
-                  </div>
+                    <button
+                      type="button"
+                      aria-label="افزودن تصویر به گالری"
+                      onClick={() => galleryInputRef.current?.click()}
+                      className="flex aspect-square w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-gray-300 text-zinc-500 hover:border-orange-300/60 hover:text-orange-300 dark:border-white/15 dark:text-gray-400"
+                    >
+                      <Icon name="plus" className="h-5 w-5 shrink-0" />
+                    </button>
+                  </ScrollableGallery>
                 )}
               </div>
             </div>
