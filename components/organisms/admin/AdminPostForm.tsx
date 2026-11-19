@@ -110,6 +110,53 @@ function newKey() {
     : `${Date.now()}-${Math.random()}`;
 }
 
+const POST_DRAFT_KEY = "admin-post-create-draft";
+
+type PostDraft = {
+  title: string;
+  slug: string;
+  content: string;
+  status: number;
+  publishedDate: string;
+  publishedTime: string;
+  cover: ArticleImage | null;
+  gallery: ArticleImage[];
+  products: AdminPostProduct[];
+  activeTab: number;
+};
+
+function readPostDraft(): PostDraft | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(POST_DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as PostDraft) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writePostDraft(draft: PostDraft) {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(POST_DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    return;
+  }
+}
+
+export function clearPostDraft() {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(POST_DRAFT_KEY);
+  } catch {
+    return;
+  }
+}
+
+function toDraftImage(img: ArticleImage): ArticleImage {
+  return { key: img.key, url: img.url, path: img.path, alt: img.alt, uploading: false };
+}
+
 function moveItem<T>(list: T[], index: number, delta: number): T[] {
   const target = index + delta;
   if (target < 0 || target >= list.length) return list;
@@ -208,17 +255,23 @@ export function AdminPostForm({
   const formRef = useRef<HTMLFormElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
-  const [activeTab, setActiveTab] = useState(1);
-  const [title, setTitle] = useState(initial?.translations?.fa?.title ?? initial?.title ?? "");
-  const [slug, setSlug] = useState(initial?.translations?.fa?.slug ?? initial?.slug ?? "");
-  const [content, setContent] = useState(initial?.translations?.fa?.content ?? initial?.content ?? "");
+  const [restored] = useState<PostDraft | null>(() => (initial ? null : readPostDraft()));
+  const [activeTab, setActiveTab] = useState(restored?.activeTab ?? 1);
+  const [title, setTitle] = useState(restored?.title ?? initial?.translations?.fa?.title ?? initial?.title ?? "");
+  const [slug, setSlug] = useState(restored?.slug ?? initial?.translations?.fa?.slug ?? initial?.slug ?? "");
+  const [content, setContent] = useState(restored?.content ?? initial?.translations?.fa?.content ?? initial?.content ?? "");
   const [status, setStatus] = useState(
-    typeof initial?.status === "number" ? initial.status : (initial?.status?.value ?? 0)
+    restored?.status ?? (typeof initial?.status === "number" ? initial.status : (initial?.status?.value ?? 0))
   );
-  const [publishedDate, setPublishedDate] = useState(() => splitDiscountCodeDateTime(initial?.published_at ?? "").date);
-  const [publishedTime, setPublishedTime] = useState(() => splitDiscountCodeDateTime(initial?.published_at ?? "").time);
-  const [cover, setCover] = useState<ArticleImage | null>(() =>
-    initial?.image_url
+  const [publishedDate, setPublishedDate] = useState(
+    () => restored?.publishedDate ?? splitDiscountCodeDateTime(initial?.published_at ?? "").date
+  );
+  const [publishedTime, setPublishedTime] = useState(
+    () => restored?.publishedTime ?? splitDiscountCodeDateTime(initial?.published_at ?? "").time
+  );
+  const [cover, setCover] = useState<ArticleImage | null>(() => {
+    if (restored) return restored.cover;
+    return initial?.image_url
       ? {
           key: "cover",
           url: initial.image_url,
@@ -226,22 +279,40 @@ export function AdminPostForm({
           alt: initial.image_alt ?? "",
           uploading: false,
         }
-      : null
-  );
+      : null;
+  });
   const [gallery, setGallery] = useState<ArticleImage[]>(() =>
-    (initial?.gallery ?? []).map((img) => ({
-      key: `saved-${img.id}`,
-      url: img.url,
-      path: pathFromUrl(img.url),
-      alt: img.alt ?? "",
-      uploading: false,
-    }))
+    restored
+      ? restored.gallery
+      : (initial?.gallery ?? []).map((img) => ({
+          key: `saved-${img.id}`,
+          url: img.url,
+          path: pathFromUrl(img.url),
+          alt: img.alt ?? "",
+          uploading: false,
+        }))
   );
-  const [products, setProducts] = useState<AdminPostProduct[]>(initial?.products ?? []);
+  const [products, setProducts] = useState<AdminPostProduct[]>(restored?.products ?? initial?.products ?? []);
   const [productQuery, setProductQuery] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const productSearch = useAdminPostProductSearch(productQuery);
   const tagIds = (initial?.tags ?? []).map((tag) => tag.id);
+
+  useEffect(() => {
+    if (initial) return;
+    writePostDraft({
+      title,
+      slug,
+      content,
+      status,
+      publishedDate,
+      publishedTime,
+      cover: cover?.path && !cover.uploading ? toDraftImage(cover) : null,
+      gallery: gallery.filter((img) => img.path && !img.uploading).map(toDraftImage),
+      products,
+      activeTab,
+    });
+  }, [initial, title, slug, content, status, publishedDate, publishedTime, cover, gallery, products, activeTab]);
 
   const words = content.trim() ? content.trim().split(/\s+/).length : 0;
   const readingMinutes = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
