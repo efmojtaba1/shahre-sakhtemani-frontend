@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Input } from "@/components/atoms/Input";
+import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Textarea } from "@/components/atoms/Textarea";
 import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail";
@@ -255,64 +256,68 @@ function ProductSelectionTable({
     tops.current = next;
   }, [products]);
 
-  const cellClass = "px-2 py-1.5 align-middle";
+  const headerClass =
+    "admin-table-sticky-th sticky top-0 z-20 bg-gray-50 px-3 py-2.5 align-middle font-dana-medium whitespace-nowrap text-zinc-600 dark:bg-zinc-800 dark:text-gray-300";
+  const cellClass = "px-3 py-2 align-middle text-zinc-700 dark:text-white";
   const iconButtonClass =
-    "flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-gray-200 text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
+    "flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-gray-200 text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-100 dark:border-white/10">
-      <table className="w-full table-fixed border-collapse text-xs font-dana">
-        <colgroup>
-          <col className="w-12" />
-          <col className="w-14" />
-          <col />
-          <col className="w-28" />
-        </colgroup>
-        <thead className="sticky top-0 bg-white text-gray-500 dark:bg-zinc-900 dark:text-gray-400">
-          <tr className="border-b border-gray-100 dark:border-white/10">
-            <th className={`${cellClass} font-dana-medium`}>ردیف</th>
-            <th className={`${cellClass} font-dana-medium`}>تصویر</th>
-            <th className={`${cellClass} font-dana-medium text-start`}>نام محصول</th>
-            <th className={`${cellClass} font-dana-medium`}>عملیات</th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.map((product, index) => (
-            <tr
-              key={product.id}
-              ref={(el) => {
-                if (el) rowRefs.current.set(product.id, el);
-                else rowRefs.current.delete(product.id);
-              }}
-              className="border-b border-gray-100 bg-white text-zinc-700 dark:border-white/10 dark:bg-zinc-900 dark:text-gray-200"
-            >
-              <td className={`${cellClass} text-center`}>{(index + 1).toLocaleString("fa-IR")}</td>
-              <td className={cellClass}>
-                <span className="relative block h-9 w-9 overflow-hidden rounded-lg bg-gray-100 dark:bg-white/10">
-                  {product.image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={uploadedDisplayUrl(product.image_url)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                  ) : null}
-                </span>
-              </td>
-              <td className={`${cellClass} truncate text-start`}>{product.name}</td>
-              <td className={cellClass}>
-                <div className="flex items-center justify-center gap-1">
-                  <button type="button" aria-label="جابه‌جایی به بالا" title="بالا" disabled={index === 0} onClick={() => onMove(index, -1)} className={iconButtonClass}>
-                    <Icon name="chevron-down-mini" className="h-3.5 w-3.5 rotate-180" />
-                  </button>
-                  <button type="button" aria-label="جابه‌جایی به پایین" title="پایین" disabled={index === products.length - 1} onClick={() => onMove(index, 1)} className={iconButtonClass}>
-                    <Icon name="chevron-down-mini" className="h-3.5 w-3.5" />
-                  </button>
-                  <button type="button" aria-label="حذف محصول" title="حذف" onClick={() => onRemove(product.id)} className={`${iconButtonClass} text-red-500`}>
-                    <Icon name="x-mark" className="h-3 w-3" />
-                  </button>
-                </div>
-              </td>
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <table className="w-full table-fixed border-collapse text-sm font-dana">
+          <colgroup>
+            <col className="w-14" />
+            <col className="w-16" />
+            <col />
+            <col className="w-28" />
+          </colgroup>
+          <thead className="text-xs">
+            <tr>
+              <th className={`${headerClass} text-center`}>ردیف</th>
+              <th className={`${headerClass} text-center`}>تصویر</th>
+              <th className={`${headerClass} text-start`}>نام محصول</th>
+              <th className={`${headerClass} text-center`}>عملیات</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {products.map((product, index) => (
+              <tr
+                key={product.id}
+                ref={(el) => {
+                  if (el) rowRefs.current.set(product.id, el);
+                  else rowRefs.current.delete(product.id);
+                }}
+                className="border-t border-gray-100 hover:bg-gray-50/50 dark:border-white/10 dark:hover:bg-zinc-800/50"
+              >
+                <td className={`${cellClass} text-center`}>{(index + 1).toLocaleString("fa-IR")}</td>
+                <td className={`${cellClass} text-center`}>
+                  <span className="relative inline-block h-10 w-10 overflow-hidden rounded-lg bg-gray-100 align-middle dark:bg-white/10">
+                    {product.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={uploadedDisplayUrl(product.image_url)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    ) : null}
+                  </span>
+                </td>
+                <td className={`${cellClass} truncate text-start`}>{product.name}</td>
+                <td className={cellClass}>
+                  <div className="flex items-center justify-center gap-1.5">
+                    <button type="button" aria-label="جابه‌جایی به بالا" title="بالا" disabled={index === 0} onClick={() => onMove(index, -1)} className={iconButtonClass}>
+                      <Icon name="chevron-down-mini" className="h-4 w-4 rotate-180" />
+                    </button>
+                    <button type="button" aria-label="جابه‌جایی به پایین" title="پایین" disabled={index === products.length - 1} onClick={() => onMove(index, 1)} className={iconButtonClass}>
+                      <Icon name="chevron-down-mini" className="h-4 w-4" />
+                    </button>
+                    <button type="button" aria-label="حذف محصول" title="حذف" onClick={() => onRemove(product.id)} className={`${iconButtonClass} text-red-500`}>
+                      <Icon name="x-mark" className="h-3 w-3" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -386,6 +391,11 @@ export function AdminPostForm({
   const [productQuery, setProductQuery] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const productSearch = useAdminPostProductSearch(productQuery);
+  const productOptions = useMemo(() => {
+    const pool = new Map<number, AdminPostProduct>();
+    [...products, ...(productSearch.data ?? [])].forEach((p) => pool.set(p.id, p));
+    return Array.from(pool.values()).map((p) => ({ id: p.id, name: p.name }));
+  }, [products, productSearch.data]);
   const tagIds = (initial?.tags ?? []).map((tag) => tag.id);
 
   useEffect(() => {
@@ -487,11 +497,15 @@ export function AdminPostForm({
     setGallery((prev) => prev.filter((img) => img.key !== key));
   }
 
-  function toggleProduct(product: AdminPostProduct) {
-    setProducts((prev) => {
-      if (prev.some((p) => p.id === product.id)) return prev.filter((p) => p.id !== product.id);
-      return prev.length >= MAX_PRODUCTS ? prev : [...prev, product];
-    });
+  function updateSelectedProducts(ids: number[]) {
+    const pool = new Map<number, AdminPostProduct>();
+    [...products, ...(productSearch.data ?? [])].forEach((p) => pool.set(p.id, p));
+    setProducts(
+      ids
+        .map((id) => pool.get(id))
+        .filter((p): p is AdminPostProduct => Boolean(p))
+        .slice(0, MAX_PRODUCTS)
+    );
   }
 
   function validate(): { ok: true } | { ok: false; tab: number; message: string } {
@@ -832,42 +846,18 @@ export function AdminPostForm({
 
           {activeTab === 4 && (
             <div className={`${SPECS_TAB_CLASS} gap-3`}>
-              <div className={LABEL_TO_FIELD_CLASS}>
-                <Input
-                  label={`جستجوی محصول (${products.length.toLocaleString("fa-IR")} انتخاب‌شده)`}
-                  value={productQuery}
-                  onChange={(e) => setProductQuery(e.target.value)}
-                  placeholder="نام محصول را وارد کنید"
-                />
-              </div>
-              {productQuery.trim() && (
-                <ul className="max-h-40 shrink-0 divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-100 dark:divide-white/10 dark:border-white/10">
-                  {(productSearch.data ?? []).length === 0 ? (
-                    <li className="p-3 text-xs font-dana text-gray-500">
-                      {productSearch.isFetching ? "در حال جستجو…" : "محصولی یافت نشد"}
-                    </li>
-                  ) : (
-                    (productSearch.data ?? []).map((product) => {
-                      const selectedProduct = products.some((p) => p.id === product.id);
-                      return (
-                        <li key={product.id}>
-                          <button
-                            type="button"
-                            aria-pressed={selectedProduct}
-                            onClick={() => toggleProduct(product)}
-                            className={`flex w-full cursor-pointer items-center justify-between gap-2 p-2 text-right text-xs font-dana hover:bg-gray-50 dark:hover:bg-white/5 ${
-                              selectedProduct ? "text-orange-400 dark:text-orange-300" : "text-zinc-700 dark:text-gray-200"
-                            }`}
-                          >
-                            <span className="min-w-0 truncate">{product.name}</span>
-                            <span className="shrink-0 text-[10px] text-gray-500">{selectedProduct ? "انتخاب‌شده" : "افزودن"}</span>
-                          </button>
-                        </li>
-                      );
-                    })
-                  )}
-                </ul>
-              )}
+              <SearchableMultiSelect
+                label={`جستجو و انتخاب محصولات (${products.length.toLocaleString("fa-IR")} انتخاب‌شده)`}
+                menuVariant="combobox"
+                keyboardNav
+                showChips={false}
+                placeholder="نام محصول را وارد کنید"
+                searchPlaceholder="نام محصول را وارد کنید"
+                options={productOptions}
+                selectedIds={products.map((p) => p.id)}
+                onChange={updateSelectedProducts}
+                onQueryChange={setProductQuery}
+              />
               {products.length === 0 ? (
                 <p className="text-xs font-dana text-gray-500">هنوز محصولی به این مقاله متصل نشده است.</p>
               ) : (

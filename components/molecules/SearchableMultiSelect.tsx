@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
@@ -40,6 +41,9 @@ interface SearchableMultiSelectProps {
    * با خود فیلد هم‌تراز می‌ماند و به پایین hint/chips کشیده نمی‌شود.
    */
   trailingAccessory?: ReactNode;
+  onQueryChange?: (query: string) => void;
+  keyboardNav?: boolean;
+  showChips?: boolean;
 }
 
 const TRIGGER_CLASS =
@@ -75,6 +79,9 @@ export function SearchableMultiSelect({
   chipsReservedClassName,
   menuVariant = "panel",
   trailingAccessory,
+  onQueryChange,
+  keyboardNav = false,
+  showChips = true,
 }: SearchableMultiSelectProps) {
   const { dir: localeDir } = useLocale();
   const listId = useId();
@@ -84,6 +91,8 @@ export function SearchableMultiSelect({
   const [open, setOpen] = useState(false);
   const [showDisabledError, setShowDisabledError] = useState(false);
   const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const listRef = useRef<HTMLUListElement>(null);
   const [menuStyle, setMenuStyle] = useState<{
     top: number;
     left: number;
@@ -141,10 +150,10 @@ export function SearchableMultiSelect({
     !isCombobox && !selectedBelowHint && selectedLabels.length > 0;
 
   const showChipsBelow =
-    (isCombobox || selectedBelowHint) && selectedLabels.length > 0;
+    showChips && (isCombobox || selectedBelowHint) && selectedLabels.length > 0;
 
   const selectedChips =
-    selectedLabels.length > 0 ? (
+    showChips && selectedLabels.length > 0 ? (
       <div className="flex flex-wrap gap-1.5">
         {selectedLabels.map((name, i) => (
           <span
@@ -221,7 +230,45 @@ export function SearchableMultiSelect({
 
   function closeMenu() {
     setOpen(false);
-    if (isCombobox) setQuery("");
+    if (isCombobox) {
+      setQuery("");
+      onQueryChange?.("");
+    }
+  }
+
+  const highlightIndex = filtered.length ? Math.min(activeIndex, filtered.length - 1) : -1;
+
+  useEffect(() => {
+    if (!open || !keyboardNav) return;
+    listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [highlightIndex, open, keyboardNav]);
+
+  function handleComboKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Escape") {
+      if (open) {
+        e.preventDefault();
+        closeMenu();
+      }
+      return;
+    }
+    if (!open) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setOpen(true);
+      }
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex(Math.min(highlightIndex + 1, Math.max(filtered.length - 1, 0)));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex(Math.max(highlightIndex - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const option = filtered[highlightIndex];
+      if (option) toggle(Number(option.id));
+    }
   }
 
   function handleChevronMouseDown(e: { preventDefault(): void }) {
@@ -252,6 +299,7 @@ export function SearchableMultiSelect({
 
   const optionsList = (
     <ul
+      ref={listRef}
       id={listId}
       className="dropdown-scroll max-h-48 overflow-y-auto py-1"
     >
@@ -260,13 +308,17 @@ export function SearchableMultiSelect({
           موردی یافت نشد.
         </li>
       ) : (
-        filtered.map((opt) => {
+        filtered.map((opt, index) => {
           const id = Number(opt.id);
           const checked = selectedIds.includes(id);
+          const highlighted = index === highlightIndex;
           return (
             <li key={opt.id}>
               <label
-                className="flex items-center gap-2 px-3 py-2 text-sm font-dana text-zinc-700 dark:text-white cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-700"
+                data-active={highlighted ? "true" : undefined}
+                className={`flex items-center gap-2 px-3 py-2 text-sm font-dana text-zinc-700 dark:text-white cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-700 ${
+                  highlighted ? "bg-orange-50 dark:bg-zinc-700" : ""
+                }`}
                 onMouseDown={(e) => e.preventDefault()}
               >
                 <input
@@ -332,8 +384,11 @@ export function SearchableMultiSelect({
             value={query}
             onChange={wrapOnChange((e) => {
               setQuery(e.target.value);
+              setActiveIndex(0);
+              onQueryChange?.(e.target.value);
               setOpen(true);
             })}
+            onKeyDown={keyboardNav ? handleComboKeyDown : undefined}
             onFocus={() => {
               if (disabled) {
                 if (disabledClickMessage) setShowDisabledError(true);

@@ -147,7 +147,7 @@ export function useAdminPostProductSearch(q: string) {
         `/backend/admin/post-products/search?q=${encodeURIComponent(term)}`,
         { signal }
       ).then((res) => res.data ?? []),
-    enabled: term.length > 0,
+    enabled: true,
     staleTime: 30 * 1000,
     placeholderData: (previousData) => previousData,
   });
