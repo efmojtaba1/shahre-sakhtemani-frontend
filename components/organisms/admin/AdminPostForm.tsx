@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -227,6 +227,96 @@ function ScrollableGallery({ count, children }: { count: number; children: React
   );
 }
 
+function ProductSelectionTable({
+  products,
+  onMove,
+  onRemove,
+}: {
+  products: AdminPostProduct[];
+  onMove: (index: number, delta: number) => void;
+  onRemove: (id: number) => void;
+}) {
+  const rowRefs = useRef(new Map<number, HTMLTableRowElement>());
+  const tops = useRef(new Map<number, number>());
+
+  useLayoutEffect(() => {
+    const next = new Map<number, number>();
+    rowRefs.current.forEach((row, id) => {
+      const top = row.getBoundingClientRect().top;
+      next.set(id, top);
+      const prev = tops.current.get(id);
+      if (prev !== undefined && Math.abs(prev - top) > 0.5) {
+        row.animate(
+          [{ transform: `translateY(${prev - top}px)` }, { transform: "translateY(0)" }],
+          { duration: 300, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+        );
+      }
+    });
+    tops.current = next;
+  }, [products]);
+
+  const cellClass = "px-2 py-1.5 align-middle";
+  const iconButtonClass =
+    "flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-gray-200 text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-100 dark:border-white/10">
+      <table className="w-full table-fixed border-collapse text-xs font-dana">
+        <colgroup>
+          <col className="w-12" />
+          <col className="w-14" />
+          <col />
+          <col className="w-28" />
+        </colgroup>
+        <thead className="sticky top-0 bg-white text-gray-500 dark:bg-zinc-900 dark:text-gray-400">
+          <tr className="border-b border-gray-100 dark:border-white/10">
+            <th className={`${cellClass} font-dana-medium`}>ردیف</th>
+            <th className={`${cellClass} font-dana-medium`}>تصویر</th>
+            <th className={`${cellClass} font-dana-medium text-start`}>نام محصول</th>
+            <th className={`${cellClass} font-dana-medium`}>عملیات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {products.map((product, index) => (
+            <tr
+              key={product.id}
+              ref={(el) => {
+                if (el) rowRefs.current.set(product.id, el);
+                else rowRefs.current.delete(product.id);
+              }}
+              className="border-b border-gray-100 bg-white text-zinc-700 dark:border-white/10 dark:bg-zinc-900 dark:text-gray-200"
+            >
+              <td className={`${cellClass} text-center`}>{(index + 1).toLocaleString("fa-IR")}</td>
+              <td className={cellClass}>
+                <span className="relative block h-9 w-9 overflow-hidden rounded-lg bg-gray-100 dark:bg-white/10">
+                  {product.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={uploadedDisplayUrl(product.image_url)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  ) : null}
+                </span>
+              </td>
+              <td className={`${cellClass} truncate text-start`}>{product.name}</td>
+              <td className={cellClass}>
+                <div className="flex items-center justify-center gap-1">
+                  <button type="button" aria-label="جابه‌جایی به بالا" title="بالا" disabled={index === 0} onClick={() => onMove(index, -1)} className={iconButtonClass}>
+                    <Icon name="chevron-down-mini" className="h-3.5 w-3.5 rotate-180" />
+                  </button>
+                  <button type="button" aria-label="جابه‌جایی به پایین" title="پایین" disabled={index === products.length - 1} onClick={() => onMove(index, 1)} className={iconButtonClass}>
+                    <Icon name="chevron-down-mini" className="h-3.5 w-3.5" />
+                  </button>
+                  <button type="button" aria-label="حذف محصول" title="حذف" onClick={() => onRemove(product.id)} className={`${iconButtonClass} text-red-500`}>
+                    <Icon name="x-mark" className="h-3 w-3" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /**
  * فرم مشترک ایجاد و ویرایش مقاله — تب‌بندی و استایل فرم محصول
  */
@@ -397,11 +487,11 @@ export function AdminPostForm({
     setGallery((prev) => prev.filter((img) => img.key !== key));
   }
 
-  function addProduct(product: AdminPostProduct) {
-    setProducts((prev) =>
-      prev.some((p) => p.id === product.id) || prev.length >= MAX_PRODUCTS ? prev : [...prev, product]
-    );
-    setProductQuery("");
+  function toggleProduct(product: AdminPostProduct) {
+    setProducts((prev) => {
+      if (prev.some((p) => p.id === product.id)) return prev.filter((p) => p.id !== product.id);
+      return prev.length >= MAX_PRODUCTS ? prev : [...prev, product];
+    });
   }
 
   function validate(): { ok: true } | { ok: false; tab: number; message: string } {
@@ -741,7 +831,7 @@ export function AdminPostForm({
           )}
 
           {activeTab === 4 && (
-            <div className={SPECS_TAB_CLASS}>
+            <div className={`${SPECS_TAB_CLASS} gap-3`}>
               <div className={LABEL_TO_FIELD_CLASS}>
                 <Input
                   label={`جستجوی محصول (${products.length.toLocaleString("fa-IR")} انتخاب‌شده)`}
@@ -757,32 +847,36 @@ export function AdminPostForm({
                       {productSearch.isFetching ? "در حال جستجو…" : "محصولی یافت نشد"}
                     </li>
                   ) : (
-                    (productSearch.data ?? []).map((product) => (
-                      <li key={product.id}>
-                        <button type="button" onClick={() => addProduct(product)} className="w-full p-2 text-right text-xs font-dana text-zinc-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-white/5">
-                          {product.name}
-                        </button>
-                      </li>
-                    ))
+                    (productSearch.data ?? []).map((product) => {
+                      const selectedProduct = products.some((p) => p.id === product.id);
+                      return (
+                        <li key={product.id}>
+                          <button
+                            type="button"
+                            aria-pressed={selectedProduct}
+                            onClick={() => toggleProduct(product)}
+                            className={`flex w-full cursor-pointer items-center justify-between gap-2 p-2 text-right text-xs font-dana hover:bg-gray-50 dark:hover:bg-white/5 ${
+                              selectedProduct ? "text-orange-400 dark:text-orange-300" : "text-zinc-700 dark:text-gray-200"
+                            }`}
+                          >
+                            <span className="min-w-0 truncate">{product.name}</span>
+                            <span className="shrink-0 text-[10px] text-gray-500">{selectedProduct ? "انتخاب‌شده" : "افزودن"}</span>
+                          </button>
+                        </li>
+                      );
+                    })
                   )}
                 </ul>
               )}
-              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-                {products.length === 0 ? (
-                  <p className="text-xs font-dana text-gray-500">هنوز محصولی به این مقاله متصل نشده است.</p>
-                ) : (
-                  products.map((product, index) => (
-                    <div key={product.id} className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 p-2 dark:border-white/10">
-                      <span className="min-w-0 truncate text-xs font-dana text-zinc-700 dark:text-gray-200">{product.name}</span>
-                      <div className="flex shrink-0 gap-1.5">
-                        <button type="button" className={SMALL_ACTION_CLASS} disabled={index === 0} onClick={() => setProducts((prev) => moveItem(prev, index, -1))}>بالا</button>
-                        <button type="button" className={SMALL_ACTION_CLASS} disabled={index === products.length - 1} onClick={() => setProducts((prev) => moveItem(prev, index, 1))}>پایین</button>
-                        <button type="button" className={SMALL_ACTION_CLASS} onClick={() => setProducts((prev) => prev.filter((p) => p.id !== product.id))}>حذف</button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
+              {products.length === 0 ? (
+                <p className="text-xs font-dana text-gray-500">هنوز محصولی به این مقاله متصل نشده است.</p>
+              ) : (
+                <ProductSelectionTable
+                  products={products}
+                  onMove={(index, delta) => setProducts((prev) => moveItem(prev, index, delta))}
+                  onRemove={(id) => setProducts((prev) => prev.filter((p) => p.id !== id))}
+                />
+              )}
             </div>
           )}
 
