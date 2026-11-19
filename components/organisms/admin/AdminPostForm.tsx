@@ -756,13 +756,13 @@ export function AdminPostForm({
                 )}
               </div>
 
-              <div className="flex min-h-0 w-1/2 flex-col gap-2 overflow-hidden">
+              <div className="flex min-h-0 w-1/2 flex-col gap-2 overflow-hidden rounded-2xl border border-gray-100 p-2 dark:border-white/10">
                 {gallery.length === 0 ? (
                   <button
                     type="button"
                     aria-label="افزودن تصویر به گالری"
                     onClick={() => galleryInputRef.current?.click()}
-                    className="flex min-h-0 flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-gray-100 p-4 text-center hover:bg-gray-50 dark:border-white/10 dark:hover:bg-white/5"
+                    className="flex min-h-0 flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl p-4 text-center hover:bg-gray-50 dark:hover:bg-white/5"
                   >
                     <span className={ADD_CIRCLE_CLASS}>
                       <Icon name="plus" className="h-5 w-5 shrink-0" />
