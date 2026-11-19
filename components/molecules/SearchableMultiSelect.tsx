@@ -45,6 +45,19 @@ interface SearchableMultiSelectProps {
   keyboardNav?: boolean;
   showChips?: boolean;
   searchIcon?: boolean;
+  /**
+   * سقف ارتفاع منوی combobox بر حسب پیکسل (پیش‌فرض COMBOBOX_MENU_MAX_HEIGHT).
+   * مقدار Number.POSITIVE_INFINITY یعنی تا لبهٔ پایینی ظرف
+   * `data-field-menu-boundary` باز شود.
+   */
+  menuMaxHeight?: number;
+  /**
+   * ریل اسکرول بیرونی کنار منو (پیش‌فرض روشن). با false اسکرول‌بار نازک
+   * داخل خودِ کادر نتایج می‌نشیند.
+   */
+  menuRail?: boolean;
+  /** فاصلهٔ منو از لبهٔ پایینی ظرف مرز (پیش‌فرض ۱۲px) */
+  menuBottomGap?: number;
 }
 
 const TRIGGER_CLASS =
@@ -84,6 +97,9 @@ export function SearchableMultiSelect({
   keyboardNav = false,
   showChips = true,
   searchIcon = false,
+  menuMaxHeight,
+  menuRail = true,
+  menuBottomGap,
 }: SearchableMultiSelectProps) {
   const { dir: localeDir } = useLocale();
   const listId = useId();
@@ -178,15 +194,16 @@ export function SearchableMultiSelect({
       ? boundary.getBoundingClientRect().bottom
       : window.innerHeight;
     const spaceBelow =
-      boundaryBottom - rect.bottom - MENU_TRIGGER_GAP - MENU_FORM_BOTTOM_GAP;
-    const maxHeight = Math.max(96, Math.min(COMBOBOX_MENU_MAX_HEIGHT, spaceBelow));
+      boundaryBottom - rect.bottom - MENU_TRIGGER_GAP - (menuBottomGap ?? MENU_FORM_BOTTOM_GAP);
+    const cap = menuMaxHeight ?? COMBOBOX_MENU_MAX_HEIGHT;
+    const maxHeight = Math.max(96, Math.min(cap, spaceBelow));
     setMenuStyle({
       top: rect.bottom + MENU_TRIGGER_GAP,
       left: rect.left,
       width: rect.width,
       maxHeight,
     });
-  }, []);
+  }, [menuMaxHeight, menuBottomGap]);
 
   // بستن منو ← پاک‌سازی موقعیت — حین رندر (جایگزین set در useLayoutEffect)
   const [prevMenuOpen, setPrevMenuOpen] = useState(false);
@@ -324,11 +341,13 @@ export function SearchableMultiSelect({
     <ul
       ref={listRef}
       id={listId}
-      onScroll={keyboardNav ? syncRailFromList : undefined}
+      onScroll={keyboardNav && menuRail ? syncRailFromList : undefined}
       style={keyboardNav && menuStyle ? { maxHeight: menuStyle.maxHeight } : undefined}
       className={
         keyboardNav
-          ? "no-scrollbar overflow-y-auto py-1"
+          ? menuRail
+            ? "no-scrollbar overflow-y-auto py-1"
+            : "scrollbar-ghost overflow-y-auto py-1 pe-1"
           : "dropdown-scroll max-h-48 overflow-y-auto py-1"
       }
     >
@@ -391,18 +410,20 @@ export function SearchableMultiSelect({
               <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 shadow-lg">
                 {optionsList}
               </div>
-              <div
-                className="admin-list-scrollbar-rail-outer group hidden w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10 lg:flex"
-                aria-hidden
-              >
+              {menuRail ? (
                 <div
-                  ref={railRef}
-                  onScroll={syncListFromRail}
-                  className="admin-list-scrollbar-rail min-h-0 w-[9px] flex-1 overflow-y-auto overflow-x-hidden lg:overscroll-contain"
+                  className="admin-list-scrollbar-rail-outer group hidden w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10 lg:flex"
+                  aria-hidden
                 >
-                  <div ref={spacerRef} className="w-px shrink-0" aria-hidden />
+                  <div
+                    ref={railRef}
+                    onScroll={syncListFromRail}
+                    className="admin-list-scrollbar-rail min-h-0 w-[9px] flex-1 overflow-y-auto overflow-x-hidden lg:overscroll-contain"
+                  >
+                    <div ref={spacerRef} className="w-px shrink-0" aria-hidden />
+                  </div>
                 </div>
-              </div>
+              ) : null}
             </div>
           ) : (
             <div

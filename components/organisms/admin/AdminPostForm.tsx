@@ -218,20 +218,25 @@ function ScrollableGallery({ count, children }: { count: number; children: React
       >
         {children}
       </div>
-      {overflowing ? (
+      {/*
+        ریل اسکرول بیرونی: عرضش همیشه رزرو می‌ماند تا با ظاهر/محو شدنش
+        عرض ستون‌ها و ارتفاع ردیف‌ها تغییر نکند (پرش + حلقهٔ اندازه‌گیری).
+        فقط وقتی محتوا از ارتفاع گالری بیشتر شود دیده می‌شود.
+      */}
+      <div
+        className={`admin-list-scrollbar-rail-outer group hidden w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 transition-opacity dark:border-white/10 lg:flex ${
+          overflowing ? "opacity-100" : "invisible opacity-0"
+        }`}
+        aria-hidden
+      >
         <div
-          className="admin-list-scrollbar-rail-outer group hidden w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10 lg:flex"
-          aria-hidden
+          ref={railRef}
+          onScroll={() => mirrorScroll(railRef.current, scrollRef.current)}
+          className="admin-list-scrollbar-rail min-h-0 w-[9px] flex-1 overflow-y-auto overflow-x-hidden lg:overscroll-contain"
         >
-          <div
-            ref={railRef}
-            onScroll={() => mirrorScroll(railRef.current, scrollRef.current)}
-            className="admin-list-scrollbar-rail min-h-0 w-[9px] flex-1 overflow-y-auto overflow-x-hidden lg:overscroll-contain"
-          >
-            <div ref={spacerRef} className="w-px shrink-0" aria-hidden />
-          </div>
+          <div ref={spacerRef} className="w-px shrink-0" aria-hidden />
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }
@@ -853,7 +858,7 @@ export function AdminPostForm({
           )}
 
           {activeTab === 4 && (
-            <div className={`${SPECS_TAB_CLASS} gap-3`}>
+            <div className={`${SPECS_TAB_CLASS} gap-3`} data-field-menu-boundary>
               <SearchableMultiSelect
                 menuVariant="combobox"
                 keyboardNav
@@ -865,6 +870,9 @@ export function AdminPostForm({
                 selectedIds={products.map((p) => p.id)}
                 onChange={updateSelectedProducts}
                 onQueryChange={setProductQuery}
+                menuMaxHeight={Number.POSITIVE_INFINITY}
+                menuBottomGap={0}
+                menuRail={false}
               />
               {products.length === 0 ? (
                 <p className="text-xs font-dana text-gray-500">هنوز محصولی به این مقاله متصل نشده است.</p>
