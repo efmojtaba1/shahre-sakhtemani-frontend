@@ -43,6 +43,7 @@ export interface AdminPost {
   content: string | null;
   status: AdminPostStatus | number | null;
   image_url: string | null;
+  image_alt?: string | null;
   published_at?: string | null;
   author?: AdminPostAuthor | null;
   tags?: AdminPostTag[];
@@ -65,6 +66,7 @@ export interface AdminPostFormValues {
   publishedAt?: string | null;
   tags: number[];
   coverPath?: string | null;
+  coverAlt?: string;
   gallery: AdminPostGalleryItem[];
   productIds: number[];
 }
@@ -79,7 +81,10 @@ function toFormData(v: AdminPostFormValues): FormData {
   fd.append("status", String(v.status));
   if (v.publishedAt) fd.append("published_at", v.publishedAt);
   v.tags.forEach((t) => fd.append("tags[]", String(t)));
-  if (v.coverPath) fd.append("cover_path", v.coverPath);
+  if (v.coverPath) {
+    fd.append("cover_path", v.coverPath);
+    fd.append("cover_alt", v.coverAlt ?? "");
+  }
   fd.append("gallery_sync", "1");
   v.gallery.forEach((item, i) => {
     fd.append(`gallery[${i}][path]`, item.path);

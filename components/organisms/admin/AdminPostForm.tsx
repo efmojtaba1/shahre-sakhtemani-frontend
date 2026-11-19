@@ -58,15 +58,19 @@ const ARTICLE_TEXTAREA_CLASS =
   "no-scrollbar min-h-[14rem] w-full flex-1 py-2 pe-1 text-sm leading-7 lg:min-h-0";
 const ARTICLE_CONTENT_SELECTOR = "textarea[data-article-content]";
 const SMALL_ACTION_CLASS =
-  "rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
+  "cursor-pointer rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
 const IMAGE_HALF_CLASS =
-  "relative flex min-h-0 w-1/2 flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
+  "relative flex min-h-0 w-1/2 cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
+const IMAGE_CAPTION_INPUT_CLASS =
+  "w-full cursor-text bg-transparent text-center text-[11px] font-dana text-white outline-none placeholder:text-white/60 disabled:opacity-40";
+const IMAGE_CAPTION_BAR_CLASS =
+  "absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-2 pb-1.5 pt-7";
 const ADD_CIRCLE_CLASS =
   "flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200 cursor-pointer";
 const THUMB_CLASS =
-  "group relative aspect-square min-h-0 w-full overflow-hidden rounded-xl bg-gray-100 ring-1 ring-black/5 dark:bg-white/5 dark:ring-white/10";
+  "group relative aspect-square min-h-0 w-full cursor-pointer overflow-hidden rounded-xl bg-gray-100 ring-1 ring-black/5 dark:bg-white/5 dark:ring-white/10";
 const THUMB_ARROW_CLASS =
-  "absolute top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white opacity-0 backdrop-blur-sm transition-opacity hover:bg-black/65 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 disabled:pointer-events-none disabled:opacity-0";
+  "absolute top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/45 text-white opacity-0 backdrop-blur-sm transition-opacity hover:bg-black/65 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 disabled:pointer-events-none disabled:opacity-0";
 
 interface ArticleImage {
   key: string;
@@ -219,7 +223,7 @@ export function AdminPostForm({
           key: "cover",
           url: initial.image_url,
           path: pathFromUrl(initial.image_url),
-          alt: "",
+          alt: initial.image_alt ?? "",
           uploading: false,
         }
       : null
@@ -354,6 +358,7 @@ export function AdminPostForm({
       publishedAt: publishedDate.trim() ? combineDiscountCodeDateTime(publishedDate, publishedTime) : null,
       tags: tagIds,
       coverPath: cover?.path ?? null,
+      coverAlt: cover?.alt.trim() ?? "",
       gallery: gallery
         .filter((img) => img.path)
         .map((img) => ({ path: img.path as string, alt: img.alt.trim() })),
@@ -540,7 +545,18 @@ export function AdminPostForm({
                         در حال آپلود…
                       </div>
                     )}
-                    <div className="absolute bottom-2 left-2 flex gap-1.5">
+                    <div className={IMAGE_CAPTION_BAR_CLASS}>
+                      <input
+                        type="text"
+                        aria-label="متن جایگزین تصویر شاخص"
+                        value={cover.alt}
+                        disabled={cover.uploading}
+                        onChange={(e) => setCover((prev) => (prev ? { ...prev, alt: e.target.value } : prev))}
+                        placeholder="متن جایگزین تصویر شاخص…"
+                        className={IMAGE_CAPTION_INPUT_CLASS}
+                      />
+                    </div>
+                    <div className="absolute left-2 top-2 flex gap-1.5">
                       <button type="button" className={`${SMALL_ACTION_CLASS} bg-white/90 dark:bg-zinc-900/90`} onClick={() => coverInputRef.current?.click()} disabled={cover.uploading}>
                         تعویض
                       </button>
@@ -595,7 +611,7 @@ export function AdminPostForm({
                             در حال آپلود…
                           </div>
                         )}
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-2 pb-1.5 pt-7">
+                        <div className={IMAGE_CAPTION_BAR_CLASS}>
                           <input
                             type="text"
                             aria-label="متن جایگزین تصویر"
@@ -605,7 +621,7 @@ export function AdminPostForm({
                               setGallery((prev) => prev.map((p) => (p.key === img.key ? { ...p, alt: e.target.value } : p)))
                             }
                             placeholder="متن جایگزین تصویر…"
-                            className="w-full bg-transparent text-center text-[11px] font-dana text-white outline-none placeholder:text-white/60 disabled:opacity-40"
+                            className={IMAGE_CAPTION_INPUT_CLASS}
                           />
                         </div>
                         <button
@@ -633,7 +649,7 @@ export function AdminPostForm({
                           aria-label="حذف تصویر"
                           disabled={img.uploading}
                           onClick={() => removeGalleryImage(img.key)}
-                          className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500/90 text-white disabled:opacity-40"
+                          className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-red-500/90 text-white disabled:cursor-default disabled:opacity-40"
                         >
                           <Icon name="x-mark" className="h-3 w-3" />
                         </button>
