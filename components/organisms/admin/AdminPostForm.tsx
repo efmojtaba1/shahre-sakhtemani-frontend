@@ -65,7 +65,9 @@ const IMAGE_HALF_CLASS =
 const ADD_CIRCLE_CLASS =
   "flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200 cursor-pointer";
 const THUMB_CLASS =
-  "relative aspect-square min-h-0 w-full cursor-pointer overflow-hidden rounded-xl border-2";
+  "group relative aspect-square min-h-0 w-full overflow-hidden rounded-xl bg-gray-100 ring-1 ring-black/5 dark:bg-white/5 dark:ring-white/10";
+const THUMB_ARROW_CLASS =
+  "absolute top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white opacity-0 backdrop-blur-sm transition-opacity hover:bg-black/65 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 disabled:pointer-events-none disabled:opacity-0";
 
 interface ArticleImage {
   key: string;
@@ -179,7 +181,6 @@ export function AdminPostForm({
       uploading: false,
     }))
   );
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [products, setProducts] = useState<AdminPostProduct[]>(initial?.products ?? []);
   const [productQuery, setProductQuery] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -197,8 +198,6 @@ export function AdminPostForm({
         .filter(Boolean),
     [content]
   );
-  const selected = gallery.find((img) => img.key === selectedKey) ?? null;
-  const selectedIndex = selected ? gallery.indexOf(selected) : -1;
   const anyUploading = !!cover?.uploading || gallery.some((img) => img.uploading);
 
   function insertAtLineStart(prefix: string) {
@@ -241,7 +240,6 @@ export function AdminPostForm({
       ...prev,
       ...placeholders.map((p) => ({ key: p.key, url: p.url, previewUrl: p.url, path: null, alt: "", uploading: true })),
     ]);
-    setSelectedKey(placeholders[0].key);
     await Promise.all(
       placeholders.map(async (p) => {
         const result = await uploadArticleFile(p.file, p.url);
@@ -271,7 +269,6 @@ export function AdminPostForm({
 
   function removeGalleryImage(key: string) {
     setGallery((prev) => prev.filter((img) => img.key !== key));
-    setSelectedKey((prev) => (prev === key ? null : prev));
   }
 
   function addProduct(product: AdminPostProduct) {
@@ -533,22 +530,8 @@ export function AdminPostForm({
                   </button>
                 ) : (
                   <div className="grid min-h-0 flex-1 grid-cols-3 content-start gap-2 overflow-y-auto">
-                    {gallery.map((img) => (
-                      <div
-                        key={img.key}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setSelectedKey(img.key)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            setSelectedKey(img.key);
-                          }
-                        }}
-                        className={`${THUMB_CLASS} ${
-                          selectedKey === img.key ? "border-orange-400" : "border-gray-100 dark:border-white/10"
-                        }`}
-                      >
+                    {gallery.map((img, index) => (
+                      <div key={img.key} className={THUMB_CLASS}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={articleImageSrc(img)}
@@ -561,14 +544,44 @@ export function AdminPostForm({
                             در حال آپلود…
                           </div>
                         )}
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-2 pb-1.5 pt-7">
+                          <input
+                            type="text"
+                            aria-label="متن جایگزین تصویر"
+                            value={img.alt}
+                            disabled={img.uploading}
+                            onChange={(e) =>
+                              setGallery((prev) => prev.map((p) => (p.key === img.key ? { ...p, alt: e.target.value } : p)))
+                            }
+                            placeholder="متن جایگزین تصویر…"
+                            className="w-full bg-transparent text-center text-[11px] font-dana text-white outline-none placeholder:text-white/60 disabled:opacity-40"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          aria-label="جابه‌جایی به قبل"
+                          title="جابه‌جایی به قبل"
+                          disabled={index === 0 || img.uploading}
+                          onClick={() => setGallery((prev) => moveItem(prev, index, -1))}
+                          className={`${THUMB_ARROW_CLASS} right-1`}
+                        >
+                          <Icon name="chevron-right-mini" className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="جابه‌جایی به بعد"
+                          title="جابه‌جایی به بعد"
+                          disabled={index === gallery.length - 1 || img.uploading}
+                          onClick={() => setGallery((prev) => moveItem(prev, index, 1))}
+                          className={`${THUMB_ARROW_CLASS} left-1`}
+                        >
+                          <Icon name="chevron-left-mini" className="h-4 w-4" />
+                        </button>
                         <button
                           type="button"
                           aria-label="حذف تصویر"
                           disabled={img.uploading}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeGalleryImage(img.key);
-                          }}
+                          onClick={() => removeGalleryImage(img.key)}
                           className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500/90 text-xs text-white disabled:opacity-40"
                         >
                           ×
@@ -585,23 +598,6 @@ export function AdminPostForm({
                         <Icon name="plus" className="h-5 w-5 shrink-0" />
                       </button>
                     )}
-                  </div>
-                )}
-
-                {selected && (
-                  <div className="flex shrink-0 flex-col gap-2 rounded-xl border border-gray-100 p-2 dark:border-white/10">
-                    <Input
-                      label="متن جایگزین تصویر (alt)"
-                      value={selected.alt}
-                      onChange={(e) =>
-                        setGallery((prev) => prev.map((img) => (img.key === selected.key ? { ...img, alt: e.target.value } : img)))
-                      }
-                      placeholder="توضیح کوتاه تصویر"
-                    />
-                    <div className="flex gap-1.5">
-                      <button type="button" className={SMALL_ACTION_CLASS} disabled={selectedIndex <= 0} onClick={() => setGallery((prev) => moveItem(prev, selectedIndex, -1))}>جابه‌جایی به بالا</button>
-                      <button type="button" className={SMALL_ACTION_CLASS} disabled={selectedIndex < 0 || selectedIndex >= gallery.length - 1} onClick={() => setGallery((prev) => moveItem(prev, selectedIndex, 1))}>جابه‌جایی به پایین</button>
-                    </div>
                   </div>
                 )}
               </div>
