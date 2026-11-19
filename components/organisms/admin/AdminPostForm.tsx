@@ -61,7 +61,7 @@ const ARTICLE_CONTENT_SELECTOR = "textarea[data-article-content]";
 const SMALL_ACTION_CLASS =
   "cursor-pointer rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
 const IMAGE_HALF_CLASS =
-  "relative flex min-h-0 w-1/2 cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
+  "relative flex min-h-0 flex-1 w-1/2 cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
 const IMAGE_CAPTION_INPUT_CLASS =
   "w-full cursor-text bg-transparent text-center text-[11px] font-dana text-white outline-none placeholder:text-white/60 disabled:opacity-40";
 const IMAGE_CAPTION_BAR_CLASS =
@@ -769,7 +769,7 @@ export function AdminPostForm({
                 )}
               </div>
 
-              <div className="flex min-h-0 w-1/2 flex-col gap-2 overflow-hidden rounded-2xl border border-gray-100 p-2 dark:border-white/10">
+              <div className="flex-1 min-h-0 flex-col gap-2 overflow-hidden rounded-2xl border border-gray-100 p-2 dark:border-white/10">
                 {gallery.length === 0 ? (
                   <button
                     type="button"
