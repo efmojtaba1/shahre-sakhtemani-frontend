@@ -2,15 +2,14 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Input } from "@/components/atoms/Input";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Textarea } from "@/components/atoms/Textarea";
+import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail";
 import { Icon } from "@/components/atoms/Icon";
 import {
   FORM_FIELD_LABEL_CLASS,
   FORM_PANEL_CLASS,
   LABEL_TO_FIELD_CLASS,
-  PRODUCT_IMAGE_CELL_INNER,
-  PRODUCT_IMAGE_CELL_SHELL,
-  PRODUCT_IMAGE_GRID_CLASS,
   PRODUCT_TAB_ACTIVE_CLASS,
   PRODUCT_TAB_IDLE_CLASS,
   SPECS_TAB_CLASS,
@@ -43,7 +42,7 @@ const TABS = [
   { id: 5, label: "بررسی و انتشار", mobile: "انتشار" },
 ] as const;
 
-const MAX_GALLERY = 20;
+const MAX_GALLERY = 9;
 const MAX_PRODUCTS = 50;
 const WORDS_PER_MINUTE = 200;
 
@@ -51,12 +50,15 @@ const INPUT_CLASS =
   "h-10 w-full rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none dark:text-white";
 const ARTICLE_TEXTAREA_CLASS =
   "no-scrollbar min-h-[14rem] w-full flex-1 py-2 pe-1 text-sm leading-7 lg:min-h-0";
+const ARTICLE_CONTENT_SELECTOR = "textarea[data-article-content]";
 const SMALL_ACTION_CLASS =
   "rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
-const MAIN_COVER_CELL_CLASS =
-  "relative aspect-[16/9] w-full overflow-hidden rounded-xl border-2 border-orange-400";
-const EMPTY_PICK_CLASS =
-  "flex w-full flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 text-xs font-dana text-gray-500 hover:border-orange-300/60 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 cursor-pointer";
+const IMAGE_HALF_CLASS =
+  "relative flex min-h-0 w-1/2 flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
+const ADD_CIRCLE_CLASS =
+  "flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200 cursor-pointer";
+const THUMB_CLASS =
+  "relative aspect-square min-h-0 w-full cursor-pointer overflow-hidden rounded-xl border-2";
 
 interface ArticleImage {
   key: string;
@@ -67,6 +69,8 @@ interface ArticleImage {
 }
 
 interface AdminPostFormProps {
+  title: string;
+  onBack: () => void;
   initial?: AdminPost | null;
   submitLabel: string;
   pending: boolean;
@@ -116,6 +120,8 @@ async function uploadArticleFile(file: File, previewUrl: string) {
  * فرم مشترک ایجاد و ویرایش مقاله — تب‌بندی و استایل فرم محصول
  */
 export function AdminPostForm({
+  title: pageTitle,
+  onBack,
   initial,
   submitLabel,
   pending,
@@ -123,7 +129,7 @@ export function AdminPostForm({
   onSubmit,
   onCancel,
 }: AdminPostFormProps) {
-  const contentRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState(1);
@@ -177,7 +183,7 @@ export function AdminPostForm({
   const anyUploading = !!cover?.uploading || gallery.some((img) => img.uploading);
 
   function insertAtLineStart(prefix: string) {
-    const el = contentRef.current;
+    const el = formRef.current?.querySelector<HTMLTextAreaElement>(ARTICLE_CONTENT_SELECTOR) ?? null;
     const start = el?.selectionStart ?? content.length;
     const lineStart = start === 0 ? 0 : content.lastIndexOf("\n", start - 1) + 1;
     setContent(content.slice(0, lineStart) + prefix + content.slice(lineStart));
@@ -282,7 +288,25 @@ export function AdminPostForm({
   const isLast = activeTab === TABS.length;
 
   return (
-    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-3 w-full">
+    <form ref={formRef} onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-3 w-full">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">{pageTitle}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          {activeTab === 2 && (
+            <>
+              <button type="button" className={SMALL_ACTION_CLASS} onClick={() => insertAtLineStart("## ")}>تیتر بخش (H2)</button>
+              <button type="button" className={SMALL_ACTION_CLASS} onClick={() => insertAtLineStart("### ")}>زیرتیتر (H3)</button>
+              <button type="button" className={SMALL_ACTION_CLASS} onClick={() => insertAtLineStart("- ")}>فهرست گلوله‌ای</button>
+            </>
+          )}
+          <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
+            <span className="max-lg:hidden">
+              <AdminBackIcon />
+            </span>
+            <span>بازگشت</span>
+          </button>
+        </div>
+      </div>
       <div className={`${FORM_PANEL_CLASS} relative`}>
         <nav className="flex w-full shrink-0 items-stretch gap-1.5 px-4 pb-1 pt-1" aria-label="مراحل ثبت مقاله">
           {TABS.map((tab) => (
@@ -351,22 +375,21 @@ export function AdminPostForm({
 
           {activeTab === 2 && (
             <div className={SPECS_TAB_CLASS}>
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-                <div className="ms-auto flex flex-wrap gap-1.5">
-                  <button type="button" className={SMALL_ACTION_CLASS} onClick={() => insertAtLineStart("## ")}>تیتر بخش (H2)</button>
-                  <button type="button" className={SMALL_ACTION_CLASS} onClick={() => insertAtLineStart("### ")}>زیرتیتر (H3)</button>
-                  <button type="button" className={SMALL_ACTION_CLASS} onClick={() => insertAtLineStart("- ")}>فهرست گلوله‌ای</button>
-                </div>
-              </div>
-              <Textarea
-                inputRef={contentRef}
-                label="متن مقاله *"
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                fillHeight
-                placeholder={"مقدمه را اینجا بنویسید.\n\n## عنوان بخش اول\nمتن بخش اول…"}
-                className={ARTICLE_TEXTAREA_CLASS}
-              />
+              <TextareaScrollbarRail contentKey={content} className="min-h-0 flex-1">
+                {(textareaRef) => (
+                  <Textarea
+                    inputRef={textareaRef}
+                    data-article-content=""
+                    label="متن مقاله *"
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    enterAdvancesFocus={false}
+                    fillHeight
+                    placeholder={"مقدمه را اینجا بنویسید.\n\n## عنوان بخش اول\nمتن بخش اول…"}
+                    className={ARTICLE_TEXTAREA_CLASS}
+                  />
+                )}
+              </TextareaScrollbarRail>
               <div className="flex shrink-0 flex-wrap items-center gap-4 text-xs font-dana text-gray-500">
                 <span>{words.toLocaleString("fa-IR")} کلمه</span>
                 <span>زمان مطالعه: {readingMinutes.toLocaleString("fa-IR")} دقیقه</span>
@@ -376,22 +399,34 @@ export function AdminPostForm({
           )}
 
           {activeTab === 3 && (
-            <div className={SPECS_TAB_CLASS}>
-              <div className={`${LABEL_TO_FIELD_CLASS} shrink-0`}>
-                <span className={FORM_FIELD_LABEL_CLASS}>تصویر شاخص *</span>
-                <input
-                  ref={coverInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    if (file) void pickCover(file);
-                  }}
-                />
+            <div className="flex min-h-0 flex-1 gap-3 overflow-hidden">
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void pickCover(file);
+                }}
+              />
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  if (files.length) void pickGallery(files);
+                }}
+              />
+
+              <div className={IMAGE_HALF_CLASS}>
                 {cover ? (
-                  <div className={MAIN_COVER_CELL_CLASS}>
+                  <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={cover.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
                     {cover.uploading && (
@@ -407,35 +442,38 @@ export function AdminPostForm({
                         حذف
                       </button>
                     </div>
-                  </div>
+                  </>
                 ) : (
-                  <button type="button" onClick={() => coverInputRef.current?.click()} className={`${EMPTY_PICK_CLASS} aspect-[16/9] max-h-40`}>
-                    <Icon name="plus" className="h-5 w-5 shrink-0" />
-                    انتخاب تصویر شاخص
+                  <button
+                    type="button"
+                    aria-label="انتخاب تصویر شاخص"
+                    onClick={() => coverInputRef.current?.click()}
+                    className="flex flex-1 cursor-pointer items-center justify-center hover:bg-gray-50 dark:hover:bg-white/5"
+                  >
+                    <span className={ADD_CIRCLE_CLASS}>
+                      <Icon name="plus" className="h-5 w-5 shrink-0" />
+                    </span>
                   </button>
                 )}
               </div>
 
-              <div className={`${LABEL_TO_FIELD_CLASS} flex min-h-0 flex-1 flex-col overflow-hidden`}>
-                <span className={`${FORM_FIELD_LABEL_CLASS} shrink-0`}>
-                  گالری مقاله ({gallery.length.toLocaleString("fa-IR")}/{MAX_GALLERY.toLocaleString("fa-IR")})
-                </span>
-                <input
-                  ref={galleryInputRef}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="sr-only"
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files ?? []);
-                    e.target.value = "";
-                    if (files.length) void pickGallery(files);
-                  }}
-                />
-                <div className={`${PRODUCT_IMAGE_GRID_CLASS} content-start`}>
-                  {gallery.map((img) => (
-                    <div key={img.key} className={PRODUCT_IMAGE_CELL_SHELL}>
+              <div className="flex min-h-0 w-1/2 flex-col gap-2 overflow-hidden">
+                {gallery.length === 0 ? (
+                  <div className="flex min-h-0 flex-1 items-center justify-center rounded-2xl border border-gray-100 dark:border-white/10">
+                    <button
+                      type="button"
+                      aria-label="افزودن تصویر به گالری"
+                      onClick={() => galleryInputRef.current?.click()}
+                      className={ADD_CIRCLE_CLASS}
+                    >
+                      <Icon name="plus" className="h-5 w-5 shrink-0" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid min-h-0 flex-1 grid-cols-3 content-start gap-2 overflow-y-auto">
+                    {gallery.map((img) => (
                       <div
+                        key={img.key}
                         role="button"
                         tabIndex={0}
                         onClick={() => setSelectedKey(img.key)}
@@ -445,7 +483,7 @@ export function AdminPostForm({
                             setSelectedKey(img.key);
                           }
                         }}
-                        className={`${PRODUCT_IMAGE_CELL_INNER} cursor-pointer ${
+                        className={`${THUMB_CLASS} ${
                           selectedKey === img.key ? "border-orange-400" : "border-gray-100 dark:border-white/10"
                         }`}
                       >
@@ -469,23 +507,21 @@ export function AdminPostForm({
                           ×
                         </button>
                       </div>
-                    </div>
-                  ))}
-                  {gallery.length < MAX_GALLERY && (
-                    <div className={PRODUCT_IMAGE_CELL_SHELL}>
+                    ))}
+                    {gallery.length < MAX_GALLERY && (
                       <button
                         type="button"
                         aria-label="افزودن تصویر به گالری"
                         onClick={() => galleryInputRef.current?.click()}
-                        className={`${PRODUCT_IMAGE_CELL_INNER} flex items-center justify-center border-dashed border-gray-300 text-zinc-500 hover:border-orange-300/60 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 cursor-pointer`}
+                        className="flex aspect-square w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-gray-300 text-zinc-500 hover:border-orange-300/60 hover:text-orange-300 dark:border-white/15 dark:text-gray-400"
                       >
                         <Icon name="plus" className="h-5 w-5 shrink-0" />
                       </button>
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
 
-                {selected ? (
+                {selected && (
                   <div className="flex shrink-0 flex-col gap-2 rounded-xl border border-gray-100 p-2 dark:border-white/10">
                     <Input
                       label="متن جایگزین تصویر (alt)"
@@ -500,8 +536,6 @@ export function AdminPostForm({
                       <button type="button" className={SMALL_ACTION_CLASS} disabled={selectedIndex < 0 || selectedIndex >= gallery.length - 1} onClick={() => setGallery((prev) => moveItem(prev, selectedIndex, 1))}>جابه‌جایی به پایین</button>
                     </div>
                   </div>
-                ) : (
-                  <p className="shrink-0 text-xs font-dana text-gray-500">برای ویرایش متن alt و ترتیب، روی یک تصویر گالری کلیک کنید.</p>
                 )}
               </div>
             </div>
