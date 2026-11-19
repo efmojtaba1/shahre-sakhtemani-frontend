@@ -17,7 +17,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { enforceRtlOnEmpty, useRtlTextField } from "@/hooks/use-rtl-text-field";
 
 interface SearchableMultiSelectProps {
-  label: string;
+  label?: string;
   placeholder?: string;
   searchPlaceholder?: string;
   options: SearchableSelectOption[];
@@ -44,6 +44,7 @@ interface SearchableMultiSelectProps {
   onQueryChange?: (query: string) => void;
   keyboardNav?: boolean;
   showChips?: boolean;
+  searchIcon?: boolean;
 }
 
 const TRIGGER_CLASS =
@@ -82,6 +83,7 @@ export function SearchableMultiSelect({
   onQueryChange,
   keyboardNav = false,
   showChips = true,
+  searchIcon = false,
 }: SearchableMultiSelectProps) {
   const { dir: localeDir } = useLocale();
   const listId = useId();
@@ -93,6 +95,8 @@ export function SearchableMultiSelect({
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  const spacerRef = useRef<HTMLDivElement>(null);
   const [menuStyle, setMenuStyle] = useState<{
     top: number;
     left: number;
@@ -243,6 +247,25 @@ export function SearchableMultiSelect({
     listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: "nearest" });
   }, [highlightIndex, open, keyboardNav]);
 
+  useLayoutEffect(() => {
+    if (!keyboardNav || !menuStyle) return;
+    const list = listRef.current;
+    const spacer = spacerRef.current;
+    if (list && spacer) spacer.style.height = `${list.scrollHeight}px`;
+  }, [keyboardNav, menuStyle, filtered.length]);
+
+  function syncRailFromList() {
+    const list = listRef.current;
+    const rail = railRef.current;
+    if (list && rail && rail.scrollTop !== list.scrollTop) rail.scrollTop = list.scrollTop;
+  }
+
+  function syncListFromRail() {
+    const list = listRef.current;
+    const rail = railRef.current;
+    if (list && rail && list.scrollTop !== rail.scrollTop) list.scrollTop = rail.scrollTop;
+  }
+
   function handleComboKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
     if (e.key === "Escape") {
       if (open) {
@@ -301,7 +324,13 @@ export function SearchableMultiSelect({
     <ul
       ref={listRef}
       id={listId}
-      className="dropdown-scroll max-h-48 overflow-y-auto py-1"
+      onScroll={keyboardNav ? syncRailFromList : undefined}
+      style={keyboardNav && menuStyle ? { maxHeight: menuStyle.maxHeight } : undefined}
+      className={
+        keyboardNav
+          ? "no-scrollbar overflow-y-auto py-1"
+          : "dropdown-scroll max-h-48 overflow-y-auto py-1"
+      }
     >
       {filtered.length === 0 ? (
         <li className="px-3 py-2 text-sm font-dana text-gray-500">
@@ -324,7 +353,10 @@ export function SearchableMultiSelect({
                 <input
                   type="checkbox"
                   checked={checked}
-                  onChange={() => toggle(id)}
+                  onChange={() => {
+                    setActiveIndex(index);
+                    toggle(id);
+                  }}
                   className="rounded border-gray-300 text-orange-400 cursor-pointer"
                 />
                 {opt.name}
@@ -343,33 +375,77 @@ export function SearchableMultiSelect({
     isCombobox &&
     menuStyle
       ? createPortal(
-          <div
-            data-searchable-multi-list={listId}
-            onMouseDown={() => {
-              ignoreBlurRef.current = true;
-            }}
-            style={{
-              top: menuStyle.top,
-              left: menuStyle.left,
-              width: menuStyle.width,
-              maxHeight: menuStyle.maxHeight,
-            }}
-            className="dropdown-scroll fixed z-[200] overflow-y-auto rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 shadow-lg"
-          >
-            {optionsList}
-          </div>,
+          keyboardNav ? (
+            <div
+              data-searchable-multi-list={listId}
+              onMouseDown={() => {
+                ignoreBlurRef.current = true;
+              }}
+              style={{
+                top: menuStyle.top,
+                left: menuStyle.left,
+                width: menuStyle.width,
+              }}
+              className="fixed z-[200] flex items-stretch gap-1.5"
+            >
+              <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 shadow-lg">
+                {optionsList}
+              </div>
+              <div
+                className="admin-list-scrollbar-rail-outer group hidden w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10 lg:flex"
+                aria-hidden
+              >
+                <div
+                  ref={railRef}
+                  onScroll={syncListFromRail}
+                  className="admin-list-scrollbar-rail min-h-0 w-[9px] flex-1 overflow-y-auto overflow-x-hidden lg:overscroll-contain"
+                >
+                  <div ref={spacerRef} className="w-px shrink-0" aria-hidden />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div
+              data-searchable-multi-list={listId}
+              onMouseDown={() => {
+                ignoreBlurRef.current = true;
+              }}
+              style={{
+                top: menuStyle.top,
+                left: menuStyle.left,
+                width: menuStyle.width,
+                maxHeight: menuStyle.maxHeight,
+              }}
+              className="dropdown-scroll fixed z-[200] overflow-y-auto rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 shadow-lg"
+            >
+              {optionsList}
+            </div>
+          ),
           document.body
         )
       : null;
 
   return (
     <div ref={rootRef} className="relative space-y-2">
-      <label className="block text-sm font-dana-medium text-zinc-700 dark:text-white">
-        {label}
-      </label>
+      {label ? (
+        <label className="block text-sm font-dana-medium text-zinc-700 dark:text-white">
+          {label}
+        </label>
+      ) : null}
       <div className={trailingAccessory ? "flex items-start gap-2" : undefined}>
         <div className="relative flex-1">
           {chevronButton}
+          {isCombobox && searchIcon ? (
+            <span className="pointer-events-none absolute inset-y-0 start-3 z-10 flex items-center text-gray-400 dark:text-gray-300">
+              <svg className="h-4 w-4" aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                />
+              </svg>
+            </span>
+          ) : null}
           {isCombobox ? (
           <input
             ref={inputRef}
@@ -417,7 +493,7 @@ export function SearchableMultiSelect({
             onClick={() => {
               if (disabled && disabledClickMessage) setShowDisabledError(true);
             }}
-            className={`${FIELD_CLASS} pl-10 ${rtlClass} ${
+            className={`${FIELD_CLASS} pl-10 ${searchIcon ? "ps-10" : ""} ${rtlClass} ${
               showDisabledClickError
                 ? "border-red-400 dark:border-red-500/70 placeholder:text-red-500 dark:placeholder:text-red-400"
                 : ""

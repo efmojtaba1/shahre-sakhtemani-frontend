@@ -393,7 +393,7 @@ export function AdminPostForm({
   const productSearch = useAdminPostProductSearch(productQuery);
   const productOptions = useMemo(() => {
     const pool = new Map<number, AdminPostProduct>();
-    [...products, ...(productSearch.data ?? [])].forEach((p) => pool.set(p.id, p));
+    [...(productSearch.data ?? []), ...products].forEach((p) => pool.set(p.id, p));
     return Array.from(pool.values()).map((p) => ({ id: p.id, name: p.name }));
   }, [products, productSearch.data]);
   const tagIds = (initial?.tags ?? []).map((tag) => tag.id);
@@ -847,9 +847,9 @@ export function AdminPostForm({
           {activeTab === 4 && (
             <div className={`${SPECS_TAB_CLASS} gap-3`}>
               <SearchableMultiSelect
-                label={`جستجو و انتخاب محصولات (${products.length.toLocaleString("fa-IR")} انتخاب‌شده)`}
                 menuVariant="combobox"
                 keyboardNav
+                searchIcon
                 showChips={false}
                 placeholder="نام محصول را وارد کنید"
                 searchPlaceholder="نام محصول را وارد کنید"
