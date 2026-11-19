@@ -30,6 +30,12 @@ export interface AdminPostProduct {
   image_url: string | null;
 }
 
+export interface AdminPostAuthor {
+  id: number;
+  name: string;
+  avatar: string | null;
+}
+
 export interface AdminPost {
   id: number;
   title: string | null;
@@ -38,6 +44,7 @@ export interface AdminPost {
   status: AdminPostStatus | number | null;
   image_url: string | null;
   published_at?: string | null;
+  author?: AdminPostAuthor | null;
   tags?: AdminPostTag[];
   gallery?: AdminPostGalleryImage[];
   products?: AdminPostProduct[];

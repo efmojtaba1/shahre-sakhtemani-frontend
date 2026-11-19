@@ -1,11 +1,14 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Textarea } from "@/components/atoms/Textarea";
 import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail";
 import { Icon } from "@/components/atoms/Icon";
+import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
+import { AdminLocaleTimeField } from "@/components/molecules/admin/AdminLocaleTimeField";
 import {
   FORM_FIELD_LABEL_CLASS,
   FORM_PANEL_CLASS,
@@ -18,12 +21,16 @@ import {
 import {
   useAdminPostProductSearch,
   type AdminPost,
+  type AdminPostAuthor,
   type AdminPostFormValues,
   type AdminPostProduct,
 } from "@/hooks/queries/use-admin-posts";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
+import { combineDiscountCodeDateTime, splitDiscountCodeDateTime } from "@/lib/discount-code-datetime";
+import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { appToast } from "@/lib/toast";
+import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
 import { prepareImageForUpload } from "@/lib/upload/prepare-image-client";
 import { uploadImage } from "@/lib/upload/client";
 
@@ -63,6 +70,8 @@ const THUMB_CLASS =
 interface ArticleImage {
   key: string;
   url: string;
+  previewUrl?: string;
+  preferBlob?: boolean;
   path: string | null;
   alt: string;
   uploading: boolean;
@@ -85,18 +94,15 @@ function pathFromUrl(url: string): string | null {
   return index === -1 ? null : url.slice(index + marker.length);
 }
 
+function articleImageSrc(img: ArticleImage) {
+  if (img.preferBlob && img.previewUrl) return img.previewUrl;
+  return resolvePublicImageDisplayUrl(uploadedDisplayUrl(img.url));
+}
+
 function newKey() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random()}`;
-}
-
-function toLocalInput(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 function moveItem<T>(list: T[], index: number, delta: number): T[] {
@@ -129,6 +135,18 @@ export function AdminPostForm({
   onSubmit,
   onCancel,
 }: AdminPostFormProps) {
+  const { user: currentUser } = useAuth();
+  const author: AdminPostAuthor | null = initial
+    ? (initial.author ?? null)
+    : currentUser
+      ? {
+          id: Number(currentUser.id ?? 0),
+          name: [currentUser.first_name, currentUser.last_name]
+            .filter((part): part is string => typeof part === "string" && part.trim() !== "")
+            .join(" ") || "—",
+          avatar: typeof currentUser.avatar === "string" ? currentUser.avatar : null,
+        }
+      : null;
   const formRef = useRef<HTMLFormElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -139,7 +157,8 @@ export function AdminPostForm({
   const [status, setStatus] = useState(
     typeof initial?.status === "number" ? initial.status : (initial?.status?.value ?? 0)
   );
-  const [publishedAt, setPublishedAt] = useState(toLocalInput(initial?.published_at));
+  const [publishedDate, setPublishedDate] = useState(() => splitDiscountCodeDateTime(initial?.published_at ?? "").date);
+  const [publishedTime, setPublishedTime] = useState(() => splitDiscountCodeDateTime(initial?.published_at ?? "").time);
   const [cover, setCover] = useState<ArticleImage | null>(() =>
     initial?.image_url
       ? {
@@ -197,7 +216,7 @@ export function AdminPostForm({
   async function pickCover(file: File) {
     const key = newKey();
     const previewUrl = URL.createObjectURL(file);
-    setCover({ key, url: previewUrl, path: null, alt: "", uploading: true });
+    setCover({ key, url: previewUrl, previewUrl, path: null, alt: "", uploading: true });
     const result = await uploadArticleFile(file, previewUrl);
     if (!result.success) {
       appToast.error(result.error);
@@ -220,7 +239,7 @@ export function AdminPostForm({
     }));
     setGallery((prev) => [
       ...prev,
-      ...placeholders.map((p) => ({ key: p.key, url: p.url, path: null, alt: "", uploading: true })),
+      ...placeholders.map((p) => ({ key: p.key, url: p.url, previewUrl: p.url, path: null, alt: "", uploading: true })),
     ]);
     setSelectedKey(placeholders[0].key);
     await Promise.all(
@@ -237,6 +256,16 @@ export function AdminPostForm({
           )
         );
       })
+    );
+  }
+
+  function markCoverPreviewFallback() {
+    setCover((prev) => (prev?.previewUrl && !prev.preferBlob ? { ...prev, preferBlob: true } : prev));
+  }
+
+  function markGalleryPreviewFallback(key: string) {
+    setGallery((prev) =>
+      prev.map((img) => (img.key === key && img.previewUrl && !img.preferBlob ? { ...img, preferBlob: true } : img))
     );
   }
 
@@ -274,7 +303,7 @@ export function AdminPostForm({
       content: content.trim(),
       slug: slug.trim() || undefined,
       status,
-      publishedAt: publishedAt || null,
+      publishedAt: publishedDate.trim() ? combineDiscountCodeDateTime(publishedDate, publishedTime) : null,
       tags: tagIds,
       coverPath: cover?.path ?? null,
       gallery: gallery
@@ -330,6 +359,20 @@ export function AdminPostForm({
         <div className={TAB_CONTENT_CLASS}>
           {activeTab === 1 && (
             <div className={SPECS_TAB_CLASS}>
+              <div className="flex shrink-0 items-center gap-3 rounded-xl border border-gray-100 p-3 dark:border-white/10">
+                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-sm font-dana text-zinc-600 dark:bg-white/10 dark:text-gray-200">
+                  {author?.avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={uploadedDisplayUrl(author.avatar)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  ) : (
+                    author?.name?.charAt(0) ?? "?"
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-dana text-gray-500">نویسنده</p>
+                  <p className="truncate text-sm font-dana-medium text-zinc-700 dark:text-white">{author?.name ?? "—"}</p>
+                </div>
+              </div>
               <div className={LABEL_TO_FIELD_CLASS}>
                 <Input
                   label="عنوان مقاله *"
@@ -360,15 +403,25 @@ export function AdminPostForm({
                 </div>
               </div>
               <div className={LABEL_TO_FIELD_CLASS}>
-                <span className={FORM_FIELD_LABEL_CLASS}>زمان انتشار</span>
-                <input
-                  type="datetime-local"
-                  dir="ltr"
-                  value={publishedAt}
-                  onChange={(e) => setPublishedAt(e.target.value)}
-                  className={INPUT_CLASS}
+              <div className="grid shrink-0 grid-cols-2 gap-2">
+                <AdminLocaleDateField
+                  label="تاریخ انتشار"
+                  centerAboveOnMobile
+                  trailingIcon="calendar"
+                  compactValue
+                  contentCenter
+                  value={publishedDate}
+                  onChange={setPublishedDate}
                 />
-                <p className="text-xs font-dana text-gray-500">اختیاری. برای زمان‌بندی انتشار، تاریخ آینده را انتخاب کنید.</p>
+                <AdminLocaleTimeField
+                  label="ساعت انتشار"
+                  contentCenter
+                  compactValue
+                  value={publishedTime}
+                  onChange={setPublishedTime}
+                />
+              </div>
+              <p className="text-xs font-dana text-gray-500">اختیاری. برای زمان‌بندی انتشار، تاریخ و ساعت آینده را انتخاب کنید.</p>
               </div>
             </div>
           )}
@@ -428,7 +481,12 @@ export function AdminPostForm({
                 {cover ? (
                   <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={cover.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <img
+                      src={articleImageSrc(cover)}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                      onError={markCoverPreviewFallback}
+                    />
                     {cover.uploading && (
                       <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs font-dana text-white">
                         در حال آپلود…
@@ -448,27 +506,31 @@ export function AdminPostForm({
                     type="button"
                     aria-label="انتخاب تصویر شاخص"
                     onClick={() => coverInputRef.current?.click()}
-                    className="flex flex-1 cursor-pointer items-center justify-center hover:bg-gray-50 dark:hover:bg-white/5"
+                    className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-3 p-4 text-center hover:bg-gray-50 dark:hover:bg-white/5"
                   >
                     <span className={ADD_CIRCLE_CLASS}>
                       <Icon name="plus" className="h-5 w-5 shrink-0" />
                     </span>
+                    <span className="text-sm font-dana text-zinc-700 dark:text-white">تصویر شاخص مقاله</span>
+                    <span className="text-xs font-dana text-gray-500">الزامی — تصویر اصلی مقاله</span>
                   </button>
                 )}
               </div>
 
               <div className="flex min-h-0 w-1/2 flex-col gap-2 overflow-hidden">
                 {gallery.length === 0 ? (
-                  <div className="flex min-h-0 flex-1 items-center justify-center rounded-2xl border border-gray-100 dark:border-white/10">
-                    <button
-                      type="button"
-                      aria-label="افزودن تصویر به گالری"
-                      onClick={() => galleryInputRef.current?.click()}
-                      className={ADD_CIRCLE_CLASS}
-                    >
+                  <button
+                    type="button"
+                    aria-label="افزودن تصویر به گالری"
+                    onClick={() => galleryInputRef.current?.click()}
+                    className="flex min-h-0 flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-gray-100 p-4 text-center hover:bg-gray-50 dark:border-white/10 dark:hover:bg-white/5"
+                  >
+                    <span className={ADD_CIRCLE_CLASS}>
                       <Icon name="plus" className="h-5 w-5 shrink-0" />
-                    </button>
-                  </div>
+                    </span>
+                    <span className="text-sm font-dana text-zinc-700 dark:text-white">گالری تصاویر مقاله</span>
+                    <span className="text-xs font-dana text-gray-500">اختیاری — تا {MAX_GALLERY.toLocaleString("fa-IR")} تصویر برای نمایش در صفحه مقاله</span>
+                  </button>
                 ) : (
                   <div className="grid min-h-0 flex-1 grid-cols-3 content-start gap-2 overflow-y-auto">
                     {gallery.map((img) => (
@@ -488,7 +550,12 @@ export function AdminPostForm({
                         }`}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={img.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                        <img
+                          src={articleImageSrc(img)}
+                          alt=""
+                          className="absolute inset-0 h-full w-full object-cover"
+                          onError={() => markGalleryPreviewFallback(img.key)}
+                        />
                         {img.uploading && (
                           <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-[10px] font-dana text-white">
                             در حال آپلود…
