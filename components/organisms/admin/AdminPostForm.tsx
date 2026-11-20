@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useAuth } from "@/components/providers/AuthProvider";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Input } from "@/components/atoms/Input";
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -22,7 +21,6 @@ import {
 import {
   useAdminPostProductSearch,
   type AdminPost,
-  type AdminPostAuthor,
   type AdminPostFormValues,
   type AdminPostProduct,
 } from "@/hooks/queries/use-admin-posts";
@@ -44,7 +42,7 @@ const STATUS_OPTIONS = [
 
 const TABS = [
   { id: 1, label: "مشخصات", mobile: "مشخصات" },
-  { id: 2, label: "متن مقاله", mobile: "متن" },
+  { id: 2, label: "مقاله", mobile: "متن" },
   { id: 3, label: "تصاویر", mobile: "تصاویر" },
   { id: 4, label: "محصولات مرتبط", mobile: "محصولات" },
   { id: 5, label: "بررسی و انتشار", mobile: "انتشار" },
@@ -294,18 +292,6 @@ export function AdminPostForm({
   onSubmit,
   onCancel,
 }: AdminPostFormProps) {
-  const { user: currentUser } = useAuth();
-  const author: AdminPostAuthor | null = initial
-    ? (initial.author ?? null)
-    : currentUser
-      ? {
-          id: Number(currentUser.id ?? 0),
-          name: [currentUser.first_name, currentUser.last_name]
-            .filter((part): part is string => typeof part === "string" && part.trim() !== "")
-            .join(" ") || "—",
-          avatar: typeof currentUser.avatar === "string" ? currentUser.avatar : null,
-        }
-      : null;
   const formRef = useRef<HTMLFormElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -524,42 +510,32 @@ export function AdminPostForm({
         </div>
       </div>
       <div className={`${FORM_PANEL_CLASS} relative`}>
-        <nav className="flex w-full shrink-0 items-stretch gap-1.5 px-4 pb-1 pt-1" aria-label="مراحل ثبت مقاله">
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              aria-current={activeTab === tab.id ? "step" : undefined}
-              className={`min-w-0 flex-[1_1_auto] cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-xl px-2 py-1.5 text-center text-xs font-dana-medium transition-all lg:text-sm ${
-                activeTab === tab.id ? PRODUCT_TAB_ACTIVE_CLASS : PRODUCT_TAB_IDLE_CLASS
-              }`}
-            >
-              <span className="lg:hidden">{tab.mobile}</span>
-              <span className="hidden lg:inline">
-                {tab.id}. {tab.label}
-              </span>
-            </button>
+        <nav className="flex w-full shrink-0 items-stretch gap-1.5 px-4 pb-1 pt-4" aria-label="مراحل ثبت مقاله">
+          {TABS.map((tab, idx) => (
+            <Fragment key={tab.id}>
+              {idx > 0 && (
+                <span className="h-4 w-px shrink-0 self-center bg-gray-200 dark:bg-white/10" aria-hidden />
+              )}
+              <button
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={activeTab === tab.id ? "step" : undefined}
+                className={`min-w-0 flex-[1_1_auto] cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-xl px-2 py-1.5 text-center text-xs font-dana-medium transition-all lg:text-sm ${
+                  activeTab === tab.id ? PRODUCT_TAB_ACTIVE_CLASS : PRODUCT_TAB_IDLE_CLASS
+                }`}
+              >
+                <span className="lg:hidden">{tab.mobile}</span>
+                <span className="hidden lg:inline">
+                  {tab.id}. {tab.label}
+                </span>
+              </button>
+            </Fragment>
           ))}
         </nav>
 
         <div className={TAB_CONTENT_CLASS}>
           {activeTab === 1 && (
             <div className={SPECS_TAB_CLASS}>
-              <div className="flex shrink-0 items-center gap-3 rounded-xl border border-gray-100 p-3 dark:border-white/10">
-                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-sm font-dana text-zinc-600 dark:bg-white/10 dark:text-gray-200">
-                  {author?.avatar ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={uploadedDisplayUrl(author.avatar)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                  ) : (
-                    author?.name?.charAt(0) ?? "?"
-                  )}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-dana text-gray-500">نویسنده</p>
-                  <p className="truncate text-sm font-dana-medium text-zinc-700 dark:text-white">{author?.name ?? "—"}</p>
-                </div>
-              </div>
               <div className={LABEL_TO_FIELD_CLASS}>
                 <Input
                   label="عنوان مقاله *"
