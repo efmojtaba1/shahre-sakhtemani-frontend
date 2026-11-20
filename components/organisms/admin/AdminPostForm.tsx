@@ -42,7 +42,7 @@ const STATUS_OPTIONS = [
 
 const TABS = [
   { id: 1, label: "مشخصات", mobile: "مشخصات" },
-  { id: 2, label: "مقاله", mobile: "متن" },
+  { id: 2, label: "متن مقاله", mobile: "متن" },
   { id: 3, label: "تصاویر", mobile: "تصاویر" },
   { id: 4, label: "محصولات مرتبط", mobile: "محصولات" },
   { id: 5, label: "بررسی و انتشار", mobile: "انتشار" },
@@ -510,7 +510,7 @@ export function AdminPostForm({
         </div>
       </div>
       <div className={`${FORM_PANEL_CLASS} relative`}>
-        <nav className="flex w-full shrink-0 items-stretch gap-1.5 px-4 pb-1" aria-label="مراحل ثبت مقاله">
+        <nav className="flex w-full shrink-0 items-stretch gap-1.5 px-4 pt-3 pb-1" aria-label="مراحل ثبت مقاله">
           {TABS.map((tab, idx) => (
             <Fragment key={tab.id}>
               {idx > 0 && (
@@ -596,7 +596,7 @@ export function AdminPostForm({
                   <Textarea
                     inputRef={textareaRef}
                     data-article-content=""
-                    label="متن مقاله *"
+                    aria-label="متن مقاله"
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     enterAdvancesFocus={false}

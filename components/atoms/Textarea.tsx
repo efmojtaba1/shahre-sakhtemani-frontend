@@ -11,7 +11,8 @@ import { inlineErrorInputClass } from "@/lib/i18n/inline-error-align";
 
 interface TextareaProps
   extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "dir"> {
-  label: string;
+  /** اگر حذف شود، لیبل بالای فیلد رندر نمی‌شود */
+  label?: string;
   dir?: FieldDir;
   error?: string;
   inlineError?: boolean;
@@ -78,12 +79,14 @@ export function Textarea({
         fillHeight ? "flex h-full min-h-0 flex-col" : ""
       }`}
     >
-      <label
-        htmlFor={inputId}
-        className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white"
-      >
-        {label}
-      </label>
+      {label ? (
+        <label
+          htmlFor={inputId}
+          className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white"
+        >
+          {label}
+        </label>
+      ) : null}
       <textarea
         {...props}
         {...rtlListenerProps}
