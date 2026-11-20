@@ -61,7 +61,7 @@ const ARTICLE_CONTENT_SELECTOR = "textarea[data-article-content]";
 const SMALL_ACTION_CLASS =
   "cursor-pointer rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
 const IMAGE_HALF_CLASS =
-  "relative flex min-h-0 flex-1 w-1/2 cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
+  "relative flex min-h-0 min-w-0 flex-1 cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
 const IMAGE_CAPTION_INPUT_CLASS =
   "w-full cursor-text bg-transparent text-center text-[11px] font-dana text-white outline-none placeholder:text-white/60 disabled:opacity-40";
 const IMAGE_CAPTION_BAR_CLASS =
@@ -179,15 +179,18 @@ function ScrollableGallery({ count, children }: { count: number; children: React
   const scrollRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const syncingRef = useRef(false);
   const [overflowing, setOverflowing] = useState(false);
 
   function syncSpacer() {
     const grid = scrollRef.current;
+    const content = contentRef.current;
     const spacer = spacerRef.current;
     if (!grid) return;
-    setOverflowing(grid.scrollHeight > grid.clientHeight + 1);
-    if (spacer) spacer.style.height = `${grid.scrollHeight}px`;
+    const contentHeight = Math.max(grid.scrollHeight, content?.scrollHeight ?? 0);
+    setOverflowing(contentHeight > grid.clientHeight + 1);
+    if (spacer) spacer.style.height = `${contentHeight}px`;
   }
 
   function mirrorScroll(from: HTMLDivElement | null, to: HTMLDivElement | null) {
@@ -206,6 +209,7 @@ function ScrollableGallery({ count, children }: { count: number; children: React
     if (!grid) return;
     const observer = new ResizeObserver(syncSpacer);
     observer.observe(grid);
+    if (contentRef.current) observer.observe(contentRef.current);
     return () => observer.disconnect();
   }, [count]);
 
@@ -214,14 +218,16 @@ function ScrollableGallery({ count, children }: { count: number; children: React
       <div
         ref={scrollRef}
         onScroll={() => mirrorScroll(scrollRef.current, railRef.current)}
-        className="no-scrollbar grid min-h-0 min-w-0 flex-1 grid-cols-3 content-start gap-2 overflow-y-auto"
+        className="no-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto"
       >
-        {children}
+        <div ref={contentRef} className="grid min-h-max w-full grid-cols-3 content-start gap-2">
+          {children}
+        </div>
       </div>
       {/*
         ریل اسکرول بیرونی: عرضش همیشه رزرو می‌ماند تا با ظاهر/محو شدنش
         عرض ستون‌ها و ارتفاع ردیف‌ها تغییر نکند (پرش + حلقهٔ اندازه‌گیری).
-        فقط وقتی محتوا از ارتفاع گالری بیشتر شود دیده می‌شود.
+        فقط وقتی محتوای داخلی از ارتفاع گالری بیشتر شود دیده می‌شود.
       */}
       <div
         className={`admin-list-scrollbar-rail-outer group hidden w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 transition-opacity dark:border-white/10 lg:flex ${
@@ -769,7 +775,7 @@ export function AdminPostForm({
                 )}
               </div>
 
-              <div className="flex-1 min-h-0 flex-col gap-2 overflow-hidden rounded-2xl border border-gray-100 p-2 dark:border-white/10">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden rounded-2xl border border-gray-100 p-2 dark:border-white/10">
                 {gallery.length === 0 ? (
                   <button
                     type="button"
@@ -837,7 +843,7 @@ export function AdminPostForm({
                           aria-label="حذف تصویر"
                           disabled={img.uploading}
                           onClick={() => removeGalleryImage(img.key)}
-                          className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-red-500/90 text-white disabled:cursor-default disabled:opacity-40"
+                          className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-red-500/90 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 max-lg:opacity-100 disabled:pointer-events-none disabled:cursor-default disabled:opacity-40"
                         >
                           <Icon name="x-mark" className="h-3 w-3" />
                         </button>
