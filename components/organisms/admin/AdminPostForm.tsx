@@ -215,20 +215,18 @@ function ScrollableGallery({ count, children }: { count: number; children: React
 
   return (
     <div className="flex min-h-0 flex-1 items-stretch gap-1">
-      <div
-        ref={scrollRef}
-        onScroll={() => mirrorScroll(scrollRef.current, railRef.current)}
-        className="no-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto"
-      >
-        <div ref={contentRef} className="grid min-h-max w-full grid-cols-3 content-start gap-2">
-          {children}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 p-2 dark:border-white/10">
+        <div
+          ref={scrollRef}
+          onScroll={() => mirrorScroll(scrollRef.current, railRef.current)}
+          className="admin-list-scroller-hidden min-h-0 min-w-0 flex-1 overflow-y-auto rounded-xl"
+        >
+          <div ref={contentRef} className="grid min-h-max w-full grid-cols-3 content-start gap-2">
+            {children}
+          </div>
         </div>
       </div>
-      {/*
-        ریل اسکرول بیرونی: عرضش همیشه رزرو می‌ماند تا با ظاهر/محو شدنش
-        عرض ستون‌ها و ارتفاع ردیف‌ها تغییر نکند (پرش + حلقهٔ اندازه‌گیری).
-        فقط وقتی محتوای داخلی از ارتفاع گالری بیشتر شود دیده می‌شود.
-      */}
+      {/* ریل بیرون از قاب گالری؛ عرضش ثابت می‌ماند تا محتوای گرید نلرزد. */}
       <div
         className={`admin-list-scrollbar-rail-outer group hidden w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 transition-opacity dark:border-white/10 lg:flex ${
           overflowing ? "opacity-100" : "invisible opacity-0"
