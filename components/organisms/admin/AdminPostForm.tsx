@@ -510,7 +510,7 @@ export function AdminPostForm({
         </div>
       </div>
       <div className={`${FORM_PANEL_CLASS} relative`}>
-        <nav className="flex w-full shrink-0 items-stretch gap-1.5 px-4 pb-1 pt-4" aria-label="مراحل ثبت مقاله">
+        <nav className="flex w-full shrink-0 items-stretch gap-1.5 px-4 pb-1" aria-label="مراحل ثبت مقاله">
           {TABS.map((tab, idx) => (
             <Fragment key={tab.id}>
               {idx > 0 && (
