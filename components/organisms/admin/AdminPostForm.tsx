@@ -175,70 +175,12 @@ async function uploadArticleFile(file: File, previewUrl: string) {
   });
 }
 
-function ScrollableGallery({ count, children }: { count: number; children: ReactNode }) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const railRef = useRef<HTMLDivElement>(null);
-  const spacerRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const syncingRef = useRef(false);
-  const [overflowing, setOverflowing] = useState(false);
-
-  function syncSpacer() {
-    const grid = scrollRef.current;
-    const content = contentRef.current;
-    const spacer = spacerRef.current;
-    if (!grid) return;
-    const contentHeight = Math.max(grid.scrollHeight, content?.scrollHeight ?? 0);
-    setOverflowing(contentHeight > grid.clientHeight + 1);
-    if (spacer) spacer.style.height = `${contentHeight}px`;
-  }
-
-  function mirrorScroll(from: HTMLDivElement | null, to: HTMLDivElement | null) {
-    if (syncingRef.current || !from || !to) return;
-    syncingRef.current = true;
-    to.scrollTop = from.scrollTop;
-    syncingRef.current = false;
-  }
-
-  useLayoutEffect(() => {
-    syncSpacer();
-  }, [count, overflowing]);
-
-  useEffect(() => {
-    const grid = scrollRef.current;
-    if (!grid) return;
-    const observer = new ResizeObserver(syncSpacer);
-    observer.observe(grid);
-    if (contentRef.current) observer.observe(contentRef.current);
-    return () => observer.disconnect();
-  }, [count]);
-
+function ScrollableGallery({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1 items-stretch gap-1">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 p-2 dark:border-white/10">
-        <div
-          ref={scrollRef}
-          onScroll={() => mirrorScroll(scrollRef.current, railRef.current)}
-          className="admin-list-scroller-hidden min-h-0 min-w-0 flex-1 overflow-y-auto rounded-xl"
-        >
-          <div ref={contentRef} className="grid min-h-max w-full grid-cols-3 content-start gap-2">
-            {children}
-          </div>
-        </div>
-      </div>
-      {/* ریل بیرون از قاب گالری؛ عرضش ثابت می‌ماند تا محتوای گرید نلرزد. */}
-      <div
-        className={`admin-list-scrollbar-rail-outer group hidden w-[15px] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-2xl border border-gray-100 transition-opacity dark:border-white/10 lg:flex ${
-          overflowing ? "opacity-100" : "invisible opacity-0"
-        }`}
-        aria-hidden
-      >
-        <div
-          ref={railRef}
-          onScroll={() => mirrorScroll(railRef.current, scrollRef.current)}
-          className="admin-list-scrollbar-rail min-h-0 w-[9px] flex-1 overflow-y-auto overflow-x-hidden lg:overscroll-contain"
-        >
-          <div ref={spacerRef} className="w-px shrink-0" aria-hidden />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="admin-inset-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto rounded-xl">
+        <div className="grid min-h-max w-full grid-cols-3 content-start gap-2">
+          {children}
         </div>
       </div>
     </div>
@@ -788,7 +730,7 @@ export function AdminPostForm({
                     <span className="text-xs font-dana text-gray-500">اختیاری — تصاویری برای نمایش در صفحه مقاله</span>
                   </button>
                 ) : (
-                  <ScrollableGallery count={gallery.length}>
+                  <ScrollableGallery>
                     {gallery.map((img, index) => (
                       <div key={img.key} className={THUMB_CLASS}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
