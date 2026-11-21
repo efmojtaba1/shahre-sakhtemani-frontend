@@ -26,7 +26,8 @@ import {
 } from "@/hooks/queries/use-admin-posts";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
-import { combineDiscountCodeDateTime, splitDiscountCodeDateTime } from "@/lib/discount-code-datetime";
+import { combineDiscountCodeDateTime, parseDiscountCodeInstant, splitDiscountCodeDateTime } from "@/lib/discount-code-datetime";
+import { gregorianTodayIso } from "@/lib/i18n/locale-date-picker";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { appToast } from "@/lib/toast";
 import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
@@ -51,9 +52,12 @@ const TABS = [
 const MAX_PRODUCTS = 50;
 const WORDS_PER_MINUTE = 200;
 
-/** هم‌ارتفاع با پیکرهای تاریخ/ساعت همان تب (۴۴px) — پدینگ از SPECS_TAB_CLASS می‌آید */
-const FIELD_HEIGHT_CLASS = "min-h-[2.875rem]";
+/** هم‌ارتفاع با پیکرهای تاریخ/ساعت همان تب (۴۲px) — پدینگ از SPECS_TAB_CLASS می‌آید */
+const FIELD_HEIGHT_CLASS = "min-h-[2.625rem]";
 const INPUT_CLASS = `w-full ${FIELD_HEIGHT_CLASS} rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none dark:text-white`;
+/** ابعاد تریگر تاریخ/ساعت — دقیقاً هم‌ارتفاع فیلدهای متنی همان تب؛ فونت یک پله بزرگ‌تر چون عدد فارسی ریزتر دیده می‌شود */
+const DATE_TIME_TRIGGER_SIZE_CLASS =
+  "min-h-[2.625rem] rounded-xl px-4 text-base pe-10";
 /** دکمه‌های پیمایش تب — هاور پس‌زمینه، هم‌سان با دکمهٔ «ادامه» تب اول */
 const TAB_NAV_SECONDARY_CLASS = `${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center hover:bg-orange-300/20`;
 const ARTICLE_TEXTAREA_CLASS =
@@ -314,6 +318,38 @@ export function AdminPostForm({
   const [publishedTime, setPublishedTime] = useState(
     () => restored?.publishedTime ?? splitDiscountCodeDateTime(initial?.published_at ?? "").time
   );
+  /** امروز، ساعت و زمان فعلی — مرجع غیرفعال‌سازی تاریخ/ساعت گذشته (بعد از mount تا هیدریشن نشکند) */
+  const [nowRef, setNowRef] = useState<{ date: string; time: string; epoch: number } | null>(null);
+  useEffect(() => {
+    function tick() {
+      const d = new Date();
+      const pad = (n: number) => String(n).padStart(2, "0");
+      setNowRef({
+        date: gregorianTodayIso(),
+        time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+        epoch: d.getTime(),
+      });
+    }
+    tick();
+    const id = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  /** تاریخ ثبت‌شدهٔ مقاله — کف تقویم در حالت ویرایش (تا مقدار قدیمی از دست نرود) */
+  const savedPublishDate = splitDiscountCodeDateTime(initial?.published_at ?? "").date;
+  const minPublishDate = nowRef
+    ? savedPublishDate && savedPublishDate < nowRef.date
+      ? savedPublishDate
+      : nowRef.date
+    : undefined;
+  /** ساعت گذشته فقط وقتی مسدود می‌شود که روز انتخاب‌شده امروز باشد و مقاله از قبل منتشر نشده باشد */
+  const minPublishTime = (() => {
+    if (!nowRef || publishedDate.trim() !== nowRef.date) return null;
+    if (initial?.published_at) {
+      const saved = parseDiscountCodeInstant(initial.published_at, "start").getTime();
+      if (!Number.isNaN(saved) && saved < nowRef.epoch) return null;
+    }
+    return nowRef.time;
+  })();
   const [cover, setCover] = useState<ArticleImage | null>(() => {
     if (restored) return restored.cover;
     return initial?.image_url
@@ -593,15 +629,17 @@ export function AdminPostForm({
                   label="تاریخ انتشار"
                   centerAboveOnMobile
                   trailingIcon="calendar"
-                  compactValue
+                  sizeClassName={DATE_TIME_TRIGGER_SIZE_CLASS}
                   contentCenter
+                  minDate={minPublishDate}
                   value={publishedDate}
                   onChange={setPublishedDate}
                 />
                 <AdminLocaleTimeField
                   label="ساعت انتشار"
                   contentCenter
-                  compactValue
+                  sizeClassName={DATE_TIME_TRIGGER_SIZE_CLASS}
+                  minTime={minPublishTime}
                   value={publishedTime}
                   onChange={setPublishedTime}
                 />

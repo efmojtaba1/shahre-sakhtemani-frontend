@@ -39,6 +39,8 @@ interface AdminLocaleDateFieldProps {
   desktopCompact?: boolean;
   /** فقط مقدار fa یک پله کوچک‌تر (text-base به‌جای text-xl) — ابعاد تریگر دست‌نخورده */
   compactValue?: boolean;
+  /** کلاس کامل ابعاد تریگر — جایگزین min-h/padding/font پیش‌فرض (هم‌ارتفاع با فیلدهای فرم) */
+  sizeClassName?: string;
   /**
    * موبایل: تقویم وسطِ فرم (عرض ویو) باز شود و لبهٔ پایینش کمی بالای
    * لیبل فیلد بنشیند — به‌جای پوشاندن خود فیلد. دسکتاپ رفتار قبلی.
@@ -85,6 +87,7 @@ export function AdminLocaleDateField({
   desktopCompact = false,
   compactValue = false,
   centerAboveOnMobile = false,
+  sizeClassName,
 }: AdminLocaleDateFieldProps) {
   const { locale, t } = useLocale();
   const fieldId = useId();
@@ -337,15 +340,17 @@ export function AdminLocaleDateField({
   /** اعداد در locale فارسی — سایز بزرگ‌تر برای خوانایی؛ compactValue خود تریگر text-base است */
   const faSizeSuffix =
     locale === "fa" ? (compact ? " text-base" : compactValue ? "" : " text-xl") : "";
-  const triggerClass = `${
-    compact
-      ? "min-h-[2rem] rounded-lg px-2.5 py-1.5 pe-8 text-xs"
-      : desktopCompact
-        ? "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm lg:min-h-[2rem] lg:rounded-lg lg:px-2.5 lg:py-1.5 lg:pe-8 lg:text-xs"
-        : compactValue
-          ? "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-base"
-          : "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm"
-  }${faSizeSuffix}`;
+  const triggerClass = sizeClassName
+    ? sizeClassName
+    : `${
+        compact
+          ? "min-h-[2rem] rounded-lg px-2.5 py-1.5 pe-8 text-xs"
+          : desktopCompact
+            ? "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm lg:min-h-[2rem] lg:rounded-lg lg:px-2.5 lg:py-1.5 lg:pe-8 lg:text-xs"
+            : compactValue
+              ? "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-base"
+              : "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm"
+      }${faSizeSuffix}`;
 
   const labelClass = compact
     ? "text-xs"

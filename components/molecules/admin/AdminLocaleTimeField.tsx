@@ -30,6 +30,10 @@ interface AdminLocaleTimeFieldProps {
   desktopCompact?: boolean;
   /** فقط مقدار fa یک پله کوچک‌تر (text-base به‌جای text-xl) — ابعاد تریگر دست‌نخورده */
   compactValue?: boolean;
+  /** کلاس کامل ابعاد تریگر — جایگزین min-h/padding/font پیش‌فرض (هم‌ارتفاع با فیلدهای فرم) */
+  sizeClassName?: string;
+  /** حداقل زمان قابل انتخاب (HH:mm) — ردیف‌های قبل از آن در پیکر غیرفعال می‌شوند */
+  minTime?: string | null;
 }
 
 const FORM_EDGE_GAP = 8;
@@ -75,6 +79,31 @@ function formatDisplayTime(value: string, locale: string): string {
   );
 }
 
+/** HH:mm → دقیقهٔ از نیمه‌شب؛ ورودی نامعتبر ← null */
+function toMinutes(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const parsed = parseTime(value);
+  if (!parsed) return null;
+  return Number(parsed.hour) * 60 + Number(parsed.minute);
+}
+
+/**
+ * نزدیک‌ترین ایندکس مجاز در جهت حرکت — از روی ردیف‌های غیرفعال (مثلاً ساعت گذشته) می‌پرد
+ */
+function stepIndex(
+  from: number,
+  direction: 1 | -1,
+  length: number,
+  blocked?: (index: number) => boolean
+): number {
+  let next = from + direction;
+  while (next >= 0 && next < length) {
+    if (!blocked?.(next)) return next;
+    next += direction;
+  }
+  return from;
+}
+
 /**
  * ستون چرخان ساعت/دقیقه — مثل picker های موبایل:
  * نوار انتخاب همیشه ثابت در ردیف وسط است، اسکرول موس یکی‌یکی جابه‌جا
@@ -86,23 +115,28 @@ function WheelColumn({
   index,
   onIndexChange,
   locale,
+  isItemDisabled,
 }: {
   columnLabel: string;
   items: string[];
   index: number;
   onIndexChange: (index: number) => void;
   locale: LocaleCode;
+  /** ردیف‌های غیرقابل انتخاب (مثلاً ساعت‌های گذشته) */
+  isItemDisabled?: (index: number) => boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const lastStepRef = useRef(0);
   const indexRef = useRef(index);
   const onChangeRef = useRef(onIndexChange);
+  const disabledRef = useRef(isItemDisabled);
   const [suppressTransition, setSuppressTransition] = useState(true);
 
   // همگام‌سازی refها با آخرین props بعد از هر commit — جایگزین نوشتن حین رندر
   useLayoutEffect(() => {
     indexRef.current = index;
     onChangeRef.current = onIndexChange;
+    disabledRef.current = isItemDisabled;
   });
 
   // اولین رندر بدون انیمیشن — از فریم بعد، حرکت‌ها نرم می‌شوند
@@ -122,10 +156,7 @@ function WheelColumn({
       if (now - lastStepRef.current < WHEEL_STEP_COOLDOWN_MS) return;
       lastStepRef.current = now;
       const direction = e.deltaY > 0 ? 1 : -1;
-      const next = Math.min(
-        items.length - 1,
-        Math.max(0, indexRef.current + direction)
-      );
+      const next = stepIndex(indexRef.current, direction, items.length, disabledRef.current);
       if (next !== indexRef.current) onChangeRef.current(next);
     }
     el.addEventListener("wheel", onWheel, { passive: false });
@@ -147,10 +178,13 @@ function WheelColumn({
       const steps = Math.round(deltaY / COLUMN_ROW_HEIGHT_PX);
       if (steps === 0) return;
       touchStartYRef.current = e.touches[0].clientY;
-      const next = Math.min(
-        items.length - 1,
-        Math.max(0, indexRef.current + steps)
-      );
+      let next = indexRef.current;
+      const direction: 1 | -1 = steps > 0 ? 1 : -1;
+      for (let i = 0; i < Math.abs(steps); i += 1) {
+        const stepped = stepIndex(next, direction, items.length, disabledRef.current);
+        if (stepped === next) break;
+        next = stepped;
+      }
       if (next !== indexRef.current) onChangeRef.current(next);
     }
     el.addEventListener("touchstart", onTouchStart, { passive: true });
@@ -186,21 +220,27 @@ function WheelColumn({
               : "transform 180ms ease-out",
           }}
         >
-          {items.map((item, idx) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => onIndexChange(idx)}
-              style={{ height: COLUMN_ROW_HEIGHT_PX }}
-              className={`flex w-full cursor-pointer items-center justify-center px-3 text-center font-dana tabular-nums ${
-                idx === index
-                  ? "font-dana-demibold text-orange-400 dark:text-orange-200"
-                  : "text-zinc-600 dark:text-gray-300"
-              }`}
-            >
-              {ensureDigitsForLocale(item, locale)}
-            </button>
-          ))}
+          {items.map((item, idx) => {
+            const rowDisabled = Boolean(isItemDisabled?.(idx));
+            return (
+              <button
+                key={item}
+                type="button"
+                disabled={rowDisabled}
+                onClick={() => onIndexChange(idx)}
+                style={{ height: COLUMN_ROW_HEIGHT_PX }}
+                className={`flex w-full items-center justify-center px-3 text-center font-dana tabular-nums ${
+                  rowDisabled
+                    ? "cursor-not-allowed text-zinc-300 dark:text-zinc-600"
+                    : idx === index
+                      ? "cursor-pointer font-dana-demibold text-orange-400 dark:text-orange-200"
+                      : "cursor-pointer text-zinc-600 dark:text-gray-300"
+                }`}
+              >
+                {ensureDigitsForLocale(item, locale)}
+              </button>
+            );
+          })}
         </div>
         {/* محو شدن لبه‌ها — حس چرخ موبایل */}
         <div
@@ -228,6 +268,8 @@ export function AdminLocaleTimeField({
   compact = false,
   desktopCompact = false,
   compactValue = false,
+  sizeClassName,
+  minTime = null,
 }: AdminLocaleTimeFieldProps) {
   const { locale, t } = useLocale();
   const fieldId = useId();
@@ -247,6 +289,26 @@ export function AdminLocaleTimeField({
   const hourIndex = Math.max(0, HOURS.indexOf(draftHour));
   const minuteIndex = Math.max(0, MINUTES.indexOf(draftMinute));
 
+  /** حداقل زمان مجاز به دقیقه — ردیف‌های ساعت/دقیقهٔ قبل از آن غیرفعال */
+  const minMinutes = toMinutes(minTime);
+  const isHourDisabled = (idx: number) =>
+    minMinutes !== null && idx * 60 + 59 < minMinutes;
+  const isMinuteDisabled = (idx: number) => {
+    if (minMinutes === null) return false;
+    const hourMinutes = Number(draftHour) * 60;
+    return hourMinutes + idx < minMinutes;
+  };
+
+  /** پیش‌نویسِ قبل از حداقل مجاز ← نزدیک‌ترین زمان مجاز (تا ستون دقیقه خالی نشود) */
+  function clampDraft(parsed: { hour: string; minute: string }) {
+    if (minMinutes === null) return parsed;
+    if (Number(parsed.hour) * 60 + Number(parsed.minute) >= minMinutes) return parsed;
+    return {
+      hour: HOURS[Math.floor(minMinutes / 60)] ?? parsed.hour,
+      minute: MINUTES[minMinutes % 60] ?? parsed.minute,
+    };
+  }
+
   const showInvalid = Boolean(error && inlineError);
   const isEmpty = !value.trim();
   const valueAlign = contentCenter ? "text-center w-full" : "text-start w-full";
@@ -255,15 +317,17 @@ export function AdminLocaleTimeField({
   /** اعداد در locale فارسی — سایز بزرگ‌تر برای خوانایی؛ compactValue خود تریگر text-base است */
   const faSizeSuffix =
     locale === "fa" ? (compact ? " text-base" : compactValue ? "" : " text-xl") : "";
-  const triggerClass = `${
-    compact
-      ? "min-h-[2rem] rounded-lg px-2.5 py-1.5 pe-8 text-xs"
-      : desktopCompact
-        ? "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm lg:min-h-[2rem] lg:rounded-lg lg:px-2.5 lg:py-1.5 lg:pe-8 lg:text-xs"
-        : compactValue
-          ? "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-base"
-          : "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm"
-  }${faSizeSuffix}`;
+  const triggerClass = sizeClassName
+    ? sizeClassName
+    : `${
+        compact
+          ? "min-h-[2rem] rounded-lg px-2.5 py-1.5 pe-8 text-xs"
+          : desktopCompact
+            ? "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm lg:min-h-[2rem] lg:rounded-lg lg:px-2.5 lg:py-1.5 lg:pe-8 lg:text-xs"
+            : compactValue
+              ? "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-base"
+              : "min-h-[2.75rem] rounded-xl px-4 py-2.5 pe-10 text-sm"
+      }${faSizeSuffix}`;
 
   const labelClass = compact
     ? "text-xs"
@@ -388,7 +452,7 @@ export function AdminLocaleTimeField({
   if (open !== prevDraftSync?.open || value !== prevDraftSync?.value) {
     setPrevDraftSync({ open, value });
     if (open) {
-      const parsed = resolvePickerDraft(value);
+      const parsed = clampDraft(resolvePickerDraft(value));
       setDraftHour(parsed.hour);
       setDraftMinute(parsed.minute);
     }
@@ -397,7 +461,7 @@ export function AdminLocaleTimeField({
   function toggleOpen() {
     setOpen((wasOpen) => {
       if (wasOpen) return false;
-      const parsed = resolvePickerDraft(value);
+      const parsed = clampDraft(resolvePickerDraft(value));
       setDraftHour(parsed.hour);
       setDraftMinute(parsed.minute);
       return true;
@@ -437,7 +501,8 @@ export function AdminLocaleTimeField({
 
   function confirm() {
     onErrorDismiss?.();
-    onChange(`${draftHour}:${draftMinute}`);
+    const clamped = clampDraft({ hour: draftHour, minute: draftMinute });
+    onChange(`${clamped.hour}:${clamped.minute}`);
     setOpen(false);
   }
 
@@ -466,6 +531,7 @@ export function AdminLocaleTimeField({
                 index={hourIndex}
                 onIndexChange={(i) => setDraftHour(HOURS[i])}
                 locale={locale}
+                isItemDisabled={isHourDisabled}
               />
               <WheelColumn
                 columnLabel={t("admin.discountCode.minuteLabel")}
@@ -473,6 +539,7 @@ export function AdminLocaleTimeField({
                 index={minuteIndex}
                 onIndexChange={(i) => setDraftMinute(MINUTES[i])}
                 locale={locale}
+                isItemDisabled={isMinuteDisabled}
               />
             </div>
             <div className="mt-3 flex gap-2 border-t border-gray-100 pt-2 dark:border-white/10">
