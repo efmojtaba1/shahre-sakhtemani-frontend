@@ -1,11 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminImagePreviewModal } from "@/components/molecules/admin/AdminImagePreviewModal";
+import {
+  ADMIN_ADD_CIRCLE_CLASS,
+  ADMIN_IMAGE_GALLERY_BOX_CLASS,
+  ADMIN_IMAGE_HALF_CLASS,
+  ADMIN_IMAGE_OVERLAY_ACTION_CLASS,
+  ADMIN_IMAGE_PAIR_ROW_CLASS,
+  ADMIN_THUMB_CLASS,
+  AdminScrollableGallery,
+} from "@/components/molecules/admin/AdminImagePair";
 import { Input } from "@/components/atoms/Input";
 import { QrImage } from "@/components/atoms/QrImage";
 import { MoneyInput } from "@/components/atoms/MoneyInput";
@@ -231,16 +247,6 @@ export const SPECS_TAB_CLASS =
  * روی موبایل کف ۱۴rem می‌گذاریم (بلندتر از قبل — فرم هم ارتفاع دیوایس دارد). */
 const PRODUCT_DESCRIPTION_TEXTAREA_CLASS =
   "no-scrollbar min-h-[14rem] w-full flex-1 py-2 pe-1 text-sm leading-snug lg:min-h-0";
-
-/** گرید تصاویر — موبایل: ۳ ستون مربعی؛ دسکتاپ: یک ردیف افقی ۵ تایی
- *  (مثل کافیشاپ) — دکمهٔ افزودن به‌عنوان فرزند آخر، همیشه در موقعیت
- *  تصویر بعدی (سمت چپ در RTL) قرار می‌گیرد. */
-export const PRODUCT_IMAGE_GRID_CLASS =
-  "grid min-h-0 flex-1 max-lg:auto-rows-min max-lg:grid-cols-3 max-lg:gap-2 max-lg:content-start sm:max-lg:gap-3 lg:grid-cols-5 lg:grid-rows-1 lg:items-center lg:gap-3 lg:content-normal";
-export const PRODUCT_IMAGE_CELL_SHELL =
-  "flex w-full max-lg:items-stretch max-lg:justify-center lg:h-28 lg:w-28 lg:shrink-0 lg:items-center lg:justify-center";
-export const PRODUCT_IMAGE_CELL_INNER =
-  "relative aspect-square min-h-0 overflow-hidden rounded-xl border-2 max-lg:w-full lg:h-full lg:max-h-full lg:w-auto lg:max-w-full";
 
 const SHIPPING_TAB_CLASS =
   "flex min-h-0 flex-1 flex-col justify-between gap-4 overflow-hidden";
@@ -523,6 +529,16 @@ export function AdminProductSecondaryNavAction({
   );
 }
 
+/**
+ * تب «تصاویر» — چیدمان دو ستونه دقیقاً مثل فرم مقاله:
+ * تصویر اصلی سمت راست (باکس بزرگ) و سایر تصاویر سمت چپ در باکس جداگانه
+ * با گرید اسکرول‌دار. کلاس‌ها از `AdminImagePair` می‌آیند تا اندازهٔ
+ * پیش‌نمایش در هر دو فرم یکی باشد.
+ *
+ * انتخاب تصویر اصلی: با هاور روی هر تصویر در بخش «سایر تصاویر» دکمهٔ
+ * «انتخاب به‌عنوان اصلی» ظاهر می‌شود؛ با کلیک، تصویر با انیمیشن در باکس
+ * اصلی می‌نشیند و تصویر اصلی قبلی به گالری برمی‌گردد (با انیمیشن pop).
+ */
 function ProductImagesSection({
   locale,
   imageCount,
@@ -551,92 +567,174 @@ function ProductImagesSection({
   onGo: (tab: number) => void;
 }) {
   const { t } = useLocale();
+  /** با هر تعویض، پیش‌نمایش اصلی دوباره mount می‌شود تا انیمیشن ورود پخش شود */
+  const [swapTick, setSwapTick] = useState(0);
+  /** تصویر اصلی قبلی که تازه به گالری برگشته — یک‌بار انیمیشن pop می‌گیرد */
+  const [poppedId, setPoppedId] = useState<string | null>(null);
+
+  // پس از پایان انیمیشن، نشانه پاک می‌شود تا تعویض بعدی دوباره انیمیشن بگیرد
+  useEffect(() => {
+    if (!poppedId) return;
+    const timer = window.setTimeout(() => setPoppedId(null), 460);
+    return () => window.clearTimeout(timer);
+  }, [poppedId]);
+
+  const mainIndex = galleryImages.length
+    ? Math.min(Math.max(mainImageIndex, 0), galleryImages.length - 1)
+    : 0;
+  const mainImage = galleryImages[mainIndex] ?? null;
+
+  /** انتخاب تصویر گالری به‌عنوان اصلی — اصلی قبلی جای آن را در گالری می‌گیرد */
+  function selectAsMain(index: number) {
+    if (index === mainIndex) return;
+    const previousMain = galleryImages[mainIndex];
+    setPoppedId(previousMain?.id ?? null);
+    setMainImageIndex(index);
+    setSwapTick((tick) => tick + 1);
+  }
+
+  const clearFresh = (id: string) =>
+    setGalleryImages((prev) =>
+      prev.map((img) => (img.id === id ? { ...img, fresh: undefined } : img))
+    );
+
+  const handleImageError = (img: GalleryImage) => {
+    if (!img.persistedUrl || !isBlobUrl(img.url) || img.preferBlob) return;
+    setGalleryImages((prev) =>
+      prev.map((p) => (p.id === img.id ? { ...p, preferBlob: true } : p))
+    );
+  };
+
   return (
     <div className={SPECS_TAB_CLASS}>
-      <div
-        className={`${LABEL_TO_FIELD_CLASS} flex min-h-0 flex-1 flex-col overflow-hidden`}
-      >
-        <span className={`${FORM_FIELD_LABEL_CLASS} shrink-0`}>
-          {t("admin.catalog.productImages")} ({imageCount}/{MAX_IMAGES})
-        </span>
-        <div className="flex min-h-0 flex-1 flex-col">
-          <input
-            ref={imageInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            disabled={
-              galleryImages.length >= MAX_IMAGES || imageUploading
-            }
-            onChange={handleImages}
-            className="sr-only"
-          />
-          {galleryImages.length === 0 ? (
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
-              <button
-                type="button"
-                aria-label={t("admin.catalog.addProductImages")}
-                onClick={() => imageInputRef.current?.click()}
-                className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200 cursor-pointer"
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        disabled={galleryImages.length >= MAX_IMAGES || imageUploading}
+        onChange={handleImages}
+        className="sr-only"
+      />
+
+      <div dir="rtl" className={ADMIN_IMAGE_PAIR_ROW_CLASS}>
+        {/* ── باکس تصویر اصلی (سمت راست در RTL) ── */}
+        <div className={ADMIN_IMAGE_HALF_CLASS}>
+          {mainImage ? (
+            <>
+              <div
+                key={`${mainImage.id}-${swapTick}`}
+                className="admin-image-swap-in absolute inset-0 cursor-pointer"
+                role="button"
+                tabIndex={0}
+                aria-label={t("admin.catalog.mainImageBoxTitle")}
+                onClick={() => setPreviewImageSrc(galleryImageSrc(mainImage))}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setPreviewImageSrc(galleryImageSrc(mainImage));
+                  }
+                }}
               >
-                <Icon name="plus" className="h-5 w-5 shrink-0" />
-              </button>
-              <p className="text-xs font-dana text-gray-500 text-center">
-                {t("admin.catalog.imagePreviewHint")}
-              </p>
-            </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={galleryImageSrc(mainImage)}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  onLoad={() => {
+                    if (mainImage.fresh) clearFresh(mainImage.id);
+                  }}
+                  onError={() => handleImageError(mainImage)}
+                />
+              </div>
+              {mainImage.uploading && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/45 px-2 text-center">
+                  <span className="text-[10px] font-dana leading-snug text-white">
+                    {t("admin.catalog.imageOptimizingShort")}
+                  </span>
+                </div>
+              )}
+              <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-orange-300 px-2 py-0.5 text-[10px] font-dana-medium text-zinc-900 shadow-sm">
+                {t("admin.catalog.mainImageBadge")}
+              </span>
+              <div className="absolute left-2 top-2 flex gap-1.5">
+                <button
+                  type="button"
+                  aria-label={t("common.delete")}
+                  title={t("common.delete")}
+                  disabled={mainImage.uploading}
+                  onClick={() => removeGalleryImage(mainIndex)}
+                  className={`${ADMIN_IMAGE_OVERLAY_ACTION_CLASS} text-red-500`}
+                >
+                  <Icon name="x-mark" className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </>
           ) : (
-            <div dir="rtl" className={PRODUCT_IMAGE_GRID_CLASS}>
-              {galleryImages.map((p, i) => (
-                <div key={p.id} className={PRODUCT_IMAGE_CELL_SHELL}>
+            <button
+              type="button"
+              aria-label={t("admin.catalog.addProductImages")}
+              onClick={() => imageInputRef.current?.click()}
+              className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-3 p-4 text-center hover:bg-gray-50 dark:hover:bg-white/5"
+            >
+              <span className={ADMIN_ADD_CIRCLE_CLASS}>
+                <Icon name="plus" className="h-5 w-5 shrink-0" />
+              </span>
+              <span className="text-sm font-dana text-zinc-700 dark:text-white">
+                {t("admin.catalog.mainImageBoxTitle")}
+              </span>
+              <span className="text-xs font-dana text-gray-500">
+                {t("admin.catalog.imagePreviewHint")}
+              </span>
+            </button>
+          )}
+        </div>
+
+        {/* ── باکس سایر تصاویر (سمت چپ در RTL) ── */}
+        <div className={ADMIN_IMAGE_GALLERY_BOX_CLASS}>
+          <div className="flex shrink-0 items-center justify-between gap-2 px-1">
+            <span className="text-xs font-dana-medium text-zinc-700 dark:text-white">
+              {t("admin.catalog.otherImagesBoxTitle")}
+            </span>
+            <span className="text-[11px] font-dana text-gray-500">
+              {formatIntegerDigits(imageCount, locale)}/{MAX_IMAGES}
+            </span>
+          </div>
+
+          {galleryImages.length === 0 ? (
+            <button
+              type="button"
+              aria-label={t("admin.catalog.addProductImages")}
+              onClick={() => imageInputRef.current?.click()}
+              className="flex min-h-0 flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl p-4 text-center hover:bg-gray-50 dark:hover:bg-white/5"
+            >
+              <span className={ADMIN_ADD_CIRCLE_CLASS}>
+                <Icon name="plus" className="h-5 w-5 shrink-0" />
+              </span>
+              <span className="text-sm font-dana text-zinc-700 dark:text-white">
+                {t("admin.catalog.addProductImages")}
+              </span>
+            </button>
+          ) : (
+            <AdminScrollableGallery>
+              {galleryImages.map((p, i) =>
+                i === mainIndex ? null : (
                   <div
-                    className={`${PRODUCT_IMAGE_CELL_INNER} group cursor-pointer ${
-                      mainImageIndex === i
-                        ? "border-orange-400"
-                        : "border-gray-100 dark:border-white/10"
+                    key={p.id}
+                    className={`${ADMIN_THUMB_CLASS} ${
+                      poppedId === p.id ? "admin-thumb-pop-in" : ""
                     }`}
-                    onClick={() => setPreviewImageSrc(galleryImageSrc(p))}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setPreviewImageSrc(galleryImageSrc(p));
-                      }
-                    }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={galleryImageSrc(p)}
                       alt=""
-                      className="absolute inset-0 h-full w-full object-cover"
+                      className="absolute inset-0 h-full w-full cursor-pointer object-cover"
+                      onClick={() => setPreviewImageSrc(galleryImageSrc(p))}
                       onLoad={() => {
-                        if (p.fresh) {
-                          setGalleryImages((prev) =>
-                            prev.map((img) =>
-                              img.id === p.id
-                                ? { ...img, fresh: undefined }
-                                : img
-                            )
-                          );
-                        }
+                        if (p.fresh) clearFresh(p.id);
                       }}
-                      onError={() => {
-                        if (
-                          !p.persistedUrl ||
-                          !isBlobUrl(p.url) ||
-                          p.preferBlob
-                        ) {
-                          return;
-                        }
-                        setGalleryImages((prev) =>
-                          prev.map((img) =>
-                            img.id === p.id
-                              ? { ...img, preferBlob: true }
-                              : img
-                          )
-                        );
-                      }}
+                      onError={() => handleImageError(p)}
                     />
                     {p.uploading && (
                       <div className="absolute inset-0 flex items-center justify-center bg-black/45 px-2 text-center">
@@ -645,53 +743,46 @@ function ProductImagesSection({
                         </span>
                       </div>
                     )}
-                    <label
-                      onClick={(e) => e.stopPropagation()}
-                      className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] font-dana py-1 text-center cursor-pointer"
+                    {/* دکمهٔ انتخاب به‌عنوان اصلی — با هاور روی تصویر ظاهر می‌شود */}
+                    <button
+                      type="button"
+                      disabled={p.uploading}
+                      onClick={() => selectAsMain(i)}
+                      className="absolute inset-x-0 bottom-0 flex cursor-pointer items-center justify-center gap-1 bg-gradient-to-t from-black/85 via-black/55 to-transparent pb-1 pt-5 text-[10px] font-dana text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 max-lg:opacity-100 disabled:cursor-not-allowed"
                     >
-                      <input
-                        type="radio"
-                        name="mainImage"
-                        checked={mainImageIndex === i}
-                        onChange={() => setMainImageIndex(i)}
-                        className="sr-only"
-                      />
-                      {mainImageIndex === i
-                        ? t("admin.catalog.mainImage")
-                        : t("admin.catalog.setAsMain")}
-                    </label>
+                      <Icon name="star" className="h-3 w-3 shrink-0" />
+                      <span className="truncate">
+                        {t("admin.catalog.setAsMain")}
+                      </span>
+                    </button>
                     <button
                       type="button"
                       aria-label={t("common.delete")}
                       title={t("common.delete")}
                       disabled={p.uploading}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeGalleryImage(i);
-                      }}
+                      onClick={() => removeGalleryImage(i)}
                       className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-red-500/90 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 max-lg:opacity-100 disabled:pointer-events-none disabled:cursor-default disabled:opacity-40"
                     >
                       <Icon name="x-mark" className="h-3 w-3" />
                     </button>
                   </div>
-                </div>
-              ))}
-              {galleryImages.length < MAX_IMAGES && (
-                <div className={PRODUCT_IMAGE_CELL_SHELL}>
-                  <button
-                    type="button"
-                    aria-label={t("admin.catalog.addProductImages")}
-                    onClick={() => imageInputRef.current?.click()}
-                    className={`${PRODUCT_IMAGE_CELL_INNER} flex cursor-pointer items-center justify-center border border-gray-200 text-zinc-500 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200`}
-                  >
-                    <Icon name="plus" className="h-6 w-6 shrink-0" />
-                  </button>
-                </div>
+                )
               )}
-            </div>
+              {galleryImages.length < MAX_IMAGES && (
+                <button
+                  type="button"
+                  aria-label={t("admin.catalog.addProductImages")}
+                  onClick={() => imageInputRef.current?.click()}
+                  className="flex aspect-square w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-gray-300 text-zinc-500 hover:border-orange-300/60 hover:text-orange-300 dark:border-white/15 dark:text-gray-400"
+                >
+                  <Icon name="plus" className="h-5 w-5 shrink-0" />
+                </button>
+              )}
+            </AdminScrollableGallery>
           )}
         </div>
       </div>
+
       <TabNavButtons current={3} onGo={onGo} locale={locale} />
     </div>
   );
@@ -1700,12 +1791,18 @@ export function AdminProductForm({
           aria-hidden={mapPickerOpen}
         >
         <nav
-          className="flex w-full shrink-0 items-stretch gap-1.5 px-4 pb-1"
+          className="flex w-full shrink-0 items-stretch gap-1.5 px-4 pb-1 pt-3"
           aria-label={t("admin.catalog.productFormSteps")}
         >
-          {PRODUCT_TABS.map((tab) => (
+          {PRODUCT_TABS.map((tab, idx) => (
+            <Fragment key={tab.id}>
+            {idx > 0 && (
+              <span
+                className="h-4 w-px shrink-0 self-center bg-gray-200 dark:bg-white/10"
+                aria-hidden
+              />
+            )}
             <button
-              key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
               aria-current={activeTab === tab.id ? "step" : undefined}
@@ -1732,6 +1829,7 @@ export function AdminProductForm({
                 </>
               )}
             </button>
+            </Fragment>
           ))}
         </nav>
 

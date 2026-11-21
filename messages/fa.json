@@ -986,7 +986,10 @@
         "shipping_rules": "تعرفه ارسال"
       },
       "reorderPoint": "نقطه سفارش",
-      "variantWeight": "وزن (گرم)"
+      "variantWeight": "وزن (گرم)",
+      "mainImageBoxTitle": "تصویر اصلی محصول",
+      "mainImageBadge": "تصویر اصلی",
+      "otherImagesBoxTitle": "سایر تصاویر"
     },
     "dashboard": {
       "users": "کاربران",

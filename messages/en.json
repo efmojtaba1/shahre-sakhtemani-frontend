@@ -986,7 +986,10 @@
         "shipping_rules": "Shipping rules"
       },
       "reorderPoint": "Reorder point",
-      "variantWeight": "Weight (g)"
+      "variantWeight": "Weight (g)",
+      "mainImageBoxTitle": "Main product image",
+      "mainImageBadge": "Main",
+      "otherImagesBoxTitle": "Other images"
     },
     "dashboard": {
       "users": "Users",

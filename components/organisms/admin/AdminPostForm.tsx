@@ -10,6 +10,17 @@ import { Icon } from "@/components/atoms/Icon";
 import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
 import { AdminLocaleTimeField } from "@/components/molecules/admin/AdminLocaleTimeField";
 import {
+  ADMIN_ADD_CIRCLE_CLASS,
+  ADMIN_IMAGE_CAPTION_BAR_CLASS,
+  ADMIN_IMAGE_CAPTION_INPUT_CLASS,
+  ADMIN_IMAGE_GALLERY_BOX_CLASS,
+  ADMIN_IMAGE_HALF_CLASS,
+  ADMIN_IMAGE_PAIR_ROW_CLASS,
+  ADMIN_THUMB_ARROW_CLASS,
+  ADMIN_THUMB_CLASS,
+  useFlipGrid,
+} from "@/components/molecules/admin/AdminImagePair";
+import {
   FORM_FIELD_LABEL_CLASS,
   FORM_PANEL_CLASS,
   LABEL_TO_FIELD_CLASS,
@@ -67,18 +78,15 @@ const ARTICLE_CONTENT_SELECTOR = "textarea[data-article-content]";
 const LINE_PREFIX_PATTERN = /^(\s*)(### |## |- )/;
 const SMALL_ACTION_CLASS =
   "cursor-pointer rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
-const IMAGE_HALF_CLASS =
-  "relative flex min-h-0 min-w-0 flex-1 cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10";
-const IMAGE_CAPTION_INPUT_CLASS =
-  "w-full cursor-text bg-transparent text-center text-[11px] font-dana text-white outline-none placeholder:text-white/60 disabled:opacity-40";
-const IMAGE_CAPTION_BAR_CLASS =
-  "absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-2 pb-1.5 pt-7";
-const ADD_CIRCLE_CLASS =
-  "flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition-all hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-200 cursor-pointer";
-const THUMB_CLASS =
-  "group relative aspect-square min-h-0 w-full cursor-pointer overflow-hidden rounded-xl bg-gray-100 ring-1 ring-black/5 dark:bg-white/5 dark:ring-white/10";
-const THUMB_ARROW_CLASS =
-  "absolute top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/45 text-white opacity-0 backdrop-blur-sm transition-opacity hover:bg-black/65 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 disabled:pointer-events-none disabled:opacity-0";
+/** چیدمان جفت‌تصویر از ماژول مشترک می‌آید تا با فرم محصول یکی بماند */
+const IMAGE_HALF_CLASS = ADMIN_IMAGE_HALF_CLASS;
+const IMAGE_CAPTION_INPUT_CLASS = ADMIN_IMAGE_CAPTION_INPUT_CLASS;
+const IMAGE_CAPTION_BAR_CLASS = ADMIN_IMAGE_CAPTION_BAR_CLASS;
+const ADD_CIRCLE_CLASS = ADMIN_ADD_CIRCLE_CLASS;
+const THUMB_CLASS = ADMIN_THUMB_CLASS;
+const THUMB_ARROW_CLASS = ADMIN_THUMB_ARROW_CLASS;
+const IMAGE_GALLERY_BOX_CLASS = ADMIN_IMAGE_GALLERY_BOX_CLASS;
+const IMAGE_PAIR_ROW_CLASS = ADMIN_IMAGE_PAIR_ROW_CLASS;
 
 interface ArticleImage {
   key: string;
@@ -373,6 +381,9 @@ export function AdminPostForm({
           uploading: false,
         }))
   );
+  /** ref آیتم‌های گالری برای انیمیشن نرم جابه‌جایی (FLIP) */
+  const galleryItemRefs = useRef(new Map<string, HTMLDivElement>());
+  useFlipGrid(galleryItemRefs, gallery);
   const [products, setProducts] = useState<AdminPostProduct[]>(restored?.products ?? initial?.products ?? []);
   const [productQuery, setProductQuery] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -675,7 +686,7 @@ export function AdminPostForm({
           )}
 
           {activeTab === 3 && (
-            <div className="flex min-h-0 flex-1 gap-3 overflow-hidden">
+            <div className={IMAGE_PAIR_ROW_CLASS}>
               <input
                 ref={coverInputRef}
                 type="file"
@@ -751,7 +762,7 @@ export function AdminPostForm({
                 )}
               </div>
 
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden rounded-2xl border border-gray-100 p-2 dark:border-white/10">
+              <div className={IMAGE_GALLERY_BOX_CLASS}>
                 {gallery.length === 0 ? (
                   <button
                     type="button"
@@ -768,7 +779,14 @@ export function AdminPostForm({
                 ) : (
                   <ScrollableGallery>
                     {gallery.map((img, index) => (
-                      <div key={img.key} className={THUMB_CLASS}>
+                      <div
+                        key={img.key}
+                        ref={(el) => {
+                          if (el) galleryItemRefs.current.set(img.key, el);
+                          else galleryItemRefs.current.delete(img.key);
+                        }}
+                        className={THUMB_CLASS}
+                      >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={articleImageSrc(img)}

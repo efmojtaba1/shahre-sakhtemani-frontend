@@ -714,6 +714,49 @@ body[data-checkout-loading="true"] footer {
     animation: admin-panel-fade-in 0.3s ease-out;
 }
 
+/* ── انیمیشن جابه‌جایی تصویر اصلی در فرم محصول/مقاله ── */
+@keyframes admin-image-swap-in {
+    from {
+        opacity: 0;
+        transform: scale(0.9) rotate(-1.5deg);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+    }
+}
+
+.admin-image-swap-in {
+    animation: admin-image-swap-in 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+}
+
+@keyframes admin-thumb-pop-in {
+    0% {
+        opacity: 0;
+        transform: scale(0.78) translateY(8px);
+    }
+    62% {
+        opacity: 1;
+        transform: scale(1.05) translateY(0);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.admin-thumb-pop-in {
+    animation: admin-thumb-pop-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-image-swap-in,
+    .admin-thumb-pop-in {
+        animation: none;
+    }
+}
+
 /* نقشه نشان — انتخاب محدوده ارسال در فرم محصول */
 .admin-shipping-map-overlay .leaflet-container {
     height: 100%;

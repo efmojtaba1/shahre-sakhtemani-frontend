@@ -1021,7 +1021,10 @@
       "mainImage": "رئيسية",
       "setAsMain": "تعيين كرئيسية",
       "reorderPoint": "نقطة إعادة الطلب",
-      "variantWeight": "الوزن (غ)"
+      "variantWeight": "الوزن (غ)",
+      "mainImageBoxTitle": "الصورة الرئيسية للمنتج",
+      "mainImageBadge": "رئيسية",
+      "otherImagesBoxTitle": "صور أخرى"
     },
     "backToList": "العودة للقائمة",
     "editProduct": "تعديل المنتج",
