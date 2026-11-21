@@ -146,6 +146,18 @@ body {
   text-align: center;
 }
 
+/* ── فیلدهای RTL (useRtlTextField) — تراز placeholder از اولین paint قفل باشد.
+   مرورگر بعد از تایپ و پاک‌کردن متن، جهت/تراز placeholder را چپ می‌کند؛
+   !important از هر استایل inline و کلاس دیگری قوی‌تر است (مثل admin-search-rtl).
+   فیلدهای وسط‌چین (contentCenter) استثنا هستند. ── */
+.rtl-field::placeholder {
+  direction: rtl;
+  text-align: right !important;
+}
+.rtl-field.field-text-center::placeholder {
+  text-align: center !important;
+}
+
 /* ── نوار جستجوی پنل ادمین در RTL — جهت و تراز از اولین paint قفل باشد.
    چرخش dir مرورگر بعد از تایپ یا set برنامه‌ای مقدار (مثل اسکن بارکد) نباید
    placeholder را چپ‌چین کند؛ !important از هر استایل inline و کلاس دیگری

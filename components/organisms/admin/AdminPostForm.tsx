@@ -59,6 +59,8 @@ const TAB_NAV_SECONDARY_CLASS = `${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-
 const ARTICLE_TEXTAREA_CLASS =
   "no-scrollbar min-h-[14rem] w-full flex-1 py-2 pe-1 text-sm leading-7 lg:min-h-0";
 const ARTICLE_CONTENT_SELECTOR = "textarea[data-article-content]";
+/** پیشوند ابتدای خط: تورفتگی + یکی از H2/H3/گلوله (اگر وجود داشته باشد) */
+const LINE_PREFIX_PATTERN = /^(\s*)(### |## |- )/;
 const SMALL_ACTION_CLASS =
   "cursor-pointer rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
 const IMAGE_HALF_CLASS =
@@ -379,10 +381,25 @@ export function AdminPostForm({
     const el = formRef.current?.querySelector<HTMLTextAreaElement>(ARTICLE_CONTENT_SELECTOR) ?? null;
     const start = el?.selectionStart ?? content.length;
     const lineStart = start === 0 ? 0 : content.lastIndexOf("\n", start - 1) + 1;
-    setContent(content.slice(0, lineStart) + prefix + content.slice(lineStart));
+    const lineEndRaw = content.indexOf("\n", lineStart);
+    const lineEnd = lineEndRaw === -1 ? content.length : lineEndRaw;
+    const line = content.slice(lineStart, lineEnd);
+    const match = line.match(LINE_PREFIX_PATTERN);
+    const indent = match?.[1] ?? "";
+    const existing = match?.[2] ?? "";
+    const rest = line.slice(indent.length + existing.length);
+
+    // پیشوند قبلی همان خط (H2/H3/گلوله) پاک و پیشوند جدید جایگزین می‌شود
+    const nextLine = existing === prefix ? line : `${indent}${prefix}${rest}`;
+    if (nextLine === line) {
+      requestAnimationFrame(() => el?.focus());
+      return;
+    }
+
+    setContent(content.slice(0, lineStart) + nextLine + content.slice(lineEnd));
+    const caret = Math.max(lineStart, start + nextLine.length - line.length);
     requestAnimationFrame(() => {
       el?.focus();
-      const caret = start + prefix.length;
       el?.setSelectionRange(caret, caret);
     });
   }
