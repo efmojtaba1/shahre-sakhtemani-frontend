@@ -51,9 +51,11 @@ const TABS = [
 const MAX_PRODUCTS = 50;
 const WORDS_PER_MINUTE = 200;
 
-/** ارتفاع فیلدهای تب مشخصات: هم‌ارتفاع با تریگر تاریخ/ساعت (text-base ۲۴ + py-2.5×۲ + بوردر ۲ = ۴۶px) */
+/** هم‌ارتفاع با پیکرهای تاریخ/ساعت همان تب (۴۴px) — پدینگ از SPECS_TAB_CLASS می‌آید */
 const FIELD_HEIGHT_CLASS = "min-h-[2.875rem]";
 const INPUT_CLASS = `w-full ${FIELD_HEIGHT_CLASS} rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none dark:text-white`;
+/** دکمه‌های پیمایش تب — هاور پس‌زمینه، هم‌سان با دکمهٔ «ادامه» تب اول */
+const TAB_NAV_SECONDARY_CLASS = `${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center hover:bg-orange-300/20`;
 const ARTICLE_TEXTAREA_CLASS =
   "no-scrollbar min-h-[14rem] w-full flex-1 py-2 pe-1 text-sm leading-7 lg:min-h-0";
 const ARTICLE_CONTENT_SELECTOR = "textarea[data-article-content]";
@@ -855,7 +857,7 @@ export function AdminPostForm({
           {error && <p className="mb-2 text-sm font-dana text-red-500">{error}</p>}
           <div className={`grid gap-2 ${activeTab > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {activeTab > 1 && (
-              <button type="button" onClick={() => setActiveTab(activeTab - 1)} className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}>
+              <button type="button" onClick={() => setActiveTab(activeTab - 1)} className={TAB_NAV_SECONDARY_CLASS}>
                 قبلی
               </button>
             )}
@@ -863,13 +865,13 @@ export function AdminPostForm({
               <button
                 type="button"
                 onClick={() => setActiveTab(activeTab + 1)}
-                className={`${activeTab > 1 ? ADMIN_SECONDARY_ACTION_CLASS : ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`}
+                className={activeTab > 1 ? TAB_NAV_SECONDARY_CLASS : `${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`}
               >
                 ادامه
               </button>
             ) : (
               <div className="flex gap-2">
-                <button type="button" onClick={onCancel} className={`${ADMIN_SECONDARY_ACTION_CLASS} justify-center`}>
+                <button type="button" onClick={onCancel} className={`${ADMIN_SECONDARY_ACTION_CLASS} justify-center hover:bg-orange-300/20`}>
                   انصراف
                 </button>
                 <button
