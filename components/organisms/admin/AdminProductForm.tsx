@@ -590,7 +590,7 @@ function ProductImagesSection({
               {galleryImages.map((p, i) => (
                 <div key={p.id} className={PRODUCT_IMAGE_CELL_SHELL}>
                   <div
-                    className={`${PRODUCT_IMAGE_CELL_INNER} cursor-pointer ${
+                    className={`${PRODUCT_IMAGE_CELL_INNER} group cursor-pointer ${
                       mainImageIndex === i
                         ? "border-orange-400"
                         : "border-gray-100 dark:border-white/10"
@@ -662,13 +662,16 @@ function ProductImagesSection({
                     </label>
                     <button
                       type="button"
+                      aria-label={t("common.delete")}
+                      title={t("common.delete")}
+                      disabled={p.uploading}
                       onClick={(e) => {
                         e.stopPropagation();
                         removeGalleryImage(i);
                       }}
-                      className="absolute top-1 left-1 rounded-full bg-red-500 text-white text-xs px-1.5 py-0.5 cursor-pointer"
+                      className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-red-500/90 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 max-lg:opacity-100 disabled:pointer-events-none disabled:cursor-default disabled:opacity-40"
                     >
-                      ×
+                      <Icon name="x-mark" className="h-3 w-3" />
                     </button>
                   </div>
                 </div>
