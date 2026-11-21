@@ -51,8 +51,9 @@ const TABS = [
 const MAX_PRODUCTS = 50;
 const WORDS_PER_MINUTE = 200;
 
-const INPUT_CLASS =
-  "h-10 w-full rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none dark:text-white";
+/** ارتفاع فیلدهای تب مشخصات: هم‌ارتفاع با تریگر تاریخ/ساعت (text-base ۲۴ + py-2.5×۲ + بوردر ۲ = ۴۶px) */
+const FIELD_HEIGHT_CLASS = "min-h-[2.875rem]";
+const INPUT_CLASS = `w-full ${FIELD_HEIGHT_CLASS} rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none dark:text-white`;
 const ARTICLE_TEXTAREA_CLASS =
   "no-scrollbar min-h-[14rem] w-full flex-1 py-2 pe-1 text-sm leading-7 lg:min-h-0";
 const ARTICLE_CONTENT_SELECTOR = "textarea[data-article-content]";
@@ -542,6 +543,7 @@ export function AdminPostForm({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="عنوان مقاله را وارد کنید"
+                  inputClassName={FIELD_HEIGHT_CLASS}
                 />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -552,6 +554,7 @@ export function AdminPostForm({
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
                     placeholder="my-article"
+                    inputClassName={FIELD_HEIGHT_CLASS}
                   />
                 </div>
                 <div className={LABEL_TO_FIELD_CLASS}>
