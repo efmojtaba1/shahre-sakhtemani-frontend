@@ -346,11 +346,11 @@ export function AdminOrdersPanel({
           "min-w-0 px-1 py-2 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
         render: (r: MockAdminOrder) =>
           r.channel === "pickup" ? (
-            <span className="hidden max-lg:hidden items-center justify-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 lg:inline-flex">
+            <span className="badge-center hidden max-lg:hidden items-center justify-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 lg:inline-flex">
               {t("admin.pos.pickup")}
             </span>
           ) : (
-            <span className="hidden max-lg:hidden items-center justify-center rounded-full bg-cyan-500/15 px-2 py-0.5 text-[11px] font-medium text-cyan-600 dark:text-cyan-300 lg:inline-flex">
+            <span className="badge-center hidden max-lg:hidden items-center justify-center rounded-full bg-cyan-500/15 px-2 py-0.5 text-[11px] font-medium text-cyan-600 dark:text-cyan-300 lg:inline-flex">
               {t("admin.pos.online")}
             </span>
           ),

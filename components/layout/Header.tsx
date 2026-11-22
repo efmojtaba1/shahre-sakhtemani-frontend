@@ -65,7 +65,7 @@ function HeaderButton({
     <>
       {label}
       {badge !== undefined && (
-        <span className="num absolute -top-2 -left-2 flex size-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-ink">
+        <span className="badge-center num absolute -top-2 -left-2 flex size-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-ink">
           {badge}
         </span>
       )}

@@ -63,7 +63,7 @@ export default function ComparePage() {
                             location.reload();
                           }}
                           aria-label="حذف"
-                          className="mr-auto flex size-7 items-center justify-center rounded-full bg-surface-muted text-xs text-danger"
+                          className="badge-center mr-auto flex size-7 items-center justify-center rounded-full bg-surface-muted text-xs text-danger"
                         >
                           ✕
                         </button>
@@ -71,7 +71,7 @@ export default function ComparePage() {
                         <img src={p.image ?? ""} alt={p.title} className="h-28 object-contain" />
                         <p className="text-xs font-bold leading-5 text-ink">{p.title}</p>
                         {Number(p.final_price ?? p.price) === bestPrice && (
-                          <span className="rounded-full bg-success px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span className="badge-center rounded-full bg-success px-2 py-0.5 text-[10px] font-bold text-white">
                             ارزان‌ترین
                           </span>
                         )}

@@ -112,7 +112,7 @@ export function SiteHeader() {
               >
                 <CartIcon />
                 {cartCount > 0 && (
-                  <span className="absolute -end-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                  <span className="badge-center absolute -end-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
                     {cartCount}
                   </span>
                 )}

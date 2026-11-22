@@ -2882,7 +2882,7 @@ export function AdminProductForm({
                                     {labels.map((label) => (
                                       <span
                                         key={label}
-                                        className="inline-flex items-center rounded-full bg-orange-300/15 px-2 py-0.5 text-[11px] font-dana text-orange-700 dark:text-orange-300"
+                                        className="badge-center inline-flex items-center rounded-full bg-orange-300/15 px-2 py-0.5 text-[11px] font-dana text-orange-700 dark:text-orange-300"
                                       >
                                         {label}
                                       </span>
@@ -2967,7 +2967,7 @@ export function AdminProductForm({
                             return (
                               <span
                                 key={pid}
-                                className="inline-flex items-center rounded-full bg-orange-300/15 px-2 py-0.5 text-[11px] font-dana text-orange-700 dark:text-orange-300"
+                                className="badge-center inline-flex items-center rounded-full bg-orange-300/15 px-2 py-0.5 text-[11px] font-dana text-orange-700 dark:text-orange-300"
                               >
                                 {pkgName}
                               </span>

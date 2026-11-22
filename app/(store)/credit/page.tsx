@@ -59,7 +59,7 @@ export default function CreditPage() {
         <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
           {STEPS.map((s, i) => (
             <div key={s.title} className="relative flex flex-col items-center gap-2 rounded-2xl bg-white p-5 text-center shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
-              <span className="num absolute -top-3 right-4 flex size-7 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
+              <span className="badge-center num absolute -top-3 right-4 flex size-7 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
                 {i + 1}
               </span>
               <span className="text-3xl">{s.icon}</span>

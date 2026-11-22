@@ -109,7 +109,7 @@ export default async function BlogPage() {
               className="h-52 w-full object-cover md:h-full"
             />
             <div className="flex flex-col justify-center gap-3 p-6 md:p-10">
-              <span className="w-fit rounded-full bg-accent/15 px-3 py-1 text-[11px] font-bold text-accent-dark">
+              <span className="badge-center w-fit rounded-full bg-accent/15 px-3 py-1 text-[11px] font-bold text-accent-dark">
                 مقاله ویژه
               </span>
               <h2 className="text-xl font-bold leading-8 text-ink transition-colors group-hover:text-brand md:text-2xl md:leading-10">
@@ -130,10 +130,10 @@ export default async function BlogPage() {
 
         {/* ── tabs: آخرین / محبوب‌ترین ── */}
         <div className="mb-6 flex items-center justify-center gap-2">
-          <span className="rounded-full bg-brand px-5 py-2 text-xs font-bold text-white">
+          <span className="badge-center rounded-full bg-brand px-5 py-2 text-xs font-bold text-white">
             آخرین مطالب
           </span>
-          <span className="rounded-full bg-white px-5 py-2 text-xs font-bold text-ink-secondary shadow-sm">
+          <span className="badge-center rounded-full bg-white px-5 py-2 text-xs font-bold text-ink-secondary shadow-sm">
             محبوب‌ترین مطالب
           </span>
         </div>
@@ -155,7 +155,7 @@ export default async function BlogPage() {
                   loading="lazy"
                 />
                 {p.date && (
-                  <span className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold text-ink backdrop-blur">
+                  <span className="badge-center absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold text-ink backdrop-blur">
                     {p.date}
                   </span>
                 )}

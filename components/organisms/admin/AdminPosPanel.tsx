@@ -2884,7 +2884,7 @@ export function AdminPosPanel() {
             <Icon name="document-text" className="h-4 w-4" />
             مشاهده
             {recentOrders.length > 0 && (
-              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
+              <span className="badge-center rounded-full bg-orange-100 px-2 py-0.5 text-[11px] text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
                 {formatIntegerDigits(recentOrders.length, locale)}
               </span>
             )}
@@ -2919,7 +2919,7 @@ export function AdminPosPanel() {
                 continuous
                 className="pointer-events-auto"
                 headerEnd={
-                  <span className="rounded-full bg-orange-500/20 px-3 py-1 text-sm font-dana text-orange-300">
+                  <span className="badge-center rounded-full bg-orange-500/20 px-3 py-1 text-sm font-dana text-orange-300">
                     {formatAmountDigits(cart.length, locale)}
                   </span>
                 }
@@ -2961,7 +2961,7 @@ export function AdminPosPanel() {
                                 >
                                   <Icon name="plus" className="h-4 w-4" />
                                 </button>
-                                <span className="rounded-full bg-white/10 px-2.5 py-1 text-sm font-dana text-white">
+                                <span className="badge-center rounded-full bg-white/10 px-2.5 py-1 text-sm font-dana text-white">
                                   {formatAmountDigits(item.qty, locale)}
                                 </span>
                                 <button

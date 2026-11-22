@@ -36,17 +36,11 @@ export const ADMIN_THUMB_ARROW_CLASS =
 /**
  * بج «تصویر اصلی» روی کادر تصویر.
  *
- * چرا پدینگ پایین ۲.۵px؟ خط‌جعبهٔ متن (line box) متقارن است، ولی جوهر
- * واقعی حروف فارسی در آن متقارن نیست: فاصلهٔ بالای جوهر تا لبهٔ خط‌جعبه
- * بیشتر از فاصلهٔ پایین آن است. نتیجه این بود که متن با وجود `items-center`
- * حدود ۲px پایین‌تر از مرکز بج دیده می‌شد.
- *
- * با اندازه‌گیری پیکسلی روی رندر واقعی (dpr 1 و 2) پدینگ پایین ۲.۵px
- * اختلاف را به ۰.۲px رساند — یعنی عملاً مرکز دقیق. ارتفاع بج ثابت ۱۹px
- * می‌ماند تا تغییر نکند.
+ * ارتفاع ثابت ۱۹px است، پس اصلاح نوری پدینگ از طرف `.badge-center` اعمال
+ * نمی‌شود (کلاس‌های h-[…] مستثنی شده‌اند) و ارتفاع دست‌نخورده می‌ماند.
  */
 export const ADMIN_IMAGE_MAIN_BADGE_CLASS =
-  "pointer-events-none absolute right-2 top-2 inline-flex h-[19px] items-center justify-center rounded-full bg-orange-300 px-2 pb-[2.5px] text-[10px] leading-none font-dana-medium text-zinc-900 shadow-sm";
+  "badge-center pointer-events-none absolute right-2 top-2 inline-flex h-[19px] items-center justify-center rounded-full bg-orange-300 px-2 text-[10px] leading-none font-dana-medium text-zinc-900 shadow-sm";
 
 /**
  * دکمهٔ حذف گرد روی تصویر اصلی/شاخص — دقیقاً همان دکمهٔ حذف تامبنیل‌های گالری.

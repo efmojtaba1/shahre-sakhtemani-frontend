@@ -365,7 +365,7 @@ export function AdminBulkShipPanel() {
           {shippedOrders.length > 0 && (
             <span
               title={t("admin.bulkShipShippedList")}
-              className="hidden shrink-0 rounded-full bg-orange-500 px-2.5 py-1 text-xs font-dana-demibold text-white lg:inline-flex lg:items-center"
+              className="badge-center hidden shrink-0 rounded-full bg-orange-500 px-2.5 py-1 text-xs font-dana-demibold text-white lg:inline-flex lg:items-center"
             >
               {formatIntegerDigits(shippedOrders.length, locale)}
             </span>
@@ -409,7 +409,7 @@ export function AdminBulkShipPanel() {
               <AdminBarcodeScanButton
                 continuous={isMobileView}
                 headerEnd={isMobileView ? (
-                  <span className="rounded-full bg-orange-500 px-3 py-1 text-sm font-dana-demibold text-white">
+                  <span className="badge-center rounded-full bg-orange-500 px-3 py-1 text-sm font-dana-demibold text-white">
                     {mobileScanEntries.filter((entry) => entry.shipped).length}
                   </span>
                 ) : undefined}

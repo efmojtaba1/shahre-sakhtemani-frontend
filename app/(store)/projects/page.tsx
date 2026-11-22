@@ -65,7 +65,7 @@ export default function ProjectsPage() {
                 <p className="mb-3 text-xs text-ink-muted">{p.client}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {p.tags.map((t) => (
-                    <span key={t} className="rounded-full bg-field px-2.5 py-1 text-[10px] font-bold text-brand">
+                    <span key={t} className="badge-center rounded-full bg-field px-2.5 py-1 text-[10px] font-bold text-brand">
                       {t}
                     </span>
                   ))}

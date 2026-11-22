@@ -46,7 +46,7 @@ export function ParallaxSection() {
         className="relative z-10 mx-auto flex max-w-[1100px] flex-col items-center px-4 py-20 text-center text-white md:py-28"
         style={{ transform: `translateY(${offset * 0.3}px)` }}
       >
-        <span className="mb-3 rounded-full border border-white/40 bg-white/10 px-4 py-1 text-[11px] font-bold backdrop-blur">
+        <span className="badge-center mb-3 rounded-full border border-white/40 bg-white/10 px-4 py-1 text-[11px] font-bold backdrop-blur">
           درباره شهر ساختمانی
         </span>
         <h2 className="font-display text-2xl leading-10 md:text-4xl md:leading-[3rem]">

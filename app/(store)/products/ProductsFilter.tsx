@@ -58,7 +58,7 @@ const Accordion = ({ title, count, open, onToggle, children }: { id: string; tit
       >
         <span className="flex items-center gap-2 text-sm font-bold text-ink">
           {title}
-          {count > 0 && <span className="num rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold text-brand">{count}</span>}
+          {count > 0 && <span className="badge-center num rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold text-brand">{count}</span>}
         </span>
         <svg
           viewBox="0 0 16 16"

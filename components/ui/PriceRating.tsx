@@ -34,7 +34,7 @@ export function Rating({
 export function DiscountBadge({ percent }: { percent: number }) {
   if (!percent || percent <= 0) return null;
   return (
-    <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-ink">
+    <span className="badge-center rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-ink">
       <span className="num">{percent}</span> ٪
     </span>
   );

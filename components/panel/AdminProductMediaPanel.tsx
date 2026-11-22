@@ -114,7 +114,7 @@ export function AdminProductMediaPanel({ productId }: { productId: number }) {
                   loading="lazy"
                 />
                 {isMain && (
-                  <span className="absolute start-1 top-1 rounded-md bg-success px-2 py-0.5 text-[10px] font-bold text-white">
+                  <span className="badge-center absolute start-1 top-1 rounded-md bg-success px-2 py-0.5 text-[10px] font-bold text-white">
                     اصلی
                   </span>
                 )}

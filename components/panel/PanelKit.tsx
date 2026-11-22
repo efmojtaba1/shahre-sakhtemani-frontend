@@ -144,7 +144,7 @@ export function StatusBadge({
   tone?: keyof typeof BADGE_STYLES;
 }) {
   return (
-    <span className={cn("inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold", BADGE_STYLES[tone])}>
+    <span className={cn("badge-center inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold", BADGE_STYLES[tone])}>
       {status}
     </span>
   );

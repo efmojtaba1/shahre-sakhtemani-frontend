@@ -76,7 +76,7 @@ export function AdminPosShiftsPanel() {
           شیفت صندوق POS
         </h2>
         <span
-          className={`rounded-full px-3 py-1 text-xs font-dana-medium ${
+          className={`badge-center rounded-full px-3 py-1 text-xs font-dana-medium ${
             isOpen
               ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
               : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-gray-400"

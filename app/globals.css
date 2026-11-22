@@ -481,6 +481,40 @@ html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-zinc-300 {
   border-color: var(--color-zinc-400);
 }
 
+/* ═══════════ بج‌ها — تک‌خطی اجباری + وسط‌چین ═══════════
+ * کنار کلاس‌های ظاهری بج اضافه می‌شود:
+ *   className="badge-center rounded-full bg-brand px-2 py-0.5 text-[10px]"
+ *
+ * این کلاس عمداً هیچ padding و هیچ display‌ای ست نمی‌کند:
+ *  - padding ندادن: چون این فایل لایه‌بندی نشده است، هر padding اینجا
+ *    یوتیلیتی‌های py و pb تیلویند را (که داخل @layer utilities هستند)
+ *    بازنویسی می‌کند و پدینگ متقارن بج را نامتقارن می‌کند.
+ *  - display ندادن: تا `hidden lg:inline-flex` و مشابهش سالم بماند.
+ *
+ * ══ تک‌خطی ══
+ * ۴۴ بج از ۴۶ بج پروژه `whitespace-nowrap` نداشتند؛ در ستون‌های باریک جدول
+ * (مخصوصاً موبایل با max-lg:text-[9px]) متن روی دو خط می‌شکست و ارتفاع ردیف
+ * می‌پرید. nowrap + flex-wrap قطعی‌اش می‌کند.
+ *
+ * ══ وسط‌چینی ══
+ * align-items/justify-content فقط روی بج‌های flex اثر دارند و روی
+ * inline-block بی‌اثرند؛ پس این کلاس هم بج‌های flex را دقیق وسط‌چین می‌کند
+ * و هم به بقیه آسیب نمی‌زند.
+ *
+ * نکته: انحراف باقی‌ماندهٔ متن از مرکز، از هندسهٔ خود فونت Vazirmatn می‌آید
+ * (جوهر واژه‌های کوتاه مثل «رسمی» طبیعتاً پایین‌تر و «فعال» بالاتر دیده
+ * می‌شود) و با پدینگ دستی درست نمی‌شود — همان pb-[2.5px] که قبلاً در بج
+ * «تصویر اصلی» گذاشته شده بود همین را می‌خواست جبران کند و در عمل پدینگ
+ * را نامتقارن می‌کرد؛ حالا حذف شده است.
+ */
+.badge-center {
+    white-space: nowrap;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
 /* ── Dark theme: پنل حساب کاربری (کارت‌های bg-white صفحات /account) ── */
 .dark .account-panel .bg-white { background-color: #27272a; color: #e4e4e7; }
 .dark .account-panel .text-ink { color: #f4f4f5; }

@@ -184,7 +184,7 @@ export default function BiometricLoginPage() {
                     <p className="truncate text-sm font-medium text-ink">
                       {k.name || `کلید عبور #${k.id}`}
                       {isThisDevice && (
-                        <span className="ms-1.5 inline-block rounded-full bg-brand/10 px-2 py-0.5 align-middle text-[10px] font-bold text-brand">
+                        <span className="badge-center ms-1.5 inline-block rounded-full bg-brand/10 px-2 py-0.5 align-middle text-[10px] font-bold text-brand">
                           این دستگاه
                         </span>
                       )}

@@ -445,7 +445,7 @@ export function AdminIssuedInvoicesPanel() {
       className: "min-w-0 whitespace-nowrap max-lg:w-[18%] max-lg:px-0.5",
       render: (r: IssuedInvoiceRow) => (
         <span
-          className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-dana-medium max-lg:px-1.5 max-lg:text-[9px] ${KIND_BADGE_CLASS[r.kind]}`}
+          className={`badge-center inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-dana-medium max-lg:px-1.5 max-lg:text-[9px] ${KIND_BADGE_CLASS[r.kind]}`}
         >
           {kindLabel(r.kind)}
         </span>
@@ -533,7 +533,7 @@ export function AdminIssuedInvoicesPanel() {
       className: "min-w-0 whitespace-nowrap max-lg:w-[18%] max-lg:px-0.5",
       render: (r: IssuedInvoiceRow) => (
         <span
-          className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-dana-medium max-lg:px-1.5 max-lg:text-[9px] ${statusBadgeClass(
+          className={`badge-center inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-dana-medium max-lg:px-1.5 max-lg:text-[9px] ${statusBadgeClass(
             r.status
           )}`}
         >

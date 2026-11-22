@@ -84,7 +84,7 @@ export default function GuidesPage() {
               key={g.id}
               href={`#${g.id}`}
               onClick={() => setActive(g.id)}
-              className="rounded-full bg-white px-4 py-2 text-xs font-bold text-ink-secondary shadow-sm transition-colors hover:bg-field hover:text-brand"
+              className="badge-center rounded-full bg-white px-4 py-2 text-xs font-bold text-ink-secondary shadow-sm transition-colors hover:bg-field hover:text-brand"
             >
               {g.icon} {g.title}
             </a>

@@ -104,7 +104,7 @@ export default function AddressesPage() {
         {list.map((a) => (
           <div key={a.id} className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
             <div className="mb-2 flex items-center justify-between">
-              <span className="rounded-full bg-field px-3 py-1 text-xs font-bold text-brand">{a.title}</span>
+              <span className="badge-center rounded-full bg-field px-3 py-1 text-xs font-bold text-brand">{a.title}</span>
               <div className="flex gap-2 text-xs font-bold">
                 <button
                   onClick={() => {

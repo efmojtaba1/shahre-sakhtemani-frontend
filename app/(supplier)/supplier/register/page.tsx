@@ -105,7 +105,7 @@ export default function SupplierRegisterPage() {
                 {[1, 2].map((n) => (
                   <div key={n} className="flex items-center gap-3">
                     <span
-                      className={`flex size-8 items-center justify-center rounded-full text-xs font-bold ${
+                      className={`badge-center flex size-8 items-center justify-center rounded-full text-xs font-bold ${
                         step >= n ? "bg-brand text-white" : "bg-field text-ink-secondary"
                       }`}
                     >

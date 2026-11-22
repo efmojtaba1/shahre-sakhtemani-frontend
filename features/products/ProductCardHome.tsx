@@ -217,12 +217,12 @@ export function ProductCardHome({
           />
         ) : null}
         {hasDiscount && (
-          <span className="num rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-header-from">
+          <span className="badge-center num rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-header-from">
             {product.discount_percent}٪
           </span>
         )}
         {wholesale && (
-          <span className="flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold text-brand ring-1 ring-brand/25" title="فقط به‌صورت عمده و با مقادیر تعیین‌شده قابل سفارش">
+          <span className="badge-center flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold text-brand ring-1 ring-brand/25" title="فقط به‌صورت عمده و با مقادیر تعیین‌شده قابل سفارش">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
               <path d="M12 3 3 8l9 5 9-5-9-5ZM3 16l9 5 9-5M3 12l9 5 9-5" />
             </svg>
@@ -230,7 +230,7 @@ export function ProductCardHome({
           </span>
         )}
         {credit && (
-          <span className="flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success ring-1 ring-success/25" title="امکان خرید اعتباری (نسیه)">
+          <span className="badge-center flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success ring-1 ring-success/25" title="امکان خرید اعتباری (نسیه)">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="6" width="18" height="13" rx="2.5" />
               <path d="M3 10h18M16.5 15h1.5" />

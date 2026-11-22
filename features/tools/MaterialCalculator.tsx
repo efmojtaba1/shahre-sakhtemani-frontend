@@ -68,7 +68,7 @@ export function MaterialCalculator() {
           <h2 className="text-lg font-bold text-ink-secondary md:text-xl">
             🧮 محاسبه‌گر مصالح پروژه
           </h2>
-          <span className="rounded-full bg-success/10 px-3 py-1 text-[10px] font-bold text-success">
+          <span className="badge-center rounded-full bg-success/10 px-3 py-1 text-[10px] font-bold text-success">
             رایگان — فقط در شهر ساختمانی
           </span>
         </div>
