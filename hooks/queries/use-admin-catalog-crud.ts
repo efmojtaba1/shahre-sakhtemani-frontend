@@ -6,7 +6,6 @@ import type {
   MockAttribute,
   MockAttributeValueRow,
   MockPackagingType,
-  MockShippingRule,
 } from "@/data/mock-panel-data";
 import { patchCategoryInTree } from "@/lib/admin-category-tree";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
@@ -23,17 +22,6 @@ export function useCatalogReadiness() {
     queryFn: () =>
       queryFetch<{ data: CatalogReadiness }>("/backend/admin/catalog/readiness").then(
         (r) => r.data
-      ),
-    staleTime: 30_000,
-  });
-}
-
-export function useAdminShippingRules() {
-  return useQuery({
-    queryKey: ["admin", "shippingRules"] as const,
-    queryFn: () =>
-      queryFetch<{ data: MockShippingRule[] }>("/backend/admin/shipping-rules").then(
-        (r) => r.data ?? []
       ),
     staleTime: 30_000,
   });
@@ -58,7 +46,6 @@ function invalidateCatalog(qc: ReturnType<typeof useQueryClient>) {
   // کانفیگ کاتالوگ هر دسته به.pivot وابسته است — هنگام تغییر ویژگی‌های
   // تنوع‌ساز/ثابت باید invalidate شود تا فرم محصول بدون رفرش دادهٔ تازه بگیرد
   qc.invalidateQueries({ queryKey: ["admin", "categoryCatalog"] });
-  qc.invalidateQueries({ queryKey: ["admin", "shippingRules"] });
   qc.invalidateQueries({ queryKey: ["admin", "catalog", "readiness"] });
 }
 
@@ -334,33 +321,6 @@ export function useUpdateCategory() {
   });
 }
 
-export function useCreateShippingRule() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: Omit<MockShippingRule, "id">) =>
-      adminWrite("/backend/admin/shipping-rules", {
-        method: "POST",
-        body: JSON.stringify(body),
-      }),
-    onSuccess: () => invalidateCatalog(qc),
-  });
-}
-
-export function useUpdateShippingRule() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      id,
-      ...body
-    }: { id: number } & Partial<Omit<MockShippingRule, "id">>) =>
-      adminWrite(`/backend/admin/shipping-rules/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify(body),
-      }),
-    onSuccess: () => invalidateCatalog(qc),
-  });
-}
-
 export function useCreatePackagingType() {
   const qc = useQueryClient();
   return useMutation({
@@ -372,14 +332,5 @@ export function useCreatePackagingType() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin", "packagingTypes"] });
     },
-  });
-}
-
-export function useDeleteShippingRule() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: number) =>
-      adminWrite(`/backend/admin/shipping-rules/${id}`, { method: "DELETE" }),
-    onSuccess: () => invalidateCatalog(qc),
   });
 }

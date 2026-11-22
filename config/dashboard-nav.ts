@@ -111,11 +111,6 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       },
       { href: "/admin/brands", labelKey: "dashboard.nav.brands", icon: "star" },
       { href: "/admin/tags", labelKey: "dashboard.nav.tags", icon: "tag" },
-      {
-        href: "/admin/shipping-rules",
-        labelKey: "dashboard.nav.shippingRules",
-        icon: "package-check",
-      },
     ],
   },
   {

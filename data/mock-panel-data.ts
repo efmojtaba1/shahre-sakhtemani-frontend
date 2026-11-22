@@ -932,18 +932,6 @@ export interface MockAttributeValueRow {
   sort_order: number;
 }
 
-export interface MockShippingRule {
-  id: number;
-  name: string;
-  min_weight_grams: number | null;
-  max_weight_grams: number | null;
-  min_qty: number | null;
-  max_qty: number | null;
-  fee: number;
-  is_active: boolean;
-  sort_order: number;
-}
-
 export interface MockPackagingType {
   id: number;
   name: string;
@@ -951,30 +939,6 @@ export interface MockPackagingType {
   sort_order: number;
 }
 
-export const MOCK_SHIPPING_RULES: MockShippingRule[] = [
-  {
-    id: 1,
-    name: "سبک — تا ۵۰۰ گرم",
-    min_weight_grams: 0,
-    max_weight_grams: 500,
-    min_qty: 1,
-    max_qty: 5,
-    fee: 45_000,
-    is_active: true,
-    sort_order: 1,
-  },
-  {
-    id: 2,
-    name: "سنگین — ۵۰۰ گرم تا ۲ کیلو",
-    min_weight_grams: 501,
-    max_weight_grams: 2000,
-    min_qty: 1,
-    max_qty: 10,
-    fee: 85_000,
-    is_active: true,
-    sort_order: 2,
-  },
-];
 
 export interface CatalogReadiness {
   brands: number;

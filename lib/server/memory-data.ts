@@ -8,9 +8,7 @@ import {
   MOCK_ADMIN_ORDERS,
   MOCK_ADMIN_USERS,
   MOCK_ATTRIBUTES,
-  MOCK_SHIPPING_RULES,
   type MockAttributeValueRow,
-  type MockShippingRule,
   MOCK_BANNERS,
   MOCK_BLOG_POSTS,
   MOCK_BRANDS,
@@ -145,7 +143,6 @@ export const mem = {
       },
     ],
   } as Record<number, MockAttributeValueRow[]>,
-  shippingRules: clone(MOCK_SHIPPING_RULES) as MockShippingRule[],
   categoryTree: clone(MOCK_CATEGORY_TREE) as Category[],
   /** پیکربندی ویژگی per دسته */
   productCatalogExtras: {} as Record<

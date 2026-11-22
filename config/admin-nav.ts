@@ -44,7 +44,6 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/orders", label: "سفارش‌ها", icon: "🧾" },
       { href: "/admin/shipments", label: "مرسولات", icon: "🚚" },
       { href: "/admin/issued-invoices", label: "فاکتورهای صادر شده", icon: "📑" },
-      { href: "/admin/shipping-rules", label: "قوانین ارسال", icon: "📮" },
       { href: "/admin/shipping-routes", label: "مسیرهای ارسال", icon: "🗺" },
     ],
   },

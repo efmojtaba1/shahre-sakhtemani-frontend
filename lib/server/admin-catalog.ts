@@ -13,11 +13,9 @@ import {
   listTags,
 } from "@/lib/server/admin-panel";
 import type {
-  CatalogReadiness,
   MockAttribute,
   MockAttributeValueRow,
   MockBrand,
-  MockShippingRule,
   MockTag,
 } from "@/data/mock-panel-data";
 import type { Category } from "@/types/models";
@@ -57,46 +55,6 @@ function syncAttributeValueCounts() {
   }
 }
 
-export async function getCatalogReadiness(): Promise<CatalogReadiness> {
-  const [brands, tags, categories, attributes] = await Promise.all([
-    listBrands(),
-    listTags(),
-    listCategoriesTree(),
-    listAttributes(),
-  ]);
-
-  let attributeValues = 0;
-  if (isDatabaseEnabled()) {
-    attributeValues = await prisma.productAttributeValue.count();
-  } else {
-    attributeValues = Object.values(mem.attributeValues).reduce(
-      (n, rows) => n + rows.length,
-      0
-    );
-  }
-
-  const shippingRules = await listShippingRules();
-
-  const counts = {
-    brands: brands.length,
-    tags: tags.length,
-    categories: categories.length,
-    attributes: attributes.length,
-    attribute_values: attributeValues,
-    shipping_rules: shippingRules.length,
-  };
-
-  return {
-    ...counts,
-    ready:
-      counts.brands > 0 &&
-      counts.tags > 0 &&
-      counts.categories > 0 &&
-      counts.attributes > 0 &&
-      counts.attribute_values > 0 &&
-      counts.shipping_rules > 0,
-  };
-}
 
 // ─── Brands ───────────────────────────────────────────────────
 
@@ -964,35 +922,4 @@ function findCategory(
     }
   }
   return undefined;
-}
-
-// ─── Shipping rules (memory-first) ──────────────────────────────
-
-export async function listShippingRules(): Promise<MockShippingRule[]> {
-  return [...mem.shippingRules].sort((a, b) => a.sort_order - b.sort_order);
-}
-
-export async function createShippingRule(
-  input: Omit<MockShippingRule, "id">
-): Promise<MockShippingRule> {
-  const rule: MockShippingRule = {
-    id: Date.now(),
-    ...input,
-  };
-  mem.shippingRules.push(rule);
-  return rule;
-}
-
-export async function updateShippingRule(
-  id: number,
-  input: Partial<Omit<MockShippingRule, "id">>
-): Promise<MockShippingRule> {
-  const rule = mem.shippingRules.find((r) => r.id === id);
-  if (!rule) throw new Error("NOT_FOUND");
-  Object.assign(rule, input);
-  return rule;
-}
-
-export async function deleteShippingRule(id: number): Promise<void> {
-  mem.shippingRules = mem.shippingRules.filter((r) => r.id !== id);
 }
