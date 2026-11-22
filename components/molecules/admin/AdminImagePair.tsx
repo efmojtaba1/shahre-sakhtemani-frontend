@@ -100,12 +100,25 @@ export function useFlipGrid<T extends HTMLElement>(
   }, [refs, signal]);
 }
 
-/** گرید اسکرول‌دار تصاویر کوچک (۳ ستون مربعی) */
+/**
+ * گرید اسکرول‌دار تصاویر کوچک (۳ ستون مربعی).
+ *
+ * مشکل قبلی: تامبنیل‌ها `aspect-square` با عرض = یک‌سوم باکس بودند؛ روی
+ * مانیتورهای عریض عرض باکس زیاد می‌شد و در نتیجه ارتفاع تامبنیل هم بالا
+ * می‌رفت — ردیف دوم (تصاویر ۴ تا ۶) از ارتفاع باکس بیرون می‌زد و نصفه
+ * دیده می‌شد.
+ *
+ * راه‌حل: کادر اسکرول به‌عنوان container تعریف شده (`admin-thumb-fit-box`)
+ * و عرض گرید به اندازه‌ای محدود می‌شود که ارتفاع دو ردیف مربعی از ارتفاع
+ * کادر بیشتر نشود (`admin-thumb-fit-grid` در globals.css). نتیجه: ۶ تصویر
+ * اول همیشه کامل دیده می‌شوند و بقیه اسکرول می‌خورند. تامبنیل‌ها مربع
+ * می‌مانند و گرید وسط‌چین می‌شود.
+ */
 export function AdminScrollableGallery({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="admin-inset-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto rounded-xl">
-        <div className="grid min-h-max w-full grid-cols-3 content-start gap-2">
+      <div className="admin-inset-scrollbar admin-thumb-fit-box min-h-0 min-w-0 flex-1 overflow-y-auto rounded-xl">
+        <div className="admin-thumb-fit-grid grid min-h-max w-full grid-cols-3 content-start gap-2">
           {children}
         </div>
       </div>

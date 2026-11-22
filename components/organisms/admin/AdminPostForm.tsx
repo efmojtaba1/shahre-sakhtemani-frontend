@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/atoms/Input";
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -19,6 +19,7 @@ import {
   ADMIN_IMAGE_PAIR_ROW_CLASS,
   ADMIN_THUMB_ARROW_CLASS,
   ADMIN_THUMB_CLASS,
+  AdminScrollableGallery,
   useFlipGrid,
 } from "@/components/molecules/admin/AdminImagePair";
 import {
@@ -191,17 +192,7 @@ async function uploadArticleFile(file: File, previewUrl: string) {
   });
 }
 
-function ScrollableGallery({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="admin-inset-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto rounded-xl">
-        <div className="grid min-h-max w-full grid-cols-3 content-start gap-2">
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-}
+
 
 function ProductSelectionTable({
   products,
@@ -781,7 +772,7 @@ export function AdminPostForm({
                     <span className="text-xs font-dana text-gray-500">اختیاری — تصاویری برای نمایش در صفحه مقاله</span>
                   </button>
                 ) : (
-                  <ScrollableGallery>
+                  <AdminScrollableGallery>
                     {gallery.map((img, index) => (
                       <div
                         key={img.key}
@@ -856,7 +847,7 @@ export function AdminPostForm({
                     >
                       <Icon name="plus" className="h-5 w-5 shrink-0" />
                     </button>
-                  </ScrollableGallery>
+                  </AdminScrollableGallery>
                 )}
               </div>
             </div>
