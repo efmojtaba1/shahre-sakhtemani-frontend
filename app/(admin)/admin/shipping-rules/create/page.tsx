@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 
-export const metadata = { title: "قانون ارسال جدید" };
+/** مسیر ساخت قانون ارسال بازنشسته شد — به مسیرهای واقعی ارسال هدایت می‌شود. */
+export const metadata = { title: "مسیر ارسال جدید" };
 
 export default function Page() {
-  redirect("/admin/shipping-rules");
+  redirect("/admin/shipping-routes");
 }

@@ -27,7 +27,10 @@ export type AdminProductShippingMapZone =
 
 /** ارسال و بسته‌بندی */
 export interface AdminProductShippingDraft {
-  shipping_rule_ids: number[];
+  /** شناسه روش‌های ارسال (shipping_methods.id) که ادمین/فروشنده برای این محصول مجاز کرده */
+  shipping_method_ids?: number[];
+  /** @deprecated کلید قدیمی به جدول مردهٔ admin_shipping_rules اشاره داشت — استفاده نکنید */
+  shipping_rule_ids?: number[];
   packaging_type: string;
   scope: "iran_all" | "map";
   map_zone?: AdminProductShippingMapZone | null;

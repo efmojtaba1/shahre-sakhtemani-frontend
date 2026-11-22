@@ -1,12 +1,14 @@
-import { Suspense } from "react";
-import { AdminShippingRulesPanel } from "@/components/organisms/admin/AdminShippingRulesPanel";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "قوانین ارسال" };
+/**
+ * صفحهٔ «قوانین ارسال» بازنشسته شد.
+ *
+ * دلیل: جدول admin_shipping_rules هیچ‌جا خوانده نمی‌شد — ادمین تعرفه می‌ساخت و
+ * مشتری قیمت دیگری می‌دید. تنها منبع معتبر هزینه، shipping_rules (مسیرهای ارسال)
+ * است که ShippingService::quote اجرا می‌کند.
+ */
+export const metadata = { title: "مسیرهای ارسال" };
 
 export default function Page() {
-  return (
-    <Suspense>
-      <AdminShippingRulesPanel />
-    </Suspense>
-  );
+  redirect("/admin/shipping-routes");
 }

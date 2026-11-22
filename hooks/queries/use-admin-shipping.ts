@@ -69,6 +69,36 @@ export function useAdminShippingMethods() {
   });
 }
 
+/**
+ * روش‌های ارسال قابل انتخاب برای محصول (تب ۵ فرم محصول).
+ * منبع: همان shipping_methods واقعی که ShippingService::quote اجرا می‌کند —
+ * نه جدول مردهٔ admin_shipping_rules.
+ */
+export interface SelectableShippingMethod {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  type: string | null;
+  routes_count: number;
+  min_base_price: number | null;
+  max_base_price: number | null;
+  min_estimated_days: number | null;
+  max_estimated_days: number | null;
+  max_weight_limit: number | null;
+}
+
+export function useSelectableShippingMethods(supplierId?: number | null) {
+  return useQuery({
+    queryKey: ["admin", "shippingMethodsSelectable", supplierId ?? null] as const,
+    queryFn: () =>
+      queryFetch<{ data: SelectableShippingMethod[] }>(
+        `/backend/admin/shipping-methods/selectable${supplierId ? `?supplier_id=${supplierId}` : ""}`
+      ).then((r) => r.data ?? []),
+    staleTime: 60_000,
+  });
+}
+
 export function useAdminShippingRoutes() {
   return useQuery({
     queryKey: SHIPPING_ROUTES_KEY,

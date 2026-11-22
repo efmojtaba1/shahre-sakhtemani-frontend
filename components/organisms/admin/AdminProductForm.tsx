@@ -51,10 +51,10 @@ import {
 import {
   useCatalogReadiness,
   useCategoryCatalogConfig,
-  useAdminShippingRules,
   useAdminPackagingTypes,
   useCreatePackagingType,
 } from "@/hooks/queries/use-admin-catalog-crud";
+import { useSelectableShippingMethods } from "@/hooks/queries/use-admin-shipping";
 import { useIsMobileView } from "@/hooks/use-is-mobile-view";
 import { appToast } from "@/lib/toast";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
@@ -922,7 +922,7 @@ export function AdminProductForm({
   const update = useUpdateAdminProduct(productId);
   const { data: readiness, isLoading: readinessLoading } =
     useCatalogReadiness();
-  const { data: shippingRules = [] } = useAdminShippingRules();
+  const { data: selectableMethods = [] } = useSelectableShippingMethods();
   const { data: packagingTypes = [] } = useAdminPackagingTypes();
   const createPackagingType = useCreatePackagingType();
   const catalogFormLocked =
@@ -989,9 +989,14 @@ export function AdminProductForm({
   const [newPackagingName, setNewPackagingName] = useState("");
   const [packagingModalOpen, setPackagingModalOpen] = useState(false);
   // قوانین ارسالِ قابل انتخاب (از فرم «قوانین ارسال»)
+  // شناسه روش‌های ارسال انتخاب‌شده (shipping_methods.id — نه قوانین مسیر)
   const [shippingRuleIds, setShippingRuleIds] = useState<number[]>(
     restoredDraft?.shippingRuleIds ?? []
   );
+  // کلاس ارسال — تعیین می‌کند چه روش‌هایی برای این کالا منطقی است
+  const [shippingClass, setShippingClass] = useState<
+    "" | "light" | "heavy" | "bulky" | "pickup_only"
+  >("");
   const [shippingScope, setShippingScope] = useState<"iran_all" | "map">(
     restoredDraft?.shippingScope ?? "iran_all"
   );
@@ -1196,16 +1201,22 @@ export function AdminProductForm({
           })()
     );
     if (extra?.shipping && !draftRestoreRef.current) {
-      setShippingRuleIds(
-        Array.isArray(extra.shipping.shipping_rule_ids)
-          ? extra.shipping.shipping_rule_ids.filter((n) => typeof n === "number")
-          : []
-      );
+      // کلید جدید shipping_method_ids؛ کلید قدیمی shipping_rule_ids به جدول مرده
+      // admin_shipping_rules اشاره داشت و شناسه‌هایش با روش‌های واقعی قاطی می‌شد.
+      const savedMethodIds = Array.isArray(extra.shipping.shipping_method_ids)
+        ? extra.shipping.shipping_method_ids
+        : [];
+      setShippingRuleIds(savedMethodIds.filter((n) => typeof n === "number"));
       const loadedPackaging = extra.shipping.packaging_type;
       setPackagingIds(
         Array.isArray(loadedPackaging)
           ? loadedPackaging.filter((n) => typeof n === "number")
           : []
+      );
+      setShippingClass(
+        (product as { shipping_class?: string | null })?.shipping_class as
+          | "" | "light" | "heavy" | "bulky" | "pickup_only"
+          | undefined ?? ""
       );
       setShippingScope(extra.shipping.scope);
       setShippingMapZone(extra.shipping.map_zone ?? null);
@@ -1590,6 +1601,8 @@ export function AdminProductForm({
       is_credit_sale: creditSale,
       credit_price: null, // قیمت اعتباری اکنون به ازای هر تنوع ذخیره می‌شود
       main_image,
+      // کلاس ارسال در ستون products.shipping_class ذخیره می‌شود (top-level)
+      shipping_class: shippingClass || null,
       catalog_extra: {
         name: name.trim(),
         description: description.trim(),
@@ -1608,7 +1621,8 @@ export function AdminProductForm({
           stock: Number(v.stock) || 0,
         })),
         shipping: {
-          shipping_rule_ids: shippingRuleIds,
+          // شناسه shipping_methods — همان چیزی که ShippingService::quote اجرا می‌کند
+          shipping_method_ids: shippingRuleIds,
           packaging_type: packagingIds,
           scope: shippingScope,
           map_zone:
@@ -1838,16 +1852,20 @@ export function AdminProductForm({
 
   const summaryUnset = t("admin.catalog.summaryNotSet");
 
-  // گزینه‌های قابل تیک زدن از قوانین ارسال ثبت‌شده
+  // گزینه‌های قابل تیک زدن از روش‌های ارسال واقعی (همان‌هایی که موتور quote اجرا می‌کند)
   const shippingRuleOptions = useMemo(
     () =>
-      shippingRules
-        .filter((r) => r.is_active)
-        .map((r) => ({
-          id: r.id,
-          name: `${r.name}${r.fee ? ` — ${r.fee.toLocaleString("en")} تومان` : ""}`,
-        })),
-    [shippingRules]
+      selectableMethods.map((m) => {
+        const parts: string[] = [m.name];
+        if (m.max_weight_limit != null) {
+          parts.push(`تا ${formatAmountDigits(Number(m.max_weight_limit), locale)} کیلوگرم`);
+        }
+        if (m.min_base_price != null) {
+          parts.push(`از ${formatAmountDigits(Math.round(m.min_base_price), locale)} ${unitVars.unit}`);
+        }
+        return { id: m.id, name: parts.join(" — ") };
+      }),
+    [selectableMethods, locale, unitVars.unit]
   );
 
   const packagingOptions = useMemo(
@@ -2649,7 +2667,7 @@ export function AdminProductForm({
                     trailingAccessory={
                       <Link
                         href={{
-                          pathname: "/admin/shipping-rules",
+                          pathname: "/admin/shipping-routes",
                           query: {
                             returnTo: `${pathname}?tab=${activeTab}`,
                           },
@@ -2662,6 +2680,42 @@ export function AdminProductForm({
                       </Link>
                     }
                   />
+                </div>
+
+                <div>
+                  <span className={`${FORM_FIELD_LABEL_CLASS} mb-1 block`}>
+                    {t("admin.catalog.shippingClass")}
+                  </span>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    {(
+                      [
+                        ["", "shippingClassNone"],
+                        ["light", "shippingClassLight"],
+                        ["heavy", "shippingClassHeavy"],
+                        ["bulky", "shippingClassBulky"],
+                        ["pickup_only", "shippingClassPickupOnly"],
+                      ] as const
+                    ).map(([value, labelKey]) => (
+                      <button
+                        key={value || "none"}
+                        type="button"
+                        aria-pressed={shippingClass === value}
+                        onClick={() => setShippingClass(value)}
+                        className={`min-h-[42px] cursor-pointer rounded-xl border px-2 py-1.5 text-xs font-dana transition-colors ${
+                          shippingClass === value
+                            ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
+                            : "border-gray-100 text-zinc-600 hover:border-orange-300/50 dark:border-white/10 dark:text-gray-300"
+                        }`}
+                      >
+                        {t(`admin.catalog.${labelKey}`)}
+                      </button>
+                    ))}
+                  </div>
+                  {!isMobileView && (
+                    <p className="mt-1 text-xs font-dana text-gray-400 dark:text-gray-500">
+                      {t("admin.catalog.shippingClassHint")}
+                    </p>
+                  )}
                 </div>
 
                 <div>
