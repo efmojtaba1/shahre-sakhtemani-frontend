@@ -26,8 +26,14 @@ import {
   ADMIN_USER_SECONDARY_ACTION_CLASS,
 } from "@/lib/admin-user-panel-layout";
 
+/**
+ * فیلدهای فقط‌خواندنی فرم مشاهده:
+ * - cursor-default: نشانگر ماوس به شکل متن درنمی‌آید
+ * - caret-transparent: کرسر چشمک‌زن داخل فیلد دیده نمی‌شود (input با readOnly هنوز فوکوس می‌گیرد)
+ * - focus:ring-0: هاله فوکوس حذف می‌شود
+ */
 const READONLY_FIELD_CLASS =
-  "cursor-default !bg-transparent focus:ring-0 dark:!bg-transparent";
+  "cursor-default caret-transparent select-text !bg-transparent focus:ring-0 dark:!bg-transparent";
 const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} w-full min-h-0 max-h-[4.75rem] flex-1 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
 
 function displayValue(value?: string) {
