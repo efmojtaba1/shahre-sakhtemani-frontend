@@ -577,7 +577,7 @@ export function AdminIssuedInvoicesPanel() {
                 title={t("admin.invoicePrintTitle")}
                 disabled={printInvoiceId === invoice.id}
                 onClick={() => setPrintInvoiceId(invoice.id)}
-                className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-white/10"
+                className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 <AdminPrintIcon className="h-4 w-4" />
               </button>
@@ -585,7 +585,7 @@ export function AdminIssuedInvoicesPanel() {
                 type="button"
                 disabled={pdfBusy === invoice.id}
                 onClick={() => handlePdf(r)}
-                className="rounded-lg bg-gray-100 px-2 py-1 text-xs font-dana text-zinc-700 transition hover:bg-gray-200 disabled:opacity-50 dark:bg-zinc-700 dark:text-white"
+                className="rounded-lg bg-gray-100 px-2 py-1 text-xs font-dana text-zinc-700 transition hover:bg-gray-200 disabled:opacity-50 dark:bg-zinc-700 dark:text-white dark:hover:bg-zinc-600"
               >
                 {pdfBusy === invoice.id ? "…" : t("admin.invoiceActionPdf")}
               </button>
@@ -614,7 +614,7 @@ export function AdminIssuedInvoicesPanel() {
                 type="button"
                 title={t("admin.invoicePrintTitle")}
                 onClick={() => setPrintProformaId(r.proforma?.id ?? null)}
-                className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 dark:text-gray-300 dark:hover:bg-white/10"
+                className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 <AdminPrintIcon className="h-4 w-4" />
               </button>
@@ -631,7 +631,7 @@ export function AdminIssuedInvoicesPanel() {
                       scroll: false,
                     })
                   }
-                  className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-white/10"
+                  className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
                 >
                   <Icon name="arrow-left-right" className="h-4 w-4" />
                 </button>
