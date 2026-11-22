@@ -75,7 +75,10 @@ import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { prepareImageForUpload } from "@/lib/upload/prepare-image-client";
 
-const MAX_IMAGES = 5;
+/**
+ * سقف تعداد تصاویر گالری محصول حذف شد تا مثل فرم مقاله هر تعداد تصویر
+ * قابل آپلود باشد؛ تنها محدودیت، حجم هر فایل است که در آپلودر اعمال می‌شود.
+ */
 
 /**
  * کلید ذخیرهٔ پیش‌نویس فرم محصول در sessionStorage.
@@ -612,7 +615,7 @@ function ProductImagesSection({
         type="file"
         accept="image/*"
         multiple
-        disabled={galleryImages.length >= MAX_IMAGES || imageUploading}
+        disabled={imageUploading}
         onChange={handleImages}
         className="sr-only"
       />
@@ -697,7 +700,9 @@ function ProductImagesSection({
               {t("admin.catalog.otherImagesBoxTitle")}
             </span>
             <span className="text-[11px] font-dana text-gray-500">
-              {formatIntegerDigits(imageCount, locale)}/{MAX_IMAGES}
+              {t("admin.catalog.imagesCount", {
+                count: formatIntegerDigits(imageCount, locale),
+              })}
             </span>
           </div>
 
@@ -768,16 +773,14 @@ function ProductImagesSection({
                   </div>
                 )
               )}
-              {galleryImages.length < MAX_IMAGES && (
-                <button
-                  type="button"
-                  aria-label={t("admin.catalog.addProductImages")}
-                  onClick={() => imageInputRef.current?.click()}
-                  className="flex aspect-square w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-gray-300 text-zinc-500 hover:border-orange-300/60 hover:text-orange-300 dark:border-white/15 dark:text-gray-400"
-                >
-                  <Icon name="plus" className="h-5 w-5 shrink-0" />
-                </button>
-              )}
+              <button
+                type="button"
+                aria-label={t("admin.catalog.addProductImages")}
+                onClick={() => imageInputRef.current?.click()}
+                className="flex aspect-square w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-gray-300 text-zinc-500 hover:border-orange-300/60 hover:text-orange-300 dark:border-white/15 dark:text-gray-400"
+              >
+                <Icon name="plus" className="h-5 w-5 shrink-0" />
+              </button>
             </AdminScrollableGallery>
           )}
         </div>
@@ -1246,26 +1249,24 @@ export function AdminProductForm({
       }
 
       const isRemote = isRemotePersistedUrl(result.url);
-      const nextImages = galleryImagesRef.current.map((p) => {
-        if (p.id !== item.id) return p;
-        if (isRemote && isBlobUrl(p.url)) {
-          URL.revokeObjectURL(p.url);
-        }
-        return {
-          id: result.url,
-          url: isRemote ? result.url : p.url,
-          persistedUrl: isRemote ? undefined : result.url,
-          uploading: false,
-          fresh: !isRemote,
-        };
-      });
-      setGalleryImages(nextImages);
-      if (isEdit && product) {
-        await persistGalleryToDatabase(
-          nextImages,
-          mainImageIndexRef.current
-        );
-      }
+      // به‌روزرسانی تابعی (functional) و نه از روی ref: با تعداد نامحدود
+      // تصویر، چند آپلود موازی هم‌زمان تمام می‌شوند و اگر از لیست کهنه
+      // بخوانیم نتیجهٔ یکی از آن‌ها گم می‌شود و در حالت «در حال آپلود» می‌ماند.
+      setGalleryImages((prev) =>
+        prev.map((p) => {
+          if (p.id !== item.id) return p;
+          if (isRemote && isBlobUrl(p.url)) {
+            URL.revokeObjectURL(p.url);
+          }
+          return {
+            id: result.url,
+            url: isRemote ? result.url : p.url,
+            persistedUrl: isRemote ? undefined : result.url,
+            uploading: false,
+            fresh: !isRemote,
+          };
+        })
+      );
     } catch (err) {
       appToast.error(err instanceof Error ? err.message : t("common.error"));
       setGalleryImages((prev) => {
@@ -1281,13 +1282,7 @@ export function AdminProductForm({
     e.target.value = "";
     if (!files.length || imageUploading) return;
 
-    const room = MAX_IMAGES - galleryImages.length;
-    const picked = files.slice(0, room);
-    if (!picked.length) return;
-
-    setImageUploading(true);
-
-    const placeholders: GalleryImage[] = picked.map((file) => {
+    const placeholders: GalleryImage[] = files.map((file) => {
       const id =
         typeof crypto !== "undefined" && "randomUUID" in crypto
           ? crypto.randomUUID()
@@ -1300,12 +1295,26 @@ export function AdminProductForm({
       };
     });
 
-    setGalleryImages((prev) => [...prev, ...placeholders].slice(0, MAX_IMAGES));
+    setImageUploading(true);
+
+    setGalleryImages((prev) => [...prev, ...placeholders]);
 
     await Promise.all(
-      placeholders.map((item, index) => uploadGalleryItem(item, picked[index]!))
+      placeholders.map((item, index) => uploadGalleryItem(item, files[index]!))
     );
     setImageUploading(false);
+
+    // ذخیره‌سازی یک‌بار و پس از پایان همهٔ آپلودها — نه به ازای هر تصویر.
+    // یک فریم صبر می‌کنیم تا state تازه کامیت شود و ref به‌روز باشد.
+    if (isEdit && product) {
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve())
+      );
+      await persistGalleryToDatabase(
+        galleryImagesRef.current,
+        mainImageIndexRef.current
+      );
+    }
   }
 
   async function resolveGalleryUrls(): Promise<string[]> {
@@ -2650,10 +2659,7 @@ export function AdminProductForm({
                     </div>
                     <SubmitSummaryRow
                       label={t("admin.catalog.productImages")}
-                      value={t("admin.catalog.summaryImagesCount", {
-                        count: formatIntegerDigits(imageCount, locale),
-                        max: formatIntegerDigits(MAX_IMAGES, locale),
-                      })}
+                      value={formatIntegerDigits(imageCount, locale)}
                     />
                   </div>
                 </div>

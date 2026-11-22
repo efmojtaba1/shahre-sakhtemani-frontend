@@ -942,7 +942,7 @@
       "createProduct": "ثبت محصول",
       "submitSummaryTitle": "خلاصه اطلاعات واردشده",
       "summaryNotSet": "—",
-      "summaryImagesCount": "{count} از {max} تصویر",
+      "imagesCount": "{count} تصویر",
       "summaryVariantsCount": "{count} تنوع",
       "summaryVariantLine": "تنوع {index}: {detail}",
       "nameRequired": "نام محصول الزامی است",

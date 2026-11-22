@@ -991,7 +991,7 @@
       "continueProductEdit": "متابعة تعديل المنتج",
       "submitSummaryTitle": "ملخص المعلومات المدخلة",
       "summaryNotSet": "—",
-      "summaryImagesCount": "{count} من {max} صورة",
+      "imagesCount": "{count} صورة",
       "summaryVariantsCount": "{count} تنويع",
       "summaryVariantLine": "تنويع {index}: {detail}",
       "pricePlaceholder": "أدخل السعر بـ {unit}",

@@ -952,7 +952,7 @@
       "createProduct": "Save product",
       "submitSummaryTitle": "Entered information summary",
       "summaryNotSet": "—",
-      "summaryImagesCount": "{count} of {max} images",
+      "imagesCount": "{count} images",
       "summaryVariantsCount": "{count} variant(s)",
       "summaryVariantLine": "Variant {index}: {detail}",
       "nameRequired": "Product name is required",
