@@ -164,8 +164,8 @@ export function AdminUserDetailPanel({
         )}
 
         <div className={ADMIN_USER_SCROLL_BODY_CLASS}>
-          {/* موبایل: نام تمام‌عرض، موبایل و کد ملی یک ردیف — دسکتاپ: همان سه‌ستون */}
-          <div className="grid shrink-0 items-stretch grid-cols-2 gap-2 sm:grid-cols-3">
+          {/* موبایل: نام تمام‌عرض، موبایل/کد ملی/تلفن ثابت — دسکتاپ: چهارستون */}
+          <div className="grid shrink-0 items-stretch grid-cols-2 gap-2 sm:grid-cols-4">
             <Input
               label={t("checkout.fullName")}
               value={displayValue(user.name)}
@@ -190,6 +190,21 @@ export function AdminUserDetailPanel({
             <Input
               label={t("admin.nationalId")}
               value={displayedNationalCode}
+              readOnly
+              dir="ltr"
+              fillHeight
+              contentCenter={locale === "fa"}
+              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+              inputClassName={locale === "fa" ? "text-center" : ""}
+            />
+            {/* شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری؛ خالی یعنی ثبت نشده */}
+            <Input
+              label={t("admin.secondaryPhone")}
+              value={
+                user.secondary_phone?.trim()
+                  ? formatMobileForDisplay(user.secondary_phone, locale)
+                  : "—"
+              }
               readOnly
               dir="ltr"
               fillHeight
