@@ -1020,6 +1020,8 @@
       "imageOptimizingWait": "يرجى الانتظار حتى ينتهي تحسين الصور.",
       "mainImage": "رئيسية",
       "setAsMain": "تعيين كرئيسية",
+      "moveImagePrev": "تحريك للأمام",
+      "moveImageNext": "تحريك للخلف",
       "reorderPoint": "نقطة إعادة الطلب",
       "variantWeight": "الوزن (غ)",
       "mainImageBoxTitle": "الصورة الرئيسية للمنتج",

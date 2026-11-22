@@ -7,6 +7,7 @@ import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Textarea } from "@/components/atoms/Textarea";
 import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail";
 import { Icon } from "@/components/atoms/Icon";
+import { AdminImagePreviewModal } from "@/components/molecules/admin/AdminImagePreviewModal";
 import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
 import { AdminLocaleTimeField } from "@/components/molecules/admin/AdminLocaleTimeField";
 import {
@@ -384,6 +385,8 @@ export function AdminPostForm({
   /** ref آیتم‌های گالری برای انیمیشن نرم جابه‌جایی (FLIP) */
   const galleryItemRefs = useRef(new Map<string, HTMLDivElement>());
   useFlipGrid(galleryItemRefs, gallery);
+  /** بزرگنمایی تصویر انتخاب‌شده — مثل فرم محصول */
+  const [previewImageSrc, setPreviewImageSrc] = useState<string | null>(null);
   const [products, setProducts] = useState<AdminPostProduct[]>(restored?.products ?? initial?.products ?? []);
   const [productQuery, setProductQuery] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -718,7 +721,8 @@ export function AdminPostForm({
                     <img
                       src={articleImageSrc(cover)}
                       alt=""
-                      className="absolute inset-0 h-full w-full object-cover"
+                      className="absolute inset-0 h-full w-full cursor-pointer object-cover"
+                      onClick={() => setPreviewImageSrc(articleImageSrc(cover))}
                       onError={markCoverPreviewFallback}
                     />
                     {cover.uploading && (
@@ -791,7 +795,8 @@ export function AdminPostForm({
                         <img
                           src={articleImageSrc(img)}
                           alt=""
-                          className="absolute inset-0 h-full w-full object-cover"
+                          className="absolute inset-0 h-full w-full cursor-pointer object-cover"
+                          onClick={() => setPreviewImageSrc(articleImageSrc(img))}
                           onError={() => markGalleryPreviewFallback(img.key)}
                         />
                         {img.uploading && (
@@ -959,6 +964,13 @@ export function AdminPostForm({
           </div>
         </div>
       </div>
+
+      {/* بزرگنمایی تصویر انتخاب‌شده — مثل فرم محصول */}
+      <AdminImagePreviewModal
+        open={previewImageSrc !== null}
+        src={previewImageSrc}
+        onClose={() => setPreviewImageSrc(null)}
+      />
     </form>
   );
 }

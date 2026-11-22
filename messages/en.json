@@ -876,6 +876,8 @@
       "mediaHint": "Upload several images; the first is shown as main.",
       "mainImage": "Main",
       "setAsMain": "Set as main",
+      "moveImagePrev": "Move before",
+      "moveImageNext": "Move after",
       "imagesSavedLocal": "Image order saved (local preview).",
       "productImages": "Product images",
       "productName": "Product name",

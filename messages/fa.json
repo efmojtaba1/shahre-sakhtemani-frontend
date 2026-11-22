@@ -876,6 +876,8 @@
       "imageOptimizingShort": "در حال بهینه‌سازی",
       "imageOptimizingWait": "لطفاً تا پایان بهینه‌سازی تصاویر صبر کنید.",
       "setAsMain": "انتخاب به‌عنوان اصلی",
+      "moveImagePrev": "جابه‌جایی به قبل",
+      "moveImageNext": "جابه‌جایی به بعد",
       "fixedAttributes": "ویژگی‌های ثابت محصول",
       "fixedAttributesPlaceholder": "انتخاب مقادیر ویژگی…",
       "fixedAttributesPlaceholderShort": "انتخاب مقادیر",

@@ -19,8 +19,10 @@ import {
   ADMIN_IMAGE_HALF_CLASS,
   ADMIN_IMAGE_OVERLAY_ACTION_CLASS,
   ADMIN_IMAGE_PAIR_ROW_CLASS,
+  ADMIN_THUMB_ARROW_CLASS,
   ADMIN_THUMB_CLASS,
   AdminScrollableGallery,
+  useFlipGrid,
 } from "@/components/molecules/admin/AdminImagePair";
 import { Input } from "@/components/atoms/Input";
 import { QrImage } from "@/components/atoms/QrImage";
@@ -569,7 +571,7 @@ function ProductImagesSection({
   removeGalleryImage: (index: number) => void;
   onGo: (tab: number) => void;
 }) {
-  const { t } = useLocale();
+  const { t, dir } = useLocale();
   /** با هر تعویض، پیش‌نمایش اصلی دوباره mount می‌شود تا انیمیشن ورود پخش شود */
   const [swapTick, setSwapTick] = useState(0);
   /** تصویر اصلی قبلی که تازه به گالری برگشته — یک‌بار انیمیشن pop می‌گیرد */
@@ -586,6 +588,47 @@ function ProductImagesSection({
     ? Math.min(Math.max(mainImageIndex, 0), galleryImages.length - 1)
     : 0;
   const mainImage = galleryImages[mainIndex] ?? null;
+
+  /** ref آیتم‌های گالری برای انیمیشن نرم جابه‌جایی (FLIP) */
+  const galleryItemRefs = useRef(new Map<string, HTMLDivElement>());
+  useFlipGrid(galleryItemRefs, galleryImages);
+
+  /** ترتیب نمایش تصاویر گالری (بدون تصویر اصلی) */
+  const visibleOrder = galleryImages
+    .map((_, i) => i)
+    .filter((i) => i !== mainIndex);
+
+  /**
+   * جابه‌جایی یک تصویر گالری با همسایه‌اش.
+   *
+   * نکته: تصویر اصلی از گرید حذف شده و خانه‌اش در آرایه باید دست‌نخورده
+   * بماند؛ بنابراین به‌جای swap خام روی آرایهٔ کامل، ترتیب «سایر تصاویر»
+   * را جابه‌جا و دوباره در خانه‌های غیرِ اصلی می‌چینیم. وگرنه با رد شدن از
+   * روی ایندکس اصلی، تصویر اصلی عوض می‌شد.
+   */
+  function moveGalleryItem(index: number, delta: 1 | -1) {
+    setGalleryImages((prev) => {
+      const order = prev.map((_, i) => i).filter((i) => i !== mainIndex);
+      const pos = order.indexOf(index);
+      const targetPos = pos + delta;
+      if (pos === -1 || targetPos < 0 || targetPos >= order.length) return prev;
+
+      const nextOrder = [...order];
+      [nextOrder[pos], nextOrder[targetPos]] = [
+        nextOrder[targetPos],
+        nextOrder[pos],
+      ];
+
+      const reordered = nextOrder.map((i) => prev[i]);
+      const next = prev.slice();
+      let k = 0;
+      for (let i = 0; i < next.length; i++) {
+        if (i === mainIndex) continue;
+        next[i] = reordered[k++];
+      }
+      return next;
+    });
+  }
 
   /** انتخاب تصویر گالری به‌عنوان اصلی — اصلی قبلی جای آن را در گالری می‌گیرد */
   function selectAsMain(index: number) {
@@ -722,10 +765,16 @@ function ProductImagesSection({
             </button>
           ) : (
             <AdminScrollableGallery>
-              {galleryImages.map((p, i) =>
-                i === mainIndex ? null : (
+              {visibleOrder.map((i, pos) => {
+                const p = galleryImages[i];
+                if (!p) return null;
+                return (
                   <div
                     key={p.id}
+                    ref={(el) => {
+                      if (el) galleryItemRefs.current.set(p.id, el);
+                      else galleryItemRefs.current.delete(p.id);
+                    }}
                     className={`${ADMIN_THUMB_CLASS} ${
                       poppedId === p.id ? "admin-thumb-pop-in" : ""
                     }`}
@@ -748,6 +797,33 @@ function ProductImagesSection({
                         </span>
                       </div>
                     )}
+                    {/* دکمه‌های جابه‌جایی — با هاور روی تصویر ظاهر می‌شوند */}
+                    <button
+                      type="button"
+                      aria-label={t("admin.catalog.moveImagePrev")}
+                      title={t("admin.catalog.moveImagePrev")}
+                      disabled={p.uploading || pos === 0}
+                      onClick={() => moveGalleryItem(i, -1)}
+                      className={`${ADMIN_THUMB_ARROW_CLASS} right-1`}
+                    >
+                      <Icon
+                        name={dir === "rtl" ? "chevron-right-mini" : "chevron-left-mini"}
+                        className="h-4 w-4"
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("admin.catalog.moveImageNext")}
+                      title={t("admin.catalog.moveImageNext")}
+                      disabled={p.uploading || pos === visibleOrder.length - 1}
+                      onClick={() => moveGalleryItem(i, 1)}
+                      className={`${ADMIN_THUMB_ARROW_CLASS} left-1`}
+                    >
+                      <Icon
+                        name={dir === "rtl" ? "chevron-left-mini" : "chevron-right-mini"}
+                        className="h-4 w-4"
+                      />
+                    </button>
                     {/* دکمهٔ انتخاب به‌عنوان اصلی — با هاور روی تصویر ظاهر می‌شود */}
                     <button
                       type="button"
@@ -771,8 +847,8 @@ function ProductImagesSection({
                       <Icon name="x-mark" className="h-3 w-3" />
                     </button>
                   </div>
-                )
-              )}
+                );
+              })}
               <button
                 type="button"
                 aria-label={t("admin.catalog.addProductImages")}
