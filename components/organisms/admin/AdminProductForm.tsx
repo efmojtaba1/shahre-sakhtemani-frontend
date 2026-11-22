@@ -1974,6 +1974,8 @@ export function AdminProductForm({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     fillHeight
+                    // مثل فرم مقاله: Enter خط جدید می‌زند نه پرش به فیلد بعدی
+                    enterAdvancesFocus={false}
                     className={PRODUCT_DESCRIPTION_TEXTAREA_CLASS}
                   />
                 )}
