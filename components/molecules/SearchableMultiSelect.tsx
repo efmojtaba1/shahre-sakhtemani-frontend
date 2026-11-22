@@ -178,7 +178,7 @@ export function SearchableMultiSelect({
         {selectedLabels.map((name, i) => (
           <span
             key={`${name}-${i}`}
-            className="rounded-lg bg-orange-100 dark:bg-orange-900/30 px-2 py-0.5 text-xs font-dana text-orange-800 dark:text-orange-200"
+            className="badge-center rounded-lg bg-orange-100 dark:bg-orange-900/30 px-2 py-0.5 text-xs font-dana text-orange-800 dark:text-orange-200"
           >
             {name}
           </span>

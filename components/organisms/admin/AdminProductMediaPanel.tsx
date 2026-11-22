@@ -68,7 +68,7 @@ export function AdminProductMediaPanel({ productId }: AdminProductMediaPanelProp
               {t("common.delete")}
             </button>
             {i === 0 && (
-              <span className="absolute bottom-2 right-2 text-[10px] font-dana bg-orange-300/90 text-white px-2 py-0.5 rounded">
+              <span className="badge-center absolute bottom-2 right-2 text-[10px] font-dana bg-orange-300/90 text-white px-2 py-0.5 rounded">
                 {t("admin.catalog.mainImage")}
               </span>
             )}

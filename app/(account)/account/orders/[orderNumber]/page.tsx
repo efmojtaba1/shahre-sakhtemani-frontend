@@ -112,7 +112,7 @@ export default function OrderDetailPage() {
               <div className="flex flex-col items-center gap-1.5">
                 <span
                   className={cn(
-                    "flex size-8 items-center justify-center rounded-full text-xs font-bold",
+                    "badge-center flex size-8 items-center justify-center rounded-full text-xs font-bold",
                     i <= statusIndex ? "bg-success text-white" : "bg-surface-muted text-ink-faint",
                   )}
                 >

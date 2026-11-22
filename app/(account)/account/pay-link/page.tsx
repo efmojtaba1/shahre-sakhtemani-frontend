@@ -101,7 +101,7 @@ export default function PayLinkPage() {
           {links.map((l) => (
             <div key={l.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm">
               <span className={cn(
-                "rounded-full px-3 py-1 text-xs font-bold",
+                "badge-center rounded-full px-3 py-1 text-xs font-bold",
                 l.status === "paid" ? "bg-success/10 text-success" : "bg-warning/15 text-accent-dark",
               )}>
                 {l.status === "paid" ? "پرداخت شد ✓" : "در انتظار پرداخت"}

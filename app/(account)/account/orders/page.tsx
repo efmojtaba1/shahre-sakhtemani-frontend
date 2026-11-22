@@ -115,7 +115,7 @@ export default function OrdersPage() {
                       className="rounded-md border border-gray-100 bg-white p-1"
                     />
                     <span
-                      className="num rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 py-1 font-mono text-[11px] text-ink-muted"
+                      className="badge-center num rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 py-1 font-mono text-[11px] text-ink-muted"
                       dir="ltr"
                     >
                       {o.barcode}

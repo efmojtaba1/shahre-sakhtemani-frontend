@@ -3057,7 +3057,7 @@ export function AdminPosPanel() {
                             {product.variations.length > 0 && (
                               <div className="mt-1 flex flex-wrap gap-1">
                                 {product.variations.slice(0, 3).map((variation) => (
-                                  <span key={variation.id} className="rounded-md bg-gray-50 px-1.5 py-0.5 text-[11px] text-gray-500 dark:bg-zinc-700 dark:text-gray-300">
+                                  <span key={variation.id} className="badge-center rounded-md bg-gray-50 px-1.5 py-0.5 text-[11px] text-gray-500 dark:bg-zinc-700 dark:text-gray-300">
                                     {variation.name || "پیش‌فرض"} • {formatMoney(variation.final_price)}
                                   </span>
                                 ))}
@@ -3662,14 +3662,14 @@ export function AdminPosPanel() {
                       </span>
                       {order.kind === "proforma" ? (
                         // پیش‌فاکتور — سند است؛ وضعیت پرداخت ندارد
-                        <span className="rounded-md bg-violet-50 px-1.5 py-0.5 text-[11px] text-violet-700 dark:bg-violet-900/30 dark:text-violet-300">
+                        <span className="badge-center rounded-md bg-violet-50 px-1.5 py-0.5 text-[11px] text-violet-700 dark:bg-violet-900/30 dark:text-violet-300">
                           {t("admin.invoiceKindProforma")}
                         </span>
                       ) : (
                         <>
                           <span
                             className={
-                              "rounded-md px-1.5 py-0.5 text-[11px] " +
+                              "badge-center rounded-md px-1.5 py-0.5 text-[11px] " +
                               (order.payment_status === "paid"
                                 ? "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300"
                                 : order.payment_status === "partially_paid"
