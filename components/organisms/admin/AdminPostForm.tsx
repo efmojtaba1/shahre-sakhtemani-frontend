@@ -15,6 +15,7 @@ import {
   ADMIN_IMAGE_CAPTION_BAR_CLASS,
   ADMIN_IMAGE_CAPTION_INPUT_CLASS,
   ADMIN_IMAGE_GALLERY_BOX_CLASS,
+  ADMIN_IMAGE_DELETE_BADGE_CLASS,
   ADMIN_IMAGE_HALF_CLASS,
   ADMIN_IMAGE_PAIR_ROW_CLASS,
   ADMIN_THUMB_ARROW_CLASS,
@@ -732,14 +733,25 @@ export function AdminPostForm({
                         className={IMAGE_CAPTION_INPUT_CLASS}
                       />
                     </div>
-                    <div className="absolute left-2 top-2 flex gap-1.5">
-                      <button type="button" className={`${SMALL_ACTION_CLASS} bg-white/90 dark:bg-zinc-900/90`} onClick={() => coverInputRef.current?.click()} disabled={cover.uploading}>
-                        تعویض
-                      </button>
-                      <button type="button" className={`${SMALL_ACTION_CLASS} bg-white/90 text-red-500 dark:bg-zinc-900/90`} onClick={() => setCover(null)} disabled={cover.uploading}>
-                        حذف
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      className={`${SMALL_ACTION_CLASS} absolute left-2 top-2 bg-white/90 dark:bg-zinc-900/90`}
+                      onClick={() => coverInputRef.current?.click()}
+                      disabled={cover.uploading}
+                    >
+                      تعویض
+                    </button>
+                    {/* حذف تصویر شاخص — همان دکمهٔ گرد حذف تامبنیل‌های گالری، با هاور ظاهر می‌شود */}
+                    <button
+                      type="button"
+                      aria-label="حذف تصویر شاخص"
+                      title="حذف تصویر شاخص"
+                      onClick={() => setCover(null)}
+                      disabled={cover.uploading}
+                      className={`${ADMIN_IMAGE_DELETE_BADGE_CLASS} right-1 top-1`}
+                    >
+                      <Icon name="x-mark" className="h-3 w-3" />
+                    </button>
                   </>
                 ) : (
                   <button

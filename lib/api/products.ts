@@ -24,6 +24,9 @@ export interface Product {
   in_stock?: boolean;
   stock?: number;
   image?: string | null;
+  main_image?: string | null;
+  /** متن جایگزین تصویر اصلی — از فرم ادمین (media.alt) */
+  main_image_alt?: string | null;
   gallery?: { url: string }[] | string[];
   description?: string;
   specs?: Record<string, string> | { key: string; value: string }[];

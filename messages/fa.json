@@ -993,6 +993,8 @@
       "variantWeight": "وزن (گرم)",
       "mainImageBoxTitle": "تصویر اصلی محصول",
       "mainImageBadge": "تصویر اصلی",
+      "mainImageAltAria": "متن جایگزین تصویر اصلی",
+      "mainImageAltPlaceholder": "متن جایگزین تصویر اصلی…",
       "otherImagesBoxTitle": "سایر تصاویر"
     },
     "dashboard": {

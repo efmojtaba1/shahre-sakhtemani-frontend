@@ -149,6 +149,9 @@ export default async function ProductPage({
     : num(product?.min_order as number | string | undefined) || 1;
   const rawImg = product?.image ?? product?.main_image ?? null;
   const image = typeof rawImg === "string" ? uploadedDisplayUrl(rawImg) : null;
+  // متن جایگزین تصویر اصلی از پنل ادمین؛ اگر خالی بود نام محصول
+  const imageAlt =
+    (product?.main_image_alt as string | null | undefined)?.trim() || title;
   const galleryImgs: string[] = [
     image,
     ...(Array.isArray(product?.gallery)
@@ -236,7 +239,7 @@ export default async function ProductPage({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={galleryImgs[0] ?? GALLERY[0]}
-              alt={title}
+              alt={imageAlt}
               fetchPriority="high"
               className="max-h-[420px] object-contain"
             />

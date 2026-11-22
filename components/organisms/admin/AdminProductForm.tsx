@@ -15,9 +15,12 @@ import { Icon } from "@/components/atoms/Icon";
 import { AdminImagePreviewModal } from "@/components/molecules/admin/AdminImagePreviewModal";
 import {
   ADMIN_ADD_CIRCLE_CLASS,
+  ADMIN_IMAGE_CAPTION_BAR_CLASS,
+  ADMIN_IMAGE_CAPTION_INPUT_CLASS,
   ADMIN_IMAGE_GALLERY_BOX_CLASS,
   ADMIN_IMAGE_HALF_CLASS,
-  ADMIN_IMAGE_OVERLAY_ACTION_CLASS,
+  ADMIN_IMAGE_DELETE_BADGE_CLASS,
+  ADMIN_IMAGE_MAIN_BADGE_CLASS,
   ADMIN_IMAGE_PAIR_ROW_CLASS,
   ADMIN_THUMB_ARROW_CLASS,
   ADMIN_THUMB_CLASS,
@@ -98,6 +101,7 @@ type ProductFormDraftGalleryItem = {
   id: string;
   url: string;
   persistedUrl?: string;
+  alt?: string;
 };
 
 /** محتوای پیش‌نویس فرم محصول — فقط فیلدهایی که کاربر وارد کرده */
@@ -164,6 +168,8 @@ type GalleryImage = {
   id: string;
   /** آدرس نمایش: blob یا مسیر ذخیره‌شده */
   url: string;
+  /** متن جایگزین (alt) — فقط تصویر اصلی در فرم ویرایش می‌شود */
+  alt?: string;
   /** پس از آپلود موفق — تا لود تصویر سرور blob نگه داشته می‌شود */
   persistedUrl?: string;
   file?: File;
@@ -700,21 +706,40 @@ function ProductImagesSection({
                   </span>
                 </div>
               )}
-              <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-orange-300 px-2 py-0.5 text-[10px] font-dana-medium text-zinc-900 shadow-sm">
+              <span className={ADMIN_IMAGE_MAIN_BADGE_CLASS}>
                 {t("admin.catalog.mainImageBadge")}
               </span>
-              <div className="absolute left-2 top-2 flex gap-1.5">
-                <button
-                  type="button"
-                  aria-label={t("common.delete")}
-                  title={t("common.delete")}
+              {/* متن جایگزین تصویر اصلی — دقیقاً مثل فرم مقاله، فقط روی تصویر اصلی */}
+              <div className={ADMIN_IMAGE_CAPTION_BAR_CLASS}>
+                <input
+                  type="text"
+                  aria-label={t("admin.catalog.mainImageAltAria")}
+                  value={mainImage.alt ?? ""}
                   disabled={mainImage.uploading}
-                  onClick={() => removeGalleryImage(mainIndex)}
-                  className={`${ADMIN_IMAGE_OVERLAY_ACTION_CLASS} text-red-500`}
-                >
-                  <Icon name="x-mark" className="h-3.5 w-3.5" />
-                </button>
+                  onChange={(e) =>
+                    setGalleryImages((prev) =>
+                      prev.map((p) =>
+                        p.id === mainImage.id
+                          ? { ...p, alt: e.target.value }
+                          : p
+                      )
+                    )
+                  }
+                  placeholder={t("admin.catalog.mainImageAltPlaceholder")}
+                  className={ADMIN_IMAGE_CAPTION_INPUT_CLASS}
+                />
               </div>
+              {/* حذف تصویر اصلی — همان دکمهٔ گرد حذف تامبنیل‌های گالری، با هاور ظاهر می‌شود */}
+              <button
+                type="button"
+                aria-label={t("common.delete")}
+                title={t("common.delete")}
+                disabled={mainImage.uploading}
+                onClick={() => removeGalleryImage(mainIndex)}
+                className={`${ADMIN_IMAGE_DELETE_BADGE_CLASS} left-1 top-1`}
+              >
+                <Icon name="x-mark" className="h-3 w-3" />
+              </button>
             </>
           ) : (
             <button
@@ -936,6 +961,7 @@ export function AdminProductForm({
       id: g.id,
       url: g.persistedUrl ?? g.url,
       persistedUrl: g.persistedUrl,
+      alt: g.alt,
     }))
   );
   const [mainImageIndex, setMainImageIndex] = useState(() => {
@@ -1205,9 +1231,10 @@ export function AdminProductForm({
     gallerySyncedProductIdRef.current = productId;
 
     const serverUrls = productImageUrls(product.catalog_extra, product.main_image);
+    const serverAlts = product.catalog_extra?.image_alts ?? [];
     setGalleryImages((prev) => {
       revokeBlobUrls(prev);
-      return serverUrls.map((url) => ({ id: url, url }));
+      return serverUrls.map((url, i) => ({ id: url, url, alt: serverAlts[i] ?? "" }));
     });
     const idx = product.catalog_extra?.main_image_index ?? 0;
     setMainImageIndex(
@@ -1258,6 +1285,7 @@ export function AdminProductForm({
           id: p.id,
           url: p.persistedUrl ?? p.url,
           persistedUrl: p.persistedUrl,
+          alt: p.alt,
         })),
       mainImageIndex,
       packagingIds,
@@ -1340,6 +1368,7 @@ export function AdminProductForm({
             persistedUrl: isRemote ? undefined : result.url,
             uploading: false,
             fresh: !isRemote,
+            alt: p.alt,
           };
         })
       );
@@ -1368,6 +1397,7 @@ export function AdminProductForm({
         url: URL.createObjectURL(file),
         file,
         uploading: true,
+        alt: "",
       };
     });
 
@@ -1393,17 +1423,25 @@ export function AdminProductForm({
     }
   }
 
-  async function resolveGalleryUrls(): Promise<string[]> {
+  /**
+   * تبدیل گالری فرم به آدرس‌های پایدار + متن جایگزین هر تصویر.
+   * خروجی «آرایه‌های موازی» است: alts[i] متعلق به urls[i] است و در
+   * catalog_extra.image_alts ذخیره می‌شود.
+   */
+  async function resolveGalleryUrls(): Promise<{
+    urls: string[];
+    alts: string[];
+  }> {
     const urls: string[] = [];
+    const alts: string[] = [];
 
     for (const item of galleryImages) {
-      if (item.persistedUrl) {
-        urls.push(item.persistedUrl);
-        if (isBlobUrl(item.url)) URL.revokeObjectURL(item.url);
-        continue;
-      }
+      let resolved: string | null = null;
 
-      if (item.file && isBlobUrl(item.url)) {
+      if (item.persistedUrl) {
+        resolved = item.persistedUrl;
+        if (isBlobUrl(item.url)) URL.revokeObjectURL(item.url);
+      } else if (item.file && isBlobUrl(item.url)) {
         const result = await uploadImage({
           file: item.file,
           category: "products",
@@ -1412,16 +1450,17 @@ export function AdminProductForm({
           throw new Error(result.error);
         }
         URL.revokeObjectURL(item.url);
-        urls.push(result.url);
-        continue;
+        resolved = result.url;
+      } else if (isPersistedImageUrl(item.url)) {
+        resolved = item.url;
       }
 
-      if (isPersistedImageUrl(item.url)) {
-        urls.push(item.url);
-      }
+      if (!resolved) continue;
+      urls.push(resolved);
+      alts.push(item.alt?.trim() ?? "");
     }
 
-    return urls;
+    return { urls, alts };
   }
 
   async function removeGalleryImage(index: number) {
@@ -1500,14 +1539,16 @@ export function AdminProductForm({
   ) {
     if (!isEdit || !productId || !product) return;
 
-    const image_urls = images
+    const kept = images
       .filter((p) => !p.uploading)
       .map((p) => {
-        if (p.persistedUrl) return p.persistedUrl;
-        if (isPersistedImageUrl(p.url)) return p.url;
-        return null;
+        const url = p.persistedUrl ?? (isPersistedImageUrl(p.url) ? p.url : null);
+        return url ? { url, alt: p.alt?.trim() ?? "" } : null;
       })
-      .filter((u): u is string => !!u);
+      .filter((k): k is { url: string; alt: string } => !!k);
+
+    const image_urls = kept.map((k) => k.url);
+    const image_alts = kept.map((k) => k.alt);
 
     const safeMainIdx = image_urls.length
       ? Math.min(Math.max(0, mainIdx), image_urls.length - 1)
@@ -1522,6 +1563,7 @@ export function AdminProductForm({
         catalog_extra: {
           ...(product.catalog_extra ?? buildCatalogPayload(image_urls, safeMainIdx).catalog_extra),
           image_urls,
+          image_alts,
           main_image_index: safeMainIdx,
         },
       });
@@ -1530,7 +1572,11 @@ export function AdminProductForm({
     }
   }
 
-  function buildCatalogPayload(image_urls: string[], mainIdx: number) {
+  function buildCatalogPayload(
+    image_urls: string[],
+    mainIdx: number,
+    image_alts: string[] = []
+  ) {
     const primary = variants[0];
     const main_image = image_urls[mainIdx] ?? image_urls[0] ?? null;
     return {
@@ -1549,6 +1595,7 @@ export function AdminProductForm({
         description: description.trim(),
         category_id: categoryId!,
         image_urls,
+        image_alts,
         main_image_index: mainIdx,
         fixed_attribute_values: fixedValues,
         variants: variants.map((v) => ({
@@ -1649,8 +1696,9 @@ export function AdminProductForm({
 
     try {
       setImageUploading(true);
-      const image_urls = await resolveGalleryUrls();
-      const body = buildCatalogPayload(image_urls, mainImageIndex);
+      const { urls: image_urls, alts: image_alts } =
+        await resolveGalleryUrls();
+      const body = buildCatalogPayload(image_urls, mainImageIndex, image_alts);
 
       if (isEdit) {
         await update.mutateAsync({
@@ -1661,7 +1709,9 @@ export function AdminProductForm({
         // پیش‌نویس تازه هم‌ارز وضعیت ذخیره‌شده می‌سازد تا ویرایش‌های
         // بعدی کاربر هم پیش‌نویس داشته باشند.
         clearProductDraft(draftScope);
-        setGalleryImages(image_urls.map((url) => ({ id: url, url })));
+        setGalleryImages(
+          image_urls.map((url, i) => ({ id: url, url, alt: image_alts[i] }))
+        );
         appToast.success(t("admin.productEdit.saved"));
       } else {
         const res = (await create.mutateAsync({

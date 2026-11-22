@@ -993,6 +993,8 @@
       "variantWeight": "Weight (g)",
       "mainImageBoxTitle": "Main product image",
       "mainImageBadge": "Main",
+      "mainImageAltAria": "Main image alt text",
+      "mainImageAltPlaceholder": "Main image alt text…",
       "otherImagesBoxTitle": "Other images"
     },
     "dashboard": {

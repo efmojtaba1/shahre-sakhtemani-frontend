@@ -40,6 +40,8 @@ export interface AdminProductCatalogExtra {
   description?: string;
   category_id: number;
   image_urls: string[];
+  /** متن جایگزین هر تصویر — آرایه‌ای موازی با image_urls */
+  image_alts?: string[];
   main_image_index: number;
   /** attributeId → چند valueId */
   fixed_attribute_values: Record<number, number[]>;

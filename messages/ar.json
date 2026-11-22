@@ -1028,6 +1028,8 @@
       "variantWeight": "الوزن (غ)",
       "mainImageBoxTitle": "الصورة الرئيسية للمنتج",
       "mainImageBadge": "رئيسية",
+      "mainImageAltAria": "النص البديل للصورة الرئيسية",
+      "mainImageAltPlaceholder": "النص البديل للصورة الرئيسية…",
       "otherImagesBoxTitle": "صور أخرى"
     },
     "backToList": "العودة للقائمة",
