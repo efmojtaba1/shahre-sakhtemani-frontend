@@ -601,6 +601,7 @@
     "activityField": "Activity area",
     "cooperationRoleRequired": "Select a cooperation area",
     "nationalId": "National ID",
+    "secondaryPhone": "Landline / emergency phone",
     "uploadNationalCard": "Upload national card image",
 "uploadBirthCertificate": "Upload birth certificate image",
     "uploadVehicleCard": "Upload vehicle card image",
@@ -639,6 +640,7 @@
       "nationalIdRequired": "National ID is required",
       "nationalIdInvalid": "The entered national ID is not valid.",
       "postalCodeInvalid": "The postal code must contain 10 digits.",
+      "secondaryPhoneInvalid": "The secondary phone number is not valid.",
       "cooperationRequired": "Select a cooperation area",
       "nationalDocRequired": "Upload national ID image",
       "businessDocRequired": "Upload business license"

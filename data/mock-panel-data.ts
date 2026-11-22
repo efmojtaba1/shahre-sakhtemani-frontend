@@ -470,6 +470,8 @@ export interface MockAdminUser {
   /** بک‌اند این فیلد را نمی‌فرستد — از status عددی ساخته می‌شود */
   is_active?: boolean;
   mobile?: string;
+  /** شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری */
+  secondary_phone?: string;
   national_code?: string;
   created_at?: string;
   province?: string;

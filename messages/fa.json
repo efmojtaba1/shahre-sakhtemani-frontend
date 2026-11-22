@@ -600,6 +600,7 @@
     "activityField": "زمینه فعالیت",
     "cooperationRoleRequired": "زمینه همکاری را انتخاب کنید",
     "nationalId": "کد ملی",
+    "secondaryPhone": "تلفن ثابت / اضطراری",
     "uploadNationalCard": "آپلود تصویر کارت ملی",
 "uploadBirthCertificate": "آپلود تصویر شناسنامه",
     "uploadVehicleCard": "آپلود تصویر کارت خودرو",
@@ -638,6 +639,7 @@
       "nationalIdRequired": "کد ملی الزامی است",
       "nationalIdInvalid": "کد ملی وارد شده معتبر نیست.",
       "postalCodeInvalid": "کد پستی باید ۱۰ رقم باشد.",
+      "secondaryPhoneInvalid": "شماره تماس دوم معتبر نیست.",
       "cooperationRequired": "زمینه همکاری را انتخاب کنید",
       "nationalDocRequired": "تصویر کارت ملی را آپلود کنید",
       "businessDocRequired": "مجوز کسب‌وکار را آپلود کنید"

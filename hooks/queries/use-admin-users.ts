@@ -20,6 +20,8 @@ export type CreateAdminUserBody = {
   password_confirmation?: string;
   national_code?: string | null;
   mobile?: string;
+  /** شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری */
+  secondary_phone?: string | null;
   province_id?: number | null;
   city_id?: number | null;
   role?: string;
@@ -46,6 +48,7 @@ type AdminUserApiResponse = Omit<Partial<MockAdminUser>, "email"> & {
   first_name?: string;
   last_name?: string | null;
   phone?: string;
+  secondary_phone?: string | null;
   address?: {
     province_id: number;
     province: string | null;
@@ -65,6 +68,7 @@ function normalizeAdminUserProfile(user: AdminUserApiResponse): AdminUserProfile
   return {
     ...normalized,
     mobile: user.mobile ?? user.phone ?? "",
+    secondary_phone: user.secondary_phone ?? "",
     province_id: user.address?.province_id ?? null,
     province: user.address?.province ?? "",
     city_id: user.address?.city_id ?? null,

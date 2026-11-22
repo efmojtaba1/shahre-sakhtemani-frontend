@@ -203,6 +203,12 @@ body {
   .admin-user-location-row > .admin-user-location-trailing {
     grid-column: span 2;
   }
+
+  /* فرم ویرایش مشتری — ردیف استان/شهر/کدپستی/تلفن ثابت چهار ستون هم‌عرض.
+     بدون این کلاس، فیلد تلفن در ستون ۰.۵fr می‌افتد و برچسبش دوخطی می‌شود. */
+  .admin-user-location-row.admin-user-location-row--with-phone {
+    grid-template-columns: 1fr 1fr 1fr 1fr !important;
+  }
 }
 
 /* ── کرسر pointer برای همه عناصر تعاملی (Tailwind v4 روی preflight دکمه‌ها را default کرده) ── */

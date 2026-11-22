@@ -54,6 +54,7 @@ type UserCreateFieldKey =
   | "name"
   | "mobile"
   | "national_code"
+  | "secondary_phone"
   | "email"
   | "password"
   | "password_confirmation"
@@ -111,7 +112,8 @@ function readUserCreateDraft(): UserCreateDraft | null {
 function mapFieldErrors(errors: Record<string, string[]>): UserCreateFieldErrors {
   const fields: Record<string, UserCreateFieldKey> = {
     name: "name", mobile: "mobile", phone: "mobile", email: "email",
-    national_code: "national_code", password: "password",
+    national_code: "national_code", secondary_phone: "secondary_phone",
+    password: "password",
     password_confirmation: "password_confirmation",
     shop_name: "shop_name", province: "province",
     city: "city", postal_code: "postal_code",
@@ -189,6 +191,8 @@ function AdminUserCreatePanelForm({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [nationalCode, setNationalCode] = useState(editUser?.national_code ?? draft?.nationalCode ?? "");
   const [mobile, setMobile] = useState(editUser?.mobile ?? draft?.mobile ?? initialValues?.mobile ?? "");
+  /** شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری؛ فقط در ویرایش اطلاعات مشتری */
+  const [secondaryPhone, setSecondaryPhone] = useState(editUser?.secondary_phone ?? "");
   const [role, setRole] = useState<string>(draft?.role ?? "user");
   const [showPassword, setShowPassword] = useState(false);
   const [shopName, setShopName] = useState(draft?.shopName ?? "");
@@ -361,6 +365,7 @@ function AdminUserCreatePanelForm({
     setConfirmPassword("");
     setNationalCode("");
     setMobile("");
+    setSecondaryPhone("");
     setRole("user");
     setShowPassword(false);
     setShopName("");
@@ -378,6 +383,27 @@ function AdminUserCreatePanelForm({
       if (input.current) input.current.value = "";
     });
   }
+
+  const postalCodeField = (
+    <Input
+      label={t("admin.postalCode")}
+      value={ensureDigitsForLocale(postalCode, locale)}
+      dir="ltr"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      autoComplete="postal-code"
+      error={fieldErrors.postal_code}
+      inlineError
+      contentCenter={locale === "fa"}
+      inputClassName={locale === "fa" ? "text-center" : ""}
+      onErrorDismiss={() => clearFieldError("postal_code")}
+      onChange={(e) => {
+        const digits = digitsOnly(normalizeAmountDigits(e.target.value));
+        setPostalCode(digits.slice(0, 10));
+        if (fieldErrors.postal_code) clearFieldError("postal_code");
+      }}
+    />
+  );
 
   const emailField = (
     <Input
@@ -412,6 +438,10 @@ function AdminUserCreatePanelForm({
       errors.mobile = t("checkout.validation.mobileRequired");
     } else if (!/^09\d{9}$/.test(mobile.trim())) {
       errors.mobile = t("admin.posIranianMobileInvalid");
+    }
+    // شماره تماس دوم اختیاری — اگر وارد شد باید شماره معتبر باشد (ثابت با کد شهر یا موبایل)
+    if (secondaryPhone.trim() && !/^0\d{7,10}$/.test(secondaryPhone.trim())) {
+      errors.secondary_phone = t("admin.validation.secondaryPhoneInvalid");
     }
     // کد ملی اختیاری — اگر وارد شد باید ۱۰ رقم معتبر باشد
     if (nationalCode.trim() && !/^[0-9]{10}$/.test(nationalCode.trim())) {
@@ -453,6 +483,8 @@ function AdminUserCreatePanelForm({
       password_confirmation: confirmPassword.trim() || undefined,
       national_code: isEditing ? nationalCode.trim() || null : nationalCode.trim() || undefined,
       mobile: mobile.trim(),
+      // شماره تماس دوم — فقط در ویرایش؛ خالی یعنی حذف مقدار قبلی
+      secondary_phone: isEditing ? secondaryPhone.trim() || null : undefined,
       province_id: isEditing ? location.provinceId : undefined,
       city_id: isEditing ? location.cityId : undefined,
       province: location.provinceName.trim() || undefined,
@@ -685,8 +717,12 @@ function AdminUserCreatePanelForm({
             <ProvinceCityFields
               value={location}
               onChange={setLocation}
-              className="admin-user-location-row shrink-0 gap-2"
-              trailingFieldClassName="admin-user-location-trailing"
+              className={`admin-user-location-row shrink-0 gap-2${
+                isEditing ? " admin-user-location-row--with-phone" : ""
+              }`}
+              trailingFieldClassName={
+                isEditing ? "" : "admin-user-location-trailing"
+              }
               rowBreakpoint="sm"
               provinceError={fieldErrors.province}
               cityError={fieldErrors.city}
@@ -695,24 +731,32 @@ function AdminUserCreatePanelForm({
               onCityErrorDismiss={() => clearFieldError("city")}
               requiredStars={false}
               trailingField={
-                <Input
-                  label={t("admin.postalCode")}
-                  value={ensureDigitsForLocale(postalCode, locale)}
-                  dir="ltr"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  autoComplete="postal-code"
-                  error={fieldErrors.postal_code}
-                  inlineError
-                  contentCenter={locale === "fa"}
-                  inputClassName={locale === "fa" ? "text-center" : ""}
-                  onErrorDismiss={() => clearFieldError("postal_code")}
-                  onChange={(e) => {
-                    const digits = digitsOnly(normalizeAmountDigits(e.target.value));
-                    setPostalCode(digits.slice(0, 10));
-                    if (fieldErrors.postal_code) clearFieldError("postal_code");
-                  }}
-                />
+                isEditing ? (
+                  /* ردیف دوم فرم ویرایش مشتری — کد پستی و شماره تماس دوم،
+                     هرکدام یک خانهٔ جدا تا هم‌عرض استان/شهر بمانند */
+                  <>
+                    {postalCodeField}
+                    <Input
+                      label={t("admin.secondaryPhone")}
+                      value={ensureDigitsForLocale(secondaryPhone, locale)}
+                      dir="ltr"
+                      inputMode="tel"
+                      pattern="[0-9]*"
+                      maxLength={11}
+                      autoComplete="tel"
+                      error={fieldErrors.secondary_phone}
+                      inlineError
+                      onErrorDismiss={() => clearFieldError("secondary_phone")}
+                      onChange={(e) =>
+                        setSecondaryPhone(
+                          digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 11)
+                        )
+                      }
+                    />
+                  </>
+                ) : (
+                  postalCodeField
+                )
               }
             />
 
