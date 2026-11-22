@@ -66,7 +66,7 @@ export function AdminImagePreviewModal({
         <button
           type="button"
           onClick={onClose}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/90 text-zinc-700 shadow-lg transition-all hover:bg-white dark:bg-zinc-800/90 dark:text-zinc-200"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/90 text-zinc-700 shadow-lg transition-all hover:bg-white hover:text-zinc-900 dark:bg-zinc-800/90 dark:text-zinc-200 dark:hover:bg-zinc-700 dark:hover:text-white"
           aria-label="بستن"
         >
           <Icon name="x-mark" className="h-5 w-5 shrink-0" />
