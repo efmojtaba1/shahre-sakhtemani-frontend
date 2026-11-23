@@ -599,6 +599,8 @@ function AdminUserCreatePanelForm({
                 pattern="[0-9]*"
                 maxLength={11}
                 autoComplete="tel"
+                contentCenter={locale === "fa"}
+                inputClassName={locale === "fa" ? "text-center" : ""}
                 requiredMark
                 error={fieldErrors.mobile}
                 inlineError
@@ -744,6 +746,8 @@ function AdminUserCreatePanelForm({
                       pattern="[0-9]*"
                       maxLength={11}
                       autoComplete="tel"
+                      contentCenter={locale === "fa"}
+                      inputClassName={locale === "fa" ? "text-center" : ""}
                       error={fieldErrors.secondary_phone}
                       inlineError
                       onErrorDismiss={() => clearFieldError("secondary_phone")}

@@ -104,8 +104,9 @@ export function AdminUserDetailPanel({
     : "—";
   const registeredParts = t("admin.userRegisteredDate").split("{date}");
   const roleLabel = user.role_label?.trim() || adminUserRoleLabel(user.role, t);
+  const isPartnerRole = user.role === "seller" || user.role === "supplier";
   const showShopField =
-    user.role === "admin" || user.role === "supplier";
+    user.role === "admin" || user.role === "supplier" || user.role === "seller";
   const shopDisplay = resolveAdminUserShopDisplay(
     user,
     siteSettings?.shop_name
@@ -250,7 +251,7 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          {showShopField && (
+          {showShopField && !isPartnerRole && (
             <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
               <Input
                 label={adminUserShopFieldLabel(user.role, t)}
@@ -262,17 +263,32 @@ export function AdminUserDetailPanel({
             </div>
           )}
 
-          <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
+          <div
+            className={
+              isPartnerRole
+                ? "admin-user-detail-partner-row grid shrink-0 items-stretch gap-2"
+                : ADMIN_USER_CREATE_GRID_3_CLASS
+            }
+          >
+            {isPartnerRole && (
+              <Input
+                label={adminUserShopFieldLabel(user.role, t)}
+                value={displayValue(shopDisplay)}
+                readOnly
+                fillHeight
+                className={READONLY_FIELD_CLASS}
+              />
+            )}
             <Input
-              label={t("address.province")}
-              value={displayValue(user.province)}
+              label={t("address.city")}
+              value={displayValue(user.city)}
               readOnly
               fillHeight
               className={READONLY_FIELD_CLASS}
             />
             <Input
-              label={t("address.city")}
-              value={displayValue(user.city)}
+              label={t("address.province")}
+              value={displayValue(user.province)}
               readOnly
               fillHeight
               className={READONLY_FIELD_CLASS}

@@ -195,6 +195,26 @@ body {
     grid-column: 4;
   }
 
+  .admin-user-detail-partner-row {
+    grid-template-columns: 4fr 3fr 3fr 2fr !important;
+  }
+
+  .admin-user-detail-partner-row > :first-child {
+    grid-column: 1;
+  }
+
+  .admin-user-detail-partner-row > :nth-child(2) {
+    grid-column: 2;
+  }
+
+  .admin-user-detail-partner-row > :nth-child(3) {
+    grid-column: 3;
+  }
+
+  .admin-user-detail-partner-row > :nth-child(4) {
+    grid-column: 4;
+  }
+
   /* ردیف استان/شهر/کدپستی همان خطوط ردیف فروشگاه/ایمیل/رمز را دنبال کند */
   .admin-user-location-row {
     grid-template-columns: 1fr 1fr 0.5fr 0.5fr !important;
