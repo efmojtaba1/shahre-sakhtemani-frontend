@@ -280,15 +280,15 @@ export function AdminUserDetailPanel({
               />
             )}
             <Input
-              label={t("address.city")}
-              value={displayValue(user.city)}
+              label={t("address.province")}
+              value={displayValue(user.province)}
               readOnly
               fillHeight
               className={READONLY_FIELD_CLASS}
             />
             <Input
-              label={t("address.province")}
-              value={displayValue(user.province)}
+              label={t("address.city")}
+              value={displayValue(user.city)}
               readOnly
               fillHeight
               className={READONLY_FIELD_CLASS}
