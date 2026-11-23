@@ -431,7 +431,7 @@
       "confirmDeleteRoute": "Delete this route rule?",
       "errMethod": "Select a shipping method",
       "errCities": "Select origin and destination cities",
-      "errSameCity": "Origin and destination must differ",
+      "errSameCity": "For this method type, origin and destination must differ",
       "errBasePrice": "Enter the base price",
       "colMethod": "Method",
       "colFrom": "From",
@@ -460,7 +460,8 @@
       "originsLoadError": "Failed to load suppliers.",
       "prev": "Previous",
       "next": "Next",
-      "pageOf": "{page} of {lastPage}"
+      "pageOf": "{page} of {lastPage}",
+      "sameCityHint": "Origin equals destination — this route is only valid for city courier and in-person pickup."
     },
     "orders": "Orders",
     "orderNumber": "Order #",
@@ -1509,7 +1510,12 @@
       "priceLevels": "Price levels",
       "add": "Add to cart"
     },
-    "partnersRoleFilter": "Partner role filter"
+    "partnersRoleFilter": "Partner role filter",
+    "deliverySlot": "Delivery slot",
+    "shippingMethodLabel": "Shipping method",
+    "slot09_12": "Morning 9-12",
+    "slot12_17": "Afternoon 12-17",
+    "slotAny": "Anytime"
   },
   "dashboard": {
     "title": {

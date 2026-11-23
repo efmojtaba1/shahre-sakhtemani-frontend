@@ -431,7 +431,7 @@
       "confirmDeleteRoute": "حذف قاعدة المسار هذه؟",
       "errMethod": "اختر طريقة الشحن",
       "errCities": "اختر مدينة المصدر والوجهة",
-      "errSameCity": "يجب أن تختلف مدينة المصدر عن الوجهة",
+      "errSameCity": "لهذا النوع من طرق الشحن يجب أن يختلف المصدر عن الوجهة",
       "errBasePrice": "أدخل السعر الأساسي",
       "colMethod": "الطريقة",
       "colFrom": "من",
@@ -460,7 +460,8 @@
       "originsLoadError": "تعذّر تحميل المورّدين.",
       "prev": "السابق",
       "next": "التالي",
-      "pageOf": "{page} من {lastPage}"
+      "pageOf": "{page} من {lastPage}",
+      "sameCityHint": "المصدر يساوي الوجهة — هذا المسار صالح فقط للتوصيل داخل المدينة والاستلام الشخصي."
     },
     "orders": "الطلبات",
     "orderNumber": "رقم الطلب",
@@ -1405,7 +1406,12 @@
       "priceLevels": "مستويات السعر",
       "add": "إضافة إلى السلة"
     },
-    "partnersRoleFilter": "تصفية دور الشريك"
+    "partnersRoleFilter": "تصفية دور الشريك",
+    "deliverySlot": "فترة التسليم",
+    "shippingMethodLabel": "طريقة الشحن",
+    "slot09_12": "صباحًا 9-12",
+    "slot12_17": "ظهرًا 12-17",
+    "slotAny": "أي وقت"
   },
   "dashboard": {
     "title": {

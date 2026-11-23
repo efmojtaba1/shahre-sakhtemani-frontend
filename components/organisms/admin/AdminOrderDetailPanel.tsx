@@ -99,6 +99,25 @@ function displayValue(value?: string | number | null) {
   return text ? text : "—";
 }
 
+/** بازهٔ تحویل ذخیره‌شده (09-12 | 12-17 | any) را به برچسب چندزبانه تبدیل می‌کند. */
+function deliverySlotLabel(
+  slot: string | null | undefined,
+  t: (key: string) => string
+): string {
+  const key =
+    slot === "09-12"
+      ? "admin.slot09_12"
+      : slot === "12-17"
+        ? "admin.slot12_17"
+        : slot === "any"
+          ? "admin.slotAny"
+          : null;
+
+  if (!key) return "—";
+  const label = t(key);
+  return label === key ? "—" : label;
+}
+
 function mobileMoneyColumnHeader(title: string, unitLabel: string): ReactNode {
   return (
     <>
@@ -509,6 +528,18 @@ export function AdminOrderDetailPanel({
                 <Input
                   label={t("admin.shipmentDestinationCity")}
                   value={displayValue(order.shipping_city)}
+                  readOnly
+                  className={READONLY_FIELD_CLASS}
+                />
+                <Input
+                  label={t("admin.shippingMethodLabel")}
+                  value={displayValue(order.shipping_method)}
+                  readOnly
+                  className={READONLY_FIELD_CLASS}
+                />
+                <Input
+                  label={t("admin.deliverySlot")}
+                  value={deliverySlotLabel(order.delivery_slot, t)}
                   readOnly
                   className={READONLY_FIELD_CLASS}
                 />

@@ -57,13 +57,26 @@ function formFromRoute(route: AdminShippingRoute): RouteForm {
   };
 }
 
+/**
+ * روش‌هایی که مسیر هم‌شهری دارند: پیک درون‌شهری و تحویل حضوری.
+ * بقیه روش‌ها بین‌شهری‌اند و مبدا = مقصد برایشان بی‌معنی است.
+ */
+const SAME_CITY_METHOD_TYPES = ["courier", "in_person"];
+
 function bodyFromForm(
   form: RouteForm,
-  t: (key: string) => string
+  t: (key: string) => string,
+  methodType?: string | null
 ): AdminShippingRouteInput | string {
   if (!form.shipping_method_id) return t("admin.shipping.errMethod");
   if (!form.from_city_id || !form.to_city_id) return t("admin.shipping.errCities");
-  if (form.from_city_id === form.to_city_id) return t("admin.shipping.errSameCity");
+  if (
+    form.from_city_id === form.to_city_id &&
+    methodType &&
+    !SAME_CITY_METHOD_TYPES.includes(methodType)
+  ) {
+    return t("admin.shipping.errSameCity");
+  }
   if (form.base_price.trim() === "") return t("admin.shipping.errBasePrice");
 
   const optional = (value: string) => (value.trim() === "" ? null : Number(value));
@@ -175,7 +188,10 @@ function ShippingRoutesTab() {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const body = bodyFromForm(form, t);
+    const selectedMethod = methods.find(
+      (method) => String(method.id) === form.shipping_method_id
+    );
+    const body = bodyFromForm(form, t, selectedMethod?.type);
     if (typeof body === "string") {
       setError(body);
       return;
@@ -231,6 +247,11 @@ function ShippingRoutesTab() {
         </label>
         <AdminCityPicker label={t("admin.shipping.fromCity")} value={form.from_city_id} onChange={(id) => setField("from_city_id", id)} />
         <AdminCityPicker label={t("admin.shipping.toCity")} value={form.to_city_id} onChange={(id) => setField("to_city_id", id)} />
+        {form.from_city_id !== null && form.from_city_id === form.to_city_id && (
+          <p className="rounded-xl bg-orange-300/10 px-3 py-2 text-xs font-dana text-orange-600 md:col-span-2 xl:col-span-4 dark:text-orange-300">
+            {t("admin.shipping.sameCityHint")}
+          </p>
+        )}
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">{t("admin.shipping.basePrice")}</span>
           <input type="number" min={0} value={form.base_price} onChange={(e) => setField("base_price", e.target.value)} className={INPUT_CLASS} />

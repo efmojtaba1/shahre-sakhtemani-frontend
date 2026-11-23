@@ -430,7 +430,7 @@
       "confirmDeleteRoute": "این قانون مسیر حذف شود؟",
       "errMethod": "روش ارسال را انتخاب کنید",
       "errCities": "شهر مبدا و مقصد را انتخاب کنید",
-      "errSameCity": "شهر مبدا و مقصد نباید یکی باشند",
+      "errSameCity": "برای این نوع روش ارسال، شهر مبدا و مقصد نباید یکی باشند",
       "errBasePrice": "قیمت پایه را وارد کنید",
       "colMethod": "روش",
       "colFrom": "مبدا",
@@ -459,7 +459,8 @@
       "originsLoadError": "بارگذاری تامین‌کنندگان ناموفق بود.",
       "prev": "قبلی",
       "next": "بعدی",
-      "pageOf": "{page} از {lastPage}"
+      "pageOf": "{page} از {lastPage}",
+      "sameCityHint": "مبدا و مقصد یکی است — این مسیر فقط برای پیک درون‌شهری و تحویل حضوری معتبر است."
     },
     "orders": "سفارشات",
     "orderNumber": "شماره سفارش",
@@ -1513,7 +1514,12 @@
       "priceLevels": "سطوح قیمت",
       "add": "اضافه به سبد"
     },
-    "partnersRoleFilter": "فیلتر نقش همکار"
+    "partnersRoleFilter": "فیلتر نقش همکار",
+    "deliverySlot": "بازهٔ تحویل",
+    "shippingMethodLabel": "روش ارسال",
+    "slot09_12": "صبح ۹ تا ۱۲",
+    "slot12_17": "ظهر ۱۲ تا ۱۷",
+    "slotAny": "هر زمان"
   },
   "dashboard": {
     "title": {
