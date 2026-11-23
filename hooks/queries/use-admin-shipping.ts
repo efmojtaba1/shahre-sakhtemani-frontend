@@ -3,10 +3,53 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 
-export interface AdminShippingMethodOption {
+/** ترجمهٔ یک روش ارسال */
+export interface AdminShippingMethodTranslation {
+  name: string | null;
+  description: string | null;
+}
+
+/** گزینهٔ نوع روش ارسال (از اینام ShippingMethodType در بک‌اند) */
+export interface AdminShippingMethodTypeOption {
+  value: string;
+  label: string;
+  hint: string;
+}
+
+/**
+ * یک روش ارسال کامل — کاتالوگ مشترک ادمین/فروشندگان.
+ * رفتار روش با `type` تعیین می‌شود؛ `code` فقط شناسهٔ یکتاست.
+ */
+export interface AdminShippingMethod {
   id: number;
   code: string;
-  name: string;
+  type: string | null;
+  type_label: string | null;
+  base_cost: number;
+  max_weight: number | null;
+  is_active: boolean;
+  routes_count: number;
+  translations: { locale: string; name: string | null; description: string | null }[];
+  fa: AdminShippingMethodTranslation;
+  en: AdminShippingMethodTranslation;
+  ar: AdminShippingMethodTranslation;
+}
+
+/** نام نمایشی روش (فارسی، بعد هر ترجمه‌ای که هست، بعد کد) */
+export function shippingMethodName(method: AdminShippingMethod): string {
+  return method.fa?.name || method.en?.name || method.ar?.name || method.code;
+}
+
+/** شکل ورودی ایجاد/ویرایش روش ارسال */
+export interface AdminShippingMethodInput {
+  code?: string | null;
+  type: string;
+  base_cost?: number | null;
+  max_weight?: number | null;
+  is_active?: boolean;
+  fa: AdminShippingMethodTranslation;
+  en?: AdminShippingMethodTranslation;
+  ar?: AdminShippingMethodTranslation;
 }
 
 export interface AdminShippingRoute {
@@ -52,20 +95,72 @@ export function useAdminCities() {
   });
 }
 
+const SHIPPING_METHODS_KEY = ["admin", "shippingMethods"] as const;
+
+/**
+ * کاتالوگ روش‌های ارسال + گزینه‌های نوع.
+ * روش‌ها را ادمین می‌سازد؛ همهٔ فروشندگان از همین لیست استفاده می‌کنند.
+ */
 export function useAdminShippingMethods() {
   return useQuery({
-    queryKey: ["admin", "shippingMethods"] as const,
+    queryKey: SHIPPING_METHODS_KEY,
     queryFn: () =>
-      queryFetch<{ id: number; code: string; translations: { locale: string; name: string }[] }[]>(
+      queryFetch<{ data: AdminShippingMethod[]; types: AdminShippingMethodTypeOption[] }>(
         "/backend/admin/shipping-methods"
-      ).then((rows) =>
-        rows.map<AdminShippingMethodOption>((row) => ({
-          id: row.id,
-          code: row.code,
-          name: row.translations.find((t) => t.locale === "fa")?.name ?? row.code,
-        }))
-      ),
+      ).then((r) => ({
+        methods: r.data ?? [],
+        types: r.types ?? [],
+      })),
     staleTime: 60_000,
+  });
+}
+
+export function useCreateShippingMethod() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AdminShippingMethodInput) =>
+      queryFetch<{ data: AdminShippingMethod }>("/backend/admin/shipping-methods", {
+        method: "POST",
+        body: JSON.stringify(body),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: SHIPPING_METHODS_KEY });
+      qc.invalidateQueries({ queryKey: ["admin", "shippingMethodsSelectable"] });
+    },
+  });
+}
+
+export function useUpdateShippingMethod() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: AdminShippingMethodInput }) =>
+      queryFetch<{ data: AdminShippingMethod }>(`/backend/admin/shipping-methods/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: SHIPPING_METHODS_KEY });
+      qc.invalidateQueries({ queryKey: ["admin", "shippingMethodsSelectable"] });
+      qc.invalidateQueries({ queryKey: SHIPPING_ROUTES_KEY });
+    },
+  });
+}
+
+export function useDeleteShippingMethod() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, force = false }: { id: number; force?: boolean }) =>
+      queryFetch<{ message: string }>(
+        `/backend/admin/shipping-methods/${id}${force ? "?force=1" : ""}`,
+        { method: "DELETE", timeoutMs: ADMIN_WRITE_TIMEOUT_MS }
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: SHIPPING_METHODS_KEY });
+      qc.invalidateQueries({ queryKey: ["admin", "shippingMethodsSelectable"] });
+      qc.invalidateQueries({ queryKey: SHIPPING_ROUTES_KEY });
+    },
   });
 }
 

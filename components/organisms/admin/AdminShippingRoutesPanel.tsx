@@ -1,10 +1,14 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import { AdminCityPicker } from "@/components/molecules/admin/AdminCityPicker";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import { AdminSupplierOriginCitiesSection } from "@/components/organisms/admin/AdminSupplierOriginCitiesSection";
+import { AdminShippingMethodsPanel } from "@/components/organisms/admin/AdminShippingMethodsPanel";
 import {
+  shippingMethodName,
   useAdminShippingMethods,
   useAdminShippingRoutes,
   useDeleteShippingRoute,
@@ -53,11 +57,14 @@ function formFromRoute(route: AdminShippingRoute): RouteForm {
   };
 }
 
-function bodyFromForm(form: RouteForm): AdminShippingRouteInput | string {
-  if (!form.shipping_method_id) return "روش ارسال را انتخاب کنید";
-  if (!form.from_city_id || !form.to_city_id) return "شهر مبدا و مقصد را انتخاب کنید";
-  if (form.from_city_id === form.to_city_id) return "شهر مبدا و مقصد نباید یکی باشند";
-  if (form.base_price.trim() === "") return "قیمت پایه را وارد کنید";
+function bodyFromForm(
+  form: RouteForm,
+  t: (key: string) => string
+): AdminShippingRouteInput | string {
+  if (!form.shipping_method_id) return t("admin.shipping.errMethod");
+  if (!form.from_city_id || !form.to_city_id) return t("admin.shipping.errCities");
+  if (form.from_city_id === form.to_city_id) return t("admin.shipping.errSameCity");
+  if (form.base_price.trim() === "") return t("admin.shipping.errBasePrice");
 
   const optional = (value: string) => (value.trim() === "" ? null : Number(value));
 
@@ -73,8 +80,82 @@ function bodyFromForm(form: RouteForm): AdminShippingRouteInput | string {
   };
 }
 
+/** تب‌های صفحهٔ ارسال: کاتالوگ روش‌ها (ادمین می‌سازد) + قوانین مسیر بین شهرها */
+type ShippingTab = "methods" | "routes";
+
+const TAB_CLASS =
+  "cursor-pointer rounded-xl px-4 py-2 text-sm font-dana transition-colors";
+const TAB_ACTIVE_CLASS = "bg-orange-300 text-white";
+const TAB_IDLE_CLASS =
+  "text-zinc-600 hover:bg-orange-300/10 dark:text-zinc-300";
+
+/**
+ * صفحهٔ «مسیرهای ارسال»: دو تب دارد —
+ * ۱) روش‌های ارسال: کاتالوگ مشترک ادمین و فروشندگان (ایجاد/ویرایش/حذف)
+ * ۲) قوانین مسیر: هزینهٔ هر روش بین شهر مبدا و مقصد
+ */
 export function AdminShippingRoutesPanel() {
-  const { data: methods = [] } = useAdminShippingMethods();
+  const { t } = useLocale();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState<ShippingTab>(
+    searchParams.get("tab") === "routes" ? "routes" : "methods"
+  );
+  const returnTo = searchParams.get("returnTo");
+
+  // تب را در آدرس نگه می‌داریم تا رفرش/بازگشت از فرم محصول همان تب را باز کند
+  function selectTab(next: ShippingTab) {
+    setTab(next);
+    router.replace(`/admin/shipping-routes?tab=${next}`, { scroll: false });
+  }
+
+  return (
+    <div className="space-y-6">
+      {returnTo && (
+        <div className="flex justify-start">
+          <button
+            type="button"
+            onClick={() => router.push(returnTo)}
+            className={ADMIN_SECONDARY_ACTION_CLASS}
+          >
+            {t("admin.shipping.backToProduct")}
+          </button>
+        </div>
+      )}
+
+      <div
+        className="flex w-fit gap-1 rounded-2xl border border-zinc-200 p-1 dark:border-zinc-700"
+        role="tablist"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "methods"}
+          onClick={() => selectTab("methods")}
+          className={`${TAB_CLASS} ${tab === "methods" ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS}`}
+        >
+          {t("admin.shipping.tabMethods")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "routes"}
+          onClick={() => selectTab("routes")}
+          className={`${TAB_CLASS} ${tab === "routes" ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS}`}
+        >
+          {t("admin.shipping.tabRoutes")}
+        </button>
+      </div>
+
+      {tab === "methods" ? <AdminShippingMethodsPanel /> : <ShippingRoutesTab />}
+    </div>
+  );
+}
+
+function ShippingRoutesTab() {
+  const { t } = useLocale();
+  const { data: methodsData } = useAdminShippingMethods();
+  const methods = methodsData?.methods ?? [];
   const { data: routes = [], isLoading, isError } = useAdminShippingRoutes();
   const saveRoute = useSaveShippingRoute();
   const deleteRoute = useDeleteShippingRoute();
@@ -94,7 +175,7 @@ export function AdminShippingRoutesPanel() {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const body = bodyFromForm(form);
+    const body = bodyFromForm(form, t);
     if (typeof body === "string") {
       setError(body);
       return;
@@ -102,7 +183,7 @@ export function AdminShippingRoutesPanel() {
     setError("");
     try {
       await saveRoute.mutateAsync({ id: editingId, body });
-      toast.success("قانون مسیر ذخیره شد");
+      toast.success(t("admin.shipping.routeSaved"));
       resetForm();
     } catch (err) {
       setError(toApiError(err).message);
@@ -110,10 +191,10 @@ export function AdminShippingRoutesPanel() {
   }
 
   async function handleDelete(route: AdminShippingRoute) {
-    if (!window.confirm("این قانون مسیر حذف شود؟")) return;
+    if (!window.confirm(t("admin.shipping.confirmDeleteRoute"))) return;
     try {
       await deleteRoute.mutateAsync(route.id);
-      toast.success("قانون مسیر حذف شد");
+      toast.success(t("admin.shipping.routeDeleted"));
       if (editingId === route.id) resetForm();
     } catch (err) {
       toast.error(toApiError(err).message);
@@ -123,48 +204,51 @@ export function AdminShippingRoutesPanel() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">قوانین مسیر ارسال</h2>
+        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+          {t("admin.shipping.routesTitle")}
+        </h2>
         <p className="mt-1 text-xs font-dana text-zinc-500 dark:text-zinc-400">
-          هزینه هر مرسوله = قیمت پایه + وزن مرسوله (کیلوگرم) × هزینه هر کیلو. اگر جمع مبلغ مرسوله به حد ارسال رایگان برسد، هزینه صفر است.
+          {t("admin.shipping.routesDescription")}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="grid gap-4 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-700 md:grid-cols-2 xl:grid-cols-4">
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">روش ارسال</span>
+          <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">{t("admin.shipping.routeMethod")}</span>
           <select
             value={form.shipping_method_id}
             onChange={(e) => setField("shipping_method_id", e.target.value)}
             className={INPUT_CLASS}
           >
-            <option value="">انتخاب روش</option>
+            <option value="">{t("admin.shipping.routeMethodPlaceholder")}</option>
             {methods.map((method) => (
               <option key={method.id} value={method.id}>
-                {method.name}
+                {shippingMethodName(method)}
+                {method.is_active ? "" : t("admin.shipping.inactiveSuffix")}
               </option>
             ))}
           </select>
         </label>
-        <AdminCityPicker label="شهر مبدا (انبار تامین‌کننده)" value={form.from_city_id} onChange={(id) => setField("from_city_id", id)} />
-        <AdminCityPicker label="شهر مقصد" value={form.to_city_id} onChange={(id) => setField("to_city_id", id)} />
+        <AdminCityPicker label={t("admin.shipping.fromCity")} value={form.from_city_id} onChange={(id) => setField("from_city_id", id)} />
+        <AdminCityPicker label={t("admin.shipping.toCity")} value={form.to_city_id} onChange={(id) => setField("to_city_id", id)} />
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">قیمت پایه (تومان)</span>
+          <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">{t("admin.shipping.basePrice")}</span>
           <input type="number" min={0} value={form.base_price} onChange={(e) => setField("base_price", e.target.value)} className={INPUT_CLASS} />
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">هزینه هر کیلوگرم (تومان)</span>
+          <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">{t("admin.shipping.pricePerKg")}</span>
           <input type="number" min={0} value={form.price_per_kg} onChange={(e) => setField("price_per_kg", e.target.value)} className={INPUT_CLASS} />
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">ارسال رایگان از (تومان، اختیاری)</span>
+          <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">{t("admin.shipping.freeOver")}</span>
           <input type="number" min={0} value={form.free_over_amount} onChange={(e) => setField("free_over_amount", e.target.value)} className={INPUT_CLASS} />
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">حداکثر وزن مرسوله (کیلوگرم، اختیاری)</span>
+          <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">{t("admin.shipping.maxWeightLimit")}</span>
           <input type="number" min={0} value={form.max_weight_limit} onChange={(e) => setField("max_weight_limit", e.target.value)} className={INPUT_CLASS} />
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">مدت ارسال (روز، اختیاری)</span>
+          <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">{t("admin.shipping.estimatedDays")}</span>
           <input type="number" min={0} value={form.estimated_days} onChange={(e) => setField("estimated_days", e.target.value)} className={INPUT_CLASS} />
         </label>
 
@@ -174,33 +258,33 @@ export function AdminShippingRoutesPanel() {
             disabled={saveRoute.isPending}
             className="h-10 cursor-pointer rounded-xl bg-orange-300 px-5 text-sm font-dana text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            {editingId ? "ذخیره ویرایش" : "افزودن قانون مسیر"}
+            {editingId ? t("admin.shipping.saveEdit") : t("admin.shipping.addRoute")}
           </button>
           {editingId && (
             <button type="button" onClick={resetForm} className={ADMIN_SECONDARY_ACTION_CLASS}>
-              لغو ویرایش
+              {t("admin.shipping.cancelEdit")}
             </button>
           )}
           {error && <p className="text-sm font-dana text-red-500">{error}</p>}
         </div>
       </form>
 
-      {isLoading && <p className="font-dana text-zinc-500">در حال بارگذاری...</p>}
-      {isError && <p className="font-dana text-red-500">بارگذاری قوانین مسیر ناموفق بود.</p>}
+      {isLoading && <p className="font-dana text-zinc-500">{t("admin.shipping.loading")}</p>}
+      {isError && <p className="font-dana text-red-500">{t("admin.shipping.routeLoadError")}</p>}
 
       {!isLoading && !isError && (
         <div className="overflow-x-auto rounded-2xl border border-zinc-200 dark:border-zinc-700">
           <table className="min-w-full text-sm font-dana text-zinc-700 dark:text-zinc-200">
             <thead className="bg-zinc-50 text-xs text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
               <tr>
-                <th className="px-3 py-2 text-right">روش</th>
-                <th className="px-3 py-2 text-right">مبدا</th>
-                <th className="px-3 py-2 text-right">مقصد</th>
-                <th className="px-3 py-2 text-right">قیمت پایه</th>
-                <th className="px-3 py-2 text-right">هر کیلو</th>
-                <th className="px-3 py-2 text-right">رایگان از</th>
-                <th className="px-3 py-2 text-right">حداکثر وزن</th>
-                <th className="px-3 py-2 text-right">روز</th>
+                <th className="px-3 py-2 text-right">{t("admin.shipping.colMethod")}</th>
+                <th className="px-3 py-2 text-right">{t("admin.shipping.colFrom")}</th>
+                <th className="px-3 py-2 text-right">{t("admin.shipping.colTo")}</th>
+                <th className="px-3 py-2 text-right">{t("admin.shipping.colBasePrice")}</th>
+                <th className="px-3 py-2 text-right">{t("admin.shipping.colPerKg")}</th>
+                <th className="px-3 py-2 text-right">{t("admin.shipping.colFreeOver")}</th>
+                <th className="px-3 py-2 text-right">{t("admin.shipping.colMaxWeight")}</th>
+                <th className="px-3 py-2 text-right">{t("admin.shipping.colDays")}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
@@ -208,7 +292,7 @@ export function AdminShippingRoutesPanel() {
               {routes.length === 0 && (
                 <tr>
                   <td colSpan={9} className="px-3 py-6 text-center text-zinc-500">
-                    قانونی ثبت نشده است
+                    {t("admin.shipping.routeEmpty")}
                   </td>
                 </tr>
               )}
@@ -233,14 +317,14 @@ export function AdminShippingRoutesPanel() {
                         }}
                         className="cursor-pointer text-orange-300 hover:underline"
                       >
-                        ویرایش
+                        {t("common.edit")}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(route)}
                         className="cursor-pointer text-red-500 hover:underline"
                       >
-                        حذف
+                        {t("common.delete")}
                       </button>
                     </div>
                   </td>

@@ -2669,6 +2669,7 @@ export function AdminProductForm({
                         href={{
                           pathname: "/admin/shipping-routes",
                           query: {
+                            tab: "methods",
                             returnTo: `${pathname}?tab=${activeTab}`,
                           },
                         }}
