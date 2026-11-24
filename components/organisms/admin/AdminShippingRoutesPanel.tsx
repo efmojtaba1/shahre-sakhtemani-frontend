@@ -215,8 +215,9 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       key: "name",
       header: t("admin.shipping.columnName"),
       align: "start" as const,
+      className: "whitespace-nowrap",
       render: (method: AdminShippingMethod) => (
-        <div className="flex flex-col gap-0.5">
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <span className="font-dana-medium text-zinc-700 dark:text-white">
             {shippingMethodName(method)}
           </span>
@@ -230,6 +231,7 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       key: "type",
       header: t("admin.shipping.columnType"),
       align: "center" as const,
+      className: "whitespace-nowrap",
       render: (method: AdminShippingMethod) => (
         <span className="text-zinc-600 dark:text-zinc-300">
           {shippingTypeLabel(t, method.type, method.type_label)}
@@ -240,6 +242,7 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       key: "base_cost",
       header: t("admin.shipping.columnBaseCost"),
       align: "center" as const,
+      className: "whitespace-nowrap",
       render: (method: AdminShippingMethod) => (
         <span className="tabular-nums">{formatAmountDigits(method.base_cost, locale)}</span>
       ),
@@ -248,6 +251,7 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       key: "max_weight",
       header: t("admin.shipping.columnMaxWeight"),
       align: "center" as const,
+      className: "whitespace-nowrap",
       render: (method: AdminShippingMethod) => (
         <span className="tabular-nums">
           {method.max_weight === null ? "—" : ensureDigitsForLocale(String(method.max_weight), locale)}
@@ -258,6 +262,7 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       key: "routes_count",
       header: t("admin.shipping.columnRoutes"),
       align: "center" as const,
+      className: "whitespace-nowrap",
       render: (method: AdminShippingMethod) => (
         <span className="tabular-nums">{ensureDigitsForLocale(String(method.routes_count), locale)}</span>
       ),
@@ -266,6 +271,7 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       key: "is_active",
       header: t("admin.shipping.columnStatus"),
       align: "center" as const,
+      className: "whitespace-nowrap",
       render: (method: AdminShippingMethod) => (
         <span
           className={
@@ -306,7 +312,12 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
   }
 
   return (
-    <AdminListWithScrollbarRail contentKey={`${search}-${filtered.length}`} snapOnMobile>
+    <AdminListWithScrollbarRail
+      contentKey={`${search}-${filtered.length}`}
+      scrollableX
+      snapOnMobile
+    >
+      {/* ستون‌ها یک‌خطی‌اند؛ در عرض کمتر از جدول، اسکرول افقی جای شکستن متن */}
       <DataTable
         columns={columns}
         data={filtered}
@@ -314,7 +325,7 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
         scrollable={false}
         stickyHeader
         wrapperClassName="rounded-none border-0"
-        tableClassName="min-w-[46rem]"
+        tableClassName="min-w-[54rem]"
       />
     </AdminListWithScrollbarRail>
   );
@@ -361,24 +372,28 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "method",
       header: t("admin.shipping.colMethod"),
       align: "start" as const,
+      className: "whitespace-nowrap",
       render: (route: AdminShippingRoute) => route.shipping_method_name ?? "—",
     },
     {
       key: "from",
       header: t("admin.shipping.colFrom"),
       align: "center" as const,
+      className: "whitespace-nowrap",
       render: (route: AdminShippingRoute) => route.from_city_name ?? "—",
     },
     {
       key: "to",
       header: t("admin.shipping.colTo"),
       align: "center" as const,
+      className: "whitespace-nowrap",
       render: (route: AdminShippingRoute) => route.to_city_name ?? "—",
     },
     {
       key: "base_price",
       header: t("admin.shipping.colBasePrice"),
       align: "center" as const,
+      className: "whitespace-nowrap",
       render: (route: AdminShippingRoute) => (
         <span className="tabular-nums">{formatAmountDigits(route.base_price, locale)}</span>
       ),
@@ -387,6 +402,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "per_kg",
       header: t("admin.shipping.colPerKg"),
       align: "center" as const,
+      className: "whitespace-nowrap",
       render: (route: AdminShippingRoute) => (
         <span className="tabular-nums">{formatAmountDigits(route.price_per_kg, locale)}</span>
       ),
@@ -395,6 +411,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "free_over",
       header: t("admin.shipping.colFreeOver"),
       align: "center" as const,
+      className: "whitespace-nowrap",
       render: (route: AdminShippingRoute) => (
         <span className="tabular-nums">
           {route.free_over_amount === null
@@ -407,6 +424,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "max_weight",
       header: t("admin.shipping.colMaxWeight"),
       align: "center" as const,
+      className: "whitespace-nowrap",
       render: (route: AdminShippingRoute) => (
         <span className="tabular-nums">
           {route.max_weight_limit === null
@@ -419,6 +437,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "days",
       header: t("admin.shipping.colDays"),
       align: "center" as const,
+      className: "whitespace-nowrap",
       render: (route: AdminShippingRoute) => (
         <span className="tabular-nums">
           {route.estimated_days === null
@@ -458,7 +477,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
           data={filtered}
           dir="rtl"
           scrollable
-          tableClassName="min-w-[46rem]"
+          tableClassName="min-w-[64rem]"
         />
       )}
     </div>

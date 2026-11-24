@@ -28,7 +28,7 @@ function SupplierOriginRow({ supplierId, shopName, initialCityId }: { supplierId
 
   return (
     <tr className="border-t border-zinc-100 dark:border-zinc-800">
-      <td className="px-3 py-2">{shopName ?? "—"}</td>
+      <td className="px-3 py-2 whitespace-nowrap">{shopName ?? "—"}</td>
       <td className="px-3 py-2">
         <AdminCityPicker
           label=""
@@ -39,12 +39,12 @@ function SupplierOriginRow({ supplierId, shopName, initialCityId }: { supplierId
           }}
         />
       </td>
-      <td className="px-3 py-2">
+      <td className="px-3 py-2 text-center">
         <button
           type="button"
           onClick={save}
           disabled={!dirty || !cityId || updateCity.isPending}
-          className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
+          className={`${ADMIN_SECONDARY_ACTION_CLASS} whitespace-nowrap disabled:opacity-50`}
         >
           {t("common.save")}
         </button>
@@ -88,7 +88,9 @@ export function AdminSupplierOriginCitiesSection({ embedded = false }: { embedde
               <tr>
                 <th className="px-3 py-2 text-right">{t("admin.shipping.originsSupplier")}</th>
                 <th className="px-3 py-2 text-right">{t("admin.shipping.originsCity")}</th>
-                <th className="px-3 py-2" />
+                <th className="px-3 py-2 text-center">
+                  {t("admin.shipping.columnActions")}
+                </th>
               </tr>
             </thead>
             <tbody>
