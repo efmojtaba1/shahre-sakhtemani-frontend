@@ -7,6 +7,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAdminSupplierOrigins, useUpdateSupplierCity } from "@/hooks/queries/use-admin-shipping";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { toApiError } from "@/lib/api/client";
+import { ensureDigitsForLocale } from "@/lib/i18n/format";
 
 function SupplierOriginRow({ supplierId, shopName, initialCityId }: { supplierId: number; shopName: string | null; initialCityId: number | null }) {
   const { t } = useLocale();
@@ -58,7 +59,7 @@ function SupplierOriginRow({ supplierId, shopName, initialCityId }: { supplierId
  * سربرگ تکراری (عنوان/توضیح) نمایش داده نمی‌شود چون تب خودش عنوان را دارد.
  */
 export function AdminSupplierOriginCitiesSection({ embedded = false }: { embedded?: boolean } = {}) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [page, setPage] = useState(1);
   const { data, isLoading, isError } = useAdminSupplierOrigins(page);
   const suppliers = data?.data ?? [];
@@ -117,7 +118,10 @@ export function AdminSupplierOriginCitiesSection({ embedded = false }: { embedde
             {t("admin.shipping.prev")}
           </button>
           <span className="text-zinc-500">
-            {t("admin.shipping.pageOf", { page, lastPage })}
+            {t("admin.shipping.pageOf", {
+              page: ensureDigitsForLocale(String(page), locale),
+              lastPage: ensureDigitsForLocale(String(lastPage), locale),
+            })}
           </span>
           <button type="button" disabled={page >= lastPage} onClick={() => setPage((p) => p + 1)} className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}>
             {t("admin.shipping.next")}

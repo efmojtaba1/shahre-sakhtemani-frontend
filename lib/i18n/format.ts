@@ -213,6 +213,22 @@ export function parseAmountInput(input: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+/**
+ * ورودی عددی متنی را به رشتهٔ لاتین امن تبدیل می‌کند (state همیشه لاتین می‌ماند).
+ * ارقام فارسی/عربی نرمال می‌شوند و کاراکترهای غیرمجاز حذف؛ در حالت اعشاری
+ * فقط یک نقطه نگه داشته می‌شود. نمایش با `ensureDigitsForLocale` انجام می‌شود.
+ */
+export function sanitizeNumericInput(
+  raw: string,
+  options?: { allowDecimal?: boolean }
+): string {
+  // جداکنندهٔ اعشار فارسی/عربی (٫ U+066B) و کامای هزارگان (٬ U+066C) هم نرمال می‌شوند
+  const latin = normalizeAmountDigits(normalizeNumberSeparators(raw));
+  if (!options?.allowDecimal) return latin.replace(/\D/g, "");
+  const [head, ...rest] = latin.replace(/[^\d.]/g, "").split(".");
+  return rest.length > 0 ? `${head}.${rest.join("")}` : head;
+}
+
 /** نمایش مبلغ با جداکننده هزارگان برای فیلد ورودی */
 export function formatAmountDigits(
   amount: number,

@@ -24,6 +24,11 @@ import { shippingTypeLabel } from "@/lib/admin-shipping-type-label";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { toApiError } from "@/lib/api/client";
+import {
+  ensureDigitsForLocale,
+  formatAmountDigits,
+  normalizeAmountDigits,
+} from "@/lib/i18n/format";
 
 /** تب‌های صفحهٔ ارسال: کاتالوگ روش‌ها + مسیرهای بین شهرها + شهر انبار تامین‌کنندگان */
 type ShippingTab = "methods" | "routes" | "origins";
@@ -164,7 +169,7 @@ export function AdminShippingRoutesPanel() {
 
 /** فهرست روش‌های ارسال — جستجو روی عنوان هر سه زبان و کد */
 function ShippingMethodsList({ search, backQuery }: { search: string; backQuery: string }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const { data, isLoading, isError, refetch } = useAdminShippingMethods();
   const methods = useMemo(() => data?.methods ?? [], [data]);
@@ -236,7 +241,7 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       header: t("admin.shipping.columnBaseCost"),
       align: "center" as const,
       render: (method: AdminShippingMethod) => (
-        <span className="tabular-nums">{method.base_cost.toLocaleString("en-US")}</span>
+        <span className="tabular-nums">{formatAmountDigits(method.base_cost, locale)}</span>
       ),
     },
     {
@@ -244,7 +249,9 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       header: t("admin.shipping.columnMaxWeight"),
       align: "center" as const,
       render: (method: AdminShippingMethod) => (
-        <span className="tabular-nums">{method.max_weight ?? "—"}</span>
+        <span className="tabular-nums">
+          {method.max_weight === null ? "—" : ensureDigitsForLocale(String(method.max_weight), locale)}
+        </span>
       ),
     },
     {
@@ -252,7 +259,7 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       header: t("admin.shipping.columnRoutes"),
       align: "center" as const,
       render: (method: AdminShippingMethod) => (
-        <span className="tabular-nums">{method.routes_count}</span>
+        <span className="tabular-nums">{ensureDigitsForLocale(String(method.routes_count), locale)}</span>
       ),
     },
     {
@@ -315,13 +322,14 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
 
 /** فهرست مسیرهای ارسال — جستجو روی روش، مبدا و مقصد */
 function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: string }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const { data: routes = [], isLoading, isError } = useAdminShippingRoutes();
   const remove = useDeleteShippingRoute();
 
   const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    // ارقام فارسی/عربی جستجو نرمال می‌شود تا جستجوی «۱۲۰۰۰۰» قیمت لاتین را هم پیدا کند
+    const term = normalizeAmountDigits(search.trim().toLowerCase());
     if (!term) return routes;
     return routes.filter((route) =>
       [
@@ -372,7 +380,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       header: t("admin.shipping.colBasePrice"),
       align: "center" as const,
       render: (route: AdminShippingRoute) => (
-        <span className="tabular-nums">{route.base_price.toLocaleString("en-US")}</span>
+        <span className="tabular-nums">{formatAmountDigits(route.base_price, locale)}</span>
       ),
     },
     {
@@ -380,7 +388,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       header: t("admin.shipping.colPerKg"),
       align: "center" as const,
       render: (route: AdminShippingRoute) => (
-        <span className="tabular-nums">{route.price_per_kg.toLocaleString("en-US")}</span>
+        <span className="tabular-nums">{formatAmountDigits(route.price_per_kg, locale)}</span>
       ),
     },
     {
@@ -388,7 +396,11 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       header: t("admin.shipping.colFreeOver"),
       align: "center" as const,
       render: (route: AdminShippingRoute) => (
-        <span className="tabular-nums">{route.free_over_amount?.toLocaleString("en-US") ?? "—"}</span>
+        <span className="tabular-nums">
+          {route.free_over_amount === null
+            ? "—"
+            : formatAmountDigits(route.free_over_amount, locale)}
+        </span>
       ),
     },
     {
@@ -396,7 +408,11 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       header: t("admin.shipping.colMaxWeight"),
       align: "center" as const,
       render: (route: AdminShippingRoute) => (
-        <span className="tabular-nums">{route.max_weight_limit ?? "—"}</span>
+        <span className="tabular-nums">
+          {route.max_weight_limit === null
+            ? "—"
+            : ensureDigitsForLocale(String(route.max_weight_limit), locale)}
+        </span>
       ),
     },
     {
@@ -404,7 +420,11 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       header: t("admin.shipping.colDays"),
       align: "center" as const,
       render: (route: AdminShippingRoute) => (
-        <span className="tabular-nums">{route.estimated_days ?? "—"}</span>
+        <span className="tabular-nums">
+          {route.estimated_days === null
+            ? "—"
+            : ensureDigitsForLocale(String(route.estimated_days), locale)}
+        </span>
       ),
     },
     {

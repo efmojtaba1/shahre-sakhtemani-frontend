@@ -21,6 +21,7 @@ import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
+import { ensureDigitsForLocale, sanitizeNumericInput } from "@/lib/i18n/format";
 
 const FORM_GRID_CLASS = "grid gap-2 lg:grid-cols-[4fr_4fr]";
 
@@ -88,7 +89,7 @@ export interface AdminShippingRouteFormProps {
  * دو ستون ۴fr، دکمهٔ بازگشت در سربرگ و دکمهٔ ثبت تمام‌عرض.
  */
 export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippingRouteFormProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const { data: methodsData } = useAdminShippingMethods();
   const methods = methodsData?.methods ?? [];
@@ -235,10 +236,16 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
               />
             </div>
 
+            {/* وزن و روز: نمایش با ارقام زبان جاری، state همیشه لاتین */}
             <Input
               label={t("admin.shipping.maxWeightLimit")}
-              value={value.max_weight_limit}
-              onChange={(e) => setField("max_weight_limit", e.target.value)}
+              value={ensureDigitsForLocale(value.max_weight_limit, locale)}
+              onChange={(e) =>
+                setField(
+                  "max_weight_limit",
+                  sanitizeNumericInput(e.target.value, { allowDecimal: true })
+                )
+              }
               type="text"
               inputMode="decimal"
               dir="ltr"
@@ -248,8 +255,10 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
 
             <Input
               label={t("admin.shipping.estimatedDays")}
-              value={value.estimated_days}
-              onChange={(e) => setField("estimated_days", e.target.value)}
+              value={ensureDigitsForLocale(value.estimated_days, locale)}
+              onChange={(e) =>
+                setField("estimated_days", sanitizeNumericInput(e.target.value))
+              }
               type="text"
               inputMode="numeric"
               dir="ltr"

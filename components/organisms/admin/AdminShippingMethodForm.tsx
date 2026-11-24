@@ -20,6 +20,7 @@ import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
+import { ensureDigitsForLocale, sanitizeNumericInput } from "@/lib/i18n/format";
 
 /**
  * ردیف‌های فرم روش ارسال — مثل فرم محصول دو ستون ۴fr دارد؛
@@ -86,7 +87,7 @@ export interface AdminShippingMethodFormProps {
  * بازگشت در سربرگ، دکمهٔ ثبت تمام‌عرض با استایل دکمهٔ فرم محصول.
  */
 export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShippingMethodFormProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const { data, isLoading } = useAdminShippingMethods();
   const types = data?.types ?? [];
@@ -233,10 +234,13 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
               />
             </div>
 
+            {/* وزن: نمایش با ارقام زبان جاری، state همیشه لاتین */}
             <Input
               label={t("admin.shipping.maxWeight")}
-              value={value.max_weight}
-              onChange={(e) => setField("max_weight", e.target.value)}
+              value={ensureDigitsForLocale(value.max_weight, locale)}
+              onChange={(e) =>
+                setField("max_weight", sanitizeNumericInput(e.target.value, { allowDecimal: true }))
+              }
               type="text"
               inputMode="decimal"
               dir="ltr"
