@@ -162,8 +162,9 @@ export function AdminSupplierOriginCitiesSection({
             stickyHeader
             keepHeaderWhenEmpty
             emptyMessage={search.trim() ? t("common.noData") : t("admin.shipping.originsEmpty")}
+            fillHeightWhenEmpty
             wrapperClassName="rounded-none border-0"
-            tableClassName="min-w-[42rem]"
+            tableClassName="min-w-full"
           />
         </AdminListWithScrollbarRail>
       )}

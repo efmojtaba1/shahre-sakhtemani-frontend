@@ -340,8 +340,9 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
         stickyHeader
         keepHeaderWhenEmpty
         emptyMessage={search.trim() ? t("common.noData") : t("admin.shipping.empty")}
+        fillHeightWhenEmpty
         wrapperClassName="rounded-none border-0"
-        tableClassName="min-w-[54rem]"
+        tableClassName="min-w-full"
       />
     </AdminListWithScrollbarRail>
   );
