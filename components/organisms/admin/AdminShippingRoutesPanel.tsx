@@ -466,8 +466,12 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "actions",
       header: t("admin.shipping.columnActions"),
       align: "center" as const,
+      // عرض ثابت: با کلاس صریح، DataTable دیگر ستون عملیات را ۲۸٪ عرض جدول نمی‌کند
+      // !px-3 برای کم‌کردن پدینگ سلول عملیات و جا شدن جدول در قاب بدون اسکرول
+      className: "w-[10.5rem] !px-3",
       render: (route: AdminShippingRoute) => (
-        <div className="flex justify-center">
+        // min-w روی ردیف دکمه‌ها تا در عرض کم، «ویرایش» و «حذف» زیر هم نیفتند
+        <div className="flex min-w-[8.75rem] justify-center">
           <AdminCatalogTableActions
             isEditing={false}
             onSave={() => {}}
@@ -497,8 +501,9 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
         stickyHeader
         keepHeaderWhenEmpty
         emptyMessage={search.trim() ? t("common.noData") : t("admin.shipping.routeEmpty")}
+        fillHeightWhenEmpty
         wrapperClassName="rounded-none border-0"
-        tableClassName="min-w-[64rem]"
+        tableClassName="min-w-full"
       />
     </AdminListWithScrollbarRail>
   );

@@ -37,6 +37,11 @@ interface DataTableProps<T> {
    * بیرونی‌شان باید همیشه دیده شود.
    */
   keepHeaderWhenEmpty?: boolean;
+  /**
+   * وقتی داده‌ای نیست، جدول تمام ارتفاع ظرف را پر کند تا پیام خالی در
+   * وسطِ کادر (نه چسبیده به بالا) دیده شود. فقط با `keepHeaderWhenEmpty`.
+   */
+  fillHeightWhenEmpty?: boolean;
 }
 
 const CELL_CLASS =
@@ -93,6 +98,7 @@ export function DataTable<T extends { id: number | string }>({
   dir,
   stickyHeader = false,
   keepHeaderWhenEmpty = false,
+  fillHeightWhenEmpty = false,
 }: DataTableProps<T>) {
   const cellPad = compact ? "px-2 py-2.5" : "px-5 py-3.5";
   const cellClass = compact
@@ -114,13 +120,20 @@ export function DataTable<T extends { id: number | string }>({
       ? "overflow-visible"
       : "list-scroll-x overflow-x-auto";
 
+  // پرکردن ارتفاع ظرف فقط در حالت خالی معنا دارد
+  const fillHeight = fillHeightWhenEmpty && data.length === 0;
+
   return (
     <div
-      className={`${wrapperOverflow} rounded-2xl border border-gray-100 dark:border-white/10 ${wrapperClassName}`.trim()}
+      className={`${wrapperOverflow} rounded-2xl border border-gray-100 dark:border-white/10 ${
+        fillHeight ? "flex min-h-0 flex-1 flex-col" : ""
+      } ${wrapperClassName}`.trim()}
     >
       <table
         dir={dir}
-        className={`w-full border-collapse text-sm font-dana ${tableClassName}`.trim()}
+        className={`w-full border-collapse text-sm font-dana ${tableClassName}${
+          fillHeight ? " h-full" : ""
+        }`.trim()}
       >
         <thead>
           <tr className={stickyHeader ? "" : "bg-gray-50 dark:bg-zinc-800"}>
