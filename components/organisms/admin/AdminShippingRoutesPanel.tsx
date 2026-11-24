@@ -20,7 +20,6 @@ import {
   type AdminShippingMethod,
   type AdminShippingRoute,
 } from "@/hooks/queries/use-admin-shipping";
-import { shippingTypeLabel } from "@/lib/admin-shipping-type-label";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { toApiError } from "@/lib/api/client";
@@ -121,20 +120,20 @@ export function AdminShippingRoutesPanel() {
         </div>
       </div>
 
-      {/* تب شهر انبار جستجو ندارد — نوار سرچ فقط برای روش‌ها/مسیرها */}
-      {tab !== "origins" && (
-        <div className="shrink-0">
-          <AdminPanelSearchBar
-            value={search}
-            onChange={setSearch}
-            placeholder={
-              tab === "methods"
-                ? t("admin.shipping.searchMethodsPlaceholder")
-                : t("admin.shipping.searchRoutesPlaceholder")
-            }
-          />
-        </div>
-      )}
+      {/* یک نوار سرچ برای هر سه تب — در تب شهر انبار نام تامین‌کننده جستجو می‌شود */}
+      <div className="shrink-0">
+        <AdminPanelSearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder={
+            tab === "methods"
+              ? t("admin.shipping.searchMethodsPlaceholder")
+              : tab === "routes"
+                ? t("admin.shipping.searchRoutesPlaceholder")
+                : t("admin.shipping.searchOriginsPlaceholder")
+          }
+        />
+      </div>
 
       <div className="flex shrink-0 items-stretch gap-1.5" role="tablist">
         {SHIPPING_TABS.map((item, idx) => (
@@ -158,9 +157,7 @@ export function AdminShippingRoutesPanel() {
         {tab === "methods" && <ShippingMethodsList search={search} backQuery={backQuery} />}
         {tab === "routes" && <ShippingRoutesList search={search} backQuery={backQuery} />}
         {tab === "origins" && (
-          <div className="dropdown-scroll flex min-h-0 flex-1 flex-col overflow-y-auto pe-1">
-            <AdminSupplierOriginCitiesSection embedded />
-          </div>
+          <AdminSupplierOriginCitiesSection embedded search={search} />
         )}
       </div>
     </div>
@@ -217,24 +214,8 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       align: "start" as const,
       className: "whitespace-nowrap",
       render: (method: AdminShippingMethod) => (
-        <div className="flex items-center gap-2 whitespace-nowrap">
-          <span className="font-dana-medium text-zinc-700 dark:text-white">
-            {shippingMethodName(method)}
-          </span>
-          <span className="text-xs text-zinc-400" dir="ltr">
-            {method.code}
-          </span>
-        </div>
-      ),
-    },
-    {
-      key: "type",
-      header: t("admin.shipping.columnType"),
-      align: "center" as const,
-      className: "whitespace-nowrap",
-      render: (method: AdminShippingMethod) => (
-        <span className="text-zinc-600 dark:text-zinc-300">
-          {shippingTypeLabel(t, method.type, method.type_label)}
+        <span className="font-dana-medium text-zinc-700 dark:text-white">
+          {shippingMethodName(method)}
         </span>
       ),
     },
@@ -463,23 +444,32 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
     },
   ];
 
+  if (filtered.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-zinc-300 p-6 text-center dark:border-zinc-700">
+        <p className="font-dana text-sm text-zinc-500 dark:text-zinc-400">
+          {search.trim() ? t("common.noData") : t("admin.shipping.routeEmpty")}
+        </p>
+      </div>
+    );
+  }
+
+  // همان ساختار فهرست روش‌ها: ریل اسکرول کنار جدول و پرکردن تمام ارتفاع
   return (
-    <div className="dropdown-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pe-1">
-      {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 p-6 text-center dark:border-zinc-700">
-          <p className="font-dana text-sm text-zinc-500 dark:text-zinc-400">
-            {search.trim() ? t("common.noData") : t("admin.shipping.routeEmpty")}
-          </p>
-        </div>
-      ) : (
-        <DataTable
-          columns={columns}
-          data={filtered}
-          dir="rtl"
-          scrollable
-          tableClassName="min-w-[64rem]"
-        />
-      )}
-    </div>
+    <AdminListWithScrollbarRail
+      contentKey={`${search}-${filtered.length}`}
+      scrollableX
+      snapOnMobile
+    >
+      <DataTable
+        columns={columns}
+        data={filtered}
+        dir="rtl"
+        scrollable={false}
+        stickyHeader
+        wrapperClassName="rounded-none border-0"
+        tableClassName="min-w-[64rem]"
+      />
+    </AdminListWithScrollbarRail>
   );
 }

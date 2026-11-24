@@ -162,17 +162,60 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
-          {mode === "edit"
-            ? t("admin.shipping.methodFormEdit")
-            : t("admin.shipping.submitMethodCreate")}
-        </h2>
-        <Link href={backHref} className={ADMIN_SECONDARY_ACTION_CLASS}>
-          <span className="max-lg:hidden">
-            <AdminBackIcon />
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+            {mode === "edit"
+              ? t("admin.shipping.methodFormEdit")
+              : t("admin.shipping.submitMethodCreate")}
+          </h2>
+          {/* بج وضعیت فعلی روش — فقط نمایش؛ تغییرش با دو دکمهٔ هدر */}
+          <span
+            className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-dana ${
+              value.is_active
+                ? "border-emerald-300/60 bg-emerald-300/10 text-emerald-600 dark:text-emerald-300"
+                : "border-gray-200 bg-gray-50 text-zinc-500 dark:border-white/10 dark:bg-white/5 dark:text-zinc-400"
+            }`}
+          >
+            {value.is_active ? t("admin.shipping.active") : t("admin.shipping.inactive")}
           </span>
-          <span>{t("common.back")}</span>
-        </Link>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {/* فعال/غیرفعال کنار دکمهٔ بازگشت */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-pressed={value.is_active}
+              onClick={() => setField("is_active", true)}
+              className={`h-9 cursor-pointer rounded-xl border px-3 text-xs font-dana transition-colors ${
+                value.is_active
+                  ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
+                  : "border-gray-100 text-zinc-600 hover:border-orange-300/50 dark:border-white/10 dark:text-gray-300"
+              }`}
+            >
+              {t("admin.shipping.active")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={!value.is_active}
+              onClick={() => setField("is_active", false)}
+              className={`h-9 cursor-pointer rounded-xl border px-3 text-xs font-dana transition-colors ${
+                !value.is_active
+                  ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
+                  : "border-gray-100 text-zinc-600 hover:border-orange-300/50 dark:border-white/10 dark:text-gray-300"
+              }`}
+            >
+              {t("admin.shipping.inactive")}
+            </button>
+          </div>
+
+          <Link href={backHref} className={ADMIN_SECONDARY_ACTION_CLASS}>
+            <span className="max-lg:hidden">
+              <AdminBackIcon />
+            </span>
+            <span>{t("common.back")}</span>
+          </Link>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className={FORM_PANEL_CLASS}>
@@ -215,13 +258,14 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
               </span>
             </label>
 
+            {/* کد: بدون fillHeight و بدون ارتفاع دستی — دقیقاً هم‌اندازهٔ فیلدهای
+                دیگر (که با کشیده شدن به ارتفاع ردیف همان اندازه را می‌گیرند) */}
             <Input
               label={t("admin.shipping.code")}
               value={value.code}
               onChange={(e) => setField("code", e.target.value)}
               placeholder="tipax"
               dir="ltr"
-              fillHeight
             />
 
             <div className="flex flex-col gap-1.5">
@@ -259,37 +303,6 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
               />
             </div>
 
-            {/* وضعیت: ردیف کامل — دو دکمهٔ فعال/غیرفعال هم‌عرض بقیهٔ فرم */}
-            <div className="flex flex-col gap-1.5 lg:col-span-2">
-              <span className={FIELD_LABEL_CLASS}>{t("admin.shipping.status")}</span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  aria-pressed={value.is_active}
-                  onClick={() => setField("is_active", true)}
-                  className={`h-11 flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
-                    value.is_active
-                      ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
-                      : "border-gray-100 text-zinc-600 hover:border-orange-300/50 dark:border-white/10 dark:text-gray-300"
-                  }`}
-                >
-                  {t("admin.shipping.active")}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={!value.is_active}
-                  onClick={() => setField("is_active", false)}
-                  className={`h-11 flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
-                    !value.is_active
-                      ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
-                      : "border-gray-100 text-zinc-600 hover:border-orange-300/50 dark:border-white/10 dark:text-gray-300"
-                  }`}
-                >
-                  {t("admin.shipping.inactive")}
-                </button>
-              </div>
-              <span className={FIELD_HINT_CLASS}>{t("admin.shipping.statusHint")}</span>
-            </div>
           </div>
 
           {error && <p className="mt-3 text-sm font-dana text-red-500">{error}</p>}

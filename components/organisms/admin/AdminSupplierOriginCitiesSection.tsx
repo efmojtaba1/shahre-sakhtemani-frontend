@@ -3,72 +3,129 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
 import { AdminCityPicker } from "@/components/molecules/admin/AdminCityPicker";
+import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { useAdminSupplierOrigins, useUpdateSupplierCity } from "@/hooks/queries/use-admin-shipping";
+import {
+  useAdminSupplierOrigins,
+  useUpdateSupplierCity,
+  type AdminSupplierOrigin,
+} from "@/hooks/queries/use-admin-shipping";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { toApiError } from "@/lib/api/client";
 import { ensureDigitsForLocale } from "@/lib/i18n/format";
 
-function SupplierOriginRow({ supplierId, shopName, initialCityId }: { supplierId: number; shopName: string | null; initialCityId: number | null }) {
-  const { t } = useLocale();
-  const [cityId, setCityId] = useState<number | null>(initialCityId);
-  const [dirty, setDirty] = useState(false);
+/** وضعیت ویرایش‌نشدهٔ یک ردیف در نقشهٔ تغییرات محلی */
+type RowEdit = { cityId: number | null; dirty: boolean };
+
+/**
+ * فهرست تامین‌کنندگان با شهر انبار — هم‌ساختار فهرست روش‌های ارسال:
+ * سربرگ ستون‌ها، ریل اسکرول کنار لیست و پرکردن تمام ارتفاع فرم؛ اگر ردیف‌ها
+ * از ارتفاع بیشتر شوند فقط بدنهٔ لیست اسکرول می‌خورد.
+ *
+ * `embedded` = داخل تب صفحهٔ روش‌ها/مسیرهای ارسال رندر می‌شود؛ در این حالت
+ * سربرگ تکراری (عنوان/توضیح) نمایش داده نمی‌شود چون تب خودش عنوان را دارد.
+ * جستجوی نام تامین‌کننده روی سرور انجام می‌شود (`search`).
+ */
+export function AdminSupplierOriginCitiesSection({
+  embedded = false,
+  search = "",
+}: {
+  embedded?: boolean;
+  search?: string;
+} = {}) {
+  const { t, locale } = useLocale();
+  const [page, setPage] = useState(1);
+  // تغییرات محلی هر ردیف — با عوض شدن داده از سرور (بعد از ذخیره/رفرش) پاک می‌شود
+  const [edits, setEdits] = useState<Record<number, RowEdit>>({});
+  // عبارت جستجوی قبلی — با تغییرش صفحه و ویرایش‌های محلی صفر می‌شوند
+  const [lastSearch, setLastSearch] = useState(search);
+  const { data, isLoading, isError, refetch } = useAdminSupplierOrigins(page, search);
   const updateCity = useUpdateSupplierCity();
 
-  async function save() {
+  const suppliers = data?.data ?? [];
+  const lastPage = data?.meta.last_page ?? 1;
+
+  // الگوی «تنظیم state هنگام تغییر پراپ» در رندر (بدون effect و رندر آبشاری)
+  if (lastSearch !== search) {
+    setLastSearch(search);
+    setPage(1);
+    setEdits({});
+  }
+
+  const cityOf = (supplier: AdminSupplierOrigin) =>
+    edits[supplier.id]?.cityId ?? supplier.city_id;
+  const isDirty = (supplier: AdminSupplierOrigin) => Boolean(edits[supplier.id]?.dirty);
+
+  async function save(supplier: AdminSupplierOrigin) {
+    const cityId = cityOf(supplier);
     if (!cityId) return;
     try {
-      await updateCity.mutateAsync({ supplierId, cityId });
-      setDirty(false);
+      await updateCity.mutateAsync({ supplierId: supplier.id, cityId });
+      setEdits((prev) => ({ ...prev, [supplier.id]: { cityId, dirty: false } }));
       toast.success(t("admin.shipping.originsSaved"));
     } catch (err) {
       toast.error(toApiError(err).message);
     }
   }
 
-  return (
-    <tr className="border-t border-zinc-100 dark:border-zinc-800">
-      <td className="px-3 py-2 whitespace-nowrap">{shopName ?? "—"}</td>
-      <td className="px-3 py-2">
-        <AdminCityPicker
-          label=""
-          value={cityId}
-          onChange={(id) => {
-            setCityId(id);
-            setDirty(true);
-          }}
-        />
-      </td>
-      <td className="px-3 py-2 text-center">
+  const columns = [
+    {
+      key: "supplier",
+      header: t("admin.shipping.originsSupplier"),
+      align: "start" as const,
+      className: "whitespace-nowrap",
+      render: (supplier: AdminSupplierOrigin) => (
+        <span className="font-dana-medium text-zinc-700 dark:text-white">
+          {supplier.shop_name ?? "—"}
+        </span>
+      ),
+    },
+    {
+      key: "city",
+      header: t("admin.shipping.originsCity"),
+      align: "center" as const,
+      render: (supplier: AdminSupplierOrigin) => (
+        <div className="mx-auto w-[16rem] max-w-full">
+          <AdminCityPicker
+            label=""
+            value={cityOf(supplier)}
+            onChange={(id) =>
+              setEdits((prev) => ({
+                ...prev,
+                [supplier.id]: { cityId: id, dirty: true },
+              }))
+            }
+          />
+        </div>
+      ),
+    },
+    {
+      key: "actions",
+      header: t("admin.shipping.columnActions"),
+      align: "center" as const,
+      className: "whitespace-nowrap",
+      render: (supplier: AdminSupplierOrigin) => (
         <button
           type="button"
-          onClick={save}
-          disabled={!dirty || !cityId || updateCity.isPending}
+          onClick={() => void save(supplier)}
+          disabled={
+            !isDirty(supplier) ||
+            !cityOf(supplier) ||
+            (updateCity.isPending && updateCity.variables?.supplierId === supplier.id)
+          }
           className={`${ADMIN_SECONDARY_ACTION_CLASS} whitespace-nowrap disabled:opacity-50`}
         >
           {t("common.save")}
         </button>
-      </td>
-    </tr>
-  );
-}
-
-/**
- * فهرست تامین‌کنندگان با شهر انبار.
- * `embedded` = داخل تب صفحهٔ روش‌ها/مسیرهای ارسال رندر می‌شود؛ در این حالت
- * سربرگ تکراری (عنوان/توضیح) نمایش داده نمی‌شود چون تب خودش عنوان را دارد.
- */
-export function AdminSupplierOriginCitiesSection({ embedded = false }: { embedded?: boolean } = {}) {
-  const { t, locale } = useLocale();
-  const [page, setPage] = useState(1);
-  const { data, isLoading, isError } = useAdminSupplierOrigins(page);
-  const suppliers = data?.data ?? [];
-  const lastPage = data?.meta.last_page ?? 1;
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       {!embedded && (
-        <div>
+        <div className="shrink-0">
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
             {t("admin.shipping.originsTitle")}
           </h2>
@@ -79,44 +136,43 @@ export function AdminSupplierOriginCitiesSection({ embedded = false }: { embedde
       )}
 
       {isLoading && <p className="font-dana text-zinc-500">{t("admin.shipping.loading")}</p>}
-      {isError && <p className="font-dana text-red-500">{t("admin.shipping.originsLoadError")}</p>}
 
-      {!isLoading && !isError && (
-        <div className="overflow-x-auto rounded-2xl border border-zinc-200 dark:border-zinc-700">
-          <table className="min-w-full text-sm font-dana text-zinc-700 dark:text-zinc-200">
-            <thead className="bg-zinc-50 text-xs text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-              <tr>
-                <th className="px-3 py-2 text-right">{t("admin.shipping.originsSupplier")}</th>
-                <th className="px-3 py-2 text-right">{t("admin.shipping.originsCity")}</th>
-                <th className="px-3 py-2 text-center">
-                  {t("admin.shipping.columnActions")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {suppliers.map((supplier) => (
-                <SupplierOriginRow
-                  key={`${supplier.id}-${supplier.city_id ?? "none"}`}
-                  supplierId={supplier.id}
-                  shopName={supplier.shop_name}
-                  initialCityId={supplier.city_id}
-                />
-              ))}
-              {suppliers.length === 0 && (
-                <tr>
-                  <td colSpan={3} className="px-3 py-6 text-center text-zinc-500">
-                    {t("admin.shipping.originsEmpty")}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+      {isError && (
+        <div className="space-y-3">
+          <p className="font-dana text-red-500">{t("admin.shipping.originsLoadError")}</p>
+          <button type="button" onClick={() => refetch()} className={ADMIN_SECONDARY_ACTION_CLASS}>
+            {t("admin.shipping.retry")}
+          </button>
         </div>
       )}
 
+      {!isLoading && !isError && (
+        <AdminListWithScrollbarRail
+          contentKey={`${search}-${page}-${suppliers.length}`}
+          scrollableX
+          snapOnMobile
+        >
+          <DataTable
+            columns={columns}
+            data={suppliers}
+            dir="rtl"
+            scrollable={false}
+            stickyHeader
+            emptyMessage={search.trim() ? t("common.noData") : t("admin.shipping.originsEmpty")}
+            wrapperClassName="rounded-none border-0"
+            tableClassName="min-w-[42rem]"
+          />
+        </AdminListWithScrollbarRail>
+      )}
+
       {lastPage > 1 && (
-        <div className="flex items-center gap-3 text-sm font-dana">
-          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}>
+        <div className="flex shrink-0 items-center gap-3 text-sm font-dana">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => p - 1)}
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
+          >
             {t("admin.shipping.prev")}
           </button>
           <span className="text-zinc-500">
@@ -125,7 +181,12 @@ export function AdminSupplierOriginCitiesSection({ embedded = false }: { embedde
               lastPage: ensureDigitsForLocale(String(lastPage), locale),
             })}
           </span>
-          <button type="button" disabled={page >= lastPage} onClick={() => setPage((p) => p + 1)} className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}>
+          <button
+            type="button"
+            disabled={page >= lastPage}
+            onClick={() => setPage((p) => p + 1)}
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
+          >
             {t("admin.shipping.next")}
           </button>
         </div>

@@ -236,14 +236,19 @@ export interface AdminSupplierOrigin {
   city_id: number | null;
 }
 
-export function useAdminSupplierOrigins(page: number) {
+/** لیست تامین‌کنندگان با شهر انبار — جستجو روی سرور (نام فروشگاه/موبایل/نام/ایمیل) */
+export function useAdminSupplierOrigins(page: number, search = "") {
+  const term = search.trim();
   return useQuery({
-    queryKey: ["admin", "supplierOrigins", page] as const,
-    queryFn: () =>
-      queryFetch<{
+    queryKey: ["admin", "supplierOrigins", page, term] as const,
+    queryFn: () => {
+      const query = new URLSearchParams({ page: String(page) });
+      if (term) query.set("search", term);
+      return queryFetch<{
         data: AdminSupplierOrigin[];
         meta: { current_page: number; last_page: number };
-      }>(`/backend/admin/suppliers?page=${page}`),
+      }>(`/backend/admin/suppliers?${query.toString()}`);
+    },
   });
 }
 

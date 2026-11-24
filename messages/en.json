@@ -466,6 +466,7 @@
       "sameCityHint": "Origin equals destination — this route is only valid for city courier and in-person pickup.",
       "searchMethodsPlaceholder": "Search shipping methods (name or code)",
       "searchRoutesPlaceholder": "Search shipping routes (method, origin or destination)",
+      "searchOriginsPlaceholder": "Search supplier name",
       "newMethod": "New shipping method",
       "newRoute": "New shipping route",
       "methodFormEdit": "Edit shipping method",

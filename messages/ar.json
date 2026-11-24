@@ -466,6 +466,7 @@
       "sameCityHint": "المصدر يساوي الوجهة — هذا المسار صالح فقط للتوصيل داخل المدينة والاستلام الشخصي.",
       "searchMethodsPlaceholder": "بحث عن طريقة الشحن (الاسم أو الرمز)",
       "searchRoutesPlaceholder": "بحث عن مسار الشحن (الطريقة أو المصدر أو الوجهة)",
+      "searchOriginsPlaceholder": "ابحث عن اسم المورّد",
       "newMethod": "طريقة شحن جديدة",
       "newRoute": "مسار شحن جديد",
       "methodFormEdit": "تعديل طريقة الشحن",
