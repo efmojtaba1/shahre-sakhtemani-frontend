@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import Link from "next/link";
@@ -33,12 +33,25 @@ const TAB_CLASS = "min-w-0 flex-[1_1_auto] cursor-pointer overflow-hidden text-e
 const TAB_ACTIVE_CLASS = "bg-orange-300 text-zinc-800 dark:text-zinc-900";
 const TAB_IDLE_CLASS = "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
 
+/** تب‌های صفحه — ترتیب نمایش روش‌ها، مسیرها، شهر انبار تامین‌کنندگان */
+const SHIPPING_TABS: { id: ShippingTab; labelKey: string }[] = [
+  { id: "methods", labelKey: "admin.shipping.tabMethods" },
+  { id: "routes", labelKey: "admin.shipping.tabRoutes" },
+  { id: "origins", labelKey: "admin.shipping.tabOrigins" },
+];
+
+/** جداکنندهٔ عمودی بین تب‌ها — همان کلاس تب‌های فرم ایجاد محصول */
+const TAB_SEPARATOR = () => (
+  <span className="h-4 w-px shrink-0 self-center bg-gray-200 dark:bg-white/10" aria-hidden />
+);
+
 /** دکمهٔ «افزودن» بالای فهرست — همان استایل دکمهٔ «محصول جدید» در فهرست محصولات */
 const ACTION_LINK_CLASS = `${ADMIN_SECONDARY_ACTION_CLASS} max-lg:gap-1 max-lg:px-2 max-lg:py-1.5 max-lg:text-xs`;
 
 /**
  * صفحهٔ «روش‌ها و مسیرهای ارسال» — فهرست + تب، هم‌چیدمان با فرم ثبت محصول:
- * نوار جستجو در بالا، دو تب در ابتدای فرم و دکمهٔ «افزودن» مخصوص تب فعال.
+ * نوار جستجو در بالا، سه تب با جداکنندهٔ عمودی (مثل تب‌های فرم ایجاد محصول)
+ * و دکمهٔ «افزودن» مخصوص تب فعال.
  *
  * فرم‌های ایجاد/ویرایش صفحهٔ جدا دارند (`methods/new`، `routes/{id}/edit`) تا
  * همان زبان بصری فرم محصول را داشته باشند.
@@ -119,33 +132,21 @@ export function AdminShippingRoutesPanel() {
       )}
 
       <div className="flex shrink-0 items-stretch gap-1.5" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "methods"}
-          onClick={() => selectTab("methods")}
-          className={`${TAB_CLASS} ${tab === "methods" ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS}`}
-        >
-          {t("admin.shipping.tabMethods")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "routes"}
-          onClick={() => selectTab("routes")}
-          className={`${TAB_CLASS} ${tab === "routes" ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS}`}
-        >
-          {t("admin.shipping.tabRoutes")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "origins"}
-          onClick={() => selectTab("origins")}
-          className={`${TAB_CLASS} ${tab === "origins" ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS}`}
-        >
-          {t("admin.shipping.tabOrigins")}
-        </button>
+        {SHIPPING_TABS.map((item, idx) => (
+          <Fragment key={item.id}>
+            {/* جداکنندهٔ بین تب‌ها — عیناً مثل تب‌های فرم ایجاد محصول */}
+            {idx > 0 && <TAB_SEPARATOR />}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              onClick={() => selectTab(item.id)}
+              className={`${TAB_CLASS} ${tab === item.id ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS}`}
+            >
+              {t(item.labelKey)}
+            </button>
+          </Fragment>
+        ))}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
