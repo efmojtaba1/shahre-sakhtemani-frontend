@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Icon } from "@/components/atoms/Icon";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminCatalogTableActions } from "@/components/molecules/admin/AdminCatalogTableActions";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -254,15 +255,10 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       align: "center" as const,
       className: "whitespace-nowrap",
       render: (method: AdminShippingMethod) => (
-        <span
-          className={
-            method.is_active
-              ? "text-emerald-600 dark:text-emerald-400"
-              : "text-zinc-400 dark:text-zinc-500"
-          }
-        >
-          {method.is_active ? t("admin.shipping.active") : t("admin.shipping.inactive")}
-        </span>
+        <StatusBadge
+          status={method.is_active ? "active" : "inactive"}
+          label={method.is_active ? t("admin.shipping.active") : t("admin.shipping.inactive")}
+        />
       ),
     },
     {
@@ -270,28 +266,21 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       header: t("admin.shipping.columnActions"),
       align: "center" as const,
       render: (method: AdminShippingMethod) => (
-        <AdminCatalogTableActions
-          isEditing={false}
-          onSave={() => {}}
-          onCancel={() => {}}
-          onEdit={() => router.push(`/admin/shipping-routes/methods/${method.id}/edit${backQuery}`)}
-          onDelete={() => void handleDelete(method)}
-          stopRowClick
-        />
+        <div className="flex justify-center">
+          <AdminCatalogTableActions
+            isEditing={false}
+            onSave={() => {}}
+            onCancel={() => {}}
+            onEdit={() => router.push(`/admin/shipping-routes/methods/${method.id}/edit${backQuery}`)}
+            onDelete={() => void handleDelete(method)}
+            stopRowClick
+          />
+        </div>
       ),
     },
   ];
 
-  if (filtered.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-zinc-300 p-6 text-center dark:border-zinc-700">
-        <p className="font-dana text-sm text-zinc-500 dark:text-zinc-400">
-          {search.trim() ? t("common.noData") : t("admin.shipping.empty")}
-        </p>
-      </div>
-    );
-  }
-
+  // حتی وقتی لیست خالی است جدول و هدرش می‌مانند تا قاب/اسکرول بیرونی همیشه باشد
   return (
     <AdminListWithScrollbarRail
       contentKey={`${search}-${filtered.length}`}
@@ -305,6 +294,8 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
         dir="rtl"
         scrollable={false}
         stickyHeader
+        keepHeaderWhenEmpty
+        emptyMessage={search.trim() ? t("common.noData") : t("admin.shipping.empty")}
         wrapperClassName="rounded-none border-0"
         tableClassName="min-w-[54rem]"
       />
@@ -432,29 +423,22 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       header: t("admin.shipping.columnActions"),
       align: "center" as const,
       render: (route: AdminShippingRoute) => (
-        <AdminCatalogTableActions
-          isEditing={false}
-          onSave={() => {}}
-          onCancel={() => {}}
-          onEdit={() => router.push(`/admin/shipping-routes/routes/${route.id}/edit${backQuery}`)}
-          onDelete={() => void handleDelete(route)}
-          stopRowClick
-        />
+        <div className="flex justify-center">
+          <AdminCatalogTableActions
+            isEditing={false}
+            onSave={() => {}}
+            onCancel={() => {}}
+            onEdit={() => router.push(`/admin/shipping-routes/routes/${route.id}/edit${backQuery}`)}
+            onDelete={() => void handleDelete(route)}
+            stopRowClick
+          />
+        </div>
       ),
     },
   ];
 
-  if (filtered.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-zinc-300 p-6 text-center dark:border-zinc-700">
-        <p className="font-dana text-sm text-zinc-500 dark:text-zinc-400">
-          {search.trim() ? t("common.noData") : t("admin.shipping.routeEmpty")}
-        </p>
-      </div>
-    );
-  }
-
-  // همان ساختار فهرست روش‌ها: ریل اسکرول کنار جدول و پرکردن تمام ارتفاع
+  // عیناً مثل فهرست روش‌ها: جدول با هدر، ریل اسکرول بیرونی و پرکردن ارتفاع؛
+  // در حالت خالی هم هدر ستون‌ها می‌ماند
   return (
     <AdminListWithScrollbarRail
       contentKey={`${search}-${filtered.length}`}
@@ -467,6 +451,8 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
         dir="rtl"
         scrollable={false}
         stickyHeader
+        keepHeaderWhenEmpty
+        emptyMessage={search.trim() ? t("common.noData") : t("admin.shipping.routeEmpty")}
         wrapperClassName="rounded-none border-0"
         tableClassName="min-w-[64rem]"
       />

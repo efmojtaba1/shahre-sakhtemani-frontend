@@ -31,6 +31,12 @@ interface DataTableProps<T> {
   dir?: "ltr" | "rtl";
   /** هدر جدول هنگام اسکرول عمودی ثابت بماند */
   stickyHeader?: boolean;
+  /**
+   * وقتی داده‌ای نیست، به‌جای پیام تنها، خود جدول (با هدر ستون‌ها) رندر شود و
+   * پیام در یک ردیف تمام‌عرض داخل بدنه بیاید. برای فهرست‌هایی که قاب/اسکرول
+   * بیرونی‌شان باید همیشه دیده شود.
+   */
+  keepHeaderWhenEmpty?: boolean;
 }
 
 const CELL_CLASS =
@@ -86,6 +92,7 @@ export function DataTable<T extends { id: number | string }>({
   compact = false,
   dir,
   stickyHeader = false,
+  keepHeaderWhenEmpty = false,
 }: DataTableProps<T>) {
   const cellPad = compact ? "px-2 py-2.5" : "px-5 py-3.5";
   const cellClass = compact
@@ -94,7 +101,7 @@ export function DataTable<T extends { id: number | string }>({
   const headerClass = compact
     ? `align-middle font-dana-medium text-zinc-600 dark:text-gray-300 whitespace-nowrap ${cellPad}`
     : `${HEADER_CLASS}`;
-  if (data.length === 0) {
+  if (data.length === 0 && !keepHeaderWhenEmpty) {
     return (
       <p className="whitespace-pre-line text-center py-12 text-sm font-dana text-gray-500">
         {emptyMessage}
@@ -136,6 +143,18 @@ export function DataTable<T extends { id: number | string }>({
           </tr>
         </thead>
         <tbody>
+          {data.length === 0 && (
+            <tr>
+              <td
+                colSpan={columns.length}
+                className={`${cellClass} text-center whitespace-pre-line py-12 text-sm font-dana text-gray-500${
+                  stickyHeader ? " border-t border-gray-100 dark:border-white/10" : ""
+                }`}
+              >
+                {emptyMessage}
+              </td>
+            </tr>
+          )}
           {data.map((row) => (
             <tr
               key={row.id}

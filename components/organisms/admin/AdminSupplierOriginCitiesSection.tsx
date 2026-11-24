@@ -106,18 +106,20 @@ export function AdminSupplierOriginCitiesSection({
       align: "center" as const,
       className: "whitespace-nowrap",
       render: (supplier: AdminSupplierOrigin) => (
-        <button
-          type="button"
-          onClick={() => void save(supplier)}
-          disabled={
-            !isDirty(supplier) ||
-            !cityOf(supplier) ||
-            (updateCity.isPending && updateCity.variables?.supplierId === supplier.id)
-          }
-          className={`${ADMIN_SECONDARY_ACTION_CLASS} whitespace-nowrap disabled:opacity-50`}
-        >
-          {t("common.save")}
-        </button>
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => void save(supplier)}
+            disabled={
+              !isDirty(supplier) ||
+              !cityOf(supplier) ||
+              (updateCity.isPending && updateCity.variables?.supplierId === supplier.id)
+            }
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} whitespace-nowrap disabled:opacity-50`}
+          >
+            {t("common.save")}
+          </button>
+        </div>
       ),
     },
   ];
@@ -158,6 +160,7 @@ export function AdminSupplierOriginCitiesSection({
             dir="rtl"
             scrollable={false}
             stickyHeader
+            keepHeaderWhenEmpty
             emptyMessage={search.trim() ? t("common.noData") : t("admin.shipping.originsEmpty")}
             wrapperClassName="rounded-none border-0"
             tableClassName="min-w-[42rem]"
