@@ -40,7 +40,10 @@ function NavLink({
       )}
     >
       <span aria-hidden className="w-5 shrink-0 text-center">{item.icon}</span>
-      <span className="min-w-0 flex-1 truncate whitespace-nowrap text-start">{item.label}</span>
+      {/* برچسب هرگز بریده نمی‌شود؛ اگر از عرض ستون بیشتر بود در دو خط کامل می‌آید */}
+      <span className="min-w-0 flex-1 whitespace-normal break-words text-start leading-snug">
+        {item.label}
+      </span>
     </Link>
   );
 }
@@ -114,7 +117,9 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
               )}
             >
               <span aria-hidden className="w-5 shrink-0 text-center">{group.icon}</span>
-              <span className="min-w-0 flex-1 truncate text-start">{group.label}</span>
+              <span className="min-w-0 flex-1 whitespace-normal break-words text-start leading-snug">
+                {group.label}
+              </span>
               <svg
                 className={cn("h-3.5 w-3.5 shrink-0 transition-transform", isOpen && "rotate-180")}
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
