@@ -375,6 +375,7 @@
       "backToProduct": "Back to product form",
       "tabMethods": "Shipping methods",
       "tabRoutes": "Shipping routes",
+      "tabOrigins": "Supplier warehouse cities",
       "columnName": "Method",
       "columnType": "Type",
       "columnBaseCost": "Base cost (Toman)",

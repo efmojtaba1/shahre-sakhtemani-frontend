@@ -52,7 +52,12 @@ function SupplierOriginRow({ supplierId, shopName, initialCityId }: { supplierId
   );
 }
 
-export function AdminSupplierOriginCitiesSection() {
+/**
+ * فهرست تامین‌کنندگان با شهر انبار.
+ * `embedded` = داخل تب صفحهٔ روش‌ها/مسیرهای ارسال رندر می‌شود؛ در این حالت
+ * سربرگ تکراری (عنوان/توضیح) نمایش داده نمی‌شود چون تب خودش عنوان را دارد.
+ */
+export function AdminSupplierOriginCitiesSection({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useLocale();
   const [page, setPage] = useState(1);
   const { data, isLoading, isError } = useAdminSupplierOrigins(page);
@@ -61,14 +66,16 @@ export function AdminSupplierOriginCitiesSection() {
 
   return (
     <div className="space-y-3">
-      <div>
-        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
-          {t("admin.shipping.originsTitle")}
-        </h2>
-        <p className="mt-1 text-xs font-dana text-zinc-500 dark:text-zinc-400">
-          {t("admin.shipping.originsDescription")}
-        </p>
-      </div>
+      {!embedded && (
+        <div>
+          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+            {t("admin.shipping.originsTitle")}
+          </h2>
+          <p className="mt-1 text-xs font-dana text-zinc-500 dark:text-zinc-400">
+            {t("admin.shipping.originsDescription")}
+          </p>
+        </div>
+      )}
 
       {isLoading && <p className="font-dana text-zinc-500">{t("admin.shipping.loading")}</p>}
       {isError && <p className="font-dana text-red-500">{t("admin.shipping.originsLoadError")}</p>}

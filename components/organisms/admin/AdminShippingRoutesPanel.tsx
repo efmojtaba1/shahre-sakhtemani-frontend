@@ -25,8 +25,8 @@ import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { toApiError } from "@/lib/api/client";
 
-/** تب‌های صفحهٔ ارسال: کاتالوگ روش‌ها (ادمین می‌سازد) + قوانین مسیر بین شهرها */
-type ShippingTab = "methods" | "routes";
+/** تب‌های صفحهٔ ارسال: کاتالوگ روش‌ها + مسیرهای بین شهرها + شهر انبار تامین‌کنندگان */
+type ShippingTab = "methods" | "routes" | "origins";
 
 /** استایل تب‌ها هم‌رنگ تب‌های فرم محصول است */
 const TAB_CLASS = "min-w-0 flex-[1_1_auto] cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-xl px-2 py-1.5 text-center text-xs font-dana-medium transition-all lg:text-sm";
@@ -47,8 +47,9 @@ export function AdminShippingRoutesPanel() {
   const { t } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const paramTab = searchParams.get("tab");
   const [tab, setTab] = useState<ShippingTab>(
-    searchParams.get("tab") === "routes" ? "routes" : "methods"
+    paramTab === "routes" ? "routes" : paramTab === "origins" ? "origins" : "methods"
   );
   const [search, setSearch] = useState("");
   const returnTo = searchParams.get("returnTo");
@@ -87,12 +88,13 @@ export function AdminShippingRoutesPanel() {
               {t("admin.shipping.backToProduct")}
             </button>
           )}
-          {tab === "methods" ? (
+          {tab === "methods" && (
             <Link href={`/admin/shipping-routes/methods/new${backQuery}`} className={ACTION_LINK_CLASS}>
               <Icon name="plus" className="h-4 w-4 shrink-0" />
               <span>{t("admin.shipping.newMethod")}</span>
             </Link>
-          ) : (
+          )}
+          {tab === "routes" && (
             <Link href={`/admin/shipping-routes/routes/new${backQuery}`} className={ACTION_LINK_CLASS}>
               <Icon name="plus" className="h-4 w-4 shrink-0" />
               <span>{t("admin.shipping.newRoute")}</span>
@@ -101,17 +103,20 @@ export function AdminShippingRoutesPanel() {
         </div>
       </div>
 
-      <div className="shrink-0">
-        <AdminPanelSearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder={
-            tab === "methods"
-              ? t("admin.shipping.searchMethodsPlaceholder")
-              : t("admin.shipping.searchRoutesPlaceholder")
-          }
-        />
-      </div>
+      {/* تب شهر انبار جستجو ندارد — نوار سرچ فقط برای روش‌ها/مسیرها */}
+      {tab !== "origins" && (
+        <div className="shrink-0">
+          <AdminPanelSearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder={
+              tab === "methods"
+                ? t("admin.shipping.searchMethodsPlaceholder")
+                : t("admin.shipping.searchRoutesPlaceholder")
+            }
+          />
+        </div>
+      )}
 
       <div className="flex shrink-0 items-stretch gap-1.5" role="tablist">
         <button
@@ -132,13 +137,24 @@ export function AdminShippingRoutesPanel() {
         >
           {t("admin.shipping.tabRoutes")}
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "origins"}
+          onClick={() => selectTab("origins")}
+          className={`${TAB_CLASS} ${tab === "origins" ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS}`}
+        >
+          {t("admin.shipping.tabOrigins")}
+        </button>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        {tab === "methods" ? (
-          <ShippingMethodsList search={search} backQuery={backQuery} />
-        ) : (
-          <ShippingRoutesList search={search} backQuery={backQuery} />
+        {tab === "methods" && <ShippingMethodsList search={search} backQuery={backQuery} />}
+        {tab === "routes" && <ShippingRoutesList search={search} backQuery={backQuery} />}
+        {tab === "origins" && (
+          <div className="dropdown-scroll flex min-h-0 flex-1 flex-col overflow-y-auto pe-1">
+            <AdminSupplierOriginCitiesSection embedded />
+          </div>
         )}
       </div>
     </div>
@@ -424,8 +440,6 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
           tableClassName="min-w-[46rem]"
         />
       )}
-
-      <AdminSupplierOriginCitiesSection />
     </div>
   );
 }
