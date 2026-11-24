@@ -87,7 +87,6 @@ export function AdminPanelSearchBar({
           dir={localeDir}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          style={localeDir === "rtl" ? { direction: "rtl", textAlign: "right" } : undefined}
           onKeyDown={onKeyDown}
           placeholder={
             isMobileView && placeholderMobile

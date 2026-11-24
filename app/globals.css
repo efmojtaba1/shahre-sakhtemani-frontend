@@ -150,8 +150,11 @@ body {
    مرورگر بعد از تایپ و پاک‌کردن متن، جهت/تراز placeholder را چپ می‌کند؛
    !important از هر استایل inline و کلاس دیگری قوی‌تر است (مثل admin-search-rtl).
    فیلدهای وسط‌چین (contentCenter) استثنا هستند. ── */
+.rtl-field {
+  direction: rtl !important;
+}
 .rtl-field::placeholder {
-  direction: rtl;
+  direction: rtl !important;
   text-align: right !important;
 }
 .rtl-field.field-text-center::placeholder {
@@ -161,13 +164,19 @@ body {
 /* ── نوار جستجوی پنل ادمین در RTL — جهت و تراز از اولین paint قفل باشد.
    چرخش dir مرورگر بعد از تایپ یا set برنامه‌ای مقدار (مثل اسکن بارکد) نباید
    placeholder را چپ‌چین کند؛ !important از هر استایل inline و کلاس دیگری
-   قوی‌تر است ── */
+   قوی‌تر است.
+
+   direction هم باید قفل شود، نه فقط text-align: پدینگ فیلد منطقی است
+   (ps-12 برای آیکون ذره‌بین) و آیکون با inset-inline-start نسبت به کادر
+   والد (dir=rTL) جای می‌گیرد. اگر direction فیلد به ltr بچرخد، پدینگ به
+   سمت چپ می‌رود ولی آیکون سمت راست می‌ماند ⇒ placeholder زیر ذره‌بین
+   می‌افتد و کرسر به ابتدای چپ فیلد می‌پرد (باگ گزارش‌شده). ── */
 .admin-search-rtl {
-  direction: rtl;
+  direction: rtl !important;
   text-align: right !important;
 }
 .admin-search-rtl::placeholder {
-  direction: rtl;
+  direction: rtl !important;
   text-align: right !important;
 }
 
