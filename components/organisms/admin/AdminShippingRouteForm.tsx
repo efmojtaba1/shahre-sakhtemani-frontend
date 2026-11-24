@@ -30,7 +30,7 @@ const FORM_PANEL_CLASS =
 const FORM_BODY_CLASS = "dropdown-scroll min-h-0 flex-1 overflow-y-auto pe-1";
 
 const SELECT_CLASS =
-  "h-11 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";
+  "h-11 w-full cursor-pointer rounded-xl border border-gray-200 bg-white ps-4 pe-10 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";
 
 /**
  * مبالغ عددی نگه داشته می‌شوند (MoneyInput جداکننده هزارگان را خودش می‌سازد)؛

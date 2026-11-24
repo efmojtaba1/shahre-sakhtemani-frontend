@@ -376,6 +376,7 @@
       "tabMethods": "طرق الشحن",
       "tabRoutes": "مسارات الشحن",
       "tabOrigins": "مدن مستودعات المورّدين",
+      "cityPlaceholder": "ابحث عن المدينة…",
       "columnName": "الطريقة",
       "columnType": "النوع",
       "columnBaseCost": "التكلفة الأساسية (تومان)",

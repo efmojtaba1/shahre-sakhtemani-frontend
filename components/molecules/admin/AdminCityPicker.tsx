@@ -1,12 +1,20 @@
 "use client";
 
 import { useMemo } from "react";
+import { SearchableSelect } from "@/components/molecules/SearchableSelect";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAdminCities, useAdminProvinces } from "@/hooks/queries/use-admin-shipping";
 
 /** کلاس پیش‌فرض فیلد — فرم‌های فشرده می‌توانند کلاس هم‌ارتفاع خودشان را بدهند */
 const DEFAULT_SELECT_CLASS =
-  "h-10 rounded-xl border border-zinc-300 bg-white px-3 text-sm font-dana text-zinc-700 outline-none focus:border-orange-300 disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white";
+  "h-10 w-full cursor-text rounded-xl border border-zinc-300 bg-white ps-3 pe-9 text-sm font-dana text-zinc-700 outline-none transition-all placeholder:text-gray-400 focus:border-orange-300 disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white";
 
+/**
+ * انتخاب شهر با تایپ و جستجو — همان تجربهٔ فیلد شهر در فرم ایجاد کاربر:
+ * کلیک روی فیلد یا فلش انتهای آن لیست را باز می‌کند و تایپ نام شهر هم فیلتر می‌کند.
+ * نام استان در `searchText` هر گزینه می‌آید تا جستجو با نام استان هم نتیجه بدهد
+ * (شهرهای هم‌نام در استان‌های مختلف از هم قابل تفکیک می‌شوند).
+ */
 export function AdminCityPicker({
   label,
   value,
@@ -18,42 +26,41 @@ export function AdminCityPicker({
   value: number | null;
   onChange: (cityId: number | null) => void;
   disabled?: boolean;
-  /** کلاس select — برای هم‌ارتفاع شدن با فیلدهای فرم میزبان */
+  /** کلاس فیلد — برای هم‌ارتفاع شدن با فیلدهای فرم میزبان */
   selectClassName?: string;
 }) {
+  const { t } = useLocale();
   const { data: provinces = [] } = useAdminProvinces();
   const { data: cities = [] } = useAdminCities();
 
-  const groups = useMemo(
-    () =>
-      provinces.map((province) => ({
-        id: province.id,
-        name: province.name,
-        cities: cities.filter((city) => city.province_id === province.id),
-      })),
-    [provinces, cities]
-  );
+  const options = useMemo(() => {
+    const provinceName = new Map(provinces.map((province) => [province.id, province.name]));
+    return cities.map((city) => {
+      const province = city.province_id ? provinceName.get(city.province_id) : undefined;
+      return {
+        id: city.id,
+        name: city.name,
+        searchText: province ? `${city.name} ${province}` : city.name,
+      };
+    });
+  }, [cities, provinces]);
+
+  const selectedCity = cities.find((city) => city.id === value);
 
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">{label}</span>
-      <select
-        value={value ?? ""}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
-        className={selectClassName ?? DEFAULT_SELECT_CLASS}
-      >
-        <option value="">انتخاب شهر</option>
-        {groups.map((group) => (
-          <optgroup key={group.id} label={group.name}>
-            {group.cities.map((city) => (
-              <option key={city.id} value={city.id}>
-                {city.name}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-    </label>
+    <SearchableSelect
+      label={label}
+      hideLabel={label.trim() === ""}
+      placeholder={t("admin.shipping.cityPlaceholder")}
+      searchPlaceholder={t("admin.shipping.cityPlaceholder")}
+      options={options}
+      value={selectedCity?.name ?? ""}
+      selectedId={value}
+      onChange={(_name, id) => onChange(typeof id === "number" ? id : null)}
+      disabled={disabled}
+      clearOnEmpty
+      fieldClassName={selectClassName ?? DEFAULT_SELECT_CLASS}
+      labelClassName="block text-xs font-dana text-zinc-500 dark:text-zinc-400"
+    />
   );
 }

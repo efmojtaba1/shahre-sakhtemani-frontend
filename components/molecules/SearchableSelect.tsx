@@ -25,6 +25,8 @@ import {
 export interface SearchableSelectOption {
   id: number | string;
   name: string;
+  /** متن اضافه برای جستجو (مثلاً نام استان) — در فیلتر لحاظ می‌شود، نمایش داده نمی‌شود */
+  searchText?: string;
 }
 
 interface SearchableSelectProps {
@@ -48,6 +50,12 @@ interface SearchableSelectProps {
   searchable?: boolean;
   /** مخفی کردن لیبل (ارتفاع آن حذف می‌شود) — برای ردیف‌های تکراری در جدول */
   hideLabel?: boolean;
+  /** کلاس فیلد — فرم میزبان می‌تواند ارتفاع/رنگ خودش را بدهد (جایگزین کلاس پیش‌فرض) */
+  fieldClassName?: string;
+  /** پاک‌کردن فیلد و برگشت به مقدار خالی با خالی‌کردن متن */
+  clearOnEmpty?: boolean;
+  /** کلاس برچسب — فرم میزبان می‌تواند اندازه/رنگ برچسب خودش را بدهد */
+  labelClassName?: string;
 }
 
 const TRIGGER_CLASS =
@@ -95,6 +103,9 @@ export function SearchableSelect({
   menuVariant = "combobox",
   searchable = true,
   hideLabel = false,
+  fieldClassName,
+  clearOnEmpty = false,
+  labelClassName,
 }: SearchableSelectProps) {
   const { dir: localeDir } = useLocale();
   const listId = useId();
@@ -145,12 +156,19 @@ export function SearchableSelect({
   const filtered = options.filter((o) => {
     const q = activeSearch.trim().toLowerCase();
     if (!q) return true;
-    return o.name.toLowerCase().includes(q);
+    return (
+      o.name.toLowerCase().includes(q) ||
+      Boolean(o.searchText?.toLowerCase().includes(q))
+    );
   });
 
   const commitCustom = useCallback(() => {
     const text = query.trim();
-    if (!text) return;
+    if (!text) {
+      // خالی‌کردن فیلد = برگشت به «انتخاب‌نشده» (فقط وقتی فرم میزبان اجازه داده)
+      if (clearOnEmpty) onChange("", null);
+      return;
+    }
     if (allowCustom) {
       onChange(text, null);
       setOpen(false);
@@ -162,8 +180,11 @@ export function SearchableSelect({
     if (exact) {
       onChange(exact.name, exact.id);
       setOpen(false);
+      return;
     }
-  }, [allowCustom, onChange, options, query]);
+    // متن آزادِ بدون گزینهٔ معتبر نباید به‌عنوان مقدار بماند — برگشت به مقدار فعلی
+    setQuery(value);
+  }, [allowCustom, clearOnEmpty, onChange, options, query, value]);
 
   const updateMenuPosition = useCallback(() => {
     const el =
@@ -347,7 +368,12 @@ export function SearchableSelect({
   return (
     <div ref={rootRef} className={`relative ${hideLabel ? "" : "space-y-1.5"}`}>
       {!hideLabel && (
-        <label className="block text-sm font-dana-medium text-zinc-700 dark:text-white">
+        <label
+          className={
+            labelClassName ??
+            "block text-sm font-dana-medium text-zinc-700 dark:text-white"
+          }
+        >
           {label}
           {required && <span className="text-red-500 mr-1">*</span>}
         </label>
@@ -444,7 +470,7 @@ export function SearchableSelect({
               enforceRtlOnEmpty(e.currentTarget, localeDir, undefined);
             }}
             onKeyDown={onKeyDown}
-            className={`${FIELD_CLASS} ${rtlClass} ${
+            className={`${fieldClassName ?? FIELD_CLASS} ${rtlClass} ${
               !searchable ? "cursor-pointer caret-transparent pe-10" : ""
             } ${
               showInvalid

@@ -375,6 +375,7 @@
       "tabMethods": "روش‌های ارسال",
       "tabRoutes": "مسیرهای ارسال",
       "tabOrigins": "شهر انبار تامین‌کنندگان",
+      "cityPlaceholder": "جستجوی نام شهر…",
       "columnName": "عنوان روش",
       "columnType": "نوع",
       "columnBaseCost": "هزینه پایه (تومان)",
