@@ -1,0 +1,286 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "react-toastify";
+import { Input } from "@/components/atoms/Input";
+import { MoneyInput } from "@/components/atoms/MoneyInput";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { AdminCityPicker } from "@/components/molecules/admin/AdminCityPicker";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import {
+  shippingMethodName,
+  useAdminShippingMethods,
+  useAdminShippingRoutes,
+  useSaveShippingRoute,
+  type AdminShippingRoute,
+  type AdminShippingRouteInput,
+} from "@/hooks/queries/use-admin-shipping";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
+import { toApiError } from "@/lib/api/client";
+
+const FORM_GRID_CLASS = "grid gap-2 lg:grid-cols-[4fr_4fr]";
+
+const FORM_PANEL_CLASS =
+  "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 p-3 sm:p-4 dark:border-white/10";
+
+const FORM_BODY_CLASS = "dropdown-scroll min-h-0 flex-1 overflow-y-auto pe-1";
+
+const SELECT_CLASS =
+  "h-11 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";
+
+/**
+ * مبالغ عددی نگه داشته می‌شوند (MoneyInput جداکننده هزارگان را خودش می‌سازد)؛
+ * فیلدهای وزنی/زمانی رشته‌اند چون ممکن است خالی بمانند.
+ */
+type RouteForm = {
+  shipping_method_id: string;
+  from_city_id: number | null;
+  to_city_id: number | null;
+  base_price: number;
+  price_per_kg: number;
+  free_over_amount: number;
+  max_weight_limit: string;
+  estimated_days: string;
+};
+
+const EMPTY_FORM: RouteForm = {
+  shipping_method_id: "",
+  from_city_id: null,
+  to_city_id: null,
+  base_price: 0,
+  price_per_kg: 0,
+  free_over_amount: 0,
+  max_weight_limit: "",
+  estimated_days: "",
+};
+
+function formFromRoute(route: AdminShippingRoute): RouteForm {
+  return {
+    shipping_method_id: String(route.shipping_method_id),
+    from_city_id: route.from_city_id,
+    to_city_id: route.to_city_id,
+    base_price: route.base_price,
+    price_per_kg: route.price_per_kg,
+    free_over_amount: route.free_over_amount ?? 0,
+    max_weight_limit: route.max_weight_limit === null ? "" : String(route.max_weight_limit),
+    estimated_days: route.estimated_days === null ? "" : String(route.estimated_days),
+  };
+}
+
+/**
+ * روش‌هایی که مسیر هم‌شهری دارند: پیک درون‌شهری و تحویل حضوری.
+ * بقیه روش‌ها بین‌شهری‌اند و مبدا = مقصد برایشان بی‌معنی است.
+ */
+const SAME_CITY_METHOD_TYPES = ["courier", "in_person"];
+
+export interface AdminShippingRouteFormProps {
+  mode: "create" | "edit";
+  routeId?: number;
+  backHref: string;
+}
+
+/**
+ * فرم ایجاد/ویرایش مسیر ارسال — همان قالب فرم روش ارسال و فرم محصول:
+ * دو ستون ۴fr، دکمهٔ بازگشت در سربرگ و دکمهٔ ثبت تمام‌عرض.
+ */
+export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippingRouteFormProps) {
+  const { t } = useLocale();
+  const router = useRouter();
+  const { data: methodsData } = useAdminShippingMethods();
+  const methods = methodsData?.methods ?? [];
+  const { data: routes = [], isLoading } = useAdminShippingRoutes();
+  const existing = routes.find((route) => route.id === routeId) ?? null;
+  const saveRoute = useSaveShippingRoute();
+
+  const [form, setForm] = useState<RouteForm | null>(null);
+  const [error, setError] = useState("");
+
+  const value: RouteForm = form ?? (mode === "edit" && existing ? formFromRoute(existing) : EMPTY_FORM);
+
+  const setField = <K extends keyof RouteForm>(key: K, next: RouteForm[K]) =>
+    setForm((prev) => ({ ...(prev ?? value), [key]: next }));
+
+  const selectedMethod = methods.find((method) => String(method.id) === value.shipping_method_id);
+  const sameCity = value.from_city_id !== null && value.from_city_id === value.to_city_id;
+
+  function bodyFromForm(): AdminShippingRouteInput | string {
+    if (!value.shipping_method_id) return t("admin.shipping.errMethod");
+    if (!value.from_city_id || !value.to_city_id) return t("admin.shipping.errCities");
+    if (sameCity && selectedMethod?.type && !SAME_CITY_METHOD_TYPES.includes(selectedMethod.type)) {
+      return t("admin.shipping.errSameCity");
+    }
+    if (!value.base_price || value.base_price <= 0) return t("admin.shipping.errBasePrice");
+
+    const optional = (raw: string) => (raw.trim() === "" ? null : Number(raw));
+
+    return {
+      shipping_method_id: Number(value.shipping_method_id),
+      from_city_id: value.from_city_id,
+      to_city_id: value.to_city_id,
+      base_price: value.base_price,
+      price_per_kg: value.price_per_kg,
+      free_over_amount: value.free_over_amount > 0 ? value.free_over_amount : null,
+      max_weight_limit: optional(value.max_weight_limit),
+      estimated_days: optional(value.estimated_days),
+    };
+  }
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const body = bodyFromForm();
+    if (typeof body === "string") {
+      setError(body);
+      return;
+    }
+
+    setError("");
+    try {
+      await saveRoute.mutateAsync({ id: mode === "edit" ? (routeId ?? null) : null, body });
+      toast.success(t("admin.shipping.routeSaved"));
+      router.push(backHref);
+    } catch (err) {
+      setError(toApiError(err).message);
+    }
+  }
+
+  if (mode === "edit" && isLoading && !existing) {
+    return <p className="font-dana text-gray-500">{t("admin.shipping.loading")}</p>;
+  }
+
+  if (mode === "edit" && !isLoading && !existing) {
+    return <p className="font-dana text-gray-500">{t("admin.shipping.routeNotFound")}</p>;
+  }
+
+  return (
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+          {mode === "edit" ? t("admin.shipping.routeFormEdit") : t("admin.shipping.submitRouteCreate")}
+        </h2>
+        <Link href={backHref} className={ADMIN_SECONDARY_ACTION_CLASS}>
+          <span className="max-lg:hidden">
+            <AdminBackIcon />
+          </span>
+          <span>{t("common.back")}</span>
+        </Link>
+      </div>
+
+      <form onSubmit={handleSubmit} className={FORM_PANEL_CLASS}>
+        <div className={FORM_BODY_CLASS}>
+          <div className={FORM_GRID_CLASS}>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">
+                {t("admin.shipping.routeMethod")}
+              </span>
+              <select
+                value={value.shipping_method_id}
+                onChange={(e) => setField("shipping_method_id", e.target.value)}
+                className={SELECT_CLASS}
+              >
+                <option value="">{t("admin.shipping.routeMethodPlaceholder")}</option>
+                {methods.map((method) => (
+                  <option key={method.id} value={method.id}>
+                    {shippingMethodName(method)}
+                    {method.is_active ? "" : t("admin.shipping.inactiveSuffix")}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <AdminCityPicker
+              label={t("admin.shipping.fromCity")}
+              value={value.from_city_id}
+              onChange={(id) => setField("from_city_id", id)}
+              selectClassName={SELECT_CLASS}
+            />
+
+            <AdminCityPicker
+              label={t("admin.shipping.toCity")}
+              value={value.to_city_id}
+              onChange={(id) => setField("to_city_id", id)}
+              selectClassName={SELECT_CLASS}
+            />
+
+            <div className="flex flex-col gap-1.5">
+              <MoneyInput
+                label={t("admin.shipping.basePrice")}
+                value={value.base_price}
+                onChange={(next) => setField("base_price", next)}
+                labelAlign="start"
+                compact
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <MoneyInput
+                label={t("admin.shipping.pricePerKg")}
+                value={value.price_per_kg}
+                onChange={(next) => setField("price_per_kg", next)}
+                labelAlign="start"
+                compact
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <MoneyInput
+                label={t("admin.shipping.freeOver")}
+                value={value.free_over_amount}
+                onChange={(next) => setField("free_over_amount", next)}
+                labelAlign="start"
+                compact
+              />
+            </div>
+
+            <Input
+              label={t("admin.shipping.maxWeightLimit")}
+              value={value.max_weight_limit}
+              onChange={(e) => setField("max_weight_limit", e.target.value)}
+              type="text"
+              inputMode="decimal"
+              dir="ltr"
+              compactNumbers
+              fillHeight
+            />
+
+            <Input
+              label={t("admin.shipping.estimatedDays")}
+              value={value.estimated_days}
+              onChange={(e) => setField("estimated_days", e.target.value)}
+              type="text"
+              inputMode="numeric"
+              dir="ltr"
+              compactNumbers
+              fillHeight
+            />
+          </div>
+
+          {sameCity && (
+            <p className="mt-3 rounded-xl bg-orange-300/10 px-3 py-2 text-xs font-dana text-orange-600 dark:text-orange-300">
+              {t("admin.shipping.sameCityHint")}
+            </p>
+          )}
+
+          {error && <p className="mt-3 text-sm font-dana text-red-500">{error}</p>}
+        </div>
+
+        <div className="mt-3 flex shrink-0 flex-col gap-2">
+          <button
+            type="submit"
+            disabled={saveRoute.isPending}
+            className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
+          >
+            {saveRoute.isPending
+              ? t("common.saving")
+              : mode === "edit"
+                ? t("common.save")
+                : t("admin.shipping.submitRouteCreate")}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

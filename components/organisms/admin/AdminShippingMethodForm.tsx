@@ -1,0 +1,306 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "react-toastify";
+import { Input } from "@/components/atoms/Input";
+import { MoneyInput } from "@/components/atoms/MoneyInput";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import {
+  useAdminShippingMethods,
+  useCreateShippingMethod,
+  useUpdateShippingMethod,
+  type AdminShippingMethod,
+  type AdminShippingMethodInput,
+} from "@/hooks/queries/use-admin-shipping";
+import { shippingTypeHint, shippingTypeLabel } from "@/lib/admin-shipping-type-label";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
+import { toApiError } from "@/lib/api/client";
+
+/**
+ * ردیف‌های فرم روش ارسال — مثل فرم محصول دو ستون ۴fr دارد؛
+ * عنوان فارسی و انگلیسی کنار هم می‌نشینند و فقط «توضیحات» تمام‌عرض است.
+ */
+const FORM_GRID_CLASS = "grid gap-2 lg:grid-cols-[4fr_4fr]";
+
+const FORM_PANEL_CLASS =
+  "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 p-3 sm:p-4 dark:border-white/10";
+
+const FORM_BODY_CLASS = "dropdown-scroll min-h-0 flex-1 overflow-y-auto pe-1";
+
+const FIELD_LABEL_CLASS = "text-xs font-dana text-zinc-500 dark:text-zinc-400";
+
+/** select هم‌ارتفاع با Input boxed فرم (h-11 + رینگ فوکوس یکسان) */
+const SELECT_CLASS =
+  "h-11 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";
+const FIELD_HINT_CLASS = "text-[11px] font-dana text-zinc-400 dark:text-zinc-500";
+
+type MethodForm = {
+  code: string;
+  type: string;
+  base_cost: number;
+  max_weight: string;
+  is_active: boolean;
+  fa_name: string;
+  fa_description: string;
+  en_name: string;
+};
+
+const EMPTY_FORM: MethodForm = {
+  code: "",
+  type: "",
+  base_cost: 0,
+  max_weight: "",
+  is_active: true,
+  fa_name: "",
+  fa_description: "",
+  en_name: "",
+};
+
+function formFromMethod(method: AdminShippingMethod): MethodForm {
+  return {
+    code: method.code,
+    type: method.type ?? "",
+    base_cost: method.base_cost ?? 0,
+    max_weight: method.max_weight === null ? "" : String(method.max_weight),
+    is_active: method.is_active,
+    fa_name: method.fa?.name ?? "",
+    fa_description: method.fa?.description ?? "",
+    en_name: method.en?.name ?? "",
+  };
+}
+
+export interface AdminShippingMethodFormProps {
+  mode: "create" | "edit";
+  methodId?: number;
+  /** آدرس بازگشت (همان فهرست با تب و returnTo اصلی) */
+  backHref: string;
+}
+
+/**
+ * فرم ایجاد/ویرایش روش ارسال — چیدمان و دکمه‌ها هم‌سبک فرم ثبت محصول:
+ * بازگشت در سربرگ، دکمهٔ ثبت تمام‌عرض با استایل دکمهٔ فرم محصول.
+ */
+export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShippingMethodFormProps) {
+  const { t } = useLocale();
+  const router = useRouter();
+  const { data, isLoading } = useAdminShippingMethods();
+  const types = data?.types ?? [];
+  const existing = data?.methods.find((method) => method.id === methodId) ?? null;
+
+  const create = useCreateShippingMethod();
+  const update = useUpdateShippingMethod();
+
+  const [form, setForm] = useState<MethodForm | null>(null);
+  const [error, setError] = useState("");
+
+  // مقدار اولیه: در ویرایش از دادهٔ سرور، در ایجاد با نوع پیش‌فرض؛ بعد از اولین
+  // تغییر در state نگه داشته می‌شود تا فیلدها کنترل‌شده بمانند.
+  const value: MethodForm =
+    form ??
+    (mode === "edit" && existing
+      ? formFromMethod(existing)
+      : { ...EMPTY_FORM, type: mode === "create" ? (types[0]?.value ?? "") : "" });
+
+  const setField = <K extends keyof MethodForm>(key: K, next: MethodForm[K]) =>
+    setForm((prev) => ({ ...(prev ?? value), [key]: next }));
+
+  const selectedType = types.find((type) => type.value === value.type);
+  const isSaving = create.isPending || update.isPending;
+
+  function bodyFromForm(): AdminShippingMethodInput | string {
+    if (!value.type) return t("admin.shipping.errType");
+    if (!value.fa_name.trim()) return t("admin.shipping.errFaName");
+
+    return {
+      code: value.code.trim() === "" ? null : value.code.trim(),
+      type: value.type,
+      base_cost: value.base_cost,
+      max_weight: value.max_weight.trim() === "" ? null : Number(value.max_weight),
+      is_active: value.is_active,
+      fa: { name: value.fa_name.trim(), description: value.fa_description.trim() || null },
+      en: { name: value.en_name.trim() || null, description: null },
+    };
+  }
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const body = bodyFromForm();
+    if (typeof body === "string") {
+      setError(body);
+      return;
+    }
+
+    setError("");
+    try {
+      if (mode === "edit" && methodId) {
+        await update.mutateAsync({ id: methodId, body });
+        toast.success(t("admin.shipping.updated"));
+      } else {
+        await create.mutateAsync(body);
+        toast.success(t("admin.shipping.created"));
+      }
+      router.push(backHref);
+    } catch (err) {
+      setError(toApiError(err).message);
+    }
+  }
+
+  if (mode === "edit" && isLoading && !existing) {
+    return <p className="font-dana text-gray-500">{t("admin.shipping.loading")}</p>;
+  }
+
+  if (mode === "edit" && !isLoading && !existing) {
+    return <p className="font-dana text-gray-500">{t("admin.shipping.methodNotFound")}</p>;
+  }
+
+  return (
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+          {mode === "edit"
+            ? t("admin.shipping.methodFormEdit")
+            : t("admin.shipping.submitMethodCreate")}
+        </h2>
+        <Link href={backHref} className={ADMIN_SECONDARY_ACTION_CLASS}>
+          <span className="max-lg:hidden">
+            <AdminBackIcon />
+          </span>
+          <span>{t("common.back")}</span>
+        </Link>
+      </div>
+
+      <form onSubmit={handleSubmit} className={FORM_PANEL_CLASS}>
+        <div className={FORM_BODY_CLASS}>
+          <div className={FORM_GRID_CLASS}>
+            <Input
+              label={t("admin.shipping.faName")}
+              value={value.fa_name}
+              onChange={(e) => setField("fa_name", e.target.value)}
+              placeholder={t("admin.shipping.faNamePlaceholder")}
+              required
+              fillHeight
+            />
+
+            <Input
+              label={t("admin.shipping.enName")}
+              value={value.en_name}
+              onChange={(e) => setField("en_name", e.target.value)}
+              placeholder="Tipax"
+              dir="ltr"
+              fillHeight
+            />
+
+            <label className="flex flex-col gap-1.5">
+              <span className={FIELD_LABEL_CLASS}>{t("admin.shipping.typeLabel")}</span>
+              <select
+                value={value.type}
+                onChange={(e) => setField("type", e.target.value)}
+                className={SELECT_CLASS}
+              >
+                <option value="">{t("admin.shipping.typePlaceholder")}</option>
+                {types.map((type) => (
+                  <option key={type.value} value={type.value}>
+                    {shippingTypeLabel(t, type.value, type.label)}
+                  </option>
+                ))}
+              </select>
+              <span className={FIELD_HINT_CLASS}>
+                {shippingTypeHint(t, selectedType?.value, selectedType?.hint)}
+              </span>
+            </label>
+
+            <Input
+              label={t("admin.shipping.code")}
+              value={value.code}
+              onChange={(e) => setField("code", e.target.value)}
+              placeholder="tipax"
+              dir="ltr"
+              fillHeight
+            />
+
+            <div className="flex flex-col gap-1.5">
+              <MoneyInput
+                label={t("admin.shipping.baseCost")}
+                value={value.base_cost}
+                onChange={(next) => setField("base_cost", next)}
+                labelAlign="start"
+                compact
+              />
+            </div>
+
+            <Input
+              label={t("admin.shipping.maxWeight")}
+              value={value.max_weight}
+              onChange={(e) => setField("max_weight", e.target.value)}
+              type="text"
+              inputMode="decimal"
+              dir="ltr"
+              compactNumbers
+              fillHeight
+            />
+
+            {/* توضیحات تنها فیلد تمام‌عرض است؛ بقیه دو ستون ۴fr */}
+            <div className="flex flex-col gap-1.5 lg:col-span-2">
+              <Input
+                label={t("admin.shipping.faDescription")}
+                value={value.fa_description}
+                onChange={(e) => setField("fa_description", e.target.value)}
+                placeholder={t("admin.shipping.faDescriptionPlaceholder")}
+                fillHeight
+              />
+            </div>
+
+            {/* وضعیت: ردیف کامل — دو دکمهٔ فعال/غیرفعال هم‌عرض بقیهٔ فرم */}
+            <div className="flex flex-col gap-1.5 lg:col-span-2">
+              <span className={FIELD_LABEL_CLASS}>{t("admin.shipping.status")}</span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  aria-pressed={value.is_active}
+                  onClick={() => setField("is_active", true)}
+                  className={`h-11 flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
+                    value.is_active
+                      ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
+                      : "border-gray-100 text-zinc-600 hover:border-orange-300/50 dark:border-white/10 dark:text-gray-300"
+                  }`}
+                >
+                  {t("admin.shipping.active")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!value.is_active}
+                  onClick={() => setField("is_active", false)}
+                  className={`h-11 flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
+                    !value.is_active
+                      ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
+                      : "border-gray-100 text-zinc-600 hover:border-orange-300/50 dark:border-white/10 dark:text-gray-300"
+                  }`}
+                >
+                  {t("admin.shipping.inactive")}
+                </button>
+              </div>
+              <span className={FIELD_HINT_CLASS}>{t("admin.shipping.statusHint")}</span>
+            </div>
+          </div>
+
+          {error && <p className="mt-3 text-sm font-dana text-red-500">{error}</p>}
+        </div>
+
+        <div className="mt-3 flex shrink-0 flex-col gap-2">
+          <button type="submit" disabled={isSaving} className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}>
+            {isSaving
+              ? t("common.saving")
+              : mode === "edit"
+                ? t("common.save")
+                : t("admin.shipping.submitMethodCreate")}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
