@@ -76,15 +76,29 @@ export function AdminShippingRoutesPanel() {
             {t("admin.shipping.subtitle")}
           </p>
         </div>
-        {returnTo && (
-          <button
-            type="button"
-            onClick={() => router.push(returnTo)}
-            className={ADMIN_SECONDARY_ACTION_CLASS}
-          >
-            {t("admin.shipping.backToProduct")}
-          </button>
-        )}
+        {/* دکمهٔ «افزودن» روبه‌روی عنوان، در گوشهٔ چپ هدر (چیدمان RTL) */}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {returnTo && (
+            <button
+              type="button"
+              onClick={() => router.push(returnTo)}
+              className={ADMIN_SECONDARY_ACTION_CLASS}
+            >
+              {t("admin.shipping.backToProduct")}
+            </button>
+          )}
+          {tab === "methods" ? (
+            <Link href={`/admin/shipping-routes/methods/new${backQuery}`} className={ACTION_LINK_CLASS}>
+              <Icon name="plus" className="h-4 w-4 shrink-0" />
+              <span>{t("admin.shipping.newMethod")}</span>
+            </Link>
+          ) : (
+            <Link href={`/admin/shipping-routes/routes/new${backQuery}`} className={ACTION_LINK_CLASS}>
+              <Icon name="plus" className="h-4 w-4 shrink-0" />
+              <span>{t("admin.shipping.newRoute")}</span>
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="shrink-0">
@@ -118,20 +132,6 @@ export function AdminShippingRoutesPanel() {
         >
           {t("admin.shipping.tabRoutes")}
         </button>
-      </div>
-
-      <div className="flex shrink-0 justify-end">
-        {tab === "methods" ? (
-          <Link href={`/admin/shipping-routes/methods/new${backQuery}`} className={ACTION_LINK_CLASS}>
-            <Icon name="plus" className="h-4 w-4 shrink-0" />
-            <span>{t("admin.shipping.newMethod")}</span>
-          </Link>
-        ) : (
-          <Link href={`/admin/shipping-routes/routes/new${backQuery}`} className={ACTION_LINK_CLASS}>
-            <Icon name="plus" className="h-4 w-4 shrink-0" />
-            <span>{t("admin.shipping.newRoute")}</span>
-          </Link>
-        )}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
