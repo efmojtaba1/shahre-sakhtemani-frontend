@@ -3,16 +3,36 @@
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   adminActionGrowClass,
+  ADMIN_ACTION_DANGER,
   ADMIN_ACTION_DELETE_TEXT,
   ADMIN_ACTION_NEUTRAL,
   ADMIN_ACTION_SUCCESS,
+  ADMIN_ACTION_WARNING,
   adminTableActionsRowClass,
 } from "@/lib/admin-action-button-styles";
+
+/** رنگ دکمهٔ عملیات اضافه — برای عملیاتی مثل فعال/غیرفعال‌کردن وضعیت */
+export type AdminCatalogExtraActionVariant =
+  | "neutral"
+  | "success"
+  | "warning"
+  | "danger";
+
+const EXTRA_ACTION_VARIANT_CLASS: Record<AdminCatalogExtraActionVariant, string> = {
+  neutral: ADMIN_ACTION_NEUTRAL,
+  success: ADMIN_ACTION_SUCCESS,
+  warning: ADMIN_ACTION_WARNING,
+  danger: ADMIN_ACTION_DANGER,
+};
 
 export interface AdminCatalogExtraAction {
   label: string;
   onClick: () => void;
   active?: boolean;
+  /** رنگ دکمه — پیش‌فرض neutral */
+  variant?: AdminCatalogExtraActionVariant;
+  /** غیرفعال حین ارسال درخواست */
+  disabled?: boolean;
 }
 
 interface AdminCatalogTableActionsProps {
@@ -135,8 +155,9 @@ export function AdminCatalogTableActions({
         <button
           key={action.label}
           type="button"
+          disabled={action.disabled}
           onClick={action.onClick}
-          className={`${ADMIN_ACTION_NEUTRAL} ${buttonGrow} ${buttonSizeClass} ${
+          className={`${EXTRA_ACTION_VARIANT_CLASS[action.variant ?? "neutral"]} ${buttonGrow} ${buttonSizeClass} ${
             action.active
               ? "border-orange-300/55 text-orange-300 dark:text-orange-200"
               : ""

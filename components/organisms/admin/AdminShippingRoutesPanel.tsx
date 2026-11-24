@@ -18,6 +18,7 @@ import {
   useAdminShippingRoutes,
   useDeleteShippingMethod,
   useDeleteShippingRoute,
+  useUpdateShippingMethod,
   type AdminShippingMethod,
   type AdminShippingRoute,
 } from "@/hooks/queries/use-admin-shipping";
@@ -172,6 +173,9 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
   const { data, isLoading, isError, refetch } = useAdminShippingMethods();
   const methods = useMemo(() => data?.methods ?? [], [data]);
   const remove = useDeleteShippingMethod();
+  const update = useUpdateShippingMethod();
+  // شناسهٔ روشی که درخواست تغییر وضعیتش در جریان است — فقط همان ردیف قفل می‌شود
+  const [togglingId, setTogglingId] = useState<number | null>(null);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -182,6 +186,34 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
         .some((value) => String(value).toLowerCase().includes(term))
     );
   }, [methods, search]);
+
+  async function handleToggleActive(method: AdminShippingMethod) {
+    if (togglingId !== null) return;
+    setTogglingId(method.id);
+    try {
+      // فیلدهای اجباری (type و fa.name) هم فرستاده می‌شوند تا PATCH کامل باشد
+      await update.mutateAsync({
+        id: method.id,
+        body: {
+          code: method.code,
+          type: method.type ?? "",
+          base_cost: method.base_cost,
+          max_weight: method.max_weight,
+          is_active: !method.is_active,
+          fa: { name: method.fa?.name ?? "", description: method.fa?.description ?? null },
+          en: { name: method.en?.name ?? null, description: method.en?.description ?? null },
+          ar: { name: method.ar?.name ?? null, description: method.ar?.description ?? null },
+        },
+      });
+      toast.success(
+        method.is_active ? t("admin.shipping.deactivated") : t("admin.shipping.activated")
+      );
+    } catch (err) {
+      toast.error(toApiError(err).message);
+    } finally {
+      setTogglingId(null);
+    }
+  }
 
   async function handleDelete(method: AdminShippingMethod) {
     const question = t("admin.shipping.confirmDelete", { name: shippingMethodName(method) });
@@ -273,7 +305,19 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
             onCancel={() => {}}
             onEdit={() => router.push(`/admin/shipping-routes/methods/${method.id}/edit${backQuery}`)}
             onDelete={() => void handleDelete(method)}
+            extraActions={[
+              {
+                // روش فعال «غیر فعال» و روش غیرفعال «فعال» را نشان می‌دهد
+                label: method.is_active
+                  ? t("admin.shipping.deactivateAction")
+                  : t("admin.shipping.activateAction"),
+                variant: method.is_active ? "warning" : "success",
+                disabled: togglingId === method.id,
+                onClick: () => void handleToggleActive(method),
+              },
+            ]}
             stopRowClick
+            compactMobile
           />
         </div>
       ),
