@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useCartStore } from "@/stores/cart";
+import { useCartStore, lineKey } from "@/stores/cart";
 import { api } from "@/lib/api/client";
 import { AxiosError } from "axios";
 import { formatPrice } from "@/lib/design-tokens";
@@ -119,9 +119,9 @@ export function MobileCart() {
           {/* items card */}
           <section className="rounded-3xl bg-white p-4 shadow-[0_2px_10px_rgba(48,48,66,0.06)]">
             {lines.map((l) => (
-              <div key={l.productId} className="flex gap-3 border-b border-border-subtle/60 p-3 last:border-0">
+              <div key={lineKey(l)} className="flex gap-3 border-b border-border-subtle/60 p-3 last:border-0">
                 <button
-                  onClick={() => remove(l.productId)}
+                  onClick={() => remove(lineKey(l))}
                   aria-label="حذف"
                   className="self-start p-1 text-ink-secondary hover:text-danger"
                 >
@@ -140,7 +140,7 @@ export function MobileCart() {
                   {/* qty stepper */}
                   <div className="flex items-center gap-2" dir="ltr">
                     <button
-                      onClick={() => setQty(l.productId, l.qty - 1)}
+                      onClick={() => setQty(lineKey(l), l.qty - 1)}
                       className="flex size-10 items-center justify-center rounded-xl bg-field text-xl text-ink-secondary"
                       aria-label="کاهش"
                     >
@@ -150,7 +150,7 @@ export function MobileCart() {
                       {formatPrice(l.qty)}
                     </span>
                     <button
-                      onClick={() => setQty(l.productId, l.qty + 1)}
+                      onClick={() => setQty(lineKey(l), l.qty + 1)}
                       className="flex size-10 items-center justify-center rounded-xl bg-field text-xl text-ink-secondary"
                       aria-label="افزایش"
                     >
@@ -203,7 +203,7 @@ export function MobileCart() {
                 </thead>
                 <tbody className="text-ink-secondary">
                   {lines.map((l) => (
-                    <tr key={l.productId} className="border-t border-border-subtle/60 bg-white">
+                    <tr key={lineKey(l)} className="border-t border-border-subtle/60 bg-white">
                       <td className="px-3 py-3">{l.title || "—"}</td>
                       <td className="num px-3 py-3">{formatPrice(l.price)}</td>
                       <td className="num px-3 py-3">{formatPrice(l.qty)}</td>

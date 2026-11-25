@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
  */
 export function ProductBuyBox({
   productId,
+  variationId,
   slug,
   title,
   price,
@@ -22,6 +23,8 @@ export function ProductBuyBox({
   stock,
 }: {
   productId: number;
+  /** شناسهٔ تنوعِ همین قیمت — کلید واقعی سبد/چک‌اوت (نه products.id) */
+  variationId: number;
   slug: string;
   title: string;
   price: number;
@@ -58,7 +61,7 @@ export function ProductBuyBox({
 
   const addLine = () => {
     add(
-      { productId, slug, title, price, image: image ?? undefined },
+      { productId, variationId, slug, title, price, image: image ?? undefined },
       qty,
     );
     openCart();

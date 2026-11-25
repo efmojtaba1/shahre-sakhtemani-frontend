@@ -39,11 +39,28 @@ const FORM_PANEL_CLASS =
 
 const FORM_BODY_CLASS = "dropdown-scroll min-h-0 flex-1 overflow-y-auto pe-1";
 
-const FIELD_LABEL_CLASS = "text-xs font-dana text-zinc-500 dark:text-zinc-400";
+/**
+ * برچسب فیلدهای دست‌ساز (select نوع و گروه وضعیت) — دقیقاً هم‌اندازهٔ برچسبی که
+ * خودِ <Input> رندر می‌کند (text-sm + font-dana-medium) تا ارتفاع هیچ ردیفی
+ * با ردیف‌های دیگر فرق نکند. پیش‌تر text-xs بود و ردیف «نوع روش» ۴px کوتاه‌تر
+ * از ردیف‌های عنوان/کد درمی‌آمد.
+ */
+const FIELD_LABEL_CLASS =
+  "block shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white";
+
+/**
+ * ارتفاع قطعی همهٔ کنترل‌های فرم = ۴۴px.
+ *
+ * علت ریشه‌ای نابرابری ارتفاع: <Input> بدون fillHeight فقط py-2.5 + text-sm است
+ * (≈۴۲px) ولی fillHeight کف 2.75rem=۴۴px می‌دهد؛ پس فیلدهای هزینه پایه/حداکثر
+ * وزن/وضعیت (که هر سه ۴۴px بودند) کنار فیلدهای ۴۲px کوتاه‌تر دیده می‌شدند.
+ * حالا همهٔ فیلدها fillHeight می‌گیرند و select و دکمه‌های وضعیت هم h-11 هستند.
+ */
+const FIELD_CONTROL_HEIGHT_CLASS = "h-11";
 
 /** select هم‌ارتفاع با Input boxed فرم (h-11 + رینگ فوکوس یکسان) */
 const SELECT_CLASS =
-  "h-11 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";
+  `${FIELD_CONTROL_HEIGHT_CLASS} rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white`;
 
 type MethodForm = {
   code: string;
@@ -221,28 +238,31 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
               </select>
             </label>
 
-            {/* کد: بدون fillHeight و بدون ارتفاع دستی — دقیقاً هم‌اندازهٔ فیلدهای
-                دیگر (که با کشیده شدن به ارتفاع ردیف همان اندازه را می‌گیرند) */}
+            {/* کد: fillHeight تا ارتفاع فیلد دقیقاً ۴۴px و هم‌اندازهٔ بقیهٔ ردیف‌ها
+                بماند (بدون آن ۴۲px می‌شد و ردیف پایین‌تر/کوتاه‌تر دیده می‌شد) */}
             <Input
               label={t("admin.shipping.code")}
               value={value.code}
               onChange={(e) => setField("code", e.target.value)}
               placeholder="tipax"
               dir="ltr"
+              fillHeight
             />
 
             {/* هزینه پایه، حداکثر وزن و وضعیت روش — یک ردیف سه‌ستونهٔ تمام‌عرض */}
             <div className={THREE_FIELDS_ROW_CLASS}>
-              <div className="flex flex-col gap-1.5">
-                <MoneyInput
-                  label={t("admin.shipping.baseCost")}
-                  value={value.base_cost}
-                  onChange={(next) => setField("base_cost", next)}
-                  labelAlign="start"
-                  compact
-                  fillHeight
-                />
-              </div>
+              {/* بدون wrapper اضافه: خودِ MoneyInput مستقیم فرزند گرید است تا
+                  fillHeight واقعاً به ارتفاع ردیف کشیده شود. واحد پول (تومان)
+                  داخل/کنار فیلد نمایش داده نمی‌شود — در لیبل فیلد آمده است. */}
+              <MoneyInput
+                label={t("admin.shipping.baseCost")}
+                value={value.base_cost}
+                onChange={(next) => setField("base_cost", next)}
+                labelAlign="start"
+                compact
+                fillHeight
+                showUnitAdornment={false}
+              />
 
               {/* وزن: نمایش با ارقام زبان جاری، state همیشه لاتین */}
               <Input
@@ -270,7 +290,7 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
                     type="button"
                     aria-pressed={value.is_active}
                     onClick={() => setField("is_active", true)}
-                    className={`h-11 flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
+                    className={`${FIELD_CONTROL_HEIGHT_CLASS} flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
                       value.is_active
                         ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
                         : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"
@@ -282,7 +302,7 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
                     type="button"
                     aria-pressed={!value.is_active}
                     onClick={() => setField("is_active", false)}
-                    className={`h-11 flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
+                    className={`${FIELD_CONTROL_HEIGHT_CLASS} flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
                       !value.is_active
                         ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
                         : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"

@@ -138,6 +138,20 @@ export default async function ProductPage({
     num(ps?.total_quantity) ||
     (ps?.is_available === false ? 0 : 999);
   const ptype = product?.type === "wholesale" ? ("wholesale" as const) : ("retail" as const);
+  /**
+   * تنوعِ کلید خرید. سبد/چک‌اوت روی product_variations.id کار می‌کنند، پس باید
+   * همان تنوعی را بفرستیم که قیمت و موجودی‌اش نمایش داده می‌شود — نه products.id.
+   * `default_variation_id` را بک‌اند در ProductResource می‌دهد (تنوع اصلی یا
+   * ارزان‌ترین فعال). اگر نبود، از فهرست variations حدس می‌زنیم.
+   */
+  const variationsOf = Array.isArray(product?.variations)
+    ? (product!.variations as { id?: number; is_active?: boolean }[])
+    : [];
+  const activeVars = variationsOf.filter((v) => v.is_active !== false && Number(v.id) > 0);
+  const variationId =
+    num(product?.default_variation_id as number | string | undefined) ||
+    Number(activeVars[0]?.id) ||
+    0;
   const barcode =
     (product?.barcode as string | null | undefined)?.trim() || null;
   const rawSteps = (product?.wholesale_steps ?? []) as unknown;
@@ -288,6 +302,7 @@ export default async function ProductPage({
         {/* add-to-cart row (real: wholesale = step picker ↑↓, retail = qty ±) */}
         <ProductBuyBox
           productId={product?.id ?? 0}
+          variationId={variationId}
           slug={slug}
           title={title}
           price={price}

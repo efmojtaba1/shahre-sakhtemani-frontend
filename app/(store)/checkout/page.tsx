@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Field } from "@/components/auth/AuthKit";
-import { useCartStore } from "@/stores/cart";
+import { lineKey, useCartStore } from "@/stores/cart";
+import { num, productsApi } from "@/lib/api/products";
 import { checkoutApi } from "@/lib/api/orders";
 import { api, toApiError } from "@/lib/api/client";
 import { formatPrice } from "@/lib/design-tokens";
@@ -34,7 +35,7 @@ type ShippingQuoteState = {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { lines, total, clear } = useCartStore();
+  const { lines, total, clear, healVariation } = useCartStore();
   const [step, setStep] = useState<Step>("address");
   const [gateway, setGateway] = useState<"zarinpal" | "zibal">("zarinpal");
   const [coupon, setCoupon] = useState("");
@@ -54,9 +55,19 @@ export default function CheckoutPage() {
   const [selectedMethodId, setSelectedMethodId] = useState<number | null>(null);
   const [quote, setQuote] = useState<ShippingQuoteState | null>(null);
 
+  /**
+   * خطوطی که شناسهٔ تنوع ندارند از سبدِ نسخهٔ قبل آمده‌اند (کلید خرید آن‌ها
+   * products.id بود). تا وقتی اصلاح نشوند قیمت ارسال سفارش داده نمی‌شود.
+   */
+  const legacyLines = lines.filter((l) => !(l.variationId > 0));
+
   const quoteKey =
-    province && city && lines.length > 0
-      ? JSON.stringify([province, city, lines.map((l) => [l.productId, l.qty])])
+    province && city && lines.length > 0 && legacyLines.length === 0
+      ? JSON.stringify([
+          province,
+          city,
+          lines.map((l) => [l.variationId, l.qty]),
+        ])
       : "";
 
   useEffect(() => {
@@ -64,7 +75,7 @@ export default function CheckoutPage() {
     let cancelled = false;
     api
       .post<{ data: { methods: ShippingMethodQuote[] } }>("/user/shipping/quote", {
-        items: lines.map((l) => ({ product_variation_id: l.productId, quantity: l.qty })),
+        items: lines.map((l) => ({ product_variation_id: l.variationId, quantity: l.qty })),
         province,
         city,
       })
@@ -78,6 +89,44 @@ export default function CheckoutPage() {
       cancelled = true;
     };
   }, [quoteKey, province, city, lines]);
+
+  /**
+   * سبدِ نسخهٔ قبل: شناسهٔ محصول را به‌عنوان کلید خرید ذخیره کرده است. یک‌بار
+   * برای هر خط، محصول را می‌خوانیم و `default_variation_id` را جای variationId
+   * می‌گذاریم تا چک‌اوت و قیمت ارسال درست کار کنند.
+   */
+  /** کلید پایدار برای dep افکت (آرایهٔ فیلترشده هر رندر شیء جدید است) */
+  const legacyKey = legacyLines.map((l) => l.productId).join(",");
+
+  useEffect(() => {
+    if (legacyLines.length === 0) return;
+    let cancelled = false;
+
+    void Promise.all(
+      legacyLines.map(async (line) => {
+        try {
+          const res = await productsApi.single(line.slug || line.productId);
+          const raw = res && typeof res === "object" && "data" in res ? res.data : res;
+          const product = raw as {
+            default_variation_id?: number | null;
+            variations?: { id: number; is_active?: boolean }[];
+          } | null;
+          const fromField = num(product?.default_variation_id);
+          const fromList =
+            product?.variations?.find((v) => v.is_active !== false)?.id ?? 0;
+          const healed = fromField || fromList;
+          if (!cancelled && healed > 0) healVariation(line.productId, healed);
+        } catch {
+          /* خطای شبکه — پیام legacy باقی می‌ماند و کاربر می‌تواند سبد را بازسازی کند */
+        }
+      }),
+    );
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- legacyKey نمایندهٔ legacyLines است
+  }, [legacyKey, healVariation]);
 
   const currentQuote = quote?.key === quoteKey ? quote : null;
   const methods = currentQuote?.methods ?? [];
@@ -105,11 +154,15 @@ export default function CheckoutPage() {
   };
 
   const submitOrder = async () => {
+    if (legacyLines.length > 0) {
+      setError("سبد شما از نسخهٔ قبلی سایت است؛ لطفاً صفحه را دوباره بارگذاری کنید");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const res = (await api.post("/user/checkout", {
-        items: lines.map((l) => ({ product_variation_id: l.productId, quantity: l.qty })),
+        items: lines.map((l) => ({ product_variation_id: l.variationId, quantity: l.qty })),
         coupon_code: coupon || undefined,
         gateway,
         receiver_name: receiver,
@@ -239,6 +292,12 @@ export default function CheckoutPage() {
                     <Field label="آدرس کامل" value={address} onChange={(e) => setAddress(e.target.value)} />
                   </div>
                 </div>
+                {legacyLines.length > 0 && (
+                  <p className="mt-4 rounded-xl bg-field px-3 py-2 text-xs leading-5 text-ink-secondary">
+                    سبد شما از نسخهٔ قبلی سایت است؛ در حال هم‌سان‌سازی اقلام برای محاسبهٔ
+                    هزینهٔ ارسال. چند لحظه صبر کنید یا محصول را دوباره به سبد اضافه کنید.
+                  </p>
+                )}
                 {quoteKey && (
                   <div className="mt-4">
                     <label className="mb-2 block text-right text-sm text-ink-secondary">روش ارسال :</label>
@@ -288,6 +347,10 @@ export default function CheckoutPage() {
                   onClick={() => {
                     if (!receiver.trim() || !address.trim() || !/^09\d{9}$/.test(phone)) {
                       setError("نام، شماره همراه معتبر و آدرس را کامل کنید");
+                      return;
+                    }
+                    if (legacyLines.length > 0) {
+                      setError("سبد شما از نسخهٔ قبلی سایت است؛ لطفاً صفحه را دوباره بارگذاری کنید");
                       return;
                     }
                     if (!selectedMethod) {
@@ -366,7 +429,7 @@ export default function CheckoutPage() {
               <h3 className="mb-3 text-sm font-bold text-ink">کالاهای سفارش</h3>
               <div className="mb-3 max-h-56 space-y-2 overflow-y-auto pl-1">
                 {lines.map((l) => (
-                  <div key={l.productId} className="flex items-center justify-between text-xs">
+                  <div key={lineKey(l)} className="flex items-center justify-between text-xs">
                     <span className="num text-ink-secondary">
                       {l.qty} × {formatPrice(l.price)}
                     </span>

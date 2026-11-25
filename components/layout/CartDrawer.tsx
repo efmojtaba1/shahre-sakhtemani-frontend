@@ -1,6 +1,6 @@
 "use client";
 
-import { useCartStore } from "@/stores/cart";
+import { useCartStore, lineKey } from "@/stores/cart";
 import { Price } from "@/components/ui/PriceRating";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -53,7 +53,7 @@ export function CartDrawer() {
           <>
             <div className="flex-1 divide-y divide-border-subtle overflow-y-auto px-5">
               {lines.map((l) => (
-                <div key={l.productId} className="flex gap-3 py-4">
+                <div key={lineKey(l)} className="flex gap-3 py-4">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={l.image ?? "/product-placeholder.svg"}
@@ -65,8 +65,8 @@ export function CartDrawer() {
                     <div className="mt-2 flex items-center justify-between">
                       <QtyStepper
                         qty={l.qty}
-                        onChange={(q) => setQty(l.productId, q)}
-                        onRemove={() => remove(l.productId)}
+                        onChange={(q) => setQty(lineKey(l), q)}
+                        onRemove={() => remove(lineKey(l))}
                       />
                       <Price value={l.price * l.qty} size="sm" />
                     </div>

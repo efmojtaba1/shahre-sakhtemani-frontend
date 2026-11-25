@@ -35,6 +35,30 @@ export interface SupplierSettlement {
   [k: string]: unknown;
 }
 
+export interface SupplierShippingMethod {
+  id: number;
+  code: string;
+  name: string;
+  type?: string | null;
+  routes_count: number;
+  min_base_price?: number | string | null;
+}
+
+export interface SupplierLocation {
+  latitude: number | null;
+  longitude: number | null;
+  address: string | null;
+  delivery_radius_km: number | null;
+  city_id: number | null;
+  city_name: string | null;
+}
+
+export interface SupplierShippingCatalog {
+  data: SupplierShippingMethod[];
+  warehouse_city_id: number | null;
+  warehouse_city_name: string | null;
+}
+
 export const supplierApi = {
   products: {
     list: () => api.get<Paginated<SupplierProduct>>("/supplier/products"),
@@ -50,4 +74,17 @@ export const supplierApi = {
     request: (payload: { amount: number }) => api.post("/supplier/settlements/request", payload),
   },
   dashboard: () => api.get("/supplier/dashboard"),
+  /** کاتالوگ خواندنی روش‌های ارسال + شهر انبار فعلی */
+  shippingMethods: () =>
+    api.get<SupplierShippingCatalog>("/supplier/shipping-methods").then((r) => r.data),
+  location: {
+    get: () => api.get<SupplierLocation>("/supplier/location").then((r) => r.data),
+    save: (payload: {
+      lat: number;
+      lng: number;
+      address?: string;
+      city_id?: number | null;
+      delivery_radius_km?: number | null;
+    }) => api.post("/supplier/location", payload),
+  },
 };

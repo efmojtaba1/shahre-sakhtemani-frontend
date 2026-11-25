@@ -32,6 +32,13 @@ export interface Product {
   specs?: Record<string, string> | { key: string; value: string }[];
   min_order?: number;
   unit?: string;
+  /**
+   * شناسهٔ تنوعی که قیمت کارت از آن می‌آید — کلید خرید در سبد/چک‌اوت.
+   * بک‌اند آن را در ProductResource می‌دهد؛ اگر محصول تنوع فعال نداشته باشد null است.
+   */
+  default_variation_id?: number | null;
+  /** لیست تنوع‌ها (در صفحهٔ محصول) */
+  variations?: { id: number; is_active?: boolean; price?: number | string; final_price?: number | string }[];
   [key: string]: unknown;
 }
 

@@ -110,7 +110,7 @@ export default function ComparePage() {
                         <button
                           key={p.id}
                           onClick={() => {
-                            add({ productId: p.id, slug: p.slug ?? "", title: p.title, price: Number(p.final_price ?? p.price), image: p.image ?? undefined });
+                            add({ productId: p.id, variationId: Number(p.default_variation_id ?? 0) || p.id, slug: p.slug ?? "", title: p.title, price: Number(p.final_price ?? p.price), image: p.image ?? undefined });
                             open();
                           }}
                           className="h-11 rounded-xl bg-brand text-xs font-bold text-white hover:bg-brand-dark"

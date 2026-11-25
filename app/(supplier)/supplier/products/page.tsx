@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PanelShell, PanelCard, PanelTable, StatusBadge, type PanelColumn } from "@/components/panel/PanelKit";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -12,7 +13,11 @@ import { formatPriceInput } from "@/lib/design-tokens";
 export default function SupplierProductsPage() {
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ name: "", price: "", category_id: "", brand_id: "", description: "", suggested_price: "", stock: "", warehouse_code: "" });
+  const [form, setForm] = useState({
+    name: "", price: "", category_id: "", brand_id: "", description: "",
+    suggested_price: "", stock: "", warehouse_code: "",
+    shipping_class: "", shipping_method_ids: [] as number[],
+  });
   const imageUpload = useImageUpload();
   const [err, setErr] = useState<string | null>(null);
 
@@ -20,6 +25,14 @@ export default function SupplierProductsPage() {
     queryKey: ["supplier-products"],
     queryFn: () => supplierApi.products.list(),
   });
+
+  /** کاتالوگ روش‌های ارسال + شهر انبار — فقط خواندنی برای انتخاب در محصول */
+  const { data: shipping } = useQuery({
+    queryKey: ["supplier-shipping-methods"],
+    queryFn: () => supplierApi.shippingMethods(),
+    retry: false,
+  });
+  const shippingMethods = shipping?.data ?? [];
 
   const create = useMutation({
     mutationFn: () => {
@@ -33,13 +46,24 @@ export default function SupplierProductsPage() {
       if (form.suggested_price) fd.append("suggested_price", form.suggested_price.replace(/,/g, ""));
       if (form.stock) fd.append("stock", form.stock);
       if (form.warehouse_code) fd.append("warehouse_code", form.warehouse_code);
+      // کلاس ارسال و روش‌های مجاز — پیش‌تر فرم فروشنده هیچ‌کدام را نمی‌فرستاد و
+      // همهٔ محصولات «بدون کلاس/بدون محدودیت» ثبت می‌شدند (موتور ارسال
+      // نمی‌توانست سنگین را از سبک جدا کند). آرایه به‌صورت shipping_method_ids[] می‌رود.
+      if (form.shipping_class) fd.append("shipping_class", form.shipping_class);
+      form.shipping_method_ids.forEach((id) =>
+        fd.append("shipping_method_ids[]", String(id)),
+      );
       if (imageUpload.file) fd.append("image", imageUpload.file);
       return supplierApi.products.create(fd);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["supplier-products"] });
       setShowForm(false);
-      setForm({ name: "", price: "", category_id: "", brand_id: "", description: "", suggested_price: "", stock: "", warehouse_code: "" });
+      setForm({
+        name: "", price: "", category_id: "", brand_id: "", description: "",
+        suggested_price: "", stock: "", warehouse_code: "",
+        shipping_class: "", shipping_method_ids: [],
+      });
       imageUpload.clear();
     },
     onError: () => setErr("ثبت نشد — فیلدها را چک کنید"),
@@ -91,12 +115,20 @@ export default function SupplierProductsPage() {
       <PanelCard
         title="محصولات"
         action={
-          <button
-            onClick={() => setShowForm((v) => !v)}
-            className="rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark"
-          >
-            + محصول جدید
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/supplier/warehouse"
+              className="rounded-xl bg-field px-4 py-2 text-xs font-bold text-ink-secondary dark:bg-zinc-800/95 dark:text-gray-300"
+            >
+              انبار من
+            </Link>
+            <button
+              onClick={() => setShowForm((v) => !v)}
+              className="rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark"
+            >
+              + محصول جدید
+            </button>
+          </div>
         }
       >
         {showForm && (
@@ -113,6 +145,77 @@ export default function SupplierProductsPage() {
               <input placeholder="قیمت پیشنهادی فروش (تومان)" dir="ltr" inputMode="numeric" value={form.suggested_price} onChange={(e) => setForm({ ...form, suggested_price: formatPriceInput(e.target.value) })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
               <input placeholder="موجودی کالا" dir="ltr" inputMode="numeric" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
               <input placeholder="کد انبارداری" dir="ltr" value={form.warehouse_code} onChange={(e) => setForm({ ...form, warehouse_code: e.target.value })} className="h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
+            </div>
+            {/* ——— ارسال ——— */}
+            <div className="rounded-xl border border-border-subtle p-3">
+              <p className="mb-2 text-xs font-bold text-ink">ارسال این محصول</p>
+              {!shipping?.warehouse_city_id && (
+                <p className="mb-2 rounded-lg bg-warning/10 px-3 py-2 text-[11px] text-warning">
+                  شهر انبار شما ثبت نشده — تا وقتی تنظیم نشود این محصول قیمت ارسال نمی‌گیرد.
+                  از صفحهٔ «انبار من» آن را ثبت کنید.
+                </p>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-2 block text-right text-xs text-ink-secondary">کلاس ارسال</label>
+                  <select
+                    value={form.shipping_class}
+                    onChange={(e) => setForm({ ...form, shipping_class: e.target.value })}
+                    className="h-11 w-full rounded-xl bg-field px-4 text-sm outline-none dark:bg-zinc-800/95 dark:text-gray-200"
+                  >
+                    <option value="">بدون محدودیت (سبک و سنگین)</option>
+                    <option value="light">سبک — پست/پیک</option>
+                    <option value="heavy">سنگین — کامیون/باربری</option>
+                    <option value="bulky">حجیم — فقط باربری/کامیون</option>
+                    <option value="pickup_only">فقط تحویل حضوری</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-2 block text-right text-xs text-ink-secondary">
+                    شهر انبار
+                  </label>
+                  <div className="flex h-11 items-center rounded-xl bg-field px-4 text-sm text-ink-secondary dark:bg-zinc-800/95 dark:text-gray-300">
+                    {shipping?.warehouse_city_name ?? "ثبت نشده"}
+                  </div>
+                </div>
+              </div>
+              {shippingMethods.length > 0 && (
+                <div className="mt-3">
+                  <p className="mb-2 text-xs text-ink-secondary">
+                    روش‌های ارسال مجاز (اگر هیچ‌کدام انتخاب نشود، همهٔ روش‌های دارای مسیر مجازند)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {shippingMethods.map((m) => {
+                      const checked = form.shipping_method_ids.includes(m.id);
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          aria-pressed={checked}
+                          onClick={() =>
+                            setForm({
+                              ...form,
+                              shipping_method_ids: checked
+                                ? form.shipping_method_ids.filter((id) => id !== m.id)
+                                : [...form.shipping_method_ids, m.id],
+                            })
+                          }
+                          className={`rounded-xl border px-3 py-2 text-xs transition-colors ${
+                            checked
+                              ? "border-brand bg-brand/10 font-bold text-brand"
+                              : "border-border-subtle text-ink-secondary hover:border-brand/40"
+                          }`}
+                        >
+                          {m.name}
+                          {m.routes_count === 0 && (
+                            <span className="ms-1 text-[10px] text-warning">بدون مسیر</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
             <div>
               <label className="mb-2 block text-right text-sm text-ink-secondary">عکس محصول (استاندارد سایت):</label>

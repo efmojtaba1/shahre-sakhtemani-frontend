@@ -133,6 +133,9 @@ export function ProductCardHome({
     add(
       {
         productId: product.id,
+        // تنوع پیش‌فرض از API (همان که قیمتش روی کارت است) — کلید واقعی سبد
+        variationId:
+          num(product.default_variation_id as number | string | undefined) || product.id,
         slug: product.slug ?? "",
         title: product.title ?? (product as { name?: string }).name ?? "",
         price,
