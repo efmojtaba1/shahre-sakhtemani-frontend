@@ -7,6 +7,7 @@
     "delete": "حذف",
     "edit": "تعديل",
     "search": "بحث",
+    "moneyPlaceholderNoUnit": "أدخل المبلغ",
     "moneyPlaceholder": "أدخل المبلغ بـ {unit}",
     "loading": "جاري التحميل…",
     "noData": "لا توجد بيانات.",

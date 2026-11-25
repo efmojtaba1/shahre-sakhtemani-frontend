@@ -205,6 +205,7 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
               selectClassName={SELECT_CLASS}
             />
 
+            {/* واحد «تومان» در خودِ لیبل آمده؛ نشان دادنش داخل فیلد تکرار است */}
             <div className="flex flex-col gap-1.5">
               <MoneyInput
                 label={t("admin.shipping.basePrice")}
@@ -212,6 +213,8 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
                 onChange={(next) => setField("base_price", next)}
                 labelAlign="start"
                 compact
+                showUnitAdornment={false}
+                placeholder={t("common.moneyPlaceholderNoUnit")}
               />
             </div>
 
@@ -222,6 +225,8 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
                 onChange={(next) => setField("price_per_kg", next)}
                 labelAlign="start"
                 compact
+                showUnitAdornment={false}
+                placeholder={t("common.moneyPlaceholderNoUnit")}
               />
             </div>
 
@@ -232,6 +237,8 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
                 onChange={(next) => setField("free_over_amount", next)}
                 labelAlign="start"
                 compact
+                showUnitAdornment={false}
+                placeholder={t("common.moneyPlaceholderNoUnit")}
               />
             </div>
 

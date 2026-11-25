@@ -7,6 +7,7 @@
     "delete": "حذف",
     "edit": "ویرایش",
     "search": "جستجو",
+    "moneyPlaceholderNoUnit": "مبلغ را وارد کنید",
     "moneyPlaceholder": "مبلغ را به {unit} وارد کنید",
     "loading": "در حال بارگذاری…",
     "noData": "موردی یافت نشد.",

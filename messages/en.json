@@ -7,6 +7,7 @@
     "delete": "Delete",
     "edit": "Edit",
     "search": "Search",
+    "moneyPlaceholderNoUnit": "Enter amount",
     "moneyPlaceholder": "Enter amount in {unit}",
     "loading": "Loading…",
     "noData": "No data found.",
