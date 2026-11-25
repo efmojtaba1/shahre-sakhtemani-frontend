@@ -297,6 +297,9 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       key: "actions",
       header: t("admin.shipping.columnActions"),
       align: "center" as const,
+      // عرض صریح: بدون آن DataTable ستون عملیات را ۲۸٪ عرض جدول می‌بندد و
+      // فضای سه دکمهٔ «ویرایش/فعال/حذف» در یک خط تنگ می‌شود
+      className: "w-[15rem] !px-3",
       render: (method: AdminShippingMethod) => (
         <div className="flex justify-center">
           <AdminCatalogTableActions
@@ -318,6 +321,7 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
             ]}
             stopRowClick
             compactMobile
+            nowrap
           />
         </div>
       ),
@@ -480,6 +484,8 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
             onEdit={() => router.push(`/admin/shipping-routes/routes/${route.id}/edit${backQuery}`)}
             onDelete={() => void handleDelete(route)}
             stopRowClick
+            compactMobile
+            nowrap
           />
         </div>
       ),

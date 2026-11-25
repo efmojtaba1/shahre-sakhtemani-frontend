@@ -51,6 +51,11 @@ interface AdminCatalogTableActionsProps {
   fillColumn?: boolean;
   /** ردیف عملیات در موبایل فشرده‌تر (بدون min-w-[11rem]) */
   compactMobile?: boolean;
+  /**
+   * دکمه‌های یک ردیف هرگز به خط بعد نشکنند (حتی وقتی سلول تنگ است).
+   * در لیست‌هایی که همهٔ دکمه‌ها باید در یک خط دیده شوند.
+   */
+  nowrap?: boolean;
   /** کلاس اضافه روی دکمه‌ها در موبایل — جایگزین padding پیش‌فرض compactMobile */
   buttonMobileClass?: string;
   /** کلاس اضافه روی دکمه‌ها در دسکتاپ */
@@ -70,12 +75,13 @@ export function AdminCatalogTableActions({
   stopRowClick = false,
   fillColumn = false,
   compactMobile = false,
+  nowrap = false,
   buttonMobileClass: buttonMobileClassOverride,
   buttonDesktopClass = "",
 }: AdminCatalogTableActionsProps) {
   const { t } = useLocale();
   const buttonGrow = adminActionGrowClass(fillColumn);
-  const rowClass = adminTableActionsRowClass(fillColumn, compactMobile);
+  const rowClass = adminTableActionsRowClass(fillColumn, compactMobile, nowrap);
   const buttonMobileClass =
     buttonMobileClassOverride ??
     (compactMobile

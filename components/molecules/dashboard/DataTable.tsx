@@ -123,38 +123,64 @@ export function DataTable<T extends { id: number | string }>({
   // پرکردن ارتفاع ظرف فقط در حالت خالی معنا دارد
   const fillHeight = fillHeightWhenEmpty && data.length === 0;
 
+  // ردیف هدر — یک‌جا ساخته می‌شود تا در حالت خالی و پر تکرار نشود
+  const headerRow = (
+    <thead>
+      <tr className={stickyHeader ? "" : "bg-gray-50 dark:bg-zinc-800"}>
+        {columns.map((col, colIndex) => {
+          const colAlign = col.align ?? align;
+          const isFirstCol = colIndex === 0;
+          const isLastCol = colIndex === columns.length - 1;
+          const stickyCornerClass = stickyHeader
+            ? `${isFirstCol ? " rounded-tr-2xl" : ""}${isLastCol ? " rounded-tl-2xl" : ""}`
+            : "";
+          return (
+            <th
+              key={col.key}
+              className={`${headerClass}${stickyHeader ? ` ${STICKY_HEADER_CELL_CLASS}` : ""}${stickyCornerClass} ${columnAlignClass(colAlign)}${cellExtraClass(col.key, col.className)}${col.className ? ` ${col.className}` : ""}`}
+            >
+              {col.header}
+            </th>
+          );
+        })}
+      </tr>
+    </thead>
+  );
+
+  /**
+   * حالت خالی با پرکردن ارتفاع: هدر ارتفاع طبیعی خودش را دارد و پیام در
+   * باقی‌ماندهٔ کادر وسط‌چین می‌شود. قبلاً `h-full` روی خود `<table>` بود و
+   * مرورگر ارتفاع اضافه را بین سطرها (از جملههدر) پخش می‌کرد و هدر بلند می‌شد.
+   */
+  if (fillHeight) {
+    return (
+      <div
+        className={`${wrapperOverflow} flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10 ${wrapperClassName}`.trim()}
+      >
+        <table
+          dir={dir}
+          className={`w-full shrink-0 border-collapse text-sm font-dana ${tableClassName}`.trim()}
+        >
+          {headerRow}
+        </table>
+        <div
+          className={`flex min-h-0 flex-1 items-center justify-center whitespace-pre-line border-t border-gray-100 px-5 py-12 text-center text-sm font-dana text-gray-500 dark:border-white/10${stickyHeader ? "" : ""}`}
+        >
+          {emptyMessage}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
-      className={`${wrapperOverflow} rounded-2xl border border-gray-100 dark:border-white/10 ${
-        fillHeight ? "flex min-h-0 flex-1 flex-col" : ""
-      } ${wrapperClassName}`.trim()}
+      className={`${wrapperOverflow} rounded-2xl border border-gray-100 dark:border-white/10 ${wrapperClassName}`.trim()}
     >
       <table
         dir={dir}
-        className={`w-full border-collapse text-sm font-dana ${tableClassName}${
-          fillHeight ? " h-full" : ""
-        }`.trim()}
+        className={`w-full border-collapse text-sm font-dana ${tableClassName}`.trim()}
       >
-        <thead>
-          <tr className={stickyHeader ? "" : "bg-gray-50 dark:bg-zinc-800"}>
-            {columns.map((col, colIndex) => {
-              const colAlign = col.align ?? align;
-              const isFirstCol = colIndex === 0;
-              const isLastCol = colIndex === columns.length - 1;
-              const stickyCornerClass = stickyHeader
-                ? `${isFirstCol ? " rounded-tr-2xl" : ""}${isLastCol ? " rounded-tl-2xl" : ""}`
-                : "";
-              return (
-                <th
-                  key={col.key}
-                  className={`${headerClass}${stickyHeader ? ` ${STICKY_HEADER_CELL_CLASS}` : ""}${stickyCornerClass} ${columnAlignClass(colAlign)}${cellExtraClass(col.key, col.className)}${col.className ? ` ${col.className}` : ""}`}
-                >
-                  {col.header}
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
+        {headerRow}
         <tbody>
           {data.length === 0 && (
             <tr>

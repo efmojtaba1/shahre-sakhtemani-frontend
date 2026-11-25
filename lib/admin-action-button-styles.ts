@@ -40,16 +40,19 @@ export function adminActionGrowClass(fillColumn: boolean): string {
 
 export function adminTableActionsRowClass(
   fillColumn: boolean,
-  mobileCompact = false
+  mobileCompact = false,
+  /** دکمه‌ها هرگز به خط بعد نشکنند (همه در یک ردیف) */
+  nowrap = false
 ): string {
+  const wrapClass = nowrap ? "flex-nowrap" : "flex-wrap";
   if (!fillColumn) {
     if (mobileCompact) {
-      return "flex w-full flex-wrap items-center justify-center gap-2 max-lg:gap-1.5";
+      return `flex w-full ${wrapClass} items-center justify-center gap-2 max-lg:gap-1.5`;
     }
-    return "flex flex-wrap items-center gap-2";
+    return `flex ${wrapClass} items-center gap-2`;
   }
   if (mobileCompact) {
     return "flex w-full min-w-0 flex-nowrap items-center justify-center max-lg:gap-1 lg:min-w-[11rem] gap-2";
   }
-  return "flex w-full min-w-[11rem] items-stretch gap-2";
+  return `flex w-full min-w-[11rem] items-stretch gap-2 ${nowrap ? "flex-nowrap" : ""}`.trim();
 }

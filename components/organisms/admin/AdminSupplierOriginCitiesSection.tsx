@@ -104,7 +104,8 @@ export function AdminSupplierOriginCitiesSection({
       key: "actions",
       header: t("admin.shipping.columnActions"),
       align: "center" as const,
-      className: "whitespace-nowrap",
+      // عرض صریح تا DataTable ستون عملیات را ۲۸٪ عرض جدول نبندد
+      className: "w-[9rem] whitespace-nowrap",
       render: (supplier: AdminSupplierOrigin) => (
         <div className="flex justify-center">
           <button
