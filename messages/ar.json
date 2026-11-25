@@ -1430,7 +1430,8 @@
     "shippingMethodLabel": "طريقة الشحن",
     "slot09_12": "صباحًا 9-12",
     "slot12_17": "ظهرًا 12-17",
-    "slotAny": "أي وقت"
+    "slotAny": "أي وقت",
+    "userEditTitle": "تعدیل المستخدم"
   },
   "dashboard": {
     "title": {

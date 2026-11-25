@@ -20,6 +20,7 @@ import {
 } from "@/hooks/queries/use-admin-users";
 import { adminUserRoleLabel, isAdminCourierRole } from "@/lib/admin-user-display";
 import { digitsOnly } from "@/lib/digits-only";
+import { focusFirstEmptyFormField } from "@/lib/form-field-focus";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 import { inlineErrorInputClass } from "@/lib/i18n/inline-error-align";
 import {
@@ -46,6 +47,13 @@ interface AdminUserCreatePanelProps {
   submitLabel?: string;
   /** فوکوس خودکار فیلد موبایل هنگام ساخت مشتری از POS */
   focusMobileOnMount?: boolean;
+  /**
+   * فوکوس خودکار روی اولین فیلد خالیِ قابل‌ویرایش (حالت ویرایش از فرم مشاهده).
+   * فقط بعد از mount اعمال می‌شود تا مقدارهای اولیه ست شده باشند.
+   */
+  focusFirstEmptyOnMount?: boolean;
+  /** کلید عنوان در حالت ویرایش — پیش‌فرض «ویرایش اطلاعات مشتری» (POS) */
+  editTitleKey?: string;
   /** (deprecated) قبلاً ایمیل/رمز را اختیاری می‌کرد؛ حالا در همه حالت‌ها اختیاری‌اند - برای سازگاری POS حفظ شده */
   optionalCredentials?: boolean;
 }
@@ -173,6 +181,8 @@ function AdminUserCreatePanelForm({
   editUser,
   submitLabel,
   focusMobileOnMount,
+  focusFirstEmptyOnMount,
+  editTitleKey = "admin.editUserTitle",
   restoreDraft,
 }: AdminUserCreatePanelProps & { restoreDraft: boolean }) {
   const { t, dir: localeDir, locale } = useLocale();
@@ -254,6 +264,21 @@ function AdminUserCreatePanelForm({
       // در صورت در دسترس نبودن storage، فرم همچنان در همین mount کار می‌کند.
     }
   }, [canPersistDraft, email, location, mobile, name, nationalCode, postalCode, role, shopName, streetAddress]);
+
+  const formRef = useRef<HTMLFormElement>(null);
+
+  /**
+   * فرم ویرایش از دکمهٔ «ویرایش» فرم مشاهده باز می‌شود؛ فوکوس باید روی اولین
+   * فیلد خالی برود تا کاربر مستقیم شروع به تایپ کند. بعد از اولین paint اجرا
+   * می‌شود تا مقدارهای اولیه و لیست استان/شهر ست شده باشند.
+   */
+  useEffect(() => {
+    if (!focusFirstEmptyOnMount) return;
+    const raf = requestAnimationFrame(() => {
+      focusFirstEmptyFormField(formRef.current);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [focusFirstEmptyOnMount]);
 
   const docInputRefs = {
     national_card: useRef<HTMLInputElement>(null),
@@ -548,13 +573,14 @@ function AdminUserCreatePanelForm({
 
   return (
     <form
+      ref={formRef}
       onSubmit={handleSubmit}
       noValidate
       className={ADMIN_USER_FORM_FILL_CLASS}
     >
       <div className="flex shrink-0 items-center justify-between gap-3">
         <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
-          {isEditing ? t("admin.editUserTitle") : t("admin.createUserTitle")}
+          {isEditing ? t(editTitleKey) : t("admin.createUserTitle")}
         </h1>
         <div className="flex shrink-0 items-center gap-2">
           {canPersistDraft && (

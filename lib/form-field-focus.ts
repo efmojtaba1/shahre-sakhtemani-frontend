@@ -51,3 +51,31 @@ export function handleFormFieldEnterKey(
     event.preventDefault();
   }
 }
+
+/**
+ * فوکوس روی اولین فیلد خالیِ قابل‌ویرایش داخل یک ریشه (مثلاً فرم ویرایش).
+ * اگر همهٔ فیلدها پر باشند، اولین فیلد قابل‌ویرایش فوکوس می‌گیرد.
+ * فیلدهای مخفی/غیرفعال/فقط‌خواندنی و فیلدهای دیده‌نشده (تب/آکاردئون بسته) رد می‌شوند.
+ *
+ * @returns فیلدی که فوکوس گرفت، یا null اگر فیلدی پیدا نشد.
+ */
+export function focusFirstEmptyFormField(root: ParentNode | null): HTMLElement | null {
+  if (!root) return null;
+
+  const fields = Array.from(
+    root.querySelectorAll<HTMLElement>(
+      'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly])'
+    )
+  ).filter(isVisibleField);
+
+  const empty = fields.find((field) => {
+    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+      return !field.value.trim();
+    }
+    return true;
+  });
+
+  const target = empty ?? fields[0] ?? null;
+  target?.focus();
+  return target;
+}

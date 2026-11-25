@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminUserTableActions } from "@/components/molecules/admin/AdminUserTableActions";
+import { AdminUserEditPanel } from "@/components/organisms/admin/AdminUserEditPanel";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
@@ -60,6 +62,8 @@ export function AdminUserDetailPanel({
   } = useAdminUser(userId);
   const { data: siteSettings } = useAdminSettings();
   const [statusError, setStatusError] = useState<string | null>(null);
+  /** فرم مشاهده ↔ فرم ویرایش — عنوان و فوکوس در همین پنل عوض می‌شود */
+  const [isEditing, setIsEditing] = useState(false);
 
   if (isLoading) {
     return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
@@ -99,6 +103,20 @@ export function AdminUserDetailPanel({
     );
   }
 
+  // فرم ویرایش — عنوان «ویرایش کاربر»، فوکوس روی اولین فیلد خالی
+  if (isEditing) {
+    return (
+      <AdminUserEditPanel
+        userId={user.id}
+        onBack={() => setIsEditing(false)}
+        onSaved={() => {
+          setIsEditing(false);
+          refetch();
+        }}
+      />
+    );
+  }
+
   const registeredDate = user.created_at
     ? formatDate(user.created_at)
     : "—";
@@ -130,10 +148,20 @@ export function AdminUserDetailPanel({
         <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
           {t("admin.userProfileTitle")}
         </h1>
-        <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
-          <AdminBackIcon />
-          <span>{t("common.back")}</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsEditing(true)}
+            className={ADMIN_USER_SECONDARY_ACTION_CLASS}
+          >
+            <Icon name="pencil-square" className="h-4 w-4 shrink-0" />
+            <span>{t("common.edit")}</span>
+          </button>
+          <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
+            <AdminBackIcon />
+            <span>{t("common.back")}</span>
+          </button>
+        </div>
       </div>
 
       <div className={ADMIN_USER_PANEL_CLASS}>

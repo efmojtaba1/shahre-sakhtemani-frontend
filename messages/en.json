@@ -1534,7 +1534,8 @@
     "shippingMethodLabel": "Shipping method",
     "slot09_12": "Morning 9-12",
     "slot12_17": "Afternoon 12-17",
-    "slotAny": "Anytime"
+    "slotAny": "Anytime",
+    "userEditTitle": "Edit user"
   },
   "dashboard": {
     "title": {

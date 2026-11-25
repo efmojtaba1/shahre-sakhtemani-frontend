@@ -23,6 +23,8 @@ interface AdminUserTableActionsProps {
   /** لیست: مشاهده؛ جزئیات: بدون دکمه برای مدیر سیستم */
   variant?: "list" | "detail";
   onView?: () => void;
+  /** دکمهٔ «ویرایش» — باز کردن فرم ویرایش از ردیف لیست */
+  onEdit?: () => void;
   stopRowClick?: boolean;
   fillColumn?: boolean;
 }
@@ -34,6 +36,7 @@ export function AdminUserTableActions({
   onError,
   variant = "list",
   onView,
+  onEdit,
   stopRowClick = false,
   fillColumn = false,
 }: AdminUserTableActionsProps) {
@@ -49,6 +52,11 @@ export function AdminUserTableActions({
   if (systemAdmin && variant === "detail") {
     return null;
   }
+
+  /* دکمهٔ ویرایش فقط در لیست؛ در جزئیات، دکمهٔ ویرایش کنار «بازگشت» است */
+  const showEditButton = Boolean(onEdit) && variant === "list";
+  const buttonCount =
+    (showEditButton ? 1 : 0) + (systemAdmin && variant === "list" ? 1 : 0) + actions.length;
 
   async function handleStatusChange(
     e: React.MouseEvent,
@@ -74,9 +82,21 @@ export function AdminUserTableActions({
 
   return (
     <div
-      className={adminTableActionsRowClass(fillColumn, fillColumn)}
+      className={adminTableActionsRowClass(fillColumn, fillColumn, true, buttonCount)}
       onClick={stopRowClick ? (e) => e.stopPropagation() : undefined}
     >
+      {showEditButton ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            if (stopRowClick) e.stopPropagation();
+            onEdit?.();
+          }}
+          className={`${ADMIN_ACTION_NEUTRAL} ${buttonGrow} ${buttonMobileClass}`}
+        >
+          {t("common.edit")}
+        </button>
+      ) : null}
       {systemAdmin && variant === "list" ? (
         <button
           type="button"

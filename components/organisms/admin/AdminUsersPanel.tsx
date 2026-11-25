@@ -8,6 +8,7 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminUserCreatePanel } from "@/components/organisms/admin/AdminUserCreatePanel";
 import { AdminUserDetailPanel } from "@/components/organisms/admin/AdminUserDetailPanel";
+import { AdminUserEditPanel } from "@/components/organisms/admin/AdminUserEditPanel";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
@@ -58,6 +59,7 @@ export function AdminUsersPanel() {
   const [statusFilter, setStatusFilter] = useState<AdminUserStatusFilter>("all");
   const [roleFilter, setRoleFilter] = useState("all");
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+  const [editingUserId, setEditingUserId] = useState<number | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [exportError, setExportError] = useState("");
   const { data: roles = [] } = useAdminRoles();
@@ -229,6 +231,10 @@ export function AdminUsersPanel() {
           role={r.role}
           variant="list"
           onView={() => setSelectedUserId(r.id)}
+          onEdit={() => {
+            setSelectedUserId(null);
+            setEditingUserId(r.id);
+          }}
           stopRowClick
           fillColumn
         />
@@ -263,6 +269,21 @@ export function AdminUsersPanel() {
         <AdminUserCreatePanel
           onBack={() => setShowCreate(false)}
           onCreated={() => setShowCreate(false)}
+        />
+      </div>
+    );
+  }
+
+  if (editingUserId != null) {
+    return (
+      <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
+        <AdminUserEditPanel
+          userId={editingUserId}
+          onBack={() => setEditingUserId(null)}
+          onSaved={() => {
+            setEditingUserId(null);
+            refetch();
+          }}
         />
       </div>
     );

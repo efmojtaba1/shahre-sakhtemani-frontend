@@ -1538,7 +1538,8 @@
     "shippingMethodLabel": "روش ارسال",
     "slot09_12": "صبح ۹ تا ۱۲",
     "slot12_17": "ظهر ۱۲ تا ۱۷",
-    "slotAny": "هر زمان"
+    "slotAny": "هر زمان",
+    "userEditTitle": "ویرایش کاربر"
   },
   "dashboard": {
     "title": {
