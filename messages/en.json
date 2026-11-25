@@ -383,6 +383,7 @@
       "columnMaxWeight": "Max weight (kg)",
       "columnRoutes": "Routes",
       "columnStatus": "Status",
+      "statusLabel": "Method status",
       "columnActions": "Actions",
       "active": "Active",
       "activateAction": "Activate",

@@ -382,6 +382,7 @@
       "columnMaxWeight": "حداکثر وزن (کیلوگرم)",
       "columnRoutes": "مسیرها",
       "columnStatus": "وضعیت",
+      "statusLabel": "وضعیت روش",
       "columnActions": "عملیات",
       "active": "فعال",
       "activateAction": "فعال",

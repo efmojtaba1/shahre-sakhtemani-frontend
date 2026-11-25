@@ -15,7 +15,7 @@ import {
   type AdminShippingMethod,
   type AdminShippingMethodInput,
 } from "@/hooks/queries/use-admin-shipping";
-import { shippingTypeHint, shippingTypeLabel } from "@/lib/admin-shipping-type-label";
+import { shippingTypeLabel } from "@/lib/admin-shipping-type-label";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
@@ -38,7 +38,6 @@ const FIELD_LABEL_CLASS = "text-xs font-dana text-zinc-500 dark:text-zinc-400";
 /** select هم‌ارتفاع با Input boxed فرم (h-11 + رینگ فوکوس یکسان) */
 const SELECT_CLASS =
   "h-11 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";
-const FIELD_HINT_CLASS = "text-[11px] font-dana text-zinc-400 dark:text-zinc-500";
 
 type MethodForm = {
   code: string;
@@ -110,7 +109,6 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
   const setField = <K extends keyof MethodForm>(key: K, next: MethodForm[K]) =>
     setForm((prev) => ({ ...(prev ?? value), [key]: next }));
 
-  const selectedType = types.find((type) => type.value === value.type);
   const isSaving = create.isPending || update.isPending;
 
   function bodyFromForm(): AdminShippingMethodInput | string {
@@ -168,47 +166,9 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
               ? t("admin.shipping.methodFormEdit")
               : t("admin.shipping.submitMethodCreate")}
           </h2>
-          {/* بج وضعیت فعلی روش — فقط نمایش؛ تغییرش با دو دکمهٔ هدر */}
-          <span
-            className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-dana ${
-              value.is_active
-                ? "border-emerald-300/60 bg-emerald-300/10 text-emerald-600 dark:text-emerald-300"
-                : "border-gray-200 bg-gray-50 text-zinc-500 dark:border-white/10 dark:bg-white/5 dark:text-zinc-400"
-            }`}
-          >
-            {value.is_active ? t("admin.shipping.active") : t("admin.shipping.inactive")}
-          </span>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {/* فعال/غیرفعال کنار دکمهٔ بازگشت */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              aria-pressed={value.is_active}
-              onClick={() => setField("is_active", true)}
-              className={`h-9 cursor-pointer rounded-xl border px-3 text-xs font-dana transition-colors ${
-                value.is_active
-                  ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
-                  : "border-gray-100 text-zinc-600 hover:border-orange-300/50 dark:border-white/10 dark:text-gray-300"
-              }`}
-            >
-              {t("admin.shipping.active")}
-            </button>
-            <button
-              type="button"
-              aria-pressed={!value.is_active}
-              onClick={() => setField("is_active", false)}
-              className={`h-9 cursor-pointer rounded-xl border px-3 text-xs font-dana transition-colors ${
-                !value.is_active
-                  ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
-                  : "border-gray-100 text-zinc-600 hover:border-orange-300/50 dark:border-white/10 dark:text-gray-300"
-              }`}
-            >
-              {t("admin.shipping.inactive")}
-            </button>
-          </div>
-
           <Link href={backHref} className={ADMIN_SECONDARY_ACTION_CLASS}>
             <span className="max-lg:hidden">
               <AdminBackIcon />
@@ -253,9 +213,6 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
                   </option>
                 ))}
               </select>
-              <span className={FIELD_HINT_CLASS}>
-                {shippingTypeHint(t, selectedType?.value, selectedType?.hint)}
-              </span>
             </label>
 
             {/* کد: بدون fillHeight و بدون ارتفاع دستی — دقیقاً هم‌اندازهٔ فیلدهای
@@ -291,6 +248,37 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
               compactNumbers
               fillHeight
             />
+
+            {/* وضعیت روش — دو دکمهٔ انتخاب وضعیت داخل فرم (بدون کنترل در هدر) */}
+            <div className="flex flex-col gap-1.5">
+              <span className={FIELD_LABEL_CLASS}>{t("admin.shipping.statusLabel")}</span>
+              <div className="flex items-center gap-1.5" role="group" aria-label={t("admin.shipping.statusLabel")}>
+                <button
+                  type="button"
+                  aria-pressed={value.is_active}
+                  onClick={() => setField("is_active", true)}
+                  className={`h-11 flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
+                    value.is_active
+                      ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
+                      : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"
+                  }`}
+                >
+                  {t("admin.shipping.active")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!value.is_active}
+                  onClick={() => setField("is_active", false)}
+                  className={`h-11 flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
+                    !value.is_active
+                      ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
+                      : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"
+                  }`}
+                >
+                  {t("admin.shipping.inactive")}
+                </button>
+              </div>
+            </div>
 
             {/* توضیحات تنها فیلد تمام‌عرض است؛ بقیه دو ستون ۴fr */}
             <div className="flex flex-col gap-1.5 lg:col-span-2">

@@ -383,6 +383,7 @@
       "columnMaxWeight": "الوزن الأقصى (كجم)",
       "columnRoutes": "المسارات",
       "columnStatus": "الحالة",
+      "statusLabel": "حالة الطريقة",
       "columnActions": "الإجراءات",
       "active": "مفعّلة",
       "activateAction": "تفعيل",
