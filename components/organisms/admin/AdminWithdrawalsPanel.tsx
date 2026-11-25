@@ -12,6 +12,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_FINANCE_UI_CLASS, ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_FORM_LABEL_CLASS } from "@/lib/admin-form-label-styles";
 import { toApiError } from "@/lib/api/client";
 import {
   useAdminWithdrawals,
@@ -90,7 +91,7 @@ function WithdrawalActionModal({
         </div>
         {isApprove ? (
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">{t("admin.withdrawals.referenceNumber")}</span>
+            <span className={ADMIN_FORM_LABEL_CLASS}>{t("admin.withdrawals.referenceNumber")}</span>
             <input
               dir="ltr"
               value={referenceNumber}
@@ -101,7 +102,7 @@ function WithdrawalActionModal({
           </label>
         ) : (
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">
+            <span className={ADMIN_FORM_LABEL_CLASS}>
               {t("admin.withdrawals.rejectReason")} ({t("admin.withdrawals.rejectReasonHint")})
             </span>
             <textarea

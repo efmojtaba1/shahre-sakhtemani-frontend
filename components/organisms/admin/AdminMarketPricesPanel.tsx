@@ -13,6 +13,7 @@ import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { formatPriceInput } from "@/lib/design-tokens";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_FORM_LABEL_CLASS } from "@/lib/admin-form-label-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
 import {
@@ -116,7 +117,7 @@ function MarketPriceFormModal({
 
         <div className="flex flex-col gap-4 overflow-y-auto px-4 py-4">
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">کالا</span>
+            <span className={ADMIN_FORM_LABEL_CLASS}>کالا</span>
             <AdminMarketPriceProductSearch
               selected={product}
               onSelect={(next) => {
@@ -128,7 +129,7 @@ function MarketPriceFormModal({
           </label>
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">
+            <span className={ADMIN_FORM_LABEL_CLASS}>
               واحد ({UNIT_PREFIX}…) — از ویژگی‌های محصول
             </span>
             <select
@@ -154,25 +155,25 @@ function MarketPriceFormModal({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">پایین‌ترین (تومان)</span>
+              <span className={ADMIN_FORM_LABEL_CLASS}>پایین‌ترین (تومان)</span>
               <input dir="ltr" inputMode="numeric" value={form.low} onChange={(e) => setForm({ ...form, low: formatPriceInput(e.target.value, locale) })} className={`num ${INPUT_CLASS}`} />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">میانگین (تومان) *</span>
+              <span className={ADMIN_FORM_LABEL_CLASS}>میانگین (تومان) *</span>
               <input dir="ltr" inputMode="numeric" value={form.avg} onChange={(e) => setForm({ ...form, avg: formatPriceInput(e.target.value, locale) })} className={`num ${INPUT_CLASS}`} />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">بالاترین (تومان)</span>
+              <span className={ADMIN_FORM_LABEL_CLASS}>بالاترین (تومان)</span>
               <input dir="ltr" inputMode="numeric" value={form.high} onChange={(e) => setForm({ ...form, high: formatPriceInput(e.target.value, locale) })} className={`num ${INPUT_CLASS}`} />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">قیمت ما (خالی = میانگین)</span>
+              <span className={ADMIN_FORM_LABEL_CLASS}>قیمت ما (خالی = میانگین)</span>
               <input dir="ltr" inputMode="numeric" value={form.our_price} onChange={(e) => setForm({ ...form, our_price: formatPriceInput(e.target.value, locale) })} className={`num ${INPUT_CLASS}`} />
             </label>
           </div>
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">روند</span>
+            <span className={ADMIN_FORM_LABEL_CLASS}>روند</span>
             <select value={form.trend} onChange={(e) => setForm({ ...form, trend: e.target.value as typeof form.trend })} className={INPUT_CLASS}>
               <option value="">خودکار (نسبت به قیمت قبلی)</option>
               <option value="up">▲ صعودی</option>
