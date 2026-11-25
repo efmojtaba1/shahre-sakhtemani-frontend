@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAdminCities, useAdminProvinces } from "@/hooks/queries/use-admin-shipping";
+import { ADMIN_FORM_LABEL_CLASS } from "@/lib/admin-form-label-styles";
 
 /** کلاس پیش‌فرض فیلد — فرم‌های فشرده می‌توانند کلاس هم‌ارتفاع خودشان را بدهند */
 const DEFAULT_SELECT_CLASS =
@@ -60,7 +61,8 @@ export function AdminCityPicker({
       disabled={disabled}
       clearOnEmpty
       fieldClassName={selectClassName ?? DEFAULT_SELECT_CLASS}
-      labelClassName="block text-xs font-dana text-zinc-500 dark:text-zinc-400"
+      /* برچسب از فایل مشترک تا با برچسب <Input> و بقیهٔ فیلدهای فرم هم‌اندازه باشد */
+      labelClassName={ADMIN_FORM_LABEL_CLASS}
     />
   );
 }

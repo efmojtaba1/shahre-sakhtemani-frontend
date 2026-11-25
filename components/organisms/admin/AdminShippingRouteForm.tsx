@@ -19,6 +19,7 @@ import {
 } from "@/hooks/queries/use-admin-shipping";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_FORM_LABEL_CLASS } from "@/lib/admin-form-label-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
 import { ensureDigitsForLocale, sanitizeNumericInput } from "@/lib/i18n/format";
@@ -174,9 +175,7 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
         <div className={FORM_BODY_CLASS}>
           <div className={FORM_GRID_CLASS}>
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">
-                {t("admin.shipping.routeMethod")}
-              </span>
+              <span className={ADMIN_FORM_LABEL_CLASS}>{t("admin.shipping.routeMethod")}</span>
               <select
                 value={value.shipping_method_id}
                 onChange={(e) => setField("shipping_method_id", e.target.value)}

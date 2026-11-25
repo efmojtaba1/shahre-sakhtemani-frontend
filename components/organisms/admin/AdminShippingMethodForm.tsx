@@ -18,6 +18,7 @@ import {
 import { shippingTypeLabel } from "@/lib/admin-shipping-type-label";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_FORM_LABEL_CLASS } from "@/lib/admin-form-label-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
 import { ensureDigitsForLocale, sanitizeNumericInput } from "@/lib/i18n/format";
@@ -40,13 +41,10 @@ const FORM_PANEL_CLASS =
 const FORM_BODY_CLASS = "dropdown-scroll min-h-0 flex-1 overflow-y-auto pe-1";
 
 /**
- * برچسب فیلدهای دست‌ساز (select نوع و گروه وضعیت) — دقیقاً هم‌اندازهٔ برچسبی که
- * خودِ <Input> رندر می‌کند (text-sm + font-dana-medium) تا ارتفاع هیچ ردیفی
- * با ردیف‌های دیگر فرق نکند. پیش‌تر text-xs بود و ردیف «نوع روش» ۴px کوتاه‌تر
- * از ردیف‌های عنوان/کد درمی‌آمد.
+ * برچسب فیلدهای دست‌ساز (select نوع و گروه وضعیت) از فایل مشترک می‌آید تا
+ * همیشه دقیقاً هم‌اندازهٔ برچسب `<Input>` باشد (text-sm + font-dana-medium).
  */
-const FIELD_LABEL_CLASS =
-  "block shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white";
+const FIELD_LABEL_CLASS = ADMIN_FORM_LABEL_CLASS;
 
 /**
  * ارتفاع قطعی همهٔ کنترل‌های فرم = ۴۴px.
@@ -278,13 +276,17 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
                 fillHeight
               />
 
-              {/* وضعیت روش — دو دکمهٔ انتخاب وضعیت داخل فرم (بدون کنترل در هدر) */}
+              {/* وضعیت روش — دو دکمهٔ انتخاب وضعیت داخل فرم (بدون کنترل در هدر).
+                  برچسب با همان تگ و همان کلاسِ برچسب <Input> رندر می‌شود تا اندازه و
+                  وزن فونتش دقیقاً با بقیهٔ لیبل‌های فرم یکی باشد. */}
               <div className="flex flex-col gap-1.5">
-                <span className={FIELD_LABEL_CLASS}>{t("admin.shipping.statusLabel")}</span>
+                <span id="shipping-method-status-label" className={`${FIELD_LABEL_CLASS} text-start`}>
+                  {t("admin.shipping.statusLabel")}
+                </span>
                 <div
                   className="flex items-center gap-1.5"
                   role="group"
-                  aria-label={t("admin.shipping.statusLabel")}
+                  aria-labelledby="shipping-method-status-label"
                 >
                   <button
                     type="button"
