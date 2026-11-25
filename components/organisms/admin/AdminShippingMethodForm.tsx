@@ -28,6 +28,12 @@ import { ensureDigitsForLocale, sanitizeNumericInput } from "@/lib/i18n/format";
  */
 const FORM_GRID_CLASS = "grid gap-2 lg:grid-cols-[4fr_4fr]";
 
+/**
+ * ردیف سه‌ستونهٔ هزینه پایه / حداکثر وزن / وضعیت — تمام‌عرضِ گرید دوستونه؛
+ * هر سه فیلد کنار هم و با ارتفاع یکسان دیده می‌شوند.
+ */
+const THREE_FIELDS_ROW_CLASS = "grid gap-2 lg:col-span-2 lg:grid-cols-3";
+
 const FORM_PANEL_CLASS =
   "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 p-3 sm:p-4 dark:border-white/10";
 
@@ -225,58 +231,66 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
               dir="ltr"
             />
 
-            <div className="flex flex-col gap-1.5">
-              <MoneyInput
-                label={t("admin.shipping.baseCost")}
-                value={value.base_cost}
-                onChange={(next) => setField("base_cost", next)}
-                labelAlign="start"
-                compact
+            {/* هزینه پایه، حداکثر وزن و وضعیت روش — یک ردیف سه‌ستونهٔ تمام‌عرض */}
+            <div className={THREE_FIELDS_ROW_CLASS}>
+              <div className="flex flex-col gap-1.5">
+                <MoneyInput
+                  label={t("admin.shipping.baseCost")}
+                  value={value.base_cost}
+                  onChange={(next) => setField("base_cost", next)}
+                  labelAlign="start"
+                  compact
+                  fillHeight
+                />
+              </div>
+
+              {/* وزن: نمایش با ارقام زبان جاری، state همیشه لاتین */}
+              <Input
+                label={t("admin.shipping.maxWeight")}
+                value={ensureDigitsForLocale(value.max_weight, locale)}
+                onChange={(e) =>
+                  setField("max_weight", sanitizeNumericInput(e.target.value, { allowDecimal: true }))
+                }
+                type="text"
+                inputMode="decimal"
+                dir="ltr"
+                compactNumbers
+                fillHeight
               />
-            </div>
 
-            {/* وزن: نمایش با ارقام زبان جاری، state همیشه لاتین */}
-            <Input
-              label={t("admin.shipping.maxWeight")}
-              value={ensureDigitsForLocale(value.max_weight, locale)}
-              onChange={(e) =>
-                setField("max_weight", sanitizeNumericInput(e.target.value, { allowDecimal: true }))
-              }
-              type="text"
-              inputMode="decimal"
-              dir="ltr"
-              compactNumbers
-              fillHeight
-            />
-
-            {/* وضعیت روش — دو دکمهٔ انتخاب وضعیت داخل فرم (بدون کنترل در هدر) */}
-            <div className="flex flex-col gap-1.5">
-              <span className={FIELD_LABEL_CLASS}>{t("admin.shipping.statusLabel")}</span>
-              <div className="flex items-center gap-1.5" role="group" aria-label={t("admin.shipping.statusLabel")}>
-                <button
-                  type="button"
-                  aria-pressed={value.is_active}
-                  onClick={() => setField("is_active", true)}
-                  className={`h-11 flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
-                    value.is_active
-                      ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
-                      : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"
-                  }`}
+              {/* وضعیت روش — دو دکمهٔ انتخاب وضعیت داخل فرم (بدون کنترل در هدر) */}
+              <div className="flex flex-col gap-1.5">
+                <span className={FIELD_LABEL_CLASS}>{t("admin.shipping.statusLabel")}</span>
+                <div
+                  className="flex items-center gap-1.5"
+                  role="group"
+                  aria-label={t("admin.shipping.statusLabel")}
                 >
-                  {t("admin.shipping.active")}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={!value.is_active}
-                  onClick={() => setField("is_active", false)}
-                  className={`h-11 flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
-                    !value.is_active
-                      ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
-                      : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"
-                  }`}
-                >
-                  {t("admin.shipping.inactive")}
-                </button>
+                  <button
+                    type="button"
+                    aria-pressed={value.is_active}
+                    onClick={() => setField("is_active", true)}
+                    className={`h-11 flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
+                      value.is_active
+                        ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
+                        : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"
+                    }`}
+                  >
+                    {t("admin.shipping.active")}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!value.is_active}
+                    onClick={() => setField("is_active", false)}
+                    className={`h-11 flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
+                      !value.is_active
+                        ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
+                        : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"
+                    }`}
+                  >
+                    {t("admin.shipping.inactive")}
+                  </button>
+                </div>
               </div>
             </div>
 
