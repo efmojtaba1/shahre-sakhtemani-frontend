@@ -31,3 +31,31 @@ export function percentToPosDiscount(percent: number, rowTotal: number): number 
   const pct = Math.min(Math.max(Number.isFinite(percent) ? percent : 0, 0), 100);
   return roundPosDiscountAmount((pct / 100) * rowTotal, rowTotal);
 }
+
+/**
+ * مبلغ -> درصد معادل، با درصد رند (صحیح).
+ *
+ * رند کردن مبلغ تخفیف به هزارگان، درصد را از حالت رند خارج می‌کند
+ * (۱۰۰۰ تومان روی ۱۴٬۳۰۰ تومان می‌شود ۶٫۹۹٪، و ۸۶٬۰۰۰ روی ۱٬۲۳۴٬۵۶۷ می‌شود
+ * ۶٫۹۷٪). وقتی نوع تخفیف به درصدی برمی‌گردد، درصد صحیحِ نزدیک اعمال می‌شود
+ * تا درصد فاکتور عدد تمیزی مثل ۷٪ باشد نه ۶٫۹۷٪.
+ *
+ * ⚠️ گردش کامل (درصد -> مبلغ -> درصد) پایدار نیست و **این تقصیر این تابع نیست**:
+ * خودِ رند کردن مبلغ به هزارگان حداکثر ۵۰۰ تومان خطا دارد، و روی ردیف‌های کوچک
+ * این خطا در درصد بزرگ می‌شود (روی ردیف ۷٬۰۰۰ تومانی تا ۷ واحد درصد). روی
+ * ردیف‌های واقعی (چند صد هزار تومان) خطا زیر ۰٫۱ واحد درصد است.
+ * اگر لازم شد درصد اصلی دقیقاً حفظ شود، باید درصد منبع ذخیره شود، نه بازمحاسبه.
+ *
+ * استثنا: تخفیف کوچکی که گرد کردن درصد را صفر می‌کند (مثلاً ۰٫۱۷٪) رند نمی‌شود؛
+ * صفر شدن درصد یعنی از بین رفتن تخفیف، و بالا بردن اجباری به ۱٪ تخفیف را چند
+ * برابر می‌کند. در این حالت درصد خام برگردانده می‌شود.
+ */
+export function amountToPosPercent(amount: number, rowTotal: number): number {
+  if (!Number.isFinite(amount) || !Number.isFinite(rowTotal)) return 0;
+  if (amount <= 0 || rowTotal <= 0) return 0;
+
+  const raw = Math.min((amount / rowTotal) * 100, 100);
+  const rounded = Math.min(Math.round(raw), 100);
+  if (rounded === 0) return raw;
+  return rounded;
+}

@@ -9,7 +9,7 @@ import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
-import { percentToPosDiscount } from "@/lib/pos-discount";
+import { amountToPosPercent, percentToPosDiscount } from "@/lib/pos-discount";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { AdminPosTerminalSettings } from "@/components/molecules/admin/AdminPosTerminalSettings";
@@ -3210,11 +3210,8 @@ export function AdminPosPanel() {
                             const rowTotal = item.unitPrice * item.qty;
                             let nextDiscount = item.discount;
                             if (nextType === "percent" && item.discountType === "amount") {
-                              // مبلغ → درصد: معادل درصدی مبلغ واردشده
-                              nextDiscount =
-                                rowTotal > 0
-                                  ? Math.min((item.discount / rowTotal) * 100, 100)
-                                  : 0;
+                              // مبلغ → درصد: درصد صحیحِ نزدیک (۶٫۹۷ ← ۷)
+                              nextDiscount = amountToPosPercent(item.discount, rowTotal);
                             } else if (nextType === "amount" && item.discountType === "percent") {
                               // درصد به مبلغ: معادل مبلغی درصد، رند‌شده به هزارگان
                               nextDiscount = percentToPosDiscount(item.discount, rowTotal);
