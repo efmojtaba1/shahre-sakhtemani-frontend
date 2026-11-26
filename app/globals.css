@@ -136,6 +136,29 @@ body {
   color: #fff;
 }
 
+/* ── تراز عمودی متن دکمه‌های ادمین ──
+   وزیرمتن جوهر متن را ~۱px پایین‌تر از مرکز خط می‌نشاند؛ در دکمه‌های ۱۴px
+   («ذخیره»، «ثبت»، «افزودن کاربر») متن «کمی پایین» دیده می‌شود. جبران با
+   پدینگ نامتقارن: ارتفاع کل دکمه تغییر نمی‌کند (۰.۵- + ۰.۵+ = ۰).
+   خارج از @layer نوشته شده تا بر utility های Tailwind (py-2) غالب باشد. */
+.admin-btn-text-trim {
+  padding-top: calc(0.5rem - 1px);
+  padding-bottom: calc(0.5rem + 1px);
+}
+
+/* ستون عملیات جدول‌ها (admin-action-btn) و نسخهٔ فشردهٔ آن. مقدار جبران با
+   اندازه‌گیری پیکسلی روی فونت واقعی (Vazirmatn ۱۳/۱۴px) به دست آمده:
+   بدون جبران مرکز جرم جوهر ~۰.۸ تا ۰.۹px پایین‌تر از مرکز دکمه می‌نشیند. */
+.admin-action-btn {
+  padding-top: calc(0.5rem - 0.75px);
+  padding-bottom: calc(0.5rem + 0.75px);
+}
+
+.admin-action-btn--compact {
+  padding-top: calc(0.3125rem - 0.5px);
+  padding-bottom: calc(0.3125rem + 0.5px);
+}
+
 /* ── تراز فیلدهای وسط‌چین (contentCenter) — کلاس در JS ارجاع می‌شود و باید از
    اولین paint (SSR) اعمال شود؛ بدون تعریف CSS، مقدار ltr چپ‌چین نقاشی و بعد
    از هیدریشن به وسط می‌پرد ── */
@@ -994,7 +1017,9 @@ html.dark .pos-invoices-scrollbar::-webkit-scrollbar-thumb {
         padding-block: 0.5rem;
         font-size: 0.875rem;
         line-height: 1.25rem;
-        font-family: var(--font-dana), ui-sans-serif, sans-serif;
+        /* --font-dana هیچ‌جا تعریف نشده بود و اعلان را بی‌اعتبار می‌کرد (فونت از
+           بدنه به ارث می‌رسید). فونت واقعی پروژه صریح اعلام می‌شود. */
+        font-family: var(--font-sans), ui-sans-serif, sans-serif;
         color: var(--color-admin-action-text);
         transition-property: color, border-color, background-color;
         transition-duration: 150ms;
@@ -1040,6 +1065,7 @@ html.dark .pos-invoices-scrollbar::-webkit-scrollbar-thumb {
         font-size: 0.8125rem;
         line-height: 1.125rem;
     }
+
 
     .admin-action-btn--grow {
         min-width: 0;

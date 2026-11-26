@@ -20,7 +20,7 @@ export const ADMIN_USER_CREATE_INNER_CLASS =
 export const ADMIN_USER_DIVIDER_CLASS = "border-gray-100 dark:border-white/10";
 
 export const ADMIN_USER_SECONDARY_ACTION_CLASS =
-  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-orange-300/40 px-3 py-2 text-sm font-dana text-orange-300 transition-all hover:border-orange-300/55 hover:text-orange-400 dark:border-orange-300/25 dark:text-orange-200 dark:hover:text-orange-100";
+  "admin-btn-text-trim inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-orange-300/40 px-3 py-2 text-sm font-dana text-orange-300 transition-all hover:border-orange-300/55 hover:text-orange-400 dark:border-orange-300/25 dark:text-orange-200 dark:hover:text-orange-100";
 
 /** دکمه تمام‌عرض فرم ایجاد — آپلود مدرک و ثبت (هاور مثل آیتم فعال سایدبار) */
 export const ADMIN_USER_CREATE_ACTION_BUTTON_CLASS = `${ADMIN_USER_SECONDARY_ACTION_CLASS.replace(

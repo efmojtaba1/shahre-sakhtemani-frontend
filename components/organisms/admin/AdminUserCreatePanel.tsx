@@ -22,6 +22,10 @@ import { adminUserRoleLabel, isAdminCourierRole } from "@/lib/admin-user-display
 import { digitsOnly } from "@/lib/digits-only";
 import { focusFirstEmptyFormField } from "@/lib/form-field-focus";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
+import {
+  applyGroupedPhoneDisplay,
+  phoneDisplayValue,
+} from "@/lib/phone-input-display";
 import { inlineErrorInputClass } from "@/lib/i18n/inline-error-align";
 import {
   ADMIN_USER_CREATE_FIELD_BORDER_CLASS,
@@ -216,7 +220,7 @@ function AdminUserCreatePanelForm({
   const [mobile, setMobile] = useState(editUser?.mobile ?? draft?.mobile ?? initialValues?.mobile ?? "");
   /** شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری؛ فقط در ویرایش اطلاعات مشتری */
   const [secondaryPhone, setSecondaryPhone] = useState(editUser?.secondary_phone ?? "");
-  // در ویرایش، نقشِ فعلی کاربر نمایش داده می‌شود (فقط‌خواندنی)؛ تغییر نقش از مسیر sync-roles است
+  // نقش در هر دو حالت از همین فرم ذخیره می‌شود (بک‌اند: users/{id} با کلید role)
   const [role, setRole] = useState<string>(editUser?.role ?? draft?.role ?? "user");
   const [showPassword, setShowPassword] = useState(false);
   const [shopName, setShopName] = useState(draft?.shopName ?? "");
@@ -636,12 +640,11 @@ function AdminUserCreatePanelForm({
               />
               <Input
                 label={t("admin.mobile")}
-                value={ensureDigitsForLocale(mobile, locale)}
+                value={phoneDisplayValue(mobile, locale)}
                 autoFocus={focusMobileOnMount && !isEditing}
                 dir="ltr"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                maxLength={11}
                 autoComplete="tel"
                 contentCenter={locale === "fa"}
                 inputClassName={locale === "fa" ? "text-center" : ""}
@@ -649,11 +652,12 @@ function AdminUserCreatePanelForm({
                 error={fieldErrors.mobile}
                 inlineError
                 onErrorDismiss={() => clearFieldError("mobile")}
-                onChange={(e) =>
-                  setMobile(
-                    digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 11)
-                  )
-                }
+                onChange={(e) => {
+                  // نمایش ۴-۳-۴ مثل فرم فروش حضوری؛ state فقط ارقام خالص را
+                  // نگه می‌دارد و caret دستی برمی‌گردد (وگرنه وسط تایپ می‌پرد).
+                  const { digits } = applyGroupedPhoneDisplay(e.currentTarget, locale);
+                  setMobile(digits.slice(0, 11));
+                }}
               />
               <Input
                 label={t("admin.nationalId")}
@@ -673,30 +677,23 @@ function AdminUserCreatePanelForm({
                 }
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
-              {!isEditing && (
-                <SearchableSelect
-                  label={t("admin.role")}
-                  options={roleOptions}
-                  value={roleOptions.find((o) => o.id === role)?.name ?? ""}
-                  selectedId={role}
-                  onChange={(_n, id) => {
-                    const nextRole = typeof id === "string" ? id : "user";
-                    setRole(nextRole);
-                    setDocuments({});
-                    if (fieldErrors.shop_name) clearFieldError("shop_name");
-                  }}
-                  required
-                />
-              )}
-              {isEditing && (
-                <Input
-                  label={t("admin.role")}
-                  value={adminUserRoleLabel(role, t)}
-                  readOnly
-                  fillHeight
-                  className="cursor-default"
-                />
-              )}
+              {/* نقش — لیست پایین‌افتادنی در هر دو حالت (ایجاد و ویرایش)؛
+                  در ویرایش هم نقش‌های تعریف‌شده انتخاب‌شدنی است و با ذخیره
+                  به بک‌اند می‌رود. رکورد مدیر ارشد قابل ویرایش نیست. */}
+              <SearchableSelect
+                label={t("admin.role")}
+                options={roleOptions}
+                value={roleOptions.find((o) => o.id === role)?.name ?? adminUserRoleLabel(role, t)}
+                selectedId={role}
+                onChange={(_n, id) => {
+                  const nextRole = typeof id === "string" ? id : "user";
+                  setRole(nextRole);
+                  setDocuments({});
+                  if (fieldErrors.shop_name) clearFieldError("shop_name");
+                }}
+                required={!isEditing}
+                disabled={isEditing && role === "super_admin"}
+              />
               {isEditing && emailField}
             </div>
 
@@ -793,22 +790,21 @@ function AdminUserCreatePanelForm({
                     {postalCodeField}
                     <Input
                       label={t("admin.secondaryPhone")}
-                      value={ensureDigitsForLocale(secondaryPhone, locale)}
+                      value={phoneDisplayValue(secondaryPhone, locale)}
                       dir="ltr"
-                      inputMode="tel"
+                      inputMode="numeric"
                       pattern="[0-9]*"
-                      maxLength={11}
                       autoComplete="tel"
                       contentCenter={locale === "fa"}
                       inputClassName={locale === "fa" ? "text-center" : ""}
                       error={fieldErrors.secondary_phone}
                       inlineError
                       onErrorDismiss={() => clearFieldError("secondary_phone")}
-                      onChange={(e) =>
-                        setSecondaryPhone(
-                          digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 11)
-                        )
-                      }
+                      onChange={(e) => {
+                        // مثل موبایل: وسط‌چین، گروه‌بندی ۴-۳-۴ و caret ثابت
+                        const { digits } = applyGroupedPhoneDisplay(e.currentTarget, locale);
+                        setSecondaryPhone(digits.slice(0, 11));
+                      }}
                     />
                   </>
                 ) : (
