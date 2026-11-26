@@ -9,7 +9,7 @@ import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
-import { amountToPosPercent, percentToPosDiscount } from "@/lib/pos-discount";
+import { clearPosDiscountPercent, switchPosDiscountType } from "@/lib/pos-discount";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { AdminPosTerminalSettings } from "@/components/molecules/admin/AdminPosTerminalSettings";
@@ -3208,18 +3208,13 @@ export function AdminPosPanel() {
                           onChange={(e) => {
                             const nextType = e.target.value as "amount" | "percent";
                             const rowTotal = item.unitPrice * item.qty;
-                            let nextDiscount = item.discount;
-                            if (nextType === "percent" && item.discountType === "amount") {
-                              // مبلغ → درصد: درصد صحیحِ نزدیک (۶٫۹۷ ← ۷)
-                              nextDiscount = amountToPosPercent(item.discount, rowTotal);
-                            } else if (nextType === "amount" && item.discountType === "percent") {
-                              // درصد به مبلغ: معادل مبلغی درصد، رند‌شده به هزارگان
-                              nextDiscount = percentToPosDiscount(item.discount, rowTotal);
-                            }
-                            // در مسیر درصد به مبلغ، nextDiscount از قبل رند شده است
+                            // درصد اصلی در state (فیلد مخفی) نگه داشته می‌شود؛
+                            // برگشت به درصدی همان درصد را برمی‌گرداند، بدون بازمحاسبه
+                            const next = switchPosDiscountType(item, nextType, rowTotal);
                             updateCartItem(item.variationId, {
-                              discountType: nextType,
-                              discount: Math.max(0, Math.round(nextDiscount)),
+                              discountType: next.discountType,
+                              discount: Math.max(0, Math.round(next.discount)),
+                              discountPercent: next.discountPercent,
                             });
                           }}
                           className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-1.5 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
@@ -3244,6 +3239,8 @@ export function AdminPosPanel() {
                                 : item.unitPrice * item.qty;
                             updateCartItem(item.variationId, {
                               discount: Math.min(parsed, maxDiscount),
+                              // ورودی دستی کاربر — درصد منبع قبلی دیگر معتبر نیست
+                              ...clearPosDiscountPercent(),
                             });
                           }}
                           onBlur={() => setAmountDraft(`discount:${item.variationId}`, undefined)}

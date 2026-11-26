@@ -44,7 +44,11 @@ export function percentToPosDiscount(percent: number, rowTotal: number): number 
  * خودِ رند کردن مبلغ به هزارگان حداکثر ۵۰۰ تومان خطا دارد، و روی ردیف‌های کوچک
  * این خطا در درصد بزرگ می‌شود (روی ردیف ۷٬۰۰۰ تومانی تا ۷ واحد درصد). روی
  * ردیف‌های واقعی (چند صد هزار تومان) خطا زیر ۰٫۱ واحد درصد است.
- * اگر لازم شد درصد اصلی دقیقاً حفظ شود، باید درصد منبع ذخیره شود، نه بازمحاسبه.
+ *
+ * ⚠️ برای همین این تابع فقط «آخرین راه» است: مسیر عادی تغییر نوع تخفیف از
+ * `switchPosDiscountType` می‌گذرد که درصد منبع (`discountPercent`) را در state
+ * نگه می‌دارد و اصلاً بازمحاسبه نمی‌کند. این تابع وقتی صدا زده می‌شود که درصد
+ * منبعی وجود نداشته باشد (ردیفی که فقط با مبلغ دستی ساخته شده).
  *
  * استثنا: تخفیف کوچکی که گرد کردن درصد را صفر می‌کند (مثلاً ۰٫۱۷٪) رند نمی‌شود؛
  * صفر شدن درصد یعنی از بین رفتن تخفیف، و بالا بردن اجباری به ۱٪ تخفیف را چند
@@ -58,4 +62,52 @@ export function amountToPosPercent(amount: number, rowTotal: number): number {
   const rounded = Math.min(Math.round(raw), 100);
   if (rounded === 0) return raw;
   return rounded;
+}
+
+/**
+ * تغییر نوع تخفیف یک ردیف سبد POS بدون بازمحاسبهٔ درصد.
+ *
+ * چرا این تابع: رفت‌وبرگشت «درصد → مبلغ رند‌شده → درصد» درصد را جابه‌جا می‌کند
+ * (۶٫۹۷ ← ۸۶٬۰۰۰ ← ۶٫۹۶۸۸…). پس درصد اصلی در `discountPercent` نگه داشته می‌شود و
+ * برگشت به حالت درصدی **همان** درصد اولیه را برمی‌گرداند، نه محاسبهٔ دوباره.
+ * اگر درصد اصلی نبود (ردیفی که با مبلغ دستی ساخته شده) به نزدیک‌ترین درصد صحیح
+ * برمی‌گردیم؛ این تنها حالتی است که محاسبه لازم است.
+ */
+export function switchPosDiscountType(
+  current: { discount: number; discountType: "amount" | "percent"; discountPercent?: number },
+  nextType: "amount" | "percent",
+  rowTotal: number
+): { discountType: "amount" | "percent"; discount: number; discountPercent?: number } {
+  if (current.discountType === nextType) {
+    return {
+      discountType: current.discountType,
+      discount: current.discount,
+      discountPercent: current.discountPercent,
+    };
+  }
+
+  if (nextType === "amount") {
+    // درصد → مبلغ: معادل مبلغی، رند‌شده؛ درصد اصلی برای برگشت دست‌نخورده می‌ماند
+    return {
+      discountType: "amount",
+      discount: percentToPosDiscount(current.discount, rowTotal),
+      discountPercent: current.discount,
+    };
+  }
+
+  // مبلغ → درصد: اولویت با درصد اصلی (بدون بازمحاسبه)، وگرنه نزدیک‌ترین درصد صحیح
+  const percent =
+    typeof current.discountPercent === "number" && Number.isFinite(current.discountPercent)
+      ? Math.min(Math.max(current.discountPercent, 0), 100)
+      : amountToPosPercent(current.discount, rowTotal);
+
+  return { discountType: "percent", discount: percent, discountPercent: percent };
+}
+
+/**
+ * پاک کردن درصد منبع — وقتی کاربر خودش مقدار ردیف را عوض می‌کند، درصد قبلی
+ * دیگر نمایندهٔ تخفیف نیست و نباید در برگشت به حالت درصدی برگردد.
+ */
+export function clearPosDiscountPercent(): { discountPercent: undefined } {
+  return { discountPercent: undefined };
 }
