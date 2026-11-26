@@ -229,6 +229,7 @@ export function AdminUsersPanel() {
           userId={r.id}
           accountStatus={r.account_status}
           role={r.role}
+          superAdminRow={r.role === "super_admin"}
           variant="list"
           onView={() => setSelectedUserId(r.id)}
           onEdit={() => {

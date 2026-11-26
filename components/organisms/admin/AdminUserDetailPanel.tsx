@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { useAdminUser } from "@/hooks/queries/use-admin-users";
+import { useCurrentAdmin } from "@/hooks/queries/use-current-admin";
 import {
   adminUserRoleLabel,
   adminUserShopFieldLabel,
@@ -61,6 +62,7 @@ export function AdminUserDetailPanel({
     refetch,
   } = useAdminUser(userId);
   const { data: siteSettings } = useAdminSettings();
+  const { userId: currentUserId, isSuperAdmin } = useCurrentAdmin();
   const [statusError, setStatusError] = useState<string | null>(null);
   /** فرم مشاهده ↔ فرم ویرایش — عنوان و فوکوس در همین پنل عوض می‌شود */
   const [isEditing, setIsEditing] = useState(false);
@@ -102,6 +104,15 @@ export function AdminUserDetailPanel({
       </div>
     );
   }
+
+  /**
+   * مدیر ارشد یک نقش سیستمی است: رکوردش فقط توسط خودش ویرایش می‌شود.
+   * برای بقیه، دکمهٔ ویرایش اصلاً رندر نمی‌شود (بک‌اند هم ۴۰۳ می‌دهد).
+   */
+  const isSuperAdminRecord = user.role === "super_admin";
+  const isOwnSuperAdminRecord =
+    isSuperAdminRecord && isSuperAdmin && currentUserId === user.id;
+  const canEditThisUser = !isSuperAdminRecord || isOwnSuperAdminRecord;
 
   // فرم ویرایش — عنوان «ویرایش کاربر»، فوکوس روی اولین فیلد خالی
   if (isEditing) {
@@ -149,14 +160,16 @@ export function AdminUserDetailPanel({
           {t("admin.userProfileTitle")}
         </h1>
         <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsEditing(true)}
-            className={ADMIN_USER_SECONDARY_ACTION_CLASS}
-          >
-            <Icon name="pencil-square" className="h-4 w-4 shrink-0" />
-            <span>{t("common.edit")}</span>
-          </button>
+          {canEditThisUser && (
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className={ADMIN_USER_SECONDARY_ACTION_CLASS}
+            >
+              <Icon name="pencil-square" className="h-4 w-4 shrink-0" />
+              <span>{t("common.edit")}</span>
+            </button>
+          )}
           <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
             <AdminBackIcon />
             <span>{t("common.back")}</span>

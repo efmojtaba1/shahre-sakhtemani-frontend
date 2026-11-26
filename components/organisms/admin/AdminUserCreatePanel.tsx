@@ -146,9 +146,22 @@ function mapCreateError(
   return message || t("common.error");
 }
 
-/** ردیف اول فرم ایجاد کاربر — نام/موبایل/کد ملی/نقش */
+/**
+ * ردیف اول فرم ایجاد کاربر — نام/موبایل/کد ملی/نقش
+ *
+ * در ویرایش، چهار فیلد یک‌ردیف‌اند: نام ۳ · موبایل ۲ · کد ملی ۲ · نقش ۲؛
+ * بعد از آن ایمیل هم ۳ (ردیف دوم). عرض‌ها با fr داده شده‌اند تا نسبت‌ها با
+ * عرض پنل هم‌مقیاس بمانند. `grid-cols-4` بدون نسبت، هر چهار فیلد را هم‌عرض
+ * می‌کرد و موبایل/کد ملی بیش از نیاز پهن می‌شدند.
+ */
 const USER_CREATE_ROW_IDENTITY_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-2 sm:grid-cols-4";
+/**
+ * نام ۳ · موبایل ۲ · کد ملی ۲ · نقش ۲ · ایمیل ۳ (جمعاً ۱۲fr) — فقط حالت ویرایش.
+ * در عرض‌های کوچک دو ستونه می‌شود تا فیلدها له نشوند.
+ */
+const USER_CREATE_ROW_IDENTITY_EDIT_CLASS =
+  "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr]";
 /** ردیف دوم فرم ایجاد کاربر — ایمیل/رمز/تکرار رمز */
 const USER_CREATE_ROW_CREDENTIALS_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-3";
@@ -203,7 +216,8 @@ function AdminUserCreatePanelForm({
   const [mobile, setMobile] = useState(editUser?.mobile ?? draft?.mobile ?? initialValues?.mobile ?? "");
   /** شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری؛ فقط در ویرایش اطلاعات مشتری */
   const [secondaryPhone, setSecondaryPhone] = useState(editUser?.secondary_phone ?? "");
-  const [role, setRole] = useState<string>(draft?.role ?? "user");
+  // در ویرایش، نقشِ فعلی کاربر نمایش داده می‌شود (فقط‌خواندنی)؛ تغییر نقش از مسیر sync-roles است
+  const [role, setRole] = useState<string>(editUser?.role ?? draft?.role ?? "user");
   const [showPassword, setShowPassword] = useState(false);
   const [shopName, setShopName] = useState(draft?.shopName ?? "");
   const { data: systemRoles } = useAdminRoles();
@@ -275,7 +289,8 @@ function AdminUserCreatePanelForm({
   useEffect(() => {
     if (!focusFirstEmptyOnMount) return;
     const raf = requestAnimationFrame(() => {
-      focusFirstEmptyFormField(formRef.current);
+      // اگر همهٔ فیلدها پر بودند، فوکوس روی نام و نام خانوادگی می‌نشیند
+      focusFirstEmptyFormField(formRef.current, '[data-field="name"]');
     });
     return () => cancelAnimationFrame(raf);
   }, [focusFirstEmptyOnMount]);
@@ -603,9 +618,11 @@ function AdminUserCreatePanelForm({
         <div className={ADMIN_USER_CREATE_INNER_CLASS}>
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
             <div
-              className={`${USER_CREATE_ROW_IDENTITY_CLASS} ${
-                isEditing ? "sm:grid-cols-4" : ""
-              }`}
+              className={
+                isEditing
+                  ? USER_CREATE_ROW_IDENTITY_EDIT_CLASS
+                  : USER_CREATE_ROW_IDENTITY_CLASS
+              }
             >
               <Input
                 label={t("checkout.fullName")}
@@ -615,6 +632,7 @@ function AdminUserCreatePanelForm({
                 inlineError
                 onErrorDismiss={() => clearFieldError("name")}
                 onChange={(e) => setName(e.target.value)}
+                data-field="name"
               />
               <Input
                 label={t("admin.mobile")}
@@ -655,7 +673,6 @@ function AdminUserCreatePanelForm({
                 }
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
-              {isEditing && emailField}
               {!isEditing && (
                 <SearchableSelect
                   label={t("admin.role")}
@@ -671,6 +688,16 @@ function AdminUserCreatePanelForm({
                   required
                 />
               )}
+              {isEditing && (
+                <Input
+                  label={t("admin.role")}
+                  value={adminUserRoleLabel(role, t)}
+                  readOnly
+                  fillHeight
+                  className="cursor-default"
+                />
+              )}
+              {isEditing && emailField}
             </div>
 
             {!isEditing && (

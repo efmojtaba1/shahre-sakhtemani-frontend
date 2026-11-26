@@ -1033,6 +1033,14 @@ html.dark .pos-invoices-scrollbar::-webkit-scrollbar-thumb {
         color: var(--color-admin-action-neutral-text-hover);
     }
 
+    .admin-action-btn--compact {
+        border-radius: 0.625rem;
+        padding-inline: 0.5rem;
+        padding-block: 0.3125rem;
+        font-size: 0.8125rem;
+        line-height: 1.125rem;
+    }
+
     .admin-action-btn--grow {
         min-width: 0;
         flex: 1 1 0%;

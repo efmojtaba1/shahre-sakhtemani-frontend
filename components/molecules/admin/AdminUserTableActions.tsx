@@ -5,6 +5,7 @@ import { useUpdateAdminUserStatus } from "@/hooks/queries/use-admin-users";
 import {
   adminActionClassForTargetStatus,
   adminActionGrowClass,
+  ADMIN_ACTION_COMPACT,
   ADMIN_ACTION_NEUTRAL,
   adminTableActionsRowClass,
 } from "@/lib/admin-action-button-styles";
@@ -14,6 +15,7 @@ import {
   isSystemAdminAccount,
   type AdminUserAccountStatus,
 } from "@/lib/admin-user-status";
+import { useCurrentAdmin } from "@/hooks/queries/use-current-admin";
 
 interface AdminUserTableActionsProps {
   userId: number;
@@ -27,6 +29,8 @@ interface AdminUserTableActionsProps {
   onEdit?: () => void;
   stopRowClick?: boolean;
   fillColumn?: boolean;
+  /** رکورد مدیر ارشد — فقط خودِ مدیر ارشد می‌تواند ویرایشش کند */
+  superAdminRow?: boolean;
 }
 
 export function AdminUserTableActions({
@@ -39,22 +43,36 @@ export function AdminUserTableActions({
   onEdit,
   stopRowClick = false,
   fillColumn = false,
+  superAdminRow = false,
 }: AdminUserTableActionsProps) {
   const { t } = useLocale();
   const updateStatus = useUpdateAdminUserStatus();
+  const { userId: currentUserId, isSuperAdmin } = useCurrentAdmin();
   const systemAdmin = isSystemAdminAccount(role);
+  const isSuperAdminRecord = superAdminRow || role === "super_admin";
+  /**
+   * ویرایش رکورد مدیر ارشد فقط برای خودش: بقیهٔ ادمین‌ها دکمهٔ ویرایش این رکورد
+   * را نمی‌بینند (بک‌اند هم ۴۰۳ می‌دهد؛ این فقط لایهٔ UI است).
+   */
+  const canEditSuperAdminRecord = !isSuperAdminRecord || isSuperAdmin;
+  /** رکورد مدیر ارشد برای خودش — فقط «مشاهده» (متن کوتاه) */
+  const isOwnSuperAdminRecord =
+    isSuperAdminRecord && isSuperAdmin && currentUserId === userId;
   const actions = availableUserStatusActions(accountStatus, role);
   const buttonGrow = adminActionGrowClass(fillColumn);
   const buttonMobileClass = fillColumn
     ? "max-lg:px-2 max-lg:py-1 max-lg:text-xs max-lg:leading-tight"
     : "";
+  /** مینیمال‌تر — فشرده‌تر از دکمهٔ استاندارد پنل */
+  const buttonClass = `${ADMIN_ACTION_COMPACT} ${buttonGrow} ${buttonMobileClass}`;
 
   if (systemAdmin && variant === "detail") {
     return null;
   }
 
   /* دکمهٔ ویرایش فقط در لیست؛ در جزئیات، دکمهٔ ویرایش کنار «بازگشت» است */
-  const showEditButton = Boolean(onEdit) && variant === "list";
+  const showEditButton =
+    Boolean(onEdit) && variant === "list" && canEditSuperAdminRecord;
   const buttonCount =
     (showEditButton ? 1 : 0) + (systemAdmin && variant === "list" ? 1 : 0) + actions.length;
 
@@ -92,7 +110,7 @@ export function AdminUserTableActions({
             if (stopRowClick) e.stopPropagation();
             onEdit?.();
           }}
-          className={`${ADMIN_ACTION_NEUTRAL} ${buttonGrow} ${buttonMobileClass}`}
+          className={`${ADMIN_ACTION_NEUTRAL} ${buttonClass}`}
         >
           {t("common.edit")}
         </button>
@@ -104,9 +122,9 @@ export function AdminUserTableActions({
             if (stopRowClick) e.stopPropagation();
             onView?.();
           }}
-          className={`${ADMIN_ACTION_NEUTRAL} ${buttonGrow} ${buttonMobileClass}`}
+          className={`${ADMIN_ACTION_NEUTRAL} ${buttonClass}`}
         >
-          {role === "super_admin"
+          {isSuperAdminRecord && !isOwnSuperAdminRecord
             ? t("admin.superAdminViewInfo")
             : t("common.view")}
         </button>
@@ -120,7 +138,7 @@ export function AdminUserTableActions({
             type="button"
             disabled={disabled}
             onClick={(e) => handleStatusChange(e, status)}
-            className={`${adminActionClassForTargetStatus(status)} ${buttonGrow} ${buttonMobileClass}`}
+            className={`${adminActionClassForTargetStatus(status)} ${buttonClass}`}
           >
             {adminUserStatusActionLabel(status, t)}
           </button>

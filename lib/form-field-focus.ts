@@ -54,12 +54,18 @@ export function handleFormFieldEnterKey(
 
 /**
  * فوکوس روی اولین فیلد خالیِ قابل‌ویرایش داخل یک ریشه (مثلاً فرم ویرایش).
- * اگر همهٔ فیلدها پر باشند، اولین فیلد قابل‌ویرایش فوکوس می‌گیرد.
+ *
+ * اگر همهٔ فیلدها پر باشند، `fallbackSelector` تعیین می‌کند کجا فوکوس برود
+ * (مثلاً فیلد نام در فرم ویرایش کاربر) و در نبود آن، اولین فیلد قابل‌ویرایش.
  * فیلدهای مخفی/غیرفعال/فقط‌خواندنی و فیلدهای دیده‌نشده (تب/آکاردئون بسته) رد می‌شوند.
  *
  * @returns فیلدی که فوکوس گرفت، یا null اگر فیلدی پیدا نشد.
  */
-export function focusFirstEmptyFormField(root: ParentNode | null): HTMLElement | null {
+export function focusFirstEmptyFormField(
+  root: ParentNode | null,
+  /** انتخابگر فیلدی که در حالت «همه پر» باید فوکوس بگیرد */
+  fallbackSelector?: string
+): HTMLElement | null {
   if (!root) return null;
 
   const fields = Array.from(
@@ -75,7 +81,10 @@ export function focusFirstEmptyFormField(root: ParentNode | null): HTMLElement |
     return true;
   });
 
-  const target = empty ?? fields[0] ?? null;
+  const fallback = fallbackSelector
+    ? fields.find((field) => field.matches(fallbackSelector))
+    : undefined;
+  const target = empty ?? fallback ?? fields[0] ?? null;
   target?.focus();
   return target;
 }
