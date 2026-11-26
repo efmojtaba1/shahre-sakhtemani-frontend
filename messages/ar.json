@@ -722,7 +722,8 @@
       "secondaryPhoneInvalid": "رقم الهاتف الثاني غير صالح.",
       "cooperationRequired": "يرجى اختيار مجال التعاون",
       "nationalDocRequired": "يرجى رفع صورة الهوية",
-      "businessDocRequired": "يرجى رفع رخصة العمل"
+      "businessDocRequired": "يرجى رفع رخصة العمل",
+      "citySelectFromList": "يرجى اختيار المدينة من القائمة"
     },
     "backToUsersList": "العودة إلى قائمة المستخدمين",
     "userNotFound": "المستخدم غير موجود",

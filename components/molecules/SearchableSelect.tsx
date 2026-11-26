@@ -169,16 +169,23 @@ export function SearchableSelect({
       if (clearOnEmpty) onChange("", null);
       return;
     }
-    if (allowCustom) {
-      onChange(text, null);
-      setOpen(false);
-      return;
-    }
+    // متنِ بدون تغییر: مقدار انتخاب‌شده دست‌نخورده می‌ماند. پیش‌تر blur (مثلاً
+    // کلیک روی دکمه ذخیره) روی فیلد allowCustom دوباره onChange(text, null)
+    // صدا می‌زد و شناسه گزینه — مثل cityId — را پاک می‌کرد؛ نتیجه «شهر را
+    // انتخاب کنید» با وجود انتخاب‌شدن شهر بود.
+    if (text === value.trim()) return;
+    // متنِ دقیقاً برابر یک گزینه = همان گزینه انتخاب می‌شود (شناسه برمی‌گردد)
+    // — پیش از این فقط در حالت allowCustom=false بررسی می‌شد.
     const exact = options.find(
-      (o) => o.name.toLowerCase() === text.toLowerCase()
+      (o) => o.name.trim().toLowerCase() === text.toLowerCase()
     );
     if (exact) {
       onChange(exact.name, exact.id);
+      setOpen(false);
+      return;
+    }
+    if (allowCustom) {
+      onChange(text, null);
       setOpen(false);
       return;
     }

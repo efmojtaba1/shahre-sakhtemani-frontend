@@ -24,6 +24,12 @@ interface ProvinceCityFieldsProps {
   rowBreakpoint?: "sm" | "lg";
   /** نمایش ستاره قرمز روی استان/شهر — فیلدهای اجباری */
   requiredStars?: boolean;
+  /**
+   * اجازهٔ تایپ نام شهر خارج از فهرست.
+   * در فرم‌هایی که بک‌اند `city_id` می‌خواهد (ویرایش کاربر) باید false باشد؛
+   * وگرنه نام تایپ‌شده شناسه ندارد و ذخیره با خطای «شهر» رد می‌شود.
+   */
+  cityAllowCustom?: boolean;
 }
 
 async function fetchProvinces(q?: string, locale = "fa"): Promise<IranProvince[]> {
@@ -64,6 +70,7 @@ export function ProvinceCityFields({
   trailingField,
   rowBreakpoint = "sm",
   requiredStars = true,
+  cityAllowCustom = true,
 }: ProvinceCityFieldsProps) {
   const { t, locale } = useLocale();
   const [provinces, setProvinces] = useState<IranProvince[]>([]);
@@ -176,7 +183,7 @@ export function ProvinceCityFields({
         value={value.cityName}
         selectedId={value.cityId}
         onChange={onCityChange}
-        allowCustom
+        allowCustom={cityAllowCustom}
         disabled={disabled || !value.provinceId}
         loading={loadingCities}
         error={cityError}

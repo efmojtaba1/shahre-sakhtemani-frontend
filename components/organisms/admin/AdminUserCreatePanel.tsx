@@ -130,6 +130,8 @@ function mapFieldErrors(errors: Record<string, string[]>): UserCreateFieldErrors
     shop_name: "shop_name", province: "province",
     city: "city", postal_code: "postal_code",
     street_address: "address", address: "address",
+    // بک‌اند خطای ارجاع به جدول را با نام ستون برمی‌گرداند
+    province_id: "province", city_id: "city",
   };
   const mapped: UserCreateFieldErrors = {};
   for (const [key, messages] of Object.entries(errors)) {
@@ -494,6 +496,27 @@ function AdminUserCreatePanelForm({
     if (postalCode.trim() && !/^\d{10}$/.test(postalCode.trim())) {
       errors.postal_code = t("admin.validation.postalCodeInvalid");
     }
+    // آدرس نیمه‌کاره ذخیره نمی‌شود — همان قاعدهٔ بک‌اند: با انتخاب استان یا شهر،
+    // شهر/کد پستی/نشانی هر سه الزامی می‌شوند. بدون این بررسی، کاربر یک دور
+    // رفت‌وبرگشت کامل خطا می‌گرفت (اول «آدرس دقیق پستی»، بعد «شهر را انتخاب کنید»).
+    const hasLocation = Boolean(location.provinceId || location.cityId);
+    if (hasLocation) {
+      if (!location.provinceId) {
+        errors.province = t("checkout.validation.provinceRequired");
+      }
+      // شهر تایپ‌شدهٔ خارج از فهرست شناسه ندارد و بک‌اند آن را نمی‌پذیرد
+      if (!location.cityId) {
+        errors.city = location.cityName.trim()
+          ? t("admin.validation.citySelectFromList")
+          : t("admin.validation.cityRequired");
+      }
+      if (!postalCode.trim()) {
+        errors.postal_code = t("checkout.validation.postalCodeRequired");
+      }
+      if (!streetAddress.trim()) {
+        errors.address = t("admin.validation.addressRequired");
+      }
+    }
     // ایمیل اختیاری — اما اگر وارد شد، رمز و تکرارش اجباری است
     if (!isEditing && email.trim()) {
       if (!password.trim()) {
@@ -768,7 +791,12 @@ function AdminUserCreatePanelForm({
 
             <ProvinceCityFields
               value={location}
-              onChange={setLocation}
+              onChange={(next) => {
+                setLocation(next);
+                // انتخاب/تغییر استان یا شهر، خطای همان فیلدها را پاک می‌کند
+                if (next.provinceId) clearFieldError("province");
+                if (next.cityId) clearFieldError("city");
+              }}
               className={`admin-user-location-row shrink-0 gap-2${
                 isEditing ? " admin-user-location-row--with-phone" : ""
               }`}
@@ -779,6 +807,9 @@ function AdminUserCreatePanelForm({
               provinceError={fieldErrors.province}
               cityError={fieldErrors.city}
               inlineErrors
+              // فرم ویرایش کاربر شناسهٔ شهر می‌فرستد (city_id) — شهر باید از
+              // فهرست انتخاب شود، نه تایپ آزاد.
+              cityAllowCustom={!isEditing}
               onProvinceErrorDismiss={() => clearFieldError("province")}
               onCityErrorDismiss={() => clearFieldError("city")}
               requiredStars={false}

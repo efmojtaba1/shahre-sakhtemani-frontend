@@ -756,7 +756,8 @@
       "secondaryPhoneInvalid": "شماره تماس دوم معتبر نیست.",
       "cooperationRequired": "زمینه همکاری را انتخاب کنید",
       "nationalDocRequired": "تصویر کارت ملی را آپلود کنید",
-      "businessDocRequired": "مجوز کسب‌وکار را آپلود کنید"
+      "businessDocRequired": "مجوز کسب‌وکار را آپلود کنید",
+      "citySelectFromList": "شهر را از فهرست انتخاب کنید"
     },
     "backToUsersList": "بازگشت به لیست کاربران",
     "userNotFound": "کاربر یافت نشد",

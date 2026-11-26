@@ -757,7 +757,8 @@
       "secondaryPhoneInvalid": "The secondary phone number is not valid.",
       "cooperationRequired": "Select a cooperation area",
       "nationalDocRequired": "Upload national ID image",
-      "businessDocRequired": "Upload business license"
+      "businessDocRequired": "Upload business license",
+      "citySelectFromList": "Please select the city from the list"
     },
     "backToUsersList": "Back to users list",
     "userNotFound": "User not found",
