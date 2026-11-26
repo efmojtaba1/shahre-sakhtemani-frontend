@@ -6,10 +6,12 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { queryFetch } from "@/lib/query/fetcher";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
+import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState";
 import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
-import { normalizeNumberSeparators } from "@/lib/i18n/format";
+import { normalizeAmountDigits, normalizeNumberSeparators } from "@/lib/i18n/format";
+import { phoneDisplayValue } from "@/lib/phone-input-display";
 
 /** استعلام قیمت محصول — فیلدهای واقعی بک‌اند */
 interface AdminInquiry {
@@ -32,6 +34,12 @@ const STATUS_LABEL: Record<string, { fa: string; cls: string }> = {
   done: { fa: "تکمیل شد", cls: "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300" },
 };
 
+/**
+ * همهٔ سلول‌ها تک‌خطی می‌مانند: جدول با `table-fixed` و عرض درصدی ستون‌ها
+ * چیده می‌شود و متن‌های بلند (محصول/نام) با truncate کوتاه می‌شوند، نه شکسته.
+ */
+const NOWRAP = "whitespace-nowrap";
+
 async function fetchInquiries(q: string): Promise<AdminInquiry[]> {
   const res = await queryFetch<Record<string, unknown>>(
     `/backend/admin/shop-inquiries${q ? `?search=${encodeURIComponent(q)}` : ""}`
@@ -48,7 +56,7 @@ async function fetchInquiries(q: string): Promise<AdminInquiry[]> {
 }
 
 export default function AdminInquiriesPanel() {
-  const { formatDateTime } = useLocale();
+  const { formatDateTime, locale } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
 
   const { data: inquiries = [], isLoading, isError, refetch } = useQuery({
@@ -71,7 +79,7 @@ export default function AdminInquiriesPanel() {
       key: "id",
       header: "#",
       align: "center" as const,
-      className: "max-lg:px-2",
+      className: `w-[5%] max-lg:px-2 ${NOWRAP}`,
       render: (r: AdminInquiry) => (
         <span className="num text-ink-muted">{r.id}</span>
       ),
@@ -80,7 +88,7 @@ export default function AdminInquiriesPanel() {
       key: "product",
       header: "محصول",
       align: "start" as const,
-      className: "max-w-0 w-[28%] max-lg:px-2 lg:max-w-none lg:w-auto",
+      className: `w-[24%] max-lg:px-2 ${NOWRAP}`,
       render: (r: AdminInquiry) => (
         <span className="block truncate text-orange-300" title={r.product ?? ""}>
           {r.product || "—"}
@@ -91,7 +99,7 @@ export default function AdminInquiriesPanel() {
       key: "qty",
       header: "مقدار",
       align: "center" as const,
-      className: "hidden lg:table-cell",
+      className: `hidden w-[9%] lg:table-cell ${NOWRAP}`,
       render: (r: AdminInquiry) =>
         r.qty ? (
           <span className="num">
@@ -105,7 +113,7 @@ export default function AdminInquiriesPanel() {
       key: "sale_type",
       header: "نوع فروش",
       align: "center" as const,
-      className: "hidden lg:table-cell",
+      className: `hidden w-[9%] lg:table-cell ${NOWRAP}`,
       render: (r: AdminInquiry) =>
         r.sale_type === "wholesale"
           ? "عمده"
@@ -117,17 +125,22 @@ export default function AdminInquiriesPanel() {
       key: "name",
       header: "نام مشتری",
       align: "start" as const,
-      className: "hidden md:table-cell",
-      render: (r: AdminInquiry) => <span>{r.name || "—"}</span>,
+      className: `hidden w-[13%] md:table-cell ${NOWRAP}`,
+      render: (r: AdminInquiry) => (
+        <span className="block truncate" title={r.name ?? ""}>
+          {r.name || "—"}
+        </span>
+      ),
     },
     {
       key: "phone",
       header: "تلفن",
       align: "center" as const,
-      className: "hidden lg:table-cell",
+      className: `hidden w-[15%] px-2 lg:table-cell ${NOWRAP}`,
       render: (r: AdminInquiry) => (
-        <span dir="ltr" className="num inline-block">
-          {r.phone || "—"}
+        /* مثل فرم ویرایش مشتری: گروه ۴-۳-۴ و در فارسی با ارقام فارسی */
+        <span dir="ltr" className="num inline-block whitespace-nowrap">
+          {r.phone ? phoneDisplayValue(normalizeAmountDigits(r.phone), locale) : "—"}
         </span>
       ),
     },
@@ -135,12 +148,12 @@ export default function AdminInquiriesPanel() {
       key: "status",
       header: "وضعیت",
       align: "center" as const,
-      className: "max-lg:px-2",
+      className: `w-[11%] max-lg:px-2 ${NOWRAP}`,
       render: (r: AdminInquiry) => {
         const st = STATUS_LABEL[r.status ?? "new"] ?? STATUS_LABEL.new;
         return (
           <span
-            className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-bold ${st.cls}`}
+            className={`inline-flex items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold ${st.cls}`}
           >
             {st.fa}
           </span>
@@ -151,7 +164,7 @@ export default function AdminInquiriesPanel() {
       key: "created",
       header: "تاریخ",
       align: "center" as const,
-      className: "hidden xl:table-cell",
+      className: `hidden w-[8%] xl:table-cell ${NOWRAP}`,
       render: (r: AdminInquiry) =>
         r.created_at ? (
           <span className="num text-xs text-ink-muted">
@@ -165,13 +178,14 @@ export default function AdminInquiriesPanel() {
       key: "actions",
       header: "عملیات",
       align: "center" as const,
-      className: "max-lg:px-2",
+      className: `w-[6%] max-lg:px-2 ${NOWRAP}`,
       render: (r: AdminInquiry) => (
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-2 whitespace-nowrap">
           <a
-            href={`tel:${r.phone}`}
+            /* tel: همیشه ارقام لاتین — حتی وقتی نمایش فارسی است */
+            href={`tel:${normalizeAmountDigits(r.phone ?? "")}`}
             className={ADMIN_PRINT_ICON_BTN_CLASS}
-            title={r.phone || ""}
+            title={r.phone ? phoneDisplayValue(normalizeAmountDigits(r.phone), locale) : ""}
             aria-label="تماس"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -196,15 +210,20 @@ export default function AdminInquiriesPanel() {
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
             {"استعلام‌ها"}
           </h2>
-          <input
-            type="search"
+        </div>
+        {/* همان نوار جستجوی تمام‌عرض فرم محصولات */}
+        <div className="shrink-0">
+          <AdminPanelSearchBar
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={setSearchQuery}
             placeholder="جستجوی نام / محصول / تلفن..."
-            className="w-full max-w-[16rem] rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-zinc-700 outline-none transition-colors focus:border-orange-300 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
           />
         </div>
-        <AdminListWithScrollbarRail snapOnMobile contentKey={`inquiries-${filtered.length}`}>
+        <AdminListWithScrollbarRail
+          snapOnMobile
+          scrollableX
+          contentKey={`inquiries-${filtered.length}`}
+        >
           <DataTable
             columns={columns}
             data={filtered}
@@ -212,7 +231,7 @@ export default function AdminInquiriesPanel() {
             wrapperClassName="rounded-none border-0"
             scrollable={false}
             stickyHeader
-            tableClassName="min-w-0 w-full"
+            tableClassName="min-w-0 w-full table-fixed lg:min-w-[48rem]"
           />
         </AdminListWithScrollbarRail>
       </div>
