@@ -50,14 +50,14 @@ export function AdminUserTableActions({
   const { userId: currentUserId, isSuperAdmin } = useCurrentAdmin();
   const systemAdmin = isSystemAdminAccount(role);
   const isSuperAdminRecord = superAdminRow || role === "super_admin";
-  /**
-   * ویرایش رکورد مدیر ارشد فقط برای خودش: بقیهٔ ادمین‌ها دکمهٔ ویرایش این رکورد
-   * را نمی‌بینند (بک‌اند هم ۴۰۳ می‌دهد؛ این فقط لایهٔ UI است).
-   */
-  const canEditSuperAdminRecord = !isSuperAdminRecord || isSuperAdmin;
   /** رکورد مدیر ارشد برای خودش — فقط «مشاهده» (متن کوتاه) */
   const isOwnSuperAdminRecord =
     isSuperAdminRecord && isSuperAdmin && currentUserId === userId;
+  /**
+   * ویرایش رکورد مدیر ارشد فقط توسط خودِ همان رکورد: حتی مدیر ارشد دیگر هم
+   * دکمهٔ ویرایش ردیف دیگری را نمی‌بیند (بک‌اند با isSameUser ۴۰۳ می‌دهد).
+   */
+  const canEditSuperAdminRecord = !isSuperAdminRecord || isOwnSuperAdminRecord;
   const actions = availableUserStatusActions(accountStatus, role);
   const buttonGrow = adminActionGrowClass(fillColumn);
   const buttonMobileClass = fillColumn
