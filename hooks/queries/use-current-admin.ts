@@ -44,11 +44,18 @@ export function useCurrentAdmin() {
     refetchOnWindowFocus: false,
   });
 
-  const names = roleNamesOf(query.data);
+  /**
+   * همین کلید کش را `AdminAccessGuard` هم استفاده می‌کند و آن گارد پاسخ خام
+   * (`{ data: user }`) را ذخیره می‌کند. بسته به اینکه کدام اول اجرا شده باشد،
+   * شکل کش می‌تواند پوشیده یا باز باشد — هر دو حالت اینجا باز می‌شود.
+   */
+  const raw = query.data as (CurrentAdminProfile & { data?: CurrentAdminProfile }) | undefined;
+  const profile = (raw?.data ?? raw) ?? null;
+  const names = roleNamesOf(profile ?? undefined);
 
   return {
-    profile: query.data ?? null,
-    userId: query.data?.id ?? null,
+    profile,
+    userId: profile?.id ?? null,
     roleNames: names,
     isSuperAdmin: names.includes("super_admin"),
     isLoading: query.isLoading,
