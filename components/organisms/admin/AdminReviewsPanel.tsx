@@ -22,21 +22,47 @@ import {
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import type { MockReview } from "@/data/mock-panel-data";
 
+/**
+ * ترتیب چیپ‌ها = ترتیب نمایش. در RTL اولین آیتم راست‌ترین است، پس «همه» اول
+ * می‌آید تا در نوار جستجو سمت راست و اولین دکمه باشد.
+ */
 const REVIEW_STATUS_FILTERS: AdminReviewStatusFilter[] = [
+  "all",
   "pending",
   "approved",
-  "all",
 ];
-
-/** ستون‌های فشرده — عرض به اندازه محتوا */
-const FIT_CONTENT_COL = "w-0 whitespace-nowrap px-3";
 
 const TRUNCATE_ONE_LINE =
   "block max-w-full truncate whitespace-nowrap";
 
-/** حداکثر عرض ستون + برش متن بلند */
-const PRODUCT_COL = "max-w-[14rem] min-w-0 overflow-hidden";
-const COMMENT_COL = "max-w-[20rem] min-w-0 overflow-hidden";
+/**
+ * عرض ستون‌ها با درصد ثابت + `table-fixed` روی جدول.
+ *
+ * قبلاً ستون‌ها عرض محتوایی داشتند (`max-w-[14rem]` برای محصول/نظر و
+ * `min-w-[14rem]` برای عملیات) و جدول `table-fixed` نداشت. لِی‌اوت خودکار
+ * مجموع عرض‌ها را از عرض پنل بیشتر می‌کرد و چون پنل ارتفاع ثابت با
+ * `overflow-hidden` است، ستون آخر (عملیات) بیرون می‌زد و کلاً دیده نمی‌شد.
+ * حالا مثل فرم استعلام‌ها: درصدهای ثابت که مجموعشان ۱۰۰٪ است.
+ */
+const COL_PRODUCT = "lg:w-[26%] xl:w-[20%] min-w-0 overflow-hidden lg:!px-2";
+const COL_USER = "lg:w-[13%] xl:w-[11%] min-w-0 overflow-hidden lg:!px-2";
+const COL_RATING = "lg:w-[8%] xl:w-[7%] whitespace-nowrap lg:!px-1.5";
+/** ستون نظر فقط از xl — زیر آن ستون‌ها جا نمی‌شوند و عملیات بیرون می‌زد */
+const COL_COMMENT = "xl:w-[20%] min-w-0 overflow-hidden lg:!px-2";
+const COL_STATUS = "lg:w-[16%] xl:w-[13%] whitespace-nowrap lg:!px-1.5";
+/**
+ * ستون عملیات — عرض ثابت درصدی که سه دکمهٔ فشرده (تایید/پاسخ/حذف) با
+ * `flex-shrink: 0` داخلش جا شوند. دکمه‌ها جمع نمی‌شوند، پس اگر عرض ستون از
+ * جمع عرض واقعی‌شان کمتر شود از قاب بیرون می‌زنند — همان باگ گزارش‌شده.
+ *
+ * مجموع درصدها دقیقاً ۱۰۰٪ است (lg پنج ستون، xl شش ستون با ستون نظر) تا
+ * `table-fixed` فضای اضافه بین ستون‌ها پخش نکند و ستون عملیات پهن‌تر از
+ * نیاز نشود.
+ *
+ * پدینگ افقی هم کم شده (`lg:!px-2` / `lg:!px-1`): پدینگ پیش‌فرض `px-5` روی
+ * شش ستون حدود ۲۴۰px از عرض پنل را می‌گرفت.
+ */
+const COL_ACTIONS = "lg:w-[37%] xl:w-[29%] whitespace-nowrap";
 
 type ReviewDetailView = {
   mode: AdminReviewDetailMode;
@@ -71,7 +97,7 @@ export function AdminReviewsPanel() {
       key: "product",
       header: t("admin.product"),
       align: "start" as const,
-      className: `${PRODUCT_COL} max-lg:w-[54%] max-lg:max-w-none max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1.5`,
+      className: `${COL_PRODUCT} max-lg:w-[50%] max-lg:max-w-none max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1.5`,
       render: (r: MockReview) => (
         <button
           type="button"
@@ -90,8 +116,7 @@ export function AdminReviewsPanel() {
       key: "user",
       header: t("admin.user"),
       align: "start" as const,
-      className:
-        "max-lg:w-[18%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:!px-0 max-lg:!pe-0 max-lg:!ps-1",
+      className: `${COL_USER} max-lg:w-[17%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:!px-0 max-lg:!pe-0 max-lg:!ps-1`,
       render: (r: MockReview) => (
         <button
           type="button"
@@ -110,7 +135,7 @@ export function AdminReviewsPanel() {
       key: "rating",
       header: t("admin.rating"),
       align: "center" as const,
-      className: `${FIT_CONTENT_COL} max-lg:w-[9%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!px-0 max-lg:text-xs`,
+      className: `${COL_RATING} max-lg:w-[9%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!px-0 max-lg:text-xs`,
       render: (r: MockReview) => (
         <span dir="ltr" className="inline-block tabular-nums max-lg:text-xs">
           {r.rating}/5
@@ -121,7 +146,7 @@ export function AdminReviewsPanel() {
       key: "comment",
       header: t("admin.reviewsPanel.comment"),
       align: "start" as const,
-      className: `hidden lg:table-cell ${COMMENT_COL}`,
+      className: `hidden xl:table-cell ${COL_COMMENT}`,
       render: (r: MockReview) => {
         const text = r.comment?.trim() || "—";
         return (
@@ -138,7 +163,7 @@ export function AdminReviewsPanel() {
       key: "status",
       header: t("admin.status"),
       align: "center" as const,
-      className: `${FIT_CONTENT_COL} max-lg:w-[19%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:!ps-0 max-lg:!pe-1`,
+      className: `${COL_STATUS} max-lg:w-[24%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:!ps-0 max-lg:!pe-1`,
       render: (r: MockReview) => (
         <>
           <span className="flex justify-center max-lg:min-w-0 lg:hidden">
@@ -157,8 +182,8 @@ export function AdminReviewsPanel() {
       key: "actions",
       header: t("common.actions"),
       align: "center" as const,
-      className:
-        "hidden lg:table-cell w-0 whitespace-nowrap px-2 min-w-[14rem] lg:min-w-[14rem]",
+      /* پدینگ کم تا سه دکمهٔ عملیات داخل ستون بمانند و از قاب بیرون نزنند */
+      className: `hidden lg:table-cell lg:!px-1 ${COL_ACTIONS}`,
       render: (r: MockReview) => (
         <div
           className="flex w-full min-w-0 flex-nowrap items-center justify-center gap-1 max-lg:gap-1"
@@ -249,7 +274,10 @@ export function AdminReviewsPanel() {
           wrapperClassName="rounded-none border-0"
           scrollable={false}
           stickyHeader
-          tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-[32rem]"
+          /* `table-fixed` + عرض درصدی: مجموع ستون‌ها هرگز از قاب بیرون نمی‌زند.
+             بدون `min-w` — وگرنه روی پنل باریک جدول از قاب پهن‌تر می‌شد و چون
+             wrapper اسکرول ندارد، ستون عملیات بریده می‌شد. */
+          tableClassName="min-w-0 w-full table-fixed"
         />
       </AdminListWithScrollbarRail>
     </div>
