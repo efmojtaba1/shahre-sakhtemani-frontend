@@ -183,7 +183,22 @@ export function useUpdateAdminUser() {
       return normalizeAdminUserProfile(data.data);
     },
     onSuccess: (user) => {
-      qc.setQueryData(queryKeys.admin.user(user.id), user);
+      // ادغام روی کش به‌جای جایگزینی کامل: پاسخ PATCH فقط فیلدهای فرم ویرایش
+      // را دارد و `documents` را حمل نمی‌کند؛ جایگزینی کامل، فهرست مدارکِ
+      // کش‌شدهٔ فرم مشاهده را با [] بازنویسی می‌کرد و دکمه‌های «مشاهدهٔ مدرک»
+      // همان لحظه ناپدید می‌شدند.
+      qc.setQueryData<AdminUserProfile | undefined>(
+        queryKeys.admin.user(user.id),
+        (prev) =>
+          prev
+            ? {
+                ...prev,
+                ...user,
+                // اگر پاسخ سرور مدارک را ندارد، فهرست قبلی حفظ شود
+                documents: user.documents?.length ? user.documents : prev.documents,
+              }
+            : user
+      );
       qc.setQueryData<MockAdminUser[]>(queryKeys.admin.users(), (prev) =>
         prev?.map((item) => (item.id === user.id ? user : item))
       );
@@ -216,7 +231,12 @@ export function useUpdateAdminUserStatus() {
       return normalizeAdminUser(data.data);
     },
     onSuccess: (user) => {
-      qc.setQueryData(queryKeys.admin.user(user.id), user);
+      // پاسخ change-status فقط فیلد وضعیت را دارد؛ ادغام تا آدرس/مدارکِ
+      // کش‌شده از بین نرود و دکمه‌های مدارک بعد از تغییر وضعیت پاک نشوند.
+      qc.setQueryData<AdminUserProfile | undefined>(
+        queryKeys.admin.user(user.id),
+        (prev) => (prev ? { ...prev, ...user } : prev)
+      );
       qc.setQueryData<MockAdminUser[]>(queryKeys.admin.users(), (prev) =>
         prev?.map((u) => (u.id === user.id ? user : u))
       );
