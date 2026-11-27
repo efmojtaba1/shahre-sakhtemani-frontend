@@ -741,7 +741,6 @@
     "userUpdateSuccess": "User updated successfully.",
     "partnerCreateSuccess": "New partner created successfully and is pending approval.",
     "shopNameRequired": "Shop name is required for suppliers",
-    "userPasswordPlaceholder": "Optional — default: password123",
     "requestTimeout": "The request took too long. Please try again.",
     "validation": {
       "nameRequired": "Name is required",

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "react-toastify";
 import { Input } from "@/components/atoms/Input";
-import { Icon } from "@/components/atoms/Icon";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
@@ -68,8 +67,6 @@ type UserCreateFieldKey =
   | "national_code"
   | "secondary_phone"
   | "email"
-  | "password"
-  | "password_confirmation"
   | "shop_name"
   | "province"
   | "city"
@@ -125,8 +122,6 @@ function mapFieldErrors(errors: Record<string, string[]>): UserCreateFieldErrors
   const fields: Record<string, UserCreateFieldKey> = {
     name: "name", mobile: "mobile", phone: "mobile", email: "email",
     national_code: "national_code", secondary_phone: "secondary_phone",
-    password: "password",
-    password_confirmation: "password_confirmation",
     shop_name: "shop_name", province: "province",
     city: "city", postal_code: "postal_code",
     street_address: "address", address: "address",
@@ -168,9 +163,6 @@ const USER_CREATE_ROW_IDENTITY_CLASS =
  */
 const USER_CREATE_ROW_IDENTITY_EDIT_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr]";
-/** ردیف دوم فرم ایجاد کاربر — ایمیل/رمز/تکرار رمز */
-const USER_CREATE_ROW_CREDENTIALS_CLASS =
-  "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-3";
 /** ردیف دکمه‌های آپلود مدارک — یک ردیف؛ تعداد ستون‌ها inline style بر اساس تعداد دکمه */
 const USER_CREATE_DOC_BUTTONS_CLASS = "grid shrink-0 items-stretch gap-2";
 const addressFieldClass = ADMIN_USER_CREATE_USER_ADDRESS_CLASS;
@@ -216,15 +208,12 @@ function AdminUserCreatePanelForm({
   );
   const [name, setName] = useState(editUser?.name ?? draft?.name ?? initialValues?.name ?? "");
   const [email, setEmail] = useState(editUser?.email ?? draft?.email ?? "");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [nationalCode, setNationalCode] = useState(editUser?.national_code ?? draft?.nationalCode ?? "");
   const [mobile, setMobile] = useState(editUser?.mobile ?? draft?.mobile ?? initialValues?.mobile ?? "");
   /** شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری؛ فقط در ویرایش اطلاعات مشتری */
   const [secondaryPhone, setSecondaryPhone] = useState(editUser?.secondary_phone ?? "");
   // نقش در هر دو حالت از همین فرم ذخیره می‌شود (بک‌اند: users/{id} با کلید role)
   const [role, setRole] = useState<string>(editUser?.role ?? draft?.role ?? "user");
-  const [showPassword, setShowPassword] = useState(false);
   const [shopName, setShopName] = useState(draft?.shopName ?? "");
   const { data: systemRoles } = useAdminRoles();
   const [location, setLocation] = useState<ProvinceCityValue>(() => ({
@@ -407,13 +396,10 @@ function AdminUserCreatePanelForm({
     const emptyLocation = { provinceId: null, provinceName: "", cityName: "", cityId: null };
     setName("");
     setEmail("");
-    setPassword("");
-    setConfirmPassword("");
     setNationalCode("");
     setMobile("");
     setSecondaryPhone("");
     setRole("user");
-    setShowPassword(false);
     setShopName("");
     setLocation(emptyLocation);
     setPostalCode("");
@@ -517,17 +503,6 @@ function AdminUserCreatePanelForm({
         errors.address = t("admin.validation.addressRequired");
       }
     }
-    // ایمیل اختیاری — اما اگر وارد شد، رمز و تکرارش اجباری است
-    if (!isEditing && email.trim()) {
-      if (!password.trim()) {
-        errors.password = t("auth.validation.passwordRequired");
-      }
-      if (!confirmPassword.trim()) {
-        errors.password_confirmation = t("auth.validation.confirmPasswordRequired");
-      } else if (password.trim() !== confirmPassword.trim()) {
-        errors.password_confirmation = t("auth.passwordMismatch");
-      }
-    }
     if (isPartnerRole && !shopName.trim()) {
       errors.shop_name = t("admin.validation.shopNameRequired");
     }
@@ -546,8 +521,6 @@ function AdminUserCreatePanelForm({
     const body: CreateAdminUserBody = {
       name: name.trim(),
       email: isEditing ? email.trim() || null : email.trim() || undefined,
-      password: password.trim() || undefined,
-      password_confirmation: confirmPassword.trim() || undefined,
       national_code: isEditing ? nationalCode.trim() || null : nationalCode.trim() || undefined,
       mobile: mobile.trim(),
       // شماره تماس دوم — فقط در ویرایش؛ خالی یعنی حذف مقدار قبلی
@@ -721,9 +694,14 @@ function AdminUserCreatePanelForm({
             </div>
 
             {!isEditing && (
+              /* رمز عبور عمداً در این فرم نیست: هویت ورود موبایل + OTP است و
+                 کاربر خودش از پروفایل رمز می‌گذارد؛ ادمین دانستن رمز کاربر
+                 سود عملیاتی ندارد و فقط حفرهٔ امنیتی است. */
               <div
                 className={`${
-                  USER_CREATE_ROW_CREDENTIALS_CLASS
+                  isPartnerRole
+                    ? "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2"
+                    : "grid shrink-0 items-stretch gap-2 grid-cols-1"
                 } ${isPartnerRole ? "admin-user-partner-row" : ""}`}
               >
                 {isPartnerRole && (
@@ -738,54 +716,6 @@ function AdminUserCreatePanelForm({
                   />
                 )}
                 {emailField}
-                <Input
-                  label={t("auth.passwordLabel")}
-                  value={password}
-                  dir="ltr"
-                  type={showPassword ? "text" : "password"}
-                  trailingSlotPosition="right"
-                  trailingSlot={
-                    <button
-                      type="button"
-                      aria-label={showPassword ? t("common.hide") : t("common.show")}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => setShowPassword((v) => !v)}
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
-                    >
-                      <Icon name={showPassword ? "eye" : "eye-slash"} className="h-4 w-4" />
-                    </button>
-                  }
-                  autoComplete="new-password"
-                  error={fieldErrors.password}
-                  inlineError
-                  onErrorDismiss={() => clearFieldError("password")}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
-                />
-                <Input
-                  label={t("auth.confirmPassword")}
-                  value={confirmPassword}
-                  dir="ltr"
-                  type={showPassword ? "text" : "password"}
-                  trailingSlotPosition="right"
-                  trailingSlot={
-                    <button
-                      type="button"
-                      aria-label={showPassword ? t("common.hide") : t("common.show")}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => setShowPassword((v) => !v)}
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
-                    >
-                      <Icon name={showPassword ? "eye" : "eye-slash"} className="h-4 w-4" />
-                    </button>
-                  }
-                  autoComplete="new-password"
-                  error={fieldErrors.password_confirmation}
-                  inlineError
-                  onErrorDismiss={() => clearFieldError("password_confirmation")}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
-                />
               </div>
             )}
 

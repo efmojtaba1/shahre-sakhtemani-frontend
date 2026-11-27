@@ -14,10 +14,8 @@ import {
 
 export type CreateAdminUserBody = {
   name: string;
-  /** ایمیل/رمز اختیاری — مشتریِ فروش حضوری ممکن است حساب کامل نداشته باشد */
+  /** ایمیل اختیاری — تنها راه بازیابی/اطلاع‌رسانی؛ رمز از این فرم ارسال نمی‌شود */
   email?: string | null;
-  password?: string;
-  password_confirmation?: string;
   national_code?: string | null;
   mobile?: string;
   /** شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری */
