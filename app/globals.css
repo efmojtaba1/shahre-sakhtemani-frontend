@@ -1072,7 +1072,6 @@ html.dark .pos-invoices-scrollbar::-webkit-scrollbar-thumb {
         line-height: 1.125rem;
     }
 
-
     .admin-action-btn--grow {
         min-width: 0;
         flex: 1 1 0%;
@@ -1082,6 +1081,19 @@ html.dark .pos-invoices-scrollbar::-webkit-scrollbar-thumb {
         flex-shrink: 0;
     }
 }
+
+/* ── ستون عملیات فرم دیدگاه‌ها (AdminReviewsPanel) ──
+   ستون عملیات ۱۶٪ عرض جدول است؛ سه دکمهٔ فشرده (تایید/پاسخ/حذف) با پدینگ
+   پیش‌فرض ۰.۷۵rem و فونت ۱۴px حدود ۱۶۰px می‌خواستند و از ستون بیرون می‌زدند.
+   اسکوپ روی همین ردیف عملیات است (نه کلاس والد) تا دکمه‌های بقیهٔ جدول‌ها
+   دست‌نخورده بمانند. خارج از @layer تا بر utility های Tailwind غالب باشد. */
+.admin-reviews-actions .admin-action-btn {
+    padding-inline: 0.375rem;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    border-radius: 0.5rem;
+}
+
 
 /* ═══════════ Toast (react-toastify) ═══════════
  * هماهنگی با تم پروژه: فونت دانا و شعاع لبه.
