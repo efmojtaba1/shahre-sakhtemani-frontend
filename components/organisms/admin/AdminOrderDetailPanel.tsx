@@ -492,6 +492,7 @@ export function AdminOrderDetailPanel({
         <div className={TAB_CONTENT_CLASS}>
           {activeTab === "customer" && (
             <div className={TAB_PANEL_CLASS}>
+              {/* مشخصات مشتری و گیرنده — دو ستون */}
               <div className="grid shrink-0 gap-2.5 sm:grid-cols-2">
                 <Input
                   label={t("admin.orderTabCustomer")}
@@ -519,6 +520,12 @@ export function AdminOrderDetailPanel({
                   dir="ltr"
                   className={READONLY_FIELD_CLASS}
                 />
+              </div>
+
+              {/* مقصد و روش ارسال — یک ردیف چهارستونه با عرض مساوی (3fr).
+                  قبلاً این چهار فیلد در همان گرید دوستونهٔ بالا بودند و در دو
+                  ردیف جدا می‌افتادند؛ حالا یک ردیف واحد و هم‌عرض‌اند. */}
+              <div className="grid shrink-0 grid-cols-2 gap-2.5 sm:grid-cols-[repeat(4,3fr)]">
                 <Input
                   label={t("admin.shipmentDestinationProvince")}
                   value={displayValue(order.shipping_province)}
