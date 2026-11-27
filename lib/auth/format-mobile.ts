@@ -1,19 +1,17 @@
 import { ensureDigitsForLocale } from "@/lib/i18n/format";
+import { groupPhoneDigits } from "@/lib/phone-input-display";
 import type { LocaleCode } from "@/types";
 
-/** نمایش شماره موبایل برای UI — ارقام بومی و فاصله‌گذاری خوانا */
+/**
+ * نمایش شماره تماس برای UI — ارقام بومی و فاصله‌گذاری خوانا.
+ *
+ * موبایل (شروع با 09): ۴-۳-۴ و تلفن ثابت (هر شمارهٔ دیگر): ۳-۴-۴.
+ * گروه‌بندی از `groupPhoneDigits` می‌آید تا فرم ویرایش و فرم مشاهده دقیقاً یک
+ * الگو داشته باشند.
+ */
 export function formatMobileForDisplay(
   mobile: string,
   locale: LocaleCode
 ): string {
-  const digits = mobile.replace(/\D/g, "");
-  let grouped = digits;
-
-  if (digits.length === 11 && digits.startsWith("09")) {
-    grouped = `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
-  } else if (digits.length === 10 && digits.startsWith("9")) {
-    grouped = `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
-  }
-
-  return ensureDigitsForLocale(grouped, locale);
+  return ensureDigitsForLocale(groupPhoneDigits(mobile.replace(/\D/g, "")), locale);
 }

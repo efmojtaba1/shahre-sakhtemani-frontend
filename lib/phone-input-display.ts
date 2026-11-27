@@ -11,11 +11,32 @@ import type { LocaleCode } from "@/types";
 
 const DIGIT_RE = /[0-9\u06F0-\u06F9\u0660-\u0669]/;
 
-/** ۰۹۱۲۳۴۵۶۷۸۹ ← «۰۹۱۲ ۳۴۵ ۶۷۸۹» (فقط طول ۱۱) */
+/**
+ * گروه‌بندی شماره برای نمایش بر اساس پیشوند و طول:
+ * - موبایل ۱۱ رقمی (شروع با 09): ۴-۳-۴ ← «۰۹۱۲ ۳۴۵ ۶۷۸۹»
+ * - تلفن ثابت ۱۱ رقمی: ۳-۴-۴ ← «۰۲۱ ۱۲۳۴ ۵۶۷۸» (کد شهر + ۸ رقم)
+ * - ۱۰ رقمی (ثابت با کد شهر کوتاه‌تر یا موبایل بدون صفر ابتدایی): ۳-۳-۴
+ * - هر طول دیگر: بدون فاصله (گروه‌بندی حدسی گمراه‌کننده می‌شود)
+ *
+ * تفکیک موبایل/ثابت بر اساس پیشوند است نه طول، چون هر دو می‌توانند ۱۱ رقمی
+ * باشند؛ «ثابت» یعنی شماره با 09 شروع نشود — همان قاعده‌ای که اعتبارسنجی
+ * فرم ویرایش کاربر دارد.
+ */
 export function groupPhoneDigits(digits: string): string {
   const latin = digits.replace(/\D/g, "");
-  if (latin.length !== 11) return latin;
-  return `${latin.slice(0, 4)} ${latin.slice(4, 7)} ${latin.slice(7)}`;
+
+  if (latin.length === 11) {
+    if (latin.startsWith("09")) {
+      return `${latin.slice(0, 4)} ${latin.slice(4, 7)} ${latin.slice(7)}`;
+    }
+    return `${latin.slice(0, 3)} ${latin.slice(3, 7)} ${latin.slice(7)}`;
+  }
+
+  if (latin.length === 10) {
+    return `${latin.slice(0, 3)} ${latin.slice(3, 6)} ${latin.slice(6)}`;
+  }
+
+  return latin;
 }
 
 /** مقدار نمایشی فیلد از روی ارقام خالص */

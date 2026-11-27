@@ -177,7 +177,7 @@ export default function AdminInquiriesPanel() {
       align: "center" as const,
       className: `hidden w-[14%] !px-2 lg:table-cell ${NOWRAP}`,
       render: (r: AdminInquiry) => (
-        /* مثل فرم ویرایش مشتری: گروه ۴-۳-۴ و در فارسی با ارقام فارسی */
+        /* مثل فرم ویرایش مشتری: موبایل ۴-۳-۴ و تلفن ثابت ۳-۴-۴، در فارسی با ارقام فارسی */
         <span dir="ltr" className="num inline-block whitespace-nowrap">
           {r.phone ? phoneDisplayValue(normalizeAmountDigits(r.phone), locale) : "—"}
         </span>
