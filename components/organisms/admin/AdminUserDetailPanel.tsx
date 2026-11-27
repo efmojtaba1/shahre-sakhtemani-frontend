@@ -221,7 +221,7 @@ export function AdminUserDetailPanel({
         )}
 
         <div className={`${ADMIN_USER_SCROLL_BODY_CLASS} gap-2`}>
-          {/* موبایل: نام تمام‌عرض، موبایل/کد ملی/تلفن ثابت — دسکتاپ: چهارستون */}
+          {/* موبایل: نام تمام‌عرض، موبایل/کد ملی/تماس اضطراری — دسکتاپ: چهارستون */}
           <div className="grid shrink-0 items-stretch grid-cols-2 gap-2 sm:grid-cols-4">
             <Input
               label={t("checkout.fullName")}
@@ -254,7 +254,7 @@ export function AdminUserDetailPanel({
               className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
               inputClassName={locale === "fa" ? "text-center" : ""}
             />
-            {/* شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری؛ خالی یعنی ثبت نشده */}
+            {/* شماره تماس اضطراری — اختیاری؛ خالی یعنی ثبت نشده */}
             <Input
               label={t("admin.secondaryPhone")}
               value={

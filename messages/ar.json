@@ -734,7 +734,7 @@
     "roleUser": "مستخدم عادي",
     "roleAdmin": "مدير",
     "nationalId": "الرقم الوطني",
-    "secondaryPhone": "الهاتف الثابت / للطوارئ",
+    "secondaryPhone": "رقم الاتصال للطوارئ",
     "roleSuperAdmin": "المدير الأعلى",
     "superAdminViewInfo": "عرض معلومات المدير الأعلى",
     "changeUserStatus": "تغيير حالة المستخدم",

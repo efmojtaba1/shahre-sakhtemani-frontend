@@ -18,7 +18,7 @@ export type CreateAdminUserBody = {
   email?: string | null;
   national_code?: string | null;
   mobile?: string;
-  /** شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری */
+  /** شماره تماس اضطراری — اختیاری */
   secondary_phone?: string | null;
   province_id?: number | null;
   city_id?: number | null;

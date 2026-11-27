@@ -165,7 +165,7 @@ const USER_CREATE_ROW_IDENTITY_COMPACT_CLASS =
 const USER_CREATE_ROW_IDENTITY_PARTNER_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[repeat(4,4fr)]";
 /**
- * ردیف دوم نقش‌های همکاری — نام فروشگاه ۶ · ایمیل ۳ · تلفن ثابت/اضطراری ۳.
+ * ردیف دوم نقش‌های همکاری — نام فروشگاه ۶ · ایمیل ۳ · شماره تماس اضطراری ۳.
  */
 const USER_CREATE_ROW_PARTNER_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[6fr_3fr_3fr]";
@@ -217,7 +217,7 @@ function AdminUserCreatePanelForm({
   const [nationalCode, setNationalCode] = useState(editUser?.national_code ?? draft?.nationalCode ?? "");
   const [mobile, setMobile] = useState(editUser?.mobile ?? draft?.mobile ?? initialValues?.mobile ?? "");
   /**
-   * شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری.
+   * شماره تماس اضطراری — اختیاری.
    * در فرم ویرایش اطلاعات مشتری و در فرم ایجاد نقش‌های همکاری (کنار نام
    * فروشگاه و ایمیل) نمایش داده می‌شود.
    */
@@ -454,7 +454,7 @@ function AdminUserCreatePanelForm({
     />
   );
 
-  /** شماره تماس دوم (تلفن ثابت / اضطراری) — فقط فرم ویرایش */
+  /** شماره تماس اضطراری — برای همهٔ نقش‌ها، در ایجاد و ویرایش */
   const secondaryPhoneField = (
     <Input
       label={t("admin.secondaryPhone")}
@@ -753,7 +753,7 @@ function AdminUserCreatePanelForm({
             </div>
 
             {/* نقش‌های همکاری (فروشنده/تامین‌کننده) — ردیف دوم:
-                نام فروشگاه ۶ · ایمیل ۳ · تلفن ثابت/اضطراری ۳.
+                نام فروشگاه ۶ · ایمیل ۳ · شماره تماس اضطراری ۳.
                 رمز عبور عمداً در این فرم نیست: هویت ورود موبایل + OTP است و
                 کاربر خودش از پروفایل رمز می‌گذارد؛ ادمین دانستن رمز کاربر
                 سود عملیاتی ندارد و فقط حفرهٔ امنیتی است. */}
@@ -778,8 +778,8 @@ function AdminUserCreatePanelForm({
                   ? " admin-user-location-row--partner-edit"
                   : " admin-user-location-row--with-phone"
               }`}
-              // نقش همکاری: استان/شهر/کد پستی سه ستون هم‌عرض (۴fr) و تلفن ثابت
-              // در ردیف دوم. بقیهٔ نقش‌ها: چهار ستون با تلفن ثابت کنار کد پستی
+              // نقش همکاری: استان/شهر/کد پستی سه ستون هم‌عرض (۴fr) و تماس اضطراری
+              // در ردیف دوم. بقیهٔ نقش‌ها: چهار ستون با تماس اضطراری کنار کد پستی
               // — همان چیدمان ویرایش کاربر عادی.
               trailingFieldClassName=""
               rowBreakpoint="sm"
