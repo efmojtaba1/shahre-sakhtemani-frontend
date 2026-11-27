@@ -224,23 +224,15 @@ body {
     grid-column: 4;
   }
 
-  /* ردیف استان/شهر/کدپستی همان خطوط ردیف فروشگاه/ایمیل/رمز را دنبال کند */
-  .admin-user-location-row {
-    grid-template-columns: 1fr 1fr 0.5fr 0.5fr !important;
-  }
-
-  .admin-user-location-row > .admin-user-location-trailing {
-    grid-column: span 2;
-  }
-
-  /* فرم ویرایش مشتری — ردیف استان/شهر/کدپستی/تلفن ثابت چهار ستون هم‌عرض.
-     بدون این کلاس، فیلد تلفن در ستون ۰.۵fr می‌افتد و برچسبش دوخطی می‌شود. */
+  /* کاربر/مدیر/پیک (ایجاد و ویرایش) — استان · شهر · کد پستی · تلفن ثابت/اضطراری
+     چهار ستون هم‌عرض. بدون چهارستونه‌بودن، فیلد تلفن در ستون ۰.۵fr می‌افتد و
+     برچسبش دوخطی می‌شود (قانون: هیچ برچسبی دوخطی نشود). */
   .admin-user-location-row.admin-user-location-row--with-phone {
-    grid-template-columns: 1fr 1fr 1fr 1fr !important;
+    grid-template-columns: repeat(4, 4fr) !important;
   }
 
-  /* فرم ویرایش کاربر همکاری — ردیف استان/شهر/کدپستی سه ستون هم‌عرض (۴fr).
-     تلفن ثابت/اضطراری به ردیف دوم (کنار فروشگاه و ایمیل) منتقل شده است. */
+  /* فروشنده/تامین‌کننده (ایجاد و ویرایش) — استان · شهر · کد پستی سه ستون
+     هم‌عرض (۴fr)؛ تلفن ثابت/اضطراری در ردیف دوم کنار فروشگاه و ایمیل است. */
   .admin-user-location-row.admin-user-location-row--partner-edit {
     grid-template-columns: repeat(3, 4fr) !important;
   }

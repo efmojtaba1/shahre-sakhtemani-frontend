@@ -150,31 +150,24 @@ function mapCreateError(
 }
 
 /**
- * ردیف اول فرم ایجاد کاربر — نام/موبایل/کد ملی/نقش
- *
- * در ویرایش، چهار فیلد یک‌ردیف‌اند: نام ۳ · موبایل ۲ · کد ملی ۲ · نقش ۲؛
- * بعد از آن ایمیل هم ۳ (ردیف دوم). عرض‌ها با fr داده شده‌اند تا نسبت‌ها با
- * عرض پنل هم‌مقیاس بمانند. `grid-cols-4` بدون نسبت، هر چهار فیلد را هم‌عرض
- * می‌کرد و موبایل/کد ملی بیش از نیاز پهن می‌شدند.
+ * ردیف اول نقش‌های بدون نام فروشگاه (مدیر، کاربر عادی، پیک) — در **ایجاد و
+ * ویرایش** یکسان: نام ۳ · موبایل ۲ · کد ملی ۲ · نقش ۲ · ایمیل ۳ (جمعاً ۱۲fr).
+ * عرض‌ها با fr داده شده‌اند تا نسبت‌ها با عرض پنل هم‌مقیاس بمانند؛
+ * `grid-cols-4` بدون نسبت هر چهار فیلد را هم‌عرض می‌کرد و موبایل/کد ملی
+ * بیش از نیاز پهن می‌شدند. در عرض‌های کوچک دو ستونه می‌شود تا فیلدها له نشوند.
  */
-const USER_CREATE_ROW_IDENTITY_CLASS =
-  "grid shrink-0 items-stretch gap-2 grid-cols-2 sm:grid-cols-4";
-/**
- * نام ۳ · موبایل ۲ · کد ملی ۲ · نقش ۲ · ایمیل ۳ (جمعاً ۱۲fr) — ویرایش کاربر عادی.
- * در عرض‌های کوچک دو ستونه می‌شود تا فیلدها له نشوند.
- */
-const USER_CREATE_ROW_IDENTITY_EDIT_CLASS =
+const USER_CREATE_ROW_IDENTITY_COMPACT_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr]";
 /**
- * ویرایش کاربرِ دارای نام فروشگاه (فروشنده/تامین‌کننده) — ردیف اول:
+ * نقش‌های دارای نام فروشگاه (فروشنده/تامین‌کننده) — ردیف اول در ایجاد و ویرایش:
  * نام ۴ · موبایل ۴ · کد ملی ۴ · نقش ۴ (ایمیل به ردیف دوم می‌رود).
  */
-const USER_CREATE_ROW_IDENTITY_EDIT_PARTNER_CLASS =
+const USER_CREATE_ROW_IDENTITY_PARTNER_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[repeat(4,4fr)]";
 /**
- * ردیف دوم ویرایش کاربر همکاری — نام فروشگاه ۶ · ایمیل ۳ · تلفن ثابت/اضطراری ۳.
+ * ردیف دوم نقش‌های همکاری — نام فروشگاه ۶ · ایمیل ۳ · تلفن ثابت/اضطراری ۳.
  */
-const USER_CREATE_ROW_PARTNER_EDIT_CLASS =
+const USER_CREATE_ROW_PARTNER_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[6fr_3fr_3fr]";
 /** ردیف دکمه‌های آپلود مدارک — یک ردیف؛ تعداد ستون‌ها inline style بر اساس تعداد دکمه */
 const USER_CREATE_DOC_BUTTONS_CLASS = "grid shrink-0 items-stretch gap-2";
@@ -584,8 +577,8 @@ function AdminUserCreatePanelForm({
       email: isEditing ? email.trim() || null : email.trim() || undefined,
       national_code: isEditing ? nationalCode.trim() || null : nationalCode.trim() || undefined,
       mobile: mobile.trim(),
-      // شماره تماس دوم — در ویرایش خالی یعنی حذف مقدار قبلی؛ در ایجاد
-      // (نقش همکاری) خالی یعنی ثبت نشود.
+      // شماره تماس دوم — برای همهٔ نقش‌ها (ایجاد و ویرایش) ارسال می‌شود؛
+      // در ویرایش خالی یعنی حذف مقدار قبلی، در ایجاد خالی یعنی ثبت نشود.
       secondary_phone: isEditing
         ? secondaryPhone.trim() || null
         : secondaryPhone.trim() || undefined,
@@ -684,10 +677,8 @@ function AdminUserCreatePanelForm({
             <div
               className={
                 isPartnerRole
-                  ? USER_CREATE_ROW_IDENTITY_EDIT_PARTNER_CLASS
-                  : isEditing
-                    ? USER_CREATE_ROW_IDENTITY_EDIT_CLASS
-                    : USER_CREATE_ROW_IDENTITY_CLASS
+                  ? USER_CREATE_ROW_IDENTITY_PARTNER_CLASS
+                  : USER_CREATE_ROW_IDENTITY_COMPACT_CLASS
               }
             >
               <Input
@@ -756,33 +747,19 @@ function AdminUserCreatePanelForm({
                 required={!isEditing}
                 disabled={isEditing && role === "super_admin"}
               />
-              {isEditing && !isPartnerRole && emailField}
+              {/* ایمیل در ردیف اول کنار نقش — همان چیدمان ویرایش کاربر عادی.
+                  در نقش‌های همکاری به ردیف دوم می‌رود (کنار نام فروشگاه). */}
+              {!isPartnerRole && emailField}
             </div>
 
-            {!isEditing && (
-              /* رمز عبور عمداً در این فرم نیست: هویت ورود موبایل + OTP است و
-                 کاربر خودش از پروفایل رمز می‌گذارد؛ ادمین دانستن رمز کاربر
-                 سود عملیاتی ندارد و فقط حفرهٔ امنیتی است.
-
-                 ردیف دومِ نقش همکاری: نام فروشگاه ۶ · ایمیل ۳ · تلفن ثابت/اضطراری ۳
-                 — همان چیدمان فرم ویرایش؛ رمز جایی در این فرم نیست. */
-              <div
-                className={
-                  isPartnerRole
-                    ? USER_CREATE_ROW_PARTNER_EDIT_CLASS
-                    : "grid shrink-0 items-stretch gap-2 grid-cols-1"
-                }
-              >
-                {isPartnerRole && shopNameField(true)}
-                {emailField}
-                {isPartnerRole && secondaryPhoneField}
-              </div>
-            )}
-
-            {/* ویرایش کاربر همکاری — نام فروشگاه ۶ · ایمیل ۳ · تلفن ثابت/اضطراری ۳ */}
-            {isEditing && isPartnerRole && (
-              <div className={USER_CREATE_ROW_PARTNER_EDIT_CLASS}>
-                {shopNameField(false)}
+            {/* نقش‌های همکاری (فروشنده/تامین‌کننده) — ردیف دوم:
+                نام فروشگاه ۶ · ایمیل ۳ · تلفن ثابت/اضطراری ۳.
+                رمز عبور عمداً در این فرم نیست: هویت ورود موبایل + OTP است و
+                کاربر خودش از پروفایل رمز می‌گذارد؛ ادمین دانستن رمز کاربر
+                سود عملیاتی ندارد و فقط حفرهٔ امنیتی است. */}
+            {isPartnerRole && (
+              <div className={USER_CREATE_ROW_PARTNER_CLASS}>
+                {shopNameField(!isEditing)}
                 {emailField}
                 {secondaryPhoneField}
               </div>
@@ -799,15 +776,12 @@ function AdminUserCreatePanelForm({
               className={`admin-user-location-row shrink-0 gap-2${
                 isPartnerRole
                   ? " admin-user-location-row--partner-edit"
-                  : isEditing
-                    ? " admin-user-location-row--with-phone"
-                    : ""
+                  : " admin-user-location-row--with-phone"
               }`}
-              // نقش همکاری: استان/شهر/کد پستی سه ستون هم‌عرض (۴fr) مثل فرم
-              // ویرایش. بقیهٔ نقش‌ها چیدمان قبلی را نگه می‌دارند.
-              trailingFieldClassName={
-                isEditing || isPartnerRole ? "" : "admin-user-location-trailing"
-              }
+              // نقش همکاری: استان/شهر/کد پستی سه ستون هم‌عرض (۴fr) و تلفن ثابت
+              // در ردیف دوم. بقیهٔ نقش‌ها: چهار ستون با تلفن ثابت کنار کد پستی
+              // — همان چیدمان ویرایش کاربر عادی.
+              trailingFieldClassName=""
               rowBreakpoint="sm"
               provinceError={fieldErrors.province}
               cityError={fieldErrors.city}
@@ -819,20 +793,15 @@ function AdminUserCreatePanelForm({
               onCityErrorDismiss={() => clearFieldError("city")}
               requiredStars={false}
               trailingField={
-                isEditing ? (
-                  /* ویرایش کاربر عادی — کد پستی و شماره تماس دوم، هرکدام یک
-                     خانهٔ جدا تا هم‌عرض استان/شهر بمانند. در ویرایش کاربر
-                     همکاری تلفن ثابت به ردیف دوم رفته و این ردیف سه‌ستونه است. */
-                  isPartnerRole ? (
-                    postalCodeField
-                  ) : (
-                    <>
-                      {postalCodeField}
-                      {secondaryPhoneField}
-                    </>
-                  )
-                ) : (
+                isPartnerRole ? (
                   postalCodeField
+                ) : (
+                  /* نقش‌های بدون نام فروشگاه — کد پستی و شماره تماس دوم، هرکدام
+                     یک خانهٔ جدا تا هم‌عرض استان/شهر بمانند. */
+                  <>
+                    {postalCodeField}
+                    {secondaryPhoneField}
+                  </>
                 )
               }
             />
