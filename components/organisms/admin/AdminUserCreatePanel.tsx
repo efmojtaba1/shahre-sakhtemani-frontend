@@ -848,7 +848,20 @@ function AdminUserCreatePanelForm({
               />
             </div>
 
-            {/* دکمه‌های آپلود مدارک — بعد از آدرس، قبل از دکمه ثبت؛ عرض مساوی بین دکمه‌ها */}
+            {docFileInputs}
+          </div>
+
+          {/*
+            فوتر ثابت فرم ایجاد: دکمه‌های آپلود مدارک و بلافاصله زیرشان دکمهٔ
+            ایجاد کاربر.
+
+            قبلاً دکمه‌های مدارک داخل بدنهٔ اسکرول و بعد از آدرس بودند؛ در
+            نقش‌هایی که فیلد بیشتری دارند (فروشنده/تامین‌کننده ۳ دکمه، پیک
+            ۴ دکمه) با اسکرول از دید خارج می‌شدند و از دکمهٔ ایجاد فاصله
+            می‌گرفتند. حالا در همهٔ نقش‌ها چسبیده به پایین پنل و بلافاصله بالای
+            دکمهٔ ایجاد هستند و بدنه فقط فیلدها را اسکرول می‌کند.
+          */}
+          <div className={`flex shrink-0 flex-col gap-2 border-t pt-2 ${ADMIN_USER_DIVIDER_CLASS}`}>
             {!isEditing && docButtons.length > 0 && (
               <div
                 className={USER_CREATE_DOC_BUTTONS_CLASS}
@@ -881,10 +894,6 @@ function AdminUserCreatePanelForm({
                 ))}
               </div>
             )}
-            {docFileInputs}
-          </div>
-
-          <div className={`shrink-0 border-t pt-2 ${ADMIN_USER_DIVIDER_CLASS}`}>
             <button
               type="submit"
               disabled={create.isPending || createWithDocs.isPending || update.isPending}
