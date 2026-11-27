@@ -254,6 +254,12 @@ body {
     grid-template-columns: 1fr 1fr 1fr 1fr !important;
   }
 
+  /* فرم ویرایش کاربر همکاری — ردیف استان/شهر/کدپستی سه ستون هم‌عرض (۴fr).
+     تلفن ثابت/اضطراری به ردیف دوم (کنار فروشگاه و ایمیل) منتقل شده است. */
+  .admin-user-location-row.admin-user-location-row--partner-edit {
+    grid-template-columns: repeat(3, 4fr) !important;
+  }
+
   /* فرم مشاهده کاربر — ردیف نقش/ایمیل/کیف پول/نام فروشگاه چهارستونه.
      نقش و کیف پول کوتاه‌اند و نام فروشگاه پهن‌ترین متن را دارد. */
   .admin-user-detail-info-row {

@@ -60,6 +60,8 @@ type AdminUserApiResponse = Omit<Partial<MockAdminUser>, "email"> & {
   last_name?: string | null;
   phone?: string;
   secondary_phone?: string | null;
+  /** نام فروشگاه — فقط برای نقش‌های همکاری (از supplier_translations) */
+  shop_name?: string | null;
   documents?: AdminUserDocument[];
   address?: {
     province_id: number;
@@ -87,6 +89,9 @@ function normalizeAdminUserProfile(user: AdminUserApiResponse): AdminUserProfile
     city: user.address?.city ?? "",
     postal_code: user.address?.postal_code ?? "",
     street_address: user.address?.street_address ?? "",
+    // نام فروشگاه از رکورد تامین‌کننده می‌آید — فرم ویرایش نقش همکاری آن را
+    // نشان می‌دهد و باید مقدار فعلی‌اش را داشته باشد.
+    shop_name: user.shop_name ?? "",
     documents: Array.isArray(user.documents) ? user.documents : [],
   };
 }

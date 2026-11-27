@@ -158,11 +158,22 @@ function mapCreateError(
 const USER_CREATE_ROW_IDENTITY_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-2 sm:grid-cols-4";
 /**
- * نام ۳ · موبایل ۲ · کد ملی ۲ · نقش ۲ · ایمیل ۳ (جمعاً ۱۲fr) — فقط حالت ویرایش.
+ * نام ۳ · موبایل ۲ · کد ملی ۲ · نقش ۲ · ایمیل ۳ (جمعاً ۱۲fr) — ویرایش کاربر عادی.
  * در عرض‌های کوچک دو ستونه می‌شود تا فیلدها له نشوند.
  */
 const USER_CREATE_ROW_IDENTITY_EDIT_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr]";
+/**
+ * ویرایش کاربرِ دارای نام فروشگاه (فروشنده/تامین‌کننده) — ردیف اول:
+ * نام ۴ · موبایل ۴ · کد ملی ۴ · نقش ۴ (ایمیل به ردیف دوم می‌رود).
+ */
+const USER_CREATE_ROW_IDENTITY_EDIT_PARTNER_CLASS =
+  "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[repeat(4,4fr)]";
+/**
+ * ردیف دوم ویرایش کاربر همکاری — نام فروشگاه ۶ · ایمیل ۳ · تلفن ثابت/اضطراری ۳.
+ */
+const USER_CREATE_ROW_PARTNER_EDIT_CLASS =
+  "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[6fr_3fr_3fr]";
 /** ردیف دکمه‌های آپلود مدارک — یک ردیف؛ تعداد ستون‌ها inline style بر اساس تعداد دکمه */
 const USER_CREATE_DOC_BUTTONS_CLASS = "grid shrink-0 items-stretch gap-2";
 const addressFieldClass = ADMIN_USER_CREATE_USER_ADDRESS_CLASS;
@@ -214,7 +225,7 @@ function AdminUserCreatePanelForm({
   const [secondaryPhone, setSecondaryPhone] = useState(editUser?.secondary_phone ?? "");
   // نقش در هر دو حالت از همین فرم ذخیره می‌شود (بک‌اند: users/{id} با کلید role)
   const [role, setRole] = useState<string>(editUser?.role ?? draft?.role ?? "user");
-  const [shopName, setShopName] = useState(draft?.shopName ?? "");
+  const [shopName, setShopName] = useState(editUser?.shop_name ?? draft?.shopName ?? "");
   const { data: systemRoles } = useAdminRoles();
   const [location, setLocation] = useState<ProvinceCityValue>(() => ({
     provinceId: editUser?.province_id ?? draft?.location.provinceId ?? null,
@@ -238,8 +249,11 @@ function AdminUserCreatePanelForm({
     return roles;
   }, [systemRoles, t]);
 
-  /** نقش‌های همکاری که رکورد تامین‌کننده می‌سازند — فروشنده/تامین‌کننده */
-  const isPartnerRole = !isEditing && (role === "seller" || role === "supplier");
+  /**
+   * نقش‌های همکاری که رکورد تامین‌کننده می‌سازند و فیلد «نام فروشگاه» دارند —
+   * فروشنده/تامین‌کننده. در ویرایش هم همین نقش‌ها چیدمان دو-ردیفی می‌گیرند.
+   */
+  const isPartnerRole = role === "seller" || role === "supplier";
   /** نقش پیک/راننده — مدارک وسیله نقلیه/گواهینامه */
   const isCourierRole =
     !isEditing &&
@@ -437,6 +451,41 @@ function AdminUserCreatePanelForm({
     />
   );
 
+  /** شماره تماس دوم (تلفن ثابت / اضطراری) — فقط فرم ویرایش */
+  const secondaryPhoneField = (
+    <Input
+      label={t("admin.secondaryPhone")}
+      value={phoneDisplayValue(secondaryPhone, locale)}
+      dir="ltr"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      autoComplete="tel"
+      contentCenter={locale === "fa"}
+      inputClassName={locale === "fa" ? "text-center" : ""}
+      error={fieldErrors.secondary_phone}
+      inlineError
+      onErrorDismiss={() => clearFieldError("secondary_phone")}
+      onChange={(e) => {
+        // مثل موبایل: وسط‌چین، گروه‌بندی ۴-۳-۴ و caret ثابت
+        const { digits } = applyGroupedPhoneDisplay(e.currentTarget, locale);
+        setSecondaryPhone(digits.slice(0, 11));
+      }}
+    />
+  );
+
+  /** نام فروشگاه — فقط نقش‌های همکاری (فروشنده/تامین‌کننده) */
+  const shopNameField = (requiredStar: boolean) => (
+    <Input
+      label={t("admin.shopName")}
+      value={shopName}
+      requiredMark={requiredStar}
+      error={fieldErrors.shop_name}
+      inlineError
+      onErrorDismiss={() => clearFieldError("shop_name")}
+      onChange={(e) => setShopName(e.target.value)}
+    />
+  );
+
   const emailField = (
     <Input
       label={t("admin.email")}
@@ -503,7 +552,9 @@ function AdminUserCreatePanelForm({
         errors.address = t("admin.validation.addressRequired");
       }
     }
-    if (isPartnerRole && !shopName.trim()) {
+    // نام فروشگاه فقط در ایجاد اجباری است؛ در ویرایشِ کاربر همکاری که از قبل
+    // رکورد دارد ممکن است خالی باشد و نباید ذخیرهٔ بقیهٔ فیلدها را ببندد.
+    if (!isEditing && isPartnerRole && !shopName.trim()) {
       errors.shop_name = t("admin.validation.shopNameRequired");
     }
     if (Object.keys(errors).length > 0) {
@@ -620,7 +671,9 @@ function AdminUserCreatePanelForm({
             <div
               className={
                 isEditing
-                  ? USER_CREATE_ROW_IDENTITY_EDIT_CLASS
+                  ? isPartnerRole
+                    ? USER_CREATE_ROW_IDENTITY_EDIT_PARTNER_CLASS
+                    : USER_CREATE_ROW_IDENTITY_EDIT_CLASS
                   : USER_CREATE_ROW_IDENTITY_CLASS
               }
             >
@@ -690,7 +743,7 @@ function AdminUserCreatePanelForm({
                 required={!isEditing}
                 disabled={isEditing && role === "super_admin"}
               />
-              {isEditing && emailField}
+              {isEditing && !isPartnerRole && emailField}
             </div>
 
             {!isEditing && (
@@ -704,18 +757,17 @@ function AdminUserCreatePanelForm({
                     : "grid shrink-0 items-stretch gap-2 grid-cols-1"
                 } ${isPartnerRole ? "admin-user-partner-row" : ""}`}
               >
-                {isPartnerRole && (
-                  <Input
-                    label={t("admin.shopName")}
-                    value={shopName}
-                    requiredMark
-                    error={fieldErrors.shop_name}
-                    inlineError
-                    onErrorDismiss={() => clearFieldError("shop_name")}
-                    onChange={(e) => setShopName(e.target.value)}
-                  />
-                )}
+                {isPartnerRole && shopNameField(true)}
                 {emailField}
+              </div>
+            )}
+
+            {/* ویرایش کاربر همکاری — نام فروشگاه ۶ · ایمیل ۳ · تلفن ثابت/اضطراری ۳ */}
+            {isEditing && isPartnerRole && (
+              <div className={USER_CREATE_ROW_PARTNER_EDIT_CLASS}>
+                {shopNameField(false)}
+                {emailField}
+                {secondaryPhoneField}
               </div>
             )}
 
@@ -728,7 +780,11 @@ function AdminUserCreatePanelForm({
                 if (next.cityId) clearFieldError("city");
               }}
               className={`admin-user-location-row shrink-0 gap-2${
-                isEditing ? " admin-user-location-row--with-phone" : ""
+                isEditing
+                  ? isPartnerRole
+                    ? " admin-user-location-row--partner-edit"
+                    : " admin-user-location-row--with-phone"
+                  : ""
               }`}
               trailingFieldClassName={
                 isEditing ? "" : "admin-user-location-trailing"
@@ -745,29 +801,17 @@ function AdminUserCreatePanelForm({
               requiredStars={false}
               trailingField={
                 isEditing ? (
-                  /* ردیف دوم فرم ویرایش مشتری — کد پستی و شماره تماس دوم،
-                     هرکدام یک خانهٔ جدا تا هم‌عرض استان/شهر بمانند */
-                  <>
-                    {postalCodeField}
-                    <Input
-                      label={t("admin.secondaryPhone")}
-                      value={phoneDisplayValue(secondaryPhone, locale)}
-                      dir="ltr"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      autoComplete="tel"
-                      contentCenter={locale === "fa"}
-                      inputClassName={locale === "fa" ? "text-center" : ""}
-                      error={fieldErrors.secondary_phone}
-                      inlineError
-                      onErrorDismiss={() => clearFieldError("secondary_phone")}
-                      onChange={(e) => {
-                        // مثل موبایل: وسط‌چین، گروه‌بندی ۴-۳-۴ و caret ثابت
-                        const { digits } = applyGroupedPhoneDisplay(e.currentTarget, locale);
-                        setSecondaryPhone(digits.slice(0, 11));
-                      }}
-                    />
-                  </>
+                  /* ویرایش کاربر عادی — کد پستی و شماره تماس دوم، هرکدام یک
+                     خانهٔ جدا تا هم‌عرض استان/شهر بمانند. در ویرایش کاربر
+                     همکاری تلفن ثابت به ردیف دوم رفته و این ردیف سه‌ستونه است. */
+                  isPartnerRole ? (
+                    postalCodeField
+                  ) : (
+                    <>
+                      {postalCodeField}
+                      {secondaryPhoneField}
+                    </>
+                  )
                 ) : (
                   postalCodeField
                 )
