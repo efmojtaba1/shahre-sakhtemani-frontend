@@ -80,6 +80,7 @@ type UserCreateDraft = {
   email: string;
   nationalCode: string;
   mobile: string;
+  secondaryPhone?: string;
   role: string;
   shopName: string;
   location: ProvinceCityValue;
@@ -102,6 +103,7 @@ function readUserCreateDraft(): UserCreateDraft | null {
       email: typeof draft.email === "string" ? draft.email : "",
       nationalCode: typeof draft.nationalCode === "string" ? draft.nationalCode : "",
       mobile: draft.mobile,
+      secondaryPhone: typeof draft.secondaryPhone === "string" ? draft.secondaryPhone : "",
       role: typeof draft.role === "string" ? draft.role : "user",
       shopName: typeof draft.shopName === "string" ? draft.shopName : "",
       location: draft.location ?? {
@@ -221,8 +223,14 @@ function AdminUserCreatePanelForm({
   const [email, setEmail] = useState(editUser?.email ?? draft?.email ?? "");
   const [nationalCode, setNationalCode] = useState(editUser?.national_code ?? draft?.nationalCode ?? "");
   const [mobile, setMobile] = useState(editUser?.mobile ?? draft?.mobile ?? initialValues?.mobile ?? "");
-  /** شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری؛ فقط در ویرایش اطلاعات مشتری */
-  const [secondaryPhone, setSecondaryPhone] = useState(editUser?.secondary_phone ?? "");
+  /**
+   * شماره تماس دوم (تلفن ثابت / اضطراری) — اختیاری.
+   * در فرم ویرایش اطلاعات مشتری و در فرم ایجاد نقش‌های همکاری (کنار نام
+   * فروشگاه و ایمیل) نمایش داده می‌شود.
+   */
+  const [secondaryPhone, setSecondaryPhone] = useState(
+    editUser?.secondary_phone ?? draft?.secondaryPhone ?? ""
+  );
   // نقش در هر دو حالت از همین فرم ذخیره می‌شود (بک‌اند: users/{id} با کلید role)
   const [role, setRole] = useState<string>(editUser?.role ?? draft?.role ?? "user");
   const [shopName, setShopName] = useState(editUser?.shop_name ?? draft?.shopName ?? "");
@@ -267,7 +275,8 @@ function AdminUserCreatePanelForm({
   useEffect(() => {
     if (!canPersistDraft) return;
     const hasDraftContent = Boolean(
-      name || email || nationalCode || mobile || shopName || postalCode || streetAddress ||
+      name || email || nationalCode || mobile || secondaryPhone || shopName ||
+      postalCode || streetAddress ||
       location.provinceName || location.cityName || role !== "user"
     );
     if (!hasDraftContent) {
@@ -279,14 +288,15 @@ function AdminUserCreatePanelForm({
       return;
     }
     const savedDraft: UserCreateDraft = {
-      name, email, nationalCode, mobile, role, shopName, location, postalCode, streetAddress,
+      name, email, nationalCode, mobile, secondaryPhone, role, shopName,
+      location, postalCode, streetAddress,
     };
     try {
       window.sessionStorage.setItem(USER_CREATE_DRAFT_KEY, JSON.stringify(savedDraft));
     } catch {
       // در صورت در دسترس نبودن storage، فرم همچنان در همین mount کار می‌کند.
     }
-  }, [canPersistDraft, email, location, mobile, name, nationalCode, postalCode, role, shopName, streetAddress]);
+  }, [canPersistDraft, email, location, mobile, name, nationalCode, postalCode, role, secondaryPhone, shopName, streetAddress]);
 
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -574,8 +584,11 @@ function AdminUserCreatePanelForm({
       email: isEditing ? email.trim() || null : email.trim() || undefined,
       national_code: isEditing ? nationalCode.trim() || null : nationalCode.trim() || undefined,
       mobile: mobile.trim(),
-      // شماره تماس دوم — فقط در ویرایش؛ خالی یعنی حذف مقدار قبلی
-      secondary_phone: isEditing ? secondaryPhone.trim() || null : undefined,
+      // شماره تماس دوم — در ویرایش خالی یعنی حذف مقدار قبلی؛ در ایجاد
+      // (نقش همکاری) خالی یعنی ثبت نشود.
+      secondary_phone: isEditing
+        ? secondaryPhone.trim() || null
+        : secondaryPhone.trim() || undefined,
       province_id: isEditing ? location.provinceId : undefined,
       city_id: isEditing ? location.cityId : undefined,
       province: location.provinceName.trim() || undefined,
@@ -670,11 +683,11 @@ function AdminUserCreatePanelForm({
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
             <div
               className={
-                isEditing
-                  ? isPartnerRole
-                    ? USER_CREATE_ROW_IDENTITY_EDIT_PARTNER_CLASS
-                    : USER_CREATE_ROW_IDENTITY_EDIT_CLASS
-                  : USER_CREATE_ROW_IDENTITY_CLASS
+                isPartnerRole
+                  ? USER_CREATE_ROW_IDENTITY_EDIT_PARTNER_CLASS
+                  : isEditing
+                    ? USER_CREATE_ROW_IDENTITY_EDIT_CLASS
+                    : USER_CREATE_ROW_IDENTITY_CLASS
               }
             >
               <Input
@@ -749,16 +762,20 @@ function AdminUserCreatePanelForm({
             {!isEditing && (
               /* رمز عبور عمداً در این فرم نیست: هویت ورود موبایل + OTP است و
                  کاربر خودش از پروفایل رمز می‌گذارد؛ ادمین دانستن رمز کاربر
-                 سود عملیاتی ندارد و فقط حفرهٔ امنیتی است. */
+                 سود عملیاتی ندارد و فقط حفرهٔ امنیتی است.
+
+                 ردیف دومِ نقش همکاری: نام فروشگاه ۶ · ایمیل ۳ · تلفن ثابت/اضطراری ۳
+                 — همان چیدمان فرم ویرایش؛ رمز جایی در این فرم نیست. */
               <div
-                className={`${
+                className={
                   isPartnerRole
-                    ? "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2"
+                    ? USER_CREATE_ROW_PARTNER_EDIT_CLASS
                     : "grid shrink-0 items-stretch gap-2 grid-cols-1"
-                } ${isPartnerRole ? "admin-user-partner-row" : ""}`}
+                }
               >
                 {isPartnerRole && shopNameField(true)}
                 {emailField}
+                {isPartnerRole && secondaryPhoneField}
               </div>
             )}
 
@@ -780,14 +797,16 @@ function AdminUserCreatePanelForm({
                 if (next.cityId) clearFieldError("city");
               }}
               className={`admin-user-location-row shrink-0 gap-2${
-                isEditing
-                  ? isPartnerRole
-                    ? " admin-user-location-row--partner-edit"
-                    : " admin-user-location-row--with-phone"
-                  : ""
+                isPartnerRole
+                  ? " admin-user-location-row--partner-edit"
+                  : isEditing
+                    ? " admin-user-location-row--with-phone"
+                    : ""
               }`}
+              // نقش همکاری: استان/شهر/کد پستی سه ستون هم‌عرض (۴fr) مثل فرم
+              // ویرایش. بقیهٔ نقش‌ها چیدمان قبلی را نگه می‌دارند.
               trailingFieldClassName={
-                isEditing ? "" : "admin-user-location-trailing"
+                isEditing || isPartnerRole ? "" : "admin-user-location-trailing"
               }
               rowBreakpoint="sm"
               provinceError={fieldErrors.province}

@@ -203,22 +203,7 @@ body {
   text-align: right !important;
 }
 
-/* ── فرم ایجاد کاربر ادمین — ردیف ایمیل در حالت نقش همکاری (فروشنده/تامین‌کننده):
-   نام فروشگاه و ایمیل هرکدام نصف عرض، هم‌تراز با ردیف استان/شهر.
-   (فیلدهای رمز از این فرم حذف شده‌اند؛ ورود با موبایل + OTP است.) ── */
 @media (min-width: 640px) {
-  .admin-user-partner-row {
-    grid-template-columns: 1fr 1fr !important;
-  }
-
-  .admin-user-partner-row > :first-child {
-    grid-column: 1;
-  }
-
-  .admin-user-partner-row > :nth-child(2) {
-    grid-column: 2;
-  }
-
   .admin-user-detail-partner-row {
     grid-template-columns: 4fr 3fr 3fr 2fr !important;
   }
