@@ -185,6 +185,14 @@ export function AdminOrderDetailPanel({
   /** مودال ثبت اصلاحیهٔ جدید — از دکمهٔ هدر در تب اصلاحیه‌ها */
   const [adjustmentModalOpen, setAdjustmentModalOpen] = useState(false);
   const [refundModalOpen, setRefundModalOpen] = useState(false);
+  /**
+   * زیرتب فعال در تب «اصلاح و مرجوعی سفارش»:
+   * adjustment = لیست اصلاحیه‌ها، refund = لیست مرجوعی‌ها.
+   * دکمهٔ بالای فرم و لیست نمایش‌داده‌شده هر دو با همین مقدار عوض می‌شوند.
+   */
+  const [adjustmentView, setAdjustmentView] = useState<"adjustment" | "refund">(
+    "adjustment"
+  );
   const [resolvedSupplierId, setResolvedSupplierId] = useState<number | null>(
     supplierId ?? null
   );
@@ -425,21 +433,23 @@ export function AdminOrderDetailPanel({
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 max-lg:w-full">
           {activeTab === "adjustments" ? (
-            // در تب اصلاحیه‌ها، اکشن‌های وضعیت سفارش جایش را دکمهٔ اصلاحیه جدید و ثبت مرجوعی می‌گیرد
-            <>
+            // در تب اصلاح/مرجوعی، اکشن‌های وضعیت سفارش جایش را یک دکمهٔ منطبق با
+            // زیرتب فعال می‌گیرد: «ثبت اصلاحیه» یا «ثبت مرجوعی».
+            adjustmentView === "adjustment" ? (
               <Button
                 className="!py-2 !px-4 !text-sm"
                 onClick={() => setAdjustmentModalOpen(true)}
               >
                 {t("admin.orderAdjustmentNew")}
               </Button>
+            ) : (
               <Button
                 className="!py-2 !px-4 !text-sm"
                 onClick={() => setRefundModalOpen(true)}
               >
                 {t("admin.orderRefundNew")}
               </Button>
-            </>
+            )
           ) : (
             <AdminOrderStatusActions
               orderId={order.id}
@@ -578,8 +588,39 @@ export function AdminOrderDetailPanel({
 
           {activeTab === "adjustments" && (
             <div className={TAB_PANEL_CLASS}>
-              <AdminAdjustmentNotesPanel orderNumber={orderNumber} />
-              <AdminRefundsPanel orderNumber={orderNumber} />
+              {/* زیرتب‌ها — اصلاحیه یا مرجوعی */}
+              <div
+                className="flex shrink-0 gap-2"
+                role="tablist"
+                aria-label={t("admin.orderTabAdjustments")}
+              >
+                {(
+                  [
+                    { id: "adjustment", labelKey: "admin.orderSubTabAdjustment" },
+                    { id: "refund", labelKey: "admin.orderSubTabRefund" },
+                  ] as const
+                ).map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={adjustmentView === sub.id}
+                    onClick={() => setAdjustmentView(sub.id)}
+                    className={`flex-1 cursor-pointer rounded-xl px-3 py-2 font-dana-medium transition-all text-sm max-lg:px-2 max-lg:py-1.5 max-lg:text-xs max-lg:leading-tight ${
+                      adjustmentView === sub.id ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS
+                    }`}
+                  >
+                    {t(sub.labelKey)}
+                  </button>
+                ))}
+              </div>
+
+              {/* فهرست زیرتبِ فعال — هر دو با هدر ثابت و ریل اسکرول بیرونی */}
+              {adjustmentView === "adjustment" ? (
+                <AdminAdjustmentNotesPanel orderNumber={orderNumber} />
+              ) : (
+                <AdminRefundsPanel orderNumber={orderNumber} />
+              )}
             </div>
           )}
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { Button } from "@/components/atoms/Button";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -209,14 +210,18 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
   ];
 
   return (
-    <div className={`flex min-h-0 shrink-0 flex-col gap-2 ${ADMIN_FINANCE_UI_CLASS}`}>
+    <div className={`flex min-h-0 flex-1 flex-col gap-3 ${ADMIN_FINANCE_UI_CLASS}`}>
       <h3 className="shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
         مرجوعی‌ها (Refunds)
       </h3>
+
       {isLoading ? (
-        <p className="shrink-0 font-dana text-sm text-gray-500">در حال بارگذاری…</p>
+        <p className="font-dana text-sm text-gray-500">در حال بارگذاری…</p>
       ) : (
-        <div className="min-h-0 max-h-56 overflow-y-auto">
+        /* مثل فهرست اصلاحیه‌ها: رینگ لیست + ریل اسکرول بیرونی، هدر جدول ثابت */
+        <AdminListWithScrollbarRail
+          contentKey={`refund-${refunds.length}-${orderNumber}`}
+        >
           <DataTable<RefundRow>
             columns={columns}
             data={refunds}
@@ -225,7 +230,7 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
             scrollable={false}
             stickyHeader
           />
-        </div>
+        </AdminListWithScrollbarRail>
       )}
     </div>
   );

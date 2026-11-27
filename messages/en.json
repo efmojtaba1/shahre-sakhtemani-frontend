@@ -502,9 +502,9 @@
     "orderTabSupplier": "Supplier details",
     "orderTabSupplierShort": "Supplier",
     "orderTabDetails": "Order details",
-    "orderTabAdjustments": "Order adjustments",
-    "orderTabAdjustmentsShort": "Adjustments",
-    "orderAdjustmentNew": "New adjustment",
+    "orderTabAdjustments": "Adjustment & refund",
+    "orderTabAdjustmentsShort": "Adj./Refund",
+    "orderAdjustmentNew": "Record adjustment",
     "orderRefundNew": "New refund",
     "backToOrdersList": "Back to orders list",
     "orderDateLabel": "Order date {date}",
@@ -1536,7 +1536,9 @@
     "slot09_12": "Morning 9-12",
     "slot12_17": "Afternoon 12-17",
     "slotAny": "Anytime",
-    "userEditTitle": "Edit user"
+    "userEditTitle": "Edit user",
+    "orderSubTabAdjustment": "Order adjustment",
+    "orderSubTabRefund": "Full or partial refund"
   },
   "dashboard": {
     "title": {

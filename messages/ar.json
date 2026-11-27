@@ -502,9 +502,9 @@
     "orderTabSupplier": "بيانات المورّد",
     "orderTabSupplierShort": "المورّد",
     "orderTabDetails": "تفاصيل الطلب",
-    "orderTabAdjustments": "تصحيحات الطلب",
-    "orderTabAdjustmentsShort": "التصحيحات",
-    "orderAdjustmentNew": "تصحيح جديد",
+    "orderTabAdjustments": "تصحيح ومرتجع الطلب",
+    "orderTabAdjustmentsShort": "تصحيح/مرتجع",
+    "orderAdjustmentNew": "تسجيل تصحيح",
     "orderRefundNew": "تسجيل مرتجع",
     "backToOrdersList": "العودة لقائمة الطلبات",
     "orderDateLabel": "تاريخ الطلب {date}",
@@ -1432,7 +1432,9 @@
     "slot09_12": "صباحًا 9-12",
     "slot12_17": "ظهرًا 12-17",
     "slotAny": "أي وقت",
-    "userEditTitle": "تعدیل المستخدم"
+    "userEditTitle": "تعدیل المستخدم",
+    "orderSubTabAdjustment": "تصحيح الطلب",
+    "orderSubTabRefund": "مرتجع كلي أو جزئي"
   },
   "dashboard": {
     "title": {

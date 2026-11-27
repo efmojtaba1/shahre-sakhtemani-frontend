@@ -501,9 +501,9 @@
     "orderTabSupplier": "مشخصات تأمین‌کننده",
     "orderTabSupplierShort": "تأمین‌کننده",
     "orderTabDetails": "جزئیات سفارش",
-    "orderTabAdjustments": "اصلاحیه‌های سفارش",
-    "orderTabAdjustmentsShort": "اصلاحیه‌ها",
-    "orderAdjustmentNew": "اصلاحیه جدید",
+    "orderTabAdjustments": "اصلاح و مرجوعی سفارش",
+    "orderTabAdjustmentsShort": "اصلاح/مرجوعی",
+    "orderAdjustmentNew": "ثبت اصلاحیه",
     "orderRefundNew": "ثبت مرجوعی",
     "backToOrdersList": "بازگشت به لیست سفارشات",
     "orderDateLabel": "تاریخ سفارش {date}",
@@ -1540,7 +1540,9 @@
     "slot09_12": "صبح ۹ تا ۱۲",
     "slot12_17": "ظهر ۱۲ تا ۱۷",
     "slotAny": "هر زمان",
-    "userEditTitle": "ویرایش کاربر"
+    "userEditTitle": "ویرایش کاربر",
+    "orderSubTabAdjustment": "اصلاح سفارش",
+    "orderSubTabRefund": "مرجوعی کل یا بخشی از سفارش"
   },
   "dashboard": {
     "title": {
