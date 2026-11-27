@@ -7,6 +7,7 @@ import { queryFetch } from "@/lib/query/fetcher";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState";
 import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
@@ -28,6 +29,16 @@ interface AdminInquiry {
   created_at: string | null;
 }
 
+type SaleTypeFilter = "all" | "wholesale" | "retail";
+
+const SALE_TYPE_FILTERS: SaleTypeFilter[] = ["all", "wholesale", "retail"];
+
+const SALE_TYPE_LABEL: Record<SaleTypeFilter, string> = {
+  all: "همه",
+  wholesale: "عمده",
+  retail: "خرده",
+};
+
 const STATUS_LABEL: Record<string, { fa: string; cls: string }> = {
   new: { fa: "جدید", cls: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" },
   contacted: { fa: "تماس گرفته شد", cls: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" },
@@ -40,10 +51,11 @@ const STATUS_LABEL: Record<string, { fa: string; cls: string }> = {
  */
 const NOWRAP = "whitespace-nowrap";
 
-async function fetchInquiries(q: string): Promise<AdminInquiry[]> {
-  const res = await queryFetch<Record<string, unknown>>(
-    `/backend/admin/shop-inquiries${q ? `?search=${encodeURIComponent(q)}` : ""}`
-  );
+/** دکمه تماس — وسط‌چین با پس‌زمینه هاور (بدون بیرون‌زدگی از ستون) */
+const CONTACT_BTN_CLASS = `${ADMIN_PRINT_ICON_BTN_CLASS} h-8 w-8 rounded-lg hover:bg-orange-300/15 hover:text-orange-400 dark:hover:bg-orange-300/15`;
+
+async function fetchInquiries(): Promise<AdminInquiry[]> {
+  const res = await queryFetch<Record<string, unknown>>("/backend/admin/shop-inquiries?per_page=500");
   const data = res?.data;
   // data مستقیماً آرایه است
   if (Array.isArray(data)) return data as AdminInquiry[];
@@ -58,21 +70,29 @@ async function fetchInquiries(q: string): Promise<AdminInquiry[]> {
 export default function AdminInquiriesPanel() {
   const { formatDateTime, locale } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
+  const [saleTypeFilter, setSaleTypeFilter] = useState<SaleTypeFilter>("all");
 
+  /**
+   * جستجو سمت کلاینت انجام می‌شود؛ کلید کوئری عمداً به متن جستجو/فیلتر وابسته
+   * نیست. قبلاً کلید شامل `searchQuery` بود و هر کاراکتر یک درخواست تازه می‌زد
+   * که حالت `isLoading` را روشن می‌کرد و کل پنل (با نوار جستجو) از نو رندر
+   * می‌شد — همان «رفرش» محسوس هنگام تایپ.
+   */
   const { data: inquiries = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ["admin-inquiries", searchQuery],
-    queryFn: () => fetchInquiries(searchQuery),
+    queryKey: ["admin-inquiries"],
+    queryFn: fetchInquiries,
   });
 
   const filtered = useMemo(() => {
-    if (!searchQuery.trim()) return inquiries;
     const q = searchQuery.trim().toLowerCase();
-    return inquiries.filter((r) =>
-      [r.name, r.phone, r.product, r.sale_type, r.spec]
+    return inquiries.filter((r) => {
+      if (saleTypeFilter !== "all" && r.sale_type !== saleTypeFilter) return false;
+      if (!q) return true;
+      return [r.name, r.phone, r.product, r.sale_type, r.spec]
         .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q))
-    );
-  }, [inquiries, searchQuery]);
+        .some((v) => String(v).toLowerCase().includes(q));
+    });
+  }, [inquiries, searchQuery, saleTypeFilter]);
 
   const columns = [
     {
@@ -115,11 +135,7 @@ export default function AdminInquiriesPanel() {
       align: "center" as const,
       className: `hidden w-[9%] lg:table-cell ${NOWRAP}`,
       render: (r: AdminInquiry) =>
-        r.sale_type === "wholesale"
-          ? "عمده"
-          : r.sale_type === "retail"
-            ? "خرده"
-            : "—",
+        r.sale_type === "wholesale" ? "عمده" : r.sale_type === "retail" ? "خرده" : "—",
     },
     {
       key: "name",
@@ -136,7 +152,7 @@ export default function AdminInquiriesPanel() {
       key: "phone",
       header: "تلفن",
       align: "center" as const,
-      className: `hidden w-[15%] px-2 lg:table-cell ${NOWRAP}`,
+      className: `hidden w-[14%] !px-2 lg:table-cell ${NOWRAP}`,
       render: (r: AdminInquiry) => (
         /* مثل فرم ویرایش مشتری: گروه ۴-۳-۴ و در فارسی با ارقام فارسی */
         <span dir="ltr" className="num inline-block whitespace-nowrap">
@@ -178,13 +194,14 @@ export default function AdminInquiriesPanel() {
       key: "actions",
       header: "عملیات",
       align: "center" as const,
-      className: `w-[6%] max-lg:px-2 ${NOWRAP}`,
+      /* padding کم تا دکمه دقیقاً وسط ستون بنشیند و از آن بیرون نزند */
+      className: `w-[7%] !px-1 max-lg:!px-1 ${NOWRAP}`,
       render: (r: AdminInquiry) => (
-        <div className="flex items-center justify-center gap-2 whitespace-nowrap">
+        <div className="flex items-center justify-center">
           <a
             /* tel: همیشه ارقام لاتین — حتی وقتی نمایش فارسی است */
             href={`tel:${normalizeAmountDigits(r.phone ?? "")}`}
-            className={ADMIN_PRINT_ICON_BTN_CLASS}
+            className={CONTACT_BTN_CLASS}
             title={r.phone ? phoneDisplayValue(normalizeAmountDigits(r.phone), locale) : ""}
             aria-label="تماس"
           >
@@ -211,12 +228,21 @@ export default function AdminInquiriesPanel() {
             {"استعلام‌ها"}
           </h2>
         </div>
-        {/* همان نوار جستجوی تمام‌عرض فرم محصولات */}
+        {/* همان نوار جستجوی تمام‌عرض فرم محصولات + چیپ‌های فیلتر نوع فروش */}
         <div className="shrink-0">
           <AdminPanelSearchBar
             value={searchQuery}
             onChange={setSearchQuery}
             placeholder="جستجوی نام / محصول / تلفن..."
+            trailing={
+              <AdminPanelSearchStatusFilters
+                filters={SALE_TYPE_FILTERS}
+                value={saleTypeFilter}
+                onChange={setSaleTypeFilter}
+                getLabel={(f) => SALE_TYPE_LABEL[f]}
+                ariaLabel="فیلتر نوع فروش"
+              />
+            }
           />
         </div>
         <AdminListWithScrollbarRail
