@@ -173,7 +173,7 @@ export function AdminAdjustmentNoteCreateModal({
 export function AdminAdjustmentNotesPanel({ orderNumber }: { orderNumber: string }) {
   const { formatDateTime } = useLocale();
   const { formatMoney } = useCurrency();
-  const { data: notes = [], isLoading } = useAdjustmentNotes(orderNumber);
+  const { data: notes = [], isLoading, isError, error } = useAdjustmentNotes(orderNumber);
 
   const columns = [
     {
@@ -212,6 +212,14 @@ export function AdminAdjustmentNotesPanel({ orderNumber }: { orderNumber: string
 
       {isLoading ? (
         <p className="font-dana text-sm text-gray-500">در حال بارگذاری…</p>
+      ) : isError ? (
+        // قبلاً خطای بارگذاری بی‌صدا با لیست خالی یکی می‌شد و پیام
+        // «اصلاحیه‌ای ثبت نشده» نشان داده می‌شد؛ حالا خطای واقعی دیده می‌شود.
+        <p className="font-dana text-sm text-red-500">
+          {error instanceof Error && error.message
+            ? error.message
+            : "بارگذاری اصلاحیه‌ها ناموفق بود."}
+        </p>
       ) : (
         <AdminListWithScrollbarRail contentKey={`adj-${notes.length}-${orderNumber}`}>
           <DataTable<AdjustmentNoteRow>
