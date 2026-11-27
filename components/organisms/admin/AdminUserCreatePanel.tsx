@@ -19,6 +19,7 @@ import {
 } from "@/hooks/queries/use-admin-users";
 import { adminUserRoleLabel, isAdminCourierRole } from "@/lib/admin-user-display";
 import { digitsOnly } from "@/lib/digits-only";
+import { isValidIranNationalCode } from "@/lib/auth/validation";
 import { focusFirstEmptyFormField } from "@/lib/form-field-focus";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 import {
@@ -527,8 +528,10 @@ function AdminUserCreatePanelForm({
     if (secondaryPhone.trim() && !/^0\d{7,10}$/.test(secondaryPhone.trim())) {
       errors.secondary_phone = t("admin.validation.secondaryPhoneInvalid");
     }
-    // کد ملی اختیاری — اگر وارد شد باید ۱۰ رقم معتبر باشد
-    if (nationalCode.trim() && !/^[0-9]{10}$/.test(nationalCode.trim())) {
+    // کد ملی اختیاری — اگر وارد شد باید ۱۰ رقم و رقم کنترلی‌اش درست باشد.
+    // قبلاً فقط طول/رقم بودن سنجیده می‌شد؛ کد ۱۰ رقمی با رقم کنترلی غلط از
+    // فرم رد می‌شد و خطایش را تازه بعد از پاسخ ۴۲۲ سرور می‌دید.
+    if (nationalCode.trim() && !isValidIranNationalCode(nationalCode.trim())) {
       errors.national_code = t("admin.validation.nationalIdInvalid");
     }
     if (postalCode.trim() && !/^\d{10}$/.test(postalCode.trim())) {
@@ -622,6 +625,18 @@ function AdminUserCreatePanelForm({
         return;
       }
       const errors = Object.keys(rawErrors).length > 0 ? mapFieldErrors(rawErrors) : {};
+      // کد ملی نامعتبر — پیام یکسان با اعتبارسنجی کلاینت؛ پیام خام سرور
+      // («کد ملی وارد شده معتبر نیست.» یا خطای دستکرهای دیگر) نمایش داده نمی‌شود.
+      // اگر خود کد از نظر الگوریتم درست باشد، پیام سرور می‌ماند تا تکراری‌بودن
+      // («این کد ملی قبلاً ثبت شده است.») از دست نرود.
+      if (rawErrors.national_code && Object.keys(rawErrors).length > 0) {
+        const nationalInvalid =
+          nationalCode.trim().length > 0 &&
+          !isValidIranNationalCode(nationalCode.trim());
+        if (nationalInvalid) {
+          errors.national_code = t("admin.validation.nationalIdInvalid");
+        }
+      }
       if (apiError.status === 422 && Object.keys(errors).length > 0) {
         setFieldErrors(errors);
         return;

@@ -751,7 +751,7 @@
       "cityRequired": "Select or enter a city",
       "addressRequired": "Address is required",
       "nationalIdRequired": "National ID is required",
-      "nationalIdInvalid": "The entered national ID is not valid.",
+      "nationalIdInvalid": "The national ID is not valid",
       "postalCodeInvalid": "The postal code must contain 10 digits.",
       "secondaryPhoneInvalid": "The secondary phone number is not valid.",
       "cooperationRequired": "Select a cooperation area",

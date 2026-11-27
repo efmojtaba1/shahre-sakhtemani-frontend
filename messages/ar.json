@@ -717,7 +717,7 @@
       "cityRequired": "يرجى اختيار المدينة أو إدخالها",
       "addressRequired": "العنوان مطلوب",
       "nationalIdRequired": "رقم الهوية مطلوب",
-      "nationalIdInvalid": "الرقم الوطني المدخل غير صالح.",
+      "nationalIdInvalid": "الرقم الوطني غير صالح",
       "postalCodeInvalid": "يجب أن يتكون الرمز البريدي من 10 أرقام.",
       "secondaryPhoneInvalid": "رقم الهاتف الثاني غير صالح.",
       "cooperationRequired": "يرجى اختيار مجال التعاون",

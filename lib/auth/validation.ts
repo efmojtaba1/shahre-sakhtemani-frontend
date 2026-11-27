@@ -48,3 +48,26 @@ export function isValidIranMobile(input: string): boolean {
   const normalized = normalizeIranMobile(input);
   return IRAN_MOBILE_RE.test(normalized);
 }
+
+/**
+ * کد ملی ایران — همان الگوریتم `App\Rules\ValidNationalCode` در بک‌اند.
+ *
+ * چرا سمت کلاینت هم لازم است: فرم ایجاد/ویرایش کاربر قبلاً فقط ۱۰ رقم بودن را
+ * می‌سنجید، پس کد ملیِ ۱۰ رقمی ولی با رقم کنترلی غلط از فرم رد می‌شد و فقط
+ * بعد از رفت‌وبرگشت با سرور خطا می‌گرفت.
+ */
+export function isValidIranNationalCode(input: string): boolean {
+  const code = input.trim();
+  if (!/^\d{10}$/.test(code)) return false;
+  // کدهای همه‌رقم‌تکراری (۱۱۱۱۱۱۱۱۱۱) از نظر ثبت احوال نامعتبرند
+  if (/^(\d)\1{9}$/.test(code)) return false;
+
+  let sum = 0;
+  for (let i = 0; i < 9; i += 1) {
+    sum += Number(code[i]) * (10 - i);
+  }
+  const remainder = sum % 11;
+  const control = Number(code[9]);
+
+  return remainder < 2 ? control === remainder : control === 11 - remainder;
+}
