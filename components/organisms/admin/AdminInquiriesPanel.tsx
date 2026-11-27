@@ -11,7 +11,7 @@ import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/Admi
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState";
 import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
-import { normalizeAmountDigits, normalizeNumberSeparators } from "@/lib/i18n/format";
+import { formatIntegerDigits, normalizeAmountDigits } from "@/lib/i18n/format";
 import { phoneDisplayValue } from "@/lib/phone-input-display";
 
 /** استعلام قیمت محصول — فیلدهای واقعی بک‌اند */
@@ -37,6 +37,18 @@ const SALE_TYPE_LABEL: Record<SaleTypeFilter, string> = {
   all: "همه",
   wholesale: "عمده",
   retail: "خرده",
+};
+
+/** بج نوع فروش — هم‌سبک با بج وضعیت */
+const SALE_TYPE_BADGE: Record<string, { fa: string; cls: string }> = {
+  wholesale: {
+    fa: "عمده",
+    cls: "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
+  },
+  retail: {
+    fa: "خرده",
+    cls: "bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300",
+  },
 };
 
 const STATUS_LABEL: Record<string, { fa: string; cls: string }> = {
@@ -122,8 +134,10 @@ export default function AdminInquiriesPanel() {
       className: `hidden w-[9%] lg:table-cell ${NOWRAP}`,
       render: (r: AdminInquiry) =>
         r.qty ? (
-          <span className="num">
-            {normalizeNumberSeparators(Number(r.qty).toLocaleString("fa-IR"))} {r.unit || ""}
+          // جداکنندهٔ هزارگان از ۱۰۰۰ به بالا + فاصلهٔ ثابت تا واحد
+          <span className="num inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span>{formatIntegerDigits(Number(r.qty), locale)}</span>
+            {r.unit ? <span className="text-ink-muted">{r.unit}</span> : null}
           </span>
         ) : (
           "—"
@@ -134,8 +148,17 @@ export default function AdminInquiriesPanel() {
       header: "نوع فروش",
       align: "center" as const,
       className: `hidden w-[9%] lg:table-cell ${NOWRAP}`,
-      render: (r: AdminInquiry) =>
-        r.sale_type === "wholesale" ? "عمده" : r.sale_type === "retail" ? "خرده" : "—",
+      render: (r: AdminInquiry) => {
+        const badge = r.sale_type ? SALE_TYPE_BADGE[r.sale_type] : undefined;
+        if (!badge) return "—";
+        return (
+          <span
+            className={`inline-flex items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold ${badge.cls}`}
+          >
+            {badge.fa}
+          </span>
+        );
+      },
     },
     {
       key: "name",
@@ -202,8 +225,8 @@ export default function AdminInquiriesPanel() {
             /* tel: همیشه ارقام لاتین — حتی وقتی نمایش فارسی است */
             href={`tel:${normalizeAmountDigits(r.phone ?? "")}`}
             className={CONTACT_BTN_CLASS}
-            title={r.phone ? phoneDisplayValue(normalizeAmountDigits(r.phone), locale) : ""}
-            aria-label="تماس"
+            title="تماس با مشتری"
+            aria-label="تماس با مشتری"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z" />
