@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import type { ProvinceCityValue } from "@/lib/iran-locations/types";
@@ -122,8 +122,43 @@ export function ProvinceCityFields({
       .finally(() => setLoadingCities(false));
   }, [value.provinceId, locale]);
 
+  /**
+   * نام شهر هست ولی شناسه‌اش نه — با لود شدن فهرست شهرها شناسه از روی نام
+   * پیدا و ثبت می‌شود.
+   *
+   * این حالت واقعاً پیش می‌آید: تایپ آزاد شهر پیش از این نسخه، autofill مرورگر،
+   * یا آدرس قدیمی که فقط نام شهر داشت. نتیجه‌اش این بود که فرم شهر را پر
+   * نشان می‌داد ولی `city_id` خالی می‌رفت و ذخیره با «شهر را انتخاب کنید» رد
+   * می‌شد؛ کاربر مجبور بود شهر را دوباره از فهرست انتخاب کند.
+   */
+  const resolveAttemptRef = useRef<string | null>(null);
+  useEffect(() => {
+    const cityName = value.cityName.trim();
+    if (!value.provinceId || value.cityId !== null || !cityName || cities.length === 0) {
+      return;
+    }
+    const attempted = `${value.provinceId}|${cityName}|${cities.length}`;
+    if (resolveAttemptRef.current === attempted) return;
+    resolveAttemptRef.current = attempted;
+
+    const match = cities.find(
+      (c) => c.name.trim().replace(/\s+/g, " ") === cityName.replace(/\s+/g, " ")
+    );
+    if (match) {
+      onChange({ ...value, cityId: match.id, cityName: match.name });
+    }
+  }, [cities, onChange, value]);
+
   function onProvinceChange(name: string, id: number | string | null) {
     const provinceId = typeof id === "number" ? id : null;
+    // همان استان دوباره ثبت شد (blur دوباره روی فیلد، انتخاب مجدد از فهرست):
+    // شهر انتخاب‌شده نباید پاک شود. قبلاً هر بار `onChange` استان — حتی با
+    // شناسهٔ یکسان — `cityId` را نال می‌کرد و فرم با وجود شهرِ نمایش‌داده‌شده
+    // هنگام ذخیره «شهر را انتخاب کنید» می‌داد.
+    if (provinceId !== null && provinceId === value.provinceId) {
+      if (name !== value.provinceName) onChange({ ...value, provinceName: name });
+      return;
+    }
     onChange({
       provinceId,
       provinceName: name,

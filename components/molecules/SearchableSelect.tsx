@@ -22,6 +22,11 @@ import {
   inlineErrorTextClass,
 } from "@/lib/i18n/inline-error-align";
 
+/** مقایسهٔ نام گزینه‌ها — فاصلهٔ اضافه/ابتدا-انتها و بزرگی حروف نباید فرق بسازد */
+function normalizeOptionName(text: string): string {
+  return text.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
 export interface SearchableSelectOption {
   id: number | string;
   name: string;
@@ -145,6 +150,16 @@ export function SearchableSelect({
     setQuery(value);
   }
 
+  /** گزینه‌ای که نامش دقیقاً برابر متن است (یا undefined) */
+  const findExactOption = useCallback(
+    (text: string) => {
+      const normalized = normalizeOptionName(text);
+      if (!normalized) return undefined;
+      return options.find((o) => normalizeOptionName(o.name) === normalized);
+    },
+    [options]
+  );
+
   const activeSearch = searchable
     ? menuVariant === "panel"
       ? panelSearch
@@ -173,12 +188,10 @@ export function SearchableSelect({
     // کلیک روی دکمه ذخیره) روی فیلد allowCustom دوباره onChange(text, null)
     // صدا می‌زد و شناسه گزینه — مثل cityId — را پاک می‌کرد؛ نتیجه «شهر را
     // انتخاب کنید» با وجود انتخاب‌شدن شهر بود.
-    if (text === value.trim()) return;
+    if (normalizeOptionName(text) === normalizeOptionName(value)) return;
     // متنِ دقیقاً برابر یک گزینه = همان گزینه انتخاب می‌شود (شناسه برمی‌گردد)
     // — پیش از این فقط در حالت allowCustom=false بررسی می‌شد.
-    const exact = options.find(
-      (o) => o.name.trim().toLowerCase() === text.toLowerCase()
-    );
+    const exact = findExactOption(text);
     if (exact) {
       onChange(exact.name, exact.id);
       setOpen(false);
@@ -191,7 +204,7 @@ export function SearchableSelect({
     }
     // متن آزادِ بدون گزینهٔ معتبر نباید به‌عنوان مقدار بماند — برگشت به مقدار فعلی
     setQuery(value);
-  }, [allowCustom, clearOnEmpty, onChange, options, query, value]);
+  }, [allowCustom, clearOnEmpty, findExactOption, onChange, query, value]);
 
   const updateMenuPosition = useCallback(() => {
     const el =
@@ -283,7 +296,19 @@ export function SearchableSelect({
 
   const isEmpty =
     menuVariant === "panel" ? !value.trim() : !query.trim();
-  const showInvalid = Boolean(error) && inlineError && isEmpty && !isEditing;
+  /**
+   * متن تایپ‌شده‌ای که هیچ گزینه‌ای با آن جور نیست — در فیلد فقط-انتخاب
+   * (allowCustom=false) چنین متنی «مقدار معتبر» نیست و باید خطا بگیرد.
+   * پیش‌تر نمایش خطا به `isEmpty` گره خورده بود، پس فیلدی که کاربر در آن نام
+   * شهر را تایپ کرده بود هیچ خطایی نشان نمی‌داد و انگار پر بود.
+   */
+  const hasUnmatchedText =
+    menuVariant !== "panel" &&
+    !allowCustom &&
+    query.trim().length > 0 &&
+    !options.some((o) => normalizeOptionName(o.name) === normalizeOptionName(query));
+  const showInvalid =
+    Boolean(error) && inlineError && !isEditing && (isEmpty || hasUnmatchedText);
   const showInlineError = showInvalid;
   const inlineErrorAlignClass = inlineErrorInputClass(localeDir);
   const inlineErrorTextAlignClass = inlineErrorTextClass(localeDir);
@@ -435,13 +460,22 @@ export function SearchableSelect({
             onChange={wrapOnChange((e) => {
               if (!searchable) return;
               beginEditing();
-              setQuery(e.target.value);
-              setSearchQuery(e.target.value);
+              const nextText = e.target.value;
+              setQuery(nextText);
+              setSearchQuery(nextText);
               setOpen(true);
               setHighlight(0);
               if (allowCustom) {
-                onChange(e.target.value, null);
+                onChange(nextText, null);
+                return;
               }
+              // فیلد فقط-انتخاب (مثل شهر در فرم ویرایش کاربر): به‌محض کامل شدن
+              // نام یک گزینه، شناسه همان لحظه ثبت می‌شود. پیش‌تر فقط blur این
+              // کار را با ۱۵۰ms تأخیر انجام می‌داد، پس کلیک مستقیم روی «ذخیره»
+              // پیش از آن اعتبارسنجی می‌شد و با وجود نام درست در فیلد، خطای
+              // «شهر را انتخاب کنید» می‌گرفت و کاربر مجبور می‌شد دوباره انتخاب کند.
+              const exactWhileTyping = findExactOption(nextText);
+              if (exactWhileTyping) onChange(exactWhileTyping.name, exactWhileTyping.id);
             })}
             onFocus={() => {
               wasFocusedRef.current = true;
@@ -502,6 +536,13 @@ export function SearchableSelect({
 
       {error && !inlineError && (
         <p className="text-xs text-red-600 font-dana" role="alert">
+          {error}
+        </p>
+      )}
+
+      {/* فیلد متن دارد، پس خطا در placeholder جا نمی‌شود و زیر فیلد می‌آید */}
+      {showInvalid && !isEmpty && menuVariant !== "panel" && (
+        <p className={`text-xs text-red-600 font-dana ${inlineErrorTextAlignClass}`} role="alert">
           {error}
         </p>
       )}
