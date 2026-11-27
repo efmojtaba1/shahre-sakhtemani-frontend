@@ -62,7 +62,7 @@ export function AdminUserDetailPanel({
   onBack,
 }: AdminUserDetailPanelProps) {
   const { t, formatDate, locale } = useLocale();
-  const { formatMoney } = useCurrency();
+  const { formatMoneyNoUnit, unitLabel } = useCurrency();
   const {
     data: user,
     isLoading,
@@ -300,12 +300,14 @@ export function AdminUserDetailPanel({
               fillHeight
               className={READONLY_FIELD_CLASS}
             />
+            {/*
+              واحد پول از داخل فیلد به لیبل منتقل شده — همان الگوی ستون مبلغ
+              در لیست سفارشات: «موجودی کیف پول (تومان)». واحد از `unitLabel`
+              می‌آید تا با تغییر واحد فروشگاه/زبان هم‌راستا بماند.
+            */}
             <Input
-              label={t("admin.userWalletBalance")}
-              value={formatMoney(Number(user.wallet?.balance ?? 0)).replace(
-                /[ \u00a0]/,
-                "\u00a0\u00a0"
-              )}
+              label={`${t("admin.userWalletBalance")} (${unitLabel})`}
+              value={formatMoneyNoUnit(Number(user.wallet?.balance ?? 0))}
               readOnly
               fillHeight
               contentCenter
