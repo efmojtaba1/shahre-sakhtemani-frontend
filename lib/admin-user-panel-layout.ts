@@ -35,7 +35,15 @@ export const ADMIN_USER_SCROLL_BODY_CLASS =
 export const ADMIN_USER_CREATE_BODY_CLASS =
   "flex shrink-0 flex-col gap-2";
 
-/** بدنه فرم ایجاد کاربر — آدرس فضای باقی‌مانده را پر می‌کند */
+/**
+ * بدنه فرم ایجاد کاربر — فشرده و بدون اسکرول در حالت عادی.
+ *
+ * ارتفاع پنل ایجاد ثابت است (هم‌تراز سایدبار ≈ ۵۱۶px). با آدرسِ ارتفاع‌ثابت و
+ * ردیف‌های فشرده، مجموع ارتفاع محتوا برای همهٔ نقش‌ها (مشتری، مدیر، فروشنده با
+ * ۳ دکمهٔ مدرک، پیک با ۴ دکمه) داخل همین ارتفاع جا می‌شود و دکمهٔ ثبت کامل
+ * دیده می‌شود. `overflow-y-auto` به‌عنوان تور ایمنی می‌ماند تا در پنجرهٔ بسیار
+ * کوتاه، محتوا به‌جای بریده‌شدن اسکرول شود.
+ */
 export const ADMIN_USER_CREATE_USER_BODY_CLASS =
   "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto";
 
@@ -64,6 +72,14 @@ export const ADMIN_USER_ADDRESS_TEXTAREA_CLASS =
 export const ADMIN_USER_CREATE_ADDRESS_CLASS =
   "h-20 w-full shrink-0 resize-none rounded-xl border border-gray-200 px-3 py-2.5 text-sm leading-snug font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";
 
-/** آدرس فرم ایجاد کاربر — ارتفاع پویا تا پر شدن پنل */
+/**
+ * آدرس فرم ایجاد کاربر — ارتفاع ثابت و فشرده.
+ *
+ * قبلاً `flex-1` بود و هرچه فضای باقی‌ماندهٔ پنل را می‌بلعید. ارتفاع پنل ایجاد
+ * کاربر ثابت است (هم‌تراز سایدبار)، بنابراین برای نقش‌هایی که ردیف مدارک
+ * دارند (فروشنده/تامین‌کننده ۳ دکمه، پیک ۴ دکمه) آدرس فضای دکمه‌ها را می‌گرفت
+ * و دکمهٔ ثبت یا از پایین بیرون می‌زد یا فرم اسکرول می‌خورد. ارتفاع ثابت
+ * می‌کند مجموع ارتفاع فرم قابل پیش‌بینی تا دکمه‌ها در همهٔ نقش‌ها کامل دیده شوند.
+ */
 export const ADMIN_USER_CREATE_USER_ADDRESS_CLASS =
-  "min-h-20 flex-1 w-full resize-none rounded-xl border border-gray-200 px-3 py-2.5 text-sm leading-snug font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";
+  "h-16 w-full shrink-0 resize-none rounded-xl border border-gray-200 px-3 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";

@@ -5,6 +5,7 @@ import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminUserTableActions } from "@/components/molecules/admin/AdminUserTableActions";
+import { AdminUserDocumentActions } from "@/components/molecules/admin/AdminUserDocumentActions";
 import { AdminUserEditPanel } from "@/components/organisms/admin/AdminUserEditPanel";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -37,7 +38,15 @@ import {
  */
 const READONLY_FIELD_CLASS =
   "cursor-default caret-transparent select-text !bg-transparent focus:ring-0 dark:!bg-transparent";
-const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} w-full min-h-0 max-h-[4.75rem] flex-1 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
+/**
+ * فیلد آدرس در فرم مشاهده — ارتفاع ثابت و فشرده.
+ *
+ * قبلاً `flex-1` بود و فضای باقی‌ماندهٔ پنل را می‌گرفت؛ چون ارتفاع پنل ثابت
+ * (هم‌تراز سایدبار) است، با هر نقش و هر تعداد فیلد، ارتفاع آدرس تغییر می‌کرد و
+ * دکمه‌های پایین یا بیرون می‌زدند یا فرم اسکرول می‌خورد. حالا ارتفاع ثابت است
+ * و باقی فضا آزاد می‌ماند تا دکمه‌های مدارک و ثبت همیشه کامل دیده شوند.
+ */
+const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} h-14 w-full shrink-0 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
 
 function displayValue(value?: string) {
   return value?.trim() ? value : "—";
@@ -211,7 +220,7 @@ export function AdminUserDetailPanel({
           <p className="mb-3 shrink-0 text-sm font-dana text-red-500">{statusError}</p>
         )}
 
-        <div className={ADMIN_USER_SCROLL_BODY_CLASS}>
+        <div className={`${ADMIN_USER_SCROLL_BODY_CLASS} gap-2`}>
           {/* موبایل: نام تمام‌عرض، موبایل/کد ملی/تلفن ثابت — دسکتاپ: چهارستون */}
           <div className="grid shrink-0 items-stretch grid-cols-2 gap-2 sm:grid-cols-4">
             <Input
@@ -262,7 +271,20 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
+          {/*
+            نقش / ایمیل / کیف پول / نام فروشگاه در یک ردیف.
+            قبلاً نام فروشگاه برای نقش‌های مدیر یک ردیف جدا می‌گرفت و یک فیلد
+            تنها، یک ردیف کامل ارتفاع (۷۴px) از پنل ثابت‌ارتفاع می‌خورد؛ نتیجه
+            این بود که آدرس و دکمه‌های مدارک از پایین بیرون می‌زدند و فرم اسکرول
+            می‌خورد. حالا چهارستونه می‌شود و همان فضا برای دکمه‌ها آزاد می‌ماند.
+          */}
+          <div
+            className={
+              showShopField && !isPartnerRole
+                ? "admin-user-detail-info-row grid shrink-0 items-stretch gap-2"
+                : ADMIN_USER_CREATE_GRID_3_CLASS
+            }
+          >
             <Input
               label={t("admin.role")}
               value={roleLabel}
@@ -290,10 +312,7 @@ export function AdminUserDetailPanel({
               className={`${READONLY_FIELD_CLASS} tabular-nums text-center`}
               inputClassName="text-center"
             />
-          </div>
-
-          {showShopField && !isPartnerRole && (
-            <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
+            {showShopField && !isPartnerRole && (
               <Input
                 label={adminUserShopFieldLabel(user.role, t)}
                 value={displayValue(shopDisplay)}
@@ -301,8 +320,8 @@ export function AdminUserDetailPanel({
                 fillHeight
                 className={READONLY_FIELD_CLASS}
               />
-            </div>
-          )}
+            )}
+          </div>
 
           <div
             className={
@@ -346,7 +365,7 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col space-y-1">
+          <div className="flex shrink-0 flex-col space-y-1">
             <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
               {t("admin.address")}
             </label>
@@ -356,7 +375,18 @@ export function AdminUserDetailPanel({
               className={READONLY_TEXTAREA_CLASS}
             />
           </div>
+
         </div>
+
+        {/*
+          مدارک آپلودشده — دکمه‌های مشاهده/دانلود در پایین فرم، بیرون از ناحیهٔ
+          اسکرول. اگر داخل بدنهٔ اسکرول می‌ماندند، برای نقش‌هایی که فیلد بیشتری
+          دارند از دید خارج می‌شدند؛ حالا همیشه چسبیده به پایین پنل دیده می‌شوند.
+        */}
+        <AdminUserDocumentActions
+          userId={user.id}
+          documents={user.documents ?? []}
+        />
         </div>
       </div>
     </div>

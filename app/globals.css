@@ -261,6 +261,12 @@ body {
   .admin-user-location-row.admin-user-location-row--with-phone {
     grid-template-columns: 1fr 1fr 1fr 1fr !important;
   }
+
+  /* فرم مشاهده کاربر — ردیف نقش/ایمیل/کیف پول/نام فروشگاه چهارستونه.
+     نقش و کیف پول کوتاه‌اند و نام فروشگاه پهن‌ترین متن را دارد. */
+  .admin-user-detail-info-row {
+    grid-template-columns: 3fr 4fr 3fr 4fr !important;
+  }
 }
 
 /* ── کرسر pointer برای همه عناصر تعاملی (Tailwind v4 روی preflight دکمه‌ها را default کرده) ── */

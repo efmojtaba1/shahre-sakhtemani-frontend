@@ -844,7 +844,9 @@ function AdminUserCreatePanelForm({
               }
             />
 
-            <div className="flex flex-1 flex-col gap-1">
+            {/* آدرس ارتفاع ثابت دارد؛ wrapper هم shrink-0 است تا فضای باقی‌ماندهٔ
+                پنل را نبلعد و دکمه‌های مدارک و ثبت در همهٔ نقش‌ها کامل دیده شوند */}
+            <div className="flex shrink-0 flex-col gap-1">
               <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
                 {t("admin.address")}
               </label>

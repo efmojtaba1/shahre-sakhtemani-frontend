@@ -32,12 +32,25 @@ export type CreateAdminUserBody = {
   shop_name?: string;
 };
 
+/** مدرک آپلودشدهٔ کاربر — بک‌اند فقط شناسه/نوع/برچسب می‌فرستد، نه آدرس فایل */
+export type AdminUserDocument = {
+  id: number;
+  /** کلید DocumentType در بک‌اند (national_card_front، business_license، …) */
+  type: string;
+  /** برچسب فارسی آماده از بک‌اند */
+  label: string;
+  mime_type?: string;
+  is_image?: boolean;
+};
+
 /** کاربر ایجادشده — UserResource بک‌اند phone می‌فرستد (نه mobile) */
 export type CreatedAdminUser = MockAdminUser & { phone?: string };
 
 export type AdminUserProfile = CreatedAdminUser & {
   province_id?: number | null;
   city_id?: number | null;
+  /** مدارک آپلودشده — برای دکمه‌های «مشاهده مدرک» در فرم مشاهده کاربر */
+  documents?: AdminUserDocument[];
 };
 
 type AdminUserApiResponse = Omit<Partial<MockAdminUser>, "email"> & {
@@ -49,6 +62,7 @@ type AdminUserApiResponse = Omit<Partial<MockAdminUser>, "email"> & {
   last_name?: string | null;
   phone?: string;
   secondary_phone?: string | null;
+  documents?: AdminUserDocument[];
   address?: {
     province_id: number;
     province: string | null;
@@ -75,6 +89,7 @@ function normalizeAdminUserProfile(user: AdminUserApiResponse): AdminUserProfile
     city: user.address?.city ?? "",
     postal_code: user.address?.postal_code ?? "",
     street_address: user.address?.street_address ?? "",
+    documents: Array.isArray(user.documents) ? user.documents : [],
   };
 }
 
