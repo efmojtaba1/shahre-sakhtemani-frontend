@@ -208,6 +208,50 @@ export function useUpdateAdminUser() {
   });
 }
 
+/**
+ * ویرایش کاربر همراه آپلود مدارک — وقتی نقش کاربر عادی به نقش نیازمند مدرک
+ * تغییر میکند، مدارک انتخابشده همان لحظه با PATCH multipart ارسال میشوند.
+ */
+export function useUpdateAdminUserWithDocuments() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      body,
+      documents,
+    }: {
+      userId: number;
+      body: CreateAdminUserBody;
+      documents: Record<string, File>;
+    }) => {
+      const fd = new FormData();
+      for (const [key, value] of Object.entries(body)) {
+        if (value !== undefined && value !== null) fd.append(key, String(value));
+      }
+      for (const [type, file] of Object.entries(documents)) {
+        fd.append(`documents[${type}]`, file);
+      }
+      const data = await queryFetch<{ data: AdminUserApiResponse }>(
+        `/backend/admin/users/${userId}`,
+        { method: "PATCH", body: fd }
+      );
+      return normalizeAdminUserProfile(data.data);
+    },
+    onSuccess: (user) => {
+      qc.setQueryData<AdminUserProfile | undefined>(
+        queryKeys.admin.user(user.id),
+        (prev) =>
+          prev
+            ? { ...prev, ...user, documents: user.documents?.length ? user.documents : prev.documents }
+            : user
+      );
+      qc.invalidateQueries({ queryKey: queryKeys.admin.users() });
+      qc.invalidateQueries({ queryKey: ["admin", "pos", "customers"] });
+    },
+  });
+}
+
 export function useUpdateAdminUserStatus() {
   const qc = useQueryClient();
 

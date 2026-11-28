@@ -13,6 +13,7 @@ import {
   useCreateAdminUser,
   useCreateAdminUserWithDocuments,
   useUpdateAdminUser,
+  useUpdateAdminUserWithDocuments,
   type CreateAdminUserBody,
   type AdminUserProfile,
   type CreatedAdminUser,
@@ -208,6 +209,7 @@ function AdminUserCreatePanelForm({
   const create = useCreateAdminUser();
   const createWithDocs = useCreateAdminUserWithDocuments();
   const update = useUpdateAdminUser();
+  const updateWithDocs = useUpdateAdminUserWithDocuments();
   const isEditing = Boolean(editUser);
   const canPersistDraft = restoreDraft && !isEditing && !initialValues;
 
@@ -315,7 +317,21 @@ function AdminUserCreatePanelForm({
    * (`adminUserDocumentSlots`) تا هر دو فرم همیشه همان مجموعهٔ مدارک را
    * نشان دهند. فهرست برای نقش ثابت است، پس بدون useMemo هم پایداری دارد.
    */
-  const docButtons = isEditing
+  /**
+   * ویرایش: دکمههای آپلود فقط وقتی نقش تغییر کرده و نقش جدید نیاز به مدرک
+   * دارد ظاهر میشوند — بلافاصله با انتخاب نقش، بدون نیاز به ذخیرهٔ مجدد.
+   * ایجاد: همیشه بر اساس نقش انتخابی.
+   */
+  const showDocumentUploads =
+    !isEditing ||
+    (editUser?.role !== undefined &&
+      role !== editUser.role &&
+      adminUserDocumentSlots(
+        role,
+        t,
+        roleOptions.find((o) => o.id === role)?.name ?? ""
+      ).length > 0);
+  const docButtons = !showDocumentUploads
     ? []
     : adminUserDocumentSlots(
         role,
@@ -580,7 +596,9 @@ function AdminUserCreatePanelForm({
     try {
       const hasDocuments = Object.keys(documents).length > 0;
       const savedUser = editUser
-        ? await update.mutateAsync({ userId: editUser.id, body })
+        ? hasDocuments
+          ? await updateWithDocs.mutateAsync({ userId: editUser.id, body, documents })
+          : await update.mutateAsync({ userId: editUser.id, body })
         : hasDocuments
           ? await createWithDocs.mutateAsync({ body, documents })
           : await create.mutateAsync(body);
@@ -844,7 +862,7 @@ function AdminUserCreatePanelForm({
             دکمهٔ ایجاد هستند و بدنه فقط فیلدها را اسکرول می‌کند.
           */}
           <div className={`flex shrink-0 flex-col gap-2 border-t pt-2 ${ADMIN_USER_DIVIDER_CLASS}`}>
-            {!isEditing && docButtons.length > 0 && (
+            {showDocumentUploads && docButtons.length > 0 && (
               <div
                 className={USER_CREATE_DOC_BUTTONS_CLASS}
                 style={{ gridTemplateColumns: `repeat(${docButtons.length}, minmax(0, 1fr))` }}
@@ -882,15 +900,15 @@ function AdminUserCreatePanelForm({
               حاشیهٔ نارنجی دارد و `border-t` فقط همان حاشیه را پررنگ می‌کرد،
               خط جداکننده دیده نمی‌شد.
             */}
-            {!isEditing && docButtons.length > 0 && (
+            {showDocumentUploads && docButtons.length > 0 && (
               <div className={`border-t ${ADMIN_USER_DIVIDER_CLASS}`} aria-hidden="true" />
             )}
             <button
               type="submit"
-              disabled={create.isPending || createWithDocs.isPending || update.isPending}
+              disabled={create.isPending || createWithDocs.isPending || update.isPending || updateWithDocs.isPending}
               className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
-              {create.isPending || createWithDocs.isPending || update.isPending
+              {create.isPending || createWithDocs.isPending || update.isPending || updateWithDocs.isPending
                 ? t("common.saving")
                 : submitLabel ?? t("admin.addUser")}
             </button>
