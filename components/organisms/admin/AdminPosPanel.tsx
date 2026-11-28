@@ -2252,7 +2252,7 @@ export function AdminPosPanel() {
                 inputMode="numeric"
                 dir="ltr"
                 value={amountDrafts[`pay:${idx}`] ?? formatAmountInputValue(row.amount, locale, true)}
-                inputClassName="h-[34px] py-1.5 max-lg:h-[42px] max-lg:text-lg max-lg:text-center"
+                inputClassName="h-[34px] py-1.5 text-lg max-lg:h-[42px] max-lg:text-lg max-lg:text-center"
                 onChange={(e) => {
                   const display = applyNumericDigitDisplay(e.currentTarget, true);
                   setAmountDraft(`pay:${idx}`, display);
