@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
+import { useAdminDateRangeFilter } from "@/hooks/use-admin-date-range-filter";
 import { renderAdminOrderStatusFilterChipLabel } from "@/components/molecules/admin/AdminOrderStatusFilterChipLabel";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -70,6 +71,11 @@ export function AdminShipmentsPanel({
   );
   const { data: shipments = [], isLoading, isError, refetch } =
     useAdminShipments();
+  const panelRootRef = useRef<HTMLDivElement>(null);
+  const dateFilter = useAdminDateRangeFilter(panelRootRef, {
+    title: t("admin.invoiceDateTitle"),
+    prompt: t("admin.invoiceDateRangePrompt"),
+  });
 
   // همگام‌سازی سفارش/تب اولیه از props — حین رندر (جایگزین useEffect)
   const [syncedInitial, setSyncedInitial] = useState<{
@@ -116,10 +122,11 @@ export function AdminShipmentsPanel({
 
   const filteredShipments = useMemo(() => {
     const byStatus = filterAdminShipmentsByStatus(shipments, statusFilter);
-    return filterAdminShipments(byStatus, searchQuery, (status) =>
+    const byText = filterAdminShipments(byStatus, searchQuery, (status) =>
       t(`status.${status}`)
     );
-  }, [shipments, statusFilter, searchQuery, t]);
+    return byText.filter((shipment) => dateFilter.matchesDate(shipment.created_at));
+  }, [shipments, statusFilter, searchQuery, t, dateFilter]);
 
   function statusFilterLabel(filter: AdminShipmentStatusFilter) {
     return renderAdminOrderStatusFilterChipLabel(filter, t);
@@ -378,7 +385,7 @@ export function AdminShipmentsPanel({
   }
 
   return (
-    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+    <div ref={panelRootRef} className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
@@ -402,6 +409,7 @@ export function AdminShipmentsPanel({
           onChange={setSearchQuery}
           placeholder={t("admin.shipmentsSearchPlaceholder")}
           placeholderMobile={t("admin.shipmentsSearchPlaceholderShort")}
+          leading={dateFilter.calendarButton}
           endAction={
             <AdminBarcodeScanButton
               onScan={(code) => {
@@ -421,9 +429,10 @@ export function AdminShipmentsPanel({
             />
           }
         />
+        {dateFilter.calendarPopover}
       </div>
       <AdminListWithScrollbarRail
-        contentKey={`${statusFilter}-${searchQuery}-${filteredShipments.length}`}
+        contentKey={`${statusFilter}-${searchQuery}-${dateFilter.rangeKey}-${filteredShipments.length}`}
         snapOnMobile
       >
         <DataTable

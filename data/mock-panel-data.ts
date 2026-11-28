@@ -1154,6 +1154,8 @@ export interface MockShipment {
   province: string;
   city: string;
   barcode?: string;
+  /** ISO میلادی — برای فیلتر بازهٔ تاریخ (پاسخ بکاند/Mock Para) */
+  created_at?: string;
 }
 
 export const MOCK_SHIPMENTS: MockShipment[] = [
@@ -1168,6 +1170,7 @@ export const MOCK_SHIPMENTS: MockShipment[] = [
     province: "تهران",
     city: "تهران",
     barcode: "6290100010024",
+    created_at: "2025-09-28",
   },
   {
     id: 3,
@@ -1180,6 +1183,7 @@ export const MOCK_SHIPMENTS: MockShipment[] = [
     province: "اصفهان",
     city: "اصفهان",
     barcode: "6290100010031",
+    created_at: "2025-10-01",
   },
 ];
 
