@@ -1537,7 +1537,8 @@
     "slotAny": "Anytime",
     "userEditTitle": "Edit user",
     "orderSubTabAdjustment": "Order adjustment",
-    "orderSubTabRefund": "Full or partial refund"
+    "orderSubTabRefund": "Full or partial refund",
+    "documentNotUploaded": "No document uploaded"
   },
   "dashboard": {
     "title": {

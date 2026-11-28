@@ -1541,7 +1541,8 @@
     "slotAny": "هر زمان",
     "userEditTitle": "ویرایش کاربر",
     "orderSubTabAdjustment": "اصلاح سفارش",
-    "orderSubTabRefund": "مرجوعی کل یا بخشی از سفارش"
+    "orderSubTabRefund": "مرجوعی کل یا بخشی از سفارش",
+    "documentNotUploaded": "مدرکی آپلود نشده است"
   },
   "dashboard": {
     "title": {

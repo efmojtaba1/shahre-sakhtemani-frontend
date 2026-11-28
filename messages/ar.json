@@ -1434,7 +1434,8 @@
     "slotAny": "أي وقت",
     "userEditTitle": "تعدیل المستخدم",
     "orderSubTabAdjustment": "تصحيح الطلب",
-    "orderSubTabRefund": "مرتجع كلي أو جزئي"
+    "orderSubTabRefund": "مرتجع كلي أو جزئي",
+    "documentNotUploaded": "لم يتم رفع أي مستند"
   },
   "dashboard": {
     "title": {

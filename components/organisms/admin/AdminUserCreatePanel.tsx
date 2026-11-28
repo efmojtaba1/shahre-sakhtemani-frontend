@@ -17,7 +17,8 @@ import {
   type AdminUserProfile,
   type CreatedAdminUser,
 } from "@/hooks/queries/use-admin-users";
-import { adminUserRoleLabel, isAdminCourierRole } from "@/lib/admin-user-display";
+import { adminUserRoleLabel } from "@/lib/admin-user-display";
+import { adminUserDocumentSlots } from "@/lib/admin-user-document-slots";
 import { digitsOnly } from "@/lib/digits-only";
 import { isValidIranNationalCode } from "@/lib/auth/validation";
 import { focusFirstEmptyFormField } from "@/lib/form-field-focus";
@@ -256,13 +257,6 @@ function AdminUserCreatePanelForm({
    * فروشنده/تامین‌کننده. در ویرایش هم همین نقش‌ها چیدمان دو-ردیفی می‌گیرند.
    */
   const isPartnerRole = role === "seller" || role === "supplier";
-  /** نقش پیک/راننده — مدارک وسیله نقلیه/گواهینامه */
-  const isCourierRole =
-    !isEditing &&
-    isAdminCourierRole(
-      role,
-      roleOptions.find((o) => o.id === role)?.name ?? ""
-    );
   /** مدارک انتخاب‌شده به تفکیک نوع */
   const [documents, setDocuments] = useState<Record<string, File>>({});
 
@@ -316,34 +310,22 @@ function AdminUserCreatePanelForm({
     driving_license: useRef<HTMLInputElement>(null),
   };
 
-  /** نقش‌های دیگر (غیر همکاری/پیک) — مدارک شناسایی اختیاری */
-  const showIdentityDocs = !isEditing && !isPartnerRole && !isCourierRole && role !== "user";
-
-  /** دکمه‌های آپلود مدارک بر اساس نقش — همه در یک ردیف با عرض مساوی */
-  const docButtons = useMemo(() => {
-    if (isPartnerRole) {
-      return [
-        { type: "business_license", ref: "business_license" as const, label: t("admin.uploadBusinessLicense"), shortLabel: t("admin.uploadBusinessLicenseShort") },
-        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard"), shortLabel: t("admin.uploadNationalCardShort") },
-        { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate"), shortLabel: t("admin.uploadBirthCertificateShort") },
-      ];
-    }
-    if (isCourierRole) {
-      return [
-        { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate"), shortLabel: t("admin.uploadBirthCertificateShort") },
-        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard"), shortLabel: t("admin.uploadNationalCardShort") },
-        { type: "driving_license", ref: "driving_license" as const, label: t("admin.uploadDrivingLicense"), shortLabel: t("admin.uploadDrivingLicenseShort") },
-        { type: "vehicle_card", ref: "vehicle_card" as const, label: t("admin.uploadVehicleCard"), shortLabel: t("admin.uploadVehicleCardShort") },
-      ];
-    }
-    if (showIdentityDocs) {
-      return [
-        { type: "birth_certificate", ref: "birth_certificate" as const, label: t("admin.uploadBirthCertificate"), shortLabel: t("admin.uploadBirthCertificateShort") },
-        { type: "national_card_front", ref: "national_card" as const, label: t("admin.uploadNationalCard"), shortLabel: t("admin.uploadNationalCardShort") },
-      ];
-    }
-    return [];
-  }, [isPartnerRole, isCourierRole, showIdentityDocs, t]);
+  /**
+   * دکمه‌های آپلود مدارک — از منبع مشترک با فرم مشاهده
+   * (`adminUserDocumentSlots`) تا هر دو فرم همیشه همان مجموعهٔ مدارک را
+   * نشان دهند. فهرست برای نقش ثابت است، پس بدون useMemo هم پایداری دارد.
+   */
+  const docButtons = isEditing
+    ? []
+    : adminUserDocumentSlots(
+        role,
+        t,
+        roleOptions.find((o) => o.id === role)?.name ?? ""
+      ).map((slot) => ({
+        ...slot,
+        // ref فقط برای انواعی که ورودی فایل دارند (همهٔ انواع فهرست)
+        ref: slot.type === "national_card_front" ? ("national_card" as const) : (slot.type as keyof typeof docInputRefs),
+      }));
 
   /** ورودی‌های فایل مخفی برای هر نوع مدرک — خارج از رندر شرطی تا ref همیشه مونت باشد */
   const docFileInputs = (
@@ -893,6 +875,15 @@ function AdminUserCreatePanelForm({
                   </button>
                 ))}
               </div>
+            )}
+            {/*
+              جداکننده بین بلوک مدارک و دکمهٔ ایجاد کاربر.
+              عمداً یک element جداست، نه `border-t` روی دکمهٔ ثبت — خود دکمه
+              حاشیهٔ نارنجی دارد و `border-t` فقط همان حاشیه را پررنگ می‌کرد،
+              خط جداکننده دیده نمی‌شد.
+            */}
+            {!isEditing && docButtons.length > 0 && (
+              <div className={`border-t ${ADMIN_USER_DIVIDER_CLASS}`} aria-hidden="true" />
             )}
             <button
               type="submit"

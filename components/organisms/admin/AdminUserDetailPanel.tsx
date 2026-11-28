@@ -48,16 +48,6 @@ const READONLY_FIELD_CLASS =
  */
 const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} h-14 w-full shrink-0 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
 
-/**
- * آدرس وقتی کاربر هیچ مدرکی آپلود نکرده است.
- *
- * بلوک دکمه‌های مدارک (`AdminUserDocumentActions`) بیرون از بدنهٔ اسکرول و
- * چسبیده به پایین پنل است؛ برای کاربر بدون مدرک آن بلوک کلاً رندر نمی‌شود و
- * یک فضای خالی بی‌استفاده در پایین فرم می‌ماند. در این حالت آدرس
- * (`h-14` + `shrink-0`) با `flex-1` جای همان فضا را پر می‌کند. `min-h-14`
- * تضمین می‌کند در پنجرهٔ کوتاه از ارتفاع پایه کوچک‌تر نشود.
- */
-const READONLY_TEXTAREA_FILL_CLASS = `${READONLY_FIELD_CLASS} min-h-14 w-full flex-1 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
 
 function displayValue(value?: string) {
   return value?.trim() ? value : "—";
@@ -166,12 +156,6 @@ export function AdminUserDetailPanel({
     locale === "fa" && /^\d{10}$/.test(postalCodeDigits)
       ? toPersianDigits(postalCodeDigits)
       : displayValue(postalCode);
-  /**
-   * کاربر بدون مدرک: بلوک دکمه‌های مدارک در پایین پنل اصلاً رندر نمی‌شود
-   * (`AdminUserDocumentActions` با لیست خالی null برمی‌گرداند)، پس فضایش
-   * به آدرس داده می‌شود.
-   */
-  const hasDocuments = (user.documents ?? []).length > 0;
   const nationalCode = user.national_code?.trim() ?? "";
   const nationalCodeDigits = normalizeAmountDigits(nationalCode).replace(/\D/g, "");
   const displayedNationalCode =
@@ -384,25 +368,14 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          {/*
-            کاربر بدون مدرک: بلوک دکمه‌های مدارک پایین پنل رندر نمی‌شود، پس
-            آدرس با flex-1 فضای باقی‌ماندهٔ فرم را پر می‌کند. کاربر دارای مدرک:
-            ارتفاع فشردهٔ ثابت می‌ماند تا دکمه‌ها بیرون نزنند.
-          */}
-          <div
-            className={
-              hasDocuments
-                ? "flex shrink-0 flex-col space-y-1"
-                : "flex min-h-0 flex-1 flex-col space-y-1"
-            }
-          >
+          <div className="flex shrink-0 flex-col space-y-1">
             <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
               {t("admin.address")}
             </label>
             <textarea
               readOnly
               value={displayValue(user.street_address)}
-              className={hasDocuments ? READONLY_TEXTAREA_CLASS : READONLY_TEXTAREA_FILL_CLASS}
+              className={READONLY_TEXTAREA_CLASS}
             />
           </div>
 
@@ -416,6 +389,7 @@ export function AdminUserDetailPanel({
         <AdminUserDocumentActions
           userId={user.id}
           documents={user.documents ?? []}
+          role={user.role}
         />
         </div>
       </div>
