@@ -192,6 +192,8 @@ export function AdminSupplierCreatePanel({
       cooperation_role_label: selectedCooperationRole!.name,
       province: location.provinceName.trim(),
       city: location.cityName.trim(),
+      // شناسهٔ شهر برای مبدا انبار؛ نام شهر تنها برای محاسبهٔ ارسال کافی نیست
+      city_id: location.cityId ?? undefined,
       postal_code: postalCode.trim() || undefined,
       address: streetAddress.trim(),
       documents: [
@@ -204,11 +206,13 @@ export function AdminSupplierCreatePanel({
       await create.mutateAsync(body);
       onCreated();
     } catch (err) {
+      // پیام خطای بک‌اند (مثل «شهر انتخابی پیدا نشد») باید به کاربر برسد؛
+      // پیش‌تر هر خطا به «خطای عمومی» تبدیل می‌شد و علت واقعی پنهان می‌ماند.
       const message = err instanceof Error ? err.message : "";
       setSubmitError(
         message.includes("invalid_supplier_input")
           ? t("admin.supplierCreateValidation")
-          : t("common.error")
+          : message || t("common.error")
       );
     }
   }

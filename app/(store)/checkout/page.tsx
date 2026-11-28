@@ -53,6 +53,8 @@ export default function CheckoutPage() {
   const [slot, setSlot] = useState("");
 
   const [selectedMethodId, setSelectedMethodId] = useState<number | null>(null);
+  /** مقصدی که انتخاب روش فعلی برایش انجام شده — با تغییر مقصد، انتخاب باطل می‌شود */
+  const [selectedFor, setSelectedFor] = useState<string>("");
   const [quote, setQuote] = useState<ShippingQuoteState | null>(null);
 
   /**
@@ -130,8 +132,15 @@ export default function CheckoutPage() {
 
   const currentQuote = quote?.key === quoteKey ? quote : null;
   const methods = currentQuote?.methods ?? [];
+
+  // روشی که برای مقصد قبلی انتخاب شده بود نباید برای مقصد جدید معتبر بماند؛
+  // پیش‌تر همان id روی لیست جدید پیدا می‌شد و بدون تایید دوباره انتخاب می‌ماند.
+  // مقدار به‌صورت مشتق محاسبه می‌شود (بدون setState در effect) تا انتخاب کهنه
+  // حتی یک رندر هم معتبر دیده نشود.
+  const activeMethodId = selectedFor === quoteKey ? selectedMethodId : null;
+
   const selectedMethod =
-    methods.find((m) => m.id === selectedMethodId) ??
+    methods.find((m) => m.id === activeMethodId) ??
     methods.reduce<ShippingMethodQuote | undefined>(
       (cheapest, m) => (!cheapest || m.total_cost < cheapest.total_cost ? m : cheapest),
       undefined,
@@ -292,6 +301,12 @@ export default function CheckoutPage() {
                     <Field label="آدرس کامل" value={address} onChange={(e) => setAddress(e.target.value)} />
                   </div>
                 </div>
+                {/* خطای مرحلهٔ آدرس باید همان‌جا دیده شود؛ قبلاً error فقط در
+                    مرحلهٔ پرداخت رندر می‌شد و خطای کوپن/روش ارسال/دکمهٔ ادامه
+                    بی‌صدا می‌ماند و کاربر فکر می‌کرد دکمه کار نمی‌کند. */}
+                {error && (
+                  <p className="mt-4 rounded-xl bg-danger/10 px-3 py-2 text-sm leading-6 text-danger">{error}</p>
+                )}
                 {legacyLines.length > 0 && (
                   <p className="mt-4 rounded-xl bg-field px-3 py-2 text-xs leading-5 text-ink-secondary">
                     سبد شما از نسخهٔ قبلی سایت است؛ در حال هم‌سان‌سازی اقلام برای محاسبهٔ
@@ -306,14 +321,19 @@ export default function CheckoutPage() {
                     ) : currentQuote.error ? (
                       <p className="text-sm text-danger">{currentQuote.error}</p>
                     ) : methods.length === 0 ? (
-                      <p className="text-sm text-danger">برای این مقصد روش ارسالی در دسترس نیست</p>
+                      <p className="text-sm text-danger">
+                        برای این مقصد روش ارسالی در دسترس نیست. لطفاً شهر مقصد را بررسی کنید یا با پشتیبانی تماس بگیرید.
+                      </p>
                     ) : (
                       <div className="space-y-2">
                         {methods.map((m) => (
                           <button
                             key={m.id}
                             type="button"
-                            onClick={() => setSelectedMethodId(m.id)}
+                            onClick={() => {
+                              setSelectedMethodId(m.id);
+                              setSelectedFor(quoteKey);
+                            }}
                             className={`flex w-full items-center justify-between rounded-xl border-2 p-3 text-xs font-bold transition-all ${selectedMethod?.id === m.id ? "border-brand bg-brand/5 text-brand" : "border-border-subtle text-ink-secondary"}`}
                           >
                             <span>{m.name}</span>

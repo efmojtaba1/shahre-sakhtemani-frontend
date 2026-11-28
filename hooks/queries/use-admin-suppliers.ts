@@ -14,7 +14,9 @@ async function fetchSuppliers(): Promise<MockSupplierApplication[]> {
       "/backend/admin/suppliers"
     );
     const rows = data.data ?? [];
-    return rows.length > 0 ? rows : MOCK_SUPPLIER_APPLICATIONS;
+    // لیست خالیِ واقعی نباید با داده نمونه پر شود؛ وگرنه ادمین ردیف‌های جعلی
+    // می‌بیند و فکر می‌کند تامین‌کننده‌ها ثبت شده‌اند.
+    return rows;
   } catch {
     return MOCK_SUPPLIER_APPLICATIONS;
   }
@@ -84,6 +86,8 @@ export type CreateAdminSupplierBody = {
   cooperation_role_label: string;
   province?: string;
   city?: string;
+  /** شناسهٔ شهر انبار — بک‌اند بدون آن هزینهٔ ارسال را نمی‌تواند حساب کند */
+  city_id?: number;
   postal_code?: string;
   address?: string;
   documents?: { label: string; url: string }[];
