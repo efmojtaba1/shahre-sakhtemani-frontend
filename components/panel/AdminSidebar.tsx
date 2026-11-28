@@ -159,7 +159,7 @@ export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string
   const { dark, toggle } = useTheme();
 
   return (
-    <aside className="hidden lg:block w-full shrink-0 lg:w-72 lg:self-start">
+    <aside className="hidden lg:block w-full shrink-0 lg:w-[268px] lg:self-start">
       <div
         className={cn(
           SHELL,

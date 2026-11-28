@@ -33,7 +33,9 @@ export function PanelShell({
     >
       <AdminMobileNav title={title} />
 
-      <div className="container mx-auto flex flex-col gap-6 px-4 py-6 md:py-10 lg:flex-row lg:items-start lg:px-6">
+      {/* lg:px-[18px] — ۶px کمتر از px-6 در هر طرف؛ دقیقاً جبران ۱۲px
+          increase عرض سایدبار (256 به 268) تا عرض فرمها تغییر نکند. */}
+      <div className="container mx-auto flex flex-col gap-6 px-4 py-6 md:py-10 lg:flex-row lg:items-start lg:px-[18px]">
         {/* sidebar — راست (RTL)، دارک، گروه‌بندی‌شده */}
         <AdminSidebar title={title} />
 
