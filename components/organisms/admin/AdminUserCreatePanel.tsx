@@ -636,13 +636,30 @@ function AdminUserCreatePanelForm({
         if (emailDuplicate) {
           errors.email = t("admin.userCreateEmailDuplicateForOther");
         }
-        setFieldErrors(errors);
+        // در ویرایش مشتری این خطاها به‌صورت توست نمایش داده می‌شوند، نه زیر فیلد.
+        if (isEditing) {
+          setFieldErrors({});
+          const messages = Object.values(errors).filter(Boolean) as string[];
+          if (messages.length > 1) {
+            toast.error(
+              <div className="flex flex-col gap-1">
+                {messages.map((message) => (
+                  <span key={message}>{message}</span>
+                ))}
+              </div>
+            );
+          } else if (messages[0]) {
+            toast.error(messages[0]);
+          }
+        } else {
+          setFieldErrors(errors);
+        }
         const selector = mobileDuplicate
           ? '[data-field="mobile"]'
           : nationalDuplicate
             ? '[data-field="national_code"]'
             : '[data-field="email"]';
-        // بعد از رندر پیام، فوکوس + انتخاب متن تا آمادهٔ تایپ مجدد باشد
+        // بعد از نمایش پیام، فوکوس + انتخاب متن تا آمادهٔ تایپ مجدد باشد
         requestAnimationFrame(() => {
           const target = formRef.current?.querySelector<HTMLInputElement>(selector);
           target?.focus();
