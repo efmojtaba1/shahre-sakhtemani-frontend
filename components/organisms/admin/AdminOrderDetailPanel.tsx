@@ -569,6 +569,7 @@ export function AdminOrderDetailPanel({
                   value={displayMobile(order.customer_mobile, locale)}
                   readOnly
                   dir="ltr"
+                  contentCenter
                   className={READONLY_FIELD_CLASS}
                 />
                 <Input
@@ -582,6 +583,7 @@ export function AdminOrderDetailPanel({
                   value={displayMobile(order.recipient_mobile, locale)}
                   readOnly
                   dir="ltr"
+                  contentCenter
                   className={READONLY_FIELD_CLASS}
                 />
               </div>
@@ -1004,6 +1006,7 @@ function ShipmentSupplierTab({ supplierId }: { supplierId?: number | null }) {
           value={displayMobile(app.mobile, locale)}
           readOnly
           dir="ltr"
+          contentCenter
           className={READONLY_FIELD_CLASS}
         />
         <div className="sm:col-span-2">
