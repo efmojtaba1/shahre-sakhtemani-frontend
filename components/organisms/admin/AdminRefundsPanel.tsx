@@ -211,10 +211,6 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
 
   return (
     <div className={`flex min-h-0 flex-1 flex-col gap-3 ${ADMIN_FINANCE_UI_CLASS}`}>
-      <h3 className="shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
-        مرجوعی‌ها (Refunds)
-      </h3>
-
       {isLoading ? (
         <p className="font-dana text-sm text-gray-500">در حال بارگذاری…</p>
       ) : (
