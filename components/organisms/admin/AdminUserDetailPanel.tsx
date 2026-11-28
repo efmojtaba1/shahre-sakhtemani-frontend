@@ -46,7 +46,7 @@ const READONLY_FIELD_CLASS =
  * دکمه‌های پایین یا بیرون می‌زدند یا فرم اسکرول می‌خورد. حالا ارتفاع ثابت است
  * و باقی فضا آزاد می‌ماند تا دکمه‌های مدارک و ثبت همیشه کامل دیده شوند.
  */
-const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} w-full shrink-0 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
+const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} h-14 w-full shrink-0 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
 
 
 function displayValue(value?: string) {
@@ -146,11 +146,10 @@ export function AdminUserDetailPanel({
   const isPartnerRole = user.role === "seller" || user.role === "supplier";
   /**
    * نقشهایی که فرمشان ردیف مدارک هم دارد (تامینکننده/فروشنده، پیک، راننده).
-   * ارتفاع فیلدها در این حالت ۴۰px میشود تا فضای لازم برای فاصلهٔ بین ردیفها
-   * و دکمههای مدارک در پنل ثابت فراهم شود. فقط همین فرم مشاهده تغییر میکند.
+   * ارتفاع فیلدها همان ۴۲px است؛ فقط فاصلهٔ ردیفها و فضای بالا/پایین فرم طوری
+   * تنظیم میشود که تمام ردیفها در پنل ثابت دیده شوند و اسکرولی پیش نیاید.
    */
   const isDocumentRole = ["supplier", "seller", "courier", "driver"].includes(user.role);
-  const compactFieldClass = isDocumentRole ? "admin-user-detail-compact-field" : "";
   const showShopField =
     user.role === "admin" || user.role === "supplier" || user.role === "seller";
   const shopDisplay = resolveAdminUserShopDisplay(
@@ -195,7 +194,7 @@ export function AdminUserDetailPanel({
       </div>
 
       <div className={ADMIN_USER_PANEL_CLASS}>
-        <div className={ADMIN_USER_PANEL_INNER_CLASS}>
+        <div className={`${ADMIN_USER_PANEL_INNER_CLASS} ${isDocumentRole ? "admin-user-detail-compact-panel" : ""}`}>
         <div
           className={`mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b pb-3 ${ADMIN_USER_DIVIDER_CLASS}`}
         >
@@ -236,7 +235,7 @@ export function AdminUserDetailPanel({
               value={displayValue(user.name)}
               readOnly
               fillHeight
-              className={`${READONLY_FIELD_CLASS} ${compactFieldClass} col-span-2 sm:col-span-1`}
+              className={`${READONLY_FIELD_CLASS} col-span-2 sm:col-span-1`}
             />
             <Input
               label={t("admin.mobile")}
@@ -249,7 +248,7 @@ export function AdminUserDetailPanel({
               dir="ltr"
               fillHeight
               contentCenter={locale === "fa"}
-              className={`${READONLY_FIELD_CLASS} ${compactFieldClass} ${locale === "fa" ? "text-center" : ""}`}
+              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
               inputClassName={locale === "fa" ? "text-center" : ""}
             />
             <Input
@@ -259,7 +258,7 @@ export function AdminUserDetailPanel({
               dir="ltr"
               fillHeight
               contentCenter={locale === "fa"}
-              className={`${READONLY_FIELD_CLASS} ${compactFieldClass} ${locale === "fa" ? "text-center" : ""}`}
+              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
               inputClassName={locale === "fa" ? "text-center" : ""}
             />
             {/* شماره تماس اضطراری — اختیاری؛ خالی یعنی ثبت نشده */}
@@ -274,7 +273,7 @@ export function AdminUserDetailPanel({
               dir="ltr"
               fillHeight
               contentCenter={locale === "fa"}
-              className={`${READONLY_FIELD_CLASS} ${compactFieldClass} ${locale === "fa" ? "text-center" : ""}`}
+              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
               inputClassName={locale === "fa" ? "text-center" : ""}
             />
           </div>
@@ -298,7 +297,7 @@ export function AdminUserDetailPanel({
               value={roleLabel}
               readOnly
               fillHeight
-              className={`${READONLY_FIELD_CLASS} ${compactFieldClass}`}
+              className={`${READONLY_FIELD_CLASS}`}
             />
             <Input
               label={t("admin.email")}
@@ -306,7 +305,7 @@ export function AdminUserDetailPanel({
               readOnly
               dir="ltr"
               fillHeight
-              className={`${READONLY_FIELD_CLASS} ${compactFieldClass}`}
+              className={`${READONLY_FIELD_CLASS}`}
             />
             {/*
               واحد پول از داخل فیلد به لیبل منتقل شده — همان الگوی ستون مبلغ
@@ -319,7 +318,7 @@ export function AdminUserDetailPanel({
               readOnly
               fillHeight
               contentCenter
-              className={`${READONLY_FIELD_CLASS} ${compactFieldClass} tabular-nums text-center`}
+              className={`${READONLY_FIELD_CLASS} tabular-nums text-center`}
               inputClassName="text-center"
             />
             {showShopField && !isPartnerRole && (
@@ -328,7 +327,7 @@ export function AdminUserDetailPanel({
                 value={displayValue(shopDisplay)}
                 readOnly
                 fillHeight
-                className={`${READONLY_FIELD_CLASS} ${compactFieldClass}`}
+                className={`${READONLY_FIELD_CLASS}`}
               />
             )}
           </div>
@@ -346,7 +345,7 @@ export function AdminUserDetailPanel({
                 value={displayValue(shopDisplay)}
                 readOnly
                 fillHeight
-                className={`${READONLY_FIELD_CLASS} ${compactFieldClass}`}
+                className={`${READONLY_FIELD_CLASS}`}
               />
             )}
             <Input
@@ -354,14 +353,14 @@ export function AdminUserDetailPanel({
               value={displayValue(user.province)}
               readOnly
               fillHeight
-              className={`${READONLY_FIELD_CLASS} ${compactFieldClass}`}
+              className={`${READONLY_FIELD_CLASS}`}
             />
             <Input
               label={t("address.city")}
               value={displayValue(user.city)}
               readOnly
               fillHeight
-              className={`${READONLY_FIELD_CLASS} ${compactFieldClass}`}
+              className={`${READONLY_FIELD_CLASS}`}
             />
             <Input
               label={t("admin.postalCode")}
@@ -370,7 +369,7 @@ export function AdminUserDetailPanel({
               dir="ltr"
               fillHeight
               contentCenter={locale === "fa"}
-              className={`${READONLY_FIELD_CLASS} ${compactFieldClass} ${locale === "fa" ? "text-center" : ""}`}
+              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
               inputClassName={locale === "fa" ? "text-center" : ""}
             />
           </div>
@@ -382,7 +381,7 @@ export function AdminUserDetailPanel({
             <textarea
               readOnly
               value={displayValue(user.street_address)}
-              className={`${READONLY_TEXTAREA_CLASS} ${isDocumentRole ? "h-10 py-1.5" : "h-14 py-2"}`}
+              className={READONLY_TEXTAREA_CLASS}
             />
           </div>
 
@@ -393,7 +392,7 @@ export function AdminUserDetailPanel({
           اسکرول. اگر داخل بدنهٔ اسکرول می‌ماندند، برای نقش‌هایی که فیلد بیشتری
           دارند از دید خارج می‌شدند؛ حالا همیشه چسبیده به پایین پنل دیده می‌شوند.
         */}
-        <div className={isDocumentRole ? "mt-3 shrink-0" : "shrink-0"}>
+        <div className={isDocumentRole ? "mt-2 shrink-0" : "shrink-0"}>
         <AdminUserDocumentActions
           userId={user.id}
           documents={user.documents ?? []}
