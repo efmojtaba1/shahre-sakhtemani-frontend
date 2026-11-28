@@ -724,19 +724,19 @@ export function AdminOrderDetailPanel({
                       <span>{formatMoney(order.tax_amount ?? 0)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between gap-2 border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
-                    <span className="shrink-0">{t("admin.posFinal")}</span>
-                    {/* مبلغ به حروف — دسکتاپ کنار مبلغ داخل پرانتز، موبایل ردیف بعد */}
-                    <div className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1.5 max-lg:flex-col max-lg:items-end">
-                      <span className="text-orange-400 dark:text-orange-300">
-                        {formatMoney(order.total)}
-                      </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
+                    {/* سمت راست: لیبل «مبلغ نهایی» + مبلغ به حروف به‌صورت نشان رنگی */}
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="shrink-0">{t("admin.posFinal")}</span>
                       {finalTotalWords && (
-                        <span className="text-[0.78em] font-dana font-normal text-gray-500 dark:text-gray-300 max-lg:text-[0.85em]">
-                          ({finalTotalWords})
+                        <span className="rounded-lg bg-orange-300/20 px-2 py-0.5 font-dana text-orange-500 dark:bg-orange-300/15 dark:text-orange-200">
+                          {finalTotalWords}
                         </span>
                       )}
                     </div>
+                    <span className="shrink-0 text-orange-400 dark:text-orange-300">
+                      {formatMoney(order.total)}
+                    </span>
                   </div>
                 </div>
               </div>
