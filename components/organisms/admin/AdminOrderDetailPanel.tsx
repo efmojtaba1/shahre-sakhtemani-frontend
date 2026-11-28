@@ -35,6 +35,7 @@ import {
 import { useAdminOrder } from "@/hooks/queries/use-admin-panel";
 import { useAdminSupplier } from "@/hooks/queries/use-admin-suppliers";
 import { adminOrderStatusSuccessMessage } from "@/lib/admin-order-status";
+import { numberToPersianWords } from "@/lib/persian-words";
 import {
   ADMIN_ACTION_NEUTRAL,
   adminActionGrowClass,
@@ -306,6 +307,13 @@ export function AdminOrderDetailPanel({
       })),
     [order?.items]
   );
+
+  // مبلغ نهایی به حروف فارسی — فقط در زبان فارسی
+  const finalTotalWords = useMemo(() => {
+    if (locale !== "fa") return null;
+    const words = numberToPersianWords(Number(order?.total ?? 0));
+    return words ? `${words} ${unitLabel}` : null;
+  }, [locale, order?.total, unitLabel]);
 
   // جمع کل اقلام سفارش (unit_price × quantity)
   const orderItemsTotal = useMemo(
@@ -716,11 +724,19 @@ export function AdminOrderDetailPanel({
                       <span>{formatMoney(order.tax_amount ?? 0)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
-                    <span>{t("admin.posFinal")}</span>
-                    <span className="text-orange-400 dark:text-orange-300">
-                      {formatMoney(order.total)}
-                    </span>
+                  <div className="flex justify-between gap-2 border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
+                    <span className="shrink-0">{t("admin.posFinal")}</span>
+                    {/* مبلغ به حروف — دسکتاپ کنار مبلغ داخل پرانتز، موبایل ردیف بعد */}
+                    <div className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1.5 max-lg:flex-col max-lg:items-end">
+                      <span className="text-orange-400 dark:text-orange-300">
+                        {formatMoney(order.total)}
+                      </span>
+                      {finalTotalWords && (
+                        <span className="text-[0.78em] font-dana font-normal text-gray-500 dark:text-gray-300 max-lg:text-[0.85em]">
+                          ({finalTotalWords})
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
