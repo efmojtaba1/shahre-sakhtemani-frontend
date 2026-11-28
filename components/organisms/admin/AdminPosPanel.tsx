@@ -3089,7 +3089,15 @@ export function AdminPosPanel() {
         ref={cartSectionRef}
         className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10"
       >
-        <div className="admin-list-scroller-hidden min-h-[8rem] flex-1 overflow-x-auto overflow-y-auto lg:min-h-0">
+        <div className="relative flex min-h-[8rem] flex-1 flex-col lg:min-h-0">
+          {/* پیام سبد خالی: لایهٔ جداگانه روی همین ناحیه (بیرون از اسکرول‌کانتینر)
+              تا همیشه دقیقاً وسط بخش سبد بنشیند و با اسکرول جابه‌جا نشود. */}
+          {cart.length === 0 && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4 pt-[41px]">
+              <span className="text-center text-sm text-gray-400">{t("admin.posCartEmpty")}</span>
+            </div>
+          )}
+          <div className="admin-list-scroller-hidden flex-1 overflow-x-auto overflow-y-auto">
             <table className="w-full min-w-[760px] border-collapse text-sm font-dana">
               <colgroup>
                 <col className="w-[44px]" />
@@ -3120,16 +3128,7 @@ export function AdminPosPanel() {
                 </tr>
               </thead>
               <tbody>
-                {cart.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="p-0">
-                      {/* سازمان‌دهی افقی جدول پیام را جابه‌جا می‌کرد؛ پیام به‌صورت مرکزی روی باکس سبد می‌نشیند */}
-                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                        <span className="text-sm text-gray-400">{t("admin.posCartEmpty")}</span>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
+                {cart.length === 0 ? null : (
                   cart.map((item, index) => (
                     <tr key={item.variationId} className="border-t border-gray-100 dark:border-white/10">
                       <td className="px-3 py-2.5 text-center align-middle text-sm text-gray-500">{formatIntegerDigits(index + 1, locale)}</td>
@@ -3263,6 +3262,7 @@ export function AdminPosPanel() {
                 )}
               </tbody>
             </table>
+          </div>
         </div>
 
         {/* پرداخت‌ها — در پیش‌فاکتور فقط جمع‌بندی نمایش داده می‌شود */}
