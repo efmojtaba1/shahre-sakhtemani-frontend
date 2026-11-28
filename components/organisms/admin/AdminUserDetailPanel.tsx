@@ -374,14 +374,21 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          <div className="flex shrink-0 flex-col space-y-1">
+          <div
+            className={`flex min-h-0 flex-col space-y-1 ${
+              // نقشهای بدون دکمهٔ مدارک: فیلد آدرس مابقی فضای فرم را پر میکند
+              isDocumentRole ? "shrink-0" : "flex-1"
+            }`}
+          >
             <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
               {t("admin.address")}
             </label>
             <textarea
               readOnly
               value={displayValue(user.street_address)}
-              className={READONLY_TEXTAREA_CLASS}
+              className={`${READONLY_TEXTAREA_CLASS} ${
+                isDocumentRole ? "" : "min-h-14 flex-1 resize-none"
+              }`}
             />
           </div>
 
