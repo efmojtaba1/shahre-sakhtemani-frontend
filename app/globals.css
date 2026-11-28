@@ -278,6 +278,8 @@ body {
   [role="button"]:not(:disabled),
   a[href],
   select:not(:disabled),
+  option:not(:disabled),
+  [role="option"]:not([aria-disabled="true"]),
   summary,
   label:has(input:not([type="hidden"])),
   input[type="checkbox"],
@@ -285,6 +287,10 @@ body {
   input[type="submit"],
   input[type="file"] {
     cursor: pointer;
+  }
+  option:disabled,
+  [role="option"][aria-disabled="true"] {
+    cursor: not-allowed;
   }
   button:disabled,
   [role="button"][aria-disabled="true"] {
