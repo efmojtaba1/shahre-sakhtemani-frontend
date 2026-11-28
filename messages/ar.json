@@ -530,8 +530,8 @@
     "orderItems": "عناصر الطلب",
     "orderItemName": "المنتج",
     "orderItemQty": "الكمية",
-    "orderItemUnitPrice": "سعر الوحدة",
-    "orderItemLineTotal": "مجموع السطر",
+    "orderItemUnitPrice": "السعر",
+    "orderItemLineTotal": "المجموع",
     "trackingModal": {
       "title": "إدخال رمز التتبع البريدي",
       "description": "لتغيير الحالة إلى «تم الشحن»، أدخل رمز التتبع أو امسحه بالباركود.",

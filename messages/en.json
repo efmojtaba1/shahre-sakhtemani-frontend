@@ -530,8 +530,8 @@
     "orderItems": "Order items",
     "orderItemName": "Product",
     "orderItemQty": "Qty",
-    "orderItemUnitPrice": "Unit price",
-    "orderItemLineTotal": "Line total",
+    "orderItemUnitPrice": "Unit",
+    "orderItemLineTotal": "Total",
     "trackingModal": {
       "title": "Enter postal tracking code",
       "description": "To mark the order as shipped, enter or scan the tracking code.",

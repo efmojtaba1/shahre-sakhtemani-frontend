@@ -139,17 +139,23 @@ function deliverySlotLabel(
   return label === key ? "—" : label;
 }
 
-function moneyColumnHeader(title: string, unitLabel: string): ReactNode {
-  const withUnit = `${title}(${unitLabel})`;
-  // موبایل: واحد در خط دوم (همان الگوی قبل)، دسکتاپ: در همان خط داخل پرانتز
+function moneyColumnHeader(
+  title: string,
+  unitLabel: string,
+  showUnit: boolean
+): ReactNode {
+  // «فی» بدون واحد است؛ «جمع» واحدش داخل پرانتز نمایش داده میشود.
+  const desktop = showUnit ? `${title} (${unitLabel})` : title;
   return (
     <>
-      <span className="hidden whitespace-nowrap lg:inline">{withUnit}</span>
+      <span className="hidden whitespace-nowrap lg:inline">{desktop}</span>
       <span className="flex flex-col items-center gap-0.5 leading-tight lg:hidden">
         <span>{title}</span>
-        <span className="text-[10px] font-dana font-normal text-gray-500 dark:text-gray-400">
-          ({unitLabel})
-        </span>
+        {showUnit && (
+          <span className="text-[10px] font-dana font-normal text-gray-500 dark:text-gray-400">
+            ({unitLabel})
+          </span>
+        )}
       </span>
     </>
   );
@@ -340,7 +346,7 @@ export function AdminOrderDetailPanel({
       },
       {
         key: "unit_price",
-        header: moneyColumnHeader(t("admin.orderItemUnitPrice"), unitLabel),
+        header: moneyColumnHeader(t("admin.orderItemUnitPrice"), unitLabel, false),
         align: "center" as const,
         className:
           "lg:w-[130px] lg:min-w-[130px] max-lg:w-[22%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs max-lg:whitespace-nowrap",
@@ -374,7 +380,8 @@ export function AdminOrderDetailPanel({
         key: "line_total",
         header: moneyColumnHeader(
           t("admin.orderItemLineTotal"),
-          unitLabel
+          unitLabel,
+          true
         ),
         align: "center" as const,
         className:

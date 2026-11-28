@@ -529,8 +529,8 @@
     "orderItems": "اقلام سفارش",
     "orderItemName": "محصول",
     "orderItemQty": "تعداد",
-    "orderItemUnitPrice": "قیمت واحد",
-    "orderItemLineTotal": "جمع ردیف",
+    "orderItemUnitPrice": "فی",
+    "orderItemLineTotal": "جمع",
     "trackingModal": {
       "title": "ثبت کد رهگیری پستی",
       "description": "برای تغییر وضعیت به «ارسال شده»، کد رهگیری را وارد یا با بارکدخوان اسکن کنید.",
