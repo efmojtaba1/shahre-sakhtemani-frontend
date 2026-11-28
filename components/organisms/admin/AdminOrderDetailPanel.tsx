@@ -27,7 +27,11 @@ import type {
 } from "@/types/admin-order";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
-import { formatAmountDigits } from "@/lib/i18n/format";
+import {
+  ensureDigitsForLocale,
+  formatAmountDigits,
+  formatIntegerDigits,
+} from "@/lib/i18n/format";
 import { useAdminOrder } from "@/hooks/queries/use-admin-panel";
 import { useAdminSupplier } from "@/hooks/queries/use-admin-suppliers";
 import { adminOrderStatusSuccessMessage } from "@/lib/admin-order-status";
@@ -101,6 +105,19 @@ function displayValue(value?: string | number | null) {
   if (value === undefined || value === null) return "—";
   const text = String(value).trim();
   return text ? text : "—";
+}
+
+/**
+ * شمارهٔ موبایل در فرم مشاهده سفارش: ابتدا ۳ رقم، فاصله، ۳ رقم، فاصله، ۴ رقم
+ * آخر — با ارقام فارسی وقتی زبان سایت fa است. همان الگوی فرم مشاهده کاربر.
+ */
+function displayMobile(mobile: string | null | undefined, locale: string): string {
+  const digits = String(mobile ?? "").replace(/\D/g, "");
+  if (!digits) return "—";
+  const grouped = digits.length === 11
+    ? `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`
+    : digits;
+  return ensureDigitsForLocale(grouped, locale as Parameters<typeof ensureDigitsForLocale>[1]);
 }
 
 /** بازهٔ تحویل ذخیره‌شده (09-12 | 12-17 | any) را به برچسب چندزبانه تبدیل می‌کند. */
@@ -344,8 +361,8 @@ export function AdminOrderDetailPanel({
         className:
           "max-lg:w-[14%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminOrderItem & { id: number }) => (
-          <span dir="ltr" className="inline-block tabular-nums max-lg:text-xs">
-            {displayValue(row.quantity)}
+          <span className="inline-block tabular-nums max-lg:text-xs">
+            {formatIntegerDigits(row.quantity, locale)}
           </span>
         ),
       },
@@ -418,7 +435,7 @@ export function AdminOrderDetailPanel({
               dir="ltr"
               className="inline-block min-w-0 truncate font-dana-medium text-sm tabular-nums text-zinc-600 dark:text-gray-300"
             >
-              {order.order_number}
+              {ensureDigitsForLocale(order.order_number, locale)}
             </span>
             {order.created_at && (
               <span className="hidden text-sm font-dana font-normal text-gray-500 dark:text-gray-400 lg:inline">
@@ -520,7 +537,7 @@ export function AdminOrderDetailPanel({
                 />
                 <Input
                   label={t("admin.customerMobile")}
-                  value={displayValue(order.customer_mobile)}
+                  value={displayMobile(order.customer_mobile, locale)}
                   readOnly
                   dir="ltr"
                   className={READONLY_FIELD_CLASS}
@@ -533,7 +550,7 @@ export function AdminOrderDetailPanel({
                 />
                 <Input
                   label={t("admin.recipientMobile")}
-                  value={displayValue(order.recipient_mobile)}
+                  value={displayMobile(order.recipient_mobile, locale)}
                   readOnly
                   dir="ltr"
                   className={READONLY_FIELD_CLASS}
@@ -722,7 +739,7 @@ function SupplierShipmentsStatusTable({
   rows: AdminSupplierShipmentStatus[];
   onSupplierClick: (supplierId: number) => void;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [itemsRow, setItemsRow] = useState<AdminSupplierShipmentStatus | null>(
     null
   );
@@ -777,7 +794,7 @@ function SupplierShipmentsStatusTable({
               dir="ltr"
               className="block min-w-0 truncate tabular-nums max-lg:text-xs"
             >
-              {row.tracking_code}
+              {ensureDigitsForLocale(row.tracking_code ?? "", locale)}
             </span>
           ) : (
             <span className="text-gray-400">—</span>
@@ -813,7 +830,7 @@ function SupplierShipmentsStatusTable({
         ),
       },
     ],
-    [t, onSupplierClick]
+    [t, locale, onSupplierClick]
   );
 
   return (
@@ -912,7 +929,7 @@ function SupplierInfoModal({
 }
 
 function ShipmentSupplierTab({ supplierId }: { supplierId?: number | null }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const id = supplierId ? String(supplierId) : "";
   const { data: app, isLoading } = useAdminSupplier(id);
   const [previewDoc, setPreviewDoc] = useState<SupplierDocument | null>(null);
@@ -947,7 +964,7 @@ function ShipmentSupplierTab({ supplierId }: { supplierId?: number | null }) {
         />
         <Input
           label={t("admin.mobile")}
-          value={displayValue(app.mobile)}
+          value={displayMobile(app.mobile, locale)}
           readOnly
           dir="ltr"
           className={READONLY_FIELD_CLASS}

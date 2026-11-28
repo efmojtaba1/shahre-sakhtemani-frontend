@@ -183,7 +183,9 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
     {
       key: "id",
       header: "شناسه",
-      render: (r: RefundRow) => <span dir="ltr">#{r.id}</span>,
+      render: (r: RefundRow) => (
+        <span dir="ltr">#{formatIntegerDigits(r.id, locale)}</span>
+      ),
     },
     {
       key: "amount",
@@ -196,7 +198,7 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
       render: (r: RefundRow) => (
         <span className="text-xs">
           {(r.items ?? [])
-            .map((i) => `#${i.order_item_id}×${formatIntegerDigits(i.quantity, locale)}`)
+            .map((i) => `#${formatIntegerDigits(i.order_item_id, locale)}×${formatIntegerDigits(i.quantity, locale)}`)
             .join("، ") || "—"}
         </span>
       ),
