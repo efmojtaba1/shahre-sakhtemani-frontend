@@ -615,17 +615,37 @@ function AdminUserCreatePanelForm({
     } catch (err) {
       const apiError = err as ApiError;
       const rawErrors = apiError.errors ?? {};
-      // شماره موبایل تکراری — به‌جای زیر فیلد، با Toast نمایش داده می‌شود
-      if (rawErrors.mobile || rawErrors.phone) {
-        setFieldErrors({});
-        toast.error(t("admin.userCreateMobileDuplicate"));
+      // خطاهای تکراری بودن موبایل و کد ملی: پیام تست را دقیقاً زیر فیلد
+      // مربوطه نشان میدهیم و فوکوس را همان فیلد میبریم تا کاربر بلافاصله
+      // بتواند مقدارش را ویرایش کند (پیام قدیمی موبایل با Toast میآمد).
+      const mobileDuplicate = Boolean(rawErrors.mobile || rawErrors.phone);
+      const nationalRawError = rawErrors.national_code?.[0] ?? "";
+      const nationalDuplicate =
+        nationalRawError.includes("قبلاً ثبت") ||
+        /already (been )?taken/i.test(nationalRawError);
+      if (mobileDuplicate || nationalDuplicate) {
+        const errors: UserCreateFieldErrors = {};
+        if (mobileDuplicate) {
+          errors.mobile = t("admin.userCreateMobileDuplicate");
+        }
+        if (nationalDuplicate) {
+          errors.national_code = t("admin.validation.nationalIdDuplicate");
+        }
+        setFieldErrors(errors);
+        const selector = mobileDuplicate
+          ? '[data-field="mobile"]'
+          : '[data-field="national_code"]';
+        // بعد از رندر پیام، فوکوس + انتخاب متن تا آمادهٔ تایپ مجدد باشد
+        requestAnimationFrame(() => {
+          const target = formRef.current?.querySelector<HTMLInputElement>(selector);
+          target?.focus();
+          target?.select();
+        });
         return;
       }
       const errors = Object.keys(rawErrors).length > 0 ? mapFieldErrors(rawErrors) : {};
       // کد ملی نامعتبر — پیام یکسان با اعتبارسنجی کلاینت؛ پیام خام سرور
-      // («کد ملی وارد شده معتبر نیست.» یا خطای دستکرهای دیگر) نمایش داده نمی‌شود.
-      // اگر خود کد از نظر الگوریتم درست باشد، پیام سرور می‌ماند تا تکراری‌بودن
-      // («این کد ملی قبلاً ثبت شده است.») از دست نرود.
+      // («کد ملی وارد شده معتبر نیست.») نمایش داده نمیشود.
       if (rawErrors.national_code && Object.keys(rawErrors).length > 0) {
         const nationalInvalid =
           nationalCode.trim().length > 0 &&
@@ -708,6 +728,7 @@ function AdminUserCreatePanelForm({
                 data-field="name"
               />
               <Input
+                data-field="mobile"
                 label={t("admin.mobile")}
                 value={phoneDisplayValue(mobile, locale)}
                 autoFocus={focusMobileOnMount && !isEditing}
@@ -729,6 +750,7 @@ function AdminUserCreatePanelForm({
                 }}
               />
               <Input
+                data-field="national_code"
                 label={t("admin.nationalId")}
                 value={ensureDigitsForLocale(nationalCode, locale)}
                 dir="ltr"

@@ -145,15 +145,23 @@ function moneyColumnHeader(
   showUnit: boolean
 ): ReactNode {
   // «فی» بدون واحد است؛ «جمع» واحدش داخل پرانتز نمایش داده میشود.
-  const desktop = showUnit ? `${title} (${unitLabel})` : title;
+  const withUnit = showUnit ? (
+    <>
+      {title} <span className="text-[0.8em]">(</span> {unitLabel}{" "}
+      <span className="text-[0.8em]">)</span>
+    </>
+  ) : (
+    title
+  );
   return (
     <>
-      <span className="hidden whitespace-nowrap lg:inline">{desktop}</span>
+      <span className="hidden whitespace-nowrap lg:inline">{withUnit}</span>
       <span className="flex flex-col items-center gap-0.5 leading-tight lg:hidden">
         <span>{title}</span>
         {showUnit && (
           <span className="text-[10px] font-dana font-normal text-gray-500 dark:text-gray-400">
-            ({unitLabel})
+            <span className="text-[0.8em]">(</span> {unitLabel}{" "}
+            <span className="text-[0.8em]">)</span>
           </span>
         )}
       </span>

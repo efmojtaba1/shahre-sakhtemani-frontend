@@ -751,6 +751,7 @@
       "addressRequired": "آدرس الزامی است",
       "nationalIdRequired": "کد ملی الزامی است",
       "nationalIdInvalid": "کد ملی معتبر نیست",
+      "nationalIdDuplicate": "این کد ملی قبلاً ثبت شده است.",
       "postalCodeInvalid": "کد پستی باید ۱۰ رقم باشد.",
       "secondaryPhoneInvalid": "شماره تماس دوم معتبر نیست.",
       "cooperationRequired": "زمینه همکاری را انتخاب کنید",

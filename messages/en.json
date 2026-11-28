@@ -752,6 +752,7 @@
       "addressRequired": "Address is required",
       "nationalIdRequired": "National ID is required",
       "nationalIdInvalid": "The national ID is not valid",
+      "nationalIdDuplicate": "This national ID is already registered.",
       "postalCodeInvalid": "The postal code must contain 10 digits.",
       "secondaryPhoneInvalid": "The secondary phone number is not valid.",
       "cooperationRequired": "Select a cooperation area",

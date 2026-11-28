@@ -718,6 +718,7 @@
       "addressRequired": "العنوان مطلوب",
       "nationalIdRequired": "رقم الهوية مطلوب",
       "nationalIdInvalid": "الرقم الوطني غير صالح",
+      "nationalIdDuplicate": "هذا الرقم الوطني مسجل بالفعل.",
       "postalCodeInvalid": "يجب أن يتكون الرمز البريدي من 10 أرقام.",
       "secondaryPhoneInvalid": "رقم الهاتف الثاني غير صالح.",
       "cooperationRequired": "يرجى اختيار مجال التعاون",
