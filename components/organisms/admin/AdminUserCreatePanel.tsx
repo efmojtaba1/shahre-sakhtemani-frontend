@@ -624,9 +624,8 @@ function AdminUserCreatePanelForm({
     } catch (err) {
       const apiError = err as ApiError;
       const rawErrors = apiError.errors ?? {};
-      // خطاهای تکراری بودن موبایل و کد ملی: پیام تست را دقیقاً زیر فیلد
-      // مربوطه نشان میدهیم و فوکوس را همان فیلد میبریم تا کاربر بلافاصله
-      // بتواند مقدارش را ویرایش کند (پیام قدیمی موبایل با Toast میآمد).
+      // خطاهای تکراری موبايل / کد ملی / ايميل: پیام تست (Toast) نمایش داده
+      // میشود، سپس فوکوس به فیلد مربوطه میرود تا اصلاحش سريع باشد.
       const mobileDuplicate = Boolean(rawErrors.mobile || rawErrors.phone);
       const nationalRawError = rawErrors.national_code?.[0] ?? "";
       const nationalDuplicate =
@@ -644,23 +643,20 @@ function AdminUserCreatePanelForm({
         if (emailDuplicate) {
           errors.email = t("admin.userCreateEmailDuplicateForOther");
         }
-        // در ویرایش مشتری این خطاها به‌صورت توست نمایش داده می‌شوند، نه زیر فیلد.
-        if (isEditing) {
-          setFieldErrors({});
-          const messages = Object.values(errors).filter(Boolean) as string[];
-          if (messages.length > 1) {
-            toast.error(
-              <div className="flex flex-col gap-1">
-                {messages.map((message) => (
-                  <span key={message}>{message}</span>
-                ))}
-              </div>
-            );
-          } else if (messages[0]) {
-            toast.error(messages[0]);
-          }
-        } else {
-          setFieldErrors(errors);
+        // خطاهای تکراری (موبایل / کد ملی / ایمیل) در ایجاد و ویرایش بهصورت
+        // پیام تست (Toast) نمایش داده میشوند — نه متن زیر همان فیلد.
+        setFieldErrors({});
+        const messages = Object.values(errors).filter(Boolean) as string[];
+        if (messages.length > 1) {
+          toast.error(
+            <div className="flex flex-col gap-1">
+              {messages.map((message) => (
+                <span key={message}>{message}</span>
+              ))}
+            </div>
+          );
+        } else if (messages[0]) {
+          toast.error(messages[0]);
         }
         const selector = mobileDuplicate
           ? '[data-field="mobile"]'
