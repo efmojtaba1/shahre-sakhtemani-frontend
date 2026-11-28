@@ -13,10 +13,7 @@ import {
   adminUserDocumentSlotLabel,
   adminUserDocumentSlots,
 } from "@/lib/admin-user-document-slots";
-import {
-  ADMIN_USER_CREATE_ACTION_BUTTON_CLASS,
-  ADMIN_USER_DIVIDER_CLASS,
-} from "@/lib/admin-user-panel-layout";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 
 interface AdminUserDocumentActionsProps {
   userId: number;
@@ -118,10 +115,8 @@ export function AdminUserDocumentActions({
 
   return (
     <>
-      <div className={`shrink-0 border-t pt-2.5 ${ADMIN_USER_DIVIDER_CLASS}`}>
-        <p className="mb-2 text-sm font-dana-medium text-zinc-700 dark:text-white">
-          {t("admin.documents")}
-        </p>
+      {/* بدون لیبل و خط جداکننده — دکمه‌ها مستقیم در ادامهٔ فرم میآیند */}
+      <div className="shrink-0">
         <div
           className="grid gap-2"
           style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
