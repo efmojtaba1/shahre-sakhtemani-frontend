@@ -16,7 +16,6 @@ import {
   AdminRefundCreateModal,
   AdminRefundsPanel,
 } from "@/components/organisms/admin/AdminRefundsPanel";
-import { Button } from "@/components/atoms/Button";
 import { AdminShipmentItemsModal } from "@/components/molecules/admin/AdminShipmentItemsModal";
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -32,6 +31,11 @@ import { formatAmountDigits } from "@/lib/i18n/format";
 import { useAdminOrder } from "@/hooks/queries/use-admin-panel";
 import { useAdminSupplier } from "@/hooks/queries/use-admin-suppliers";
 import { adminOrderStatusSuccessMessage } from "@/lib/admin-order-status";
+import {
+  ADMIN_ACTION_NEUTRAL,
+  adminActionGrowClass,
+  adminTableActionsRowClass,
+} from "@/lib/admin-action-button-styles";
 import { ADMIN_PANEL_INNER_FILL_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import type { OrderStatus } from "@/types/models";
@@ -435,21 +439,25 @@ export function AdminOrderDetailPanel({
           {activeTab === "adjustments" ? (
             // در تب اصلاح/مرجوعی، اکشن‌های وضعیت سفارش جایش را یک دکمهٔ منطبق با
             // زیرتب فعال می‌گیرد: «ثبت اصلاحیه» یا «ثبت مرجوعی».
-            adjustmentView === "adjustment" ? (
-              <Button
-                className="!py-2 !px-4 !text-sm"
-                onClick={() => setAdjustmentModalOpen(true)}
-              >
-                {t("admin.orderAdjustmentNew")}
-              </Button>
-            ) : (
-              <Button
-                className="!py-2 !px-4 !text-sm"
-                onClick={() => setRefundModalOpen(true)}
-              >
-                {t("admin.orderRefundNew")}
-              </Button>
-            )
+            <div className={adminTableActionsRowClass(false)}>
+              {adjustmentView === "adjustment" ? (
+                <button
+                  type="button"
+                  onClick={() => setAdjustmentModalOpen(true)}
+                  className={`${ADMIN_ACTION_NEUTRAL} ${adminActionGrowClass(false)}`}
+                >
+                  {t("admin.orderAdjustmentNew")}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setRefundModalOpen(true)}
+                  className={`${ADMIN_ACTION_NEUTRAL} ${adminActionGrowClass(false)}`}
+                >
+                  {t("admin.orderRefundNew")}
+                </button>
+              )}
+            </div>
           ) : (
             <AdminOrderStatusActions
               orderId={order.id}
