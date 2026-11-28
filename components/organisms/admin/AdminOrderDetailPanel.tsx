@@ -109,14 +109,14 @@ function displayValue(value?: string | number | null) {
 }
 
 /**
- * شمارهٔ موبایل در فرم مشاهده سفارش: ابتدا ۳ رقم، فاصله، ۳ رقم، فاصله، ۴ رقم
- * آخر — با ارقام فارسی وقتی زبان سایت fa است. همان الگوی فرم مشاهده کاربر.
+ * شمارهٔ موبایل در فرم مشاهده سفارش: ابتدا ۴ رقم، فاصله، ۳ رقم، فاصله، ۴ رقم
+ * آخر — با ارقام فارسی وقتی زبان سایت fa است.
  */
 function displayMobile(mobile: string | null | undefined, locale: string): string {
   const digits = String(mobile ?? "").replace(/\D/g, "");
   if (!digits) return "—";
   const grouped = digits.length === 11
-    ? `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`
+    ? `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`
     : digits;
   return ensureDigitsForLocale(grouped, locale as Parameters<typeof ensureDigitsForLocale>[1]);
 }
