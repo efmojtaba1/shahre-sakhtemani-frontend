@@ -136,7 +136,7 @@ function generatePayoutReference(): string {
  */
 export function AdminPosPanel() {
   const { t, locale } = useLocale();
-  const { formatMoney, unitLabel } = useCurrency();
+  const { formatMoney, formatMoneyNoUnit, unitLabel } = useCurrency();
 
   // ── state ──
   const [search, setSearch] = useState("");
@@ -3109,7 +3109,7 @@ export function AdminPosPanel() {
               </colgroup>
               <thead>
                 <tr>
-                  {["ردیف", t("admin.orderItemName"), t("admin.posPrice"), t("admin.posQty"), "نوع تخفیف", t("admin.posDiscount"), t("admin.posTotal"), ""].map((heading, index) => (
+                  {["ردیف", t("admin.orderItemName"), t("admin.posPrice"), t("admin.posQty"), "نوع تخفیف", t("admin.posDiscount"), `${t("admin.posTotal")} ( ${unitLabel} )`, ""].map((heading, index) => (
                     <th
                       key={`${heading}-${index}`}
                       className={`admin-table-sticky-th sticky top-0 z-20 bg-gray-50 px-3 py-2.5 ${index === 1 ? "text-start" : "text-center"} align-middle font-dana-medium whitespace-nowrap text-zinc-600 dark:bg-zinc-800 dark:text-gray-300${index === 0 ? " rounded-tr-[15px]" : ""}${index === 7 ? " rounded-tl-[15px]" : ""}`}
@@ -3251,7 +3251,7 @@ export function AdminPosPanel() {
                         />
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle font-dana-demibold text-sm text-zinc-700 dark:text-white">
-                        {formatMoney(item.unitPrice * item.qty - (item.discountType === "percent" ? (item.unitPrice * item.qty * Math.min(item.discount, 100)) / 100 : Math.min(item.discount, item.unitPrice * item.qty)))}
+                        {formatMoneyNoUnit(item.unitPrice * item.qty - (item.discountType === "percent" ? (item.unitPrice * item.qty * Math.min(item.discount, 100)) / 100 : Math.min(item.discount, item.unitPrice * item.qty)))}
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle">
                         <button type="button" onClick={() => removeCartItem(item.variationId)} className="text-red-400 transition hover:text-red-600" aria-label={t("admin.posRemove")}>
