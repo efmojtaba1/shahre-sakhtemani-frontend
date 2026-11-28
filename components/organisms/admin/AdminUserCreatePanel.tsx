@@ -487,6 +487,7 @@ function AdminUserCreatePanelForm({
 
   const emailField = (
     <Input
+      data-field="email"
       label={t("admin.email")}
       value={email}
       dir="ltr"
@@ -623,7 +624,8 @@ function AdminUserCreatePanelForm({
       const nationalDuplicate =
         nationalRawError.includes("قبلاً ثبت") ||
         /already (been )?taken/i.test(nationalRawError);
-      if (mobileDuplicate || nationalDuplicate) {
+      const emailDuplicate = Boolean(rawErrors.email);
+      if (mobileDuplicate || nationalDuplicate || emailDuplicate) {
         const errors: UserCreateFieldErrors = {};
         if (mobileDuplicate) {
           errors.mobile = t("admin.userCreateMobileDuplicate");
@@ -631,10 +633,15 @@ function AdminUserCreatePanelForm({
         if (nationalDuplicate) {
           errors.national_code = t("admin.validation.nationalIdDuplicate");
         }
+        if (emailDuplicate) {
+          errors.email = t("admin.userCreateEmailDuplicateForOther");
+        }
         setFieldErrors(errors);
         const selector = mobileDuplicate
           ? '[data-field="mobile"]'
-          : '[data-field="national_code"]';
+          : nationalDuplicate
+            ? '[data-field="national_code"]'
+            : '[data-field="email"]';
         // بعد از رندر پیام، فوکوس + انتخاب متن تا آمادهٔ تایپ مجدد باشد
         requestAnimationFrame(() => {
           const target = formRef.current?.querySelector<HTMLInputElement>(selector);

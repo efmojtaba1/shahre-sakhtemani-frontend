@@ -735,6 +735,7 @@
     "createUserSectionInfo": "اطلاعات کاربر",
     "userCreateValidation": "نام و ایمیل الزامی است",
     "userCreateEmailDuplicate": "این ایمیل قبلاً ثبت شده است.",
+    "userCreateEmailDuplicateForOther": "این ایمیل قبلاً برای مشتری دیگری ثبت شده است.",
     "userCreateMobileDuplicate": "این شماره موبایل قبلاً ثبت شده است.",
     "userCreateSuccess": "کاربر جدید با موفقیت ایجاد شد.",
     "userUpdateSuccess": "اطلاعات کاربر با موفقیت به‌روزرسانی شد.",

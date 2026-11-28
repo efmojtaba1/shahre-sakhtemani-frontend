@@ -735,6 +735,8 @@
     "roleUser": "مستخدم عادي",
     "roleAdmin": "مدير",
     "nationalId": "الرقم الوطني",
+    "userCreateEmailDuplicateForOther": "هذا البريد مسجل بالفعل لعميل آخر.",
+    "userCreateEmailDuplicate": "هذا البريد مسجل بالفعل.",
     "secondaryPhone": "رقم الاتصال للطوارئ",
     "roleSuperAdmin": "المدير الأعلى",
     "superAdminViewInfo": "عرض معلومات المدير الأعلى",

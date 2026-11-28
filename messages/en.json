@@ -736,6 +736,7 @@
     "createUserSectionInfo": "User information",
     "userCreateValidation": "Name and email are required",
     "userCreateEmailDuplicate": "This email is already registered.",
+    "userCreateEmailDuplicateForOther": "This email is already registered for another customer.",
     "userCreateMobileDuplicate": "This mobile number is already registered.",
     "userCreateSuccess": "New user created successfully.",
     "userUpdateSuccess": "User updated successfully.",
