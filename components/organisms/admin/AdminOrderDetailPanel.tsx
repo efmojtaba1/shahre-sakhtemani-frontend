@@ -729,7 +729,7 @@ export function AdminOrderDetailPanel({
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <span className="shrink-0">{t("admin.posFinal")}</span>
                       {finalTotalWords && (
-                        <span className="rounded-lg bg-orange-300/20 px-2 py-0.5 font-dana text-orange-500 dark:bg-orange-300/15 dark:text-orange-200">
+                        <span className="inline-flex items-center justify-center rounded-lg bg-orange-300/20 px-2.5 py-1 text-center font-dana leading-[1.6] text-orange-500 dark:bg-orange-300/15 dark:text-orange-200">
                           {finalTotalWords}
                         </span>
                       )}
