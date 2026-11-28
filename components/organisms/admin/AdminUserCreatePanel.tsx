@@ -687,7 +687,11 @@ function AdminUserCreatePanelForm({
       </div>
 
       <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
-        <div className={ADMIN_USER_CREATE_INNER_CLASS}>
+        <div
+          className={`${ADMIN_USER_CREATE_INNER_CLASS} ${
+            showDocumentUploads ? "admin-user-create-doc-layout" : ""
+          }`}
+        >
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
             <div
               className={
@@ -841,10 +845,6 @@ function AdminUserCreatePanelForm({
                 }
                 aria-invalid={addressInvalid || undefined}
                 className={`${addressFieldClass} ${
-                  // هوشمند: وقتی دکمههای آپلود مدارک ظاهر میشوند، ارتفاع آدرس
-                  // کاهش مییابد تا کل فرم در پنل ثابت بماند و اسکرول نخورد.
-                  showDocumentUploads ? "!h-10 !min-h-10" : ""
-                } ${
                   addressInvalid
                     ? `border-red-500 placeholder:text-red-500 dark:placeholder:text-red-400 ${inlineErrorInputClass(localeDir)}`
                     : ""
