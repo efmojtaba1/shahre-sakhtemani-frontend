@@ -861,7 +861,19 @@ function AdminUserCreatePanelForm({
             می‌گرفتند. حالا در همهٔ نقش‌ها چسبیده به پایین پنل و بلافاصله بالای
             دکمهٔ ایجاد هستند و بدنه فقط فیلدها را اسکرول می‌کند.
           */}
-          <div className={`flex shrink-0 flex-col gap-2 border-t pt-2 ${ADMIN_USER_DIVIDER_CLASS}`}>
+          {/*
+            وقتی دکمه‌های آپلود مدارک نمایش داده می‌شوند، خط جداکنندهٔ بالای این
+            بلوک حذف می‌شود: خودِ دکمه‌ها بلوک مستقلی هستند و خط اضافه فقط
+            فرم را شلوغ می‌کند. بدون دکمه‌های مدارک، خط جداکنندهٔ بالای دکمهٔ
+            ثبت/ذخیره همان‌جا می‌ماند.
+          */}
+          <div
+            className={`flex shrink-0 flex-col gap-2 pt-2 ${
+              showDocumentUploads && docButtons.length > 0
+                ? ""
+                : `border-t ${ADMIN_USER_DIVIDER_CLASS}`
+            }`}
+          >
             {showDocumentUploads && docButtons.length > 0 && (
               <div
                 className={USER_CREATE_DOC_BUTTONS_CLASS}
