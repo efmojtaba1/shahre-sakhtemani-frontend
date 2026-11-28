@@ -1268,6 +1268,13 @@ html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast-
   font-size: 0.75rem;
 }
 
+/* در تب اصلاحیه/مرجوعیِ فرم مشاهده سفارش، فونت هدر جدول باید هم‌اندازهٔ
+   سایر جدول‌های همان فرم (text-sm = 0.875rem) باشد، نه 0.75rem پنل‌های مالی. */
+.admin-finance-ui.admin-order-adjustment-ui table th,
+.admin-finance-ui.admin-order-adjustment-ui table td {
+  font-size: 0.875rem;
+}
+
 .admin-finance-ui button:not(.admin-action-btn) {
   font-family: var(--font-dana, inherit);
 }
