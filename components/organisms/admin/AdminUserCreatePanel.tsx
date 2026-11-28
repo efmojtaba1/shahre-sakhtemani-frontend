@@ -327,15 +327,11 @@ function AdminUserCreatePanelForm({
     t,
     roleOptions.find((o) => o.id === role)?.name ?? ""
   );
-  const uploadedDocumentTypes = new Set(
-    (editUser?.documents ?? []).map((doc) => doc.type)
-  );
-  const missingDocuments = currentDocumentSlots.some(
-    (slot) => !uploadedDocumentTypes.has(slot.type)
-  );
-  const showDocumentUploads =
-    currentDocumentSlots.length > 0 &&
-    (!isEditing || role !== editUser?.role || missingDocuments);
+  // نقش انتخابی مرجع است — مقدار editUser.role گاهی نام نمایشی/متفاوت است
+  // (مثلاً «customer» در لیست نقشها در برابر «user» در رکورد کاربر)، بههمین
+  // دلیل مقایسه با آن قابل اعتماد نیست. هر نقشی که نیاز به مدرک دارد دکمههای
+  // آپلودش را نشان میدهد — هم هنگام ایجاد و هم هنگام ویرایش.
+  const showDocumentUploads = currentDocumentSlots.length > 0;
   const docButtons = !showDocumentUploads
     ? []
     : currentDocumentSlots.map((slot) => ({

@@ -1977,6 +1977,7 @@ export function AdminPosPanel() {
     return (
       <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
         <AdminUserCreatePanel
+          key={editingCustomerProfile ? `edit-${editingCustomerProfileUser?.id ?? "loading"}` : "create"}
           initialValues={
             editingCustomerProfile
               ? undefined
