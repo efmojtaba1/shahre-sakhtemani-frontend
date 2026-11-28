@@ -1991,6 +1991,7 @@ export function AdminPosPanel() {
               : t("admin.posCreateCustomerAndContinue")
           }
           optionalCredentials
+          lockRole
           onBack={() => {
             setShowCreateCustomer(false);
             setEditingCustomerProfile(false);

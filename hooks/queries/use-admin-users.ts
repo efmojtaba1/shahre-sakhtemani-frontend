@@ -122,8 +122,9 @@ export function useCreateAdminUser() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (body: CreateAdminUserBody) => {
-      const data = await queryFetch<{ data: MockAdminUser }>("/backend/admin/users", {
+    mutationFn: async ({ body, posCustomer = false }: { body: CreateAdminUserBody; posCustomer?: boolean }) => {
+      const data = await queryFetch<{ data: MockAdminUser }>(
+        posCustomer ? "/backend/admin/pos/customers" : "/backend/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -141,7 +142,7 @@ export function useCreateAdminUserWithDocuments() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ body, documents }: { body: CreateAdminUserBody; documents: Record<string, File> }) => {
+    mutationFn: async ({ body, documents, posCustomer = false }: { body: CreateAdminUserBody; documents: Record<string, File>; posCustomer?: boolean }) => {
       const fd = new FormData();
       for (const [key, value] of Object.entries(body)) {
         if (value !== undefined && value !== null) fd.append(key, String(value));
@@ -149,7 +150,8 @@ export function useCreateAdminUserWithDocuments() {
       for (const [type, file] of Object.entries(documents)) {
         fd.append(`documents[${type}]`, file);
       }
-      const data = await queryFetch<{ data: MockAdminUser }>("/backend/admin/users", {
+      const data = await queryFetch<{ data: MockAdminUser }>(
+        posCustomer ? "/backend/admin/pos/customers" : "/backend/admin/users", {
         method: "POST",
         body: fd,
       });

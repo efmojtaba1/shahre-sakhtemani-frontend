@@ -62,6 +62,11 @@ interface AdminUserCreatePanelProps {
   editTitleKey?: string;
   /** (deprecated) قبلاً ایمیل/رمز را اختیاری می‌کرد؛ حالا در همه حالت‌ها اختیاری‌اند - برای سازگاری POS حفظ شده */
   optionalCredentials?: boolean;
+  /**
+   * قفل کردن نقش (فرم فروش حضوری): نقش فقط نمایش داده میشود، نه انتخابپذیر
+   * است و نه در payload ارسال میشود — اپراتور POS نمیتواند مشتری را ارتقا دهد.
+   */
+  lockRole?: boolean;
 }
 
 type UserCreateFieldKey =
@@ -204,6 +209,7 @@ function AdminUserCreatePanelForm({
   focusFirstEmptyOnMount,
   editTitleKey = "admin.editUserTitle",
   restoreDraft,
+  lockRole = false,
 }: AdminUserCreatePanelProps & { restoreDraft: boolean }) {
   const { t, dir: localeDir, locale } = useLocale();
   const create = useCreateAdminUser();
@@ -587,7 +593,9 @@ function AdminUserCreatePanelForm({
       city: location.cityName.trim() || undefined,
       postal_code: isEditing ? postalCode.trim() || null : postalCode.trim() || undefined,
       street_address: isEditing ? streetAddress.trim() || null : streetAddress.trim() || undefined,
-      role,
+      // در حالت POS نقش اصلاً ارسال نمیشود — بکاند اندپوینت اختصاصی هم
+      // نقش را «کاربر عادی» تحمیل میکند (دو لایهٔ دفاعی).
+      ...(lockRole ? {} : { role }),
       shop_name: isPartnerRole ? shopName.trim() : undefined,
     };
 
@@ -598,8 +606,8 @@ function AdminUserCreatePanelForm({
           ? await updateWithDocs.mutateAsync({ userId: editUser.id, body, documents })
           : await update.mutateAsync({ userId: editUser.id, body })
         : hasDocuments
-          ? await createWithDocs.mutateAsync({ body, documents })
-          : await create.mutateAsync(body);
+          ? await createWithDocs.mutateAsync({ body, documents, posCustomer: lockRole })
+          : await create.mutateAsync({ body, posCustomer: lockRole });
       onCreated(savedUser);
       try {
         window.sessionStorage.removeItem(USER_CREATE_DRAFT_KEY);
@@ -795,20 +803,29 @@ function AdminUserCreatePanelForm({
               {/* نقش — لیست پایین‌افتادنی در هر دو حالت (ایجاد و ویرایش)؛
                   در ویرایش هم نقش‌های تعریف‌شده انتخاب‌شدنی است و با ذخیره
                   به بک‌اند می‌رود. رکورد مدیر ارشد قابل ویرایش نیست. */}
-              <SearchableSelect
-                label={t("admin.role")}
-                options={roleOptions}
-                value={roleOptions.find((o) => o.id === role)?.name ?? adminUserRoleLabel(role, t)}
-                selectedId={role}
-                onChange={(_n, id) => {
-                  const nextRole = typeof id === "string" ? id : "user";
-                  setRole(nextRole);
-                  setDocuments({});
-                  if (fieldErrors.shop_name) clearFieldError("shop_name");
-                }}
-                required={!isEditing}
-                disabled={isEditing && role === "super_admin"}
-              />
+              {lockRole ? (
+                <Input
+                  label={t("admin.role")}
+                  value={adminUserRoleLabel(isEditing ? editUser?.role ?? role : "user", t)}
+                  readOnly
+                  className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
+                />
+              ) : (
+                <SearchableSelect
+                  label={t("admin.role")}
+                  options={roleOptions}
+                  value={roleOptions.find((o) => o.id === role)?.name ?? adminUserRoleLabel(role, t)}
+                  selectedId={role}
+                  onChange={(_n, id) => {
+                    const nextRole = typeof id === "string" ? id : "user";
+                    setRole(nextRole);
+                    setDocuments({});
+                    if (fieldErrors.shop_name) clearFieldError("shop_name");
+                  }}
+                  required={!isEditing}
+                  disabled={isEditing && role === "super_admin"}
+                />
+              )}
               {/* ایمیل در ردیف اول کنار نقش — همان چیدمان ویرایش کاربر عادی.
                   در نقش‌های همکاری به ردیف دوم می‌رود (کنار نام فروشگاه). */}
               {!isPartnerRole && emailField}
