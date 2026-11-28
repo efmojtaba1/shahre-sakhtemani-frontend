@@ -20,6 +20,7 @@ import { AdminShipmentItemsModal } from "@/components/molecules/admin/AdminShipm
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import type {
   AdminOrderItem,
@@ -424,7 +425,7 @@ export function AdminOrderDetailPanel({
   );
 
   if (isLoading) {
-    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+    return <AdminLoadingState />;
   }
 
   if (!order) {
@@ -980,7 +981,7 @@ function ShipmentSupplierTab({ supplierId }: { supplierId?: number | null }) {
   }
 
   if (isLoading) {
-    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+    return <AdminLoadingState />;
   }
 
   if (!app) {

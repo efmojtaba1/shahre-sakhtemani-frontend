@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "react-toastify";
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
@@ -981,7 +982,7 @@ function AdminUserCreatePanelForm({
               className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
               {create.isPending || createWithDocs.isPending || update.isPending || updateWithDocs.isPending
-                ? t("common.saving")
+                ? <AdminLoadingState variant="dots" className="min-h-6" />
                 : submitLabel ?? t("admin.addUser")}
             </button>
           </div>

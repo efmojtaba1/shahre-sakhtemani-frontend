@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/atoms/Icon";
@@ -73,7 +74,7 @@ export function AdminAttributeValuesPanel({
   }
 
   if (attrsLoading) {
-    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+    return <AdminLoadingState />;
   }
 
   if (attrsError) {

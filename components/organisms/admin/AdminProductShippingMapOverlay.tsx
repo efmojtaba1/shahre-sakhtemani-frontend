@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { withAuthHeader } from "@/lib/query/fetcher";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -421,7 +422,7 @@ export function AdminProductShippingMapOverlay({
         </p>
       ) : configLoading ? (
         <p className="flex flex-1 items-center justify-center px-4 text-center text-sm font-dana text-gray-500">
-          {t("common.loading")}
+          <AdminLoadingState />
         </p>
       ) : (
         <div

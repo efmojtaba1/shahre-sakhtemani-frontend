@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminCatalogTableActions } from "@/components/molecules/admin/AdminCatalogTableActions";
@@ -130,7 +131,7 @@ export function AdminBrandsPanel() {
   ];
 
   if (isLoading) {
-    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+    return <AdminLoadingState />;
   }
 
   if (isError) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import { Button } from "@/components/atoms/Button";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -124,7 +125,7 @@ export function AdminPosShiftsPanel() {
                   disabled={action.isPending}
                   onClick={closeShift}
                 >
-                  {action.isPending ? "در حال بستن…" : "بستن شیفت"}
+                  {action.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "بستن شیفت"}
                 </Button>
               </div>
             </div>
@@ -159,7 +160,7 @@ export function AdminPosShiftsPanel() {
                 disabled={action.isPending}
                 onClick={openShift}
               >
-                {action.isPending ? "در حال باز کردن…" : "باز کردن شیفت"}
+                {action.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "باز کردن شیفت"}
               </Button>
             </div>
           </div>

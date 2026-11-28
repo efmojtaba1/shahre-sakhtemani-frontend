@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useEffect, useState } from "react";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -162,7 +163,7 @@ export function AdminRefundCreateModal({
             disabled={create.isPending || items.length === 0}
             onClick={submit}
           >
-            {create.isPending ? "در حال ثبت…" : "ثبت مرجوعی"}
+            {create.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "ثبت مرجوعی"}
           </Button>
         </div>
       </div>

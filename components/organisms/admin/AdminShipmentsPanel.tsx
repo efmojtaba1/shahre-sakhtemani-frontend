@@ -9,6 +9,7 @@ import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcod
 import { useAdminDateRangeFilter } from "@/hooks/use-admin-date-range-filter";
 import { renderAdminOrderStatusFilterChipLabel } from "@/components/molecules/admin/AdminOrderStatusFilterChipLabel";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
@@ -348,7 +349,7 @@ export function AdminShipmentsPanel({
   }, [t, openDetail]);
 
   if (isLoading) {
-    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+    return <AdminLoadingState />;
   }
 
   if (isError) {

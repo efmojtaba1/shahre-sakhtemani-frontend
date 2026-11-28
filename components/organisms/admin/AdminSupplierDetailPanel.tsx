@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -113,7 +114,7 @@ export function AdminSupplierDetailPanel({
   const [previewDoc, setPreviewDoc] = useState<SupplierDocument | null>(null);
 
   if (isLoading) {
-    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+    return <AdminLoadingState />;
   }
 
   if (!app) {

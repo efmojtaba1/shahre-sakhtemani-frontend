@@ -5,6 +5,7 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { AdminTicketDetailPanel } from "@/components/organisms/admin/AdminTicketDetailPanel";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -123,7 +124,7 @@ export function AdminTicketsPanel() {
   ];
 
   if (isLoading) {
-    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+    return <AdminLoadingState />;
   }
 
   if (selectedTicket) {

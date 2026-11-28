@@ -1,5 +1,7 @@
 "use client";
 
+import OrbitProgress from "react-loading-indicators/OrbitProgress";
+import ThreeDot from "react-loading-indicators/ThreeDot";
 import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface PanelLoadStateProps {
@@ -27,7 +29,7 @@ export function PanelLoadState({
   const { t } = useLocale();
 
   if (isLoading) {
-    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+    return <AdminLoadingState variant="orbit" />;
   }
 
   if (isError) {
@@ -56,4 +58,41 @@ export function PanelLoadState({
   }
 
   return <>{children}</>;
+}
+
+/** رنگ لودینگ متناسب با تم پروژه —سبز روی بستر روشن، سبز روشن روی بستر تیرک */
+const LOADING_COLOR = "#32cd32";
+
+export type AdminLoadingVariant = "orbit" | "dots";
+
+interface AdminLoadingStateProps {
+  variant?: AdminLoadingVariant;
+  /** متنLoading همانند سایر لودینگها قابلخاموششدن است */
+  className?: string;
+}
+
+/**
+ * لودینگ مرکزی پنلها و المانها: مدل دایره درحالچرخش (`orbit`) یا سه نقطه
+ * (`dots`) از پکیج react-loading-indicators. متن خالی است تا با تم پروژه
+ * و متنهای چندزبانه تداخل نکند.
+ */
+export function AdminLoadingState({
+  variant = "orbit",
+  className = "",
+}: AdminLoadingStateProps) {
+  const shared = {
+    color: LOADING_COLOR,
+    size: "medium" as const,
+    text: "",
+    textColor: "",
+  };
+  return (
+    <div className={`flex w-full items-center justify-center ${className || "min-h-24 py-6"}`}>
+      {variant === "orbit" ? (
+        <OrbitProgress {...shared} />
+      ) : (
+        <ThreeDot {...shared} />
+      )}
+    </div>
+  );
 }

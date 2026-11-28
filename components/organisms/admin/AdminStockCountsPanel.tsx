@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -161,7 +162,7 @@ export function AdminStockCountsPanel() {
               disabled={createCount.isPending}
               onClick={submitCount}
             >
-              {createCount.isPending ? "در حال ثبت…" : "ثبت شمارش"}
+              {createCount.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "ثبت شمارش"}
             </Button>
           </div>
         </div>

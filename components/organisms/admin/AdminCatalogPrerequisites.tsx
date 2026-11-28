@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import Link from "next/link";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCatalogReadiness } from "@/hooks/queries/use-admin-catalog-crud";
@@ -48,7 +49,7 @@ export function AdminCatalogPrerequisites({
       role="status"
       aria-live="polite"
     >
-      {t("common.loading")}
+      <AdminLoadingState />
     </p>
   ) : (
     <div className="space-y-4">

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -213,7 +214,7 @@ export function AdminPurchaseOrdersPanel() {
                 disabled={create.isPending}
                 onClick={submitCreate}
               >
-                {create.isPending ? "در حال ثبت…" : "ثبت سفارش خرید"}
+                {create.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "ثبت سفارش خرید"}
               </Button>
             </div>
           </div>

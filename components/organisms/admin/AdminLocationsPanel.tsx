@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -385,7 +386,7 @@ export function AdminLocationsPanel() {
           placeholder={t("admin.locationsPanel.searchCities")}
         />
         {citiesInitialLoading ? (
-          <p className="font-dana text-gray-500">{t("common.loading")}</p>
+          <AdminLoadingState />
         ) : (
           <AdminListWithScrollbarRail
             contentKey={`cities-${selectedProvince.id}-${deferredSearch}-${cities.length}-${dir}`}
@@ -446,7 +447,7 @@ export function AdminLocationsPanel() {
         placeholder={t("admin.locationsPanel.searchProvinces")}
       />
       {provincesInitialLoading ? (
-        <p className="font-dana text-gray-500">{t("common.loading")}</p>
+        <AdminLoadingState />
       ) : (
         <AdminListWithScrollbarRail
           contentKey={`provinces-${deferredSearch}-${provinces.length}-${dir}`}

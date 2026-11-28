@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useMemo, useState, type ReactNode } from "react";
 import { Input } from "@/components/atoms/Input";
 import { MoneyInput } from "@/components/atoms/MoneyInput";
@@ -543,7 +544,7 @@ export function AdminDiscountCodeCreatePanel({
               className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
               {isPending
-                ? t("common.saving")
+                ? <AdminLoadingState variant="dots" className="min-h-6" />
                 : isEdit
                   ? t("common.save")
                   : t("admin.discountCode.register")}

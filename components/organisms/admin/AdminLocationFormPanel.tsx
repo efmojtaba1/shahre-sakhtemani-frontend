@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import { Input } from "@/components/atoms/Input";
 import { AdminTrilingualNameRow } from "@/components/molecules/admin/AdminTrilingualNameRow";
@@ -220,7 +221,7 @@ export function AdminLocationFormPanel({
               onClick={() => void handleSave()}
               className={`${ADMIN_ACTION_SUCCESS} admin-action-btn--grow min-w-[7rem]`}
             >
-              {isPending ? t("common.saving") : t("common.save")}
+              {isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : t("common.save")}
             </button>
             <button
               type="button"

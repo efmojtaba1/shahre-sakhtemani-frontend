@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import {
   Fragment,
   useCallback,
@@ -1917,7 +1918,7 @@ export function AdminProductForm({
     imageUploading || (isEdit ? update.isPending : create.isPending);
 
   if (isEdit && productLoading && !product) {
-    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+    return <AdminLoadingState />;
   }
 
   return (
@@ -3013,7 +3014,7 @@ export function AdminProductForm({
                   className={`${SUBMIT_PRODUCT_BUTTON_CLASS} w-full justify-center`}
                 >
                   {isSaving
-                    ? t("common.saving")
+                    ? <AdminLoadingState variant="dots" className="min-h-6" />
                     : isEdit
                       ? t("common.save")
                       : t("admin.catalog.createProduct")}

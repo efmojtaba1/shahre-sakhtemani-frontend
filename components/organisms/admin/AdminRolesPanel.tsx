@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/atoms/Button";
@@ -273,7 +274,7 @@ export function AdminRolesPanel() {
               disabled={createRole.isPending}
               className="shrink-0 sm:mb-0.5"
             >
-              {createRole.isPending ? t("common.saving") : t("admin.addRole")}
+              {createRole.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : t("admin.addRole")}
             </Button>
           </div>
 

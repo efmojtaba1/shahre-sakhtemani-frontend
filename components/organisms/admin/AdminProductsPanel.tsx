@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "react-toastify";
@@ -255,7 +256,7 @@ export function AdminProductsPanel() {
   if (isLoading) {
     return (
       <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
-        <p className="font-dana text-gray-500">{t("common.loading")}</p>
+        <AdminLoadingState />
       </div>
     );
   }

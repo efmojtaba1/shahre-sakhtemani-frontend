@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useMemo, useState } from "react";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -160,7 +161,7 @@ export function AdminPermissionCreatePanel({
               disabled={isPending || !canSubmit}
               className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
-              {isPending ? t("common.saving") : submitLabel}
+              {isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : submitLabel}
             </button>
           </div>
         </div>

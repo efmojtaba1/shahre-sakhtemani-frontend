@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -287,7 +288,7 @@ export function AdminRolePermissionsPanel({
 
         <div className="dashboard-sidebar-panel min-h-0 flex-1 overflow-y-auto lg:overscroll-contain">
           {permsLoading ? (
-            <p className="text-sm font-dana text-gray-500">{t("common.loading")}</p>
+            <AdminLoadingState />
           ) : (
             <ul className="grid grid-cols-4 gap-1.5 max-sm:grid-cols-1 sm:max-md:grid-cols-2 md:max-lg:grid-cols-3 lg:grid-cols-4">
               {permissions.map((perm) => {
@@ -344,7 +345,7 @@ export function AdminRolePermissionsPanel({
               }
               className={`${ADMIN_SECONDARY_ACTION_CLASS} max-lg:w-full justify-center disabled:cursor-not-allowed disabled:opacity-50`}
             >
-              {updateRole.isPending ? t("common.saving") : t("common.save")}
+              {updateRole.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : t("common.save")}
             </button>
           )}
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/atoms/Input";
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
@@ -960,7 +961,7 @@ export function AdminPostForm({
                   disabled={pending || anyUploading}
                   className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center disabled:opacity-60`}
                 >
-                  {pending ? "در حال ثبت…" : anyUploading ? "در حال آپلود تصاویر…" : submitLabel}
+                  {pending ? <AdminLoadingState variant="dots" className="min-h-6" /> : anyUploading ? "در حال آپلود تصاویر…" : submitLabel}
                 </button>
               </div>
             )}

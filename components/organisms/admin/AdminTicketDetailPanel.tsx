@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useEffect, useState } from "react";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -111,7 +112,7 @@ export function AdminTicketDetailPanel({
         <div className="px-4 py-3 sm:px-5 sm:py-4 flex flex-col min-h-full">
           {loading ? (
             <p className="py-10 text-center text-sm font-dana text-gray-500">
-              {t("common.loading")}
+              <AdminLoadingState />
             </p>
           ) : messages.length > 0 ? (
             messages.map((msg) => (
@@ -184,7 +185,7 @@ export function AdminTicketDetailPanel({
                 disabled={sending || !replyText.trim()}
                 className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
               >
-                {sending ? t("common.saving") : t("tickets.reply")}
+                {sending ? <AdminLoadingState variant="dots" className="min-h-6" /> : t("tickets.reply")}
               </button>
             </div>
           )}

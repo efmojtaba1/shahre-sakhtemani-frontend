@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useMemo, useState } from "react";
 import { Input } from "@/components/atoms/Input";
 import { MoneyInput } from "@/components/atoms/MoneyInput";
@@ -618,7 +619,7 @@ export function AdminFlashSaleCreatePanel({
               className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
               {isPending
-                ? t("common.saving")
+                ? <AdminLoadingState variant="dots" className="min-h-6" />
                 : isEdit
                   ? t("admin.flashSale.save")
                   : t("admin.flashSale.register")}

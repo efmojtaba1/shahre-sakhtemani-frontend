@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import { toast } from "react-toastify";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
@@ -190,7 +191,7 @@ function MarketPriceFormModal({
             disabled={!canSubmit}
             className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`}
           >
-            {create.isPending ? "در حال ثبت…" : "ثبت قیمت امروز"}
+            {create.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "ثبت قیمت امروز"}
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { AdminUserCreatePanel } from "@/components/organisms/admin/AdminUserCreatePanel";
 import { useAdminUser } from "@/hooks/queries/use-admin-users";
@@ -25,7 +26,7 @@ export function AdminUserEditPanel({
   const { data: user, isLoading, isError, error, refetch } = useAdminUser(userId);
 
   if (isLoading) {
-    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+    return <AdminLoadingState />;
   }
 
   if (isError || !user) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -437,7 +438,7 @@ export function AdminSupplierCreatePanel({
               disabled={create.isPending}
               className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
-              {create.isPending ? t("common.saving") : t("admin.addSupplier")}
+              {create.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : t("admin.addSupplier")}
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -25,7 +26,7 @@ export function AdminProductEditPanel({ productId }: AdminProductEditPanelProps)
   const toggle = useToggleAdminProductStatus();
 
   if (isLoading) {
-    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+    return <AdminLoadingState />;
   }
 
   if (!product) {

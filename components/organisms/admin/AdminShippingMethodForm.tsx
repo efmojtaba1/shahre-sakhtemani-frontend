@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -335,7 +336,7 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
         <div className="mt-3 flex shrink-0 flex-col gap-2">
           <button type="submit" disabled={isSaving} className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}>
             {isSaving
-              ? t("common.saving")
+              ? <AdminLoadingState variant="dots" className="min-h-6" />
               : mode === "edit"
                 ? t("common.save")
                 : t("admin.shipping.submitMethodCreate")}

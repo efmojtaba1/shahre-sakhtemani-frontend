@@ -7,6 +7,7 @@ import { useIsMobileView } from "@/hooks/use-is-mobile-view";
 import { formatIntegerDigits } from "@/lib/i18n/format";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import type { DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -226,7 +227,7 @@ export function AdminPurchaseListPanel() {
   }
 
   if (isLoading) {
-    return <p className="font-dana text-gray-500">{t("common.loading")}</p>;
+    return <AdminLoadingState />;
   }
 
   if (isError) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -241,7 +242,7 @@ export function AdminBankReconciliationPanel() {
               disabled={createAccount.isPending}
               onClick={submitAccount}
             >
-              {createAccount.isPending ? "در حال ثبت…" : "ثبت"}
+              {createAccount.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "ثبت"}
             </Button>
           </div>
         </div>
@@ -297,7 +298,7 @@ export function AdminBankReconciliationPanel() {
               disabled={createTransaction.isPending}
               onClick={submitTransaction}
             >
-              {createTransaction.isPending ? "در حال ثبت…" : "ثبت"}
+              {createTransaction.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "ثبت"}
             </Button>
           </div>
         </div>

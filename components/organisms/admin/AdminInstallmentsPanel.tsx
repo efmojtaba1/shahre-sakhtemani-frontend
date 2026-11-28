@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import Link from "next/link";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -363,7 +364,7 @@ export function AdminInstallmentsPanel() {
                 disabled={createInstallment.isPending}
                 onClick={submitInstallments}
               >
-                {createInstallment.isPending ? "در حال ثبت…" : "ثبت اقساط"}
+                {createInstallment.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "ثبت اقساط"}
               </Button>
             </div>
           </div>
@@ -413,7 +414,7 @@ export function AdminInstallmentsPanel() {
               disabled={addCheque.isPending}
               onClick={submitCheque}
             >
-              {addCheque.isPending ? "در حال ثبت…" : "ثبت چک"}
+              {addCheque.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "ثبت چک"}
             </Button>
             <Button
               variant="ghost"
@@ -469,7 +470,7 @@ export function AdminInstallmentsPanel() {
               disabled={pay.isPending}
               onClick={submitPay}
             >
-              {pay.isPending ? "در حال ثبت…" : "ثبت پرداخت"}
+              {pay.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "ثبت پرداخت"}
             </Button>
             <Button
               variant="ghost"

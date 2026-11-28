@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -289,7 +290,7 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
             className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
           >
             {saveRoute.isPending
-              ? t("common.saving")
+              ? <AdminLoadingState variant="dots" className="min-h-6" />
               : mode === "edit"
                 ? t("common.save")
                 : t("admin.shipping.submitRouteCreate")}
