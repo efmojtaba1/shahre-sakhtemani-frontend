@@ -139,10 +139,12 @@ function deliverySlotLabel(
   return label === key ? "—" : label;
 }
 
-function mobileMoneyColumnHeader(title: string, unitLabel: string): ReactNode {
+function moneyColumnHeader(title: string, unitLabel: string): ReactNode {
+  const withUnit = `${title}(${unitLabel})`;
+  // موبایل: واحد در خط دوم (همان الگوی قبل)، دسکتاپ: در همان خط داخل پرانتز
   return (
     <>
-      <span className="hidden lg:inline">{title}</span>
+      <span className="hidden whitespace-nowrap lg:inline">{withUnit}</span>
       <span className="flex flex-col items-center gap-0.5 leading-tight lg:hidden">
         <span>{title}</span>
         <span className="text-[10px] font-dana font-normal text-gray-500 dark:text-gray-400">
@@ -195,7 +197,7 @@ export function AdminOrderDetailPanel({
   supplierId,
 }: AdminOrderDetailPanelProps) {
   const { t, formatDate, locale } = useLocale();
-  const { formatMoney, unitLabel, convert } = useCurrency();
+  const { formatMoney, formatMoneyNoUnit, unitLabel, convert } = useCurrency();
   const pathname = usePathname();
   const router = useRouter();
   const { data: order, isLoading } = useAdminOrder(orderNumber);
@@ -338,10 +340,10 @@ export function AdminOrderDetailPanel({
       },
       {
         key: "unit_price",
-        header: mobileMoneyColumnHeader(t("admin.orderItemUnitPrice"), unitLabel),
+        header: moneyColumnHeader(t("admin.orderItemUnitPrice"), unitLabel),
         align: "center" as const,
         className:
-          "max-lg:w-[22%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs max-lg:whitespace-nowrap",
+          "lg:w-[130px] lg:min-w-[130px] max-lg:w-[22%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs max-lg:whitespace-nowrap",
         render: (row: AdminOrderItem & { id: number }) => (
           <>
             <span
@@ -350,7 +352,9 @@ export function AdminOrderDetailPanel({
             >
               {formatAmountDigits(convert(row.unit_price), locale)}
             </span>
-            <span className="hidden lg:inline">{formatMoney(row.unit_price)}</span>
+            <span className="hidden whitespace-nowrap lg:inline">
+                {formatMoneyNoUnit(row.unit_price)}
+              </span>
           </>
         ),
       },
@@ -368,13 +372,13 @@ export function AdminOrderDetailPanel({
       },
       {
         key: "line_total",
-        header: mobileMoneyColumnHeader(
+        header: moneyColumnHeader(
           t("admin.orderItemLineTotal"),
           unitLabel
         ),
         align: "center" as const,
         className:
-          "max-lg:w-[30%] max-lg:min-w-0 max-lg:max-w-[30%] max-lg:px-1 max-lg:py-2 max-lg:text-xs max-lg:whitespace-nowrap max-lg:overflow-hidden",
+          "lg:w-[130px] lg:min-w-[130px] max-lg:w-[30%] max-lg:min-w-0 max-lg:max-w-[30%] max-lg:px-1 max-lg:py-2 max-lg:text-xs max-lg:whitespace-nowrap max-lg:overflow-hidden",
         render: (row: AdminOrderItem & { id: number }) => {
           const total = row.unit_price * row.quantity;
           return (
@@ -385,13 +389,15 @@ export function AdminOrderDetailPanel({
               >
                 {formatAmountDigits(convert(total), locale)}
               </span>
-              <span className="hidden lg:inline">{formatMoney(total)}</span>
+              <span className="hidden whitespace-nowrap lg:inline">
+                  {formatMoneyNoUnit(total)}
+                </span>
             </>
           );
         },
       },
     ],
-    [t, formatMoney, unitLabel, convert, locale]
+    [t, formatMoneyNoUnit, unitLabel, convert, locale]
   );
 
   if (isLoading) {
