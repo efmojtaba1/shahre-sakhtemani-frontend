@@ -1028,15 +1028,19 @@ function ShipmentSupplierTab({ supplierId }: { supplierId?: number | null }) {
         />
       </div>
 
-      <div className="shrink-0">
+      {/* دکمه‌های مدارک — همیشه در پایین فرم؛ اگر مدرکی آپلود نشده باشد
+          دکمه‌ها غیرفعال نمایش داده می‌شوند (نه خط تیره) تا چیدمان ثابت بماند. */}
+      <div className="mt-auto shrink-0 pt-1">
         <div className="grid gap-2 sm:grid-cols-2">
           <AdminSupplierDocumentActions
             doc={national}
             onView={setPreviewDoc}
+            fallbackLabel={t("admin.uploadNationalCardShort")}
           />
           <AdminSupplierDocumentActions
             doc={business}
             onView={setPreviewDoc}
+            fallbackLabel={t("admin.uploadBusinessLicenseShort")}
           />
         </div>
       </div>
