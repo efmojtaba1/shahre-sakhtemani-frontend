@@ -318,26 +318,27 @@ function AdminUserCreatePanelForm({
    * نشان دهند. فهرست برای نقش ثابت است، پس بدون useMemo هم پایداری دارد.
    */
   /**
-   * ویرایش: دکمههای آپلود فقط وقتی نقش تغییر کرده و نقش جدید نیاز به مدرک
-   * دارد ظاهر میشوند — بلافاصله با انتخاب نقش، بدون نیاز به ذخیرهٔ مجدد.
-   * ایجاد: همیشه بر اساس نقش انتخابی.
+   * دکمههای آپلود مدارک در ایجاد همیشه و در ویرایش در دو حالت ظاهر میشوند:
+   *   ۱) نقش تازه انتخاب شده و نقش جدید نیاز به مدرک دارد — بلافاصله، قبل از ذخیره؛
+   *   ۲) نقش فعلی کاربر نیاز به مدرک دارد ولی برخی مدارکش آپلود نشدهاند.
    */
+  const currentDocumentSlots = adminUserDocumentSlots(
+    role,
+    t,
+    roleOptions.find((o) => o.id === role)?.name ?? ""
+  );
+  const uploadedDocumentTypes = new Set(
+    (editUser?.documents ?? []).map((doc) => doc.type)
+  );
+  const missingDocuments = currentDocumentSlots.some(
+    (slot) => !uploadedDocumentTypes.has(slot.type)
+  );
   const showDocumentUploads =
-    !isEditing ||
-    (editUser?.role !== undefined &&
-      role !== editUser.role &&
-      adminUserDocumentSlots(
-        role,
-        t,
-        roleOptions.find((o) => o.id === role)?.name ?? ""
-      ).length > 0);
+    currentDocumentSlots.length > 0 &&
+    (!isEditing || role !== editUser?.role || missingDocuments);
   const docButtons = !showDocumentUploads
     ? []
-    : adminUserDocumentSlots(
-        role,
-        t,
-        roleOptions.find((o) => o.id === role)?.name ?? ""
-      ).map((slot) => ({
+    : currentDocumentSlots.map((slot) => ({
         ...slot,
         // ref فقط برای انواعی که ورودی فایل دارند (همهٔ انواع فهرست)
         ref: slot.type === "national_card_front" ? ("national_card" as const) : (slot.type as keyof typeof docInputRefs),
