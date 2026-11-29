@@ -5,7 +5,6 @@ import { useUpdateAdminUserStatus } from "@/hooks/queries/use-admin-users";
 import {
   adminActionClassForTargetStatus,
   adminActionGrowClass,
-  ADMIN_ACTION_COMPACT,
   ADMIN_ACTION_NEUTRAL,
   adminTableActionsRowClass,
 } from "@/lib/admin-action-button-styles";
@@ -60,11 +59,12 @@ export function AdminUserTableActions({
   const canEditSuperAdminRecord = !isSuperAdminRecord || isOwnSuperAdminRecord;
   const actions = availableUserStatusActions(accountStatus, role);
   const buttonGrow = adminActionGrowClass(fillColumn);
+  /** سایز و استایل دکمه‌ها مثل ستون عملیات سایر پنل‌ها (مثل فرم ویژگی‌ها):
+      دسکتاپ استاندارد admin-action-btn، موبایل همان فشرده‌سازی compactMobile */
   const buttonMobileClass = fillColumn
-    ? "max-lg:px-2 max-lg:py-1 max-lg:text-xs max-lg:leading-tight"
+    ? "max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight"
     : "";
-  /** مینیمال‌تر — فشرده‌تر از دکمهٔ استاندارد پنل */
-  const buttonClass = `${ADMIN_ACTION_COMPACT} ${buttonGrow} ${buttonMobileClass}`;
+  const buttonClass = [buttonGrow, buttonMobileClass].filter(Boolean).join(" ");
 
   if (systemAdmin && variant === "detail") {
     return null;

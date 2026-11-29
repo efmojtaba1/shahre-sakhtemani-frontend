@@ -26,11 +26,6 @@ export const ADMIN_ACTION_SUCCESS_STATIC = `${ADMIN_ACTION_SUCCESS} admin-action
 export const ADMIN_ACTIONS_DEFAULT_COL_CLASS = "lg:min-w-[11rem]";
 export const ADMIN_ACTIONS_WIDE_COL_CLASS = "lg:min-w-[16rem]";
 
-/**
- * نسخهٔ مینیمال دکمه‌های ستون عملیات — پدینگ و فونت کمی کوچک‌تر.
- * فقط در ستون عملیات جدول کاربران استفاده می‌شود؛ دکمهٔ اصلی پنل دست‌نخورده می‌ماند.
- */
-export const ADMIN_ACTION_COMPACT = "admin-action-btn--compact";
 
 /** حذف — همان استایل outline؛ فقط متن قرمز */
 export const ADMIN_ACTION_DELETE_TEXT = `${ADMIN_ACTION_BTN} text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300`;

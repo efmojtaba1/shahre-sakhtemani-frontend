@@ -146,7 +146,7 @@ body {
   padding-bottom: calc(0.5rem + 1px);
 }
 
-/* ستون عملیات جدول‌ها (admin-action-btn) و نسخهٔ فشردهٔ آن. مقدار جبران با
+/* ستون عملیات جدول‌ها (admin-action-btn). مقدار جبران با
    اندازه‌گیری پیکسلی روی فونت واقعی (Vazirmatn ۱۳/۱۴px) به دست آمده:
    بدون جبران مرکز جرم جوهر ~۰.۸ تا ۰.۹px پایین‌تر از مرکز دکمه می‌نشیند. */
 .admin-action-btn {
@@ -154,10 +154,6 @@ body {
   padding-bottom: calc(0.5rem + 0.75px);
 }
 
-.admin-action-btn--compact {
-  padding-top: calc(0.3125rem - 0.5px);
-  padding-bottom: calc(0.3125rem + 0.5px);
-}
 
 /* ── تراز فیلدهای وسط‌چین (contentCenter) — کلاس در JS ارجاع می‌شود و باید از
    اولین paint (SSR) اعمال شود؛ بدون تعریف CSS، مقدار ltr چپ‌چین نقاشی و بعد
@@ -1067,13 +1063,6 @@ html.dark .pos-invoices-scrollbar::-webkit-scrollbar-thumb {
         color: var(--color-admin-action-neutral-text-hover);
     }
 
-    .admin-action-btn--compact {
-        border-radius: 0.625rem;
-        padding-inline: 0.5rem;
-        padding-block: 0.3125rem;
-        font-size: 0.8125rem;
-        line-height: 1.125rem;
-    }
 
     .admin-action-btn--grow {
         min-width: 0;
