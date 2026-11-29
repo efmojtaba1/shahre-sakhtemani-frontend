@@ -535,7 +535,10 @@ function AdminUserCreatePanelForm({
     // قبلاً فقط طول/رقم بودن سنجیده می‌شد؛ کد ۱۰ رقمی با رقم کنترلی غلط از
     // فرم رد می‌شد و خطایش را تازه بعد از پاسخ ۴۲۲ سرور می‌دید.
     if (nationalCode.trim() && !isValidIranNationalCode(nationalCode.trim())) {
-      errors.national_code = t("admin.validation.nationalIdInvalid");
+      // خطای کد ملی نامعتبر مانند سایر خطاهای مربوط به هویت، بهصورت تست
+      // (Toast) نمایش داده میشود — نه متن زیر فیلد.
+      toast.error(t("admin.validation.nationalIdInvalid"));
+      delete errors.national_code;
     }
     if (postalCode.trim() && !/^\d{10}$/.test(postalCode.trim())) {
       errors.postal_code = t("admin.validation.postalCodeInvalid");
@@ -677,14 +680,21 @@ function AdminUserCreatePanelForm({
       // («کد ملی وارد شده معتبر نیست.») نمایش داده نمیشود.
       if (rawErrors.national_code && Object.keys(rawErrors).length > 0) {
         const nationalInvalid =
+          !nationalDuplicate &&
           nationalCode.trim().length > 0 &&
           !isValidIranNationalCode(nationalCode.trim());
         if (nationalInvalid) {
-          errors.national_code = t("admin.validation.nationalIdInvalid");
+          toast.error(t("admin.validation.nationalIdInvalid"));
+          delete errors.national_code;
         }
       }
       if (apiError.status === 422 && Object.keys(errors).length > 0) {
         setFieldErrors(errors);
+        return;
+      }
+      // اگر تنها خطا، کد ملی نامعتبر بود و در بالا حذفش کردیم، پیام مربوطه
+      // قبلاً با Toast نمایش داده شد — نیازی به mapCreateError نیست.
+      if (nationalCode.trim() && !isValidIranNationalCode(nationalCode.trim())) {
         return;
       }
       toast.error(mapCreateError(err, t));
