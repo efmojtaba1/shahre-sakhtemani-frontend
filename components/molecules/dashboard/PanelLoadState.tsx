@@ -60,8 +60,9 @@ export function PanelLoadState({
   return <>{children}</>;
 }
 
-/** رنگ لودینگ متناسب با تم پروژه —سبز روی بستر روشن، سبز روشن روی بستر تیرک */
-const LOADING_COLOR = "#32cd32";
+// رنگ اکسنت طلایی پنل ادمین: در تم دارک #fcd34d (orange-300) و در تم لایت
+// #d97706 (orange-600) تا روی بستر روشن هم دیده شود. رنگ قبلی #32cd32 دقیقاً
+// رنگ پیشفرض پکیج بود و هیچ تغییری نشان نمیداد.
 
 export type AdminLoadingVariant = "orbit" | "dots";
 
@@ -80,14 +81,22 @@ export function AdminLoadingState({
   variant = "orbit",
   className = "",
 }: AdminLoadingStateProps) {
+  const isDark =
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark");
+  const color = isDark ? "#fcd34d" : "#d97706";
   const shared = {
-    color: LOADING_COLOR,
+    color,
     size: "medium" as const,
     text: "",
     textColor: "",
   };
   return (
-    <div className={`flex w-full items-center justify-center ${className || "min-h-24 py-6"}`}>
+    <div
+      className={`flex w-full items-center justify-center ${
+        className || "min-h-[60vh] w-full py-6"
+      }`}
+    >
       {variant === "orbit" ? (
         <OrbitProgress {...shared} />
       ) : (
