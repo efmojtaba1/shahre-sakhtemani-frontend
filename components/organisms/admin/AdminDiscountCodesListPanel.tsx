@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -43,7 +42,9 @@ export function AdminDiscountCodesListPanel() {
   const remove = useDeleteDiscountCode();
   const [searchQuery, setSearchQuery] = useState("");
   const [listFilter, setListFilter] = useState<DiscountCodeListFilter>("all");
-  const [formOverlay, setFormOverlay] = useState<MockDiscountCode | null>(null);
+  // فرم ایجاد/ویرایش بصورتOverlay محلی است؛ نباید به route جداگانه
+  // (مانند /new که وجود ندارد) هدایت شود — همان الگوی سایر پنلها.
+  const [formOverlay, setFormOverlay] = useState<MockDiscountCode | "create" | null>(null);
 
   const formatEndDate = useMemo(
     () => (isoDate: string) => formatDateByLocale(isoDate, locale),
@@ -256,11 +257,12 @@ export function AdminDiscountCodesListPanel() {
   }
 
   if (formOverlay) {
+    const isCreate = formOverlay === "create";
     return (
       <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
         <AdminDiscountCodeCreatePanel
-          key={`edit-${formOverlay.id}`}
-          existing={formOverlay}
+          key={isCreate ? "create" : `edit-${(formOverlay as MockDiscountCode).id}`}
+          existing={isCreate ? undefined : (formOverlay as MockDiscountCode)}
           onBack={() => setFormOverlay(null)}
           onSaved={() => setFormOverlay(null)}
         />
@@ -274,10 +276,14 @@ export function AdminDiscountCodesListPanel() {
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.discountCode.listTitle")}
         </h2>
-        <Link href="/admin/discount-codes/new" className={ADMIN_SECONDARY_ACTION_CLASS}>
+        <button
+          type="button"
+          onClick={() => setFormOverlay("create")}
+          className={ADMIN_SECONDARY_ACTION_CLASS}
+        >
           <Icon name="plus" className="h-4 w-4 shrink-0" />
           <span>{t("admin.discountCode.createNav")}</span>
-        </Link>
+        </button>
       </div>
 
       <div className="shrink-0">
