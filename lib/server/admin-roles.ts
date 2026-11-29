@@ -32,14 +32,15 @@ function nextPermissionId(): number {
 export function createAdminPermission(input: {
   label: string;
   name: string;
-  guard?: string;
+  description?: string;
 }): MockPermission {
   const label = input.label.trim();
   const name = input.name.trim().toLowerCase();
-  const guard = input.guard?.trim() || "admin";
+  const description = input.description?.trim() || undefined;
 
   if (!label || !name) throw new Error("VALIDATION");
-  if (!/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/.test(name)) {
+  // حروف کوچک/رقم/خط تیره، نقطه اختیاری — هم manage-orders هم orders.create
+  if (!/^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]+)*$/.test(name)) {
     throw new Error("INVALID_PERMISSION_NAME");
   }
   if (mem.permissions.some((p) => p.name === name)) {
@@ -49,7 +50,7 @@ export function createAdminPermission(input: {
   const permission: MockPermission = {
     id: nextPermissionId(),
     name,
-    guard,
+    description,
     label,
   };
   mem.permissions.push(permission);

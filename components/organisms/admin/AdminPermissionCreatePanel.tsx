@@ -21,13 +21,13 @@ interface AdminPermissionCreatePanelProps {
   onCreate: (input: {
     label: string;
     name: string;
-    guard: string;
+    description?: string;
   }) => Promise<void>;
   isPending?: boolean;
   isDuplicateName?: (name: string) => boolean;
 }
 
-const PERMISSION_NAME_PATTERN = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/;
+const PERMISSION_NAME_PATTERN = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]+)*$/;
 
 export function AdminPermissionCreatePanel({
   title,
@@ -41,6 +41,7 @@ export function AdminPermissionCreatePanel({
   const { t } = useLocale();
   const [label, setLabel] = useState("");
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [labelError, setLabelError] = useState("");
   const [nameError, setNameError] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -84,7 +85,7 @@ export function AdminPermissionCreatePanel({
       await onCreate({
         label: trimmedLabel,
         name: trimmedName,
-        guard: "admin",
+        description: description.trim() || undefined,
       });
       onCreated();
     } catch (err) {
@@ -148,11 +149,10 @@ export function AdminPermissionCreatePanel({
               }}
             />
             <Input
-              label={t("admin.guard")}
-              value="admin"
-              readOnly
-              dir="ltr"
-              className="cursor-default !bg-transparent focus:ring-0 dark:!bg-transparent"
+              label={t("admin.permissionDescription")}
+              value={description}
+              error={undefined}
+              onChange={(e) => setDescription(e.target.value)}
             />
           </div>
           <div className="mt-auto shrink-0">

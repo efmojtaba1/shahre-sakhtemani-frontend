@@ -121,7 +121,7 @@ export function useDeleteAdminRole() {
 export function useCreateAdminPermission() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { label: string; name: string; guard?: string }) =>
+    mutationFn: (body: { label: string; name: string; description?: string }) =>
       queryFetch<{ data: MockPermission }>("/backend/admin/permissions", {
         method: "POST",
         body: JSON.stringify(body),

@@ -1071,26 +1071,27 @@ export const MOCK_LOCATIONS: MockLocation[] = [
 export interface MockPermission {
   id: number;
   name: string;
-  guard: string;
   /** برچسب فارسی برای پنل */
   label: string;
+  /** توضیح/گروه دسترسی */
+  description?: string;
 }
 
 export const MOCK_PERMISSIONS: MockPermission[] = [
-  { id: 1, name: "products.view", guard: "admin", label: "مشاهده محصولات" },
-  { id: 2, name: "products.edit", guard: "admin", label: "ویرایش محصولات" },
-  { id: 3, name: "products.create", guard: "admin", label: "ایجاد محصول" },
-  { id: 4, name: "orders.view", guard: "admin", label: "مشاهده سفارشات" },
-  { id: 5, name: "orders.manage", guard: "admin", label: "مدیریت سفارشات" },
-  { id: 6, name: "users.view", guard: "admin", label: "مشاهده کاربران" },
-  { id: 7, name: "users.manage", guard: "admin", label: "مدیریت کاربران" },
-  { id: 8, name: "suppliers.approve", guard: "admin", label: "تأیید تأمین‌کننده" },
-  { id: 9, name: "withdrawals.approve", guard: "admin", label: "تأیید برداشت" },
-  { id: 10, name: "content.posts", guard: "admin", label: "مدیریت مقالات" },
-  { id: 11, name: "content.banners", guard: "admin", label: "مدیریت بنرها" },
-  { id: 12, name: "settings.edit", guard: "admin", label: "تنظیمات سایت" },
-  { id: 13, name: "tickets.manage", guard: "admin", label: "پشتیبانی و تیکت" },
-  { id: 14, name: "roles.manage", guard: "admin", label: "مدیریت نقش‌ها" },
+  { id: 1, name: "products.view", label: "مشاهده محصولات" },
+  { id: 2, name: "products.edit", label: "ویرایش محصولات" },
+  { id: 3, name: "products.create", label: "ایجاد محصول" },
+  { id: 4, name: "orders.view", label: "مشاهده سفارشات" },
+  { id: 5, name: "orders.manage", label: "مدیریت سفارشات" },
+  { id: 6, name: "users.view", label: "مشاهده کاربران" },
+  { id: 7, name: "users.manage", label: "مدیریت کاربران" },
+  { id: 8, name: "suppliers.approve", label: "تأیید تأمین‌کننده" },
+  { id: 9, name: "withdrawals.approve", label: "تأیید برداشت" },
+  { id: 10, name: "content.posts", label: "مدیریت مقالات" },
+  { id: 11, name: "content.banners", label: "مدیریت بنرها" },
+  { id: 12, name: "settings.edit", label: "تنظیمات سایت" },
+  { id: 13, name: "tickets.manage", label: "پشتیبانی و تیکت" },
+  { id: 14, name: "roles.manage", label: "مدیریت نقش‌ها" },
 ];
 
 const ALL_PERMISSION_IDS = MOCK_PERMISSIONS.map((p) => p.id);

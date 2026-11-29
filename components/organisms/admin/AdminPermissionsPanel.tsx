@@ -33,7 +33,7 @@ export function AdminPermissionsPanel() {
       filterCatalogBySearch(
         permissions,
         searchQuery,
-        (perm) => `${perm.label} ${perm.name} ${perm.guard}`
+        (perm) => `${perm.label} ${perm.name}`
       ),
     [permissions, searchQuery]
   );
@@ -55,16 +55,6 @@ export function AdminPermissionsPanel() {
         render: (row: MockPermission) => (
           <span dir="ltr" className="inline-block tabular-nums text-zinc-700 dark:text-white">
             {row.name}
-          </span>
-        ),
-      },
-      {
-        key: "guard",
-        header: t("admin.guard"),
-        align: "center" as const,
-        render: (row: MockPermission) => (
-          <span dir="ltr" className="inline-block tabular-nums">
-            {row.guard}
           </span>
         ),
       },
