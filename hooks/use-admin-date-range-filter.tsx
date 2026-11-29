@@ -8,8 +8,8 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 
 /**
  * چرخهٔ کامل آیکون تقویم در نوار جستجو: باز/بسته شدن پاپاور، موقعیتدهی،
- * بستن با Escape/کلیک بیرون و اعمال بازه. الگوی پیادهدشده در فاکتورهای صادرشده
- *也正是 همان است — این هوک آن را قابلاستفاده در سفارشات و مرسولات میکند.
+ * بستن با Escape/کلیک بیرون و اعمال بازه — همان الگوی فاکتورهای صادرشده،
+ * قابلاستفاده در سفارشات و مرسولات.
  */
 export function useAdminDateRangeFilter(
   panelRootRef: RefObject<HTMLDivElement | null>,

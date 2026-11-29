@@ -410,14 +410,17 @@ export function AdminShipmentsPanel({
           onChange={setSearchQuery}
           placeholder={t("admin.shipmentsSearchPlaceholder")}
           placeholderMobile={t("admin.shipmentsSearchPlaceholderShort")}
-          leading={dateFilter.calendarButton}
+          inputClassName="!pe-20"
           endAction={
-            <AdminBarcodeScanButton
-              onScan={(code) => {
-                setSearchQuery(code);
-                toast.success(t("admin.barcodeScanSuccess"));
-              }}
-            />
+            <span className="flex items-center gap-0.5">
+              <AdminBarcodeScanButton
+                onScan={(code) => {
+                  setSearchQuery(code);
+                  toast.success(t("admin.barcodeScanSuccess"));
+                }}
+              />
+              {dateFilter.calendarButton}
+            </span>
           }
           trailing={
             <AdminPanelSearchStatusFilters

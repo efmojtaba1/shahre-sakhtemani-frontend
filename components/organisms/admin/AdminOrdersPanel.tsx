@@ -562,14 +562,17 @@ export function AdminOrdersPanel({
           onChange={setSearchQuery}
           placeholder={t("admin.ordersSearchPlaceholder")}
           placeholderMobile={t("admin.ordersSearchPlaceholderShort")}
-          leading={dateFilter.calendarButton}
+          inputClassName="!pe-20"
           endAction={
-            <AdminBarcodeScanButton
-              onScan={(code) => {
-                setSearchQuery(code);
-                toast.success(t("admin.barcodeScanSuccess"));
-              }}
-            />
+            <span className="flex items-center gap-0.5">
+              <AdminBarcodeScanButton
+                onScan={(code) => {
+                  setSearchQuery(code);
+                  toast.success(t("admin.barcodeScanSuccess"));
+                }}
+              />
+              {dateFilter.calendarButton}
+            </span>
           }
           trailing={
             <>
