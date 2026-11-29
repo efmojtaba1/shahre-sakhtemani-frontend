@@ -389,8 +389,9 @@ export function AdminBulkShipPanel() {
           >
             {t("admin.barcode")}
           </label>
-          {/* barcode سمت چپ فیلد و ذرهبین جستجو جای قبلیاش (سمت راست).
-              فاصلهٔ داخلی طوری تنظیم شده که آیکونها روی هم نیفتند. */}
+          {/* ذرهبین سمت راست فیلد، فاصله، سپس متن راهنما، و بارکد در گوشهٔ
+              سمت چپ. موقعیتها فیزیکی (right/left) هستند تا تحت تأثیر dir
+              والد RTL قرار نگیرند. */}
           <div className="relative">
             <input
               ref={inputRef}
@@ -402,11 +403,11 @@ export function AdminBulkShipPanel() {
               placeholder={t("admin.bulkShipScanPlaceholder")}
               onKeyDown={handleKeyDown}
               disabled={bulkShip.isPending}
-              className="min-h-11 w-full rounded-xl border border-gray-200 bg-white ps-14 pe-11 text-right text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 disabled:opacity-50 dark:border-white/20 dark:bg-zinc-800 dark:text-white"
+              className="min-h-11 w-full rounded-xl border border-gray-200 bg-white ps-12 pe-10 text-right text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 disabled:opacity-50 dark:border-white/20 dark:bg-zinc-800 dark:text-white"
             />
             {/* آیکون ذره‌بین استاندارد سایر فرم‌ها — جای قبلی بارکد (راست) */}
             <svg
-              className="pointer-events-none absolute inset-y-0 end-3 z-10 h-5 w-5 self-center text-gray-400 dark:text-gray-300"
+              className="pointer-events-none absolute inset-y-0 right-3 z-10 h-5 w-5 self-center text-gray-400 dark:text-gray-300"
               aria-hidden
               viewBox="0 0 24 24"
               fill="none"
@@ -419,7 +420,7 @@ export function AdminBulkShipPanel() {
                 d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
               />
             </svg>
-            <span className="absolute inset-y-0 left-2 z-10 flex items-center">
+            <span className="absolute inset-y-0 left-1 z-10 flex items-center">
               <AdminBarcodeScanButton
                 continuous={isMobileView}
                 headerEnd={isMobileView ? (
