@@ -4,7 +4,7 @@ import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadSta
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
-import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import {
   useAdminPermissionsList,
   useAdminRoles,
@@ -343,7 +343,7 @@ export function AdminRolePermissionsPanel({
                 !editLabel.trim() ||
                 !editName.trim()
               }
-              className={`${ADMIN_SECONDARY_ACTION_CLASS} max-lg:w-full justify-center disabled:cursor-not-allowed disabled:opacity-50`}
+              className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
               {updateRole.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : t("common.save")}
             </button>
