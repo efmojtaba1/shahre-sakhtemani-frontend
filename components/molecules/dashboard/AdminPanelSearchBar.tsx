@@ -1,8 +1,9 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useIsMobileView } from "@/hooks/use-is-mobile-view";
+import { useRtlTextField } from "@/hooks/use-rtl-text-field";
 
 /** ring بیرونی با overflow والد بریده می‌شد — هاله فوکوس با inset داخل همان قاب */
 const SEARCH_SHELL_CLASS =
@@ -48,8 +49,28 @@ export function AdminPanelSearchBar({
   const iconAtEnd = iconPosition === "end";
   const { t, dir: localeDir } = useLocale();
   const isMobileView = useIsMobileView();
-  // تراز و جهت فیلد کاملاً با CSS قفل شده (.admin-search-rtl) — نوشتن استایل
-  // inline در هر کلید (enforce هوک) باعث پرش کرسر در تایپ/پاک‌کردن می‌شد.
+
+  // کروم بعد از تایپ و پاک‌کردن متن، جهت پایهٔ فیلد را به ltr می‌چرخاند: پلیس‌هولدر
+  // چپ‌چین و «…» به ابتدای متن می‌پرد و کرسر سمت چپ می‌ایستد. CSS
+  // (direction: rtl !important) جلوی این رفتار را نمی‌گیرد چون dir پایه در
+  // مرورگر تغییر می‌کند؛ هوک مشترک پروژه با ست‌کردن صریح dir/value همراه با
+  // مقدار، جهت را در همان رندر هم‌گام می‌کند (همان راه‌حل فرم‌های دیگر).
+  const innerRef = useRef<HTMLInputElement | null>(null);
+  const {
+    ref: rtlRef,
+    dir: fieldDir,
+    rtlClass,
+    rtlListenerProps,
+    wrapOnChange,
+    wrapOnBlur,
+    wrapOnFocus,
+  } = useRtlTextField<HTMLInputElement>(localeDir, undefined, value);
+
+  const assignRef = (el: HTMLInputElement | null) => {
+    rtlRef.current = el;
+    innerRef.current = el;
+    if (inputRef) inputRef.current = el;
+  };
 
   return (
     <div className={SEARCH_SHELL_CLASS}>
@@ -81,12 +102,15 @@ export function AdminPanelSearchBar({
           </svg>
         </span>
         <input
-          ref={inputRef}
+          {...rtlListenerProps}
+          ref={assignRef}
           type="text"
           autoComplete="off"
-          dir={localeDir}
+          dir={fieldDir}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={wrapOnChange((e) => onChange(e.target.value))}
+          onBlur={wrapOnBlur()}
+          onFocus={wrapOnFocus()}
           onKeyDown={onKeyDown}
           placeholder={
             isMobileView && placeholderMobile
@@ -94,7 +118,7 @@ export function AdminPanelSearchBar({
               : placeholder ?? t("common.search")
           }
           aria-label={t("common.search")}
-          className={`h-full w-full border-0 bg-transparent ${iconAtEnd ? "ps-3 pe-12" : `${leading ? "ps-14" : "ps-12"} ${endAction ? "pe-12" : "pe-3"}`} text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${localeDir === "rtl" ? "admin-search-rtl" : "ltr-field text-left placeholder:text-left"} ${inputClassName}`.trim()}
+          className={`h-full w-full border-0 bg-transparent ${iconAtEnd ? "ps-3 pe-12" : `${leading ? "ps-14" : "ps-12"} ${endAction ? "pe-12" : "pe-3"}`} text-sm font-dana text-zinc-700 outline-none transition placeholder:text-gray-400 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 ${localeDir === "rtl" ? `admin-search-rtl ${rtlClass}` : "ltr-field text-left placeholder:text-left"} ${inputClassName}`.trim()}
         />
       </div>
       {trailing ? (

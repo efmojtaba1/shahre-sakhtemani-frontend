@@ -51,6 +51,7 @@ export function enforceRtlTextAlign(
   explicitDir?: Dir
 ) {
   if (!el || resolveFieldDir(localeDir, explicitDir) !== "rtl") return;
+  el.setAttribute("dir", "rtl");
   el.style.direction = "rtl";
   el.style.textAlign = isCenterTextField(el) ? "center" : "right";
 }
@@ -86,6 +87,18 @@ export function useRtlTextField<
     [localeDir, explicitDir]
   );
 
+  /** فوکوس هم جهت را्णțăً RTL میکند تا کرسر از ابتدا (سمت چپ) شروع نشود */
+  const wrapOnFocus = useCallback(
+    <T extends HTMLInputElement | HTMLTextAreaElement>(
+      handler?: FocusEventHandler<T>
+    ): FocusEventHandler<T> =>
+      (e: FocusEvent<T>) => {
+        handler?.(e);
+        enforceRtlOnEmpty(e.currentTarget, localeDir, explicitDir);
+      },
+    [localeDir, explicitDir]
+  );
+
   const wrapOnBlur = useCallback(
     <T extends HTMLInputElement | HTMLTextAreaElement>(
       handler?: FocusEventHandler<T>
@@ -106,5 +119,6 @@ export function useRtlTextField<
     wrapOnChange: wrapChangeHandler,
     wrapOnInput: wrapChangeHandler,
     wrapOnBlur,
+    wrapOnFocus,
   };
 }
