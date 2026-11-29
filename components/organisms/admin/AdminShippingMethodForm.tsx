@@ -172,7 +172,7 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
   }
 
   if (mode === "edit" && isLoading && !existing) {
-    return <p className="font-dana text-gray-500">{t("admin.shipping.loading")}</p>;
+    return <AdminLoadingState variant="dots" />;
   }
 
   if (mode === "edit" && !isLoading && !existing) {

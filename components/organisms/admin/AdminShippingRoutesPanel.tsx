@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import Link from "next/link";
 import { Icon } from "@/components/atoms/Icon";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -227,7 +228,7 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
     }
   }
 
-  if (isLoading) return <p className="font-dana text-zinc-500">{t("admin.shipping.loading")}</p>;
+  if (isLoading) return <AdminLoadingState variant="dots" />;
 
   if (isError) {
     return (
@@ -385,7 +386,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
     }
   }
 
-  if (isLoading) return <p className="font-dana text-zinc-500">{t("admin.shipping.loading")}</p>;
+  if (isLoading) return <AdminLoadingState variant="dots" />;
   if (isError) return <p className="font-dana text-red-500">{t("admin.shipping.routeLoadError")}</p>;
 
   const columns = [

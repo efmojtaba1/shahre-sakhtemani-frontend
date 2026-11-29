@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { toast } from "react-toastify";
 import { AdminCityPicker } from "@/components/molecules/admin/AdminCityPicker";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -138,7 +139,7 @@ export function AdminSupplierOriginCitiesSection({
         </div>
       )}
 
-      {isLoading && <p className="font-dana text-zinc-500">{t("admin.shipping.loading")}</p>}
+      {isLoading && <AdminLoadingState variant="dots" className="min-h-6" />}
 
       {isError && (
         <div className="space-y-3">
