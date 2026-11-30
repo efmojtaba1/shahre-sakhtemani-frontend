@@ -39,34 +39,3 @@ export function isAdminCourierRole(
   if (COURIER_ROLE_SLUGS.has(slug)) return true;
   return COURIER_ROLE_LABEL_PATTERN.test(roleLabel ?? "");
 }
-
-/** برچسب فیلد فروشگاه — برای مدیر: نام وبسایت */
-export function adminUserShopFieldLabel(
-  role: string,
-  t: (key: string) => string
-): string {
-  return role === "admin" ? t("admin.websiteName") : t("admin.shopName");
-}
-
-/** مقدار فیلد فروشگاه — مدیر: نام فروشگاه سایت */
-export function resolveAdminUserShopDisplay(
-  user: Pick<MockAdminUser, "role" | "shop_name">,
-  siteShopName?: string
-): string | undefined {
-  if (user.role === "admin") {
-    return user.shop_name ?? siteShopName;
-  }
-  if (user.role === "supplier") {
-    return user.shop_name;
-  }
-  return undefined;
-}
-
-export async function enrichAdminUserShopName(
-  user: MockAdminUser,
-  siteShopName?: string
-): Promise<MockAdminUser> {
-  if (user.role !== "admin") return user;
-  const shop_name = user.shop_name ?? siteShopName;
-  return shop_name ? { ...user, shop_name } : user;
-}

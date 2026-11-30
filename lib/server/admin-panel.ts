@@ -31,14 +31,10 @@ import {
 } from "@/lib/server/orders";
 import { markAllSupplierShipmentsShipped } from "@/lib/server/order-supplier-shipment";
 import {
-  enrichAdminUserShopName,
-} from "@/lib/admin-user-display";
-import {
   enrichSupplierApplication,
   mapSupplierApplicationFromDb,
   mergeSupplierApplicationsWithMockSamples,
 } from "@/lib/admin-supplier-display";
-import { getSiteSettings } from "@/lib/server/site-settings";
 import {
   accountStatusFromFlags,
   accountStatusToFlags,
@@ -346,38 +342,22 @@ function mapAdminUserRow(
   });
 }
 
-async function enrichAdminUsersForResponse(
-  users: MockAdminUser[]
-): Promise<MockAdminUser[]> {
-  const siteShopName = (await getSiteSettings()).shop_name;
-  return Promise.all(
-    users.map((u) => enrichAdminUserShopName(u, siteShopName))
-  );
-}
-
 export async function listAdminUsers(): Promise<MockAdminUser[]> {
   if (!isDatabaseEnabled()) {
-    return enrichAdminUsersForResponse(
-      sortAdminUsersSystemAdminFirst(
-        mem.adminUsers.map((u) => normalizeAdminUser(u))
-      )
+    return sortAdminUsersSystemAdminFirst(
+      mem.adminUsers.map((u) => normalizeAdminUser(u))
     );
   }
 
   const rows = await prisma.user.findMany({ orderBy: { id: "desc" }, take: 100 });
-  return enrichAdminUsersForResponse(
-    sortAdminUsersSystemAdminFirst(rows.map((u) => mapAdminUserRow(u)))
-  );
+  return sortAdminUsersSystemAdminFirst(rows.map((u) => mapAdminUserRow(u)));
 }
 
 export async function getAdminUser(id: number): Promise<MockAdminUser | null> {
   if (!isDatabaseEnabled()) {
     const user = mem.adminUsers.find((u) => u.id === id);
     if (!user) return null;
-    return enrichAdminUserShopName(
-      normalizeAdminUser(user),
-      (await getSiteSettings()).shop_name
-    );
+    return normalizeAdminUser(user);
   }
 
   const row = await prisma.user.findUnique({
@@ -385,10 +365,7 @@ export async function getAdminUser(id: number): Promise<MockAdminUser | null> {
     include: { supplier: { select: { shopName: true } } },
   });
   if (!row) return null;
-  return enrichAdminUserShopName(
-    mapAdminUserRow(row),
-    (await getSiteSettings()).shop_name
-  );
+  return mapAdminUserRow(row);
 }
 
 export type CreateAdminUserInput = {

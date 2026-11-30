@@ -13,14 +13,9 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { useAdminUser } from "@/hooks/queries/use-admin-users";
 import { useCurrentAdmin } from "@/hooks/queries/use-current-admin";
-import {
-  adminUserRoleLabel,
-  adminUserShopFieldLabel,
-  resolveAdminUserShopDisplay,
-} from "@/lib/admin-user-display";
+import { adminUserRoleLabel } from "@/lib/admin-user-display";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { normalizeAmountDigits, toPersianDigits } from "@/lib/i18n/format";
-import { useAdminSettings } from "@/hooks/queries/use-admin-settings";
 import {
   ADMIN_USER_CREATE_GRID_3_CLASS,
   ADMIN_USER_DIVIDER_CLASS,
@@ -72,7 +67,6 @@ export function AdminUserDetailPanel({
     error,
     refetch,
   } = useAdminUser(userId);
-  const { data: siteSettings } = useAdminSettings();
   const { userId: currentUserId, isSuperAdmin } = useCurrentAdmin();
   const [statusError, setStatusError] = useState<string | null>(null);
   /** فرم مشاهده ↔ فرم ویرایش — عنوان و فوکوس در همین پنل عوض می‌شود */
@@ -148,12 +142,6 @@ export function AdminUserDetailPanel({
   // مدارک آپلودشده ممکن است برای نقش‌های دیگری مثل مدیر هم وجود داشته باشد.
   const hasDocumentActions =
     (user.documents?.length ?? 0) > 0 || !["user", "customer"].includes(user.role);
-  const showShopField =
-    user.role === "admin" || user.role === "supplier" || user.role === "seller";
-  const shopDisplay = resolveAdminUserShopDisplay(
-    user,
-    siteSettings?.shop_name
-  );
   const postalCode = user.postal_code?.trim() ?? "";
   const postalCodeDigits = normalizeAmountDigits(postalCode).replace(/\D/g, "");
   const displayedPostalCode =
@@ -276,20 +264,8 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          {/*
-            نقش / ایمیل / کیف پول / نام فروشگاه در یک ردیف.
-            قبلاً نام فروشگاه برای نقش‌های مدیر یک ردیف جدا می‌گرفت و یک فیلد
-            تنها، یک ردیف کامل ارتفاع (۷۴px) از پنل ثابت‌ارتفاع می‌خورد؛ نتیجه
-            این بود که آدرس و دکمه‌های مدارک از پایین بیرون می‌زدند و فرم اسکرول
-            می‌خورد. حالا چهارستونه می‌شود و همان فضا برای دکمه‌ها آزاد می‌ماند.
-          */}
-          <div
-            className={
-              showShopField && !isPartnerRole
-                ? "admin-user-detail-info-row grid shrink-0 items-stretch gap-2"
-                : ADMIN_USER_CREATE_GRID_3_CLASS
-            }
-          >
+          {/* نقش / ایمیل / کیف پول — سه‌ستونه، همان چیدمان مدیر ارشد */}
+          <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
             <Input
               label={t("admin.role")}
               value={roleLabel}
@@ -319,15 +295,6 @@ export function AdminUserDetailPanel({
               className={`${READONLY_FIELD_CLASS} tabular-nums text-center`}
               inputClassName="text-center"
             />
-            {showShopField && !isPartnerRole && (
-              <Input
-                label={adminUserShopFieldLabel(user.role, t)}
-                value={displayValue(shopDisplay)}
-                readOnly
-                fillHeight
-                className={`${READONLY_FIELD_CLASS}`}
-              />
-            )}
           </div>
 
           <div
@@ -339,8 +306,8 @@ export function AdminUserDetailPanel({
           >
             {isPartnerRole && (
               <Input
-                label={adminUserShopFieldLabel(user.role, t)}
-                value={displayValue(shopDisplay)}
+                label={t("admin.shopName")}
+                value={displayValue(user.shop_name)}
                 readOnly
                 fillHeight
                 className={`${READONLY_FIELD_CLASS}`}
