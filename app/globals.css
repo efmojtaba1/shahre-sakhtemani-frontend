@@ -256,6 +256,7 @@ body {
    کلاس والد مشترک تغییری نکرده — کلاسها فقط روی نمونهٔ همین فرم اعمال میشوند. */
 .admin-user-detail-compact {
   gap: 6px !important;
+  padding-bottom: 12px !important;
 }
 .admin-user-detail-compact-panel {
   padding-top: 10px !important;
