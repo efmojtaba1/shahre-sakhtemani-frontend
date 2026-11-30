@@ -145,12 +145,6 @@ export function AdminUserDetailPanel({
   const registeredParts = t("admin.userRegisteredDate").split("{date}");
   const roleLabel = user.role_label?.trim() || adminUserRoleLabel(user.role, t);
   const isPartnerRole = user.role === "seller" || user.role === "supplier";
-  /**
-   * نقشهایی که فرمشان ردیف مدارک هم دارد (تامینکننده/فروشنده، پیک، راننده).
-   * ارتفاع فیلدها همان ۴۲px است؛ فقط فاصلهٔ ردیفها و فضای بالا/پایین فرم طوری
-   * تنظیم میشود که تمام ردیفها در پنل ثابت دیده شوند و اسکرولی پیش نیاید.
-   */
-  const isDocumentRole = ["supplier", "seller", "courier", "driver"].includes(user.role);
   // مدارک آپلودشده ممکن است برای نقش‌های دیگری مثل مدیر هم وجود داشته باشد.
   const hasDocumentActions =
     (user.documents?.length ?? 0) > 0 || !["user", "customer"].includes(user.role);
@@ -198,7 +192,7 @@ export function AdminUserDetailPanel({
       </div>
 
       <div className={ADMIN_USER_PANEL_CLASS}>
-        <div className={`${ADMIN_USER_PANEL_INNER_CLASS} ${isDocumentRole ? "admin-user-detail-compact-panel" : ""}`}>
+        <div className={`${ADMIN_USER_PANEL_INNER_CLASS} ${hasDocumentActions ? "admin-user-detail-compact-panel" : ""}`}>
         <div
           className={`mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b pb-3 ${ADMIN_USER_DIVIDER_CLASS}`}
         >
@@ -231,7 +225,7 @@ export function AdminUserDetailPanel({
           <p className="mb-3 shrink-0 text-sm font-dana text-red-500">{statusError}</p>
         )}
 
-        <div className={`${ADMIN_USER_SCROLL_BODY_CLASS} gap-1.5 ${isDocumentRole ? "admin-user-detail-compact" : ""}`}>
+        <div className={`${ADMIN_USER_SCROLL_BODY_CLASS} gap-1.5 ${hasDocumentActions ? "admin-user-detail-compact" : ""}`}>
           {/* موبایل: نام تمام‌عرض، موبایل/کد ملی/تماس اضطراری — دسکتاپ: چهارستون */}
           <div className="grid shrink-0 items-stretch grid-cols-2 gap-2 sm:grid-cols-4">
             <Input
@@ -381,7 +375,7 @@ export function AdminUserDetailPanel({
           <div
             className={`flex min-h-0 flex-col space-y-1 ${
               // نقشهای بدون دکمهٔ مدارک: فیلد آدرس مابقی فضای فرم را پر میکند
-              isDocumentRole ? "shrink-0" : "flex-1"
+              hasDocumentActions ? "shrink-0" : "flex-1"
             }`}
           >
             <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
@@ -391,7 +385,7 @@ export function AdminUserDetailPanel({
               readOnly
               value={displayValue(user.street_address)}
               className={`${READONLY_TEXTAREA_CLASS} ${
-                isDocumentRole ? "" : "min-h-14 flex-1 resize-none"
+                hasDocumentActions ? "" : "min-h-14 flex-1 resize-none"
               }`}
             />
           </div>
