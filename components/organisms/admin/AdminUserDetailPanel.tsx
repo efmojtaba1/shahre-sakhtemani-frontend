@@ -400,7 +400,7 @@ export function AdminUserDetailPanel({
           اسکرول. اگر داخل بدنهٔ اسکرول می‌ماندند، برای نقش‌هایی که فیلد بیشتری
           دارند از دید خارج می‌شدند؛ حالا همیشه چسبیده به پایین پنل دیده می‌شوند.
         */}
-        <div className={isDocumentRole ? "mt-2 pt-1.5 shrink-0" : "shrink-0"}>
+        <div className="shrink-0" style={isDocumentRole ? { paddingTop: 10 } : undefined}>
         <AdminUserDocumentActions
           userId={user.id}
           documents={user.documents ?? []}
