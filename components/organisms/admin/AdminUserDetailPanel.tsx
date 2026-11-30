@@ -228,7 +228,7 @@ export function AdminUserDetailPanel({
           <p className="mb-3 shrink-0 text-sm font-dana text-red-500">{statusError}</p>
         )}
 
-        <div className={`${ADMIN_USER_SCROLL_BODY_CLASS} gap-2 ${isDocumentRole ? "admin-user-detail-compact" : ""}`}>
+        <div className={`${ADMIN_USER_SCROLL_BODY_CLASS} gap-1.5 ${isDocumentRole ? "admin-user-detail-compact" : ""}`}>
           {/* موبایل: نام تمام‌عرض، موبایل/کد ملی/تماس اضطراری — دسکتاپ: چهارستون */}
           <div className="grid shrink-0 items-stretch grid-cols-2 gap-2 sm:grid-cols-4">
             <Input
@@ -400,7 +400,7 @@ export function AdminUserDetailPanel({
           اسکرول. اگر داخل بدنهٔ اسکرول می‌ماندند، برای نقش‌هایی که فیلد بیشتری
           دارند از دید خارج می‌شدند؛ حالا همیشه چسبیده به پایین پنل دیده می‌شوند.
         */}
-        <div className={isDocumentRole ? "mt-2 shrink-0" : "shrink-0"}>
+        <div className={isDocumentRole ? "mt-2 pt-1.5 shrink-0" : "shrink-0"}>
         <AdminUserDocumentActions
           userId={user.id}
           documents={user.documents ?? []}

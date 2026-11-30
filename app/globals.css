@@ -255,7 +255,7 @@ body {
    میشود تمام ردیفها دیده شوند و اسکرولی ایجاد نشود.
    کلاس والد مشترک تغییری نکرده — کلاسها فقط روی نمونهٔ همین فرم اعمال میشوند. */
 .admin-user-detail-compact {
-  gap: 8px !important;
+  gap: 6px !important;
 }
 .admin-user-detail-compact-panel {
   padding-top: 10px !important;

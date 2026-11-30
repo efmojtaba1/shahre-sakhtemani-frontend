@@ -22,7 +22,7 @@ interface AdminUserDocumentActionsProps {
   role: string;
 }
 
-/** دکمهٔ غیرفعال — برای مدرکی که هنوز آپلود نشده */
+/** دکمهٔ غیرفعال — برای مدرکی که هنوز آپلود نشده (سایز دکمه تغییری نمیکند) */
 const DISABLED_DOC_BUTTON_CLASS = `${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} cursor-not-allowed opacity-50 hover:bg-transparent`;
 
 /**
