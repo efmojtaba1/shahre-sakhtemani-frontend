@@ -151,6 +151,9 @@ export function AdminUserDetailPanel({
    * تنظیم میشود که تمام ردیفها در پنل ثابت دیده شوند و اسکرولی پیش نیاید.
    */
   const isDocumentRole = ["supplier", "seller", "courier", "driver"].includes(user.role);
+  // مدارک آپلودشده ممکن است برای نقش‌های دیگری مثل مدیر هم وجود داشته باشد.
+  const hasDocumentActions =
+    (user.documents?.length ?? 0) > 0 || !["user", "customer"].includes(user.role);
   const showShopField =
     user.role === "admin" || user.role === "supplier" || user.role === "seller";
   const shopDisplay = resolveAdminUserShopDisplay(
@@ -400,7 +403,7 @@ export function AdminUserDetailPanel({
           اسکرول. اگر داخل بدنهٔ اسکرول می‌ماندند، برای نقش‌هایی که فیلد بیشتری
           دارند از دید خارج می‌شدند؛ حالا همیشه چسبیده به پایین پنل دیده می‌شوند.
         */}
-        <div className="shrink-0" style={isDocumentRole ? { paddingTop: 10 } : undefined}>
+        <div className="shrink-0" style={hasDocumentActions ? { paddingTop: 10 } : undefined}>
         <AdminUserDocumentActions
           userId={user.id}
           documents={user.documents ?? []}
