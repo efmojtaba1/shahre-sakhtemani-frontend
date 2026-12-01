@@ -93,8 +93,8 @@ export function AdminLoadingState({
   };
   return (
     <div
-      className={`flex w-full items-center justify-center ${
-        className || "min-h-[60vh] w-full py-6"
+      className={`flex w-full h-full min-h-[50vh] flex-1 items-center justify-center py-12 ${
+        className || "w-full"
       }`}
     >
       {variant === "orbit" ? (
