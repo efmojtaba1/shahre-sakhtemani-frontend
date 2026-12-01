@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -64,7 +65,7 @@ export function AdminInventoryPanel() {
 
       {tab === "valuation" ? (
         valuation.isLoading ? (
-          <p className="font-dana text-gray-500">در حال بارگذاری…</p>
+          <AdminLoadingState className="flex-1" />
         ) : (
           <AdminListWithScrollbarRail snapOnMobile contentKey={`inv-val-${rows.length}`}>
             <DataTable<InventoryValuationRow>
@@ -105,7 +106,7 @@ export function AdminInventoryPanel() {
             />
           </label>
           {movements.isLoading ? (
-            <p className="font-dana text-gray-500">در حال بارگذاری…</p>
+            <AdminLoadingState className="flex-1" />
           ) : (
             <AdminListWithScrollbarRail snapOnMobile contentKey={`inv-mov-${movementRows.length}-${variationId ?? "all"}`}>
               <DataTable<StockMovementRow>

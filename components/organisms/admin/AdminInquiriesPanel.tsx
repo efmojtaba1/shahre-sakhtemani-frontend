@@ -239,6 +239,7 @@ export default function AdminInquiriesPanel() {
 
   return (
     <PanelLoadState
+      fill
       isLoading={isLoading}
       isError={isError}
       hasData={inquiries.length > 0}

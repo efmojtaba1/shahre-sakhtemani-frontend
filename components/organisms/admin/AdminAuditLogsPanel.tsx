@@ -2,7 +2,7 @@
 
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
-import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
@@ -44,7 +44,7 @@ export function AdminAuditLogsPanel() {
   ];
 
   if (isLoading) {
-    return <AdminLoadingState />;
+    return <AdminPanelLoading />;
   }
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { useMemo, useState } from "react";
 import { Input } from "@/components/atoms/Input";
 import { Textarea } from "@/components/atoms/Textarea";
@@ -138,7 +138,7 @@ export function AdminSettingsPanel() {
   }
 
   if (isLoading && !settings) {
-    return <AdminLoadingState />;
+    return <AdminPanelLoading />;
   }
 
   return (

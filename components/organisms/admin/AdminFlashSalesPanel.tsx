@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
-import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
@@ -466,7 +466,7 @@ export function AdminFlashSalesPanel() {
   }, [t, locale, unitLabel, formatMoney, flashSales, openFormForProduct, updateSale]);
 
   if (isLoading) {
-    return <AdminLoadingState />;
+    return <AdminPanelLoading />;
   }
 
   if (isError) {

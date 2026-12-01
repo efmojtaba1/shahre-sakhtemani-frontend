@@ -22,6 +22,7 @@ export function AdminDashboard() {
 
   return (
     <PanelLoadState
+      fill
       isLoading={isLoading}
       isError={isError}
       hasData={!!stats}

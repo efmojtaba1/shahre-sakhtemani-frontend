@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { useRouter, useParams } from "next/navigation";
 import { useState } from "react";
 import { AdminPostForm } from "@/components/organisms/admin/AdminPostForm";
@@ -26,7 +27,7 @@ export function AdminPostEditPanel() {
   };
 
   if (isLoading || !post) {
-    return <p className="font-dana text-gray-500">در حال بارگذاری…</p>;
+    return <AdminPanelLoading />;
   }
 
   return (

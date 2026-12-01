@@ -3,6 +3,10 @@
 import OrbitProgress from "react-loading-indicators/OrbitProgress";
 import ThreeDot from "react-loading-indicators/ThreeDot";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import {
+  ADMIN_MOBILE_FIXED_VIEW_CLASS,
+  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+} from "@/lib/admin-panel-layout";
 
 interface PanelLoadStateProps {
   isLoading: boolean;
@@ -11,6 +15,8 @@ interface PanelLoadStateProps {
   onRetry?: () => void;
   errorMessageKey?: string;
   emptyMessage?: React.ReactNode;
+  /** ریشهٔ فرم/لیست است (نه بخش داخلی): لودینگ هم‌اندازهٔ ناحیهٔ پنل و وسط‌چین */
+  fill?: boolean;
   children: React.ReactNode;
 }
 
@@ -24,12 +30,13 @@ export function PanelLoadState({
   onRetry,
   errorMessageKey = "common.error",
   emptyMessage,
+  fill = false,
   children,
 }: PanelLoadStateProps) {
   const { t } = useLocale();
 
   if (isLoading) {
-    return <AdminLoadingState variant="orbit" />;
+    return fill ? <AdminPanelLoading /> : <AdminLoadingState variant="orbit" />;
   }
 
   if (isError) {
@@ -93,8 +100,8 @@ export function AdminLoadingState({
   };
   return (
     <div
-      className={`flex w-full h-full min-h-[50vh] flex-1 items-center justify-center py-12 ${
-        className || "w-full"
+      className={`flex w-full items-center justify-center ${
+        className || "min-h-[60vh] py-6"
       }`}
     >
       {variant === "orbit" ? (
@@ -102,6 +109,24 @@ export function AdminLoadingState({
       ) : (
         <ThreeDot {...shared} />
       )}
+    </div>
+  );
+}
+
+/**
+ * لودینگ تمام‌ناحیه‌ای پنل ادمین (ریشهٔ فرم/لیست).
+ *
+ * چرا لازم است: از ریشهٔ پنل، والد لودینگ فقط `<main>` است که ارتفاع معین ندارد؛
+ * پس min-h به‌تنهایی اسپینر را بالای ناحیه می‌نشاند. با گرفتن همان کلاس چیدمان
+ * پنل (ارتفاع هم‌تراز سایدبار در دسکتاپ و ارتفاع ثابت در موبایل) و بزرگ‌شدن
+ * خودِ لودینگ با `flex-1`، اسپینر دقیقاً وسط ناحیهٔ فرم می‌نشیند.
+ */
+export function AdminPanelLoading() {
+  return (
+    <div
+      className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}
+    >
+      <AdminLoadingState className="flex-1" />
     </div>
   );
 }

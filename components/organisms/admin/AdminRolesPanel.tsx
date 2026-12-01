@@ -153,6 +153,7 @@ export function AdminRolesPanel() {
 
   return (
     <PanelLoadState
+      fill
       isLoading={isLoading}
       isError={isError}
       hasData={!isError}

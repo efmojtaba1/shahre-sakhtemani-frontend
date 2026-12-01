@@ -484,7 +484,7 @@ export function AdminInstallmentsPanel() {
       )}
 
       {isLoading ? (
-        <p className="font-dana text-gray-500">در حال بارگذاری…</p>
+        <AdminLoadingState className="flex-1" />
       ) : (
         <AdminListWithScrollbarRail snapOnMobile contentKey={`installments-${rows.length}-${onlyOverdue}`}>
           <DataTable<InstallmentRow>

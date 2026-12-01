@@ -1918,7 +1918,7 @@ export function AdminProductForm({
     imageUploading || (isEdit ? update.isPending : create.isPending);
 
   if (isEdit && productLoading && !product) {
-    return <AdminLoadingState />;
+    return <AdminLoadingState className="flex-1" />;
   }
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/atoms/Icon";
@@ -351,9 +351,7 @@ export function AdminSupplierApplicationsListPanel({
 
   if (isLoading) {
     return (
-      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
-        <AdminLoadingState />
-      </div>
+      <AdminPanelLoading />
     );
   }
 

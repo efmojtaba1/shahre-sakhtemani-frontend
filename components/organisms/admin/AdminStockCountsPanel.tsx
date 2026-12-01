@@ -169,7 +169,7 @@ export function AdminStockCountsPanel() {
       </div>
 
       {isLoading ? (
-        <p className="font-dana text-gray-500">در حال بارگذاری…</p>
+        <AdminLoadingState className="flex-1" />
       ) : (
         <AdminListWithScrollbarRail snapOnMobile contentKey={`sc-${counts.length}`}>
           <DataTable<StockCountRow>

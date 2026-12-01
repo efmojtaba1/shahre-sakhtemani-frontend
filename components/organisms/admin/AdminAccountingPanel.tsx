@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -88,7 +89,7 @@ function SummaryCard({ label, value, tone }: { label: string; value: string; ton
 /* ─── تب تراز آزمایشی ─── */
 function TrialBalanceTab({ formatMoney }: { formatMoney: (n: number) => string }) {
   const { data, isLoading } = useTrialBalance();
-  if (isLoading) return <p className="font-dana text-gray-500">در حال بارگذاری…</p>;
+  if (isLoading) return <AdminLoadingState className="flex-1" />;
   const rows = data?.data ?? [];
   return (
     <div className="flex min-h-0 flex-col gap-3">
@@ -132,7 +133,7 @@ function ProfitLossTab({
   formatMoney: (n: number) => string;
 }) {
   const { data, isLoading } = useProfitLoss(from || undefined, to || undefined);
-  if (isLoading) return <p className="font-dana text-gray-500">در حال بارگذاری…</p>;
+  if (isLoading) return <AdminLoadingState className="flex-1" />;
   const d: ProfitLossData | undefined = data;
   return (
     <div className="flex min-h-0 flex-col gap-3">
@@ -166,7 +167,7 @@ function ProfitLossTab({
 /* ─── تب ترازنامه ─── */
 function BalanceSheetTab({ formatMoney }: { formatMoney: (n: number) => string }) {
   const { data, isLoading } = useBalanceSheet();
-  if (isLoading) return <p className="font-dana text-gray-500">در حال بارگذاری…</p>;
+  if (isLoading) return <AdminLoadingState className="flex-1" />;
   const d: BalanceSheetData | undefined = data;
   const rows = [
     ...(d?.assets ?? []).map((r) => ({ id: `a-${r.code}`, group: "دارایی", ...r })),
@@ -216,7 +217,7 @@ function GeneralLedgerTab({
 }) {
   const [accountId, setAccountId] = useState<number | undefined>(undefined);
   const { data, isLoading } = useGeneralLedger(accountId, from || undefined, to || undefined);
-  if (isLoading) return <p className="font-dana text-gray-500">در حال بارگذاری…</p>;
+  if (isLoading) return <AdminLoadingState className="flex-1" />;
   const rows: GeneralLedgerRow[] = data?.data ?? [];
   const accounts = Array.from(
     new Map(rows.map((r) => [r.account_id, r.account])).entries()
@@ -271,7 +272,7 @@ function CashFlowTab({
   formatMoney: (n: number) => string;
 }) {
   const { data, isLoading } = useCashFlow(from || undefined, to || undefined);
-  if (isLoading) return <p className="font-dana text-gray-500">در حال بارگذاری…</p>;
+  if (isLoading) return <AdminLoadingState className="flex-1" />;
   const d: CashFlowData | undefined = data;
   return (
     <div className="flex min-h-0 flex-col gap-3">

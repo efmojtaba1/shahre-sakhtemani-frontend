@@ -341,7 +341,7 @@ export function AdminBankReconciliationPanel() {
           برای مشاهده صورتحساب، یک حساب را انتخاب کنید.
         </p>
       ) : txLoading ? (
-        <p className="font-dana text-gray-500">در حال بارگذاری تراکنش‌ها…</p>
+        <AdminLoadingState className="flex-1" />
       ) : (
         <AdminListWithScrollbarRail snapOnMobile contentKey={`bank-tx-${transactions.length}-${selectedAccount}`}>
           <DataTable<BankTransactionRow>

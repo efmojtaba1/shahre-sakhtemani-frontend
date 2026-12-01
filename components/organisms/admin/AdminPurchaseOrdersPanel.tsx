@@ -228,7 +228,7 @@ export function AdminPurchaseOrdersPanel() {
       {error && <p className="shrink-0 text-xs font-dana text-red-500">{error}</p>}
 
       {isLoading ? (
-        <p className="font-dana text-gray-500">در حال بارگذاری…</p>
+        <AdminLoadingState className="flex-1" />
       ) : (
         <AdminListWithScrollbarRail snapOnMobile contentKey={`pos-${rows.length}`}>
           <DataTable<PurchaseOrderRow>

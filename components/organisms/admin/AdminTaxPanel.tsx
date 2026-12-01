@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import { Button } from "@/components/atoms/Button";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
@@ -90,7 +91,7 @@ export function AdminTaxPanel() {
       </div>
 
       {isLoading ? (
-        <p className="font-dana text-gray-500">در حال بارگذاری…</p>
+        <AdminLoadingState className="flex-1" />
       ) : error ? (
         <p className="font-dana text-red-500">{error}</p>
       ) : (

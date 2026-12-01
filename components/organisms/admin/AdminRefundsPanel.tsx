@@ -215,7 +215,7 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
   return (
     <div className={`admin-order-adjustment-ui flex min-h-0 flex-1 flex-col gap-3 ${ADMIN_FINANCE_UI_CLASS}`}>
       {isLoading ? (
-        <p className="font-dana text-sm text-gray-500">در حال بارگذاری…</p>
+        <AdminLoadingState className="flex-1" />
       ) : (
         /* مثل فهرست اصلاحیه‌ها: رینگ لیست + ریل اسکرول بیرونی، هدر جدول ثابت */
         <AdminListWithScrollbarRail

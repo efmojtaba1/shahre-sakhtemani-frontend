@@ -88,7 +88,7 @@ export function AdminPosShiftsPanel() {
       </div>
 
       {isLoading ? (
-        <p className="font-dana text-gray-500">در حال بارگذاری…</p>
+        <AdminLoadingState className="flex-1" />
       ) : shift && isOpen ? (
         <div className="flex min-h-0 flex-1 flex-col gap-4">
           <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-3">

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -57,9 +58,7 @@ export function AdminPostsPanel() {
 
   if (isLoading) {
     return (
-      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
-        <p className="font-dana text-gray-500">در حال بارگذاری…</p>
-      </div>
+      <AdminPanelLoading />
     );
   }
 

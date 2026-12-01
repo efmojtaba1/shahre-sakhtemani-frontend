@@ -220,6 +220,7 @@ export function AdminWithdrawalsPanel() {
 
   return (
     <PanelLoadState
+      fill
       isLoading={isLoading}
       isError={isError}
       hasData={items.length > 0}

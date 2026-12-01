@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminLoadingState, AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -939,7 +939,7 @@ export function AdminCategoriesPanel({
   }
 
   if (isLoading) {
-    return <AdminLoadingState />;
+    return <AdminPanelLoading />;
   }
 
   if (isError) {

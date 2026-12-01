@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/atoms/Icon";
@@ -74,7 +74,7 @@ export function AdminAttributeValuesPanel({
   }
 
   if (attrsLoading) {
-    return <AdminLoadingState />;
+    return <AdminPanelLoading />;
   }
 
   if (attrsError) {
