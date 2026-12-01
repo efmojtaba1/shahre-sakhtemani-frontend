@@ -9,6 +9,7 @@ import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanel
 import { AdminAttributeValueCreateModal } from "@/components/molecules/admin/AdminAttributeValueCreateModal";
 import { AdminAttributeValuesSection } from "@/components/organisms/admin/AdminAttributeValuesSection";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { formatIntegerDigits } from "@/lib/i18n/format";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import { useAdminAttributeValuesCrud } from "@/hooks/queries/use-admin-catalog-crud";
 import { queryKeys } from "@/lib/query/keys";
@@ -37,7 +38,7 @@ interface AdminAttributeValuesPanelProps {
 export function AdminAttributeValuesPanel({
   attributeId,
 }: AdminAttributeValuesPanelProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const [showCreate, setShowCreate] = useState(false);
   const [attrSearchQuery, setAttrSearchQuery] = useState("");
@@ -179,7 +180,7 @@ export function AdminAttributeValuesPanel({
                   >
                     <span className="min-w-0 truncate">{attr.name}</span>
                     <span className="shrink-0 tabular-nums text-xs text-gray-500">
-                      {attr.values_count}
+                      {formatIntegerDigits(attr.values_count, locale)}
                     </span>
                   </button>
                 </li>

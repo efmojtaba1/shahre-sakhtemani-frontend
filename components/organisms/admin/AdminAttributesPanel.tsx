@@ -10,6 +10,7 @@ import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanel
 import { AdminCatalogTableActions } from "@/components/molecules/admin/AdminCatalogTableActions";
 import { AdminCatalogNameCreateModal } from "@/components/molecules/admin/AdminCatalogNameCreateModal";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { formatIntegerDigits } from "@/lib/i18n/format";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import {
   useCreateAttribute,
@@ -30,7 +31,7 @@ import {
 } from "@/lib/admin-inline-edit";
 
 export function AdminAttributesPanel() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const { data: attrs = [], isLoading, isError, refetch } =
     useAdminCatalog<MockAttribute>(
@@ -142,7 +143,7 @@ export function AdminAttributesPanel() {
           onClick={() => openValuesPage(r.id)}
           className="cursor-pointer text-orange-300 hover:underline"
         >
-          {r.values_count}
+          {formatIntegerDigits(r.values_count, locale)}
         </button>
       ),
     },

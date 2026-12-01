@@ -1510,15 +1510,14 @@ export function AdminProductForm({
     }
   }
 
-  function valueOptions(
-    attrId: number,
-    values: Record<number, MockAttributeValueRow[]>
-  ) {
-    return (values[attrId] ?? []).map((v) => ({
-      id: v.id,
-      name: v.label ?? v.value,
-    }));
-  }
+  const valueOptions = useCallback(
+    (attrId: number, values: Record<number, MockAttributeValueRow[]>) =>
+      (values[attrId] ?? []).map((v) => ({
+        id: v.id,
+        name: ensureDigitsForLocale(v.label ?? v.value, locale),
+      })),
+    [locale]
+  );
 
   function updateVariant(
     index: number,
@@ -1905,7 +1904,7 @@ export function AdminProductForm({
           : `- ${priceStr}\u00A0\u00A0${unitVars.unit}`;
       })
       .filter(Boolean);
-  }, [variants, variantAttrs, valueMap, locale, unitVars]);
+  }, [variants, variantAttrs, valueMap, locale, unitVars, valueOptions]);
 
   const descriptionSummary = useMemo(() => {
     const text = description.trim();
@@ -2171,9 +2170,9 @@ export function AdminProductForm({
                               type="button"
                               onClick={() => handleRemoveStep(s)}
                               className="num group inline-flex items-center gap-1 rounded-lg bg-orange-300/20 px-2 py-0.5 text-xs font-dana-medium text-orange-600 transition-colors hover:bg-red-100 hover:text-red-600 dark:text-orange-300 dark:hover:bg-red-500/15 dark:hover:text-red-300"
-                              aria-label={`حذف ${s.toLocaleString("en")}`}
+                              aria-label={`حذف ${formatIntegerDigits(s, locale)}`}
                             >
-                              {s.toLocaleString("en")}
+                              {formatIntegerDigits(s, locale)}
                               <Icon name="trash" className="h-3 w-3 shrink-0 opacity-50 transition-opacity group-hover:opacity-100" />
                             </button>
                           ))}

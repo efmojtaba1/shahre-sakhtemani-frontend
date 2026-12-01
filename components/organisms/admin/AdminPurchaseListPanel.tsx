@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useIsMobileView } from "@/hooks/use-is-mobile-view";
-import { formatIntegerDigits } from "@/lib/i18n/format";
+import { ensureDigitsForLocale, formatIntegerDigits } from "@/lib/i18n/format";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
@@ -21,6 +21,7 @@ import {
 } from "@/lib/admin-table-list-export";
 import { useAdminPurchaseList } from "@/hooks/queries/use-admin-purchase-list";
 import type { PurchaseListItem } from "@/types/admin-product";
+import type { LocaleCode } from "@/types";
 
 /** عنوان ستون برای print/PDF/Excel — جدا از ستون‌های DataTable */
 type ExportColumn = AdminTableListColumn<PurchaseListItem>;
@@ -28,10 +29,13 @@ type ExportColumn = AdminTableListColumn<PurchaseListItem>;
 const TABLE_CLASS =
   "min-w-0 w-full max-lg:table-fixed lg:min-w-[40rem]";
 
-function variantLabel(item: PurchaseListItem): string {
+function variantLabel(item: PurchaseListItem, locale?: LocaleCode): string {
   if (!item.attribute_values?.length) return "—";
   return item.attribute_values
-    .map((av) => `${av.attribute?.name ?? ""}: ${av.value}`)
+    .map((av) => {
+      const value = locale ? ensureDigitsForLocale(av.value, locale) : av.value;
+      return `${av.attribute?.name ?? ""}: ${value}`;
+    })
     .join("، ");
 }
 
@@ -81,7 +85,7 @@ export function AdminPurchaseListPanel() {
         header: t("admin.purchaseListColVariant"),
         render: (row) => (
           <span className="block max-w-[12rem] truncate text-sm text-zinc-600 dark:text-gray-300">
-            {variantLabel(row)}
+            {variantLabel(row, locale)}
           </span>
         ),
         className: "max-lg:w-[24%] max-lg:min-w-0",
@@ -157,7 +161,7 @@ export function AdminPurchaseListPanel() {
       },
       {
         header: t("admin.purchaseListColVariant"),
-        value: (r) => variantLabel(r),
+        value: (r) => variantLabel(r, locale),
       },
       {
         header: t("admin.purchaseListColSku"),
