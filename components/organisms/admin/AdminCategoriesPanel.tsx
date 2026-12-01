@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminLoadingState, AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -580,7 +580,7 @@ function CategoryCreatePanel({
               disabled={create.isPending}
               className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
-              {create.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : t("admin.addCategory")}
+              {create.isPending ? <AdminPanelLoading /> : t("admin.addCategory")}
             </button>
           </div>
         </div>
@@ -779,7 +779,7 @@ function CategoryEditPanel({
                 className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} admin-action-btn--grow min-h-[38px] min-w-28 justify-center py-2 hover:bg-orange-300/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`}
               >
                 {update.isPending
-                  ? <AdminLoadingState variant="dots" className="min-h-6" />
+                  ? <AdminPanelLoading />
                   : returnTo?.includes("/edit")
                     ? t("admin.catalog.continueProductEdit")
                     : t("admin.catalog.continueProductCreate")}
@@ -792,7 +792,7 @@ function CategoryEditPanel({
                   onClick={() => void handleSave()}
                   className={`${ADMIN_ACTION_SUCCESS} admin-action-btn--grow min-w-28`}
                 >
-                  {update.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : t("common.save")}
+                  {update.isPending ? <AdminPanelLoading /> : t("common.save")}
                 </button>
                 <button
                   type="button"

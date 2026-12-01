@@ -6,6 +6,7 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { AdminCatalogTableActions } from "@/components/molecules/admin/AdminCatalogTableActions";
 import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { ensureDigitsForLocale } from "@/lib/i18n/format";
 import { useAdminAttributeValuesCrud } from "@/hooks/queries/use-admin-catalog-crud";
 import { isDuplicateAttributeValue } from "@/lib/admin-attribute-values";
 import {
@@ -20,7 +21,7 @@ interface AdminAttributeValuesSectionProps {
 export function AdminAttributeValuesSection({
   attributeId,
 }: AdminAttributeValuesSectionProps) {
-  const { t } = useLocale();
+const { t, locale } = useLocale();
   const { data: values = [], isLoading, isError, refetch, update, remove } =
     useAdminAttributeValuesCrud(attributeId);
 
@@ -99,7 +100,7 @@ export function AdminAttributeValuesSection({
             />
           );
         }
-        return r.value;
+        return ensureDigitsForLocale(r.value, locale);
       },
     },
     {
