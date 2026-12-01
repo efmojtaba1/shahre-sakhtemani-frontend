@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getToken } from "@/lib/api/client";
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
 import { CurrencyProvider } from "@/components/providers/CurrencyProvider";
+import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
 
 /**
  * گارد پنل کاربری — کاربر لاگین‌نکرده → لاگین (با برگشت به همان مسیر بعد از ورود).
@@ -28,7 +29,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   if (!authed) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
-        <span className="size-6 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+        <span className={`size-6 border-2 ${LOADER_RING_CLASS}`} />
       </div>
     );
   }

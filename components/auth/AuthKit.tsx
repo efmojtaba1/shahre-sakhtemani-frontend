@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
 
 /**
  * Bottom sheet per Figma auth frames:
@@ -143,7 +144,7 @@ export function GhostButton({
       {...props}
     >
       {loading && (
-        <span className="inline-block size-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+        <span className={`inline-block size-5 border-2 ${LOADER_RING_CLASS}`} />
       )}
       {children}
     </button>

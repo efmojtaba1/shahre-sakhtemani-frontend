@@ -7,6 +7,7 @@ import {
   ADMIN_MOBILE_FIXED_VIEW_CLASS,
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
+import { loaderColor } from "@/lib/loading-indicator";
 
 interface PanelLoadStateProps {
   isLoading: boolean;
@@ -88,10 +89,8 @@ export function AdminLoadingState({
   variant = "orbit",
   className = "",
 }: AdminLoadingStateProps) {
-  const isDark =
-    typeof document !== "undefined" &&
-    document.documentElement.classList.contains("dark");
-  const color = isDark ? "#fcd34d" : "#d97706";
+  // رنگ کهربایی مشترک همهٔ لودینگ‌ها — lib/loading-indicator
+  const color = loaderColor();
   const shared = {
     color,
     size: "medium" as const,

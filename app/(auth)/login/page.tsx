@@ -6,6 +6,7 @@ import { AuthSheet, Field, PrimaryButton, GhostButton, OtpInput, Countdown, Term
 import { authApi } from "@/lib/api/auth";
 import { setToken, toApiError } from "@/lib/api/client";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
+import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
 
 /** آیا کاربر خودش پردهٔ اثر انگشت را لغو کرده؟ (نشانه‌ای که webauthn.ts روی خطا می‌گذارد) */
 function isUserCancelled(e: unknown): boolean {
@@ -440,7 +441,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="flex min-h-dvh items-center justify-center">
-          <span className="size-6 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+          <span className={`size-6 border-2 ${LOADER_RING_CLASS}`} />
         </div>
       }
     >

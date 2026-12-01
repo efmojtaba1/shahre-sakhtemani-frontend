@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, getToken } from "@/lib/api/client";
+import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
 
 /**
  * AdminAccessGuard — روت‌های /admin فقط برای نقش ادمین (admin / super_admin).
@@ -64,7 +65,7 @@ export function AdminAccessGuard({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-surface-muted dark:bg-zinc-900">
         <div className="flex items-center gap-3 text-sm text-ink-secondary">
-          <span className="size-5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+          <span className={`size-5 border-2 ${LOADER_RING_CLASS}`} />
           در حال بررسی دسترسی...
         </div>
       </div>

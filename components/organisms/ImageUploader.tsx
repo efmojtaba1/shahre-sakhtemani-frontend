@@ -14,6 +14,7 @@ import type {
   ImageUploadSuccess,
   ImageUploaderProps,
 } from "@/types/upload";
+import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
 
 function formatBytes(bytes: number, numLocale: string): string {
   if (bytes === 0) return "۰ بایت";
@@ -373,7 +374,7 @@ function PreviewPanel({
 
       {loading ? (
         <div className="flex-1 flex flex-col items-center justify-center gap-2">
-          <div className="w-7 h-7 border-4 border-teal-600 border-t-transparent rounded-full animate-spin" />
+          <div className={`h-7 w-7 border-4 ${LOADER_RING_CLASS}`} />
           <span className="text-xs font-dana text-teal-600">در حال پردازش…</span>
         </div>
       ) : imageUrl ? (
