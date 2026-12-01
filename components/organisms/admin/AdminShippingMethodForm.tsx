@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminLoadingState, AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -172,7 +172,7 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
   }
 
   if (mode === "edit" && isLoading && !existing) {
-    return <AdminLoadingState variant="dots" />;
+    return <AdminPanelLoading />;
   }
 
   if (mode === "edit" && !isLoading && !existing) {

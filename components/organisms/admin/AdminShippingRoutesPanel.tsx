@@ -228,7 +228,7 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
     }
   }
 
-  if (isLoading) return <AdminLoadingState variant="dots" />;
+  if (isLoading) return <AdminLoadingState className="flex-1" />;
 
   if (isError) {
     return (
@@ -386,7 +386,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
     }
   }
 
-  if (isLoading) return <AdminLoadingState variant="dots" />;
+  if (isLoading) return <AdminLoadingState className="flex-1" />;
   if (isError) return <p className="font-dana text-red-500">{t("admin.shipping.routeLoadError")}</p>;
 
   const columns = [
