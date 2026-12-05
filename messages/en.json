@@ -1151,7 +1151,10 @@
         "paid": "Paid",
         "rejected": "Rejected"
       },
-      "supplier": "Supplier"
+      "supplier": "Supplier",
+      "searchPlaceholder": "Search by supplier, phone, account or tracking code…",
+      "searchPlaceholderShort": "Search withdrawals",
+      "statusFilter": "Withdrawal status filter"
     },
     "active": "Active",
     "inactive": "Unpublished",

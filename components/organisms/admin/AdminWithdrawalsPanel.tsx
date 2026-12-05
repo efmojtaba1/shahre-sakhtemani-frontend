@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "react-toastify";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
+import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
@@ -14,6 +17,7 @@ import { ADMIN_FINANCE_UI_CLASS, ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MA
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_FORM_LABEL_CLASS } from "@/lib/admin-form-label-styles";
 import { toApiError } from "@/lib/api/client";
+import { normalizeAdminSearchText } from "@/lib/admin-user-search";
 import {
   useAdminWithdrawals,
   useResolveWithdrawal,
@@ -134,15 +138,41 @@ function WithdrawalActionModal({
 
 /**
  * تأیید/رد برداشت‌ها — React Query
+ *
+ * چیدمان هم‌شکل فهرست محصولات: عنوان و دکمهٔ «تحلیل مالی» (به‌جای دکمهٔ بازگشت)
+ * در سربرگ، نوار جستجو بالای فهرست و چیپ‌های فیلتر وضعیت در انتهای همان نوار
+ * (سمت چپ در RTL) — میزبان `trailing` نوار جستجو.
  */
 export function AdminWithdrawalsPanel() {
   const { t, formatDateTime } = useLocale();
   const { formatMoney } = useCurrency();
-  const { data: items = [], isLoading, isError, refetch } = useAdminWithdrawals();
+  const {
+    data: items = [],
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useAdminWithdrawals();
   const [filter, setFilter] = useState<StatusFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [pending, setPending] = useState<PendingAction | null>(null);
 
-  const visibleItems = filter === "all" ? items : items.filter((row) => row.status === filter);
+  const visibleItems = useMemo(() => {
+    const byStatus =
+      filter === "all" ? items : items.filter((row) => row.status === filter);
+    const q = normalizeAdminSearchText(searchQuery);
+    if (!q) return byStatus;
+    return byStatus.filter((row) =>
+      normalizeAdminSearchText(
+        [row.supplier_name, row.phone, row.account, row.reference_number]
+          .filter(Boolean)
+          .join(" ")
+      ).includes(q)
+    );
+  }, [items, filter, searchQuery]);
+
+  const statusLabel = (value: StatusFilter) =>
+    t(`admin.withdrawals.filter.${value}`);
 
   const columns = [
     {
@@ -229,25 +259,39 @@ export function AdminWithdrawalsPanel() {
     >
       <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/admin/financials/analytics"
-            className="text-sm font-dana text-orange-300 hover:underline"
-          >
-            ← {t("admin.financialAnalytics")}
+          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+            {t("dashboard.nav.withdrawals")}
+          </h2>
+          <Link href="/admin/analytics" className={ADMIN_SECONDARY_ACTION_CLASS}>
+            <span className="max-lg:hidden">
+              <AdminBackIcon />
+            </span>
+            <span>{t("admin.financialAnalytics")}</span>
           </Link>
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value as StatusFilter)}
-            className="rounded-lg border border-gray-200 px-2 py-1.5 text-sm font-dana dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-          >
-            {STATUS_FILTERS.map((value) => (
-              <option key={value} value={value}>
-                {t(`admin.withdrawals.filter.${value}`)}
-              </option>
-            ))}
-          </select>
         </div>
-        <AdminListWithScrollbarRail snapOnMobile contentKey={`withdrawals-${filter}-${visibleItems.length}`}>
+
+        <div className="shrink-0 space-y-2">
+          <AdminPanelSearchBar
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder={t("admin.withdrawals.searchPlaceholder")}
+            placeholderMobile={t("admin.withdrawals.searchPlaceholderShort")}
+            trailing={
+              <AdminPanelSearchStatusFilters
+                filters={STATUS_FILTERS}
+                value={filter}
+                onChange={setFilter}
+                getLabel={statusLabel}
+                ariaLabel={t("admin.withdrawals.statusFilter")}
+              />
+            }
+          />
+          {isFetching && (
+            <p className="text-sm font-dana text-gray-500">{t("common.updating")}</p>
+          )}
+        </div>
+
+        <AdminListWithScrollbarRail snapOnMobile contentKey={`withdrawals-${filter}-${searchQuery}-${visibleItems.length}`}>
           <DataTable
             columns={columns}
             data={visibleItems}

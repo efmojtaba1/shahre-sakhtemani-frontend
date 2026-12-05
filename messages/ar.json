@@ -923,7 +923,10 @@
         "paid": "تم الدفع",
         "rejected": "مرفوض"
       },
-      "supplier": "المورد"
+      "supplier": "المورد",
+      "searchPlaceholder": "بحث حسب المورد أو الهاتف أو الحساب أو رقم التتبع…",
+      "searchPlaceholderShort": "بحث في السحوبات",
+      "statusFilter": "تصفية حالة السحب"
     },
     "active": "نشط",
     "inactive": "متوقف عن النشر",

@@ -1151,7 +1151,10 @@
         "paid": "واریز شده",
         "rejected": "رد شده"
       },
-      "supplier": "تأمین‌کننده"
+      "supplier": "تأمین‌کننده",
+      "searchPlaceholder": "جستجو بر اساس تأمین‌کننده، موبایل، شماره حساب یا کد پیگیری…",
+      "searchPlaceholderShort": "جستجوی برداشت",
+      "statusFilter": "فیلتر وضعیت برداشت"
     },
     "active": "فعال",
     "inactive": "توقف انتشار",

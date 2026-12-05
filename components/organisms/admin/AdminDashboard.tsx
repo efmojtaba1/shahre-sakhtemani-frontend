@@ -44,7 +44,7 @@ export function AdminDashboard() {
                 <Link href="/admin/orders">
                   <StatCard label={t("admin.dashboard.ordersToday")} value={normalizeNumberSeparators(stats.orders_today.toLocaleString(numLocale))} icon="shopping-bag" active />
                 </Link>
-                <Link href="/admin/financials/withdrawals">
+                <Link href="/admin/withdrawals">
                   <StatCard label={t("admin.dashboard.withdrawalsPending")} value={normalizeNumberSeparators(stats.withdrawals_pending.toLocaleString(numLocale))} icon="shopping-cart" active />
                 </Link>
               </div>

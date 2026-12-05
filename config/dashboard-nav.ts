@@ -174,13 +174,13 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     icon: "chart",
     items: [
       {
-        href: "/admin/financials/withdrawals",
+        href: "/admin/withdrawals",
         labelKey: "dashboard.nav.withdrawals",
         icon: "arrow-left-right",
       },
       {
-        href: "/admin/financials/analytics",
-        labelKey: "dashboard.nav.auditLogs",
+        href: "/admin/analytics",
+        labelKey: "dashboard.nav.analytics",
         icon: "Activity",
       },
     ],
