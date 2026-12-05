@@ -145,7 +145,7 @@ function WithdrawalActionModal({
  */
 export function AdminWithdrawalsPanel() {
   const { t, formatDateTime } = useLocale();
-  const { formatMoney } = useCurrency();
+  const { formatMoneyNoUnit, unitLabel } = useCurrency();
   const {
     data: items = [],
     isLoading,
@@ -180,7 +180,15 @@ export function AdminWithdrawalsPanel() {
       header: t("admin.withdrawals.supplier"),
       render: (row: MockWithdrawal) => (
         <div className="flex flex-col">
-          <span>{row.supplier_name}</span>
+          <Link
+            href={
+              row.user_id ? `/admin/users/${row.user_id}` : "/admin/users"
+            }
+            className="text-orange-300 hover:underline"
+            title={t("admin.userViewProfile")}
+          >
+            {row.supplier_name}
+          </Link>
           {row.phone ? (
             <span dir="ltr" className="text-xs text-zinc-500 dark:text-zinc-400">
               {row.phone}
@@ -191,8 +199,11 @@ export function AdminWithdrawalsPanel() {
     },
     {
       key: "amount",
-      header: t("admin.amount"),
-      render: (row: MockWithdrawal) => formatMoney(row.amount),
+      // واحد پول فقط در هدر (داخل پرانتز) — نه کنار مبلغ
+      header: `${t("admin.amount")} (${unitLabel})`,
+      render: (row: MockWithdrawal) => (
+        <span className="tabular-nums">{formatMoneyNoUnit(row.amount)}</span>
+      ),
     },
     {
       key: "account",

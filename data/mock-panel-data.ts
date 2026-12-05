@@ -758,6 +758,8 @@ export const MOCK_SUPPLIER_APPLICATIONS: MockSupplierApplication[] = [
 
 export interface MockWithdrawal {
   id: number;
+  /** شناسهٔ کاربر درخواست‌دهنده — برای رفتن به فرم مشاهده کاربر */
+  user_id?: number | null;
   supplier_name: string;
   phone?: string | null;
   account?: string | null;
