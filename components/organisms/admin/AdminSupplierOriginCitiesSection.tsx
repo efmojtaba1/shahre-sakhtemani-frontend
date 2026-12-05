@@ -139,7 +139,9 @@ export function AdminSupplierOriginCitiesSection({
         </div>
       )}
 
-      {isLoading && <AdminLoadingState variant="dots" className="min-h-6" />}
+      {/* لودینگ وسط ناحیهٔ فرم (نه نقطه‌های کوچک بالای فهرست) — با تعویض تب،
+          اسپینر در مرکز همان ناحیهٔ محتوا دیده می‌شود */}
+      {isLoading && <AdminLoadingState className="flex-1" />}
 
       {isError && (
         <div className="space-y-3">
@@ -171,7 +173,7 @@ export function AdminSupplierOriginCitiesSection({
         </AdminListWithScrollbarRail>
       )}
 
-      {lastPage > 1 && (
+      {!isLoading && lastPage > 1 && (
         <div className="flex shrink-0 items-center gap-3 text-sm font-dana">
           <button
             type="button"
