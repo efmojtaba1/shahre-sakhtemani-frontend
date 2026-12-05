@@ -1,0 +1,239 @@
+"use client";
+
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "react-toastify";
+import { MoneyInput } from "@/components/atoms/MoneyInput";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { AdminMarketPriceProductSearch } from "@/components/molecules/admin/AdminMarketPriceProductSearch";
+import {
+  ADMIN_MOBILE_FIXED_VIEW_CLASS,
+  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+} from "@/lib/admin-panel-layout";
+import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_FORM_LABEL_CLASS } from "@/lib/admin-form-label-styles";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
+import { toApiError } from "@/lib/api/client";
+import {
+  useCreateMarketPrice,
+  type AdminMarketPriceProductOption,
+} from "@/hooks/queries/use-admin-market-prices";
+
+/** مسیر فهرست قیمت روز — مقصد بازگشت بعد از ثبت موفق */
+const LIST_HREF = "/admin/market-prices";
+
+/** پیشوند واحد ذخیره‌شده در بک‌اند: «تومان/کیلوگرم» */
+const UNIT_PREFIX = "تومان/";
+
+/**
+ * ردیف‌های فرم — دو ستون مثل فرم محصول؛ «کالا»، «واحد» و «روند» تمام‌عرض‌اند
+ * و چهار مبلغ دو‌به‌دو کنار هم می‌نشینند.
+ */
+const FORM_GRID_CLASS = "grid gap-2 lg:grid-cols-2";
+
+const FORM_PANEL_CLASS =
+  "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 p-3 sm:p-4 dark:border-white/10";
+
+const FORM_BODY_CLASS = "dropdown-scroll min-h-0 flex-1 overflow-y-auto pe-1";
+
+const FIELD_CONTROL_HEIGHT_CLASS = "h-11";
+
+/** select هم‌ارتفاع با Input boxed فرم (h-11 + رینگ فوکوس یکسان) */
+const SELECT_CLASS =
+  `${FIELD_CONTROL_HEIGHT_CLASS} w-full rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 disabled:opacity-60 dark:border-white/20 dark:bg-zinc-800 dark:text-white`;
+
+const EMPTY_FORM = {
+  low: 0,
+  high: 0,
+  avg: 0,
+  our_price: 0,
+  trend: "" as "" | "up" | "down" | "flat",
+};
+
+/**
+ * فرم ثبت قیمت امروز بازار — جای مودال قبلی، یک صفحهٔ مستقل با همان زبان بصری
+ * فرم ایجاد محصول / فرم روش ارسال: بازگشت در سربرگ و دکمهٔ ثبت تمام‌عرض.
+ *
+ * بعد از ثبت موفق پیام موفقیت نمایش داده می‌شود و کاربر به فهرست قیمت روز
+ * برمی‌گردد.
+ */
+export function AdminMarketPriceFormPanel() {
+  const router = useRouter();
+  const create = useCreateMarketPrice();
+
+  const [product, setProduct] = useState<AdminMarketPriceProductOption | null>(null);
+  const [unit, setUnit] = useState("");
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [error, setError] = useState("");
+
+  const canSubmit = !!product && form.avg > 0 && !create.isPending;
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!product) {
+      setError("ابتدا کالا را انتخاب کنید");
+      return;
+    }
+    if (!form.avg) {
+      setError("میانگین قیمت را وارد کنید");
+      return;
+    }
+
+    setError("");
+    try {
+      await create.mutateAsync({
+        product: product.name,
+        unit: unit ? `${UNIT_PREFIX}${unit}` : undefined,
+        low: form.low || undefined,
+        high: form.high || undefined,
+        avg: form.avg,
+        our_price: form.our_price || undefined,
+        trend: form.trend || undefined,
+      });
+      toast.success("قیمت امروز ثبت شد");
+      router.push(LIST_HREF);
+    } catch (err) {
+      setError(toApiError(err).message || "ثبت نشد — اطلاعات را بررسی کنید");
+    }
+  }
+
+  return (
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+          ثبت قیمت امروز
+        </h2>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Link href={LIST_HREF} className={ADMIN_SECONDARY_ACTION_CLASS}>
+            <span className="max-lg:hidden">
+              <AdminBackIcon />
+            </span>
+            <span>بازگشت</span>
+          </Link>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className={FORM_PANEL_CLASS}>
+        <div className={FORM_BODY_CLASS}>
+          <div className={FORM_GRID_CLASS}>
+            <label className="flex flex-col gap-1.5 lg:col-span-2">
+              <span className={ADMIN_FORM_LABEL_CLASS}>کالا</span>
+              <AdminMarketPriceProductSearch
+                selected={product}
+                onSelect={(next) => {
+                  setProduct(next);
+                  // واحد کالای قبلی به کالای جدید منتقل نمی‌شود
+                  setUnit("");
+                }}
+                disabled={create.isPending}
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5 lg:col-span-2">
+              <span className={ADMIN_FORM_LABEL_CLASS}>واحد — از ویژگی‌های محصول</span>
+              <select
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+                disabled={!product || product.unit_options.length === 0 || create.isPending}
+                className={SELECT_CLASS}
+              >
+                <option value="">
+                  {!product
+                    ? "ابتدا کالا را انتخاب کنید"
+                    : product.unit_options.length === 0
+                      ? "برای این محصول ویژگی ثبت نشده"
+                      : "انتخاب واحد"}
+                </option>
+                {product?.unit_options.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <MoneyInput
+              label="پایین‌ترین قیمت"
+              value={form.low}
+              onChange={(next) => setForm((prev) => ({ ...prev, low: next }))}
+              labelAlign="start"
+              compact
+              fillHeight
+              showUnitAdornment={false}
+              disabled={create.isPending}
+            />
+
+            <MoneyInput
+              label="میانگین قیمت *"
+              value={form.avg}
+              onChange={(next) => setForm((prev) => ({ ...prev, avg: next }))}
+              labelAlign="start"
+              compact
+              fillHeight
+              showUnitAdornment={false}
+              disabled={create.isPending}
+            />
+
+            <MoneyInput
+              label="بالاترین قیمت"
+              value={form.high}
+              onChange={(next) => setForm((prev) => ({ ...prev, high: next }))}
+              labelAlign="start"
+              compact
+              fillHeight
+              showUnitAdornment={false}
+              disabled={create.isPending}
+            />
+
+            <MoneyInput
+              label="قیمت ما (خالی = میانگین)"
+              value={form.our_price}
+              onChange={(next) => setForm((prev) => ({ ...prev, our_price: next }))}
+              labelAlign="start"
+              compact
+              fillHeight
+              showUnitAdornment={false}
+              disabled={create.isPending}
+            />
+
+            <label className="flex flex-col gap-1.5 lg:col-span-2">
+              <span className={ADMIN_FORM_LABEL_CLASS}>روند</span>
+              <select
+                value={form.trend}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, trend: e.target.value as typeof form.trend }))
+                }
+                disabled={create.isPending}
+                className={SELECT_CLASS}
+              >
+                <option value="">خودکار (نسبت به قیمت قبلی)</option>
+                <option value="up">▲ صعودی</option>
+                <option value="down">▼ نزولی</option>
+                <option value="flat">— ثابت</option>
+              </select>
+            </label>
+          </div>
+
+          {error && <p className="mt-3 text-sm font-dana text-red-500">{error}</p>}
+        </div>
+
+        <div className="mt-3 flex shrink-0 flex-col gap-2">
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
+          >
+            {create.isPending ? (
+              <AdminLoadingState variant="dots" className="min-h-6" />
+            ) : (
+              "ثبت قیمت امروز"
+            )}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
