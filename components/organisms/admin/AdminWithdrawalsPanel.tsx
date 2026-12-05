@@ -18,6 +18,7 @@ import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-style
 import { ADMIN_FORM_LABEL_CLASS } from "@/lib/admin-form-label-styles";
 import { toApiError } from "@/lib/api/client";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
+import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import {
   useAdminWithdrawals,
   useResolveWithdrawal,
@@ -144,7 +145,7 @@ function WithdrawalActionModal({
  * (سمت چپ در RTL) — میزبان `trailing` نوار جستجو.
  */
 export function AdminWithdrawalsPanel() {
-  const { t, formatDateTime } = useLocale();
+  const { t, locale, formatDateTime } = useLocale();
   const { formatMoneyNoUnit, unitLabel } = useCurrency();
   const {
     data: items = [],
@@ -190,8 +191,13 @@ export function AdminWithdrawalsPanel() {
             {row.supplier_name}
           </Link>
           {row.phone ? (
-            <span dir="ltr" className="text-xs text-zinc-500 dark:text-zinc-400">
-              {row.phone}
+            <span
+              dir="ltr"
+              className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400"
+            >
+              {row.phone?.trim()
+                ? formatMobileForDisplay(row.phone, locale)
+                : "—"}
             </span>
           ) : null}
         </div>
