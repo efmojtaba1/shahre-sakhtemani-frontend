@@ -144,10 +144,15 @@ export function AdminUserDetailPanel({
     (user.documents?.length ?? 0) > 0 || !["user", "customer"].includes(user.role);
   const postalCode = user.postal_code?.trim() ?? "";
   const postalCodeDigits = normalizeAmountDigits(postalCode).replace(/\D/g, "");
+  // کد پستی ۱۰ رقمی به دو گروه ۵ رقمی با خط تیره (۱۲۳۴۵-۶۷۸۹۰) نمایش داده می‌شود
+  // تا خواندنش ساده‌تر باشد؛ مقدار خام کاربر و ارسال به API دست‌نخورده می‌ماند.
+  const groupedPostalCode = /^\d{10}$/.test(postalCodeDigits)
+    ? `${postalCodeDigits.slice(0, 5)}-${postalCodeDigits.slice(5)}`
+    : "";
   const displayedPostalCode =
-    locale === "fa" && /^\d{10}$/.test(postalCodeDigits)
-      ? toPersianDigits(postalCodeDigits)
-      : displayValue(postalCode);
+    locale === "fa" && groupedPostalCode
+      ? toPersianDigits(groupedPostalCode)
+      : groupedPostalCode || displayValue(postalCode);
   const nationalCode = user.national_code?.trim() ?? "";
   const nationalCodeDigits = normalizeAmountDigits(nationalCode).replace(/\D/g, "");
   const displayedNationalCode =
