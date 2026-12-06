@@ -3,6 +3,7 @@ import Link from "next/link";
 import { type BlogPost } from "@/lib/api/products";
 import { serverApi } from "@/lib/api/server";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { articleContentExcerpt } from "@/lib/article-content";
 
 export const metadata: Metadata = {
   title: "مجله شهر ساختمانی | آموزش‌های تخصصی مصالح و ساخت‌وساز",
@@ -49,9 +50,7 @@ export default async function BlogPage() {
     image: p.image_url ?? p.image ?? null,
     excerpt:
       p.excerpt ??
-      (p.content
-        ? `${p.content.replace(/\s+/g, " ").trim().slice(0, 140)}…`
-        : undefined),
+      (p.content ? articleContentExcerpt(p.content, 140) || undefined : undefined),
     date: p.created_at_jalali ?? p.date,
   }));
 

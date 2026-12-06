@@ -1325,3 +1325,117 @@ html.dark .admin-finance-ui textarea:focus {
     overflow: visible !important;
   }
 }
+
+/* ── ادیتور مقاله (TipTap) و بدنهٔ HTML بلاگ ──
+   تگ‌های خروجی ادیتور محدودند (H2/H3، پاراگراف، لیست، نقل‌قول، بولد/ایتالیک،
+   لینک)؛ اینجا فقط تایپوگرافی همان‌ها تنظیم می‌شود. */
+.admin-article-editor .tiptap {
+  min-height: 100%;
+}
+.admin-article-editor .tiptap:focus {
+  outline: none;
+}
+.admin-article-editor .tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-ink-faint);
+}
+.admin-article-editor .tiptap p {
+  margin: 0.375rem 0;
+}
+.admin-article-editor .tiptap h2 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.admin-article-editor .tiptap h3 {
+  margin: 0.75rem 0 0.375rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.admin-article-editor .tiptap ul {
+  margin: 0.5rem 0;
+  padding-inline-start: 1.5rem;
+  list-style: disc;
+}
+.admin-article-editor .tiptap ol {
+  margin: 0.5rem 0;
+  padding-inline-start: 1.5rem;
+  list-style: decimal;
+}
+.admin-article-editor .tiptap blockquote {
+  margin: 0.75rem 0;
+  border-inline-start: 3px solid var(--color-accent);
+  padding-inline-start: 0.75rem;
+  color: var(--color-ink-secondary);
+}
+.admin-article-editor .tiptap a {
+  color: var(--color-brand);
+  text-decoration: underline;
+}
+html.dark .admin-article-editor .tiptap h2,
+html.dark .admin-article-editor .tiptap h3 {
+  color: #fff;
+}
+html.dark .admin-article-editor .tiptap blockquote {
+  color: #a1a1aa;
+}
+
+/* بدنهٔ مقالهٔ HTML در صفحهٔ بلاگ — هم‌ظاهر بلوک‌های مارک‌داون قدیمی */
+.blog-article-html h2 {
+  margin: 1.75rem 0 0.75rem;
+  border-inline-end: 4px solid var(--color-accent);
+  padding-inline-end: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.blog-article-html h2:first-child {
+  margin-top: 0;
+}
+.blog-article-html h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.blog-article-html p {
+  margin-bottom: 1.25rem;
+  font-size: 15px;
+  line-height: 2;
+  color: var(--color-ink-secondary);
+}
+.blog-article-html ul,
+.blog-article-html ol {
+  margin-bottom: 1.25rem;
+  padding-inline-start: 1.5rem;
+  font-size: 15px;
+  line-height: 2;
+  color: var(--color-ink-secondary);
+}
+.blog-article-html ul {
+  list-style: disc;
+}
+.blog-article-html ol {
+  list-style: decimal;
+}
+.blog-article-html li {
+  margin-bottom: 0.375rem;
+}
+.blog-article-html blockquote {
+  margin: 0 0 1.25rem;
+  border-inline-start: 4px solid var(--color-accent);
+  padding-inline-start: 1rem;
+  color: var(--color-ink-secondary);
+}
+.blog-article-html a {
+  color: var(--color-brand);
+  text-decoration: underline;
+}
+.blog-article-html strong {
+  color: var(--color-ink);
+}

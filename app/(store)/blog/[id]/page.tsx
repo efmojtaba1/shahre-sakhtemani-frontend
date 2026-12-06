@@ -5,6 +5,12 @@ import { serverApi, serverApiDetailed } from "@/lib/api/server";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { notFound } from "next/navigation";
 import { articleJsonLd, faqJsonLd, JsonLd } from "@/lib/seo";
+import sanitizeHtml from "sanitize-html";
+import {
+  articleContentExcerpt,
+  articleContentWordCount,
+  isArticleHtml,
+} from "@/lib/article-content";
 
 /**
  * Article page — bonmano single-post anatomy:
@@ -117,6 +123,35 @@ function parseArticleBlocks(body: string): ArticleBlock[] {
   return blocks;
 }
 
+/**
+ * HTML ادیتور TipTap → HTML امن برای رندر.
+ * فقط تگ‌های مجاز سایت بلاگ می‌مانند و H2ها id می‌گیرند تا فهرست مطالب کار کند.
+ */
+function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
+  const clean = sanitizeHtml(html, {
+    allowedTags: [
+      "p", "h2", "h3", "h4", "strong", "em", "b", "i", "u", "s",
+      "ul", "ol", "li", "blockquote", "a", "br", "hr", "code", "pre",
+    ],
+    allowedAttributes: { a: ["href", "title"] },
+    // لینک‌های خارجی امن باز شوند
+    transformTags: {
+      a: (tagName, attribs) => ({
+        tagName,
+        attribs: { ...attribs, rel: "noopener noreferrer" },
+      }),
+    },
+  });
+  const h2s: ArticleH2[] = [];
+  const withIds = clean.replace(/<h2>([\s\S]*?)<\/h2>/gi, (_m, inner: string) => {
+    const text = inner.replace(/<[^>]+>/g, "").trim();
+    if (!text) return `<h2>${inner}</h2>`;
+    h2s.push({ type: "h2", id: `section-${h2s.length + 1}`, text });
+    return `<h2 id="section-${h2s.length}">${inner}</h2>`;
+  });
+  return { html: withIds, h2s };
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -133,10 +168,7 @@ export async function generateMetadata({
     if (p?.title) {
       title = p.title;
       description =
-        p.excerpt ??
-        (p.content
-          ? `${p.content.replace(/\s+/g, " ").trim().slice(0, 160)}…`
-          : undefined);
+        p.excerpt ?? (p.content ? articleContentExcerpt(p.content) || undefined : undefined);
       image = p.image_url ?? undefined;
     }
   } else {
@@ -196,9 +228,7 @@ export default async function ArticlePage({
         image: r.image_url ?? null,
         excerpt:
           r.excerpt ??
-          (r.content
-            ? `${r.content.replace(/\s+/g, " ").trim().slice(0, 160)}…`
-            : undefined),
+          (r.content ? articleContentExcerpt(r.content) || undefined : undefined),
         body: r.content ?? undefined,
       } as BlogPost & { body?: string };
     }
@@ -216,16 +246,20 @@ export default async function ArticlePage({
     meta.date ?? (post as { created_at_jalali?: string | null }).created_at_jalali;
   const body = post.body ?? meta.body ?? post.excerpt ?? "";
   const faqs = meta.faqs ?? [];
-  const structured = /^[ \t]*#{2,3} /m.test(body);
+  // مقالات جدید با ادیتور TipTap به صورت HTML ذخیره می‌شوند؛ مقالات قدیمی
+  // مارک‌داون سبک خودمان‌اند و همان پارسر قبلی را نگه داشته‌اند.
+  const htmlArticle = isArticleHtml(body);
+  const preparedHtml = htmlArticle ? prepareArticleHtml(body) : null;
+  const structured = !htmlArticle && /^[ \t]*#{2,3} /m.test(body);
   const blocks = structured ? parseArticleBlocks(body) : [];
-  const legacyParagraphs = structured ? [] : body.split("\n").filter((p) => p.trim());
+  const legacyParagraphs =
+    structured || htmlArticle ? [] : body.split("\n").filter((p) => p.trim());
   const isHeading = (p: string) =>
     /^[۰-۹0-9]+\.|^[•]/.test(p.trim()) || p.length < 45;
-  const h2s = blocks.filter((b): b is ArticleH2 => b.type === "h2");
-  const wordCount = body
-    .replace(/^[ \t]*(#{2,3}|-) /gm, "")
-    .split(/\s+/)
-    .filter(Boolean).length;
+  const h2s = preparedHtml
+    ? preparedHtml.h2s
+    : blocks.filter((b): b is ArticleH2 => b.type === "h2");
+  const wordCount = articleContentWordCount(body);
   const readingMinutes = Math.max(1, Math.ceil(wordCount / 200));
   const gallery = post.gallery ?? [];
   const products = post.products ?? [];
@@ -334,7 +368,12 @@ export default async function ArticlePage({
 
             {/* body — rounded card like bonmano content */}
             <div className="rounded-3xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)] md:p-10">
-              {structured
+              {htmlArticle && preparedHtml ? (
+                <div
+                  className="blog-article-html"
+                  dangerouslySetInnerHTML={{ __html: preparedHtml.html }}
+                />
+              ) : structured
                 ? blocks.map((b, i) => {
                     if (b.type === "h2")
                       return (

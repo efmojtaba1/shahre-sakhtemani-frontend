@@ -5,10 +5,9 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { Input } from "@/components/atoms/Input";
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
-import { Textarea } from "@/components/atoms/Textarea";
-import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminImagePreviewModal } from "@/components/molecules/admin/AdminImagePreviewModal";
+import { AdminArticleEditor } from "@/components/molecules/admin/AdminArticleEditor";
 import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
 import { AdminLocaleTimeField } from "@/components/molecules/admin/AdminLocaleTimeField";
 import {
@@ -41,6 +40,11 @@ import {
 } from "@/hooks/queries/use-admin-posts";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
+import {
+  articleContentH2s,
+  articleContentIsEmpty,
+  articleContentWordCount,
+} from "@/lib/article-content";
 import { combineDiscountCodeDateTime, parseDiscountCodeInstant, splitDiscountCodeDateTime } from "@/lib/discount-code-datetime";
 import { gregorianTodayIso } from "@/lib/i18n/locale-date-picker";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
@@ -75,11 +79,6 @@ const DATE_TIME_TRIGGER_SIZE_CLASS =
   "min-h-[2.625rem] rounded-xl px-4 text-base pe-10";
 /** دکمه‌های پیمایش تب — هاور پس‌زمینه، هم‌سان با دکمهٔ «ادامه» تب اول */
 const TAB_NAV_SECONDARY_CLASS = `${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center hover:bg-orange-300/20`;
-const ARTICLE_TEXTAREA_CLASS =
-  "no-scrollbar min-h-[14rem] w-full flex-1 py-2 pe-1 text-sm leading-7 lg:min-h-0";
-const ARTICLE_CONTENT_SELECTOR = "textarea[data-article-content]";
-/** پیشوند ابتدای خط: تورفتگی + یکی از H2/H3/گلوله (اگر وجود داشته باشد) */
-const LINE_PREFIX_PATTERN = /^(\s*)(### |## |- )/;
 const SMALL_ACTION_CLASS =
   "cursor-pointer rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
 /** چیدمان جفت‌تصویر از ماژول مشترک می‌آید تا با فرم محصول یکی بماند */
@@ -407,45 +406,11 @@ export function AdminPostForm({
     });
   }, [initial, title, slug, content, status, publishedDate, publishedTime, cover, gallery, products, activeTab]);
 
-  const words = content.trim() ? content.trim().split(/\s+/).length : 0;
+  // شمارش‌ها از هر دو شکل محتوا (HTML ادیتور یا مارک‌داون قدیمی) پشتیبانی می‌کنند
+  const words = articleContentWordCount(content);
   const readingMinutes = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
-  const headings = useMemo(
-    () =>
-      content
-        .split("\n")
-        .filter((line) => line.startsWith("## "))
-        .map((line) => line.slice(3).trim())
-        .filter(Boolean),
-    [content]
-  );
+  const headings = useMemo(() => articleContentH2s(content), [content]);
   const anyUploading = !!cover?.uploading || gallery.some((img) => img.uploading);
-
-  function insertAtLineStart(prefix: string) {
-    const el = formRef.current?.querySelector<HTMLTextAreaElement>(ARTICLE_CONTENT_SELECTOR) ?? null;
-    const start = el?.selectionStart ?? content.length;
-    const lineStart = start === 0 ? 0 : content.lastIndexOf("\n", start - 1) + 1;
-    const lineEndRaw = content.indexOf("\n", lineStart);
-    const lineEnd = lineEndRaw === -1 ? content.length : lineEndRaw;
-    const line = content.slice(lineStart, lineEnd);
-    const match = line.match(LINE_PREFIX_PATTERN);
-    const indent = match?.[1] ?? "";
-    const existing = match?.[2] ?? "";
-    const rest = line.slice(indent.length + existing.length);
-
-    // پیشوند قبلی همان خط (H2/H3/گلوله) پاک و پیشوند جدید جایگزین می‌شود
-    const nextLine = existing === prefix ? line : `${indent}${prefix}${rest}`;
-    if (nextLine === line) {
-      requestAnimationFrame(() => el?.focus());
-      return;
-    }
-
-    setContent(content.slice(0, lineStart) + nextLine + content.slice(lineEnd));
-    const caret = Math.max(lineStart, start + nextLine.length - line.length);
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(caret, caret);
-    });
-  }
 
   async function pickCover(file: File) {
     const key = newKey();
@@ -518,7 +483,7 @@ export function AdminPostForm({
 
   function validate(): { ok: true } | { ok: false; tab: number; message: string } {
     if (!title.trim()) return { ok: false, tab: 1, message: "عنوان مقاله الزامی است." };
-    if (!content.trim()) return { ok: false, tab: 2, message: "متن مقاله الزامی است." };
+    if (articleContentIsEmpty(content)) return { ok: false, tab: 2, message: "متن مقاله الزامی است." };
     if (anyUploading) return { ok: false, tab: 3, message: "لطفاً تا پایان آپلود تصاویر صبر کنید." };
     if (!cover?.path) return { ok: false, tab: 3, message: "تصویر شاخص الزامی است." };
     return { ok: true };
@@ -557,13 +522,6 @@ export function AdminPostForm({
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">{pageTitle}</h2>
         <div className="flex flex-wrap items-center gap-2">
-          {activeTab === 2 && (
-            <>
-              <button type="button" className={SMALL_ACTION_CLASS} onClick={() => insertAtLineStart("## ")}>تیتر بخش (H2)</button>
-              <button type="button" className={SMALL_ACTION_CLASS} onClick={() => insertAtLineStart("### ")}>زیرتیتر (H3)</button>
-              <button type="button" className={SMALL_ACTION_CLASS} onClick={() => insertAtLineStart("- ")}>فهرست گلوله‌ای</button>
-            </>
-          )}
           <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
             <span className="max-lg:hidden">
               <AdminBackIcon />
@@ -658,21 +616,11 @@ export function AdminPostForm({
 
           {activeTab === 2 && (
             <div className={SPECS_TAB_CLASS}>
-              <TextareaScrollbarRail contentKey={content} className="min-h-0 flex-1">
-                {(textareaRef) => (
-                  <Textarea
-                    inputRef={textareaRef}
-                    data-article-content=""
-                    aria-label="متن مقاله"
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    enterAdvancesFocus={false}
-                    fillHeight
-                    placeholder={"مقدمه را اینجا بنویسید.\n\n## عنوان بخش اول\nمتن بخش اول…"}
-                    className={ARTICLE_TEXTAREA_CLASS}
-                  />
-                )}
-              </TextareaScrollbarRail>
+              <AdminArticleEditor
+                value={content}
+                onChange={setContent}
+                placeholder="مقدمه را اینجا بنویسید. با «تیتر بخش» بخش‌بندی کنید…"
+              />
               <div className="flex shrink-0 flex-wrap items-center gap-4 text-xs font-dana text-gray-500">
                 <span>{words.toLocaleString("fa-IR")} کلمه</span>
                 <span>زمان مطالعه: {readingMinutes.toLocaleString("fa-IR")} دقیقه</span>
