@@ -61,7 +61,7 @@ function productStatusLabel(
 export function AdminProductsPanel() {
   const { t, locale, formatDateTime } = useLocale();
   const isMobileView = useIsMobileView();
-  const { formatMoney, unitLabel } = useCurrency();
+  const { formatMoney, formatMoneyNoUnit, unitLabel } = useCurrency();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<AdminProductStatusFilter>("all");
@@ -202,7 +202,8 @@ export function AdminProductsPanel() {
       key: "price",
       header: (
         <>
-          <span className="hidden lg:inline">{t("admin.price")}</span>
+          {/* واحد پول در هدر داخل پرانتز — کنار مبلغ تکرار نمیشود */}
+          <span className="hidden lg:inline">{`${t("admin.price")} (${unitLabel})`}</span>
           <span className="flex flex-col items-center gap-0.5 leading-tight lg:hidden">
             <span>{t("admin.price")}</span>
             <span className="text-[10px] font-dana font-normal text-gray-500 dark:text-gray-400">
@@ -220,7 +221,7 @@ export function AdminProductsPanel() {
             {formatAmountDigits(row.price, locale)}
           </span>
           <span className="mx-auto hidden max-w-full text-center lg:inline">
-            {formatMoney(row.price)}
+            {formatMoneyNoUnit(row.price)}
           </span>
         </>
       ),
