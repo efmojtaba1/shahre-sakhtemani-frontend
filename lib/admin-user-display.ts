@@ -8,8 +8,23 @@ export function formatAdminUserAddress(user: MockAdminUser): string | undefined 
 }
 
 /**
- * ستون مشتری در لیست سفارش‌ها — وقتی فقط شماره تماس ثبت شده (فروش حضوری/بدون نام)،
- * همان قالب فرم «مشاهده کاربر» را می‌گیرد: ارقام بومی زبان و گروه‌بندی ۴-۳-۴.
+ * آیا مقدار ستون مشتری سفارش، شمارهٔ تماس است؟ (فروش حضوری/بدون نام)
+ * فقط رقم/+/-/()/فاصله با حداقل ۱۰ رقم — نه نام حاوی رقم.
+ */
+export function isAdminOrderCustomerPhone(
+  customer: string | null | undefined
+): boolean {
+  const value = (customer ?? "").trim();
+  if (!value) return false;
+  return (
+    value.replace(/\D/g, "").length >= 10 && /^[\d+\-()\s]+$/.test(value)
+  );
+}
+
+/**
+ * ستون مشتری در لیست سفارش‌ها — برای شماره، همان قالب فرم «مشاهده کاربر»:
+ * ارقام بومی زبان و گروه‌بندی ۴-۳-۴. رندر باید dir="ltr" باشد تا ترتیب
+ * گروه‌ها در متن راست‌به‌چپ برعکس نشود.
  */
 export function formatAdminOrderCustomer(
   customer: string | null | undefined,
@@ -17,9 +32,7 @@ export function formatAdminOrderCustomer(
 ): string {
   const value = (customer ?? "").trim();
   if (!value) return "—";
-  const digits = value.replace(/\D/g, "");
-  // فقط وقتی رشته واقعاً یک شماره است (نه نام حاوی رقم) قالب شماره اعمال شود
-  if (digits.length >= 10 && /^[\d+\-()\s]+$/.test(value)) {
+  if (isAdminOrderCustomerPhone(value)) {
     return formatMobileForDisplay(value, locale);
   }
   return value;

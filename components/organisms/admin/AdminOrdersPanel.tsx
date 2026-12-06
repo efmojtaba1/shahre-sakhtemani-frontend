@@ -22,7 +22,10 @@ import {
 } from "@/components/organisms/admin/AdminOrderDetailPanel";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
-import { formatAdminOrderCustomer } from "@/lib/admin-user-display";
+import {
+  formatAdminOrderCustomer,
+  isAdminOrderCustomerPhone,
+} from "@/lib/admin-user-display";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { useAdminOrders } from "@/hooks/queries/use-admin-panel";
 import {
@@ -371,7 +374,11 @@ export function AdminOrdersPanel({
         className:
           "min-w-0 px-1 py-2 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
         render: (r: MockAdminOrder) => (
-          <span className="inline-block text-orange-300 max-lg:hidden lg:inline">
+          <span
+            // شماره در متن RTL بدون dir=ltr وارونه می‌شود (۴ رقم آخر اول)
+            dir={isAdminOrderCustomerPhone(r.customer) ? "ltr" : undefined}
+            className="inline-block text-orange-300 max-lg:hidden lg:inline"
+          >
             {formatAdminOrderCustomer(r.customer, locale)}
           </span>
         ),
