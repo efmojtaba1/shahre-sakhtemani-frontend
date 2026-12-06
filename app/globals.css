@@ -1264,6 +1264,13 @@ html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast-
   font-size: 0.875rem;
 }
 
+/* جدول برداشت‌ها هم‌اندازهٔ پنل‌های معمولی (مثل فرم لیست محصولات) 0.875rem —
+   نه 0.75rem مشترک پنل‌های مالی؛ فونت کوچک‌تر اینجا کاربر را گیج کرده بود. */
+.admin-finance-ui.admin-withdrawals-ui table th,
+.admin-finance-ui.admin-withdrawals-ui table td {
+  font-size: 0.875rem;
+}
+
 .admin-finance-ui button:not(.admin-action-btn) {
   font-family: var(--font-dana, inherit);
 }

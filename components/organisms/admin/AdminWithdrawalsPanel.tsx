@@ -240,26 +240,24 @@ export function AdminWithdrawalsPanel() {
     {
       key: "supplier",
       header: t("admin.withdrawals.supplier"),
-      // نام و موبایل هر دو در یک خط و کامل — ستون با whitespace-nowrap و
-      // عرض حداقلی، بقیهٔ جدول با اسکرول افقی در موبایل جبران می‌شود
+      // ردیف اول نام و نام خانوادگی، ردیف دوم موبایل — هر دو کامل و بدون شکستن
       className: "whitespace-nowrap",
       render: (row: MockWithdrawal) => (
-        // نام و موبایل در یک خط — هر دو کامل و بدون شکستن به خط دوم
-        <div className="flex min-w-0 items-center gap-2 whitespace-nowrap">
+        <div className="flex min-w-0 flex-col items-start gap-0.5 whitespace-nowrap">
           <Link
             href={
               resolveUserId(row, users)
                 ? `/admin/users/${resolveUserId(row, users)}`
                 : "/admin/users"
             }
-            className="shrink-0 text-orange-300 hover:underline"
+            className="w-fit text-orange-300 hover:underline"
             title={t("admin.userViewProfile")}
           >
             {row.supplier_name}
           </Link>
           <span
             dir="ltr"
-            className="shrink-0 text-xs tabular-nums text-zinc-500 dark:text-zinc-400"
+            className="w-fit text-xs tabular-nums text-zinc-500 dark:text-zinc-400"
           >
             {row.phone?.trim() ? formatMobileForDisplay(row.phone, locale) : "—"}
           </span>
@@ -286,7 +284,10 @@ export function AdminWithdrawalsPanel() {
     {
       key: "status",
       header: t("admin.status"),
-      render: (row: MockWithdrawal) => <StatusBadge status={row.status} />,
+      // عرض یکسان همهٔ بج‌های وضعیت — طولانی‌ترین برچسب (پرداخت شده) ملاک است
+      render: (row: MockWithdrawal) => (
+        <StatusBadge status={row.status} className="min-w-[5.75rem]" />
+      ),
     },
     {
       key: "reference",
@@ -337,7 +338,7 @@ export function AdminWithdrawalsPanel() {
       onRetry={() => refetch()}
       emptyMessage={t("common.noData")}
     >
-      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
+      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} ${ADMIN_FINANCE_UI_CLASS} admin-withdrawals-ui`}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
             {t("dashboard.nav.withdrawals")}
