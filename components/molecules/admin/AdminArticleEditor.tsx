@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -17,6 +17,21 @@ const TOOLBAR_BUTTON_ACTIVE_CLASS =
   "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200";
 const TOOLBAR_SEPARATOR_CLASS =
   "mx-0.5 h-5 w-px shrink-0 self-center bg-gray-200 dark:bg-white/10";
+
+/** تصویر با عرض اختیاری (درصد) — در بلاگ به style width تبدیل می‌شود */
+const ResizableImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      width: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("width"),
+        renderHTML: (attributes) =>
+          attributes.width ? { width: attributes.width } : {},
+      },
+    };
+  },
+});
 
 interface AdminArticleEditorProps {
   /** HTML ادیتور یا مارک‌داون قدیمی — مارک‌داون فقط یک‌بار هنگام باز شدن تبدیل می‌شود */
@@ -61,7 +76,7 @@ export function AdminArticleEditor({
       TaskItem.configure({ nested: true }),
       Highlight,
       TableKit.configure({ table: { resizable: false } }),
-      Image,
+      ResizableImage,
       TextAlign.configure({ types: ["heading", "paragraph"] }),
     ],
     content: initialContent,
@@ -211,6 +226,19 @@ export function AdminArticleEditor({
               />
             </>
           )}
+          {editor.isActive("image") && (
+            <>
+              {(["25%", "50%", "75%", "100%"] as const).map((w) => (
+                <ToolbarButton
+                  key={w}
+                  label={w}
+                  title={`عرض تصویر ${w}`}
+                  active={editor.getAttributes("image").width === w}
+                  onClick={() => editor.chain().focus().updateAttributes("image", { width: w }).run()}
+                />
+              ))}
+            </>
+          )}
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
             label="درج جدول"
@@ -245,17 +273,20 @@ export function AdminArticleEditor({
           />
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
-            label="راست"
+            label={<AlignIcon align="right" />}
+            title="راست‌چین"
             active={editor.isActive({ textAlign: "right" })}
             onClick={() => editor.chain().focus().setTextAlign("right").run()}
           />
           <ToolbarButton
-            label="وسط"
+            label={<AlignIcon align="center" />}
+            title="وسط‌چین"
             active={editor.isActive({ textAlign: "center" })}
             onClick={() => editor.chain().focus().setTextAlign("center").run()}
           />
           <ToolbarButton
-            label="چپ"
+            label={<AlignIcon align="left" />}
+            title="چپ‌چین"
             active={editor.isActive({ textAlign: "left" })}
             onClick={() => editor.chain().focus().setTextAlign("left").run()}
           />
@@ -272,7 +303,7 @@ export function AdminArticleEditor({
           />
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-field dark:border-white/10">
+      <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-field dark:border-white/10 dark:bg-zinc-800 dark:text-white">
         <EditorContent editor={editor} className="h-full" />
       </div>
     </div>
@@ -286,7 +317,7 @@ function ToolbarButton({
   disabled = false,
   onClick,
 }: {
-  label: string;
+  label: ReactNode;
   title?: string;
   active?: boolean;
   disabled?: boolean;
@@ -300,10 +331,33 @@ function ToolbarButton({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
-      title={title ?? label}
+      aria-label={title}
+      title={title}
       className={`${TOOLBAR_BUTTON_CLASS} ${active ? TOOLBAR_BUTTON_ACTIVE_CLASS : ""}`}
     >
       {label}
     </button>
+  );
+}
+
+/** آیکون تراز متن — خطوط هم‌جهت با چینش */
+function AlignIcon({ align }: { align: "left" | "center" | "right" }) {
+  const widths = [18, 12, 18, 10];
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      aria-hidden
+    >
+      {widths.map((w, i) => {
+        const y = 5 + i * 4.5;
+        const x = align === "left" ? 3 : align === "right" ? 21 - w : (24 - w) / 2;
+        return <line key={i} x1={x} y1={y} x2={x + w} y2={y} />;
+      })}
+    </svg>
   );
 }

@@ -1626,3 +1626,7 @@ html.dark .admin-article-editor .tiptap th {
 html.dark .admin-article-editor .tiptap td {
   border-color: rgb(255 255 255 / 0.15);
 }
+
+html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
+  color: #71717a;
+}

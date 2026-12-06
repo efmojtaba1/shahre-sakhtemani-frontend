@@ -148,13 +148,21 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
     },
     allowedStyles: {
       "*": { "text-align": [/^(left|right|center|justify)$/] },
+      img: { width: [/^\d{1,3}%$/] },
     },
-    // لینک‌های خارجی امن باز شوند
+    // لینک‌های خارجی امن باز شوند؛ عرض تصویر از attribute به style امن تبدیل شود
     transformTags: {
       a: (tagName, attribs) => ({
         tagName,
         attribs: { ...attribs, rel: "noopener noreferrer" },
       }),
+      img: (tagName, attribs) => {
+        const { width, ...rest } = attribs;
+        return {
+          tagName,
+          attribs: width ? { ...rest, style: `width: ${width}` } : rest,
+        };
+      },
     },
   });
   const h2s: ArticleH2[] = [];
