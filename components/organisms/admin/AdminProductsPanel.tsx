@@ -338,6 +338,8 @@ export function AdminProductsPanel() {
               onChange={setStatusFilter}
               getLabel={statusFilterLabel}
               ariaLabel={t("admin.productsStatusFilter")}
+              // فیلتر وضعیت به‌جای چیپ، منوی پایین‌افتادنی — هم‌شکل فرم سفارشات
+              variant="dropdown"
             />
           }
         />
