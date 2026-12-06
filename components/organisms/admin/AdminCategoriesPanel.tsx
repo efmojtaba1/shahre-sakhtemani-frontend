@@ -595,6 +595,7 @@ function CategoryEditPanel({
   tree,
   attrOptions,
   returnTo,
+  onCreateChild,
   onBack,
   onSaved,
 }: {
@@ -604,6 +605,8 @@ function CategoryEditPanel({
   attrOptions: { id: number; name: string }[];
   /** مسیر بازگشت — وقتی از فرم محصول آمده‌ایم، دکمهٔ ادامه به این مسیر می‌رود */
   returnTo?: string | null;
+  /** ایجاد زیردسته با والدِ همین دسته */
+  onCreateChild: () => void;
   onBack: () => void;
   onSaved: () => void;
 }) {
@@ -695,23 +698,35 @@ function CategoryEditPanel({
             </p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            // وقتی از فرم محصول آمده‌ایم، بازگشتِ بالا هم مثل «ادامه ایجاد/ویرایش محصول»
-            // به فرم محصول برمی‌گردد (تغییرات دسته‌بندی ذخیره نمی‌شود — برای ذخیره
-            // و بازگشت، دکمهٔ «ادامه ایجاد/ویرایش محصول» پایین فرم است)
-            if (returnTo) {
-              router.push(returnTo);
-              return;
-            }
-            onBack();
-          }}
-          className={ADMIN_USER_SECONDARY_ACTION_CLASS}
-        >
-          <AdminBackIcon />
-          <span>{t("common.back")}</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {/* ایجاد زیردسته برای همین دسته — والد پیش‌فرض از قبل پر می‌شود */}
+          <button
+            type="button"
+            onClick={onCreateChild}
+            className={ADMIN_SECONDARY_ACTION_CLASS}
+          >
+            <Icon name="plus" className="h-4 w-4 shrink-0" />
+            <span className="lg:hidden">{t("common.add")}</span>
+            <span className="hidden lg:inline">{t("admin.addCategory")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              // وقتی از فرم محصول آمده‌ایم، بازگشتِ بالا هم مثل «ادامه ایجاد/ویرایش محصول»
+              // به فرم محصول برمی‌گردد (تغییرات دسته‌بندی ذخیره نمی‌شود — برای ذخیره
+              // و بازگشت، دکمهٔ «ادامه ایجاد/ویرایش محصول» پایین فرم است)
+              if (returnTo) {
+                router.push(returnTo);
+                return;
+              }
+              onBack();
+            }}
+            className={ADMIN_USER_SECONDARY_ACTION_CLASS}
+          >
+            <AdminBackIcon />
+            <span>{t("common.back")}</span>
+          </button>
+        </div>
       </div>
 
       <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
@@ -851,6 +866,11 @@ export function AdminCategoriesPanel({
     null
   );
   const [focusedRootId, setFocusedRootId] = useState<number | null>(null);
+  // «ایجاد دسته‌بندی» از داخل فرم ویرایش ویژگی‌ها → والد پیش‌فرض = همان دسته
+  const [createParentId, setCreateParentId] = useState<number | null>(null);
+  const [createReturnView, setCreateReturnView] = useState<"list" | "edit">(
+    "list"
+  );
 
   // پشتیبانی از باز شدن مستقیم حالت ویرایش یک دسته (مثلاً از فرم محصول)
   // ?edit=<categoryId>&returnTo=<encoded path>
@@ -958,14 +978,19 @@ export function AdminCategoriesPanel({
   }
 
   if (panelView === "create") {
+    // بعد از ساخت/بازگشت به همان جا برمی‌گردیم که «ایجاد» از آن باز شده بود
+    const backFromCreate = () => {
+      setPanelView(createReturnView);
+      setCreateParentId(null);
+    };
     return (
       <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
         <CategoryCreatePanel
           tree={tree}
           attrOptions={attrOptions}
-          defaultParentId={focusedRootId}
-          onBack={() => setPanelView("list")}
-          onCreated={() => setPanelView("list")}
+          defaultParentId={createParentId ?? focusedRootId}
+          onBack={backFromCreate}
+          onCreated={backFromCreate}
         />
       </div>
     );
@@ -982,6 +1007,11 @@ export function AdminCategoriesPanel({
           tree={tree}
           attrOptions={attrOptions}
           returnTo={returnTo}
+          onCreateChild={() => {
+            setCreateParentId(editingCategory.id);
+            setCreateReturnView("edit");
+            setPanelView("create");
+          }}
           onBack={closeEdit}
           onSaved={() => {
             closeEdit();
@@ -1001,7 +1031,11 @@ export function AdminCategoriesPanel({
         {/* موبایل: متن کوتاه دکمهٔ افزودن */}
         <button
           type="button"
-          onClick={() => setPanelView("create")}
+          onClick={() => {
+            setCreateParentId(null);
+            setCreateReturnView("list");
+            setPanelView("create");
+          }}
           className={ADMIN_SECONDARY_ACTION_CLASS}
         >
           <Icon name="plus" className="h-4 w-4 shrink-0" />
