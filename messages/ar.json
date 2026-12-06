@@ -1120,7 +1120,7 @@
       "summaryVariantLine": "تنويع {index}: {detail}",
       "pricePlaceholder": "أدخل السعر بـ {unit}",
       "variantPrice": "السعر ({unit})",
-      "variantCreditPrice": "سعر الائتمان ({unit})",
+      "variantCreditPrice": "سعر الائتمان",
       "stockPlaceholder": "50",
       "warehouseSku": "رقم المستودع (SKU)",
       "warehouseSkuMobile": "رقم المستودع",

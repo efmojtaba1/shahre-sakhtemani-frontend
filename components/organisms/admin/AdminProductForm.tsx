@@ -2422,9 +2422,9 @@ export function AdminProductForm({
                             {t("admin.catalog.warehouseSkuMobile")}
                           </span>
                           <span className="hidden lg:inline">
-                            {/* در حالت فروش اعتباری، «(SKU)» از لیبل حذف می‌شود
-                                تا ستون باریک‌تر شود و لیبل دوخطی نشود */}
-                            {creditSale
+                            {/* در فروش اعتباری یا عمده‌فروشی، «(SKU)» از لیبل حذف
+                                می‌شود تا ستون باریک‌تر شود و لیبل دوخطی نشود */}
+                            {creditSale || saleType === "wholesale"
                               ? t("admin.catalog.warehouseSkuMobile")
                               : t("admin.catalog.warehouseSku")}
                           </span>
@@ -2480,7 +2480,7 @@ export function AdminProductForm({
                     className={`${VARIANT_FIELD_CLASS} ${VARIANT_LABEL_NOWRAP_CLASS}`}
                   >
                     <MoneyInput
-                      label={vi === 0 ? t("admin.catalog.variantCreditPrice", unitVars) : ""}
+                      label={vi === 0 ? t("admin.catalog.variantCreditPrice") : ""}
                       hideLabel={vi !== 0}
                       placeholder=""
                       showUnitAdornment={false}
