@@ -998,6 +998,14 @@ export function AdminProductForm({
   const [shippingClass, setShippingClass] = useState<
     "" | "light" | "heavy" | "bulky" | "pickup_only"
   >("");
+  // گزینه‌های کلاس ارسال — فیلد لیست پایین‌افتادنی (SearchableSelect)
+  const shippingClassOptions = [
+    { id: "", name: t("admin.catalog.shippingClassNone") },
+    { id: "light", name: t("admin.catalog.shippingClassLight") },
+    { id: "heavy", name: t("admin.catalog.shippingClassHeavy") },
+    { id: "bulky", name: t("admin.catalog.shippingClassBulky") },
+    { id: "pickup_only", name: t("admin.catalog.shippingClassPickupOnly") },
+  ];
   const [shippingScope, setShippingScope] = useState<"iran_all" | "map">(
     restoredDraft?.shippingScope ?? "iran_all"
   );
@@ -2650,73 +2658,64 @@ export function AdminProductForm({
             <div className={SHIPPING_TAB_CLASS}>
               {/* نحوهٔ ارسال و نوع بسته‌بندی: هرکدام یک ردیف کامل (موبایل و دسکتاپ) */}
               <div className="grid shrink-0 grid-cols-1 gap-4">
-                <div>
-                  <SearchableMultiSelect
-                    label={t("admin.catalog.shippingMethod")}
-                    placeholder={t("admin.catalog.shippingRulesPlaceholder")}
-                    searchPlaceholder={t("admin.catalog.shippingRulesPlaceholder")}
-                    menuVariant="combobox"
-                    options={shippingRuleOptions}
-                    selectedIds={shippingRuleIds}
-                    onChange={(ids) => setShippingRuleIds(ids)}
-                    hint={
-                      !isMobileView && shippingRuleIds.length === 0
-                        ? t("admin.catalog.shippingRulesHint")
-                        : undefined
-                    }
-                    trailingAccessory={
-                      <Link
-                        href={{
-                          pathname: "/admin/shipping-routes",
-                          query: {
-                            tab: "methods",
-                            returnTo: `${pathname}?tab=${activeTab}`,
-                          },
-                        }}
-                        title={t("admin.catalog.addShippingRule")}
-                        aria-label={t("admin.catalog.addShippingRule")}
-                        className="flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
-                      >
-                        <Icon name="plus" className="h-5 w-5 shrink-0" />
-                      </Link>
-                    }
-                  />
-                </div>
-
-                <div>
-                  <span className={`${FORM_FIELD_LABEL_CLASS} mb-1 block`}>
-                    {t("admin.catalog.shippingClass")}
-                  </span>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    {(
-                      [
-                        ["", "shippingClassNone"],
-                        ["light", "shippingClassLight"],
-                        ["heavy", "shippingClassHeavy"],
-                        ["bulky", "shippingClassBulky"],
-                        ["pickup_only", "shippingClassPickupOnly"],
-                      ] as const
-                    ).map(([value, labelKey]) => (
-                      <button
-                        key={value || "none"}
-                        type="button"
-                        aria-pressed={shippingClass === value}
-                        onClick={() => setShippingClass(value)}
-                        className={`min-h-[42px] cursor-pointer rounded-xl border px-2 py-1.5 text-xs font-dana transition-colors ${
-                          shippingClass === value
-                            ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
-                            : "border-gray-100 text-zinc-600 hover:border-orange-300/50 dark:border-white/10 dark:text-gray-300"
-                        }`}
-                      >
-                        {t(`admin.catalog.${labelKey}`)}
-                      </button>
-                    ))}
+                {/* نحوهٔ ارسال و کلاس ارسال در یک ردیف — هرکدام 6fr */}
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                  <div className="lg:col-span-6">
+                    <SearchableMultiSelect
+                      label={t("admin.catalog.shippingMethod")}
+                      placeholder={t("admin.catalog.shippingRulesPlaceholder")}
+                      searchPlaceholder={t("admin.catalog.shippingRulesPlaceholder")}
+                      menuVariant="combobox"
+                      options={shippingRuleOptions}
+                      selectedIds={shippingRuleIds}
+                      onChange={(ids) => setShippingRuleIds(ids)}
+                      hint={
+                        !isMobileView && shippingRuleIds.length === 0
+                          ? t("admin.catalog.shippingRulesHint")
+                          : undefined
+                      }
+                      trailingAccessory={
+                        <Link
+                          href={{
+                            pathname: "/admin/shipping-routes",
+                            query: {
+                              tab: "methods",
+                              returnTo: `${pathname}?tab=${activeTab}`,
+                            },
+                          }}
+                          title={t("admin.catalog.addShippingRule")}
+                          aria-label={t("admin.catalog.addShippingRule")}
+                          className="flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                        >
+                          <Icon name="plus" className="h-5 w-5 shrink-0" />
+                        </Link>
+                      }
+                    />
                   </div>
-                  {!isMobileView && (
-                    <p className="mt-1 text-xs font-dana text-gray-400 dark:text-gray-500">
-                      {t("admin.catalog.shippingClassHint")}
-                    </p>
-                  )}
+
+                  <div className="lg:col-span-6">
+                    {/* کلاس ارسال — لیست پایین‌افتادنی مثل نحوهٔ ارسال (قبلاً چیپ بود) */}
+                    <SearchableSelect
+                      label={t("admin.catalog.shippingClass")}
+                      placeholder={t("admin.catalog.shippingClassNone")}
+                      menuVariant="combobox"
+                      options={shippingClassOptions}
+                      // فیلد متنِ گزینهٔ انتخاب‌شده را نشان می‌دهد — نه کلید آن
+                      value={
+                        shippingClassOptions.find((o) => o.id === shippingClass)?.name ?? ""
+                      }
+                      selectedId={shippingClass || null}
+                      onChange={(_name, id) =>
+                        setShippingClass((id as typeof shippingClass) ?? "")
+                      }
+                      clearOnEmpty
+                    />
+                    {!isMobileView && (
+                      <p className="mt-1 text-xs font-dana text-gray-400 dark:text-gray-500">
+                        {t("admin.catalog.shippingClassHint")}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <div>
