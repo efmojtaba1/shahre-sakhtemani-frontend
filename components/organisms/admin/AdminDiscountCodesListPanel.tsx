@@ -36,7 +36,7 @@ import {
 
 export function AdminDiscountCodesListPanel() {
   const { t, locale, dir } = useLocale();
-  const { formatMoney, convert } = useCurrency();
+  const { formatMoney, formatMoneyNoUnit, convert, unitLabel } = useCurrency();
   const { data: codes = [], isLoading, isError, refetch } =
     useAdminDiscountCodes();
   const remove = useDeleteDiscountCode();
@@ -155,12 +155,13 @@ export function AdminDiscountCodesListPanel() {
       },
       {
         key: "min",
-        header: t("admin.discountCode.minOrderShort"),
+        // واحد پول در هدر داخل پرانتز — کنار مبلغ تکرار نمیشود (همان الگوی برداشت‌ها)
+        header: `${t("admin.discountCode.minOrderShort")} (${unitLabel})`,
         align: "center" as const,
         className: "hidden lg:table-cell lg:w-[14%]",
         render: (r: MockDiscountCode) => (
           <span className="mx-auto block max-w-full truncate text-center text-xs">
-            {formatMoney(r.min_order_amount)}
+            {formatMoneyNoUnit(r.min_order_amount)}
           </span>
         ),
       },
@@ -230,12 +231,12 @@ export function AdminDiscountCodesListPanel() {
             stopRowClick
             fillColumn
             compactMobile
-            buttonMobileClass="max-lg:rounded-full max-lg:px-2 max-lg:py-1.5 max-lg:text-[11px] max-lg:leading-tight"
+            buttonMobileClass="max-lg:rounded-full max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight"
           />
         ),
       },
     ];
-  }, [t, locale, formatMoney, formatEndDate, formatEndTime, remove]);
+  }, [t, locale, formatMoney, formatMoneyNoUnit, unitLabel, formatEndDate, formatEndTime, remove]);
 
   if (isLoading) {
     return <AdminPanelLoading />;
