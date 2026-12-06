@@ -149,6 +149,15 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
     allowedStyles: {
       "*": { "text-align": [/^(left|right|center|justify)$/] },
       img: { width: [/^\d{1,3}%$/] },
+      span: { color: [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/] },
+      td: {
+        "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
+        "border-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
+      },
+      th: {
+        "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
+        "border-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
+      },
     },
     // لینک‌های خارجی امن باز شوند؛ عرض تصویر از attribute به style امن تبدیل شود
     transformTags: {

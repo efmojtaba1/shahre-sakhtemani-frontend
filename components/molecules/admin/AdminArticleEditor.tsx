@@ -5,9 +5,11 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
-import { TableKit } from "@tiptap/extension-table";
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import Image from "@tiptap/extension-image";
 import Highlight from "@tiptap/extension-highlight";
+import { TextStyle } from "@tiptap/extension-text-style";
+import { Color } from "@tiptap/extension-color";
 import TextAlign from "@tiptap/extension-text-align";
 import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
 
@@ -17,6 +19,52 @@ const TOOLBAR_BUTTON_ACTIVE_CLASS =
   "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200";
 const TOOLBAR_SEPARATOR_CLASS =
   "mx-0.5 h-5 w-px shrink-0 self-center bg-gray-200 dark:bg-white/10";
+
+/** خانهٔ جدول با رنگ پس‌زمینه/بوردر اختیاری (در بلاگ سانیتایز می‌شود) */
+const CELL_COLOR_ATTRIBUTES = {
+  backgroundColor: {
+    default: null,
+    parseHTML: (element: HTMLElement) => element.style.backgroundColor || null,
+  },
+  borderColor: {
+    default: null,
+    parseHTML: (element: HTMLElement) => element.style.borderColor || null,
+  },
+};
+
+/** یک style ترکیبی از هر دو رنگ — دو attribute جدا آخرین style را بازنویسی می‌کرد */
+function renderCellColorStyle(attributes: Record<string, unknown>) {
+  const styles: string[] = [];
+  if (attributes.backgroundColor) styles.push(`background-color: ${attributes.backgroundColor}`);
+  if (attributes.borderColor) styles.push(`border-color: ${attributes.borderColor}`);
+  return styles.length ? { style: styles.join("; ") } : {};
+}
+
+const ColoredTableCell = TableCell.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      ...CELL_COLOR_ATTRIBUTES,
+      backgroundColor: {
+        ...CELL_COLOR_ATTRIBUTES.backgroundColor,
+        renderHTML: (attributes) => renderCellColorStyle(attributes),
+      },
+    };
+  },
+});
+
+const ColoredTableHeader = TableHeader.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      ...CELL_COLOR_ATTRIBUTES,
+      backgroundColor: {
+        ...CELL_COLOR_ATTRIBUTES.backgroundColor,
+        renderHTML: (attributes) => renderCellColorStyle(attributes),
+      },
+    };
+  },
+});
 
 /** تصویر با عرض اختیاری (درصد) — در بلاگ به style width تبدیل می‌شود */
 const ResizableImage = Image.extend({
@@ -75,7 +123,12 @@ export function AdminArticleEditor({
       TaskList,
       TaskItem.configure({ nested: true }),
       Highlight,
-      TableKit.configure({ table: { resizable: false } }),
+      TextStyle,
+      Color,
+      Table.configure({ resizable: false }),
+      TableRow,
+      ColoredTableHeader,
+      ColoredTableCell,
       ResizableImage,
       TextAlign.configure({ types: ["heading", "paragraph"] }),
     ],
@@ -104,6 +157,16 @@ export function AdminArticleEditor({
     }
     editor.chain().focus().extendMarkRange("link").setLink({ href: trimmed }).run();
   }, [editor]);
+
+  /** رنگ خانهٔ جدول — روی خانهٔ تیتر یا خانهٔ عادی، هرکدام که فعال است */
+  const setCellColor = useCallback(
+    (name: "backgroundColor" | "borderColor", value: string | null) => {
+      if (!editor) return;
+      const type = editor.isActive("tableHeader") ? "tableHeader" : "tableCell";
+      editor.chain().focus().updateAttributes(type, { [name]: value }).run();
+    },
+    [editor]
+  );
 
   async function insertImage(file: File) {
     if (!editor || !onImageUpload) return;
@@ -168,6 +231,25 @@ export function AdminArticleEditor({
             label="هایلایت"
             active={editor.isActive("highlight")}
             onClick={() => editor.chain().focus().toggleHighlight().run()}
+          />
+          <label
+            className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+            title="رنگ متن"
+          >
+            رنگ متن
+            <input
+              type="color"
+              aria-label="رنگ متن"
+              className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+              value={(editor.getAttributes("textStyle").color as string) ?? "#303042"}
+              onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
+            />
+          </label>
+          <ToolbarButton
+            label="حذف رنگ"
+            title="حذف رنگ متن"
+            active={!editor.isActive("textStyle")}
+            onClick={() => editor.chain().focus().unsetColor().run()}
           />
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
@@ -271,6 +353,51 @@ export function AdminArticleEditor({
             disabled={!editor.isActive("table")}
             onClick={() => editor.chain().focus().deleteTable().run()}
           />
+          {editor.isActive("table") && (
+            <>
+              <label
+                className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+                title="پس‌زمینهٔ خانهٔ جدول"
+              >
+                پس‌زمینه
+                <input
+                  type="color"
+                  aria-label="پس‌زمینهٔ خانهٔ جدول"
+                  className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                  value={
+                    (editor.getAttributes(
+                      editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
+                    ).backgroundColor as string) ?? "#ffffff"
+                  }
+                  onChange={(e) => setCellColor("backgroundColor", e.target.value)}
+                />
+              </label>
+              <label
+                className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+                title="رنگ بوردر خانهٔ جدول"
+              >
+                بوردر
+                <input
+                  type="color"
+                  aria-label="رنگ بوردر خانهٔ جدول"
+                  className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                  value={
+                    (editor.getAttributes(
+                      editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
+                    ).borderColor as string) ?? "#a5a5d2"
+                  }
+                  onChange={(e) => setCellColor("borderColor", e.target.value)}
+                />
+              </label>
+              <ToolbarButton
+                label="حذف رنگ خانه"
+                onClick={() => {
+                  setCellColor("backgroundColor", null);
+                  setCellColor("borderColor", null);
+                }}
+              />
+            </>
+          )}
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
             label={<AlignIcon align="right" />}
