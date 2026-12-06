@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "react-toastify";
-import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
@@ -174,8 +173,8 @@ function resolveUserId(
 /**
  * تأیید/رد برداشت‌ها — React Query
  *
- * چیدمان هم‌شکل فهرست محصولات: عنوان و دکمهٔ «تحلیل مالی» (به‌جای دکمهٔ بازگشت)
- * در سربرگ، نوار جستجو بالای فهرست و چیپ‌های فیلتر وضعیت در انتهای همان نوار
+ * چیدمان هم‌شکل فهرست محصولات: عنوان در سربرگ، نوار جستجو بالای فهرست و
+ * چیپ‌های فیلتر وضعیت در انتهای همان نوار
  * (سمت چپ در RTL) — میزبان `trailing` نوار جستجو.
  */
 export function AdminWithdrawalsPanel() {
@@ -343,12 +342,6 @@ export function AdminWithdrawalsPanel() {
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
             {t("dashboard.nav.withdrawals")}
           </h2>
-          <Link href="/admin/analytics" className={ADMIN_SECONDARY_ACTION_CLASS}>
-            <span className="max-lg:hidden">
-              <AdminBackIcon />
-            </span>
-            <span>{t("admin.financialAnalytics")}</span>
-          </Link>
         </div>
 
         <div className="shrink-0 space-y-2">
