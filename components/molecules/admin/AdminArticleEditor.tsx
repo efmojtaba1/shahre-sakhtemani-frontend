@@ -1,20 +1,29 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { TableKit } from "@tiptap/extension-table";
+import Image from "@tiptap/extension-image";
+import Highlight from "@tiptap/extension-highlight";
+import TextAlign from "@tiptap/extension-text-align";
 import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
 
 const TOOLBAR_BUTTON_CLASS =
   "cursor-pointer rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
 const TOOLBAR_BUTTON_ACTIVE_CLASS =
   "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200";
+const TOOLBAR_SEPARATOR_CLASS =
+  "mx-0.5 h-5 w-px shrink-0 self-center bg-gray-200 dark:bg-white/10";
 
 interface AdminArticleEditorProps {
   /** HTML ادیتور یا مارک‌داون قدیمی — مارک‌داون فقط یک‌بار هنگام باز شدن تبدیل می‌شود */
   value: string;
   onChange: (html: string) => void;
+  /** آپلود تصویر درون‌متن — آدرس نمایش تصویر یا null در خطا */
+  onImageUpload?: (file: File) => Promise<string | null>;
   dir?: "rtl" | "ltr";
   placeholder?: string;
   className?: string;
@@ -22,12 +31,14 @@ interface AdminArticleEditorProps {
 
 /**
  * ویرایشگر متن مقاله (TipTap) — WYSIWYG با خروجی HTML.
- * فقط بلوک‌هایی که سایت بلاگ رندر می‌کند: H2/H3، پاراگراف، لیست، نقل‌قول،
- * بولد/ایتالیک و لینک؛ عمداً امکانات بیشتر (جدول، عکس درون‌متن) فعال نیست.
+ * همهٔ قابلیت‌هایی که سایت بلاگ رندرشان می‌کند: تیتر H2..H4، بولد/ایتالیک/
+ * زیرخط/خط‌خوردگی/کد/هایلایت، لیست‌ها (گلوله‌ای/شماره‌دار/چک‌لیست)، نقل‌قول،
+ * بلوک کد، خط افقی، لینک، تصویر آپلودی، جدول و ترازبندی متن.
  */
 export function AdminArticleEditor({
   value,
   onChange,
+  onImageUpload,
   dir = "rtl",
   placeholder,
   className,
@@ -36,12 +47,22 @@ export function AdminArticleEditor({
   const [initialContent] = useState(() =>
     isArticleHtml(value) ? value : articleMarkdownToHtml(value)
   );
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      StarterKit.configure({ heading: { levels: [2, 3] } }),
+      // همهٔ بلوک‌های پایه (بولد…لیست‌ها…لینک) از StarterKit؛ تیتر فقط H2..H4
+      // چون H1 عنوان خود مقاله است
+      StarterKit.configure({ heading: { levels: [2, 3, 4] } }),
       Placeholder.configure({ placeholder: placeholder ?? "" }),
+      TaskList,
+      TaskItem.configure({ nested: true }),
+      Highlight,
+      TableKit.configure({ table: { resizable: false } }),
+      Image,
+      TextAlign.configure({ types: ["heading", "paragraph"] }),
     ],
     content: initialContent,
     editorProps: {
@@ -62,27 +83,47 @@ export function AdminArticleEditor({
     const href = window.prompt("آدرس لینک", previous || "https://");
     if (href === null) return;
     const trimmed = href.trim();
-    if (!trimmed) {
+    if (!trimmed || trimmed === "https://") {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
       return;
     }
     editor.chain().focus().extendMarkRange("link").setLink({ href: trimmed }).run();
   }, [editor]);
 
+  async function insertImage(file: File) {
+    if (!editor || !onImageUpload) return;
+    setUploadingImage(true);
+    try {
+      const url = await onImageUpload(file);
+      if (url) editor.chain().focus().setImage({ src: url, alt: file.name }).run();
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
   return (
     <div className={`admin-article-editor flex min-h-0 flex-1 flex-col ${className ?? ""}`}>
       {editor && (
         <div className="flex shrink-0 flex-wrap items-center gap-1.5 pb-2" role="toolbar" aria-label="ابزارهای متن مقاله">
           <ToolbarButton
-            label="تیتر بخش (H2)"
+            label="H2"
+            title="تیتر بخش"
             active={editor.isActive("heading", { level: 2 })}
             onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           />
           <ToolbarButton
-            label="زیرتیتر (H3)"
+            label="H3"
+            title="زیرتیتر"
             active={editor.isActive("heading", { level: 3 })}
             onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
           />
+          <ToolbarButton
+            label="H4"
+            title="تیتر کوچک"
+            active={editor.isActive("heading", { level: 4 })}
+            onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
+          />
+          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
             label="بولد"
             active={editor.isActive("bold")}
@@ -94,25 +135,131 @@ export function AdminArticleEditor({
             onClick={() => editor.chain().focus().toggleItalic().run()}
           />
           <ToolbarButton
-            label="فهرست گلوله‌ای"
+            label="زیرخط"
+            active={editor.isActive("underline")}
+            onClick={() => editor.chain().focus().toggleUnderline().run()}
+          />
+          <ToolbarButton
+            label="خط‌خورده"
+            active={editor.isActive("strike")}
+            onClick={() => editor.chain().focus().toggleStrike().run()}
+          />
+          <ToolbarButton
+            label="کد"
+            active={editor.isActive("code")}
+            onClick={() => editor.chain().focus().toggleCode().run()}
+          />
+          <ToolbarButton
+            label="هایلایت"
+            active={editor.isActive("highlight")}
+            onClick={() => editor.chain().focus().toggleHighlight().run()}
+          />
+          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
+          <ToolbarButton
+            label="گلوله‌ای"
             active={editor.isActive("bulletList")}
             onClick={() => editor.chain().focus().toggleBulletList().run()}
           />
           <ToolbarButton
-            label="فهرست شماره‌دار"
+            label="شماره‌دار"
             active={editor.isActive("orderedList")}
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
           />
+          <ToolbarButton
+            label="چک‌لیست"
+            active={editor.isActive("taskList")}
+            onClick={() => editor.chain().focus().toggleTaskList().run()}
+          />
+          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
             label="نقل‌قول"
             active={editor.isActive("blockquote")}
             onClick={() => editor.chain().focus().toggleBlockquote().run()}
           />
           <ToolbarButton
+            label="بلوک کد"
+            active={editor.isActive("codeBlock")}
+            onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+          />
+          <ToolbarButton
+            label="خط افقی"
+            onClick={() => editor.chain().focus().setHorizontalRule().run()}
+          />
+          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
+          <ToolbarButton
             label="لینک"
             active={editor.isActive("link")}
             onClick={setLink}
           />
+          {onImageUpload && (
+            <>
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void insertImage(file);
+                }}
+              />
+              <ToolbarButton
+                label={uploadingImage ? "در حال آپلود…" : "تصویر"}
+                disabled={uploadingImage}
+                onClick={() => imageInputRef.current?.click()}
+              />
+            </>
+          )}
+          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
+          <ToolbarButton
+            label="درج جدول"
+            onClick={() =>
+              editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+            }
+          />
+          <ToolbarButton
+            label="+سطر"
+            disabled={!editor.isActive("table")}
+            onClick={() => editor.chain().focus().addRowAfter().run()}
+          />
+          <ToolbarButton
+            label="−سطر"
+            disabled={!editor.isActive("table")}
+            onClick={() => editor.chain().focus().deleteRow().run()}
+          />
+          <ToolbarButton
+            label="+ستون"
+            disabled={!editor.isActive("table")}
+            onClick={() => editor.chain().focus().addColumnAfter().run()}
+          />
+          <ToolbarButton
+            label="−ستون"
+            disabled={!editor.isActive("table")}
+            onClick={() => editor.chain().focus().deleteColumn().run()}
+          />
+          <ToolbarButton
+            label="حذف جدول"
+            disabled={!editor.isActive("table")}
+            onClick={() => editor.chain().focus().deleteTable().run()}
+          />
+          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
+          <ToolbarButton
+            label="راست"
+            active={editor.isActive({ textAlign: "right" })}
+            onClick={() => editor.chain().focus().setTextAlign("right").run()}
+          />
+          <ToolbarButton
+            label="وسط"
+            active={editor.isActive({ textAlign: "center" })}
+            onClick={() => editor.chain().focus().setTextAlign("center").run()}
+          />
+          <ToolbarButton
+            label="چپ"
+            active={editor.isActive({ textAlign: "left" })}
+            onClick={() => editor.chain().focus().setTextAlign("left").run()}
+          />
+          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
             label="واگرد"
             disabled={!editor.can().undo()}
@@ -134,11 +281,13 @@ export function AdminArticleEditor({
 
 function ToolbarButton({
   label,
+  title,
   active = false,
   disabled = false,
   onClick,
 }: {
   label: string;
+  title?: string;
   active?: boolean;
   disabled?: boolean;
   onClick: () => void;
@@ -151,6 +300,7 @@ function ToolbarButton({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
+      title={title ?? label}
       className={`${TOOLBAR_BUTTON_CLASS} ${active ? TOOLBAR_BUTTON_ACTIVE_CLASS : ""}`}
     >
       {label}

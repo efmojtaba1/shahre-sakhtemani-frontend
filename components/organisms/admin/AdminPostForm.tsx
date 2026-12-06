@@ -427,6 +427,18 @@ export function AdminPostForm({
     );
   }
 
+  /** آپلود تصویر درون‌متن ادیتور — همان مسیر آپلود تصاویر مقاله */
+  async function uploadInlineImage(file: File): Promise<string | null> {
+    const previewUrl = URL.createObjectURL(file);
+    const result = await uploadArticleFile(file, previewUrl);
+    URL.revokeObjectURL(previewUrl);
+    if (!result.success) {
+      appToast.error(result.error);
+      return null;
+    }
+    return resolvePublicImageDisplayUrl(uploadedDisplayUrl(result.url));
+  }
+
   async function pickGallery(files: File[]) {
     const picked = files;
     if (!picked.length) return;
@@ -619,6 +631,7 @@ export function AdminPostForm({
               <AdminArticleEditor
                 value={content}
                 onChange={setContent}
+                onImageUpload={uploadInlineImage}
                 placeholder="مقدمه را اینجا بنویسید. با «تیتر بخش» بخش‌بندی کنید…"
               />
               <div className="flex shrink-0 flex-wrap items-center gap-4 text-xs font-dana text-gray-500">

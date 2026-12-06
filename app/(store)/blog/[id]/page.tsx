@@ -129,11 +129,26 @@ function parseArticleBlocks(body: string): ArticleBlock[] {
  */
 function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
   const clean = sanitizeHtml(html, {
+    // همان مجموعه‌ای که ادیتور TipTap تولید می‌کند (به‌جز تگ‌های خطرناک)
     allowedTags: [
-      "p", "h2", "h3", "h4", "strong", "em", "b", "i", "u", "s",
+      "p", "h2", "h3", "h4", "strong", "em", "b", "i", "u", "s", "mark", "del",
       "ul", "ol", "li", "blockquote", "a", "br", "hr", "code", "pre",
+      "table", "thead", "tbody", "tr", "th", "td",
+      "img", "label", "span", "input",
     ],
-    allowedAttributes: { a: ["href", "title"] },
+    allowedAttributes: {
+      a: ["href", "title"],
+      img: ["src", "alt", "title"],
+      th: ["colspan", "rowspan"],
+      td: ["colspan", "rowspan"],
+      ul: ["data-type"],
+      li: ["data-type", "data-checked"],
+      // چک‌باکس چک‌لیست‌ها فقط نمایشی (غیرفعال) است
+      input: ["type", "checked", "disabled"],
+    },
+    allowedStyles: {
+      "*": { "text-align": [/^(left|right|center|justify)$/] },
+    },
     // لینک‌های خارجی امن باز شوند
     transformTags: {
       a: (tagName, attribs) => ({

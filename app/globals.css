@@ -1439,3 +1439,190 @@ html.dark .admin-article-editor .tiptap blockquote {
 .blog-article-html strong {
   color: var(--color-ink);
 }
+
+/* بلوک‌های پیشرفتهٔ ادیتور در بدنهٔ مقاله */
+.blog-article-html h4 {
+  margin: 1rem 0 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.blog-article-html mark {
+  border-radius: 0.25em;
+  background: #ffe9b8;
+  padding: 0 0.15em;
+}
+.blog-article-html code {
+  border-radius: 0.375rem;
+  background: #ececf5;
+  padding: 0.1em 0.35em;
+  font-size: 0.875em;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.blog-article-html pre {
+  margin-bottom: 1.25rem;
+  overflow-x: auto;
+  border-radius: 1rem;
+  background: #27272a;
+  padding: 1rem;
+  color: #e4e4e7;
+  font-size: 0.8125rem;
+  line-height: 1.8;
+  direction: ltr;
+  text-align: start;
+}
+.blog-article-html pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+.blog-article-html hr {
+  margin: 1.75rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-border-default);
+}
+.blog-article-html img {
+  margin-bottom: 1.25rem;
+  height: auto;
+  max-width: 100%;
+  border-radius: 1rem;
+}
+.blog-article-html table {
+  display: block;
+  overflow-x: auto;
+  width: 100%;
+  margin-bottom: 1.25rem;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.blog-article-html th,
+.blog-article-html td {
+  border: 1px solid var(--color-border-default);
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+  vertical-align: top;
+}
+.blog-article-html th {
+  background: var(--color-surface-muted);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.blog-article-html ul[data-type="taskList"] {
+  list-style: none;
+  padding-inline-start: 0;
+}
+.blog-article-html ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.blog-article-html ul[data-type="taskList"] li > label {
+  margin-top: 0.55rem;
+}
+.blog-article-html ul[data-type="taskList"] input {
+  accent-color: var(--color-brand);
+}
+
+/* همان بلوک‌ها داخل ادیتور */
+.admin-article-editor .tiptap h4 {
+  margin: 0.75rem 0 0.375rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.admin-article-editor .tiptap mark {
+  border-radius: 0.25em;
+  background: #ffe9b8;
+  padding: 0 0.15em;
+}
+.admin-article-editor .tiptap code {
+  border-radius: 0.375rem;
+  background: #ececf5;
+  padding: 0.1em 0.35em;
+  font-size: 0.875em;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.admin-article-editor .tiptap pre {
+  margin: 0.5rem 0;
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  background: #27272a;
+  padding: 0.75rem;
+  color: #e4e4e7;
+  direction: ltr;
+  text-align: start;
+}
+.admin-article-editor .tiptap pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+.admin-article-editor .tiptap hr {
+  margin: 1rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-border-default);
+}
+.admin-article-editor .tiptap img {
+  height: auto;
+  max-width: 100%;
+  border-radius: 0.75rem;
+}
+.admin-article-editor .tiptap img.ProseMirror-selectednode {
+  outline: 2px solid var(--color-brand);
+}
+.admin-article-editor .tiptap table {
+  width: 100%;
+  margin: 0.5rem 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.admin-article-editor .tiptap th,
+.admin-article-editor .tiptap td {
+  min-width: 4rem;
+  border: 1px solid var(--color-border-default);
+  padding: 0.375rem 0.5rem;
+  text-align: start;
+  vertical-align: top;
+}
+.admin-article-editor .tiptap th {
+  background: var(--color-surface-muted);
+  font-weight: 700;
+}
+.admin-article-editor .tiptap .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: rgb(90 87 214 / 0.12);
+}
+.admin-article-editor .tiptap td,
+.admin-article-editor .tiptap th {
+  position: relative;
+}
+.admin-article-editor .tiptap ul[data-type="taskList"] {
+  list-style: none;
+  padding-inline-start: 0;
+}
+.admin-article-editor .tiptap ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.admin-article-editor .tiptap ul[data-type="taskList"] li > label {
+  margin-top: 0.55rem;
+}
+.admin-article-editor .tiptap ul[data-type="taskList"] input {
+  accent-color: var(--color-brand);
+}
+html.dark .admin-article-editor .tiptap h4 {
+  color: #fff;
+}
+html.dark .admin-article-editor .tiptap th {
+  border-color: rgb(255 255 255 / 0.15);
+  background: rgb(255 255 255 / 0.05);
+}
+html.dark .admin-article-editor .tiptap td {
+  border-color: rgb(255 255 255 / 0.15);
+}
