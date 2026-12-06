@@ -30,6 +30,8 @@ interface AdminUserTableActionsProps {
   fillColumn?: boolean;
   /** رکورد مدیر ارشد — فقط خودِ مدیر ارشد می‌تواند ویرایشش کند */
   superAdminRow?: boolean;
+  /** کلاس اضافه روی ردیف دکمه‌ها — مثلاً برای اسکوپ عرض ستون در یک پنل */
+  rowClassName?: string;
 }
 
 export function AdminUserTableActions({
@@ -43,6 +45,7 @@ export function AdminUserTableActions({
   stopRowClick = false,
   fillColumn = false,
   superAdminRow = false,
+  rowClassName,
 }: AdminUserTableActionsProps) {
   const { t } = useLocale();
   const updateStatus = useUpdateAdminUserStatus();
@@ -100,7 +103,7 @@ export function AdminUserTableActions({
 
   return (
     <div
-      className={adminTableActionsRowClass(fillColumn, fillColumn, true, buttonCount)}
+      className={`${adminTableActionsRowClass(fillColumn, fillColumn, true, buttonCount)}${rowClassName ? ` ${rowClassName}` : ""}`}
       onClick={stopRowClick ? (e) => e.stopPropagation() : undefined}
     >
       {showEditButton ? (

@@ -208,7 +208,8 @@ export function AdminUsersPanel() {
       key: "role",
       header: t("admin.role"),
       align: "center" as const,
-      className: "hidden lg:table-cell",
+      // نقش تک‌خطی — هرگز به خط دوم نمیشکند
+      className: "hidden whitespace-nowrap lg:table-cell",
       render: (r: MockAdminUser) => adminUserRoleLabel(r.role, t),
     },
     {
@@ -239,6 +240,8 @@ export function AdminUsersPanel() {
           }}
           stopRowClick
           fillColumn
+          // عرض ستون عملیات این پنل کمی باریک‌تر — کلاس اسکوپ در globals.css
+          rowClassName="admin-users-actions-row"
         />
       ),
     },
@@ -303,7 +306,7 @@ export function AdminUsersPanel() {
   }
 
   return (
-    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} admin-users-ui`}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">

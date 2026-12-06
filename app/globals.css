@@ -1271,6 +1271,19 @@ html:not(.dark) .Toastify__toast.Toastify__toast-theme--colored.Toastify__toast-
   font-size: 0.875rem;
 }
 
+/* ── پنل کاربران — ستون عملیات جمع‌تر ──
+   پدینگ افقی دکمه‌ها ۰.۶۲۵rem (به‌جای ۰.۷۵rem) و عرض ستون عملیات دسکتاپ
+   ۱۴rem (به‌جای ۱۶rem سه‌دکمه‌ای). فقط همین پنل؛ سایر پنل‌ها دست نمی‌خورد. */
+.admin-users-ui .admin-action-btn {
+  padding-inline: 0.625rem;
+}
+
+@media (min-width: 64rem) {
+  .admin-users-ui .admin-users-actions-row {
+    min-width: 14rem;
+  }
+}
+
 .admin-finance-ui button:not(.admin-action-btn) {
   font-family: var(--font-dana, inherit);
 }
