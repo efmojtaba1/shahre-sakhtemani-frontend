@@ -2386,6 +2386,8 @@ export function AdminProductForm({
                       // بعدی فشرده‌تر باشند و جا برای چند تنوع باز بماند
                       label={vi === 0 ? attr.name : ""}
                       hideLabel={vi !== 0}
+                      // بدون «…» انتهای متن (پلیس‌هولدر پیش‌فرض «انتخاب کنید…» است)
+                      placeholder="انتخاب کنید"
                       options={valueOptions(attr.id, valueMap)}
                       value={
                         valueOptions(attr.id, valueMap).find(
