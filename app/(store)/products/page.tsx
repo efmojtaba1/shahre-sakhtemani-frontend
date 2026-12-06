@@ -1,6 +1,7 @@
 import { type Product, type Paginated } from "@/lib/api/products";
 import { serverApi } from "@/lib/api/server";
 import { fetchFilterOptions } from "@/lib/api/filters";
+import { fetchBanners } from "@/lib/api/banners";
 import { API_BASE_URL } from "@/lib/api/client";
 import { ProductCardHome } from "@/features/products/ProductCardHome";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -84,9 +85,10 @@ export default async function ProductsPage({
     if (v) params.set(k, String(v));
   });
 
-  const [data, filterOptions] = await Promise.all([
+  const [data, filterOptions, sidebarBanners] = await Promise.all([
     serverApi<Paginated<Product>>(`/shop/products?${params.toString()}`, 120),
     fetchFilterOptions(API_BASE_URL).catch(() => null),
+    fetchBanners("sidebar_top", 300),
   ]);
 
   const items = data?.data ?? [];
@@ -113,7 +115,11 @@ export default async function ProductsPage({
 
         <div className="flex gap-6">
           {/* filter sidebar — real filters */}
-          <ProductsFilter sp={sp as Record<string, string | undefined>} options={filterOptions} />
+          <ProductsFilter
+            sp={sp as Record<string, string | undefined>}
+            options={filterOptions}
+            sidebarBanners={sidebarBanners}
+          />
 
           <div className="min-w-0 flex-1">
             {/* sort bar */}

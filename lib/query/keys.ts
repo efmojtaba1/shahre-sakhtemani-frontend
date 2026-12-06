@@ -13,6 +13,7 @@ export const queryKeys = {
     categories: () => ["shop", "categories"] as const,
     exchangeRates: () => ["shop", "exchangeRates"] as const,
     settings: () => ["shop", "settings"] as const,
+    banners: () => ["shop", "banners"] as const,
   },
   posts: {
     list: () => ["posts", "list"] as const,
@@ -51,6 +52,7 @@ export const queryKeys = {
     categories: () => ["admin", "categories"] as const,
     tags: () => ["admin", "tags"] as const,
     banners: () => ["admin", "banners"] as const,
+    banner: (id: number | string) => ["admin", "banner", id] as const,
     posts: () => ["admin", "posts"] as const,
     reviews: () => ["admin", "reviews"] as const,
     flashSales: () => ["admin", "flashSales"] as const,

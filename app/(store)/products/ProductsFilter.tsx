@@ -5,6 +5,8 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { PriceRangeSlider } from "@/components/molecules/shop/PriceRangeSlider";
 import type { FilterOptions, FilterAttribute } from "@/lib/api/filters";
+import { BannerSlot } from "@/features/banners/BannerSlot";
+import type { Banner } from "@/types/models";
 
 /**
  * فیلتر پیشرفته محصولات — دقیقاً طرح فیگما (Frame 675):
@@ -80,9 +82,12 @@ function attrTitle(a: FilterAttribute): string {
 export function ProductsFilter({
   sp,
   options,
+  sidebarBanners = [],
 }: {
   sp: Record<string, string | undefined>;
   options: FilterOptions | null;
+  /** بنر بالای سایدبار (type=sidebar_top) */
+  sidebarBanners?: Banner[];
 }) {
   const router = useRouter();
   const [minPrice, setMinPrice] = useState(sp.min_price ?? "");
@@ -151,7 +156,9 @@ export function ProductsFilter({
 
   return (
     <aside className="hidden w-[282px] shrink-0 lg:block">
-      <div className="sticky top-32 rounded-2xl bg-white p-5 shadow-[0_1px_4px_rgba(112,112,143,0.12)]">
+      <div className="sticky top-32 space-y-4">
+        <BannerSlot banners={sidebarBanners} compact />
+        <div className="rounded-2xl bg-white p-5 shadow-[0_1px_4px_rgba(112,112,143,0.12)]">
         {/* هدر با آیکون اسلایدر — طرح فیگما */}
         <div className="flex items-center justify-between border-b border-border-subtle/60 pb-4">
           {hasAny ? (
@@ -277,6 +284,7 @@ export function ProductsFilter({
             </div>
           </Accordion>
         )}
+        </div>
       </div>
     </aside>
   );

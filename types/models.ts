@@ -278,14 +278,30 @@ export interface BlogPost {
   translations?: TranslationFields[];
 }
 
+/** انواع بنر — هم‌راستا با App\Enums\BannerType بک‌اند */
+export type BannerType = "main_slider" | "sidebar_top" | "middle_promo" | "footer_banner";
+
+/** فیلدهای ترجمه بنر */
+export interface BannerTranslationFields {
+  title?: string;
+  description?: string | null;
+  button_text?: string | null;
+}
+
 /** بنر */
 export interface Banner {
   id: number;
-  image: string;
-  link: string | null;
-  sort_order: number;
+  title: string | null;
+  description: string | null;
+  button_text: string | null;
+  button_link: string | null;
+  button_icon: string | null;
+  type: BannerType;
+  type_label?: string | null;
+  priority: number;
   is_active: boolean;
-  translations?: TranslationFields[];
+  image_url: string | null;
+  translations?: Record<string, BannerTranslationFields>;
 }
 
 /** پاسخ ادمین / فروشگاه به نظر */

@@ -1,5 +1,7 @@
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { HeroSlider } from "@/features/home/HeroSlider";
+import { BannerSlot } from "@/features/banners/BannerSlot";
+import { fetchBanners } from "@/lib/api/banners";
 import { PriceTicker } from "@/features/home/PriceTicker";
 import { MaterialCalculator } from "@/features/tools/MaterialCalculator";
 import { LoyaltySection } from "@/features/home/LoyaltySection";
@@ -52,13 +54,17 @@ export const metadata: Metadata = {
  */
 export default async function HomePage() {
   // کش ۲ دقیقه‌ای — بک‌اند کند است (~۱s) و هوم پرترافیک‌ترین صفحه است
-  const [res, cats] = await Promise.all([
+  const [res, cats, banners] = await Promise.all([
     serverApi<{ data?: Product[] } | Product[]>("/shop/products?per_page=10", 120),
     serverApi<{ data?: { id: number; name?: string; slug?: string }[] }>(
       "/shop/categories",
       600,
     ),
+    fetchBanners(undefined, 120),
   ]);
+  const sliderBanners = banners.filter((b) => b.type === "main_slider");
+  const middleBanners = banners.filter((b) => b.type === "middle_promo");
+  const footerBanners = banners.filter((b) => b.type === "footer_banner");
   const fetched = ((res as { data?: Product[] })?.data ?? (res as Product[])) ?? [];
   const products: Product[] = fetched;
   const railCategories = (cats?.data ?? [])
@@ -85,7 +91,7 @@ export default async function HomePage() {
       <SiteHeader />
 
       {/* ── Hero slider (autoplay 5s) ── */}
-      <HeroSlider />
+      <HeroSlider banners={sliderBanners} />
 
       {/* ── قیمت روز بورس کالا ── */}
       <PriceTicker />
@@ -138,6 +144,13 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ── بنر تبلیغاتی وسط صفحه ── */}
+      {middleBanners.length > 0 && (
+        <section className="mx-auto max-w-[1440px] px-4 pb-8">
+          <BannerSlot banners={middleBanners} />
+        </section>
+      )}
+
       {/* ── پرفروش‌ترین‌ها ── */}
       <section className="mx-auto max-w-[1440px] px-4 pb-8">
         <div className="mb-4 flex items-center justify-end gap-4">
@@ -166,6 +179,13 @@ export default async function HomePage() {
 
       {/* ── پارالاکس چندرسانه‌ای ── */}
       <ParallaxBand />
+
+      {/* ── بنر پیش‌فوتر ── */}
+      {footerBanners.length > 0 && (
+        <section className="mx-auto max-w-[1440px] px-4 pb-8">
+          <BannerSlot banners={footerBanners} />
+        </section>
+      )}
 
       {/* ── مقالات ── */}
       <section className="mx-auto max-w-[1440px] px-4 pb-8">
