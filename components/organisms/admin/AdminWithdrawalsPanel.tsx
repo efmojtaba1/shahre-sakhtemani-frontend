@@ -23,7 +23,10 @@ import {
   useAdminWithdrawals,
   useResolveWithdrawal,
 } from "@/hooks/queries/use-admin-withdrawals";
-import type { MockWithdrawal } from "@/data/mock-panel-data";
+import { useQuery } from "@tanstack/react-query";
+import { queryFetch } from "@/lib/query/fetcher";
+import { normalizeAdminUser } from "@/lib/admin-user-status";
+import type { MockAdminUser, MockWithdrawal } from "@/data/mock-panel-data";
 
 const STATUS_FILTERS = ["all", "pending", "paid", "rejected"] as const;
 type StatusFilter = (typeof STATUS_FILTERS)[number];
@@ -138,6 +141,37 @@ function WithdrawalActionModal({
 }
 
 /**
+ * شناسهٔ کاربر برای لینک «مشاهده پروفایل».
+ *
+ * ترجیح با `user_id` پاسخ API است؛ اگر بک‌اند لایو آن را برنگرداند (دیپلوی
+ * نشده)، با شمارهٔ موبایل — و بعد نام — از فهرست کاربران پیدا می‌شود تا لینک
+ * به‌جای فهرست، مستقیم به فرم مشاهدهٔ همان کاربر برود.
+ */
+function resolveUserId(
+  row: MockWithdrawal,
+  users: MockAdminUser[]
+): number | null {
+  if (row.user_id) return row.user_id;
+  const digits = row.phone?.replace(/\D/g, "") ?? "";
+  if (digits) {
+    const byPhone = users.find(
+      (u) =>
+        ((u.mobile ?? "") || ((u as { phone?: string }).phone ?? "")).replace(
+          /\D/g,
+          ""
+        ) === digits
+    );
+    if (byPhone) return byPhone.id;
+  }
+  const name = normalizeAdminSearchText(row.supplier_name ?? "");
+  if (!name) return null;
+  const byName = users.find(
+    (u) => normalizeAdminSearchText(u.name ?? "") === name
+  );
+  return byName?.id ?? null;
+}
+
+/**
  * تأیید/رد برداشت‌ها — React Query
  *
  * چیدمان هم‌شکل فهرست محصولات: عنوان و دکمهٔ «تحلیل مالی» (به‌جای دکمهٔ بازگشت)
@@ -154,6 +188,33 @@ export function AdminWithdrawalsPanel() {
     isFetching,
     refetch,
   } = useAdminWithdrawals();
+  // فهرست کاربران فقط برای پیدا کردن شناسهٔ کاربرِ هر برداشت (فال‌بک وقتی
+  // پاسخ API فیلد user_id را ندارد)
+  // فهرست کاربران با سقف بالا (صفحه‌بندی پیش‌فرض ۱۵ نفر است) — فقط برای
+  // تطبیق موبایل/نام و رسیدن به شناسهٔ کاربر
+  const { data: users = [] } = useQuery({
+    queryKey: ["admin", "withdrawal-user-directory"],
+    queryFn: async () => {
+      const res = await queryFetch<{ data?: unknown }>(
+        "/backend/admin/users?per_page=500"
+      );
+      const payload = res?.data as
+        | { data?: unknown }
+        | unknown[] 
+        | undefined;
+      const list = Array.isArray(payload)
+        ? payload
+        : Array.isArray((payload as { data?: unknown })?.data)
+          ? ((payload as { data: unknown[] }).data)
+          : [];
+      // UserResource فیلد `phone` می‌فرستد نه `mobile` — نرمال‌سازی تا تطبیق
+      // موبایل و نام روی دادهٔ واقعی انجام شود
+      return (list as Array<Partial<MockAdminUser> & { phone?: string }>).map(
+        (u) => normalizeAdminUser({ ...u, mobile: u.mobile || u.phone })
+      ) as MockAdminUser[];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [pending, setPending] = useState<PendingAction | null>(null);
@@ -179,27 +240,29 @@ export function AdminWithdrawalsPanel() {
     {
       key: "supplier",
       header: t("admin.withdrawals.supplier"),
+      // نام و موبایل هر دو در یک خط و کامل — ستون با whitespace-nowrap و
+      // عرض حداقلی، بقیهٔ جدول با اسکرول افقی در موبایل جبران می‌شود
+      className: "whitespace-nowrap",
       render: (row: MockWithdrawal) => (
-        <div className="flex flex-col">
+        // نام و موبایل در یک خط — هر دو کامل و بدون شکستن به خط دوم
+        <div className="flex min-w-0 items-center gap-2 whitespace-nowrap">
           <Link
             href={
-              row.user_id ? `/admin/users/${row.user_id}` : "/admin/users"
+              resolveUserId(row, users)
+                ? `/admin/users/${resolveUserId(row, users)}`
+                : "/admin/users"
             }
-            className="text-orange-300 hover:underline"
+            className="shrink-0 text-orange-300 hover:underline"
             title={t("admin.userViewProfile")}
           >
             {row.supplier_name}
           </Link>
-          {row.phone ? (
-            <span
-              dir="ltr"
-              className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400"
-            >
-              {row.phone?.trim()
-                ? formatMobileForDisplay(row.phone, locale)
-                : "—"}
-            </span>
-          ) : null}
+          <span
+            dir="ltr"
+            className="shrink-0 text-xs tabular-nums text-zinc-500 dark:text-zinc-400"
+          >
+            {row.phone?.trim() ? formatMobileForDisplay(row.phone, locale) : "—"}
+          </span>
         </div>
       ),
     },
@@ -308,7 +371,11 @@ export function AdminWithdrawalsPanel() {
           )}
         </div>
 
-        <AdminListWithScrollbarRail snapOnMobile contentKey={`withdrawals-${filter}-${searchQuery}-${visibleItems.length}`}>
+        <AdminListWithScrollbarRail
+          snapOnMobile
+          scrollableX
+          contentKey={`withdrawals-${filter}-${searchQuery}-${visibleItems.length}`}
+        >
           <DataTable
             columns={columns}
             data={visibleItems}
