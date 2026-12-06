@@ -7,7 +7,7 @@ import {
 } from "@/hooks/queries/use-admin-market-prices";
 
 const INPUT_CLASS =
-  "h-11 w-full rounded-xl bg-field px-4 text-sm font-dana outline-none focus:outline-none";
+  "h-11 w-full rounded-xl bg-field ps-12 pe-4 text-sm font-dana outline-none focus:outline-none";
 
 export function AdminMarketPriceProductSearch({
   selected,
@@ -58,13 +58,30 @@ export function AdminMarketPriceProductSearch({
 
   return (
     <div className="relative">
+      {/* آیکون جستجو سمت راست فیلد (inline-start در RTL) — همان آیکون نوار جستجوی پنل‌ها */}
+      <span className="pointer-events-none absolute inset-y-0 start-4 z-10 flex items-center text-gray-400 dark:text-gray-300">
+        <svg
+          className="h-5 w-5"
+          aria-hidden
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+          />
+        </svg>
+      </span>
       <input
         type="text"
         role="combobox"
         aria-controls="market-price-product-listbox"
         aria-expanded={showList}
         aria-autocomplete="list"
-        placeholder="جستجوی نام محصول…"
+        placeholder="جستجوی نام یا بارکد محصول…"
         disabled={disabled}
         value={selected ? selected.name : query}
         onChange={(e) => {

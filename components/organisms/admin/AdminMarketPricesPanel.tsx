@@ -2,13 +2,22 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "react-toastify";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminPosProductInfoModal } from "@/components/organisms/admin/AdminPosProductInfoModal";
 import { Icon } from "@/components/atoms/Icon";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_ACTION_NEUTRAL } from "@/lib/admin-action-button-styles";
+import {
+  fetchPosProduct,
+  fetchPosProducts,
+} from "@/hooks/queries/use-pos";
+import type { PosSearchProduct } from "@/types/pos";
 import {
   useAdminMarketPrices,
   type AdminMarketPriceRow,
@@ -37,9 +46,40 @@ function unitOnly(unit?: string | null): string | null {
  * نوشته می‌شود.
  */
 export function AdminMarketPricesPanel() {
+  const router = useRouter();
   const { formatMoneyNoUnit, unitLabel } = useCurrency();
   const { data: rows = [] } = useAdminMarketPrices();
   const [searchQuery, setSearchQuery] = useState("");
+  // مودال اطلاعات محصول — همان مودال فروش حضوری با کلیک روی نام محصول
+  const [infoProduct, setInfoProduct] = useState<PosSearchProduct | null>(null);
+  const [infoLoadingId, setInfoLoadingId] = useState<number | null>(null);
+
+  /**
+   * ردیف‌های قیمت روز شناسهٔ محصول ندارند (بک‌اند فقط نام را ذخیره می‌کند)؛
+   * با جستجوی POS محصول پیدایشده و جزئیات کامل (تصویر/تنوع‌ها/آمار فروش) واکشی می‌شود.
+   */
+  async function openProductInfo(row: AdminMarketPriceRow) {
+    if (infoLoadingId != null) return;
+    setInfoLoadingId(row.id ?? -1);
+    try {
+      const results = await fetchPosProducts(row.product);
+      const match = results.find((p) => p.name === row.product) ?? results[0];
+      if (!match) {
+        toast.error("محصولی برای این کالا یافت نشد");
+        return;
+      }
+      const detail = await fetchPosProduct(match.id);
+      if (detail) {
+        setInfoProduct(detail);
+      } else {
+        toast.error("محصولی برای این کالا یافت نشد");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "دریافت اطلاعات محصول ناموفق بود");
+    } finally {
+      setInfoLoadingId(null);
+    }
+  }
 
   const filtered = rows
     .filter((r) =>
@@ -56,11 +96,17 @@ export function AdminMarketPricesPanel() {
       key: "product",
       header: "کالا",
       className: "whitespace-nowrap",
-      // رنگ نام کالا همان رنگ نام محصول در فهرست محصولات است
+      // رنگ نام کالا همان رنگ نام محصول در فهرست محصولات است — کلیک: مودال
+      // اطلاعات محصول (همان مودال سبد فروش حضوری)
       render: (r: AdminMarketPriceRow) => (
-        <span className="text-orange-300" title={r.product ?? undefined}>
-          {r.product ?? "—"}
-        </span>
+        <button
+          type="button"
+          onClick={() => openProductInfo(r)}
+          title={r.product ?? undefined}
+          className="cursor-pointer truncate text-orange-300 hover:underline"
+        >
+          {infoLoadingId === r.id ? "…" : (r.product ?? "—")}
+        </button>
       ),
     },
     {
@@ -76,7 +122,7 @@ export function AdminMarketPricesPanel() {
       header: "پایین‌ترین",
       className: "whitespace-nowrap",
       render: (r: AdminMarketPriceRow) => (
-        <span className="num">{r.low ? formatMoneyNoUnit(Number(r.low)) : "—"}</span>
+        <span className="num text-left">{r.low ? formatMoneyNoUnit(Number(r.low)) : "—"}</span>
       ),
     },
     {
@@ -84,7 +130,7 @@ export function AdminMarketPricesPanel() {
       header: "میانگین",
       className: "whitespace-nowrap",
       render: (r: AdminMarketPriceRow) => (
-        <span className="num font-bold">{r.avg ? formatMoneyNoUnit(Number(r.avg)) : "—"}</span>
+        <span className="num text-left font-bold">{r.avg ? formatMoneyNoUnit(Number(r.avg)) : "—"}</span>
       ),
     },
     {
@@ -92,7 +138,7 @@ export function AdminMarketPricesPanel() {
       header: "بالاترین",
       className: "whitespace-nowrap",
       render: (r: AdminMarketPriceRow) => (
-        <span className="num">{r.high ? formatMoneyNoUnit(Number(r.high)) : "—"}</span>
+        <span className="num text-left">{r.high ? formatMoneyNoUnit(Number(r.high)) : "—"}</span>
       ),
     },
     {
@@ -101,7 +147,7 @@ export function AdminMarketPricesPanel() {
       header: `قیمت ما (${unitLabel})`,
       className: "whitespace-nowrap",
       render: (r: AdminMarketPriceRow) => (
-        <span className="num text-ink dark:text-white">
+        <span className="num text-left text-ink dark:text-white">
           {r.our_price ? formatMoneyNoUnit(Number(r.our_price)) : "—"}
         </span>
       ),
@@ -118,6 +164,21 @@ export function AdminMarketPricesPanel() {
         ) : (
           <span className="text-ink-faint">—</span>
         ),
+    },
+    {
+      key: "actions",
+      header: "عملیات",
+      className: "whitespace-nowrap",
+      render: (r: AdminMarketPriceRow) =>
+        r.id ? (
+          <button
+            type="button"
+            onClick={() => router.push(`/admin/market-prices/${r.id}/edit`)}
+            className={`${ADMIN_ACTION_NEUTRAL} whitespace-nowrap`}
+          >
+            ویرایش
+          </button>
+        ) : null,
     },
   ];
 
@@ -149,6 +210,13 @@ export function AdminMarketPricesPanel() {
           tableClassName="min-w-0 lg:min-w-[32rem]"
         />
       </AdminListWithScrollbarRail>
+
+      {infoProduct && (
+        <AdminPosProductInfoModal
+          product={infoProduct}
+          onClose={() => setInfoProduct(null)}
+        />
+      )}
     </div>
   );
 }
