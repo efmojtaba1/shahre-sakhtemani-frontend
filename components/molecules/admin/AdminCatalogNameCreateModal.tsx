@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/atoms/Input";
-import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 
@@ -115,15 +114,6 @@ export function AdminCatalogNameCreateModal({
           >
             {title}
           </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className={ADMIN_SECONDARY_ACTION_CLASS}
-          >
-            <AdminBackIcon />
-            <span>{t("common.close")}</span>
-          </button>
         </div>
 
         <div className="flex flex-col gap-4 px-4 py-4">
