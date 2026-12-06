@@ -2424,9 +2424,9 @@ export function AdminProductForm({
                             {t("admin.catalog.warehouseSkuMobile")}
                           </span>
                           <span className="hidden lg:inline">
-                            {/* در فروش اعتباری یا عمده‌فروشی، «(SKU)» از لیبل حذف
-                                می‌شود تا ستون باریک‌تر شود و لیبل دوخطی نشود */}
-                            {creditSale || saleType === "wholesale"
+                            {/* فقط در فروش اعتباری، «(SKU)» از لیبل حذف می‌شود
+                                تا ستون باریک‌تر شود و لیبل دوخطی نشود */}
+                            {creditSale
                               ? t("admin.catalog.warehouseSkuMobile")
                               : t("admin.catalog.warehouseSku")}
                           </span>
