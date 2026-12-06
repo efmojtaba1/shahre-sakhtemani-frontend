@@ -1,8 +1,28 @@
 import type { MockAdminUser } from "@/data/mock-panel-data";
+import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
+import type { LocaleCode } from "@/types";
 
 export function formatAdminUserAddress(user: MockAdminUser): string | undefined {
   const parts = [user.province, user.city, user.street_address].filter(Boolean);
   return parts.length > 0 ? parts.join("، ") : undefined;
+}
+
+/**
+ * ستون مشتری در لیست سفارش‌ها — وقتی فقط شماره تماس ثبت شده (فروش حضوری/بدون نام)،
+ * همان قالب فرم «مشاهده کاربر» را می‌گیرد: ارقام بومی زبان و گروه‌بندی ۴-۳-۴.
+ */
+export function formatAdminOrderCustomer(
+  customer: string | null | undefined,
+  locale: LocaleCode
+): string {
+  const value = (customer ?? "").trim();
+  if (!value) return "—";
+  const digits = value.replace(/\D/g, "");
+  // فقط وقتی رشته واقعاً یک شماره است (نه نام حاوی رقم) قالب شماره اعمال شود
+  if (digits.length >= 10 && /^[\d+\-()\s]+$/.test(value)) {
+    return formatMobileForDisplay(value, locale);
+  }
+  return value;
 }
 
 export function adminUserRoleLabel(

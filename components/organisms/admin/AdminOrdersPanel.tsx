@@ -22,6 +22,7 @@ import {
 } from "@/components/organisms/admin/AdminOrderDetailPanel";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
+import { formatAdminOrderCustomer } from "@/lib/admin-user-display";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { useAdminOrders } from "@/hooks/queries/use-admin-panel";
 import {
@@ -371,7 +372,7 @@ export function AdminOrdersPanel({
           "min-w-0 px-1 py-2 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
         render: (r: MockAdminOrder) => (
           <span className="inline-block text-orange-300 max-lg:hidden lg:inline">
-            {r.customer}
+            {formatAdminOrderCustomer(r.customer, locale)}
           </span>
         ),
       },
