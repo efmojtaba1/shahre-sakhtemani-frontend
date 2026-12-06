@@ -17,8 +17,11 @@ import { ADMIN_FORM_LABEL_CLASS } from "@/lib/admin-form-label-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
 import {
+  useAdminMarketPrices,
   useCreateMarketPrice,
+  useUpdateMarketPrice,
   type AdminMarketPriceProductOption,
+  type AdminMarketPriceRow,
 } from "@/hooks/queries/use-admin-market-prices";
 
 /** مسیر فهرست قیمت روز — مقصد بازگشت بعد از ثبت موفق */
@@ -26,6 +29,15 @@ const LIST_HREF = "/admin/market-prices";
 
 /** پیشوند واحد ذخیره‌شده در بک‌اند: «تومان/کیلوگرم» */
 const UNIT_PREFIX = "تومان/";
+
+/** جداکردن واحد کالا از پیشوند واحد پول — برای پیش‌پر کردن سلکت در حالت ویرایش */
+function stripUnitPrefix(unit?: string | null): string {
+  if (!unit) return "";
+  const trimmed = unit.trim();
+  return trimmed.startsWith(UNIT_PREFIX)
+    ? trimmed.slice(UNIT_PREFIX.length).trim()
+    : trimmed;
+}
 
 /**
  * ردیف‌های فرم — دو ستون مثل فرم محصول؛ «کالا»، «واحد» و «روند» تمام‌عرض‌اند.
@@ -58,6 +70,16 @@ const EMPTY_FORM = {
   trend: "" as "" | "up" | "down" | "flat",
 };
 
+function editFormSeed(row: AdminMarketPriceRow) {
+  return {
+    low: row.low ?? 0,
+    high: row.high ?? 0,
+    avg: row.avg ?? 0,
+    our_price: row.our_price ?? 0,
+    trend: (row.trend ?? "") as "" | "up" | "down" | "flat",
+  };
+}
+
 /**
  * فرم ثبت قیمت امروز بازار — جای مودال قبلی، یک صفحهٔ مستقل با همان زبان بصری
  * فرم ایجاد محصول / فرم روش ارسال: بازگشت در سربرگ و دکمهٔ ثبت تمام‌عرض.
@@ -67,21 +89,84 @@ const EMPTY_FORM = {
  * قابل ویرایش است. فیلد میانگین از ترتیب Tab بیرون است تا تب/Enter از بازه
  * مستقیم به «قیمت ما» برود.
  *
+ * حالت ویرایش (`editingId`): ردیف از فهرست قیمت روز (کش React Query) پیدا و
+ * فرم با key بازمونت می‌شود تا state یک‌بار از دادهٔ ردیف ساخته شود — بدون
+ * setState در effect.
+ *
  * بعد از ثبت موفق پیام موفقیت نمایش داده می‌شود و کاربر به فهرست قیمت روز
  * برمی‌گردد.
  */
-export function AdminMarketPriceFormPanel() {
+export function AdminMarketPriceFormPanel({ editingId }: { editingId?: string }) {
+  const isEdit = !!editingId;
+  const { data: priceRows = [], isLoading: priceRowsLoading } = useAdminMarketPrices();
+  const editing = isEdit
+    ? priceRows.find((r) => r.id === Number(editingId))
+    : undefined;
+
+  if (isEdit && !editing) {
+    if (priceRowsLoading) {
+      return (
+        <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+          <div className="flex min-h-40 items-center justify-center">
+            <AdminLoadingState variant="dots" />
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+        <div className="flex min-h-40 flex-col items-center justify-center gap-3">
+          <p className="text-sm font-dana text-red-500">قیمت مورد نظر یافت نشد</p>
+          <Link href={LIST_HREF} className={ADMIN_SECONDARY_ACTION_CLASS}>
+            <span className="max-lg:hidden">
+              <AdminBackIcon />
+            </span>
+            <span>بازگشت</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // key: با تغییر ردیف ویرایش، فرم از نو با دادهٔ همان ردیف ساخته می‌شود
+  return (
+    <AdminMarketPriceForm
+      key={editing?.id ?? "new"}
+      isEdit={isEdit}
+      editing={editing ?? null}
+    />
+  );
+}
+
+function AdminMarketPriceForm({
+  isEdit,
+  editing,
+}: {
+  isEdit: boolean;
+  editing: AdminMarketPriceRow | null;
+}) {
   const router = useRouter();
   const create = useCreateMarketPrice();
+  const update = useUpdateMarketPrice(editing?.id ?? 0);
 
-  const [product, setProduct] = useState<AdminMarketPriceProductOption | null>(null);
-  const [unit, setUnit] = useState("");
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [product, setProduct] = useState<AdminMarketPriceProductOption | null>(() =>
+    editing
+      ? {
+          id: -1,
+          name: editing.product,
+          // ویرایش: واحد موجود ردیف به‌عنوان تنها گزینهٔ سلکت پیش‌پر می‌شود
+          unit_options: editing.unit ? [stripUnitPrefix(editing.unit)] : [],
+        }
+      : null
+  );
+  const [unit, setUnit] = useState(() => (editing ? stripUnitPrefix(editing.unit) : ""));
+  const [form, setForm] = useState(() => (editing ? editFormSeed(editing) : EMPTY_FORM));
   const [error, setError] = useState("");
   /** کاربر «قیمت ما» را دستی ویرایش کرده — دیگر با تغییر بازه بازنویسی نمی‌شود */
   const [ourPriceEdited, setOurPriceEdited] = useState(false);
 
-  const canSubmit = !!product && form.avg > 0 && !create.isPending;
+  const anyPending = create.isPending || update.isPending;
+  const canSubmit = !!product && form.avg > 0 && !anyPending;
 
   /**
    * بازهٔ قیمت تغییر کرد → میانگین خودکار = (پایین‌ترین + بالاترین) / ۲ و
@@ -113,16 +198,29 @@ export function AdminMarketPriceFormPanel() {
 
     setError("");
     try {
-      await create.mutateAsync({
-        product: product.name,
-        unit: unit ? `${UNIT_PREFIX}${unit}` : undefined,
-        low: form.low || undefined,
-        high: form.high || undefined,
-        avg: form.avg,
-        our_price: form.our_price || undefined,
-        trend: form.trend || undefined,
-      });
-      toast.success("قیمت امروز ثبت شد");
+      if (isEdit && editing?.id) {
+        // ویرایش ردیف ثبت‌شده با شناسه — محصول تغییر نمی‌کند
+        await update.mutateAsync({
+          unit: unit ? `${UNIT_PREFIX}${unit}` : undefined,
+          low: form.low || undefined,
+          high: form.high || undefined,
+          avg: form.avg,
+          our_price: form.our_price || undefined,
+          trend: form.trend || undefined,
+        });
+        toast.success("قیمت ویرایش شد");
+      } else {
+        await create.mutateAsync({
+          product: product.name,
+          unit: unit ? `${UNIT_PREFIX}${unit}` : undefined,
+          low: form.low || undefined,
+          high: form.high || undefined,
+          avg: form.avg,
+          our_price: form.our_price || undefined,
+          trend: form.trend || undefined,
+        });
+        toast.success("قیمت امروز ثبت شد");
+      }
       router.push(LIST_HREF);
     } catch (err) {
       setError(toApiError(err).message || "ثبت نشد — اطلاعات را بررسی کنید");
@@ -133,7 +231,7 @@ export function AdminMarketPriceFormPanel() {
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
-          ثبت قیمت امروز
+          {isEdit ? "ویرایش قیمت روز" : "ثبت قیمت امروز"}
         </h2>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -154,13 +252,14 @@ export function AdminMarketPriceFormPanel() {
               <AdminMarketPriceProductSearch
                 selected={product}
                 onSelect={(next) => {
+                  if (isEdit) return;
                   setProduct(next);
                   // واحد و قیمت‌های کالای قبلی به کالای جدید منتقل نمی‌شوند
                   setUnit("");
                   setForm(EMPTY_FORM);
                   setOurPriceEdited(false);
                 }}
-                disabled={create.isPending}
+                disabled={anyPending || isEdit}
               />
             </label>
 
@@ -169,7 +268,7 @@ export function AdminMarketPriceFormPanel() {
               <select
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
-                disabled={!product || product.unit_options.length === 0 || create.isPending}
+                disabled={!product || product.unit_options.length === 0 || anyPending}
                 className={SELECT_CLASS}
               >
                 <option value="">
@@ -196,7 +295,7 @@ export function AdminMarketPriceFormPanel() {
                 compact
                 fillHeight
                 showUnitAdornment={false}
-                disabled={create.isPending}
+                disabled={anyPending}
               />
 
               <MoneyInput
@@ -207,7 +306,7 @@ export function AdminMarketPriceFormPanel() {
                 compact
                 fillHeight
                 showUnitAdornment={false}
-                disabled={create.isPending}
+                disabled={anyPending}
               />
 
               {/* میانگین خودکار — فقط‌خواندنی و از ترتیب Tab بیرون است تا تب/اینتر
@@ -225,7 +324,7 @@ export function AdminMarketPriceFormPanel() {
                 fillHeight
                 showUnitAdornment={false}
                 inputClassName={READONLY_MONEY_INPUT_CLASS}
-                disabled={create.isPending}
+                disabled={anyPending}
               />
 
               <MoneyInput
@@ -239,7 +338,7 @@ export function AdminMarketPriceFormPanel() {
                 compact
                 fillHeight
                 showUnitAdornment={false}
-                disabled={create.isPending}
+                disabled={anyPending}
               />
             </div>
 
@@ -250,7 +349,7 @@ export function AdminMarketPriceFormPanel() {
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, trend: e.target.value as typeof form.trend }))
                 }
-                disabled={create.isPending}
+                disabled={anyPending}
                 className={SELECT_CLASS}
               >
                 <option value="">خودکار (نسبت به قیمت قبلی)</option>
@@ -270,8 +369,10 @@ export function AdminMarketPriceFormPanel() {
             disabled={!canSubmit}
             className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
           >
-            {create.isPending ? (
+            {anyPending ? (
               <AdminLoadingState variant="dots" className="min-h-6" />
+            ) : isEdit ? (
+              "ذخیره تغییرات"
             ) : (
               "ثبت قیمت امروز"
             )}

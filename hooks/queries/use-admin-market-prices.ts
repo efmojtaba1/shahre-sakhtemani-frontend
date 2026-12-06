@@ -55,6 +55,20 @@ export function useCreateMarketPrice() {
   });
 }
 
+export function useUpdateMarketPrice(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Partial<AdminMarketPriceRow>) =>
+      queryFetch(`/backend/admin/market-prices/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.marketPrices() });
+    },
+  });
+}
+
 export interface AdminMarketPriceProductOption {
   id: number;
   name: string;
