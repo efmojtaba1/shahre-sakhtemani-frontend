@@ -2,12 +2,15 @@ import type { MockTicket } from "@/data/mock-panel-data";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
 
 export type AdminTicketStatusFilter = "open" | "answered" | "closed";
+/** «all» = هیچ‌کدام از چیپ‌های وضعیت انتخاب نشده → همهٔ تیکت‌ها */
+export type AdminTicketStatusSelection = AdminTicketStatusFilter | "all";
 export type AdminTicketPriorityFilter = "all" | "high" | "medium" | "low";
 
 export function filterAdminTicketsByStatus(
   tickets: MockTicket[],
-  statusFilter: AdminTicketStatusFilter
+  statusFilter: AdminTicketStatusSelection
 ): MockTicket[] {
+  if (statusFilter === "all") return tickets;
   return tickets.filter((ticket) => ticket.status === statusFilter);
 }
 

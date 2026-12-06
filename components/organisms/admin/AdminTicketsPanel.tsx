@@ -20,6 +20,7 @@ import {
   filterAdminTicketsByStatus,
   filterAdminTicketsByPriority,
   type AdminTicketStatusFilter,
+  type AdminTicketStatusSelection,
   type AdminTicketPriorityFilter,
 } from "@/lib/admin-ticket-search";
 import type { MockTicket } from "@/data/mock-panel-data";
@@ -28,6 +29,12 @@ const TICKET_STATUS_FILTERS: AdminTicketStatusFilter[] = [
   "open",
   "answered",
   "closed",
+];
+
+/** منوی موبایل: «همه» برای ریست کردن فیلتر وضعیت */
+const TICKET_STATUS_MOBILE_FILTERS: AdminTicketStatusSelection[] = [
+  "all",
+  ...TICKET_STATUS_FILTERS,
 ];
 
 const TICKET_PRIORITY_FILTERS: AdminTicketPriorityFilter[] = [
@@ -40,7 +47,7 @@ const TICKET_PRIORITY_FILTERS: AdminTicketPriorityFilter[] = [
 export function AdminTicketsPanel() {
   const { t, formatDate } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<AdminTicketStatusFilter>("open");
+  const [statusFilter, setStatusFilter] = useState<AdminTicketStatusSelection>("open");
   const [priorityFilter, setPriorityFilter] = useState<AdminTicketPriorityFilter>("all");
   const [selectedTicket, setSelectedTicket] = useState<MockTicket | null>(null);
   const { data: tickets = [], isLoading } = useAdminCatalog<MockTicket>(
@@ -60,8 +67,14 @@ export function AdminTicketsPanel() {
     return result;
   }, [tickets, searchQuery, statusFilter, priorityFilter, t]);
 
-  function statusFilterLabel(filter: AdminTicketStatusFilter): string {
+  function statusFilterLabel(filter: AdminTicketStatusSelection): string {
+    if (filter === "all") return t("admin.ticketsFilterAll");
     return t(`status.${filter}`);
+  }
+
+  /** کلیک دوباره روی چیپ فعال → دیسلکت (همهٔ تیکت‌ها) */
+  function handleStatusFilterChange(filter: AdminTicketStatusSelection) {
+    setStatusFilter((prev) => (prev === filter ? "all" : filter));
   }
 
   function priorityFilterLabel(filter: AdminTicketPriorityFilter): string {
@@ -154,8 +167,9 @@ export function AdminTicketsPanel() {
             <div className="flex items-center gap-1.5">
               <AdminPanelSearchStatusFilters
                 filters={TICKET_STATUS_FILTERS}
+                mobileFilters={TICKET_STATUS_MOBILE_FILTERS}
                 value={statusFilter}
-                onChange={setStatusFilter}
+                onChange={handleStatusFilterChange}
                 getLabel={statusFilterLabel}
                 ariaLabel={t("admin.ticketsStatusFilter")}
               />
