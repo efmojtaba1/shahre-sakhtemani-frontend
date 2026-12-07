@@ -896,7 +896,7 @@ export function AdminArticleEditor({
                       : editor.isActive("codeBlock")
                         ? "codeBlock"
                         : "paragraph"
-                  ).lineHeight ?? ""
+                  ).lineHeight ?? "2"
                 )}
                 onChange={(e) => {
                   const type = editor.isActive("heading")
@@ -911,7 +911,6 @@ export function AdminArticleEditor({
                     .run();
                 }}
               >
-                <option value="">خط</option>
                 {["1", "1.25", "1.5", "1.75", "2", "2.5"].map((value) => (
                   <option key={value} value={value}>
                     {value}
