@@ -472,7 +472,6 @@ export function AdminArticleEditor({
               onClick={() => stepFontSize(-1)}
             />
             <ToolbarDropdown
-              icon={<EditorIcon name="fontSize" />}
               title="اندازه فونت"
               value={((editor.getAttributes("textStyle").fontSize as string) ?? "16px").replace("px", "")}
               options={FONT_SIZES.map((size) => size.replace("px", ""))}
@@ -1053,7 +1052,7 @@ function ToolbarDropdown({
   options,
   onChange,
 }: {
-  icon: ReactNode;
+  icon?: ReactNode;
   title: string;
   value: string;
   options: readonly string[];

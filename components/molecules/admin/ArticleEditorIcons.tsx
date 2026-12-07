@@ -223,12 +223,6 @@ const ICONS = {
       <path d="M3 9h18M8 13h8M8 16.5h5M16 6.5l2 2 2-2" />
     </>
   ),
-  fontSize: (
-    <>
-      <path d="M4 19L9 6l5 13M6 15h6" />
-      <path d="M17 13V5M14 8l3-3 3 3" />
-    </>
-  ),
   textColor: (
     <>
       <path d="M4 16L9 3l5 13M6 12h6" />
