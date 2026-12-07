@@ -15,6 +15,8 @@ import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-detai
 import { Emoji, emojis as emojiItems } from "@tiptap/extension-emoji";
 import TextAlign from "@tiptap/extension-text-align";
 import { NodeSelection, Selection } from "@tiptap/pm/state";
+import { TableMap, cellAround, columnResizingPluginKey } from "@tiptap/pm/tables";
+import type { EditorView } from "@tiptap/pm/view";
 import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
 import { EditorIcon } from "./ArticleEditorIcons";
 
@@ -416,6 +418,135 @@ const ResizableImage = Image.extend({
   },
 });
 
+/** عرض ناحیه‌ای از لبهٔ خانهٔ جدول که گرفتن آن تغییر عرض ستون را شروع می‌کند */
+const RESIZE_EDGE_WIDTH = 6;
+/** حداقل عرض یک ستون */
+const RESIZE_MIN_COLUMN_WIDTH = 25;
+
+/** نزدیک‌ترین خانهٔ جدول (td/th) بالای عنصر هدف موس */
+function domCellAround(target: EventTarget | null): HTMLElement | null {
+  let node: globalThis.Node | null = target instanceof globalThis.Node ? target : null;
+  while (node && node.nodeName !== "TD" && node.nodeName !== "TH") node = node.parentNode;
+  return node as HTMLElement | null;
+}
+
+/**
+ * ستونی که لبهٔ سمت راستش باید تغییر عرض بدهد (در RTL لبهٔ متحرک زیر موس همان لبهٔ چپ
+ * ستون راست است). پلاگین پیش‌فرض prosemirror-tables ترتیب ستون‌ها را LTR فرض می‌کند و
+ * همین باعث می‌شد در جدول راست‌به‌چپ لبهٔ مقابل جابه‌جا شود.
+ */
+function rtlResizeHandle(view: EditorView, event: MouseEvent): number {
+  const cellDom = domCellAround(event.target);
+  if (!cellDom) return -1;
+  const rect = cellDom.getBoundingClientRect();
+  const nearLeft = event.clientX - rect.left <= RESIZE_EDGE_WIDTH;
+  const nearRight = rect.right - event.clientX <= RESIZE_EDGE_WIDTH;
+  if (!nearLeft && !nearRight) return -1;
+  const found = view.posAtCoords({ left: event.clientX, top: event.clientY });
+  if (!found) return -1;
+  const $cell = cellAround(view.state.doc.resolve(found.pos));
+  if (!$cell) return -1;
+  const map = TableMap.get($cell.node(-1));
+  const start = $cell.start(-1);
+  const index = map.map.indexOf($cell.pos - start);
+  if (index < 0) return -1;
+  if (nearLeft) return $cell.pos;
+  return index % map.width > 0 ? start + map.map[index - 1] : -1;
+}
+
+
+/** در حال کشیدن لبه در جدول RTL — ممنوع کردن جابه‌جایی دسته توسط پلاگین پیش‌فرض */
+let rtlDragging = false;
+
+function rtlColumnResizeMouseMove(view: EditorView, event: MouseEvent): boolean {
+  if (rtlDragging) return true;
+  const pluginState = columnResizingPluginKey.getState(view.state);
+  if (!pluginState || pluginState.dragging) return false;
+  const tableDom = (event.target as HTMLElement | null)?.closest?.("table");
+  if (!tableDom || getComputedStyle(tableDom).direction !== "rtl") return false;
+  const handle = rtlResizeHandle(view, event);
+  if (handle !== pluginState.activeHandle) {
+    view.dispatch(view.state.tr.setMeta(columnResizingPluginKey, { setHandle: handle }));
+  }
+  // در جدول RTL کنترل کامل دست ماست تا پلاگین پیش‌فرض لبهٔ اشتباه را نشان ندهد
+  return true;
+}
+
+function rtlColumnResizeMouseDown(view: EditorView, event: MouseEvent): boolean {
+  if (event.button !== 0) return false;
+  const pluginState = columnResizingPluginKey.getState(view.state);
+  if (!pluginState || pluginState.dragging) return false;
+  const tableDom = (event.target as HTMLElement | null)?.closest?.("table");
+  if (!tableDom || getComputedStyle(tableDom).direction !== "rtl") return false;
+  const handle = rtlResizeHandle(view, event);
+  if (handle === -1) return false;
+
+  const $cell = view.state.doc.resolve(handle);
+  const cellNode = $cell.nodeAfter;
+  if (!cellNode) return false;
+  const table = $cell.node(-1);
+  const map = TableMap.get(table);
+  const start = $cell.start(-1);
+  const col = map.colCount($cell.pos - start) + cellNode.attrs.colspan - 1;
+  const colElements = Array.from(
+    tableDom.querySelectorAll(":scope > colgroup > col"),
+  ) as HTMLElement[];
+  if (!colElements[col]) return false;
+  const startWidths = colElements.map((element) => element.offsetWidth);
+  const startWidth = startWidths[col];
+  const startTableWidth = startWidths.reduce((sum, width) => sum + width, 0);
+  const startX = event.clientX;
+
+  /** پیش‌نمایش زنده: عرض همهٔ ستون‌ها ثابت می‌ماند جز ستون گرفته‌شده */
+  const preview = (clientX: number) => {
+    const width = Math.max(RESIZE_MIN_COLUMN_WIDTH, Math.round(startWidth + (startX - clientX)));
+    colElements.forEach((element, index) => {
+      element.style.width = `${index === col ? width : startWidths[index]}px`;
+    });
+    tableDom.style.width = `${startTableWidth + width - startWidth}px`;
+    tableDom.style.minWidth = "";
+    return width;
+  };
+
+  const onMove = (moveEvent: MouseEvent) => {
+    preview(moveEvent.clientX);
+  };
+  const onUp = (upEvent: MouseEvent) => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    rtlDragging = false;
+    if (upEvent.clientX === startX) {
+      preview(startX);
+      return;
+    }
+    const width = preview(upEvent.clientX);
+    // عرض همهٔ ستون‌ها ذخیره می‌شود تا جدول بعد از این ثابت بماند و لبه دقیقا زیر موس باشد
+    const finalWidths = startWidths.slice();
+    finalWidths[col] = width;
+    const tr = view.state.tr;
+    const seen = new Set<number>();
+    for (let row = 0; row < map.height; row++) {
+      for (let column = 0; column < map.width; column++) {
+        const pos = map.map[row * map.width + column];
+        if (seen.has(pos)) continue;
+        seen.add(pos);
+        const node = table.nodeAt(pos);
+        if (!node) continue;
+        const cellCol = map.colCount(pos);
+        const colwidth = finalWidths.slice(cellCol, cellCol + node.attrs.colspan);
+        tr.setNodeMarkup(start + pos, undefined, { ...node.attrs, colwidth });
+      }
+    }
+    view.dispatch(tr);
+  };
+
+  rtlDragging = true;
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+  event.preventDefault();
+  return true;
+}
+
 interface AdminArticleEditorProps {
   /** HTML ادیتور یا مارک‌داون قدیمی — مارک‌داون فقط یک‌بار هنگام باز شدن تبدیل می‌شود */
   value: string;
@@ -493,6 +624,10 @@ export function AdminArticleEditor({
       attributes: {
         dir,
         class: "tiptap min-h-[14rem] px-3 py-2 text-sm leading-7 outline-none",
+      },
+      handleDOMEvents: {
+        mousemove: rtlColumnResizeMouseMove,
+        mousedown: rtlColumnResizeMouseDown,
       },
     },
     onUpdate: ({ editor }) => {

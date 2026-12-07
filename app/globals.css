@@ -1822,6 +1822,10 @@ html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
 .admin-article-editor .tiptap div[data-type="details"] div[data-type="detailsContent"] {
   padding-inline-start: 1.25rem;
 }
+/* متن سادهٔ داخل آکاردئون هم مثل آیتم‌های لیست ۱.۲۵rem تو رفته باشد */
+.admin-article-editor .tiptap div[data-type="details"] div[data-type="detailsContent"] > p {
+  padding-inline-start: 1.25rem;
+}
 html.dark .admin-article-editor .tiptap details summary,
 html.dark .admin-article-editor .tiptap div[data-type="details"] summary {
   color: #fff;
