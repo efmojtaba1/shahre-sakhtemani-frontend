@@ -893,7 +893,7 @@ export function AdminArticleEditor({
                     : editor.isActive("codeBlock")
                       ? "codeBlock"
                       : "paragraph"
-                ).lineHeight ?? "2"
+                ).lineHeight ?? "1.5"
               )}
               options={["1", "1.25", "1.5", "1.75", "2", "2.5"]}
               onChange={(value) => {
