@@ -133,23 +133,45 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
     allowedTags: [
       "p", "h2", "h3", "h4", "strong", "em", "b", "i", "u", "s", "mark", "del",
       "ul", "ol", "li", "blockquote", "a", "br", "hr", "code", "pre",
-      "table", "thead", "tbody", "tr", "th", "td",
-      "img", "label", "span", "input",
+      "table", "thead", "tbody", "tr", "th", "td", "colgroup", "col",
+      "img", "label", "span", "input", "div", "details", "summary", "iframe",
     ],
     allowedAttributes: {
       a: ["href", "title"],
       img: ["src", "alt", "title"],
-      th: ["colspan", "rowspan"],
-      td: ["colspan", "rowspan"],
+      th: ["colspan", "rowspan", "style"],
+      td: ["colspan", "rowspan", "style"],
+      table: ["style"],
+      colgroup: ["span"],
+      col: ["span", "width", "style"],
+      span: ["style", "data-type", "data-name"],
+      div: ["data-type", "data-video-embed", "data-youtube-video", "class"],
+      details: ["open"],
+      summary: [],
+      iframe: [
+        "src", "width", "height", "frameborder", "allow", "allowfullscreen",
+        "loading", "title", "class",
+      ],
       ul: ["data-type"],
       li: ["data-type", "data-checked"],
       // چک‌باکس چک‌لیست‌ها فقط نمایشی (غیرفعال) است
       input: ["type", "checked", "disabled"],
     },
+    // فقط ویدیوهای یوتیوب/آپارات اجازهٔ جاسازی دارند
+    allowedIframeHostnames: [
+      "www.youtube.com", "youtube.com", "www.youtube-nocookie.com",
+      "www.aparat.com", "aparat.com",
+    ],
     allowedStyles: {
       "*": { "text-align": [/^(left|right|center|justify)$/] },
       img: { width: [/^\d{1,3}%$/] },
-      span: { color: [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/] },
+      col: { width: [/^\d{1,4}px$/] },
+      span: {
+        color: [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
+        "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
+        "font-size": [/^\d{1,3}px$/],
+      },
+      table: { "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/] },
       td: {
         "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
         "border-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],

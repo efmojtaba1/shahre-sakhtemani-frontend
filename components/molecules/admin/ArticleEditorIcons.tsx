@@ -1,0 +1,166 @@
+import type { ReactNode } from "react";
+
+/**
+ * آیکون‌های مفهومی نوار ابزار ادیتور مقاله — الهام‌گرفته از آیکون‌های TipTap/Word.
+ * همه با stroke=currentColor کشیده شده‌اند تا در تم روشن/تاریک درست دیده شوند.
+ */
+const ICONS = {
+  bold: <path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7zM7 4v16" />,
+  italic: <path d="M10 4h8M6 20h8M14 4l-4 16" />,
+  underline: <path d="M6 4v7a6 6 0 0 0 12 0V4M5 21h14" />,
+  strike: (
+    <>
+      <path d="M5 12h14" />
+      <path d="M16 6.5A4 4 0 0 0 12 4.5c-3 0-5 1.6-5 3.9 0 2.2 1.7 3.2 5 3.7 3.4.5 5 1.5 5 3.8 0 2.4-2 4.1-5 4.1a5 5 0 0 1-4.4-2.4" />
+    </>
+  ),
+  code: <path d="M9 7l-5 5 5 5M15 7l5 5-5 5" />,
+  highlight: <path d="M4 21h16M8 17l-3 .9 1-3.4L16.2 4.3a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L9.5 18z" />,
+  bulletList: (
+    <>
+      <circle cx="4.5" cy="6" r="1" />
+      <circle cx="4.5" cy="12" r="1" />
+      <circle cx="4.5" cy="18" r="1" />
+      <path d="M9 6h11M9 12h11M9 18h11" />
+    </>
+  ),
+  orderedList: (
+    <>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <text x="3" y="8" fontSize="6.5" fontWeight="700" fill="currentColor" stroke="none">
+        1
+      </text>
+      <text x="3" y="14" fontSize="6.5" fontWeight="700" fill="currentColor" stroke="none">
+        2
+      </text>
+      <text x="3" y="20" fontSize="6.5" fontWeight="700" fill="currentColor" stroke="none">
+        3
+      </text>
+    </>
+  ),
+  taskList: (
+    <>
+      <rect x="3" y="4.5" width="5" height="5" rx="1" />
+      <path d="M4.3 7l1 1 1.7-2M11 7h10" />
+      <rect x="3" y="14.5" width="5" height="5" rx="1" />
+      <path d="M11 17h10" />
+    </>
+  ),
+  quote: <path d="M5 5h5v5c0 4-2 7-5 9M14 5h5v5c0 4-2 7-5 9" />,
+  codeBlock: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M9 9l-2.5 3L9 15M15 9l2.5 3L15 15" />
+    </>
+  ),
+  horizontalRule: <path d="M4 12h16M8 7h8M8 17h8" />,
+  link: (
+    <>
+      <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" />
+      <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="8.5" cy="9.5" r="1.5" />
+      <path d="M21 16l-5-5-9 9" />
+    </>
+  ),
+  table: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 10h18M3 15h18M9 4v16M15 4v16" />
+    </>
+  ),
+  mergeCells: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M12 5v14M7 10l2 2-2 2M17 10l-2 2 2 2" />
+    </>
+  ),
+  splitCell: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M12 5v14M9 10l-2 2 2 2M15 10l2 2-2 2" />
+    </>
+  ),
+  alignRight: <path d="M4 6h16M7 10h13M4 14h16M9 18h11" />,
+  alignCenter: <path d="M4 6h16M6 10h12M4 14h16M7 18h10" />,
+  alignLeft: <path d="M4 6h16M4 10h13M4 14h16M4 18h11" />,
+  undo: (
+    <>
+      <path d="M9 5L4 10l5 5" />
+      <path d="M4 10h9a6 6 0 0 1 6 6v3" />
+    </>
+  ),
+  redo: (
+    <>
+      <path d="M15 5l5 5-5 5" />
+      <path d="M20 10h-9a6 6 0 0 0-6 6v3" />
+    </>
+  ),
+  emoji: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 14a4.5 4.5 0 0 0 7 0" />
+      <circle cx="9" cy="9.5" r="0.8" fill="currentColor" />
+      <circle cx="15" cy="9.5" r="0.8" fill="currentColor" />
+    </>
+  ),
+  video: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M10 9.5l5 2.5-5 2.5z" />
+    </>
+  ),
+  accordion: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 9h18M8 13h8M8 16.5h5M16 6.5l2 2 2-2" />
+    </>
+  ),
+  fontSize: (
+    <>
+      <path d="M4 19L9 6l5 13M6 15h6" />
+      <path d="M17 13V5M14 8l3-3 3 3" />
+    </>
+  ),
+  textColor: (
+    <>
+      <path d="M4 16L9 3l5 13M6 12h6" />
+      <path d="M4 21h16" strokeWidth={2.6} />
+    </>
+  ),
+  backgroundColor: (
+    <>
+      <path d="M4 16L9 3l5 13M6 12h6" />
+      <rect x="4" y="19" width="16" height="3" rx="1" fill="currentColor" stroke="none" />
+    </>
+  ),
+} satisfies Record<string, ReactNode>;
+
+export type EditorIconName = keyof typeof ICONS;
+
+export function EditorIcon({
+  name,
+  className,
+}: {
+  name: EditorIconName;
+  className?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className ?? "h-4 w-4"}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {ICONS[name]}
+    </svg>
+  );
+}

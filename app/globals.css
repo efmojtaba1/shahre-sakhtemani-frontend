@@ -1630,3 +1630,59 @@ html.dark .admin-article-editor .tiptap td {
 html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
   color: #71717a;
 }
+
+/* ── ادیتور مقاله: جدول قابل تغییر عرض، آکاردئون، ویدیو، ایموجی ── */
+.admin-article-editor .tiptap .tableWrapper {
+  overflow-x: auto;
+}
+.admin-article-editor .tiptap.resize-cursor {
+  cursor: col-resize;
+}
+.admin-article-editor .tiptap .column-resize-handle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -2px;
+  width: 4px;
+  background: var(--color-brand);
+  pointer-events: none;
+}
+.admin-article-editor .tiptap [data-video-embed],
+.blog-article-html [data-video-embed] {
+  margin: 0.75rem 0;
+}
+.admin-article-editor .tiptap [data-video-embed] iframe,
+.blog-article-html [data-video-embed] iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border: 0;
+  border-radius: 0.75rem;
+}
+.admin-article-editor .tiptap details,
+.blog-article-html details {
+  border: 1px solid var(--color-border-default);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+.admin-article-editor .tiptap details summary,
+.blog-article-html details summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.admin-article-editor .tiptap details summary:empty::before {
+  content: "عنوان آکاردئون";
+  color: var(--color-ink-faint);
+}
+.admin-article-editor .tiptap details > div[data-type="detailsContent"],
+.blog-article-html details > div[data-type="detailsContent"] {
+  padding-top: 0.5rem;
+}
+html.dark .admin-article-editor .tiptap details summary {
+  color: #fff;
+}
+/* وقتی کل جدول رنگ پس‌زمینه دارد، هدرها مانع دیده‌شدنش نشوند */
+.blog-article-html table[style] th {
+  background: transparent;
+}

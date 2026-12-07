@@ -2,16 +2,20 @@
 
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import Image from "@tiptap/extension-image";
 import Highlight from "@tiptap/extension-highlight";
-import { TextStyle } from "@tiptap/extension-text-style";
+import { BackgroundColor, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import { Color } from "@tiptap/extension-color";
+import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
+import { Emoji, emojis as emojiItems } from "@tiptap/extension-emoji";
 import TextAlign from "@tiptap/extension-text-align";
 import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
+import { EditorIcon } from "./ArticleEditorIcons";
 
 const TOOLBAR_BUTTON_CLASS =
   "cursor-pointer rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
@@ -66,6 +70,100 @@ const ColoredTableHeader = TableHeader.extend({
   },
 });
 
+/** جدول با رنگ پس‌زمینهٔ اختیاری (در بلاگ سانیتایز می‌شود) */
+const ColoredTable = Table.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      backgroundColor: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.style.backgroundColor || null,
+        renderHTML: (attributes: Record<string, unknown>) =>
+          attributes.backgroundColor
+            ? { style: `background-color: ${attributes.backgroundColor}` }
+            : {},
+      },
+    };
+  },
+});
+
+/** آدرس ویدیو را به آدرس embed یوتیوب/آپارات تبدیل می‌کند */
+function toEmbedUrl(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const host = url.hostname.replace(/^www\./, "");
+  if (host === "youtu.be") {
+    const id = url.pathname.slice(1);
+    return id ? `https://www.youtube.com/embed/${id}` : null;
+  }
+  if (host.endsWith("youtube.com")) {
+    if (url.pathname.startsWith("/embed/")) return value;
+    const id = url.searchParams.get("v");
+    return id ? `https://www.youtube.com/embed/${id}` : null;
+  }
+  if (host.endsWith("aparat.com")) {
+    if (url.pathname.includes("/embed/")) return value;
+    const id = url.pathname.match(/\/v\/([^/]+)/)?.[1];
+    return id ? `https://www.aparat.com/video/video/embed/videohash/${id}/vt/frame` : null;
+  }
+  return value;
+}
+
+/** ویدیوی جاسازی‌شده — خروجی HTML همان iframe است که بلاگ سانیتایز می‌کند */
+const VideoEmbed = Node.create({
+  name: "videoEmbed",
+  group: "block",
+  atom: true,
+  draggable: true,
+  addAttributes() {
+    return {
+      src: {
+        default: null,
+        parseHTML: (element: HTMLElement) =>
+          element.querySelector("iframe")?.getAttribute("src") ?? null,
+      },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "div[data-video-embed]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      { "data-video-embed": "", class: "video-embed" },
+      [
+        "iframe",
+        {
+          src: HTMLAttributes.src,
+          frameborder: "0",
+          allow:
+            "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
+          allowfullscreen: "true",
+          loading: "lazy",
+        },
+      ],
+    ];
+  },
+});
+
+/** ایموجی‌های پرکاربرد برای انتخابگر (درج به‌صورت متن ساده) */
+const EMOJI_PICKER = [
+  "😀", "😄", "😁", "😂", "🤣", "😊", "😍", "😎", "🤔", "😅", "🙂", "😉",
+  "🥰", "😢", "😭", "😡", "😱", "🤗", "😴", "🤩", "👍", "👎", "👌", "🙏",
+  "👏", "💪", "✌️", "🤝", "❤️", "🔥", "⭐", "✨", "✅", "❌", "⚠️", "❓",
+  "❗", "💡", "📌", "📎", "🔗", "📞", "📱", "✉️", "📅", "⏰", "💰", "🛒",
+  "📦", "🚚", "🏠", "🏗️", "🧱", "🪨", "🔧", "🛠️", "⚙️", "📐", "📏", "📊",
+  "📈", "🎯", "🚀", "💯", "🎉", "🎁", "☀️", "🌧️", "❄️", "🌱", "🌳", "🏭",
+  "⛽", "🪵", "🚿", "🔌",
+] as const;
+
 /** تصویر با عرض اختیاری (درصد) — در بلاگ به style width تبدیل می‌شود */
 const ResizableImage = Image.extend({
   addAttributes() {
@@ -112,6 +210,7 @@ export function AdminArticleEditor({
   );
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [showEmoji, setShowEmoji] = useState(false);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -125,10 +224,17 @@ export function AdminArticleEditor({
       Highlight,
       TextStyle,
       Color,
-      Table.configure({ resizable: false }),
+      FontSize,
+      BackgroundColor,
+      ColoredTable.configure({ resizable: true }),
       TableRow,
       ColoredTableHeader,
       ColoredTableCell,
+      Details,
+      DetailsSummary,
+      DetailsContent,
+      Emoji.configure({ emojis: emojiItems, enableEmoticons: true }),
+      VideoEmbed,
       ResizableImage,
       TextAlign.configure({ types: ["heading", "paragraph"] }),
     ],
@@ -168,6 +274,25 @@ export function AdminArticleEditor({
     [editor]
   );
 
+  /** رنگ پس‌زمینهٔ کل جدول */
+  const setTableColor = useCallback(
+    (value: string | null) => {
+      if (!editor) return;
+      editor.chain().focus().updateAttributes("table", { backgroundColor: value }).run();
+    },
+    [editor]
+  );
+
+  /** درج ویدیوی یوتیوب/آپارات با تبدیل آدرس به embed */
+  const addVideo = useCallback(() => {
+    if (!editor) return;
+    const url = window.prompt("آدرس ویدیو (یوتیوب یا آپارات)");
+    if (url === null) return;
+    const src = toEmbedUrl(url);
+    if (!src) return;
+    editor.chain().focus().insertContent({ type: "videoEmbed", attrs: { src } }).run();
+  }, [editor]);
+
   async function insertImage(file: File) {
     if (!editor || !onImageUpload) return;
     setUploadingImage(true);
@@ -203,32 +328,38 @@ export function AdminArticleEditor({
           />
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
-            label="بولد"
+            label={<EditorIcon name="bold" />}
+            title="بولد"
             active={editor.isActive("bold")}
             onClick={() => editor.chain().focus().toggleBold().run()}
           />
           <ToolbarButton
-            label="ایتالیک"
+            label={<EditorIcon name="italic" />}
+            title="ایتالیک"
             active={editor.isActive("italic")}
             onClick={() => editor.chain().focus().toggleItalic().run()}
           />
           <ToolbarButton
-            label="زیرخط"
+            label={<EditorIcon name="underline" />}
+            title="زیرخط"
             active={editor.isActive("underline")}
             onClick={() => editor.chain().focus().toggleUnderline().run()}
           />
           <ToolbarButton
-            label="خط‌خورده"
+            label={<EditorIcon name="strike" />}
+            title="خط‌خورده"
             active={editor.isActive("strike")}
             onClick={() => editor.chain().focus().toggleStrike().run()}
           />
           <ToolbarButton
-            label="کد"
+            label={<EditorIcon name="code" />}
+            title="کد"
             active={editor.isActive("code")}
             onClick={() => editor.chain().focus().toggleCode().run()}
           />
           <ToolbarButton
-            label="هایلایت"
+            label={<EditorIcon name="highlight" />}
+            title="هایلایت"
             active={editor.isActive("highlight")}
             onClick={() => editor.chain().focus().toggleHighlight().run()}
           />
@@ -245,46 +376,88 @@ export function AdminArticleEditor({
               onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
             />
           </label>
+          <label
+            className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+            title="رنگ پس‌زمینهٔ متن"
+          >
+            <EditorIcon name="backgroundColor" />
+            <input
+              type="color"
+              aria-label="رنگ پس‌زمینهٔ متن"
+              className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+              value={(editor.getAttributes("textStyle").backgroundColor as string) ?? "#fff3c4"}
+              onChange={(e) => editor.chain().focus().setBackgroundColor(e.target.value).run()}
+            />
+          </label>
+          <label
+            className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+            title="اندازه فونت"
+          >
+            <EditorIcon name="fontSize" />
+            <select
+              aria-label="اندازه فونت"
+              className="cursor-pointer bg-transparent text-xs outline-none"
+              value={(editor.getAttributes("textStyle").fontSize as string) ?? ""}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value) editor.chain().focus().setFontSize(value).run();
+                else editor.chain().focus().unsetFontSize().run();
+              }}
+            >
+              <option value="">پیش‌فرض</option>
+              {["12px", "14px", "16px", "18px", "20px", "24px", "30px"].map((size) => (
+                <option key={size} value={size}>
+                  {size.replace("px", "")}
+                </option>
+              ))}
+            </select>
+          </label>
           <ToolbarButton
             label="حذف رنگ"
-            title="حذف رنگ متن"
-            active={!editor.isActive("textStyle")}
-            onClick={() => editor.chain().focus().unsetColor().run()}
+            title="حذف رنگ متن و پس‌زمینه"
+            onClick={() => editor.chain().focus().unsetColor().unsetBackgroundColor().run()}
           />
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
-            label="گلوله‌ای"
+            label={<EditorIcon name="bulletList" />}
+            title="گلوله‌ای"
             active={editor.isActive("bulletList")}
             onClick={() => editor.chain().focus().toggleBulletList().run()}
           />
           <ToolbarButton
-            label="شماره‌دار"
+            label={<EditorIcon name="orderedList" />}
+            title="شماره‌دار"
             active={editor.isActive("orderedList")}
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
           />
           <ToolbarButton
-            label="چک‌لیست"
+            label={<EditorIcon name="taskList" />}
+            title="چک‌لیست"
             active={editor.isActive("taskList")}
             onClick={() => editor.chain().focus().toggleTaskList().run()}
           />
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
-            label="نقل‌قول"
+            label={<EditorIcon name="quote" />}
+            title="نقل‌قول"
             active={editor.isActive("blockquote")}
             onClick={() => editor.chain().focus().toggleBlockquote().run()}
           />
           <ToolbarButton
-            label="بلوک کد"
+            label={<EditorIcon name="codeBlock" />}
+            title="بلوک کد"
             active={editor.isActive("codeBlock")}
             onClick={() => editor.chain().focus().toggleCodeBlock().run()}
           />
           <ToolbarButton
-            label="خط افقی"
+            label={<EditorIcon name="horizontalRule" />}
+            title="خط افقی"
             onClick={() => editor.chain().focus().setHorizontalRule().run()}
           />
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
-            label="لینک"
+            label={<EditorIcon name="link" />}
+            title="لینک"
             active={editor.isActive("link")}
             onClick={setLink}
           />
@@ -302,7 +475,8 @@ export function AdminArticleEditor({
                 }}
               />
               <ToolbarButton
-                label={uploadingImage ? "در حال آپلود…" : "تصویر"}
+                label={uploadingImage ? "در حال آپلود…" : <EditorIcon name="image" />}
+                title="تصویر"
                 disabled={uploadingImage}
                 onClick={() => imageInputRef.current?.click()}
               />
@@ -319,11 +493,70 @@ export function AdminArticleEditor({
                   onClick={() => editor.chain().focus().updateAttributes("image", { width: w }).run()}
                 />
               ))}
+              <input
+                type="number"
+                min={10}
+                max={100}
+                step={5}
+                aria-label="عرض دلخواه تصویر (درصد)"
+                title="عرض دلخواه تصویر (درصد)"
+                placeholder="٪"
+                className="w-16 rounded-lg border border-gray-200 px-1.5 py-1 text-xs text-zinc-600 dark:border-white/10 dark:text-gray-300 dark:bg-transparent"
+                value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || ""}
+                onChange={(e) => {
+                  const value = Math.min(100, Math.max(10, Number(e.target.value)));
+                  if (value) {
+                    editor.chain().focus().updateAttributes("image", { width: `${value}%` }).run();
+                  }
+                }}
+              />
             </>
           )}
+          <ToolbarButton
+            label={<EditorIcon name="video" />}
+            title="ویدیو (یوتیوب/آپارات)"
+            onClick={addVideo}
+          />
+          <span className="relative">
+            <ToolbarButton
+              label={<EditorIcon name="emoji" />}
+              title="ایموجی"
+              active={showEmoji}
+              onClick={() => setShowEmoji((value) => !value)}
+            />
+            {showEmoji && (
+              <div className="absolute end-0 top-full z-20 mt-1 grid w-64 grid-cols-8 gap-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+                {EMOJI_PICKER.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      editor.chain().focus().insertContent(emoji).run();
+                      setShowEmoji(false);
+                    }}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            )}
+          </span>
+          <ToolbarButton
+            label={<EditorIcon name="accordion" />}
+            title={editor.isActive("details") ? "حذف آکاردئون" : "آکاردئون"}
+            active={editor.isActive("details")}
+            onClick={() =>
+              editor.isActive("details")
+                ? editor.chain().focus().unsetDetails().run()
+                : editor.chain().focus().setDetails().run()
+            }
+          />
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
-            label="درج جدول"
+            label={<EditorIcon name="table" />}
+            title="درج جدول"
             onClick={() =>
               editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
             }
@@ -352,6 +585,18 @@ export function AdminArticleEditor({
             label="حذف جدول"
             disabled={!editor.isActive("table")}
             onClick={() => editor.chain().focus().deleteTable().run()}
+          />
+          <ToolbarButton
+            label={<EditorIcon name="mergeCells" />}
+            title="ادغام خانه‌ها"
+            disabled={!editor.can().mergeCells()}
+            onClick={() => editor.chain().focus().mergeCells().run()}
+          />
+          <ToolbarButton
+            label={<EditorIcon name="splitCell" />}
+            title="تقسیم خانه"
+            disabled={!editor.can().splitCell()}
+            onClick={() => editor.chain().focus().splitCell().run()}
           />
           {editor.isActive("table") && (
             <>
@@ -389,6 +634,19 @@ export function AdminArticleEditor({
                   onChange={(e) => setCellColor("borderColor", e.target.value)}
                 />
               </label>
+              <label
+                className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+                title="رنگ پس‌زمینهٔ جدول"
+              >
+                رنگ جدول
+                <input
+                  type="color"
+                  aria-label="رنگ پس‌زمینهٔ جدول"
+                  className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                  value={(editor.getAttributes("table").backgroundColor as string) ?? "#ffffff"}
+                  onChange={(e) => setTableColor(e.target.value)}
+                />
+              </label>
               <ToolbarButton
                 label="حذف رنگ خانه"
                 onClick={() => {
@@ -400,31 +658,33 @@ export function AdminArticleEditor({
           )}
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
-            label={<AlignIcon align="right" />}
+            label={<EditorIcon name="alignRight" />}
             title="راست‌چین"
             active={editor.isActive({ textAlign: "right" })}
             onClick={() => editor.chain().focus().setTextAlign("right").run()}
           />
           <ToolbarButton
-            label={<AlignIcon align="center" />}
+            label={<EditorIcon name="alignCenter" />}
             title="وسط‌چین"
             active={editor.isActive({ textAlign: "center" })}
             onClick={() => editor.chain().focus().setTextAlign("center").run()}
           />
           <ToolbarButton
-            label={<AlignIcon align="left" />}
+            label={<EditorIcon name="alignLeft" />}
             title="چپ‌چین"
             active={editor.isActive({ textAlign: "left" })}
             onClick={() => editor.chain().focus().setTextAlign("left").run()}
           />
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
-            label="واگرد"
+            label={<EditorIcon name="undo" />}
+            title="واگرد"
             disabled={!editor.can().undo()}
             onClick={() => editor.chain().focus().undo().run()}
           />
           <ToolbarButton
-            label="از نو"
+            label={<EditorIcon name="redo" />}
+            title="از نو"
             disabled={!editor.can().redo()}
             onClick={() => editor.chain().focus().redo().run()}
           />
@@ -464,27 +724,5 @@ function ToolbarButton({
     >
       {label}
     </button>
-  );
-}
-
-/** آیکون تراز متن — خطوط هم‌جهت با چینش */
-function AlignIcon({ align }: { align: "left" | "center" | "right" }) {
-  const widths = [18, 12, 18, 10];
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-4 w-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      aria-hidden
-    >
-      {widths.map((w, i) => {
-        const y = 5 + i * 4.5;
-        const x = align === "left" ? 3 : align === "right" ? 21 - w : (24 - w) / 2;
-        return <line key={i} x1={x} y1={y} x2={x + w} y2={y} />;
-      })}
-    </svg>
   );
 }
