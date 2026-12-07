@@ -665,7 +665,8 @@ export function AdminArticleEditor({
               }}
             />
             {showTableGrid && (
-              <div className="absolute start-0 top-full z-30 mt-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+              <div className="absolute start-0 top-full z-30 pt-1">
+                <div className="rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
                 <div
                   className="grid gap-[2px]"
                   style={{ gridTemplateColumns: "repeat(10, 1.1rem)" }}
@@ -703,6 +704,7 @@ export function AdminArticleEditor({
                 <p className="mt-1 text-center text-[11px] text-zinc-500 dark:text-gray-400">
                   {tableGrid.rows > 0 ? `${tableGrid.rows} × ${tableGrid.cols}` : "انتخاب اندازه"}
                 </p>
+                </div>
               </div>
             )}
           </span>
