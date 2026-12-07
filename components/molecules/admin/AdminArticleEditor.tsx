@@ -379,556 +379,564 @@ export function AdminArticleEditor({
   return (
     <div className={`admin-article-editor flex min-h-0 flex-1 flex-col ${className ?? ""}`}>
       {editor && (
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 pb-2" role="toolbar" aria-label="ابزارهای متن مقاله">
-          <ToolbarButton
-            label="H2"
-            title="تیتر بخش"
-            active={editor.isActive("heading", { level: 2 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-          />
-          <ToolbarButton
-            label="H3"
-            title="زیرتیتر"
-            active={editor.isActive("heading", { level: 3 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-          />
-          <ToolbarButton
-            label="H4"
-            title="تیتر کوچک"
-            active={editor.isActive("heading", { level: 4 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
-          />
-          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
-          <ToolbarButton
-            label={<EditorIcon name="bold" />}
-            title="بولد"
-            active={editor.isActive("bold")}
-            onClick={() => editor.chain().focus().toggleBold().run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="italic" />}
-            title="ایتالیک"
-            active={editor.isActive("italic")}
-            onClick={() => editor.chain().focus().toggleItalic().run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="underline" />}
-            title="زیرخط"
-            active={editor.isActive("underline")}
-            onClick={() => editor.chain().focus().toggleUnderline().run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="strike" />}
-            title="خط‌خورده"
-            active={editor.isActive("strike")}
-            onClick={() => editor.chain().focus().toggleStrike().run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="code" />}
-            title="کد"
-            active={editor.isActive("code")}
-            onClick={() => editor.chain().focus().toggleCode().run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="highlight" />}
-            title="هایلایت"
-            active={editor.isActive("highlight")}
-            onClick={() => editor.chain().focus().toggleHighlight().run()}
-          />
-          <label
-            className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
-            title="رنگ متن"
-          >
-            رنگ متن
-            <input
-              type="color"
-              aria-label="رنگ متن"
-              className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-              value={(editor.getAttributes("textStyle").color as string) ?? "#303042"}
-              onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
+        <div className="flex flex-wrap items-start gap-1.5 pb-2" role="toolbar" aria-label="ابزارهای متن مقاله">
+          <ToolbarGroup label="تیتر">
+            <ToolbarButton
+              label="H2"
+              title="تیتر بخش"
+              active={editor.isActive("heading", { level: 2 })}
+              onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
             />
-          </label>
-          <label
-            className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
-            title="رنگ پس‌زمینهٔ متن"
-          >
-            <EditorIcon name="backgroundColor" />
-            <input
-              type="color"
-              aria-label="رنگ پس‌زمینهٔ متن"
-              className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-              value={(editor.getAttributes("textStyle").backgroundColor as string) ?? "#fff3c4"}
-              onChange={(e) => editor.chain().focus().setBackgroundColor(e.target.value).run()}
+            <ToolbarButton
+              label="H3"
+              title="زیرتیتر"
+              active={editor.isActive("heading", { level: 3 })}
+              onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
             />
-          </label>
-                    <ToolbarButton
-            label={<span dir="ltr">A+</span>}
-            title="افزایش اندازه فونت"
-            onClick={() => stepFontSize(1)}
-          />
-          <ToolbarButton
-            label={<span dir="ltr">A−</span>}
-            title="کاهش اندازه فونت"
-            onClick={() => stepFontSize(-1)}
-          />
-<label
-            className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
-            title="اندازه فونت"
-          >
-            <EditorIcon name="fontSize" />
-            <select
-              aria-label="اندازه فونت"
-              className="w-9 cursor-pointer bg-transparent text-xs outline-none"
-              value={(editor.getAttributes("textStyle").fontSize as string) ?? "16px"}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (value) editor.chain().focus().setFontSize(value).run();
-                else editor.chain().focus().unsetFontSize().run();
-              }}
+            <ToolbarButton
+              label="H4"
+              title="تیتر کوچک"
+              active={editor.isActive("heading", { level: 4 })}
+              onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
+            />
+          </ToolbarGroup>
+          <ToolbarGroup label="قلم">
+            <ToolbarButton
+              label={<EditorIcon name="bold" />}
+              title="بولد"
+              active={editor.isActive("bold")}
+              onClick={() => editor.chain().focus().toggleBold().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="italic" />}
+              title="ایتالیک"
+              active={editor.isActive("italic")}
+              onClick={() => editor.chain().focus().toggleItalic().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="underline" />}
+              title="زیرخط"
+              active={editor.isActive("underline")}
+              onClick={() => editor.chain().focus().toggleUnderline().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="strike" />}
+              title="خط‌خورده"
+              active={editor.isActive("strike")}
+              onClick={() => editor.chain().focus().toggleStrike().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="code" />}
+              title="کد"
+              active={editor.isActive("code")}
+              onClick={() => editor.chain().focus().toggleCode().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="highlight" />}
+              title="هایلایت"
+              active={editor.isActive("highlight")}
+              onClick={() => editor.chain().focus().toggleHighlight().run()}
+            />
+            <label
+              className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+              title="رنگ متن"
             >
-              {FONT_SIZES.map((size) => (
-                <option key={size} value={size}>
-                  {size.replace("px", "")}
-                </option>
-              ))}
-            </select>
-          </label>
-          <ToolbarButton
-            label="حذف رنگ"
-            title="حذف رنگ متن و پس‌زمینه"
-            onClick={() => editor.chain().focus().unsetColor().unsetBackgroundColor().run()}
-          />
-          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
-          <ToolbarButton
-            label={<EditorIcon name="bulletList" />}
-            title="گلوله‌ای"
-            active={editor.isActive("bulletList")}
-            onClick={() => editor.chain().focus().toggleBulletList().run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="orderedList" />}
-            title="شماره‌دار"
-            active={editor.isActive("orderedList")}
-            onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="taskList" />}
-            title="چک‌لیست"
-            active={editor.isActive("taskList")}
-            onClick={() => editor.chain().focus().toggleTaskList().run()}
-          />
-          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
-          <ToolbarButton
-            label={<EditorIcon name="quote" />}
-            title="نقل‌قول"
-            active={editor.isActive("blockquote")}
-            onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="codeBlock" />}
-            title="بلوک کد"
-            active={editor.isActive("codeBlock")}
-            onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="horizontalRule" />}
-            title="خط افقی"
-            onClick={() => editor.chain().focus().setHorizontalRule().run()}
-          />
-          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
-          <ToolbarButton
-            label={<EditorIcon name="link" />}
-            title="لینک"
-            active={editor.isActive("link")}
-            onClick={setLink}
-          />
-          {onImageUpload && (
-            <>
+              رنگ متن
               <input
-                ref={imageInputRef}
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (file) void insertImage(file);
-                }}
+                type="color"
+                aria-label="رنگ متن"
+                className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                value={(editor.getAttributes("textStyle").color as string) ?? "#303042"}
+                onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
               />
-              <ToolbarButton
-                label={uploadingImage ? "در حال آپلود…" : <EditorIcon name="image" />}
-                title="تصویر"
-                disabled={uploadingImage}
-                onClick={() => imageInputRef.current?.click()}
-              />
-            </>
-          )}
-          {editor.isActive("image") && (
-            <>
-              {(["25%", "50%", "75%", "100%"] as const).map((w) => (
-                <ToolbarButton
-                  key={w}
-                  label={w}
-                  title={`عرض تصویر ${w}`}
-                  active={editor.getAttributes("image").width === w}
-                  onClick={() => editor.chain().focus().updateAttributes("image", { width: w }).run()}
-                />
-              ))}
+            </label>
+            <label
+              className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+              title="رنگ پس‌زمینهٔ متن"
+            >
+              <EditorIcon name="backgroundColor" />
               <input
-                type="number"
-                min={10}
-                max={100}
-                step={5}
-                aria-label="عرض دلخواه تصویر (درصد)"
-                title="عرض دلخواه تصویر (درصد)"
-                placeholder="٪"
-                className="w-16 rounded-lg border border-gray-200 px-1.5 py-1 text-xs text-zinc-600 dark:border-white/10 dark:text-gray-300 dark:bg-transparent"
-                value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || ""}
-                onChange={(e) => {
-                  const value = Math.min(100, Math.max(10, Number(e.target.value)));
-                  if (value) {
-                    editor.chain().focus().updateAttributes("image", { width: `${value}%` }).run();
-                  }
-                }}
+                type="color"
+                aria-label="رنگ پس‌زمینهٔ متن"
+                className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                value={(editor.getAttributes("textStyle").backgroundColor as string) ?? "#fff3c4"}
+                onChange={(e) => editor.chain().focus().setBackgroundColor(e.target.value).run()}
               />
-            </>
-          )}
-          <ToolbarButton
-            label={<EditorIcon name="video" />}
-            title="ویدیو (یوتیوب/آپارات)"
-            onClick={addVideo}
-          />
-          {editor.isActive("videoEmbed") && (
-            <>
-              {(["25%", "50%", "75%", "100%"] as const).map((w) => (
-                <ToolbarButton
-                  key={w}
-                  label={w}
-                  title={`عرض ویدیو ${w}`}
-                  active={editor.getAttributes("videoEmbed").width === w}
-                  onClick={() =>
-                    editor.chain().focus().updateAttributes("videoEmbed", { width: w }).run()
-                  }
-                />
-              ))}
-              <input
-                type="number"
-                min={10}
-                max={100}
-                step={5}
-                aria-label="عرض دلخواه ویدیو (درصد)"
-                title="عرض دلخواه ویدیو (درصد)"
-                placeholder="٪"
-                className="w-16 rounded-lg border border-gray-200 px-1.5 py-1 text-xs text-zinc-600 dark:border-white/10 dark:text-gray-300 dark:bg-transparent"
-                value={
-                  Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || ""
-                }
-                onChange={(e) => {
-                  const value = Math.min(100, Math.max(10, Number(e.target.value)));
-                  if (value) {
-                    editor
-                      .chain()
-                      .focus()
-                      .updateAttributes("videoEmbed", { width: `${value}%` })
-                      .run();
-                  }
-                }}
-              />
-            </>
-          )}
-          <span className="relative">
-            <ToolbarButton
-              label={<EditorIcon name="emoji" />}
-              title="ایموجی"
-              active={showEmoji}
-              onClick={() => setShowEmoji((value) => !value)}
+            </label>
+                      <ToolbarButton
+              label={<span dir="ltr">A+</span>}
+              title="افزایش اندازه فونت"
+              onClick={() => stepFontSize(1)}
             />
-            {showEmoji && (
-              <div className="absolute end-0 top-full z-20 mt-1 grid w-64 grid-cols-8 gap-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
-                {EMOJI_PICKER.map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      editor.chain().focus().insertContent(emoji).run();
-                      setShowEmoji(false);
-                    }}
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-            )}
-          </span>
-          <ToolbarButton
-            label={<EditorIcon name="accordion" />}
-            title={editor.isActive("details") ? "حذف آکاردئون" : "آکاردئون"}
-            active={editor.isActive("details")}
-            onClick={() =>
-              editor.isActive("details")
-                ? editor.chain().focus().unsetDetails().run()
-                : editor.chain().focus().setDetails().run()
-            }
-          />
-          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
-          <span
-            className="relative inline-flex"
-            onMouseEnter={() => setShowTableGrid(true)}
-            onMouseLeave={() => setShowTableGrid(false)}
-          >
             <ToolbarButton
-              label={<EditorIcon name="table" />}
-              title="درج جدول"
+              label={<span dir="ltr">A−</span>}
+              title="کاهش اندازه فونت"
+              onClick={() => stepFontSize(-1)}
+            />
+  <label
+              className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+              title="اندازه فونت"
+            >
+              <EditorIcon name="fontSize" />
+              <select
+                aria-label="اندازه فونت"
+                className="w-9 cursor-pointer bg-transparent text-xs outline-none"
+                value={(editor.getAttributes("textStyle").fontSize as string) ?? "16px"}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value) editor.chain().focus().setFontSize(value).run();
+                  else editor.chain().focus().unsetFontSize().run();
+                }}
+              >
+                {FONT_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size.replace("px", "")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <ToolbarButton
+              label="حذف رنگ"
+              title="حذف رنگ متن و پس‌زمینه"
+              onClick={() => editor.chain().focus().unsetColor().unsetBackgroundColor().run()}
+            />
+          </ToolbarGroup>
+          <ToolbarGroup label="بلوک‌ها">
+            <ToolbarButton
+              label={<EditorIcon name="bulletList" />}
+              title="گلوله‌ای"
+              active={editor.isActive("bulletList")}
+              onClick={() => editor.chain().focus().toggleBulletList().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="orderedList" />}
+              title="شماره‌دار"
+              active={editor.isActive("orderedList")}
+              onClick={() => editor.chain().focus().toggleOrderedList().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="taskList" />}
+              title="چک‌لیست"
+              active={editor.isActive("taskList")}
+              onClick={() => editor.chain().focus().toggleTaskList().run()}
+            />
+            <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
+            <ToolbarButton
+              label={<EditorIcon name="quote" />}
+              title="نقل‌قول"
+              active={editor.isActive("blockquote")}
+              onClick={() => editor.chain().focus().toggleBlockquote().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="codeBlock" />}
+              title="بلوک کد"
+              active={editor.isActive("codeBlock")}
+              onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="horizontalRule" />}
+              title="خط افقی"
+              onClick={() => editor.chain().focus().setHorizontalRule().run()}
+            />
+          </ToolbarGroup>
+          <ToolbarGroup label="درج">
+            <ToolbarButton
+              label={<EditorIcon name="link" />}
+              title="لینک"
+              active={editor.isActive("link")}
+              onClick={setLink}
+            />
+            {onImageUpload && (
+              <>
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void insertImage(file);
+                  }}
+                />
+                <ToolbarButton
+                  label={uploadingImage ? "در حال آپلود…" : <EditorIcon name="image" />}
+                  title="تصویر"
+                  disabled={uploadingImage}
+                  onClick={() => imageInputRef.current?.click()}
+                />
+              </>
+            )}
+            {editor.isActive("image") && (
+              <>
+                {(["25%", "50%", "75%", "100%"] as const).map((w) => (
+                  <ToolbarButton
+                    key={w}
+                    label={w}
+                    title={`عرض تصویر ${w}`}
+                    active={editor.getAttributes("image").width === w}
+                    onClick={() => editor.chain().focus().updateAttributes("image", { width: w }).run()}
+                  />
+                ))}
+                <input
+                  type="number"
+                  min={10}
+                  max={100}
+                  step={5}
+                  aria-label="عرض دلخواه تصویر (درصد)"
+                  title="عرض دلخواه تصویر (درصد)"
+                  placeholder="٪"
+                  className="w-16 rounded-lg border border-gray-200 px-1.5 py-1 text-xs text-zinc-600 dark:border-white/10 dark:text-gray-300 dark:bg-transparent"
+                  value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || ""}
+                  onChange={(e) => {
+                    const value = Math.min(100, Math.max(10, Number(e.target.value)));
+                    if (value) {
+                      editor.chain().focus().updateAttributes("image", { width: `${value}%` }).run();
+                    }
+                  }}
+                />
+              </>
+            )}
+            <ToolbarButton
+              label={<EditorIcon name="video" />}
+              title="ویدیو (یوتیوب/آپارات)"
+              onClick={addVideo}
+            />
+            {editor.isActive("videoEmbed") && (
+              <>
+                {(["25%", "50%", "75%", "100%"] as const).map((w) => (
+                  <ToolbarButton
+                    key={w}
+                    label={w}
+                    title={`عرض ویدیو ${w}`}
+                    active={editor.getAttributes("videoEmbed").width === w}
+                    onClick={() =>
+                      editor.chain().focus().updateAttributes("videoEmbed", { width: w }).run()
+                    }
+                  />
+                ))}
+                <input
+                  type="number"
+                  min={10}
+                  max={100}
+                  step={5}
+                  aria-label="عرض دلخواه ویدیو (درصد)"
+                  title="عرض دلخواه ویدیو (درصد)"
+                  placeholder="٪"
+                  className="w-16 rounded-lg border border-gray-200 px-1.5 py-1 text-xs text-zinc-600 dark:border-white/10 dark:text-gray-300 dark:bg-transparent"
+                  value={
+                    Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || ""
+                  }
+                  onChange={(e) => {
+                    const value = Math.min(100, Math.max(10, Number(e.target.value)));
+                    if (value) {
+                      editor
+                        .chain()
+                        .focus()
+                        .updateAttributes("videoEmbed", { width: `${value}%` })
+                        .run();
+                    }
+                  }}
+                />
+              </>
+            )}
+            <span className="relative">
+              <ToolbarButton
+                label={<EditorIcon name="emoji" />}
+                title="ایموجی"
+                active={showEmoji}
+                onClick={() => setShowEmoji((value) => !value)}
+              />
+              {showEmoji && (
+                <div className="absolute end-0 top-full z-20 mt-1 grid w-64 grid-cols-8 gap-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+                  {EMOJI_PICKER.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        editor.chain().focus().insertContent(emoji).run();
+                        setShowEmoji(false);
+                      }}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </span>
+            <ToolbarButton
+              label={<EditorIcon name="accordion" />}
+              title={editor.isActive("details") ? "حذف آکاردئون" : "آکاردئون"}
+              active={editor.isActive("details")}
+              onClick={() =>
+                editor.isActive("details")
+                  ? editor.chain().focus().unsetDetails().run()
+                  : editor.chain().focus().setDetails().run()
+              }
+            />
+          </ToolbarGroup>
+          <ToolbarGroup label="جدول">
+            <span
+              className="relative inline-flex"
+              onMouseEnter={() => setShowTableGrid(true)}
+              onMouseLeave={() => setShowTableGrid(false)}
+            >
+              <ToolbarButton
+                label={<EditorIcon name="table" />}
+                title="درج جدول"
+                onClick={() => {
+                  setShowTableGrid(false);
+                  setShowTableModal(true);
+                }}
+              />
+              {showTableGrid && (
+                <div className="absolute start-0 top-full z-30 pt-1">
+                  <div className="rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+                  <div
+                    className="grid gap-[2px]"
+                    style={{ gridTemplateColumns: "repeat(10, 1.1rem)" }}
+                    onMouseLeave={() => setTableGrid({ rows: 0, cols: 0 })}
+                  >
+                    {Array.from({ length: 80 }).map((_, index) => {
+                      const row = Math.floor(index / 10) + 1;
+                      const col = (index % 10) + 1;
+                      const active = row <= tableGrid.rows && col <= tableGrid.cols;
+                      return (
+                        <button
+                          key={index}
+                          type="button"
+                          aria-label={`جدول ${row} در ${col}`}
+                          className={`h-[1.1rem] w-[1.1rem] rounded-[2px] border ${
+                            active
+                              ? "border-orange-300 bg-orange-300/40"
+                              : "border-gray-200 bg-transparent dark:border-white/10"
+                          }`}
+                          onMouseEnter={() => setTableGrid({ rows: row, cols: col })}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            editor
+                              .chain()
+                              .focus()
+                              .insertTable({ rows: row, cols: col, withHeaderRow: true })
+                              .run();
+                            setShowTableGrid(false);
+                            setTableGrid({ rows: 0, cols: 0 });
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                  <p className="mt-1 text-center text-[11px] text-zinc-500 dark:text-gray-400">
+                    {tableGrid.rows > 0 ? `${tableGrid.rows} × ${tableGrid.cols}` : "انتخاب اندازه"}
+                  </p>
+                  </div>
+                </div>
+              )}
+            </span>
+            <ToolbarButton
+              label="+سطر"
+              disabled={!editor.isActive("table")}
+              onClick={() => editor.chain().focus().addRowAfter().run()}
+            />
+            <ToolbarButton
+              label="−سطر"
+              disabled={!editor.isActive("table")}
+              onClick={() => editor.chain().focus().deleteRow().run()}
+            />
+            <ToolbarButton
+              label="+ستون"
+              disabled={!editor.isActive("table")}
+              onClick={() => editor.chain().focus().addColumnAfter().run()}
+            />
+            <ToolbarButton
+              label="−ستون"
+              disabled={!editor.isActive("table")}
+              onClick={() => editor.chain().focus().deleteColumn().run()}
+            />
+            <ToolbarButton
+              label="حذف جدول"
+              disabled={!editor.isActive("table")}
+              onClick={() => editor.chain().focus().deleteTable().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="mergeCells" />}
+              title="ادغام خانه‌ها"
+              disabled={!editor.can().mergeCells()}
+              onClick={() => editor.chain().focus().mergeCells().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="splitCell" />}
+              title="تقسیم خانه"
+              disabled={!editor.can().splitCell()}
+              onClick={() => editor.chain().focus().splitCell().run()}
+            />
+            {editor.isActive("table") && (
+              <>
+                <label
+                  className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+                  title="پس‌زمینهٔ خانهٔ جدول"
+                >
+                  پس‌زمینه
+                  <input
+                    type="color"
+                    aria-label="پس‌زمینهٔ خانهٔ جدول"
+                    className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                    value={
+                      (editor.getAttributes(
+                        editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
+                      ).backgroundColor as string) ?? "#ffffff"
+                    }
+                    onChange={(e) => setCellColor("backgroundColor", e.target.value)}
+                  />
+                </label>
+                <label
+                  className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+                  title="رنگ بوردر خانهٔ جدول"
+                >
+                  بوردر
+                  <input
+                    type="color"
+                    aria-label="رنگ بوردر خانهٔ جدول"
+                    className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                    value={
+                      (editor.getAttributes(
+                        editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
+                      ).borderColor as string) ?? "#a5a5d2"
+                    }
+                    onChange={(e) => setCellColor("borderColor", e.target.value)}
+                  />
+                </label>
+                <label
+                  className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+                  title="رنگ پس‌زمینهٔ جدول"
+                >
+                  رنگ جدول
+                  <input
+                    type="color"
+                    aria-label="رنگ پس‌زمینهٔ جدول"
+                    className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                    value={(editor.getAttributes("table").backgroundColor as string) ?? "#ffffff"}
+                    onChange={(e) => setTableColor(e.target.value)}
+                  />
+                </label>
+                <ToolbarButton
+                  label="حذف رنگ خانه"
+                  onClick={() => {
+                    setCellColor("backgroundColor", null);
+                    setCellColor("borderColor", null);
+                  }}
+                />
+              </>
+            )}
+          </ToolbarGroup>
+          <ToolbarGroup label="پاراگراف">
+            <ToolbarButton
+              label={<EditorIcon name="alignRight" />}
+              title="راست‌چین"
+              active={editor.isActive({ textAlign: "right" })}
+              onClick={() => editor.chain().focus().setTextAlign("right").run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="alignCenter" />}
+              title="وسط‌چین"
+              active={editor.isActive({ textAlign: "center" })}
+              onClick={() => editor.chain().focus().setTextAlign("center").run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="alignLeft" />}
+              title="چپ‌چین"
+              active={editor.isActive({ textAlign: "left" })}
+              onClick={() => editor.chain().focus().setTextAlign("left").run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="alignJustify" />}
+              title="هم‌تراز (Justify)"
+              active={editor.isActive({ textAlign: "justify" })}
+              onClick={() => editor.chain().focus().setTextAlign("justify").run()}
+            />
+            <ToolbarButton
+              label={<span className="text-[10px] font-bold">RTL</span>}
+              title="راست‌به‌چپ (RTL)"
+              active={
+                editor.getAttributes(
+                  editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph"
+                ).dir === "rtl"
+              }
               onClick={() => {
-                setShowTableGrid(false);
-                setShowTableModal(true);
+                const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
+                const current = editor.getAttributes(type).dir;
+                editor.chain().focus().updateAttributes(type, { dir: current === "rtl" ? null : "rtl" }).run();
               }}
             />
-            {showTableGrid && (
-              <div className="absolute start-0 top-full z-30 pt-1">
-                <div className="rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
-                <div
-                  className="grid gap-[2px]"
-                  style={{ gridTemplateColumns: "repeat(10, 1.1rem)" }}
-                  onMouseLeave={() => setTableGrid({ rows: 0, cols: 0 })}
-                >
-                  {Array.from({ length: 80 }).map((_, index) => {
-                    const row = Math.floor(index / 10) + 1;
-                    const col = (index % 10) + 1;
-                    const active = row <= tableGrid.rows && col <= tableGrid.cols;
-                    return (
-                      <button
-                        key={index}
-                        type="button"
-                        aria-label={`جدول ${row} در ${col}`}
-                        className={`h-[1.1rem] w-[1.1rem] rounded-[2px] border ${
-                          active
-                            ? "border-orange-300 bg-orange-300/40"
-                            : "border-gray-200 bg-transparent dark:border-white/10"
-                        }`}
-                        onMouseEnter={() => setTableGrid({ rows: row, cols: col })}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          editor
-                            .chain()
-                            .focus()
-                            .insertTable({ rows: row, cols: col, withHeaderRow: true })
-                            .run();
-                          setShowTableGrid(false);
-                          setTableGrid({ rows: 0, cols: 0 });
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-                <p className="mt-1 text-center text-[11px] text-zinc-500 dark:text-gray-400">
-                  {tableGrid.rows > 0 ? `${tableGrid.rows} × ${tableGrid.cols}` : "انتخاب اندازه"}
-                </p>
-                </div>
-              </div>
-            )}
-          </span>
-          <ToolbarButton
-            label="+سطر"
-            disabled={!editor.isActive("table")}
-            onClick={() => editor.chain().focus().addRowAfter().run()}
-          />
-          <ToolbarButton
-            label="−سطر"
-            disabled={!editor.isActive("table")}
-            onClick={() => editor.chain().focus().deleteRow().run()}
-          />
-          <ToolbarButton
-            label="+ستون"
-            disabled={!editor.isActive("table")}
-            onClick={() => editor.chain().focus().addColumnAfter().run()}
-          />
-          <ToolbarButton
-            label="−ستون"
-            disabled={!editor.isActive("table")}
-            onClick={() => editor.chain().focus().deleteColumn().run()}
-          />
-          <ToolbarButton
-            label="حذف جدول"
-            disabled={!editor.isActive("table")}
-            onClick={() => editor.chain().focus().deleteTable().run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="mergeCells" />}
-            title="ادغام خانه‌ها"
-            disabled={!editor.can().mergeCells()}
-            onClick={() => editor.chain().focus().mergeCells().run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="splitCell" />}
-            title="تقسیم خانه"
-            disabled={!editor.can().splitCell()}
-            onClick={() => editor.chain().focus().splitCell().run()}
-          />
-          {editor.isActive("table") && (
-            <>
-              <label
-                className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
-                title="پس‌زمینهٔ خانهٔ جدول"
-              >
-                پس‌زمینه
-                <input
-                  type="color"
-                  aria-label="پس‌زمینهٔ خانهٔ جدول"
-                  className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-                  value={
-                    (editor.getAttributes(
-                      editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
-                    ).backgroundColor as string) ?? "#ffffff"
-                  }
-                  onChange={(e) => setCellColor("backgroundColor", e.target.value)}
-                />
-              </label>
-              <label
-                className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
-                title="رنگ بوردر خانهٔ جدول"
-              >
-                بوردر
-                <input
-                  type="color"
-                  aria-label="رنگ بوردر خانهٔ جدول"
-                  className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-                  value={
-                    (editor.getAttributes(
-                      editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
-                    ).borderColor as string) ?? "#a5a5d2"
-                  }
-                  onChange={(e) => setCellColor("borderColor", e.target.value)}
-                />
-              </label>
-              <label
-                className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
-                title="رنگ پس‌زمینهٔ جدول"
-              >
-                رنگ جدول
-                <input
-                  type="color"
-                  aria-label="رنگ پس‌زمینهٔ جدول"
-                  className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-                  value={(editor.getAttributes("table").backgroundColor as string) ?? "#ffffff"}
-                  onChange={(e) => setTableColor(e.target.value)}
-                />
-              </label>
-              <ToolbarButton
-                label="حذف رنگ خانه"
-                onClick={() => {
-                  setCellColor("backgroundColor", null);
-                  setCellColor("borderColor", null);
-                }}
-              />
-            </>
-          )}
-          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
-          <ToolbarButton
-            label={<EditorIcon name="alignRight" />}
-            title="راست‌چین"
-            active={editor.isActive({ textAlign: "right" })}
-            onClick={() => editor.chain().focus().setTextAlign("right").run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="alignCenter" />}
-            title="وسط‌چین"
-            active={editor.isActive({ textAlign: "center" })}
-            onClick={() => editor.chain().focus().setTextAlign("center").run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="alignLeft" />}
-            title="چپ‌چین"
-            active={editor.isActive({ textAlign: "left" })}
-            onClick={() => editor.chain().focus().setTextAlign("left").run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="alignJustify" />}
-            title="هم‌تراز (Justify)"
-            active={editor.isActive({ textAlign: "justify" })}
-            onClick={() => editor.chain().focus().setTextAlign("justify").run()}
-          />
-          <ToolbarButton
-            label={<span className="text-[10px] font-bold">RTL</span>}
-            title="راست‌به‌چپ (RTL)"
-            active={
-              editor.getAttributes(
-                editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph"
-              ).dir === "rtl"
-            }
-            onClick={() => {
-              const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
-              const current = editor.getAttributes(type).dir;
-              editor.chain().focus().updateAttributes(type, { dir: current === "rtl" ? null : "rtl" }).run();
-            }}
-          />
-          <ToolbarButton
-            label={<span className="text-[10px] font-bold">LTR</span>}
-            title="چپ‌به‌راست (LTR)"
-            active={
-              editor.getAttributes(
-                editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph"
-              ).dir === "ltr"
-            }
-            onClick={() => {
-              const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
-              const current = editor.getAttributes(type).dir;
-              editor.chain().focus().updateAttributes(type, { dir: current === "ltr" ? null : "ltr" }).run();
-            }}
-          />
-          <label
-            className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
-            title="ارتفاع خط"
-          >
-            <EditorIcon name="lineHeight" />
-            <select
-              aria-label="ارتفاع خط"
-              className="cursor-pointer bg-transparent text-xs outline-none"
-              value={String(
+            <ToolbarButton
+              label={<span className="text-[10px] font-bold">LTR</span>}
+              title="چپ‌به‌راست (LTR)"
+              active={
                 editor.getAttributes(
-                  editor.isActive("heading")
+                  editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph"
+                ).dir === "ltr"
+              }
+              onClick={() => {
+                const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
+                const current = editor.getAttributes(type).dir;
+                editor.chain().focus().updateAttributes(type, { dir: current === "ltr" ? null : "ltr" }).run();
+              }}
+            />
+            <label
+              className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+              title="ارتفاع خط"
+            >
+              <EditorIcon name="lineHeight" />
+              <select
+                aria-label="ارتفاع خط"
+                className="cursor-pointer bg-transparent text-xs outline-none"
+                value={String(
+                  editor.getAttributes(
+                    editor.isActive("heading")
+                      ? "heading"
+                      : editor.isActive("codeBlock")
+                        ? "codeBlock"
+                        : "paragraph"
+                  ).lineHeight ?? ""
+                )}
+                onChange={(e) => {
+                  const type = editor.isActive("heading")
                     ? "heading"
                     : editor.isActive("codeBlock")
                       ? "codeBlock"
-                      : "paragraph"
-                ).lineHeight ?? ""
-              )}
-              onChange={(e) => {
-                const type = editor.isActive("heading")
-                  ? "heading"
-                  : editor.isActive("codeBlock")
-                    ? "codeBlock"
-                    : "paragraph";
-                editor
-                  .chain()
-                  .focus()
-                  .updateAttributes(type, { lineHeight: e.target.value || null })
-                  .run();
-              }}
-            >
-              <option value="">خط</option>
-              {["1", "1.25", "1.5", "1.75", "2", "2.5"].map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
-          <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
-          <ToolbarButton
-            label={<EditorIcon name="undo" />}
-            title="واگرد"
-            disabled={!editor.can().undo()}
-            onClick={() => editor.chain().focus().undo().run()}
-          />
-          <ToolbarButton
-            label={<EditorIcon name="redo" />}
-            title="از نو"
-            disabled={!editor.can().redo()}
-            onClick={() => editor.chain().focus().redo().run()}
-          />
+                      : "paragraph";
+                  editor
+                    .chain()
+                    .focus()
+                    .updateAttributes(type, { lineHeight: e.target.value || null })
+                    .run();
+                }}
+              >
+                <option value="">خط</option>
+                {["1", "1.25", "1.5", "1.75", "2", "2.5"].map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </ToolbarGroup>
+          <ToolbarGroup label="تاریخچه">
+            <ToolbarButton
+              label={<EditorIcon name="undo" />}
+              title="واگرد"
+              disabled={!editor.can().undo()}
+              onClick={() => editor.chain().focus().undo().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="redo" />}
+              title="از نو"
+              disabled={!editor.can().redo()}
+              onClick={() => editor.chain().focus().redo().run()}
+            />
+          </ToolbarGroup>
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-zinc-800 dark:text-white">
@@ -1042,5 +1050,17 @@ function ToolbarButton({
     >
       {label}
     </button>
+  );
+}
+
+/** گروه ابزارها با برچسب، شبیه بخش‌بندی نوار Word */
+function ToolbarGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5 rounded-xl border border-gray-100 bg-gray-50/70 px-1.5 pb-0.5 pt-1 dark:border-white/5 dark:bg-white/[0.03]">
+      <div className="flex flex-wrap items-center gap-1">{children}</div>
+      <span className="select-none text-center text-[9px] leading-4 text-zinc-400 dark:text-gray-500">
+        {label}
+      </span>
+    </div>
   );
 }
