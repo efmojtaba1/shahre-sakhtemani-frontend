@@ -871,7 +871,7 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().setTextAlign("justify").run()}
             />
             <ToolbarButton
-              label={<span className="text-[10px] font-bold">RTL</span>}
+              label={<EditorIcon name="directionRtl" />}
               title="راست‌به‌چپ (RTL)"
               active={
                 editor.getAttributes(
@@ -885,7 +885,7 @@ export function AdminArticleEditor({
               }}
             />
             <ToolbarButton
-              label={<span className="text-[10px] font-bold">LTR</span>}
+              label={<EditorIcon name="directionLtr" />}
               title="چپ‌به‌راست (LTR)"
               active={
                 editor.getAttributes(
