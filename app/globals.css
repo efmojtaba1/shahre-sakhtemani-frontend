@@ -1469,7 +1469,7 @@ html.dark .admin-article-editor .tiptap blockquote {
   padding: 1rem;
   color: #e4e4e7;
   font-size: 0.8125rem;
-  line-height: 1.8;
+  line-height: 1.4;
   direction: ltr;
   text-align: left;
 }
@@ -1548,6 +1548,7 @@ html.dark .admin-article-editor .tiptap blockquote {
 }
 .admin-article-editor .tiptap pre {
   margin: 0.5rem 0;
+  line-height: 1.4;
   overflow-x: auto;
   border-radius: 0.75rem;
   background: #27272a;
