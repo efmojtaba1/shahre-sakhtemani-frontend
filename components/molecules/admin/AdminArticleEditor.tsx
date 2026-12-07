@@ -769,7 +769,8 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().deleteColumn().run()}
             />
             <ToolbarButton
-              label="حذف جدول"
+              label={<EditorIcon name="removeTable" />}
+              title="حذف جدول"
               disabled={!editor.isActive("table")}
               onClick={() => editor.chain().focus().deleteTable().run()}
             />
