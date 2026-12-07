@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminCatalogTableActions } from "@/components/molecules/admin/AdminCatalogTableActions";
-import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -28,7 +27,14 @@ import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
 import type { Banner, BannerType } from "@/types/models";
 
 type StatusFilter = "all" | "active" | "inactive";
-const STATUS_FILTERS: readonly StatusFilter[] = ["all", "active", "inactive"] as const;
+
+/** دکمهٔ وضعیت قابل انتخاب/لغو — بدون لیست، هم‌ارتفاع با فیلتر نوع */
+const STATUS_TOGGLE_BASE =
+  "inline-flex h-8 shrink-0 cursor-pointer items-center rounded-lg border px-2.5 text-xs font-dana transition-all";
+const STATUS_TOGGLE_ACTIVE =
+  "border-orange-300/50 bg-orange-300/20 text-orange-300 dark:text-orange-200";
+const STATUS_TOGGLE_IDLE =
+  "border-gray-200 text-zinc-600 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-300 dark:hover:text-orange-200";
 
 /** فیلتر نوع بنر داخل نوار جستجو — هم‌ارتفاع با فیلتر وضعیت */
 const FILTER_SELECT_CLASS =
@@ -73,6 +79,11 @@ export function AdminBannersPanel() {
       onSuccess: () => appToast.success("بنر حذف شد."),
       onError: (e) => appToast.error(e.message),
     });
+  }
+
+  /** کلیک دوباره روی همان وضعیت، فیلتر را برمی‌دارد */
+  function toggleStatus(status: Exclude<StatusFilter, "all">) {
+    setStatusFilter((prev) => (prev === status ? "all" : status));
   }
 
   const columns = [
@@ -184,6 +195,22 @@ export function AdminBannersPanel() {
           placeholderMobile="جستجوی بنر…"
           trailing={
             <>
+              <button
+                type="button"
+                aria-pressed={statusFilter === "active"}
+                onClick={() => toggleStatus("active")}
+                className={`${STATUS_TOGGLE_BASE} ${statusFilter === "active" ? STATUS_TOGGLE_ACTIVE : STATUS_TOGGLE_IDLE}`}
+              >
+                فعال
+              </button>
+              <button
+                type="button"
+                aria-pressed={statusFilter === "inactive"}
+                onClick={() => toggleStatus("inactive")}
+                className={`${STATUS_TOGGLE_BASE} ${statusFilter === "inactive" ? STATUS_TOGGLE_ACTIVE : STATUS_TOGGLE_IDLE}`}
+              >
+                غیرفعال
+              </button>
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value as "all" | BannerType)}
@@ -197,15 +224,6 @@ export function AdminBannersPanel() {
                   </option>
                 ))}
               </select>
-              <AdminPanelSearchStatusFilters<StatusFilter>
-                filters={STATUS_FILTERS}
-                value={statusFilter}
-                onChange={setStatusFilter}
-                getLabel={(f) => (f === "all" ? "همه وضعیت‌ها" : f === "active" ? "فعال" : "غیرفعال")}
-                ariaLabel="وضعیت بنر"
-                // منوی پایین‌افتادنی در همه ویوها — هم‌شکل فیلتر وضعیت محصولات
-                variant="dropdown"
-              />
             </>
           }
         />
