@@ -33,7 +33,6 @@ export function AdminBannerCreatePanel() {
         pending={create.isPending}
         serverError={serverError}
         onSubmit={submit}
-        onCancel={() => router.push("/admin/banners")}
       />
     </div>
   );

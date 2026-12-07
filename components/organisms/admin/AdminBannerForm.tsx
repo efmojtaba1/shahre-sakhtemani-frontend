@@ -13,6 +13,7 @@ import {
   TAB_CONTENT_CLASS,
 } from "@/components/organisms/admin/AdminProductForm";
 import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   BANNER_LOCALES,
   bannerToFormTranslations,
@@ -37,12 +38,6 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-const LOCALE_LABELS: Record<BannerLocale, string> = {
-  fa: "فارسی",
-  en: "انگلیسی",
-  ar: "عربی",
-};
-
 const FIELD_HEIGHT_CLASS = "min-h-[2.625rem]";
 const INPUT_CLASS = `w-full ${FIELD_HEIGHT_CLASS} rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none dark:text-white`;
 const IMAGE_BOX_CLASS =
@@ -55,7 +50,6 @@ interface AdminBannerFormProps {
   pending: boolean;
   serverError: string | null;
   onSubmit: (values: AdminBannerFormValues) => void;
-  onCancel: () => void;
   onBack: () => void;
 }
 
@@ -66,11 +60,14 @@ export function AdminBannerForm({
   pending,
   serverError,
   onSubmit,
-  onCancel,
   onBack,
 }: AdminBannerFormProps) {
+  const { locale } = useLocale();
+  // تب متن‌ها فقط زبان سایت را نشان می‌دهد (بدون سوییچ دستی)
+  const formLocale: BannerLocale = (BANNER_LOCALES as readonly string[]).includes(locale)
+    ? (locale as BannerLocale)
+    : "fa";
   const [activeTab, setActiveTab] = useState<TabId>(1);
-  const [activeLocale, setActiveLocale] = useState<BannerLocale>("fa");
   const [type, setType] = useState<BannerType>(initial?.type ?? "main_slider");
   const [priority, setPriority] = useState(String(initial?.priority ?? 0));
   const [isActive, setIsActive] = useState(initial?.is_active ?? true);
@@ -139,10 +136,8 @@ export function AdminBannerForm({
     if (error) {
       setLocalError(error);
       if (error.includes("تصویر")) setActiveTab(2);
-      else if (error.includes("عنوان")) {
-        setActiveTab(3);
-        setActiveLocale("fa");
-      } else setActiveTab(1);
+      else if (error.includes("عنوان")) setActiveTab(3);
+      else setActiveTab(1);
       return;
     }
 
@@ -217,25 +212,25 @@ export function AdminBannerForm({
         <div className={TAB_CONTENT_CLASS}>
           {activeTab === 1 && (
             <div className={SPECS_TAB_CLASS}>
-              <div className={LABEL_TO_FIELD_CLASS}>
-                <label className={FORM_FIELD_LABEL_CLASS} htmlFor="banner-type">
-                  نوع بنر *
-                </label>
-                <select
-                  id="banner-type"
-                  value={type}
-                  onChange={(e) => setType(e.target.value as BannerType)}
-                  className={INPUT_CLASS}
-                >
-                  {BANNER_TYPE_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div className={LABEL_TO_FIELD_CLASS}>
+                  <label className={FORM_FIELD_LABEL_CLASS} htmlFor="banner-type">
+                    نوع بنر *
+                  </label>
+                  <select
+                    id="banner-type"
+                    value={type}
+                    onChange={(e) => setType(e.target.value as BannerType)}
+                    className={INPUT_CLASS}
+                  >
+                    {BANNER_TYPE_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div className="grid gap-2 sm:grid-cols-2">
                 <div className={LABEL_TO_FIELD_CLASS}>
                   <Input
                     label="اولویت نمایش"
@@ -248,22 +243,31 @@ export function AdminBannerForm({
                     عدد کمتر، زودتر نمایش داده می‌شود.
                   </p>
                 </div>
+
                 <div className={LABEL_TO_FIELD_CLASS}>
                   <span className={FORM_FIELD_LABEL_CLASS}>وضعیت نمایش</span>
+                  {/* هم‌استایل با سوییچ «فروش اعتباری» در فرم محصول */}
                   <button
                     type="button"
                     onClick={() => setIsActive((v) => !v)}
-                    className={`flex ${FIELD_HEIGHT_CLASS} w-full items-center justify-between rounded-xl bg-field px-4 text-sm font-dana text-ink dark:text-white`}
+                    aria-pressed={isActive}
+                    className={`flex ${FIELD_HEIGHT_CLASS} w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 transition-colors ${
+                      isActive
+                        ? "border-orange-300 bg-orange-300/10 dark:border-orange-500/30 dark:bg-orange-500/10"
+                        : "border-gray-100 bg-gray-50/60 dark:border-white/10 dark:bg-zinc-800/40"
+                    }`}
                   >
-                    <span>{isActive ? "فعال — در فروشگاه دیده می‌شود" : "غیرفعال — مخفی"}</span>
+                    <span className="min-w-0 truncate text-xs font-dana-demibold text-zinc-700 dark:text-white">
+                      {isActive ? "فعال — در فروشگاه دیده می‌شود" : "غیرفعال — مخفی"}
+                    </span>
                     <span
                       className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-                        isActive ? "bg-orange-300" : "bg-gray-300 dark:bg-zinc-600"
+                        isActive ? "bg-orange-400" : "bg-gray-300 dark:bg-zinc-600"
                       }`}
                     >
                       <span
                         className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
-                          isActive ? "start-0.5" : "start-[22px]"
+                          isActive ? "left-0.5" : "right-0.5"
                         }`}
                       />
                     </span>
@@ -271,23 +275,25 @@ export function AdminBannerForm({
                 </div>
               </div>
 
-              <div className={LABEL_TO_FIELD_CLASS}>
-                <Input
-                  label="لینک دکمه"
-                  dir="ltr"
-                  value={buttonLink}
-                  onChange={(e) => setButtonLink(e.target.value)}
-                  placeholder="/products یا https://…"
-                />
-              </div>
-              <div className={LABEL_TO_FIELD_CLASS}>
-                <Input
-                  label="آیکون دکمه (اختیاری)"
-                  dir="ltr"
-                  value={buttonIcon}
-                  onChange={(e) => setButtonIcon(e.target.value)}
-                  placeholder="shop"
-                />
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className={LABEL_TO_FIELD_CLASS}>
+                  <Input
+                    label="لینک دکمه"
+                    dir="ltr"
+                    value={buttonLink}
+                    onChange={(e) => setButtonLink(e.target.value)}
+                    placeholder="/products یا https://…"
+                  />
+                </div>
+                <div className={LABEL_TO_FIELD_CLASS}>
+                  <Input
+                    label="آیکون دکمه (اختیاری)"
+                    dir="ltr"
+                    value={buttonIcon}
+                    onChange={(e) => setButtonIcon(e.target.value)}
+                    placeholder="shop"
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -346,45 +352,31 @@ export function AdminBannerForm({
 
           {activeTab === 3 && (
             <div className={SPECS_TAB_CLASS}>
-              <div className="flex gap-1.5">
-                {BANNER_LOCALES.map((locale) => (
-                  <button
-                    key={locale}
-                    type="button"
-                    onClick={() => setActiveLocale(locale)}
-                    className={`flex-1 cursor-pointer rounded-xl px-2 py-1.5 text-center text-xs font-dana-medium transition-all ${
-                      activeLocale === locale ? PRODUCT_TAB_ACTIVE_CLASS : PRODUCT_TAB_IDLE_CLASS
-                    }`}
-                  >
-                    {LOCALE_LABELS[locale]}
-                  </button>
-                ))}
-              </div>
-
+              {/* فقط زبان جاری سایت — بدون سوییچ دستی زبان */}
               <div className={LABEL_TO_FIELD_CLASS}>
                 <Input
-                  label={`عنوان (${LOCALE_LABELS[activeLocale]})${activeLocale === "fa" ? " *" : ""}`}
-                  dir={activeLocale === "fa" || activeLocale === "ar" ? "rtl" : "ltr"}
-                  value={translations[activeLocale].title}
-                  onChange={(e) => patchTranslation(activeLocale, { title: e.target.value })}
+                  label={`عنوان${formLocale === "fa" ? " *" : ""}`}
+                  dir={formLocale === "en" ? "ltr" : "rtl"}
+                  value={translations[formLocale].title}
+                  onChange={(e) => patchTranslation(formLocale, { title: e.target.value })}
                 />
               </div>
               <div className={LABEL_TO_FIELD_CLASS}>
-                <label className={FORM_FIELD_LABEL_CLASS}>توضیحات ({LOCALE_LABELS[activeLocale]})</label>
+                <label className={FORM_FIELD_LABEL_CLASS}>توضیحات</label>
                 <textarea
-                  value={translations[activeLocale].description}
-                  onChange={(e) => patchTranslation(activeLocale, { description: e.target.value })}
+                  value={translations[formLocale].description}
+                  onChange={(e) => patchTranslation(formLocale, { description: e.target.value })}
                   rows={3}
-                  dir={activeLocale === "fa" || activeLocale === "ar" ? "rtl" : "ltr"}
+                  dir={formLocale === "en" ? "ltr" : "rtl"}
                   className="w-full rounded-xl bg-field px-4 py-2 text-sm font-dana text-ink outline-none dark:text-white"
                 />
               </div>
               <div className={LABEL_TO_FIELD_CLASS}>
                 <Input
-                  label={`متن دکمه (${LOCALE_LABELS[activeLocale]})`}
-                  dir={activeLocale === "fa" || activeLocale === "ar" ? "rtl" : "ltr"}
-                  value={translations[activeLocale].buttonText}
-                  onChange={(e) => patchTranslation(activeLocale, { buttonText: e.target.value })}
+                  label="متن دکمه"
+                  dir={formLocale === "en" ? "ltr" : "rtl"}
+                  value={translations[formLocale].buttonText}
+                  onChange={(e) => patchTranslation(formLocale, { buttonText: e.target.value })}
                 />
               </div>
             </div>
@@ -392,7 +384,8 @@ export function AdminBannerForm({
 
           <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3 dark:border-white/10">
             {error && <p className="text-xs font-dana text-red-500">{error}</p>}
-            <div className="flex gap-2">
+            {/* دو دکمه: هر کدام 6fr از 12fr عرض */}
+            <div className={activeTab === 1 ? "flex gap-2" : "grid grid-cols-[6fr_6fr] gap-2"}>
               {activeTab !== 1 && (
                 <button
                   type="button"
@@ -420,13 +413,6 @@ export function AdminBannerForm({
                 </button>
               )}
             </div>
-            <button
-              type="button"
-              onClick={onCancel}
-              className="w-full cursor-pointer py-1 text-center text-xs text-zinc-500 hover:text-zinc-700 dark:text-gray-400 dark:hover:text-white"
-            >
-              انصراف و بازگشت به لیست
-            </button>
           </div>
         </div>
       </div>

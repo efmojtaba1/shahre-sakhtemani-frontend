@@ -46,7 +46,6 @@ export function AdminBannerEditPanel() {
         pending={update.isPending}
         serverError={serverError}
         onSubmit={submit}
-        onCancel={() => router.push("/admin/banners")}
         onBack={() => router.back()}
       />
     </div>
