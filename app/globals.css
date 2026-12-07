@@ -1633,6 +1633,15 @@ html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
   color: #71717a;
 }
 
+/* فونت کد — Fira Code برای خوانایی بهتر کدها */
+.blog-article-html code,
+.blog-article-html pre,
+.admin-article-editor .tiptap code,
+.admin-article-editor .tiptap pre {
+  font-family: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
+}
+
 /* ── ادیتور مقاله: جدول قابل تغییر عرض، آکاردئون، ویدیو، ایموجی ── */
 .admin-article-editor .tiptap .tableWrapper {
   overflow-x: auto;

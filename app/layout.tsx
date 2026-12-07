@@ -8,6 +8,7 @@ import { CartDrawer } from "@/components/layout/CartDrawer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { FetchBackendRewrite } from "@/components/system/FetchBackendRewrite";
 import { SITE_URL, SITE_NAME } from "@/lib/seo";
+import "@fontsource/fira-code/400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

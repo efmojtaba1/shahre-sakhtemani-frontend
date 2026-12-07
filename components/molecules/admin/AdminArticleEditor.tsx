@@ -435,22 +435,31 @@ export function AdminArticleEditor({
               onChange={(e) => editor.chain().focus().setBackgroundColor(e.target.value).run()}
             />
           </label>
-          <label
+                    <ToolbarButton
+            label={<span dir="ltr">A+</span>}
+            title="افزایش اندازه فونت"
+            onClick={() => stepFontSize(1)}
+          />
+          <ToolbarButton
+            label={<span dir="ltr">A−</span>}
+            title="کاهش اندازه فونت"
+            onClick={() => stepFontSize(-1)}
+          />
+<label
             className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
             title="اندازه فونت"
           >
             <EditorIcon name="fontSize" />
             <select
               aria-label="اندازه فونت"
-              className="cursor-pointer bg-transparent text-xs outline-none"
-              value={(editor.getAttributes("textStyle").fontSize as string) ?? ""}
+              className="w-9 cursor-pointer bg-transparent text-xs outline-none"
+              value={(editor.getAttributes("textStyle").fontSize as string) ?? "16px"}
               onChange={(e) => {
                 const value = e.target.value;
                 if (value) editor.chain().focus().setFontSize(value).run();
                 else editor.chain().focus().unsetFontSize().run();
               }}
             >
-              <option value="">پیش‌فرض</option>
               {FONT_SIZES.map((size) => (
                 <option key={size} value={size}>
                   {size.replace("px", "")}
@@ -458,16 +467,6 @@ export function AdminArticleEditor({
               ))}
             </select>
           </label>
-          <ToolbarButton
-            label={<span dir="ltr">A−</span>}
-            title="کاهش اندازه فونت"
-            onClick={() => stepFontSize(-1)}
-          />
-          <ToolbarButton
-            label={<span dir="ltr">A+</span>}
-            title="افزایش اندازه فونت"
-            onClick={() => stepFontSize(1)}
-          />
           <ToolbarButton
             label="حذف رنگ"
             title="حذف رنگ متن و پس‌زمینه"
