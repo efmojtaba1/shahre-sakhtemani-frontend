@@ -1069,10 +1069,14 @@ function ToolbarDropdown({
         aria-expanded={open}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setOpen((prev) => !prev)}
-        className={`${TOOLBAR_BUTTON_CLASS} gap-1 ${open ? TOOLBAR_BUTTON_ACTIVE_CLASS : "bg-gray-100 dark:bg-white/10"}`}
+        className={`${TOOLBAR_BUTTON_CLASS} min-w-16 gap-1 ${open ? TOOLBAR_BUTTON_ACTIVE_CLASS : "bg-gray-200 dark:bg-white/10"}`}
       >
         {icon}
         <span className="min-w-3 text-center text-[11px]">{value}</span>
+        <EditorIcon
+          name="chevronDown"
+          className={`h-3 w-3 transition-transform ${open ? "rotate-180" : ""}`}
+        />
       </button>
       {open && (
         <>
