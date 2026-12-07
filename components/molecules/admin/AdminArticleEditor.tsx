@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { Node } from "@tiptap/core";
+import { Extension, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
@@ -157,6 +157,26 @@ const VideoEmbed = Node.create({
 /** اندازه‌های فونت ادیتور — مشترک بین لیست انتخاب و دکمه‌های A+/A− */
 const FONT_SIZES = ["12px", "14px", "16px", "18px", "20px", "24px", "30px"] as const;
 
+/** ارتفاع خط برای بلوک‌های متنی — در بلاگ با regex محدود سانیتایز می‌شود */
+const LineHeight = Extension.create({
+  name: "lineHeight",
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["paragraph", "heading", "codeBlock"],
+        attributes: {
+          lineHeight: {
+            default: null,
+            parseHTML: (element: HTMLElement) => element.style.lineHeight || null,
+            renderHTML: (attributes: Record<string, unknown>) =>
+              attributes.lineHeight ? { style: `line-height: ${attributes.lineHeight}` } : {},
+          },
+        },
+      },
+    ];
+  },
+});
+
 const EMOJI_PICKER = [
   "😀", "😄", "😁", "😂", "🤣", "😊", "😍", "😎", "🤔", "😅", "🙂", "😉",
   "🥰", "😢", "😭", "😡", "😱", "🤗", "😴", "🤩", "👍", "👎", "👌", "🙏",
@@ -238,8 +258,9 @@ export function AdminArticleEditor({
       DetailsContent,
       Emoji.configure({ emojis: emojiItems, enableEmoticons: true }),
       VideoEmbed,
+      LineHeight,
       ResizableImage,
-      TextAlign.configure({ types: ["heading", "paragraph"] }),
+      TextAlign.configure({ types: ["heading", "paragraph", "codeBlock"] }),
     ],
     content: initialContent,
     editorProps: {
@@ -704,6 +725,50 @@ export function AdminArticleEditor({
             active={editor.isActive({ textAlign: "left" })}
             onClick={() => editor.chain().focus().setTextAlign("left").run()}
           />
+          <ToolbarButton
+            label={<EditorIcon name="alignJustify" />}
+            title="هم‌تراز (Justify)"
+            active={editor.isActive({ textAlign: "justify" })}
+            onClick={() => editor.chain().focus().setTextAlign("justify").run()}
+          />
+          <label
+            className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+            title="ارتفاع خط"
+          >
+            <EditorIcon name="lineHeight" />
+            <select
+              aria-label="ارتفاع خط"
+              className="cursor-pointer bg-transparent text-xs outline-none"
+              value={String(
+                editor.getAttributes(
+                  editor.isActive("heading")
+                    ? "heading"
+                    : editor.isActive("codeBlock")
+                      ? "codeBlock"
+                      : "paragraph"
+                ).lineHeight ?? ""
+              )}
+              onChange={(e) => {
+                const type = editor.isActive("heading")
+                  ? "heading"
+                  : editor.isActive("codeBlock")
+                    ? "codeBlock"
+                    : "paragraph";
+                editor
+                  .chain()
+                  .focus()
+                  .updateAttributes(type, { lineHeight: e.target.value || null })
+                  .run();
+              }}
+            >
+              <option value="">خط</option>
+              {["1", "1.25", "1.5", "1.75", "2", "2.5"].map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
           <ToolbarButton
             label={<EditorIcon name="undo" />}

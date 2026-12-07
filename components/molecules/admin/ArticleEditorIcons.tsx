@@ -138,6 +138,13 @@ const ICONS = {
       <rect x="4" y="19" width="16" height="3" rx="1" fill="currentColor" stroke="none" />
     </>
   ),
+  alignJustify: <path d="M4 6h16M4 10h16M4 14h16M4 18h16" />,
+  lineHeight: (
+    <>
+      <path d="M8 5h13M8 12h13M8 19h13" />
+      <path d="M3 8V4M1.5 5.5L3 4l1.5 1.5M3 16v4M1.5 18.5L3 20l1.5-1.5" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type EditorIconName = keyof typeof ICONS;

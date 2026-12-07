@@ -1454,7 +1454,8 @@ html.dark .admin-article-editor .tiptap blockquote {
 }
 .blog-article-html code {
   border-radius: 0.375rem;
-  background: #ececf5;
+  background: #27272a;
+  color: #e4e4e7;
   padding: 0.1em 0.35em;
   font-size: 0.875em;
   direction: ltr;
@@ -1470,7 +1471,7 @@ html.dark .admin-article-editor .tiptap blockquote {
   font-size: 0.8125rem;
   line-height: 1.8;
   direction: ltr;
-  text-align: start;
+  text-align: left;
 }
 .blog-article-html pre code {
   background: transparent;
@@ -1538,7 +1539,8 @@ html.dark .admin-article-editor .tiptap blockquote {
 }
 .admin-article-editor .tiptap code {
   border-radius: 0.375rem;
-  background: #ececf5;
+  background: #27272a;
+  color: #e4e4e7;
   padding: 0.1em 0.35em;
   font-size: 0.875em;
   direction: ltr;
@@ -1552,7 +1554,7 @@ html.dark .admin-article-editor .tiptap blockquote {
   padding: 0.75rem;
   color: #e4e4e7;
   direction: ltr;
-  text-align: start;
+  text-align: left;
 }
 .admin-article-editor .tiptap pre code {
   background: transparent;
