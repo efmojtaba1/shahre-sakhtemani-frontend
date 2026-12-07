@@ -168,6 +168,7 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
       "*": {
         "text-align": [/^(left|right|center|justify)$/],
         "line-height": [/^\d{1,2}(\.\d{1,2})?$/],
+        "margin-bottom": [/^\d{1,3}(\.\d{1,2})?(px|rem|em)$/],
       },
       img: { width: [/^\d{1,3}%$/] },
       col: { width: [/^\d{1,4}px$/] },

@@ -1331,6 +1331,7 @@ html.dark .admin-finance-ui textarea:focus {
    لینک)؛ اینجا فقط تایپوگرافی همان‌ها تنظیم می‌شود. */
 .admin-article-editor .tiptap {
   min-height: 100%;
+  padding-inline-start: 0.75rem;
 }
 .admin-article-editor .tiptap:focus {
   outline: none;
@@ -1774,7 +1775,55 @@ html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
 .blog-article-html details > div[data-type="detailsContent"] {
   padding-top: 0.5rem;
 }
-html.dark .admin-article-editor .tiptap details summary {
+.blog-article-html details > div[data-type="detailsContent"] {
+  padding-inline-start: 1.125rem;
+}
+/* آکاردئون در ادیتور NodeView است و div رندر می‌شود، نه details */
+.admin-article-editor .tiptap div[data-type="details"] {
+  position: relative;
+  margin: 0.75rem 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+.admin-article-editor .tiptap div[data-type="details"] > button {
+  position: absolute;
+  top: 0.6rem;
+  inset-inline-start: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink-secondary);
+}
+.admin-article-editor .tiptap div[data-type="details"] > button svg {
+  width: 1rem;
+  height: 1rem;
+  transition: transform 0.15s;
+}
+.admin-article-editor .tiptap div[data-type="details"].is-open > button svg {
+  transform: rotate(180deg);
+}
+.admin-article-editor .tiptap div[data-type="details"] summary {
+  padding-inline-start: 1.25rem;
+  list-style: none;
+}
+.admin-article-editor .tiptap div[data-type="details"] summary::-webkit-details-marker {
+  display: none;
+}
+.admin-article-editor .tiptap div[data-type="details"] summary:empty::before {
+  content: "عنوان آکاردئون";
+  color: var(--color-ink-faint);
+}
+.admin-article-editor .tiptap div[data-type="details"] div[data-type="detailsContent"] {
+  padding-inline-start: 1.25rem;
+}
+html.dark .admin-article-editor .tiptap details summary,
+html.dark .admin-article-editor .tiptap div[data-type="details"] summary {
   color: #fff;
 }
 /* وقتی کل جدول رنگ پس‌زمینه دارد، هدرها مانع دیده‌شدنش نشوند */

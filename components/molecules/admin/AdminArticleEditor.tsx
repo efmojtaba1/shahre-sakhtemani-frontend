@@ -247,7 +247,11 @@ const VideoEmbed = Node.create({
         event.stopPropagation();
         handle.setPointerCapture(event.pointerId);
         const container = editor.view.dom;
-        const containerWidth = container.getBoundingClientRect().width;
+        const containerStyle = getComputedStyle(container);
+        const containerWidth =
+          container.clientWidth -
+          Number.parseFloat(containerStyle.paddingLeft) -
+          Number.parseFloat(containerStyle.paddingRight);
         const startWidth = dom.getBoundingClientRect().width;
         const startX = event.clientX;
         const rtl = getComputedStyle(container).direction === "rtl";
@@ -310,6 +314,12 @@ const LineHeight = Extension.create({
             renderHTML: (attributes: Record<string, unknown>) =>
               attributes.lineHeight ? { style: `line-height: ${attributes.lineHeight}` } : {},
           },
+          spaceAfter: {
+            default: null,
+            parseHTML: (element: HTMLElement) => element.style.marginBottom || null,
+            renderHTML: (attributes: Record<string, unknown>) =>
+              attributes.spaceAfter ? { style: `margin-bottom: ${attributes.spaceAfter}` } : {},
+          },
         },
       },
     ];
@@ -338,8 +348,14 @@ const TextDirection = Extension.create({
 
 /** Enter در عنوان آکاردئون: باز کردن آکاردئون و انتقال کرسر به محتوای آن */
 const AccordionSummary = DetailsSummary.extend({
+  content: "inline*",
   addKeyboardShortcuts() {
     return {
+      // hardBreak در نود isolating به‌صورت پیش‌فرض کار نمی‌کند
+      "Shift-Enter": ({ editor }) => {
+        if (editor.state.selection.$from.parent.type.name !== "detailsSummary") return false;
+        return editor.commands.insertContent({ type: "hardBreak" });
+      },
       Enter: ({ editor }) => {
         const { $from } = editor.state.selection;
         if ($from.parent.type.name !== "detailsSummary") return false;
@@ -450,7 +466,13 @@ export function AdminArticleEditor({
       TableRow,
       ColoredTableHeader,
       ColoredTableCell,
-      Details,
+      Details.configure({
+        renderToggleButton: ({ element, isOpen }) => {
+          element.setAttribute("aria-label", isOpen ? "بستن آکاردئون" : "باز کردن آکاردئون");
+          element.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+        },
+      }),
       AccordionSummary,
       DetailsContent,
       Emoji.configure({ emojis: emojiItems, enableEmoticons: true }),
@@ -1080,13 +1102,32 @@ export function AdminArticleEditor({
                       : "paragraph"
                 ).lineHeight ?? "1.5"
               )}
-              options={["1", "1.25", "1.5", "1.75", "2", "2.5"]}
+              options={[
+                "1",
+                "1.25",
+                "1.5",
+                "1.75",
+                "2",
+                "2.5",
+                { value: "space-after-add", label: "فاصله بعد از پاراگراف +" },
+                { value: "space-after-remove", label: "حذف فاصله بعد از پاراگراف" },
+              ]}
               onChange={(value) => {
                 const type = editor.isActive("heading")
                   ? "heading"
                   : editor.isActive("codeBlock")
                     ? "codeBlock"
                     : "paragraph";
+                if (value === "space-after-add" || value === "space-after-remove") {
+                  editor
+                    .chain()
+                    .focus()
+                    .updateAttributes(type, {
+                      spaceAfter: value === "space-after-add" ? "1rem" : "0",
+                    })
+                    .run();
+                  return;
+                }
                 editor.chain().focus().updateAttributes(type, { lineHeight: value }).run();
               }}
             />
@@ -1231,6 +1272,8 @@ function ToolbarGroup({ children }: { children: ReactNode }) {
 }
 
 /** سلکت کوچک نوار ابزار با لیست بازشوندهٔ هم‌عرض و کمی فاصله */
+type ToolbarOption = string | { value: string; label: string };
+
 function ToolbarDropdown({
   icon,
   title,
@@ -1241,7 +1284,7 @@ function ToolbarDropdown({
   icon?: ReactNode;
   title: string;
   value: string;
-  options: readonly string[];
+  options: readonly ToolbarOption[];
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -1272,26 +1315,30 @@ function ToolbarDropdown({
             aria-label={title}
             className="absolute start-0 top-full z-40 mt-1 flex w-full flex-col rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800"
           >
-            {options.map((option) => (
-              <button
-                key={option}
-                type="button"
-                role="option"
-                aria-selected={option === value}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  onChange(option);
-                  setOpen(false);
-                }}
-                className={`cursor-pointer rounded px-1 py-0.5 text-center text-[11px] transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
-                  option === value
-                    ? "bg-orange-300/20 font-bold text-orange-500 dark:text-orange-200"
-                    : "text-zinc-600 dark:text-gray-300"
-                }`}
-              >
-                {option}
-              </button>
-            ))}
+            {options.map((option) => {
+              const optionValue = typeof option === "string" ? option : option.value;
+              const optionLabel = typeof option === "string" ? option : option.label;
+              return (
+                <button
+                  key={optionValue}
+                  type="button"
+                  role="option"
+                  aria-selected={optionValue === value}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    onChange(optionValue);
+                    setOpen(false);
+                  }}
+                  className={`cursor-pointer rounded px-1 py-0.5 text-center text-[11px] transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
+                    optionValue === value
+                      ? "bg-orange-300/20 font-bold text-orange-500 dark:text-orange-200"
+                      : "text-zinc-600 dark:text-gray-300"
+                  }`}
+                >
+                  {optionLabel}
+                </button>
+              );
+            })}
           </span>
         </>
       )}
