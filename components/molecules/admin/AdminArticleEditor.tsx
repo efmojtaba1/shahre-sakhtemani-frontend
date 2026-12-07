@@ -14,6 +14,7 @@ import { Color } from "@tiptap/extension-color";
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import { Emoji, emojis as emojiItems } from "@tiptap/extension-emoji";
 import TextAlign from "@tiptap/extension-text-align";
+import { Selection } from "@tiptap/pm/state";
 import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
 import { EditorIcon } from "./ArticleEditorIcons";
 
@@ -201,6 +202,39 @@ const TextDirection = Extension.create({
   },
 });
 
+/** Enter در عنوان آکاردئون: باز کردن آکاردئون و انتقال کرسر به محتوای آن */
+const AccordionSummary = DetailsSummary.extend({
+  addKeyboardShortcuts() {
+    return {
+      Enter: ({ editor }) => {
+        const { $from } = editor.state.selection;
+        if ($from.parent.type.name !== "detailsSummary") return false;
+        for (let depth = $from.depth; depth > 0; depth -= 1) {
+          const details = $from.node(depth);
+          if (details.type.name !== "details") continue;
+          const detailsPos = $from.before(depth);
+          const contentPos = detailsPos + details.child(0).nodeSize + 2;
+          const dom = editor.view.nodeDOM(detailsPos);
+          if (dom instanceof HTMLElement) {
+            const toggle = dom.querySelector(":scope > button");
+            if (toggle instanceof HTMLElement && !dom.classList.contains("is-open")) {
+              toggle.click();
+            }
+          }
+          const { state } = editor;
+          editor
+            .chain()
+            .focus()
+            .setTextSelection(Selection.near(state.doc.resolve(contentPos), 1))
+            .run();
+          return true;
+        }
+        return false;
+      },
+    };
+  },
+});
+
 const EMOJI_PICKER = [
   "😀", "😄", "😁", "😂", "🤣", "😊", "😍", "😎", "🤔", "😅", "🙂", "😉",
   "🥰", "😢", "😭", "😡", "😱", "🤗", "😴", "🤩", "👍", "👎", "👌", "🙏",
@@ -283,7 +317,7 @@ export function AdminArticleEditor({
       ColoredTableHeader,
       ColoredTableCell,
       Details,
-      DetailsSummary,
+      AccordionSummary,
       DetailsContent,
       Emoji.configure({ emojis: emojiItems, enableEmoticons: true }),
       VideoEmbed,
@@ -390,12 +424,6 @@ export function AdminArticleEditor({
               title="زیرتیتر"
               active={editor.isActive("heading", { level: 3 })}
               onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-            />
-            <ToolbarButton
-              label="H4"
-              title="تیتر کوچک"
-              active={editor.isActive("heading", { level: 4 })}
-              onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
             />
           </ToolbarGroup>
           <ToolbarGroup>
@@ -652,11 +680,34 @@ export function AdminArticleEditor({
               label={<EditorIcon name="accordion" />}
               title={editor.isActive("details") ? "حذف آکاردئون" : "آکاردئون"}
               active={editor.isActive("details")}
-              onClick={() =>
-                editor.isActive("details")
-                  ? editor.chain().focus().unsetDetails().run()
-                  : editor.chain().focus().setDetails().run()
-              }
+              onClick={() => {
+                if (editor.isActive("details")) {
+                  editor.chain().focus().unsetDetails().run();
+                  return;
+                }
+                editor.chain().focus().setDetails().run();
+                const { $from } = editor.state.selection;
+                for (let depth = $from.depth; depth > 0; depth -= 1) {
+                  const details = $from.node(depth);
+                  if (details.type.name !== "details") continue;
+                  const detailsPos = $from.before(depth);
+                  const contentPos = detailsPos + details.child(0).nodeSize + 2;
+                  const dom = editor.view.nodeDOM(detailsPos);
+                  if (dom instanceof HTMLElement) {
+                    const toggle = dom.querySelector(":scope > button");
+                    if (toggle instanceof HTMLElement && !dom.classList.contains("is-open")) {
+                      toggle.click();
+                    }
+                  }
+                  const { state } = editor;
+                  editor
+                    .chain()
+                    .focus()
+                    .setTextSelection(Selection.near(state.doc.resolve(contentPos), 1))
+                    .run();
+                  break;
+                }
+              }}
             />
           </ToolbarGroup>
           <ToolbarGroup>
