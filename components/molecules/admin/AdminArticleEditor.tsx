@@ -115,6 +115,33 @@ function toEmbedUrl(raw: string): string | null {
   return value;
 }
 
+/** آیکون پخش روی قاب ویدیو */
+const PLAY_ICON =
+  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>';
+
+/** تصویر بندانگشتی یوتیوب از آدرس embed */
+function youtubeThumbnail(src: string | null): string | null {
+  if (!src) return null;
+  const match = src.match(/(?:youtube(?:-nocookie)?\.com\/embed\/|youtu\.be\/)([\w-]{6,})/);
+  return match ? `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg` : null;
+}
+
+/** آدرس پخش خودکار با کلیک روی دکمهٔ play */
+function autoplayUrl(src: string | null): string {
+  if (!src) return "";
+  try {
+    const url = new URL(src, window.location.href);
+    if (url.hostname.endsWith("youtube.com") || url.hostname.endsWith("youtube-nocookie.com")) {
+      url.searchParams.set("autoplay", "1");
+    } else if (url.hostname.endsWith("aparat.com")) {
+      url.searchParams.set("autoplay", "true");
+    }
+    return url.toString();
+  } catch {
+    return src;
+  }
+}
+
 /** ویدیوی جاسازی‌شده — خروجی HTML همان iframe است که بلاگ سانیتایز می‌کند */
 const VideoEmbed = Node.create({
   name: "videoEmbed",
@@ -142,7 +169,11 @@ const VideoEmbed = Node.create({
   renderHTML({ HTMLAttributes }) {
     return [
       "div",
-      { "data-video-embed": "", class: "video-embed" },
+      {
+        "data-video-embed": "",
+        class: "video-embed",
+        ...(HTMLAttributes.style ? { style: HTMLAttributes.style } : {}),
+      },
       [
         "iframe",
         {
@@ -155,6 +186,109 @@ const VideoEmbed = Node.create({
         },
       ],
     ];
+  },
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      let currentNode = node;
+      const dom = document.createElement("div");
+      dom.className = "video-embed";
+      dom.setAttribute("data-video-embed", "");
+
+      const applyWidth = () => {
+        const width = currentNode.attrs.width as string | null;
+        dom.style.width = width ?? "";
+      };
+      applyWidth();
+
+      const poster = document.createElement("div");
+      poster.className = "video-embed-poster";
+      const thumbnail = youtubeThumbnail(node.attrs.src as string | null);
+      if (thumbnail) poster.style.backgroundImage = `url("${thumbnail}")`;
+      const play = document.createElement("button");
+      play.type = "button";
+      play.className = "video-embed-play";
+      play.setAttribute("aria-label", "پخش ویدیو");
+      play.innerHTML = PLAY_ICON;
+      poster.append(play);
+      dom.append(poster);
+
+      const select = () => {
+        const pos = typeof getPos === "function" ? getPos() : undefined;
+        if (typeof pos === "number") editor.commands.setNodeSelection(pos);
+      };
+
+      poster.addEventListener("mousedown", (event) => {
+        if (event.target instanceof Element && event.target.closest(".video-embed-play")) return;
+        event.preventDefault();
+        select();
+      });
+
+      play.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (!poster.isConnected) return;
+        const iframe = document.createElement("iframe");
+        iframe.src = autoplayUrl(currentNode.attrs.src as string | null);
+        iframe.setAttribute("frameborder", "0");
+        iframe.setAttribute(
+          "allow",
+          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        );
+        iframe.setAttribute("allowfullscreen", "true");
+        poster.replaceWith(iframe);
+      });
+
+      /** دستهٔ تغییر عرض — هر جا روی قاب، حتی هنگام پخش */
+      const handle = document.createElement("span");
+      handle.className = "video-embed-resize";
+      handle.setAttribute("aria-hidden", "true");
+      dom.append(handle);
+      handle.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        handle.setPointerCapture(event.pointerId);
+        const container = editor.view.dom;
+        const containerWidth = container.getBoundingClientRect().width;
+        const startWidth = dom.getBoundingClientRect().width;
+        const startX = event.clientX;
+        const rtl = getComputedStyle(container).direction === "rtl";
+        let percent = Math.round((startWidth / containerWidth) * 100);
+        const onMove = (moveEvent: PointerEvent) => {
+          const delta = rtl ? startX - moveEvent.clientX : moveEvent.clientX - startX;
+          percent = Math.min(100, Math.max(10, Math.round(((startWidth + delta) / containerWidth) * 100)));
+          dom.style.width = `${percent}%`;
+        };
+        const onUp = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          const pos = typeof getPos === "function" ? getPos() : undefined;
+          if (typeof pos === "number") {
+            const tr = editor.state.tr.setNodeMarkup(pos, undefined, {
+              ...currentNode.attrs,
+              width: `${percent}%`,
+            });
+            editor.view.dispatch(tr);
+          }
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+
+      return {
+        dom,
+        update(updatedNode) {
+          if (updatedNode.type !== node.type) return false;
+          currentNode = updatedNode;
+          applyWidth();
+          return true;
+        },
+        selectNode() {
+          dom.classList.add("is-selected");
+        },
+        deselectNode() {
+          dom.classList.remove("is-selected");
+        },
+      };
+    };
   },
 });
 
