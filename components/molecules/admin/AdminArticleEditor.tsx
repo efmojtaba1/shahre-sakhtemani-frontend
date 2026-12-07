@@ -18,9 +18,9 @@ import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
 import { EditorIcon } from "./ArticleEditorIcons";
 
 const TOOLBAR_BUTTON_CLASS =
-  "cursor-pointer rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
+  "flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md px-1 text-xs font-dana text-zinc-500 transition-colors hover:bg-gray-100 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300";
 const TOOLBAR_BUTTON_ACTIVE_CLASS =
-  "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200";
+  "bg-orange-300/20 text-orange-500 dark:bg-orange-300/10 dark:text-orange-200";
 const TOOLBAR_SEPARATOR_CLASS =
   "mx-0.5 h-5 w-px shrink-0 self-center bg-gray-200 dark:bg-white/10";
 
@@ -379,7 +379,7 @@ export function AdminArticleEditor({
   return (
     <div className={`admin-article-editor flex min-h-0 flex-1 flex-col ${className ?? ""}`}>
       {editor && (
-        <div className="flex flex-wrap items-start gap-1.5 pb-2" role="toolbar" aria-label="ابزارهای متن مقاله">
+        <div className="flex flex-wrap items-start gap-1 pb-2" role="toolbar" aria-label="ابزارهای متن مقاله">
           <ToolbarGroup label="تیتر">
             <ToolbarButton
               label="H2"
@@ -438,7 +438,7 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().toggleHighlight().run()}
             />
             <label
-              className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+              className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
               title="رنگ متن"
             >
               رنگ متن
@@ -451,7 +451,7 @@ export function AdminArticleEditor({
               />
             </label>
             <label
-              className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+              className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
               title="رنگ پس‌زمینهٔ متن"
             >
               <EditorIcon name="backgroundColor" />
@@ -474,7 +474,7 @@ export function AdminArticleEditor({
               onClick={() => stepFontSize(-1)}
             />
   <label
-              className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+              className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
               title="اندازه فونت"
             >
               <EditorIcon name="fontSize" />
@@ -586,7 +586,7 @@ export function AdminArticleEditor({
                   aria-label="عرض دلخواه تصویر (درصد)"
                   title="عرض دلخواه تصویر (درصد)"
                   placeholder="٪"
-                  className="w-16 rounded-lg border border-gray-200 px-1.5 py-1 text-xs text-zinc-600 dark:border-white/10 dark:text-gray-300 dark:bg-transparent"
+                  className="w-12 rounded-md border border-gray-200 px-1 py-0.5 text-xs text-zinc-600 dark:border-white/10 dark:text-gray-300 dark:bg-transparent"
                   value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || ""}
                   onChange={(e) => {
                     const value = Math.min(100, Math.max(10, Number(e.target.value)));
@@ -623,7 +623,7 @@ export function AdminArticleEditor({
                   aria-label="عرض دلخواه ویدیو (درصد)"
                   title="عرض دلخواه ویدیو (درصد)"
                   placeholder="٪"
-                  className="w-16 rounded-lg border border-gray-200 px-1.5 py-1 text-xs text-zinc-600 dark:border-white/10 dark:text-gray-300 dark:bg-transparent"
+                  className="w-12 rounded-md border border-gray-200 px-1 py-0.5 text-xs text-zinc-600 dark:border-white/10 dark:text-gray-300 dark:bg-transparent"
                   value={
                     Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || ""
                   }
@@ -775,7 +775,7 @@ export function AdminArticleEditor({
             {editor.isActive("table") && (
               <>
                 <label
-                  className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+                  className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
                   title="پس‌زمینهٔ خانهٔ جدول"
                 >
                   پس‌زمینه
@@ -792,7 +792,7 @@ export function AdminArticleEditor({
                   />
                 </label>
                 <label
-                  className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+                  className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
                   title="رنگ بوردر خانهٔ جدول"
                 >
                   بوردر
@@ -809,7 +809,7 @@ export function AdminArticleEditor({
                   />
                 </label>
                 <label
-                  className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+                  className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
                   title="رنگ پس‌زمینهٔ جدول"
                 >
                   رنگ جدول
@@ -885,7 +885,7 @@ export function AdminArticleEditor({
               }}
             />
             <label
-              className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"
+              className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
               title="ارتفاع خط"
             >
               <EditorIcon name="lineHeight" />
@@ -1056,9 +1056,9 @@ function ToolbarButton({
 /** گروه ابزارها با برچسب، شبیه بخش‌بندی نوار Word */
 function ToolbarGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-xl border border-gray-100 bg-gray-50/70 px-1.5 pb-0.5 pt-1 dark:border-white/5 dark:bg-white/[0.03]">
-      <div className="flex flex-wrap items-center gap-1">{children}</div>
-      <span className="select-none text-center text-[9px] leading-4 text-zinc-400 dark:text-gray-500">
+    <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 px-1 pb-0 pt-0.5 dark:border-white/5 dark:bg-white/[0.03]">
+      <div className="flex flex-wrap items-center gap-0.5">{children}</div>
+      <span className="select-none text-center text-[9px] leading-3 text-zinc-400 dark:text-gray-500">
         {label}
       </span>
     </div>
