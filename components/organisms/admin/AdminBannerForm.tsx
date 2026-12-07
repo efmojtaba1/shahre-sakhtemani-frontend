@@ -37,7 +37,6 @@ import type { Banner, BannerType } from "@/types/models";
 const TABS = [
   { id: 1, label: "مشخصات", mobile: "مشخصات" },
   { id: 2, label: "تصویر", mobile: "تصویر" },
-  { id: 3, label: "متن‌ها", mobile: "متن‌ها" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -126,7 +125,6 @@ export function AdminBannerForm({
     if (error) {
       setLocalError(error);
       if (error.includes("تصویر")) setActiveTab(2);
-      else if (error.includes("عنوان")) setActiveTab(3);
       else setActiveTab(1);
       return;
     }
@@ -268,6 +266,34 @@ export function AdminBannerForm({
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className={LABEL_TO_FIELD_CLASS}>
                   <Input
+                    label={`عنوان${formLocale === "fa" ? " *" : ""}`}
+                    dir={formLocale === "en" ? "ltr" : "rtl"}
+                    value={translations[formLocale].title}
+                    onChange={(e) => patchTranslation(formLocale, { title: e.target.value })}
+                  />
+                </div>
+                <div className={LABEL_TO_FIELD_CLASS}>
+                  <Input
+                    label="متن دکمه"
+                    dir={formLocale === "en" ? "ltr" : "rtl"}
+                    value={translations[formLocale].buttonText}
+                    onChange={(e) => patchTranslation(formLocale, { buttonText: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className={LABEL_TO_FIELD_CLASS}>
+                <label className={FORM_FIELD_LABEL_CLASS}>توضیحات</label>
+                <textarea
+                  value={translations[formLocale].description}
+                  onChange={(e) => patchTranslation(formLocale, { description: e.target.value })}
+                  rows={3}
+                  dir={formLocale === "en" ? "ltr" : "rtl"}
+                  className="w-full rounded-xl bg-field px-4 py-2 text-sm font-dana text-ink outline-none dark:text-white"
+                />
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className={LABEL_TO_FIELD_CLASS}>
+                  <Input
                     label="لینک دکمه"
                     dir="ltr"
                     value={buttonLink}
@@ -357,39 +383,6 @@ export function AdminBannerForm({
             </div>
           )}
 
-          {activeTab === 3 && (
-            <div className={SPECS_TAB_CLASS}>
-              {/* فقط زبان جاری سایت — بدون سوییچ دستی زبان */}
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div className={LABEL_TO_FIELD_CLASS}>
-                  <Input
-                    label={`عنوان${formLocale === "fa" ? " *" : ""}`}
-                    dir={formLocale === "en" ? "ltr" : "rtl"}
-                    value={translations[formLocale].title}
-                    onChange={(e) => patchTranslation(formLocale, { title: e.target.value })}
-                  />
-                </div>
-                <div className={LABEL_TO_FIELD_CLASS}>
-                  <Input
-                    label="متن دکمه"
-                    dir={formLocale === "en" ? "ltr" : "rtl"}
-                    value={translations[formLocale].buttonText}
-                    onChange={(e) => patchTranslation(formLocale, { buttonText: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div className={LABEL_TO_FIELD_CLASS}>
-                <label className={FORM_FIELD_LABEL_CLASS}>توضیحات</label>
-                <textarea
-                  value={translations[formLocale].description}
-                  onChange={(e) => patchTranslation(formLocale, { description: e.target.value })}
-                  rows={3}
-                  dir={formLocale === "en" ? "ltr" : "rtl"}
-                  className="w-full rounded-xl bg-field px-4 py-2 text-sm font-dana text-ink outline-none dark:text-white"
-                />
-              </div>
-            </div>
-          )}
 
           <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3 dark:border-white/10">
             {error && <p className="text-xs font-dana text-red-500">{error}</p>}
