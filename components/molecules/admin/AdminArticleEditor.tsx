@@ -14,9 +14,10 @@ import { Color } from "@tiptap/extension-color";
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import { Emoji, emojis as emojiItems } from "@tiptap/extension-emoji";
 import TextAlign from "@tiptap/extension-text-align";
-import { NodeSelection, Selection } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, Selection } from "@tiptap/pm/state";
 import { TableMap, cellAround, columnResizingPluginKey } from "@tiptap/pm/tables";
-import type { EditorView } from "@tiptap/pm/view";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import CodeBlock from "@tiptap/extension-code-block";
 import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
 import { EditorIcon } from "./ArticleEditorIcons";
 
@@ -547,6 +548,64 @@ function rtlColumnResizeMouseDown(view: EditorView, event: MouseEvent): boolean 
   return true;
 }
 
+const COPY_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const COPIED_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+/** دکمهٔ کپی در گوشهٔ بالا-راست هر بلوک کد (دکوراسیون است و در HTML خروجی نیست) */
+function codeBlockCopyPlugin() {
+  return new Plugin({
+    props: {
+      decorations(state) {
+        const widgets: Decoration[] = [];
+        state.doc.descendants((node, pos) => {
+          if (node.type.spec.code !== true) return;
+          widgets.push(
+            Decoration.widget(
+              pos + 1,
+              () => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "code-block-copy";
+                button.contentEditable = "false";
+                button.setAttribute("aria-label", "کپی کد");
+                button.innerHTML = COPY_ICON;
+                // انتخاب متن دست نخورد
+                button.addEventListener("mousedown", (event) => event.preventDefault());
+                button.addEventListener("click", (event) => {
+                  event.preventDefault();
+                  const pre = button.closest("pre");
+                  const text =
+                    pre?.querySelector("code")?.textContent ?? pre?.textContent ?? "";
+                  void navigator.clipboard.writeText(text);
+                  button.innerHTML = COPIED_ICON;
+                  button.classList.add("is-copied");
+                  window.setTimeout(() => {
+                    button.innerHTML = COPY_ICON;
+                    button.classList.remove("is-copied");
+                  }, 1500);
+                });
+                return button;
+              },
+              { side: -1 },
+            ),
+          );
+        });
+        return DecorationSet.create(state.doc, widgets);
+      },
+    },
+  });
+}
+
+/** بلوک کد: دکمهٔ کپی + اجازهٔ رنگ/استایل متن داخل کد */
+const ArticleCodeBlock = CodeBlock.extend({
+  marks: "textStyle",
+  addProseMirrorPlugins() {
+    return [codeBlockCopyPlugin()];
+  },
+});
+
 interface AdminArticleEditorProps {
   /** HTML ادیتور یا مارک‌داون قدیمی — مارک‌داون فقط یک‌بار هنگام باز شدن تبدیل می‌شود */
   value: string;
@@ -590,7 +649,8 @@ export function AdminArticleEditor({
     extensions: [
       // همهٔ بلوک‌های پایه (بولد…لیست‌ها…لینک) از StarterKit؛ تیتر فقط H2..H4
       // چون H1 عنوان خود مقاله است
-      StarterKit.configure({ heading: { levels: [2, 3, 4] } }),
+      StarterKit.configure({ heading: { levels: [2, 3, 4] }, codeBlock: false }),
+      ArticleCodeBlock,
       Placeholder.configure({ placeholder: placeholder ?? "" }),
       TaskList,
       TaskItem.configure({ nested: true }),

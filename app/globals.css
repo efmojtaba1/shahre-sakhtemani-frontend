@@ -1548,6 +1548,7 @@ html.dark .admin-article-editor .tiptap blockquote {
   unicode-bidi: isolate;
 }
 .admin-article-editor .tiptap pre {
+  position: relative;
   margin: 0.5rem 0;
   line-height: 1.4;
   overflow-x: auto;
@@ -1557,6 +1558,32 @@ html.dark .admin-article-editor .tiptap blockquote {
   color: #e4e4e7;
   direction: ltr;
   text-align: left;
+}
+/* دکمهٔ کپی بلوک کد */
+.admin-article-editor .tiptap .code-block-copy {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: rgb(255 255 255 / 0.12);
+  color: #e4e4e7;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.15s, background 0.15s;
+}
+.admin-article-editor .tiptap .code-block-copy:hover {
+  opacity: 1;
+  background: rgb(255 255 255 / 0.2);
+}
+.admin-article-editor .tiptap .code-block-copy.is-copied {
+  color: #4ade80;
 }
 
 /* بلوک کد پیش‌فرض چپ‌چین است، مگر کاربر جهت را تغییر دهد */
