@@ -14,7 +14,7 @@ import { Color } from "@tiptap/extension-color";
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import { Emoji, emojis as emojiItems } from "@tiptap/extension-emoji";
 import TextAlign from "@tiptap/extension-text-align";
-import { Selection } from "@tiptap/pm/state";
+import { NodeSelection, Selection } from "@tiptap/pm/state";
 import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
 import { EditorIcon } from "./ArticleEditorIcons";
 
@@ -319,6 +319,12 @@ const LineHeight = Extension.create({
             parseHTML: (element: HTMLElement) => element.style.marginBottom || null,
             renderHTML: (attributes: Record<string, unknown>) =>
               attributes.spaceAfter ? { style: `margin-bottom: ${attributes.spaceAfter}` } : {},
+          },
+          fontSize: {
+            default: null,
+            parseHTML: (element: HTMLElement) => element.style.fontSize || null,
+            renderHTML: (attributes: Record<string, unknown>) =>
+              attributes.fontSize ? { style: `font-size: ${attributes.fontSize}` } : {},
           },
         },
       },
@@ -965,6 +971,49 @@ export function AdminArticleEditor({
               title="حذف جدول"
               disabled={!editor.isActive("table")}
               onClick={() => editor.chain().focus().deleteTable().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="tableCaption" />}
+              title="عنوان جدول"
+              disabled={!editor.isActive("table")}
+              onClick={() => {
+                const { selection } = editor.state;
+                let tablePos: number | null = null;
+                if (selection instanceof NodeSelection && selection.node.type.name === "table") {
+                  tablePos = selection.from;
+                } else {
+                  const $from = selection.$from;
+                  for (let depth = $from.depth; depth > 0; depth -= 1) {
+                    if ($from.node(depth).type.name === "table") {
+                      tablePos = $from.before(depth);
+                      break;
+                    }
+                  }
+                }
+                if (tablePos === null) return;
+                const existing =
+                  tablePos > 0 ? editor.state.doc.resolve(tablePos).nodeBefore : null;
+                if (existing?.type.name === "paragraph" && existing.attrs.fontSize === "12px") {
+                  const start = tablePos - existing.nodeSize + 1;
+                  editor
+                    .chain()
+                    .focus()
+                    .setTextSelection({ from: start, to: start + existing.content.size })
+                    .run();
+                  return;
+                }
+                const caption = "عنوان جدول";
+                editor
+                  .chain()
+                  .focus()
+                  .insertContentAt(tablePos, {
+                    type: "paragraph",
+                    attrs: { textAlign: "center", fontSize: "12px", spaceAfter: "0.5rem" },
+                    content: [{ type: "text", text: caption }],
+                  })
+                  .setTextSelection({ from: tablePos + 1, to: tablePos + 1 + caption.length })
+                  .run();
+              }}
             />
             <ToolbarButton
               label={<EditorIcon name="mergeCells" />}
