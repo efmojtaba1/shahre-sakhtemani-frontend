@@ -1557,6 +1557,19 @@ html.dark .admin-article-editor .tiptap blockquote {
   direction: ltr;
   text-align: left;
 }
+
+/* بلوک کد پیش‌فرض چپ‌چین است، مگر کاربر جهت را تغییر دهد */
+.blog-article-html pre[dir="rtl"],
+.admin-article-editor .tiptap pre[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+}
+
+.blog-article-html pre[dir="ltr"],
+.admin-article-editor .tiptap pre[dir="ltr"] {
+  direction: ltr;
+  text-align: left;
+}
 .admin-article-editor .tiptap pre code {
   background: transparent;
   padding: 0;

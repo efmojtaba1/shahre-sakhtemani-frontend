@@ -183,6 +183,26 @@ const LineHeight = Extension.create({
   },
 });
 
+/** جهت بلوک متن (RTL/LTR) روی پاراگراف/تیتر/بلوک کد */
+const TextDirection = Extension.create({
+  name: "textDirection",
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["paragraph", "heading", "codeBlock", "blockquote"],
+        attributes: {
+          dir: {
+            default: null,
+            parseHTML: (element: HTMLElement) => element.getAttribute("dir"),
+            renderHTML: (attributes: Record<string, unknown>) =>
+              attributes.dir ? { dir: attributes.dir } : {},
+          },
+        },
+      },
+    ];
+  },
+});
+
 const EMOJI_PICKER = [
   "😀", "😄", "😁", "😂", "🤣", "😊", "😍", "😎", "🤔", "😅", "🙂", "😉",
   "🥰", "😢", "😭", "😡", "😱", "🤗", "😴", "🤩", "👍", "👎", "👌", "🙏",
@@ -241,6 +261,7 @@ export function AdminArticleEditor({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
   const [showTableGrid, setShowTableGrid] = useState(false);
+
   const [tableGrid, setTableGrid] = useState({ rows: 0, cols: 0 });
   const [showTableModal, setShowTableModal] = useState(false);
   const [tableSize, setTableSize] = useState({ rows: 3, cols: 3 });
@@ -269,6 +290,7 @@ export function AdminArticleEditor({
       Emoji.configure({ emojis: emojiItems, enableEmoticons: true }),
       VideoEmbed,
       LineHeight,
+      TextDirection,
       ResizableImage,
       TextAlign.configure({ types: ["heading", "paragraph", "codeBlock"] }),
     ],
@@ -827,6 +849,34 @@ export function AdminArticleEditor({
             title="هم‌تراز (Justify)"
             active={editor.isActive({ textAlign: "justify" })}
             onClick={() => editor.chain().focus().setTextAlign("justify").run()}
+          />
+          <ToolbarButton
+            label={<span className="text-[10px] font-bold">RTL</span>}
+            title="راست‌به‌چپ (RTL)"
+            active={
+              editor.getAttributes(
+                editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph"
+              ).dir === "rtl"
+            }
+            onClick={() => {
+              const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
+              const current = editor.getAttributes(type).dir;
+              editor.chain().focus().updateAttributes(type, { dir: current === "rtl" ? null : "rtl" }).run();
+            }}
+          />
+          <ToolbarButton
+            label={<span className="text-[10px] font-bold">LTR</span>}
+            title="چپ‌به‌راست (LTR)"
+            active={
+              editor.getAttributes(
+                editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph"
+              ).dir === "ltr"
+            }
+            onClick={() => {
+              const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
+              const current = editor.getAttributes(type).dir;
+              editor.chain().focus().updateAttributes(type, { dir: current === "ltr" ? null : "ltr" }).run();
+            }}
           />
           <label
             className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 px-1.5 py-1 text-xs font-dana text-zinc-600 dark:border-white/10 dark:text-gray-300"

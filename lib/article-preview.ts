@@ -35,6 +35,8 @@ const PREVIEW_STYLES = `
   .article code { direction: ltr; unicode-bidi: isolate; background: #27272a; color: #e4e4e7; border-radius: .375rem; padding: .1em .35em; font-family: "Fira Code", ui-monospace, Consolas, monospace; font-size: .875em; }
   .article pre { direction: ltr; text-align: left; background: #27272a; color: #e4e4e7; border-radius: 16px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.4; }
   .article pre code { background: transparent; padding: 0; color: inherit; }
+  .article pre[dir="rtl"] { direction: rtl; text-align: right; }
+  .article pre[dir="ltr"] { direction: ltr; text-align: left; }
   .article hr { border: 0; border-top: 1px solid #c9c9e2; margin: 1.75rem 0; }
   .article img { border-radius: 16px; max-width: 100%; height: auto; margin-bottom: 1.25rem; }
   .article table { border-collapse: collapse; width: 100%; margin-bottom: 1.25rem; font-size: 14px; display: block; overflow-x: auto; }

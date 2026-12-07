@@ -137,6 +137,8 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
       "img", "label", "span", "input", "div", "details", "summary", "iframe",
     ],
     allowedAttributes: {
+      // جهت متن (RTL/LTR) روی هر تگ بی‌خطر است
+      "*": ["dir"],
       a: ["href", "title"],
       img: ["src", "alt", "title"],
       th: ["colspan", "rowspan", "style"],
