@@ -76,7 +76,7 @@ const WORDS_PER_MINUTE = 200;
 
 /** هم‌ارتفاع با پیکرهای تاریخ/ساعت همان تب (۴۲px) — پدینگ از SPECS_TAB_CLASS می‌آید */
 const FIELD_HEIGHT_CLASS = "min-h-[2.625rem]";
-const INPUT_CLASS = `w-full ${FIELD_HEIGHT_CLASS} rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none dark:text-white`;
+const INPUT_CLASS = `w-full ${FIELD_HEIGHT_CLASS} rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none dark:border-white/20 dark:bg-zinc-800 dark:text-white`;
 /** ابعاد تریگر تاریخ/ساعت — دقیقاً هم‌ارتفاع فیلدهای متنی همان تب؛ فونت یک پله بزرگ‌تر چون عدد فارسی ریزتر دیده می‌شود */
 const DATE_TIME_TRIGGER_SIZE_CLASS =
   "min-h-[2.625rem] rounded-xl px-4 text-base pe-10";

@@ -881,7 +881,7 @@ export function AdminArticleEditor({
           />
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-field dark:border-white/10 dark:bg-zinc-800 dark:text-white">
+      <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-zinc-800 dark:text-white">
         <EditorContent editor={editor} className="h-full" />
       </div>
       {showTableModal && (
