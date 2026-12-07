@@ -733,22 +733,38 @@ export function AdminArticleEditor({
               )}
             </span>
             <ToolbarButton
-              label="+سطر"
+              label={<EditorIcon name="addRowTop" />}
+              title="افزودن سطر از بالا"
+              disabled={!editor.isActive("table")}
+              onClick={() => editor.chain().focus().addRowBefore().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="addRowBottom" />}
+              title="افزودن سطر از پایین"
               disabled={!editor.isActive("table")}
               onClick={() => editor.chain().focus().addRowAfter().run()}
             />
             <ToolbarButton
               label="−سطر"
+              title="حذف سطر"
               disabled={!editor.isActive("table")}
               onClick={() => editor.chain().focus().deleteRow().run()}
             />
             <ToolbarButton
-              label="+ستون"
+              label={<EditorIcon name="addColumnRight" />}
+              title="افزودن ستون از راست"
+              disabled={!editor.isActive("table")}
+              onClick={() => editor.chain().focus().addColumnBefore().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="addColumnLeft" />}
+              title="افزودن ستون از چپ"
               disabled={!editor.isActive("table")}
               onClick={() => editor.chain().focus().addColumnAfter().run()}
             />
             <ToolbarButton
               label="−ستون"
+              title="حذف ستون"
               disabled={!editor.isActive("table")}
               onClick={() => editor.chain().focus().deleteColumn().run()}
             />
