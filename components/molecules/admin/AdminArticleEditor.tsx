@@ -240,6 +240,10 @@ export function AdminArticleEditor({
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
+  const [showTableGrid, setShowTableGrid] = useState(false);
+  const [tableGrid, setTableGrid] = useState({ rows: 0, cols: 0 });
+  const [showTableModal, setShowTableModal] = useState(false);
+  const [tableSize, setTableSize] = useState({ rows: 3, cols: 3 });
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -647,13 +651,61 @@ export function AdminArticleEditor({
             }
           />
           <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
-          <ToolbarButton
-            label={<EditorIcon name="table" />}
-            title="درج جدول"
-            onClick={() =>
-              editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
-            }
-          />
+          <span
+            className="relative inline-flex"
+            onMouseEnter={() => setShowTableGrid(true)}
+            onMouseLeave={() => setShowTableGrid(false)}
+          >
+            <ToolbarButton
+              label={<EditorIcon name="table" />}
+              title="درج جدول"
+              onClick={() => {
+                setShowTableGrid(false);
+                setShowTableModal(true);
+              }}
+            />
+            {showTableGrid && (
+              <div className="absolute start-0 top-full z-30 mt-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+                <div
+                  className="grid gap-[2px]"
+                  style={{ gridTemplateColumns: "repeat(10, 1.1rem)" }}
+                  onMouseLeave={() => setTableGrid({ rows: 0, cols: 0 })}
+                >
+                  {Array.from({ length: 80 }).map((_, index) => {
+                    const row = Math.floor(index / 10) + 1;
+                    const col = (index % 10) + 1;
+                    const active = row <= tableGrid.rows && col <= tableGrid.cols;
+                    return (
+                      <button
+                        key={index}
+                        type="button"
+                        aria-label={`جدول ${row} در ${col}`}
+                        className={`h-[1.1rem] w-[1.1rem] rounded-[2px] border ${
+                          active
+                            ? "border-orange-300 bg-orange-300/40"
+                            : "border-gray-200 bg-transparent dark:border-white/10"
+                        }`}
+                        onMouseEnter={() => setTableGrid({ rows: row, cols: col })}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          editor
+                            .chain()
+                            .focus()
+                            .insertTable({ rows: row, cols: col, withHeaderRow: true })
+                            .run();
+                          setShowTableGrid(false);
+                          setTableGrid({ rows: 0, cols: 0 });
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+                <p className="mt-1 text-center text-[11px] text-zinc-500 dark:text-gray-400">
+                  {tableGrid.rows > 0 ? `${tableGrid.rows} × ${tableGrid.cols}` : "انتخاب اندازه"}
+                </p>
+              </div>
+            )}
+          </span>
           <ToolbarButton
             label="+سطر"
             disabled={!editor.isActive("table")}
@@ -830,6 +882,83 @@ export function AdminArticleEditor({
       <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-field dark:border-white/10 dark:bg-zinc-800 dark:text-white">
         <EditorContent editor={editor} className="h-full" />
       </div>
+      {showTableModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="درج جدول"
+          onClick={() => setShowTableModal(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-gray-200 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-zinc-800"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="mb-4 text-sm font-bold text-ink dark:text-white">درج جدول</p>
+            <div className="mb-5 grid grid-cols-2 gap-3">
+              <label className="text-xs text-zinc-600 dark:text-gray-300">
+                تعداد سطر
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={tableSize.rows}
+                  onChange={(e) =>
+                    setTableSize((size) => ({
+                      ...size,
+                      rows: Math.min(20, Math.max(1, Number(e.target.value) || 1)),
+                    }))
+                  }
+                  className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm dark:border-white/10 dark:bg-transparent dark:text-white"
+                />
+              </label>
+              <label className="text-xs text-zinc-600 dark:text-gray-300">
+                تعداد ستون
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={tableSize.cols}
+                  onChange={(e) =>
+                    setTableSize((size) => ({
+                      ...size,
+                      cols: Math.min(20, Math.max(1, Number(e.target.value) || 1)),
+                    }))
+                  }
+                  className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm dark:border-white/10 dark:bg-transparent dark:text-white"
+                />
+              </label>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="rounded-lg border border-gray-200 px-4 py-1.5 text-xs font-dana text-zinc-600 hover:bg-gray-50 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5"
+                onClick={() => setShowTableModal(false)}
+              >
+                لغو
+              </button>
+              <button
+                type="button"
+                className="rounded-lg bg-orange-300 px-4 py-1.5 text-xs font-bold text-zinc-800 hover:bg-orange-400"
+                onClick={() => {
+                  editor
+                    ?.chain()
+                    .focus()
+                    .insertTable({
+                      rows: tableSize.rows,
+                      cols: tableSize.cols,
+                      withHeaderRow: true,
+                    })
+                    .run();
+                  setShowTableModal(false);
+                }}
+              >
+                درج جدول
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
