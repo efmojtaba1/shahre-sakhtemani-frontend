@@ -745,7 +745,7 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().addRowAfter().run()}
             />
             <ToolbarButton
-              label="−سطر"
+              label={<EditorIcon name="removeRow" />}
               title="حذف سطر"
               disabled={!editor.isActive("table")}
               onClick={() => editor.chain().focus().deleteRow().run()}
@@ -763,7 +763,7 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().addColumnAfter().run()}
             />
             <ToolbarButton
-              label="−ستون"
+              label={<EditorIcon name="removeColumn" />}
               title="حذف ستون"
               disabled={!editor.isActive("table")}
               onClick={() => editor.chain().focus().deleteColumn().run()}

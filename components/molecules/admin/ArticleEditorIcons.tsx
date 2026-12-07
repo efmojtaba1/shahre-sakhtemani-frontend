@@ -116,6 +116,46 @@ const ICONS = {
       <path d="M80,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H80a16,16,0,0,0,16-16V48A16,16,0,0,0,80,32Zm0,176H56V48H80ZM152,32H128a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V48A16,16,0,0,0,152,32Zm0,176H128V48h24Zm96-80a8,8,0,0,1-8,8H224v16a8,8,0,0,1-16,0V136H192a8,8,0,0,1,0-16h16V104a8,8,0,0,1,16,0v16h16A8,8,0,0,1,248,128Z" />
     </g>
   ),
+  removeRow: (
+    <>
+      <path
+        fill="currentColor"
+        opacity={0.2}
+        d="M21.24 6.37c0 1.3 0 1.95-.29 2.43a2 2 0 0 1-.67.67c-.48.29-1.13.29-2.43.29H6.48c-1.3 0-1.95 0-2.43-.29a2 2 0 0 1-.67-.67c-.3-.48-.3-1.13-.3-2.43s0-1.94.3-2.42a2 2 0 0 1 .67-.67c.48-.3 1.13-.3 2.43-.3h11.37c1.3 0 1.95 0 2.43.3q.41.25.67.67c.3.48.3 1.13.3 2.42"
+      />
+      <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.8 17.22H8.2" />
+      <rect
+        width="18.48"
+        height="6.77"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.5}
+        rx={2}
+        transform="matrix(1 0 0 -1 2.76 9.76)"
+      />
+    </>
+  ),
+  removeColumn: (
+    <>
+      <path
+        fill="currentColor"
+        opacity={0.2}
+        d="M6.37 2.76c1.3 0 1.95 0 2.43.29q.41.26.67.67c.29.48.29 1.13.29 2.43v11.37c0 1.3 0 1.95-.29 2.43a2 2 0 0 1-.67.67c-.48.3-1.13.3-2.43.3s-1.94 0-2.42-.3a2 2 0 0 1-.67-.67c-.3-.48-.3-1.13-.3-2.43V6.15c0-1.3 0-1.95.3-2.43a2 2 0 0 1 .67-.67c.48-.29 1.13-.29 2.42-.29"
+      />
+      <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.41 12h7.6" />
+      <rect
+        width="18.48"
+        height="6.77"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.5}
+        rx={2}
+        transform="matrix(0 -1 -1 0 9.76 21.24)"
+      />
+    </>
+  ),
   addColumnLeft: (
     <g fill="currentColor" stroke="none" transform="scale(0.09375)">
       <path d="M128,32H104A16,16,0,0,0,88,48V208a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V48A16,16,0,0,0,128,32Zm0,176H104V48h24ZM200,32H176a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H176V48h24ZM72,128a8,8,0,0,1-8,8H48v16a8,8,0,0,1-16,0V136H16a8,8,0,0,1,0-16H32V104a8,8,0,0,1,16,0v16H64A8,8,0,0,1,72,128Z" />
