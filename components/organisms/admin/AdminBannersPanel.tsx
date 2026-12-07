@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { Icon } from "@/components/atoms/Icon";
 import { AdminCatalogTableActions } from "@/components/molecules/admin/AdminCatalogTableActions";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -19,7 +20,7 @@ import {
   ADMIN_MOBILE_FIXED_VIEW_CLASS,
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
-import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
+import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { BANNER_TYPE_OPTIONS, bannerTypeLabel } from "@/lib/banner-types";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { appToast } from "@/lib/toast";
@@ -29,8 +30,9 @@ import type { Banner, BannerType } from "@/types/models";
 type StatusFilter = "all" | "active" | "inactive";
 const STATUS_FILTERS: readonly StatusFilter[] = ["all", "active", "inactive"] as const;
 
+/** فیلتر نوع بنر داخل نوار جستجو — هم‌ارتفاع با فیلتر وضعیت */
 const FILTER_SELECT_CLASS =
-  "h-12 shrink-0 rounded-2xl border border-gray-200/80 bg-white/95 px-3 text-xs font-dana text-zinc-700 shadow-sm shadow-black/5 outline-none transition focus:border-orange-300/60 dark:border-white/10 dark:bg-zinc-800/95 dark:text-white";
+  "h-8 max-lg:max-w-[7.5rem] shrink-0 cursor-pointer rounded-lg border border-gray-200 bg-white px-2 text-xs font-dana text-zinc-600 outline-none transition hover:border-orange-300/50 focus:border-orange-300 dark:border-white/15 dark:bg-zinc-800 dark:text-gray-300";
 
 export function AdminBannersPanel() {
   const { t } = useLocale();
@@ -165,44 +167,47 @@ export function AdminBannersPanel() {
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
           {t("admin.banners")}
-          <span className="ms-2 text-xs font-dana text-gray-400">({filtered.length})</span>
         </h2>
-        <Link
-          href="/admin/banners/new"
-          className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} max-lg:w-full max-lg:justify-center`}
-        >
-          افزودن بنر
+        {/* موبایل: متن کوتاه دکمهٔ افزودن */}
+        <Link href="/admin/banners/new" className={ADMIN_SECONDARY_ACTION_CLASS}>
+          <Icon name="plus" className="h-4 w-4 shrink-0" />
+          <span className="lg:hidden">افزودن</span>
+          <span className="hidden lg:inline">افزودن بنر</span>
         </Link>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <div className="min-w-[12rem] flex-1">
-          <AdminPanelSearchBar
-            value={query}
-            onChange={setQuery}
-            placeholder="جستجوی عنوان بنر…"
-            placeholderMobile="جستجوی بنر…"
-          />
-        </div>
-        <select
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as "all" | BannerType)}
-          className={FILTER_SELECT_CLASS}
-          aria-label="فیلتر نوع بنر"
-        >
-          <option value="all">همه انواع</option>
-          {BANNER_TYPE_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <AdminPanelSearchStatusFilters<StatusFilter>
-          filters={STATUS_FILTERS}
-          value={statusFilter}
-          onChange={setStatusFilter}
-          getLabel={(f) => (f === "all" ? "همه وضعیت‌ها" : f === "active" ? "فعال" : "غیرفعال")}
-          ariaLabel="وضعیت بنر"
+      <div className="shrink-0">
+        <AdminPanelSearchBar
+          value={query}
+          onChange={setQuery}
+          placeholder="جستجوی عنوان بنر…"
+          placeholderMobile="جستجوی بنر…"
+          trailing={
+            <>
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value as "all" | BannerType)}
+                className={FILTER_SELECT_CLASS}
+                aria-label="فیلتر نوع بنر"
+              >
+                <option value="all">همه انواع</option>
+                {BANNER_TYPE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+              <AdminPanelSearchStatusFilters<StatusFilter>
+                filters={STATUS_FILTERS}
+                value={statusFilter}
+                onChange={setStatusFilter}
+                getLabel={(f) => (f === "all" ? "همه وضعیت‌ها" : f === "active" ? "فعال" : "غیرفعال")}
+                ariaLabel="وضعیت بنر"
+                // منوی پایین‌افتادنی در همه ویوها — هم‌شکل فیلتر وضعیت محصولات
+                variant="dropdown"
+              />
+            </>
+          }
         />
       </div>
 
