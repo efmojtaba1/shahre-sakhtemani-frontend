@@ -462,7 +462,7 @@ export function AdminArticleEditor({
               />
             </label>
                       <ToolbarButton
-              label={<span dir="ltr">A+</span>}
+              label={<span dir="ltr" className="text-sm">A+</span>}
               title="افزایش اندازه فونت"
               onClick={() => stepFontSize(1)}
             />
@@ -472,6 +472,7 @@ export function AdminArticleEditor({
               onClick={() => stepFontSize(-1)}
             />
             <ToolbarDropdown
+              icon={<EditorIcon name="fontSize" />}
               title="اندازه فونت"
               value={((editor.getAttributes("textStyle").fontSize as string) ?? "16px").replace("px", "")}
               options={FONT_SIZES.map((size) => size.replace("px", ""))}

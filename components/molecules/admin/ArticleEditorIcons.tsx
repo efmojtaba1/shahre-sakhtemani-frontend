@@ -234,6 +234,13 @@ const ICONS = {
       d="M5 18h14v3H5zm7.5-14h-1c-.401 0-.764.24-.921.609L5.745 16h2.173l1.273-3h5.604l1.268 3h2.171L13.421 4.61A1 1 0 0 0 12.5 4m-2.46 7l1.959-4.616L13.95 11z"
     />
   ),
+  fontSize: (
+    <path
+      fill="currentColor"
+      stroke="none"
+      d="m22 6l-3-4l-3 4h2v4h-2l3 4l3-4h-2V6zM9.307 4l-6 16h2.137l1.875-5h6.363l1.875 5h2.137l-6-16zm-1.239 9L10.5 6.515L12.932 13z"
+    />
+  ),
   chevronDown: <path d="M6 9l6 6 6-6" />,
   eraser: (
     <>
