@@ -21,8 +21,6 @@ const TOOLBAR_BUTTON_CLASS =
   "flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md px-1 text-xs font-dana text-zinc-500 transition-colors hover:bg-gray-100 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300";
 const TOOLBAR_BUTTON_ACTIVE_CLASS =
   "bg-orange-300/20 text-orange-500 dark:bg-orange-300/10 dark:text-orange-200";
-const TOOLBAR_SEPARATOR_CLASS =
-  "mx-0.5 h-5 w-px shrink-0 self-center bg-gray-200 dark:bg-white/10";
 
 /** خانهٔ جدول با رنگ پس‌زمینه/بوردر اختیاری (در بلاگ سانیتایز می‌شود) */
 const CELL_COLOR_ATTRIBUTES = {
@@ -380,7 +378,7 @@ export function AdminArticleEditor({
     <div className={`admin-article-editor flex min-h-0 flex-1 flex-col ${className ?? ""}`}>
       {editor && (
         <div className="flex flex-wrap items-start gap-1 pb-2" role="toolbar" aria-label="ابزارهای متن مقاله">
-          <ToolbarGroup label="تیتر">
+          <ToolbarGroup>
             <ToolbarButton
               label="H2"
               title="تیتر بخش"
@@ -400,7 +398,7 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
             />
           </ToolbarGroup>
-          <ToolbarGroup label="قلم">
+          <ToolbarGroup>
             <ToolbarButton
               label={<EditorIcon name="bold" />}
               title="بولد"
@@ -501,7 +499,7 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().unsetColor().unsetBackgroundColor().run()}
             />
           </ToolbarGroup>
-          <ToolbarGroup label="بلوک‌ها">
+          <ToolbarGroup>
             <ToolbarButton
               label={<EditorIcon name="bulletList" />}
               title="گلوله‌ای"
@@ -520,8 +518,7 @@ export function AdminArticleEditor({
               active={editor.isActive("taskList")}
               onClick={() => editor.chain().focus().toggleTaskList().run()}
             />
-            <span className={TOOLBAR_SEPARATOR_CLASS} aria-hidden />
-            <ToolbarButton
+              <ToolbarButton
               label={<EditorIcon name="quote" />}
               title="نقل‌قول"
               active={editor.isActive("blockquote")}
@@ -539,7 +536,7 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().setHorizontalRule().run()}
             />
           </ToolbarGroup>
-          <ToolbarGroup label="درج">
+          <ToolbarGroup>
             <ToolbarButton
               label={<EditorIcon name="link" />}
               title="لینک"
@@ -677,7 +674,7 @@ export function AdminArticleEditor({
               }
             />
           </ToolbarGroup>
-          <ToolbarGroup label="جدول">
+          <ToolbarGroup>
             <span
               className="relative inline-flex"
               onMouseEnter={() => setShowTableGrid(true)}
@@ -831,7 +828,7 @@ export function AdminArticleEditor({
               </>
             )}
           </ToolbarGroup>
-          <ToolbarGroup label="پاراگراف">
+          <ToolbarGroup>
             <ToolbarButton
               label={<EditorIcon name="alignRight" />}
               title="راست‌چین"
@@ -923,7 +920,7 @@ export function AdminArticleEditor({
               </select>
             </label>
           </ToolbarGroup>
-          <ToolbarGroup label="تاریخچه">
+          <ToolbarGroup>
             <ToolbarButton
               label={<EditorIcon name="undo" />}
               title="واگرد"
@@ -1053,14 +1050,11 @@ function ToolbarButton({
   );
 }
 
-/** گروه ابزارها با برچسب، شبیه بخش‌بندی نوار Word */
-function ToolbarGroup({ label, children }: { label: string; children: ReactNode }) {
+/** گروه ابزارها در دو ردیف، شبیه بخش‌بندی نوار Word */
+function ToolbarGroup({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 px-1 pb-0 pt-0.5 dark:border-white/5 dark:bg-white/[0.03]">
-      <div className="flex flex-wrap items-center gap-0.5">{children}</div>
-      <span className="select-none text-center text-[9px] leading-3 text-zinc-400 dark:text-gray-500">
-        {label}
-      </span>
+    <div className="grid grid-flow-col grid-rows-2 justify-items-center gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
+      {children}
     </div>
   );
 }
