@@ -154,6 +154,9 @@ const VideoEmbed = Node.create({
 });
 
 /** ایموجی‌های پرکاربرد برای انتخابگر (درج به‌صورت متن ساده) */
+/** اندازه‌های فونت ادیتور — مشترک بین لیست انتخاب و دکمه‌های A+/A− */
+const FONT_SIZES = ["12px", "14px", "16px", "18px", "20px", "24px", "30px"] as const;
+
 const EMOJI_PICKER = [
   "😀", "😄", "😁", "😂", "🤣", "😊", "😍", "😎", "🤔", "😅", "🙂", "😉",
   "🥰", "😢", "😭", "😡", "😱", "🤗", "😴", "🤩", "👍", "👎", "👌", "🙏",
@@ -284,6 +287,22 @@ export function AdminArticleEditor({
   );
 
   /** درج ویدیوی یوتیوب/آپارات با تبدیل آدرس به embed */
+  /** یک پله بزرگ/کوچک‌تر کردن فونت انتخاب فعلی (مثل A+/A− در Word) */
+  const stepFontSize = useCallback(
+    (direction: 1 | -1) => {
+      if (!editor) return;
+      const current =
+        Number.parseInt(String(editor.getAttributes("textStyle").fontSize ?? ""), 10) || 16;
+      const sizes = FONT_SIZES.map((size) => Number.parseInt(size, 10));
+      const next =
+        direction === 1
+          ? (sizes.find((size) => size > current) ?? sizes[sizes.length - 1])
+          : ([...sizes].reverse().find((size) => size < current) ?? sizes[0]);
+      editor.chain().focus().setFontSize(`${next}px`).run();
+    },
+    [editor]
+  );
+
   const addVideo = useCallback(() => {
     if (!editor) return;
     const url = window.prompt("آدرس ویدیو (یوتیوب یا آپارات)");
@@ -405,13 +424,23 @@ export function AdminArticleEditor({
               }}
             >
               <option value="">پیش‌فرض</option>
-              {["12px", "14px", "16px", "18px", "20px", "24px", "30px"].map((size) => (
+              {FONT_SIZES.map((size) => (
                 <option key={size} value={size}>
                   {size.replace("px", "")}
                 </option>
               ))}
             </select>
           </label>
+          <ToolbarButton
+            label={<span dir="ltr">A−</span>}
+            title="کاهش اندازه فونت"
+            onClick={() => stepFontSize(-1)}
+          />
+          <ToolbarButton
+            label={<span dir="ltr">A+</span>}
+            title="افزایش اندازه فونت"
+            onClick={() => stepFontSize(1)}
+          />
           <ToolbarButton
             label="حذف رنگ"
             title="حذف رنگ متن و پس‌زمینه"
