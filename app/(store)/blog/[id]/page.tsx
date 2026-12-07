@@ -145,7 +145,7 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
       colgroup: ["span"],
       col: ["span", "width", "style"],
       span: ["style", "data-type", "data-name"],
-      div: ["data-type", "data-video-embed", "data-youtube-video", "class"],
+      div: ["data-type", "data-video-embed", "data-youtube-video", "class", "style"],
       details: ["open"],
       summary: [],
       iframe: [
@@ -175,6 +175,7 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
         "font-size": [/^\d{1,3}px$/],
       },
       table: { "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/] },
+      div: { width: [/^\d{1,3}%$/] },
       td: {
         "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
         "border-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],

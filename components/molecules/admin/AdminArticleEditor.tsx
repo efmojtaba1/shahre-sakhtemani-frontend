@@ -129,6 +129,12 @@ const VideoEmbed = Node.create({
         parseHTML: (element: HTMLElement) =>
           element.querySelector("iframe")?.getAttribute("src") ?? null,
       },
+      width: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.style.width || null,
+        renderHTML: (attributes: Record<string, unknown>) =>
+          attributes.width ? { style: `width: ${attributes.width}` } : {},
+      },
     };
   },
   parseHTML() {
@@ -567,6 +573,44 @@ export function AdminArticleEditor({
             title="ویدیو (یوتیوب/آپارات)"
             onClick={addVideo}
           />
+          {editor.isActive("videoEmbed") && (
+            <>
+              {(["25%", "50%", "75%", "100%"] as const).map((w) => (
+                <ToolbarButton
+                  key={w}
+                  label={w}
+                  title={`عرض ویدیو ${w}`}
+                  active={editor.getAttributes("videoEmbed").width === w}
+                  onClick={() =>
+                    editor.chain().focus().updateAttributes("videoEmbed", { width: w }).run()
+                  }
+                />
+              ))}
+              <input
+                type="number"
+                min={10}
+                max={100}
+                step={5}
+                aria-label="عرض دلخواه ویدیو (درصد)"
+                title="عرض دلخواه ویدیو (درصد)"
+                placeholder="٪"
+                className="w-16 rounded-lg border border-gray-200 px-1.5 py-1 text-xs text-zinc-600 dark:border-white/10 dark:text-gray-300 dark:bg-transparent"
+                value={
+                  Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || ""
+                }
+                onChange={(e) => {
+                  const value = Math.min(100, Math.max(10, Number(e.target.value)));
+                  if (value) {
+                    editor
+                      .chain()
+                      .focus()
+                      .updateAttributes("videoEmbed", { width: `${value}%` })
+                      .run();
+                  }
+                }}
+              />
+            </>
+          )}
           <span className="relative">
             <ToolbarButton
               label={<EditorIcon name="emoji" />}
