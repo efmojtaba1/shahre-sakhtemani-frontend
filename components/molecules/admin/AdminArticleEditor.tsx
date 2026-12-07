@@ -436,27 +436,27 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().toggleHighlight().run()}
             />
             <label
-              className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+              className="relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-white/10"
               title="رنگ متن"
             >
               <EditorIcon name="textColor" />
               <input
                 type="color"
                 aria-label="رنگ متن"
-                className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 value={(editor.getAttributes("textStyle").color as string) ?? "#303042"}
                 onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
               />
             </label>
             <label
-              className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+              className="relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-white/10"
               title="رنگ پس‌زمینهٔ متن"
             >
               <EditorIcon name="backgroundColor" />
               <input
                 type="color"
                 aria-label="رنگ پس‌زمینهٔ متن"
-                className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 value={(editor.getAttributes("textStyle").backgroundColor as string) ?? "#fff3c4"}
                 onChange={(e) => editor.chain().focus().setBackgroundColor(e.target.value).run()}
               />
