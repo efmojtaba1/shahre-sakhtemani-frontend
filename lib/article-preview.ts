@@ -22,7 +22,7 @@ const PREVIEW_STYLES = `
   .card { background: #fff; border-radius: 24px; padding: 32px; box-shadow: 0 2px 10px rgba(48,48,66,.06); }
   h1.title { margin: 0 0 18px; font-size: 26px; line-height: 1.6; color: #303042; }
   .cover { width: 100%; border-radius: 20px; margin-bottom: 22px; display: block; }
-  .article h2 { border-inline-end: 4px solid #ffbd5c; color: #303042; margin: 1.75rem 0 .75rem; padding-inline-end: .75rem; font-size: 1.125rem; font-weight: 700; }
+  .article h2 { color: #303042; margin: 1.75rem 0 .75rem; font-size: 1.125rem; font-weight: 700; }
   .article h3 { color: #303042; margin: 1.25rem 0 .5rem; font-size: 1rem; font-weight: 700; }
   .article h4 { color: #303042; margin: 1rem 0 .5rem; font-size: .95rem; font-weight: 700; }
   .article p { color: #5a5a76; margin: 0 0 1.25rem; font-size: 15px; line-height: 2; }

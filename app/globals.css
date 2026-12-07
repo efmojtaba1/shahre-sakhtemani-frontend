@@ -1389,8 +1389,6 @@ html.dark .admin-article-editor .tiptap blockquote {
 /* بدنهٔ مقالهٔ HTML در صفحهٔ بلاگ — هم‌ظاهر بلوک‌های مارک‌داون قدیمی */
 .blog-article-html h2 {
   margin: 1.75rem 0 0.75rem;
-  border-inline-end: 4px solid var(--color-accent);
-  padding-inline-end: 0.75rem;
   font-size: 1.125rem;
   font-weight: 700;
   color: var(--color-ink);
