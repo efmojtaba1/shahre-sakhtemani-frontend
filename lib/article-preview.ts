@@ -1,0 +1,134 @@
+/**
+ * پیش‌نمایش مقاله در تب جداگانه — بدون روت و بدون وابستگی به وضعیت سرور.
+ * HTML ادیتور سبک پاک‌سازی می‌شود و با استایل نزدیک به صفحهٔ بلاگ رندر می‌شود.
+ */
+
+const ALLOWED_IFRAME_HOSTS = [
+  "www.youtube.com",
+  "youtube.com",
+  "www.youtube-nocookie.com",
+  "www.aparat.com",
+  "aparat.com",
+];
+
+const PREVIEW_STYLES = `
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f8f8fb; color: #303042; font-family: Vazirmatn, Tahoma, sans-serif; line-height: 1.9; }
+  .preview-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; background: #22247c; color: #fff; font-size: 13px; }
+  .preview-bar button { cursor: pointer; border: 1px solid rgba(255,255,255,.5); background: transparent; color: #fff; border-radius: 10px; padding: 4px 14px; font: inherit; }
+  .preview-note { opacity: .8; font-size: 11px; }
+  .wrap { max-width: 900px; margin: 24px auto; padding: 0 16px 48px; }
+  .card { background: #fff; border-radius: 24px; padding: 32px; box-shadow: 0 2px 10px rgba(48,48,66,.06); }
+  h1.title { margin: 0 0 18px; font-size: 26px; line-height: 1.6; color: #303042; }
+  .cover { width: 100%; border-radius: 20px; margin-bottom: 22px; display: block; }
+  .article h2 { border-inline-end: 4px solid #ffbd5c; color: #303042; margin: 1.75rem 0 .75rem; padding-inline-end: .75rem; font-size: 1.125rem; font-weight: 700; }
+  .article h3 { color: #303042; margin: 1.25rem 0 .5rem; font-size: 1rem; font-weight: 700; }
+  .article h4 { color: #303042; margin: 1rem 0 .5rem; font-size: .95rem; font-weight: 700; }
+  .article p { color: #5a5a76; margin: 0 0 1.25rem; font-size: 15px; line-height: 2; }
+  .article ul, .article ol { color: #5a5a76; margin: 0 0 1.25rem; padding-inline-start: 1.5rem; font-size: 15px; line-height: 2; }
+  .article li { margin-bottom: .375rem; }
+  .article blockquote { border-inline-start: 4px solid #ffbd5c; color: #5a5a76; margin: 0 0 1.25rem; padding-inline-start: 1rem; }
+  .article a { color: #5a57d6; text-decoration: underline; }
+  .article strong { color: #303042; }
+  .article mark { background: #ffe9b8; border-radius: .25em; padding: 0 .15em; }
+  .article code { direction: ltr; unicode-bidi: isolate; background: #27272a; color: #e4e4e7; border-radius: .375rem; padding: .1em .35em; font-family: "Fira Code", ui-monospace, Consolas, monospace; font-size: .875em; }
+  .article pre { direction: ltr; text-align: left; background: #27272a; color: #e4e4e7; border-radius: 16px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.8; }
+  .article pre code { background: transparent; padding: 0; color: inherit; }
+  .article hr { border: 0; border-top: 1px solid #c9c9e2; margin: 1.75rem 0; }
+  .article img { border-radius: 16px; max-width: 100%; height: auto; margin-bottom: 1.25rem; }
+  .article table { border-collapse: collapse; width: 100%; margin-bottom: 1.25rem; font-size: 14px; display: block; overflow-x: auto; }
+  .article th, .article td { border: 1px solid #c9c9e2; text-align: start; vertical-align: top; padding: .5rem .75rem; }
+  .article th { background: #f8f8fb; color: #303042; font-weight: 700; }
+  .article ul[data-type="taskList"] { padding-inline-start: 0; list-style: none; }
+  .article ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: .5rem; }
+  .article details { border: 1px solid #c9c9e2; border-radius: 12px; padding: .5rem .75rem; margin: .75rem 0; }
+  .article summary { cursor: pointer; font-weight: 700; color: #303042; }
+  .article [data-video-embed] iframe { width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: 12px; }
+  .empty { color: #70708f; text-align: center; padding: 40px 0; }
+`;
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => {
+    const map: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return map[char] ?? char;
+  });
+}
+
+/** پاک‌سازی سبک HTML ادیتور برای پیش‌نمایش: اسکریپت، رویدادها، javascript: و iframe غیرمجاز حذف می‌شوند */
+export function sanitizeArticlePreviewHtml(html: string): string {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script, style, link, meta, object, embed").forEach((el) => el.remove());
+  doc.querySelectorAll("iframe").forEach((el) => {
+    const src = el.getAttribute("src") ?? "";
+    try {
+      const host = new URL(src, window.location.href).hostname;
+      if (!ALLOWED_IFRAME_HOSTS.includes(host)) el.remove();
+    } catch {
+      el.remove();
+    }
+  });
+  doc.querySelectorAll("*").forEach((el) => {
+    for (const attr of [...el.attributes]) {
+      if (attr.name.toLowerCase().startsWith("on") || /^\s*javascript:/i.test(attr.value)) {
+        el.removeAttribute(attr.name);
+      }
+    }
+  });
+  return doc.body.innerHTML;
+}
+
+export interface ArticlePreviewOptions {
+  title: string;
+  html: string;
+  coverUrl?: string | null;
+}
+
+/** سند کامل HTML پیش‌نمایش — خالص و قابل تست */
+export function buildArticlePreviewDocument({
+  title,
+  html,
+  coverUrl,
+}: ArticlePreviewOptions): string {
+  const safeTitle = escapeHtml(title.trim() || "بدون عنوان");
+  const safeCover =
+    coverUrl && /^(https?:\/\/|\/)/i.test(coverUrl) ? escapeHtml(coverUrl) : null;
+  const body = sanitizeArticlePreviewHtml(html);
+  return `<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پیش‌نمایش — ${safeTitle}</title>
+<style>${PREVIEW_STYLES}</style>
+</head>
+<body>
+<div class="preview-bar">
+  <span>پیش‌نمایش مقاله <span class="preview-note">(آنچه تا اینجا نوشته شده)</span></span>
+  <button type="button" onclick="window.close()">بستن</button>
+</div>
+<div class="wrap">
+  <div class="card">
+    <h1 class="title">${safeTitle}</h1>
+    ${safeCover ? `<img class="cover" src="${safeCover}" alt="">` : ""}
+    <div class="article">${body || '<p class="empty">هنوز متنی نوشته نشده است.</p>'}</div>
+  </div>
+</div>
+</body>
+</html>`;
+}
+
+/** باز کردن پیش‌نمایش در تب جدید */
+export function openArticlePreview(options: ArticlePreviewOptions): void {
+  const win = window.open("", "_blank");
+  if (!win) return;
+  win.document.open();
+  win.document.write(buildArticlePreviewDocument(options));
+  win.document.close();
+}

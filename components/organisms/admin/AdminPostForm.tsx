@@ -44,7 +44,10 @@ import {
   articleContentH2s,
   articleContentIsEmpty,
   articleContentWordCount,
+  articleMarkdownToHtml,
+  isArticleHtml,
 } from "@/lib/article-content";
+import { openArticlePreview } from "@/lib/article-preview";
 import { combineDiscountCodeDateTime, parseDiscountCodeInstant, splitDiscountCodeDateTime } from "@/lib/discount-code-datetime";
 import { gregorianTodayIso } from "@/lib/i18n/locale-date-picker";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
@@ -410,6 +413,15 @@ export function AdminPostForm({
   const words = articleContentWordCount(content);
   const readingMinutes = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
   const headings = useMemo(() => articleContentH2s(content), [content]);
+
+  /** پیش‌نمایش مقالهٔ در حال نوشتن در تب جدید */
+  const openPreview = () => {
+    openArticlePreview({
+      title,
+      html: isArticleHtml(content) ? content : articleMarkdownToHtml(content),
+      coverUrl: cover?.url ?? null,
+    });
+  };
   const anyUploading = !!cover?.uploading || gallery.some((img) => img.uploading);
 
   async function pickCover(file: File) {
@@ -534,6 +546,24 @@ export function AdminPostForm({
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">{pageTitle}</h2>
         <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={openPreview} className={ADMIN_SECONDARY_ACTION_CLASS}>
+            <span className="max-lg:hidden">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+                <circle cx="12" cy="12" r="2.8" />
+              </svg>
+            </span>
+            <span>پیش‌نمایش</span>
+          </button>
           <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
             <span className="max-lg:hidden">
               <AdminBackIcon />
