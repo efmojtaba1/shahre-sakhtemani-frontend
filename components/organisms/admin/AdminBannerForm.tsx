@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import {
@@ -12,7 +13,10 @@ import {
   SPECS_TAB_CLASS,
   TAB_CONTENT_CLASS,
 } from "@/components/organisms/admin/AdminProductForm";
-import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
+import {
+  ADMIN_ADD_CIRCLE_CLASS,
+  ADMIN_IMAGE_DELETE_BADGE_CLASS,
+} from "@/components/molecules/admin/AdminImagePair";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   BANNER_LOCALES,
@@ -26,7 +30,7 @@ import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-style
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
-import { prepareImageForUpload } from "@/lib/upload/prepare-image-client";
+import { useImageUpload } from "@/lib/upload/prepare-image-client";
 import { BANNER_TYPE_OPTIONS } from "@/lib/banner-types";
 import type { Banner, BannerType } from "@/types/models";
 
@@ -41,7 +45,10 @@ type TabId = (typeof TABS)[number]["id"];
 const FIELD_HEIGHT_CLASS = "min-h-[2.625rem]";
 const INPUT_CLASS = `w-full ${FIELD_HEIGHT_CLASS} rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none dark:text-white`;
 const IMAGE_BOX_CLASS =
-  "relative flex h-40 w-full items-center justify-center overflow-hidden rounded-2xl border border-dashed border-gray-300 bg-field text-xs text-zinc-500 dark:border-white/15 dark:text-gray-400 md:h-56";
+  "group relative flex h-40 w-full overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10 md:h-56";
+/** هم‌استایل با دکمه‌های کوچک روی تصویر در فرم‌های محصول/مقاله */
+const SMALL_ACTION_CLASS =
+  "cursor-pointer rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
 
 interface AdminBannerFormProps {
   title: string;
@@ -76,40 +83,23 @@ export function AdminBannerForm({
   const [translations, setTranslations] = useState<BannerTranslationsForm>(
     initial ? bannerToFormTranslations(initial) : emptyBannerTranslations()
   );
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [imageBusy, setImageBusy] = useState(false);
+  /** هلپر مشترک بهینه‌سازی/فشرده‌سازی تصویر (همان الگوی فرم محصول و مقاله) */
+  const imageUpload = useImageUpload();
   const [localError, setLocalError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // آزادسازی blob آدرس قبلی هنگام تعویض تصویر
   useEffect(() => {
+    const url = imageUpload.preview;
     return () => {
-      if (imagePreview) URL.revokeObjectURL(imagePreview);
+      if (url) URL.revokeObjectURL(url);
     };
-  }, [imagePreview]);
+  }, [imageUpload.preview]);
 
   const existingImageSrc = initial?.image_url
     ? resolvePublicImageDisplayUrl(uploadedDisplayUrl(initial.image_url))
     : null;
-  const imageSrc = imagePreview ?? existingImageSrc;
-
-  async function pickImage(file: File | null) {
-    setLocalError(null);
-    if (!file) {
-      setImageFile(null);
-      setImagePreview(null);
-      return;
-    }
-    setImageBusy(true);
-    try {
-      const prepared = await prepareImageForUpload(file);
-      setImageFile(prepared.file);
-      setImagePreview(prepared.previewUrl);
-    } finally {
-      setImageBusy(false);
-    }
-  }
+  const imageSrc = imageUpload.preview ?? existingImageSrc;
 
   function patchTranslation(
     locale: BannerLocale,
@@ -126,7 +116,7 @@ export function AdminBannerForm({
     if (!Number.isFinite(Number(priority)) || Number(priority) < 0) {
       return "اولویت باید عددی صفر یا بیشتر باشد.";
     }
-    if (!initial && !imageFile) return "تصویر بنر الزامی است.";
+    if (!initial && !imageUpload.file) return "تصویر بنر الزامی است.";
     return null;
   }
 
@@ -147,7 +137,7 @@ export function AdminBannerForm({
       isActive,
       buttonLink: buttonLink.trim(),
       buttonIcon: buttonIcon.trim(),
-      image: imageFile,
+      image: imageUpload.file,
       translations: {
         fa: {
           title: translations.fa.title.trim(),
@@ -303,47 +293,64 @@ export function AdminBannerForm({
               <p className="text-xs text-zinc-500 dark:text-gray-400">
                 تصویر بنر — JPG، PNG، WebP یا AVIF، حداکثر ۵ مگابایت. ابعاد پیشنهادی اسلایدر: ۱۴۴۰×۴۴۰.
               </p>
-              <div className={IMAGE_BOX_CLASS}>
-                {imageSrc ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={imageSrc} alt="پیش‌نمایش بنر" className="h-full w-full object-cover" />
-                ) : (
-                  <span>تصویری انتخاب نشده است</span>
-                )}
-                {imageBusy && (
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/40">
-                    <AdminPanelLoading />
-                  </span>
-                )}
-              </div>
               <input
                 ref={fileInputRef}
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/avif"
-                className="hidden"
-                onChange={(e) => pickImage(e.target.files?.[0] ?? null)}
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void imageUpload.pick(file);
+                }}
               />
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={imageBusy}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={ADMIN_SECONDARY_ACTION_CLASS}
-                >
-                  {imageSrc ? "تغییر تصویر" : "انتخاب تصویر"}
-                </button>
-                {imageSrc && (
+              <div className={IMAGE_BOX_CLASS}>
+                {imageSrc ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={imageSrc}
+                      alt="پیش‌نمایش بنر"
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                    {imageUpload.busy && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs font-dana text-white">
+                        در حال آماده‌سازی…
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className={`${SMALL_ACTION_CLASS} absolute left-2 top-2 bg-white/90 dark:bg-zinc-900/90`}
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={imageUpload.busy}
+                    >
+                      تعویض
+                    </button>
+                    {imageUpload.preview && (
+                      <button
+                        type="button"
+                        aria-label="حذف تصویر انتخاب‌شده"
+                        title="حذف تصویر انتخاب‌شده"
+                        onClick={() => imageUpload.clear()}
+                        disabled={imageUpload.busy}
+                        className={`${ADMIN_IMAGE_DELETE_BADGE_CLASS} right-1 top-1`}
+                      >
+                        <Icon name="x-mark" className="h-3 w-3" />
+                      </button>
+                    )}
+                  </>
+                ) : (
                   <button
                     type="button"
-                    disabled={imageBusy}
-                    onClick={() => {
-                      setImageFile(null);
-                      setImagePreview(null);
-                      if (fileInputRef.current) fileInputRef.current.value = "";
-                    }}
-                    className={ADMIN_SECONDARY_ACTION_CLASS}
+                    aria-label="افزودن تصویر بنر"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-3 p-4 text-center hover:bg-gray-50 dark:hover:bg-white/5"
                   >
-                    حذف انتخاب
+                    <span className={ADMIN_ADD_CIRCLE_CLASS}>
+                      <Icon name="plus" className="h-5 w-5 shrink-0" />
+                    </span>
+                    <span className="text-sm font-dana text-zinc-700 dark:text-white">تصویر بنر</span>
+                    <span className="text-xs font-dana text-gray-500">الزامی هنگام ایجاد</span>
                   </button>
                 )}
               </div>
@@ -353,13 +360,23 @@ export function AdminBannerForm({
           {activeTab === 3 && (
             <div className={SPECS_TAB_CLASS}>
               {/* فقط زبان جاری سایت — بدون سوییچ دستی زبان */}
-              <div className={LABEL_TO_FIELD_CLASS}>
-                <Input
-                  label={`عنوان${formLocale === "fa" ? " *" : ""}`}
-                  dir={formLocale === "en" ? "ltr" : "rtl"}
-                  value={translations[formLocale].title}
-                  onChange={(e) => patchTranslation(formLocale, { title: e.target.value })}
-                />
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className={LABEL_TO_FIELD_CLASS}>
+                  <Input
+                    label={`عنوان${formLocale === "fa" ? " *" : ""}`}
+                    dir={formLocale === "en" ? "ltr" : "rtl"}
+                    value={translations[formLocale].title}
+                    onChange={(e) => patchTranslation(formLocale, { title: e.target.value })}
+                  />
+                </div>
+                <div className={LABEL_TO_FIELD_CLASS}>
+                  <Input
+                    label="متن دکمه"
+                    dir={formLocale === "en" ? "ltr" : "rtl"}
+                    value={translations[formLocale].buttonText}
+                    onChange={(e) => patchTranslation(formLocale, { buttonText: e.target.value })}
+                  />
+                </div>
               </div>
               <div className={LABEL_TO_FIELD_CLASS}>
                 <label className={FORM_FIELD_LABEL_CLASS}>توضیحات</label>
@@ -369,14 +386,6 @@ export function AdminBannerForm({
                   rows={3}
                   dir={formLocale === "en" ? "ltr" : "rtl"}
                   className="w-full rounded-xl bg-field px-4 py-2 text-sm font-dana text-ink outline-none dark:text-white"
-                />
-              </div>
-              <div className={LABEL_TO_FIELD_CLASS}>
-                <Input
-                  label="متن دکمه"
-                  dir={formLocale === "en" ? "ltr" : "rtl"}
-                  value={translations[formLocale].buttonText}
-                  onChange={(e) => patchTranslation(formLocale, { buttonText: e.target.value })}
                 />
               </div>
             </div>
@@ -406,7 +415,7 @@ export function AdminBannerForm({
               ) : (
                 <button
                   type="submit"
-                  disabled={pending || imageBusy}
+                  disabled={pending || imageUpload.busy}
                   className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center disabled:opacity-60`}
                 >
                   {pending ? "در حال ذخیره…" : submitLabel}
