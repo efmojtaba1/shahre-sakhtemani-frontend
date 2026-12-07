@@ -439,7 +439,7 @@ export function AdminArticleEditor({
               className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
               title="رنگ متن"
             >
-              رنگ متن
+              <EditorIcon name="textColor" />
               <input
                 type="color"
                 aria-label="رنگ متن"
@@ -478,7 +478,7 @@ export function AdminArticleEditor({
               onChange={(value) => editor.chain().focus().setFontSize(`${value}px`).run()}
             />
             <ToolbarButton
-              label="حذف رنگ"
+              label={<EditorIcon name="eraser" />}
               title="حذف رنگ متن و پس‌زمینه"
               onClick={() => editor.chain().focus().unsetColor().unsetBackgroundColor().run()}
             />
