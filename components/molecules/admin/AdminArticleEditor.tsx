@@ -18,7 +18,7 @@ import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
 import { EditorIcon } from "./ArticleEditorIcons";
 
 const TOOLBAR_BUTTON_CLASS =
-  "flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md px-1 text-xs font-dana text-zinc-500 transition-colors hover:bg-gray-100 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300";
+  "flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md px-1 text-xs font-dana text-zinc-500 transition-colors hover:bg-gray-200 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300";
 const TOOLBAR_BUTTON_ACTIVE_CLASS =
   "bg-orange-300/20 text-orange-500 dark:bg-orange-300/10 dark:text-orange-200";
 
@@ -471,28 +471,13 @@ export function AdminArticleEditor({
               title="کاهش اندازه فونت"
               onClick={() => stepFontSize(-1)}
             />
-  <label
-              className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+            <ToolbarDropdown
+              icon={<EditorIcon name="fontSize" />}
               title="اندازه فونت"
-            >
-              <EditorIcon name="fontSize" />
-              <select
-                aria-label="اندازه فونت"
-                className="w-9 cursor-pointer bg-transparent text-xs outline-none"
-                value={(editor.getAttributes("textStyle").fontSize as string) ?? "16px"}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value) editor.chain().focus().setFontSize(value).run();
-                  else editor.chain().focus().unsetFontSize().run();
-                }}
-              >
-                {FONT_SIZES.map((size) => (
-                  <option key={size} value={size}>
-                    {size.replace("px", "")}
-                  </option>
-                ))}
-              </select>
-            </label>
+              value={((editor.getAttributes("textStyle").fontSize as string) ?? "16px").replace("px", "")}
+              options={FONT_SIZES.map((size) => size.replace("px", ""))}
+              onChange={(value) => editor.chain().focus().setFontSize(`${value}px`).run()}
+            />
             <ToolbarButton
               label="حذف رنگ"
               title="حذف رنگ متن و پس‌زمینه"
@@ -898,43 +883,28 @@ export function AdminArticleEditor({
                 editor.chain().focus().updateAttributes(type, { dir: current === "ltr" ? null : "ltr" }).run();
               }}
             />
-            <label
-              className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+            <ToolbarDropdown
+              icon={<EditorIcon name="lineHeight" />}
               title="ارتفاع خط"
-            >
-              <EditorIcon name="lineHeight" />
-              <select
-                aria-label="ارتفاع خط"
-                className="cursor-pointer bg-transparent text-xs outline-none"
-                value={String(
-                  editor.getAttributes(
-                    editor.isActive("heading")
-                      ? "heading"
-                      : editor.isActive("codeBlock")
-                        ? "codeBlock"
-                        : "paragraph"
-                  ).lineHeight ?? "2"
-                )}
-                onChange={(e) => {
-                  const type = editor.isActive("heading")
+              value={String(
+                editor.getAttributes(
+                  editor.isActive("heading")
                     ? "heading"
                     : editor.isActive("codeBlock")
                       ? "codeBlock"
-                      : "paragraph";
-                  editor
-                    .chain()
-                    .focus()
-                    .updateAttributes(type, { lineHeight: e.target.value || null })
-                    .run();
-                }}
-              >
-                {["1", "1.25", "1.5", "1.75", "2", "2.5"].map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </label>
+                      : "paragraph"
+                ).lineHeight ?? "2"
+              )}
+              options={["1", "1.25", "1.5", "1.75", "2", "2.5"]}
+              onChange={(value) => {
+                const type = editor.isActive("heading")
+                  ? "heading"
+                  : editor.isActive("codeBlock")
+                    ? "codeBlock"
+                    : "paragraph";
+                editor.chain().focus().updateAttributes(type, { lineHeight: value }).run();
+              }}
+            />
           </ToolbarGroup>
           <ToolbarGroup>
             <ToolbarButton
@@ -1072,5 +1042,70 @@ function ToolbarGroup({ children }: { children: ReactNode }) {
     <div className="grid grid-flow-col grid-rows-2 justify-items-center gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
       {children}
     </div>
+  );
+}
+
+/** سلکت کوچک نوار ابزار با لیست بازشوندهٔ هم‌عرض و کمی فاصله */
+function ToolbarDropdown({
+  icon,
+  title,
+  value,
+  options,
+  onChange,
+}: {
+  icon: ReactNode;
+  title: string;
+  value: string;
+  options: readonly string[];
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative">
+      <button
+        type="button"
+        title={title}
+        aria-label={title}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`${TOOLBAR_BUTTON_CLASS} gap-1 ${open ? TOOLBAR_BUTTON_ACTIVE_CLASS : "bg-gray-100 dark:bg-white/10"}`}
+      >
+        {icon}
+        <span className="min-w-3 text-center text-[11px]">{value}</span>
+      </button>
+      {open && (
+        <>
+          <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <span
+            role="listbox"
+            aria-label={title}
+            className="absolute start-0 top-full z-40 mt-1 flex w-full flex-col rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800"
+          >
+            {options.map((option) => (
+              <button
+                key={option}
+                type="button"
+                role="option"
+                aria-selected={option === value}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  onChange(option);
+                  setOpen(false);
+                }}
+                className={`cursor-pointer rounded px-1 py-0.5 text-center text-[11px] transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
+                  option === value
+                    ? "bg-orange-300/20 font-bold text-orange-500 dark:text-orange-200"
+                    : "text-zinc-600 dark:text-gray-300"
+                }`}
+              >
+                {option}
+              </button>
+            ))}
+          </span>
+        </>
+      )}
+    </span>
   );
 }
