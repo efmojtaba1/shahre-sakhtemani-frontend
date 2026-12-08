@@ -3179,7 +3179,9 @@ export function AdminPosPanel() {
                             aria-label="افزایش تعداد"
                             className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
                           >
-                            <Icon name="plus-square" className="h-5 w-5" />
+                            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={2} aria-hidden="true">
+                              <path d="M12 20v-8m0 0V4m0 8h8m-8 0H4" />
+                            </svg>
                           </button>
                           <input
                             type="text"
@@ -3203,7 +3205,9 @@ export function AdminPosPanel() {
                             aria-label="کاهش تعداد"
                             className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
                           >
-                            <Icon name="minus-square" className="h-5 w-5" />
+                            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={2} aria-hidden="true">
+                              <path d="M20 12H4" />
+                            </svg>
                           </button>
                         </div>
                       </td>
