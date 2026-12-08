@@ -25,7 +25,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { EditorIcon } from "./ArticleEditorIcons";
 
 const TOOLBAR_BUTTON_CLASS =
-  "flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md px-1 text-xs font-dana text-zinc-500 transition-colors hover:bg-gray-200 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300";
+  "flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md px-1 text-xs font-dana text-zinc-500 transition-colors hover:bg-gray-200 hover:text-orange-500 disabled:cursor-pointer disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300";
 const TOOLBAR_BUTTON_ACTIVE_CLASS =
   "bg-orange-300/20 text-orange-500 dark:bg-orange-300/10 dark:text-orange-200";
 
@@ -1472,6 +1472,15 @@ export function AdminArticleEditor({
                 disabled={!editor.can().splitCell()}
                 onClick={() => editor.chain().focus().splitCell().run()}
               />
+              <ToolbarButton
+                label={<Icon name="clear" />}
+                title="حذف رنگ خانه"
+                disabled={!inTable}
+                onClick={() => {
+                  setCellColor("backgroundColor", null);
+                  setCellColor("borderColor", null);
+                }}
+              />
             </div>
             <div className="flex items-center justify-start gap-0.5">
               <ToolbarButton
@@ -1518,7 +1527,7 @@ export function AdminArticleEditor({
               <span className="flex items-center gap-0.5">
                 <label
                   className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
-                    inTable ? "cursor-pointer" : "cursor-not-allowed opacity-40"
+                    inTable ? "cursor-pointer" : "cursor-pointer opacity-40"
                   }`}
                   title="پس‌زمینهٔ خانهٔ جدول"
                 >
@@ -1538,7 +1547,7 @@ export function AdminArticleEditor({
                 </label>
                 <label
                   className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
-                    inTable ? "cursor-pointer" : "cursor-not-allowed opacity-40"
+                    inTable ? "cursor-pointer" : "cursor-pointer opacity-40"
                   }`}
                   title="رنگ بوردر خانهٔ جدول"
                 >
@@ -1558,7 +1567,7 @@ export function AdminArticleEditor({
                 </label>
                 <label
                   className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
-                    inTable ? "cursor-pointer" : "cursor-not-allowed opacity-40"
+                    inTable ? "cursor-pointer" : "cursor-pointer opacity-40"
                   }`}
                   title="رنگ پس‌زمینهٔ جدول"
                 >
@@ -1572,15 +1581,6 @@ export function AdminArticleEditor({
                     onChange={(e) => setTableColor(e.target.value)}
                   />
                 </label>
-                <ToolbarButton
-                  label={<Icon name="clear" />}
-                  title="حذف رنگ خانه"
-                  disabled={!inTable}
-                  onClick={() => {
-                    setCellColor("backgroundColor", null);
-                    setCellColor("borderColor", null);
-                  }}
-                />
               </span>
             </div>
           </div>
