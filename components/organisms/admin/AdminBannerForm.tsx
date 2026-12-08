@@ -11,7 +11,6 @@ import {
   LABEL_TO_FIELD_CLASS,
   PRODUCT_TAB_ACTIVE_CLASS,
   PRODUCT_TAB_IDLE_CLASS,
-  SPECS_TAB_CLASS,
   TAB_CONTENT_CLASS,
 } from "@/components/organisms/admin/AdminProductForm";
 import {
@@ -44,6 +43,8 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
+/** ناحیه فیلدهای تب: اسکرول‌دار تا محتوا از کادر فرم بیرون نزند */
+const TAB_SCROLL_CLASS = "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto";
 const FIELD_HEIGHT_CLASS = "h-[42px]";
 /** هم‌رنگ با Input باکس‌دار (سفید در تم روشن، zinc در تم تیره) */
 const INPUT_CLASS = `w-full ${FIELD_HEIGHT_CLASS} rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all placeholder:text-gray-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white`;
@@ -231,7 +232,7 @@ export function AdminBannerForm({
 
         <div className={TAB_CONTENT_CLASS}>
           {activeTab === 1 && (
-            <div className={SPECS_TAB_CLASS}>
+            <div className={TAB_SCROLL_CLASS}>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 <div className={LABEL_TO_FIELD_CLASS}>
                   <label className={FORM_FIELD_LABEL_CLASS} htmlFor="banner-type">
@@ -252,16 +253,42 @@ export function AdminBannerForm({
                 </div>
 
                 <div className={LABEL_TO_FIELD_CLASS}>
-                  <Input
-                    id="banner-priority"
-                    label="اولویت نمایش"
-                    inputMode="numeric"
-                    value={ensureDigitsForLocale(priority, locale)}
-                    onChange={(e) =>
-                      setPriority(normalizeAmountDigits(e.target.value).replace(/[^0-9]/g, ""))
-                    }
-                    inputClassName={FIELD_HEIGHT_CLASS}
-                  />
+                  <span className={FORM_FIELD_LABEL_CLASS}>اولویت نمایش</span>
+                  {/* استپر مثل ستون تعداد در سبد فروش حضوری + تایپ دستی */}
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label="افزایش اولویت"
+                      onClick={() => setPriority(String((Number(priority) || 0) + 1))}
+                      className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={2} aria-hidden="true">
+                        <path d="M12 20v-8m0 0V4m0 8h8m-8 0H4" />
+                      </svg>
+                    </button>
+                    <Input
+                      id="banner-priority"
+                      label="اولویت نمایش"
+                      hideLabel
+                      inputMode="numeric"
+                      value={ensureDigitsForLocale(priority, locale)}
+                      onChange={(e) =>
+                        setPriority(normalizeAmountDigits(e.target.value).replace(/[^0-9]/g, ""))
+                      }
+                      inputClassName={`${FIELD_HEIGHT_CLASS} text-center`}
+                      className="min-w-0 flex-1"
+                    />
+                    <button
+                      type="button"
+                      aria-label="کاهش اولویت"
+                      onClick={() => setPriority(String(Math.max(0, (Number(priority) || 0) - 1)))}
+                      className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={2} aria-hidden="true">
+                        <path d="M20 12H4" />
+                      </svg>
+                    </button>
+                  </div>
                   <p className="mt-1 text-[11px] text-zinc-500 dark:text-gray-400">
                     عدد کمتر، زودتر نمایش داده می‌شود.
                   </p>
@@ -348,7 +375,7 @@ export function AdminBannerForm({
           )}
 
           {activeTab === 2 && (
-            <div className={SPECS_TAB_CLASS}>
+            <div className={TAB_SCROLL_CLASS}>
               <p className="text-xs text-zinc-500 dark:text-gray-400">
                 تصویر بنر — JPG، PNG، WebP یا AVIF، حداکثر ۵ مگابایت. ابعاد پیشنهادی اسلایدر: ۱۴۴۰×۴۴۰.
               </p>
