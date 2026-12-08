@@ -1168,7 +1168,7 @@ export function AdminArticleEditor({
           </ToolbarGroup>
           <ToolbarGroup>
             <ToolbarDropdown
-              icon={<EditorIcon name="bulletList" />}
+              icon={<EditorIcon name="bulletList" className="h-[18px] w-[18px]" />}
               title="لیست گلوله‌ای"
               hideValue
               active={editor.isActive("bulletList")}
@@ -1177,7 +1177,7 @@ export function AdminArticleEditor({
               onChange={(value) => applyListStyle("bulletList", value)}
             />
             <ToolbarDropdown
-              icon={<EditorIcon name="orderedList" />}
+              icon={<EditorIcon name="orderedList" className="h-[18px] w-[18px]" />}
               title="لیست شماره‌دار"
               hideValue
               active={editor.isActive("orderedList")}
@@ -1876,7 +1876,7 @@ function CellAlignPicker({
         onClick={() => setOpen((prev) => !prev)}
         className={`${TOOLBAR_BUTTON_CLASS} gap-1 bg-gray-200 dark:bg-white/10 ${open ? TOOLBAR_BUTTON_ACTIVE_CLASS : ""}`}
       >
-        <EditorIcon name={CELL_ALIGN_MATRIX[rowIndex][colIndex]} />
+        <EditorIcon name={CELL_ALIGN_MATRIX[rowIndex][colIndex]} className="h-4 w-4" />
         <EditorIcon
           name="chevronDown"
           className={`h-3 w-3 transition-transform ${open ? "rotate-180" : ""}`}
@@ -1885,7 +1885,7 @@ function CellAlignPicker({
       {open && (
         <>
           <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <span className="absolute end-0 top-full z-40 mt-1 grid w-36 grid-cols-3 gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+          <span className="absolute end-0 top-full z-40 mt-1 grid w-[10.75rem] grid-cols-3 gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
             {CELL_ALIGN_VERTICAL.map((v, row) =>
               horizontalOptions.map((h) => (
                 <button
@@ -1899,13 +1899,13 @@ function CellAlignPicker({
                     onSelect(v, h);
                     setOpen(false);
                   }}
-                  className={`flex h-8 w-full cursor-pointer items-center justify-center rounded transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
+                  className={`flex h-7 w-full cursor-pointer items-center justify-center rounded transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
                     v === vertical && h === horizontal
                       ? TOOLBAR_BUTTON_ACTIVE_CLASS
                       : "text-zinc-500 dark:text-gray-300"
                   }`}
                 >
-                  <EditorIcon name={CELL_ALIGN_MATRIX[row][CELL_ALIGN_HORIZONTAL.indexOf(h)]} />
+                  <EditorIcon name={CELL_ALIGN_MATRIX[row][CELL_ALIGN_HORIZONTAL.indexOf(h)]} className="h-4 w-4" />
                 </button>
               ))
             )}
@@ -1919,7 +1919,7 @@ function CellAlignPicker({
 /** گروه ابزارها در دو ردیف، شبیه بخش‌بندی نوار Word */
 function ToolbarGroup({ children }: { children: ReactNode }) {
   return (
-    <div className="grid min-h-[3.25rem] grid-flow-col grid-rows-2 content-center justify-items-center gap-0 rounded-lg border border-gray-100 bg-gray-50/70 p-0.5 dark:border-white/5 dark:bg-white/[0.03]">
+    <div className="grid h-[3.25rem] grid-flow-col grid-rows-2 content-center justify-items-center gap-0 rounded-lg border border-gray-100 bg-gray-50/70 p-0.5 dark:border-white/5 dark:bg-white/[0.03]">
       {children}
     </div>
   );
