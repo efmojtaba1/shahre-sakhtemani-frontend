@@ -121,3 +121,57 @@ export function articleContentExcerpt(content: string, limit = 160): string {
   if (!text) return "";
   return text.length > limit ? `${text.slice(0, limit)}…` : text;
 }
+
+/**
+ * خطوطی که در محتوا به‌صورت «پاراگراف‌های پشت‌سرهم با یک کد درون‌خطی» ذخیره شده‌اند را به
+ * یک بلوک کد واقعی (`<pre><code>`) تبدیل می‌کند تا پس‌زمینه یکدست و دکمهٔ کپی داشته باشد.
+ * فقط وقتی که دست‌کم دو خط کد پشت سر هم باشند؛ متن عادی دست نمی‌خورد.
+ */
+export function mergeInlineCodeLines(html: string): string {
+  if (!html || !html.includes("<code") || typeof DOMParser === "undefined") return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  /** اگر کل محتوای بلوک فقط کد (و br) باشد، خط‌هایش را برمی‌گرداند */
+  const codeLinesOf = (el: Element): string[] | null => {
+    const lines: string[] = [];
+    for (const child of [...el.childNodes]) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        if ((child.textContent ?? "").trim()) return null;
+        continue;
+      }
+      if (!(child instanceof Element)) return null;
+      if (child.tagName === "BR") continue;
+      if (child.tagName === "CODE") {
+        lines.push(child.textContent ?? "");
+        continue;
+      }
+      return null;
+    }
+    return lines.length ? lines : null;
+  };
+  let run: Element[] = [];
+  let runLines: string[] = [];
+  const flush = () => {
+    if (runLines.length >= 2) {
+      const pre = doc.createElement("pre");
+      const code = doc.createElement("code");
+      code.textContent = runLines.join("\n");
+      pre.append(code);
+      run[0].replaceWith(pre);
+      run.slice(1).forEach((el) => el.remove());
+    }
+    run = [];
+    runLines = [];
+  };
+  for (const el of [...doc.body.querySelectorAll("p, div")]) {
+    if (el.closest("pre")) continue;
+    const lines = codeLinesOf(el);
+    if (lines) {
+      run.push(el);
+      runLines.push(...lines);
+    } else {
+      flush();
+    }
+  }
+  flush();
+  return doc.body.innerHTML;
+}

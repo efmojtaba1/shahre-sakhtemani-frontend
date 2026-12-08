@@ -18,7 +18,7 @@ import { NodeSelection, Plugin, Selection } from "@tiptap/pm/state";
 import { CellSelection, TableMap, cellAround, columnResizingPluginKey } from "@tiptap/pm/tables";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import CodeBlock from "@tiptap/extension-code-block";
-import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
+import { articleMarkdownToHtml, isArticleHtml, mergeInlineCodeLines } from "@/lib/article-content";
 import { CODE_COPIED_ICON, CODE_COPY_ICON } from "@/lib/code-copy";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -1211,7 +1211,7 @@ export function AdminArticleEditor({
 }: AdminArticleEditorProps) {
   // تبدیل یک‌بارهٔ محتوای قدیمی به HTML — نه در هر رندر
   const [initialContent] = useState(() =>
-    isArticleHtml(value) ? value : articleMarkdownToHtml(value)
+    mergeInlineCodeLines(isArticleHtml(value) ? value : articleMarkdownToHtml(value))
   );
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [uploadingImage, setUploadingImage] = useState(false);

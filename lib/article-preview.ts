@@ -4,6 +4,7 @@
  */
 
 import { enhanceCodeBlocks } from "@/lib/code-copy";
+import { mergeInlineCodeLines } from "@/lib/article-content";
 
 const ALLOWED_IFRAME_HOSTS = [
   "www.youtube.com",
@@ -123,7 +124,7 @@ export function buildArticlePreviewDocument({
   const safeTitle = escapeHtml(title.trim() || "بدون عنوان");
   const safeCover =
     coverUrl && /^(https?:\/\/|\/)/i.test(coverUrl) ? escapeHtml(coverUrl) : null;
-  const body = sanitizeArticlePreviewHtml(html);
+  const body = mergeInlineCodeLines(sanitizeArticlePreviewHtml(html));
   return `<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
