@@ -44,13 +44,13 @@ function PercentField({
   const display = draft ?? (value ? String(value) : "");
   const step = (delta: number) => onChange(Math.min(100, Math.max(10, (value ?? 50) + delta)));
   return (
-    <span className="relative flex h-4 w-10 items-center" title={ariaLabel}>
+    <span className="relative col-span-2 flex h-4 w-[3.125rem] min-w-0 items-center" title={ariaLabel}>
       <input
         type="text"
         inputMode="numeric"
         aria-label={ariaLabel}
         placeholder="٪"
-        className="h-4 w-full rounded border border-gray-200 bg-transparent px-0.5 pe-2 text-center text-[9px] leading-none text-zinc-600 dark:border-white/10 dark:text-gray-300"
+        className="h-4 w-full min-w-0 rounded border border-gray-200 bg-transparent px-0.5 pe-2 text-center text-[9px] leading-none text-zinc-600 dark:border-white/10 dark:text-gray-300"
         value={locale === "fa" ? toPersianDigits(display) : display}
         onChange={(e) => {
           const latin = normalizeAmountDigits(e.target.value).replace(/\D/g, "").slice(0, 3);
@@ -1738,29 +1738,6 @@ export function AdminArticleEditor({
                 }
               />
             )}
-            {!editor.isActive("videoEmbed") && (
-              <ToolbarButton
-                label={<EditorIcon name="video" />}
-                title="ویدیو (یوتیوب/آپارات)"
-                onClick={addVideo}
-              />
-            )}
-            {/* همان خانهٔ دکمهٔ ویدیو - عرض/ارتفاع گروه تغییر نمی‌کند تا نوار ابزار یک ردیف بماند */}
-            {editor.isActive("videoEmbed") && (
-              <PercentField
-                ariaLabel="عرض دلخواه ویدیو (درصد)"
-                value={
-                  Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
-                }
-                onChange={(width) =>
-                  editor
-                    .chain()
-                    .focus()
-                    .updateAttributes("videoEmbed", { width: `${width}%` })
-                    .run()
-                }
-              />
-            )}
             <span className="relative">
               <ToolbarButton
                 label={<EditorIcon name="emoji" />}
@@ -1791,6 +1768,29 @@ export function AdminArticleEditor({
                 </>
               )}
             </span>
+            {!editor.isActive("videoEmbed") && (
+              <ToolbarButton
+                label={<EditorIcon name="video" />}
+                title="ویدیو (یوتیوب/آپارات)"
+                onClick={addVideo}
+              />
+            )}
+            {/* همان خانهٔ دکمهٔ ویدیو - عرض/ارتفاع گروه تغییر نمی‌کند تا نوار ابزار یک ردیف بماند */}
+            {editor.isActive("videoEmbed") && (
+              <PercentField
+                ariaLabel="عرض دلخواه ویدیو (درصد)"
+                value={
+                  Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
+                }
+                onChange={(width) =>
+                  editor
+                    .chain()
+                    .focus()
+                    .updateAttributes("videoEmbed", { width: `${width}%` })
+                    .run()
+                }
+              />
+            )}
             <ToolbarButton
               label={<EditorIcon name="accordion" />}
               title={editor.isActive("details") ? "حذف آکاردئون" : "آکاردئون"}
