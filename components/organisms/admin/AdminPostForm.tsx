@@ -541,10 +541,22 @@ export function AdminPostForm({
   const error = localError ?? serverError;
   const isLast = activeTab === TABS.length;
 
+  /** آمار مقاله: در دسکتاپ کنار عنوان فرم، در موبایل زیر باکس ادیتور */
+  const articleStats = (
+    <>
+      <span>{words.toLocaleString("fa-IR")} کلمه</span>
+      <span>زمان مطالعه: {readingMinutes.toLocaleString("fa-IR")} دقیقه</span>
+      <span>{headings.length.toLocaleString("fa-IR")} بخش</span>
+    </>
+  );
+
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-3 w-full">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">{pageTitle}</h2>
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">{pageTitle}</h2>
+          <div className="hidden items-center gap-3 text-xs font-dana text-gray-500 lg:flex">{articleStats}</div>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={openPreview} className={ADMIN_SECONDARY_ACTION_CLASS}>
             <span className="max-lg:hidden">
@@ -664,10 +676,8 @@ export function AdminPostForm({
                 onImageUpload={uploadInlineImage}
                 placeholder="مقدمه را اینجا بنویسید. با «تیتر بخش» بخش‌بندی کنید…"
               />
-              <div className="flex shrink-0 flex-wrap items-center gap-4 text-xs font-dana text-gray-500">
-                <span>{words.toLocaleString("fa-IR")} کلمه</span>
-                <span>زمان مطالعه: {readingMinutes.toLocaleString("fa-IR")} دقیقه</span>
-                <span>{headings.length.toLocaleString("fa-IR")} بخش</span>
+              <div className="flex shrink-0 flex-wrap items-center gap-4 text-xs font-dana text-gray-500 lg:hidden">
+                {articleStats}
               </div>
             </div>
           )}
