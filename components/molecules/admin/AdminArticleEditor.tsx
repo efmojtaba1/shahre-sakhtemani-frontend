@@ -1279,20 +1279,20 @@ export function AdminArticleEditor({
                 <>
                   <span className="fixed inset-0 z-30" onClick={() => setShowEmoji(false)} />
                   <div className="absolute end-0 top-full z-40 mt-1 grid w-72 grid-cols-9 gap-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
-                  {EMOJI_PICKER.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        editor.chain().focus().insertContent(emoji).run();
-                        setShowEmoji(false);
-                      }}
-                    >
-                      {emoji}
-                      </button>
-                    ))}
+                    {EMOJI_PICKER.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          editor.chain().focus().insertContent(emoji).run();
+                          setShowEmoji(false);
+                        }}
+                      >
+                        {emoji}
+                        </button>
+                      ))}
                   </div>
                 </>
               )}
