@@ -1834,7 +1834,7 @@ export function AdminArticleEditor({
                 hideValue
                 active={Boolean(editor.getAttributes("tableRow").rowHeight)}
                 value={(editor.getAttributes("tableRow").rowHeight as string) ?? "auto"}
-                options={["auto", "1rem", "2rem", "3rem", "4rem", "5rem", "6rem", "8rem"]}
+                options={["auto", "2rem", "3rem", "4rem", "5rem", "6rem", "8rem"]}
                 onChange={(value) =>
                   editor
                     .chain()
