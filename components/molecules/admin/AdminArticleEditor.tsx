@@ -450,6 +450,44 @@ const TextDirection = Extension.create({
   },
 });
 
+/** تب در ادیتور: ۴ کاراکتر تورفتگی - داخل جدول و لیست مثل ورد جابه‌جایی خانه/سطح */
+const TabIndent = Extension.create({
+  name: "tabIndent",
+  addKeyboardShortcuts() {
+    /** حذف حداکثر ۴ فاصله (معمولی/نشکن) یا تب قبل از مکان‌نما */
+    const outdent = () => {
+      const { state } = this.editor;
+      const { from, empty } = state.selection;
+      if (!empty) return false;
+      const $from = state.doc.resolve(from);
+      const textBefore = $from.parent.textBetween(
+        Math.max(0, $from.parentOffset - 4),
+        $from.parentOffset,
+        undefined,
+        "\ufffc",
+      );
+      const match = textBefore.match(/[ \u00a0\t]+$/);
+      if (!match) return false;
+      return this.editor.commands.deleteRange({ from: from - match[0].length, to: from });
+    };
+    return {
+      Tab: () => {
+        if (this.editor.isActive("table")) return this.editor.commands.goToNextCell();
+        if (this.editor.isActive("listItem")) return this.editor.commands.sinkListItem("listItem");
+        // در بلوک کد فاصلهٔ معمولی؛ در بقیهٔ متن فاصلهٔ نشکن تا تورفتگی در HTML هم دیده شود
+        // متن مستقیم (نه رشته) درج می‌شود وگرنه رشتهٔ فقط-فاصله به‌عنوان HTML خالی تجزیه می‌شود
+        const spaces = this.editor.isActive("codeBlock") ? "    " : "\u00a0\u00a0\u00a0\u00a0";
+        return this.editor.commands.insertContent(this.editor.state.schema.text(spaces));
+      },
+      "Shift-Tab": () => {
+        if (this.editor.isActive("table")) return this.editor.commands.goToPreviousCell();
+        if (this.editor.isActive("listItem")) return this.editor.commands.liftListItem("listItem");
+        return outdent();
+      },
+    };
+  },
+});
+
 /** زیرنویس و بالانویس متنی (sub/sup) که همدیگر را حذف می‌کنند */
 const Subscript = Mark.create({
   name: "subscript",
@@ -1088,6 +1126,8 @@ export function AdminArticleEditor({
       TextDirection,
       ResizableImage,
       TextAlign.configure({ types: ["heading", "paragraph", "codeBlock"] }),
+      // آخر لیست تا شورت‌کات تبش برتب و لیست اولویت بگیرد (رفتارشان را خودش صدا می‌زند)
+      TabIndent,
     ],
     content: initialContent,
     editorProps: {
