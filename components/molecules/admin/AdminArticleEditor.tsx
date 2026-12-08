@@ -466,7 +466,7 @@ const TextDirection = Extension.create({
   addGlobalAttributes() {
     return [
       {
-        types: ["paragraph", "heading", "codeBlock", "blockquote"],
+        types: ["paragraph", "heading", "codeBlock", "blockquote", "bulletList", "orderedList"],
         attributes: {
           dir: {
             default: null,
@@ -1410,7 +1410,12 @@ export function AdminArticleEditor({
   /** جهت مؤثر بلوک - بدون attribute جهت صفحه حاکم است (مثل ورد که RTL پیش‌فرض است و دکمه‌اش روشن) */
   const pageDir: "rtl" | "ltr" =
     editor && getComputedStyle(editor.view.dom).direction === "ltr" ? "ltr" : "rtl";
-  const textDir: "rtl" | "ltr" = textDirValue ?? pageDir;
+  const listDirValue = editor?.isActive("bulletList")
+    ? ((editor.getAttributes("bulletList").dir as "rtl" | "ltr" | null) ?? null)
+    : editor?.isActive("orderedList")
+      ? ((editor.getAttributes("orderedList").dir as "rtl" | "ltr" | null) ?? null)
+      : null;
+  const textDir: "rtl" | "ltr" = textDirValue ?? listDirValue ?? pageDir;
   const spaceBefore = (editor?.getAttributes(textBlockType).spaceBefore as string | null) ?? null;
   const spaceAfter = (editor?.getAttributes(textBlockType).spaceAfter as string | null) ?? null;
   const hasSpace = (value: string | null) =>
@@ -1462,6 +1467,9 @@ export function AdminArticleEditor({
   const setDirection = (next: "rtl" | "ltr") => {
     if (!editor || textDir === next) return;
     const chain = editor.chain().focus().updateAttributes(textBlockType, { dir: next });
+    if (editor.isActive("listItem")) {
+      chain.updateAttributes("bulletList", { dir: next }).updateAttributes("orderedList", { dir: next });
+    }
     if (effectiveAlign === "left" || effectiveAlign === "right") {
       chain.setTextAlign(next === "rtl" ? "right" : "left");
     }
