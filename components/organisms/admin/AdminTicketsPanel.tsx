@@ -26,9 +26,11 @@ import {
 import type { MockTicket } from "@/data/mock-panel-data";
 
 const TICKET_STATUS_FILTERS: AdminTicketStatusFilter[] = [
-  "open",
+  "pending",
   "answered",
+  "customer_replied",
   "closed",
+  "on_hold",
 ];
 
 /** منوی موبایل: «همه» برای ریست کردن فیلتر وضعیت */
@@ -47,7 +49,7 @@ const TICKET_PRIORITY_FILTERS: AdminTicketPriorityFilter[] = [
 export function AdminTicketsPanel() {
   const { t, formatDate } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<AdminTicketStatusSelection>("open");
+  const [statusFilter, setStatusFilter] = useState<AdminTicketStatusSelection>("pending");
   const [priorityFilter, setPriorityFilter] = useState<AdminTicketPriorityFilter>("all");
   const [selectedTicket, setSelectedTicket] = useState<MockTicket | null>(null);
   const { data: tickets = [], isLoading } = useAdminCatalog<MockTicket>(

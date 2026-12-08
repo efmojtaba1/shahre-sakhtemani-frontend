@@ -23,6 +23,8 @@ const STATUS_STYLES: Record<string, string> = {
   open: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300",
   answered:
     "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
+  customer_replied:
+    "bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300",
   closed: "bg-gray-100 text-gray-600 dark:bg-zinc-700 dark:text-gray-300",
   approved: "bg-emerald-100 text-emerald-800",
   rejected: "bg-red-100 text-red-800",

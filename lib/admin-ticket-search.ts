@@ -1,7 +1,12 @@
 import type { MockTicket } from "@/data/mock-panel-data";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
 
-export type AdminTicketStatusFilter = "open" | "answered" | "closed";
+export type AdminTicketStatusFilter =
+  | "pending"
+  | "answered"
+  | "customer_replied"
+  | "closed"
+  | "on_hold";
 /** «all» = هیچ‌کدام از چیپ‌های وضعیت انتخاب نشده → همهٔ تیکت‌ها */
 export type AdminTicketStatusSelection = AdminTicketStatusFilter | "all";
 export type AdminTicketPriorityFilter = "all" | "high" | "medium" | "low";

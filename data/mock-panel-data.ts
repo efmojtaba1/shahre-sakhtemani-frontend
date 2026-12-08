@@ -305,7 +305,7 @@ export interface MockTicket {
   id: number;
   subject: string;
   user_name: string;
-  status: "open" | "answered" | "closed";
+  status: "open" | "pending" | "answered" | "customer_replied" | "closed" | "on_hold";
   priority: "low" | "medium" | "high";
   updated_at: string;
 }
