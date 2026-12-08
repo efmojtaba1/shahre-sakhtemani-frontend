@@ -22,11 +22,69 @@ import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
 import { CODE_COPIED_ICON, CODE_COPY_ICON } from "@/lib/code-copy";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { normalizeAmountDigits, toPersianDigits } from "@/lib/i18n/format";
 import { EditorIcon } from "./ArticleEditorIcons";
 
-/** عرض درصدی تصویر/ویدیو: هم‌اندازهٔ خانهٔ دکمه‌اش و کوتاه‌تر از ردیف گرید - ارتفاع گروه را زیاد نمی‌کند */
-const PERCENT_INPUT_CLASS =
-  "h-4 w-6 appearance-none rounded border border-gray-200 px-0.5 text-center text-[10px] leading-none text-zinc-600 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none dark:border-white/10 dark:bg-transparent dark:text-gray-300";
+/**
+ * عرض درصدی تصویر/ویدیو: هم‌اندازهٔ خانهٔ دکمه‌اش و کوتاه‌تر از ردیف گرید (ارتفاع گروه زیاد نمی‌شود).
+ * ارقام با زبان فارسی فارسی می‌شوند و فلش‌های کم/زیاد در حالت عادی پس‌زمینه ندارند.
+ */
+function PercentField({
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  value: number | null;
+  onChange: (value: number) => void;
+  ariaLabel: string;
+}) {
+  const { locale } = useLocale();
+  /** عدد در حال تایپ - تا بِلر کردن همان چیزی که ذخیره شد نمایش داده نشود */
+  const [draft, setDraft] = useState<string | null>(null);
+  const display = draft ?? (value ? String(value) : "");
+  const step = (delta: number) => onChange(Math.min(100, Math.max(10, (value ?? 50) + delta)));
+  return (
+    <span className="relative flex h-4 w-6 items-center" title={ariaLabel}>
+      <input
+        type="text"
+        inputMode="numeric"
+        aria-label={ariaLabel}
+        placeholder="٪"
+        className="h-4 w-full rounded border border-gray-200 bg-transparent px-0.5 pe-2 text-center text-[9px] leading-none text-zinc-600 dark:border-white/10 dark:text-gray-300"
+        value={locale === "fa" ? toPersianDigits(display) : display}
+        onChange={(e) => {
+          const latin = normalizeAmountDigits(e.target.value).replace(/\D/g, "").slice(0, 3);
+          setDraft(latin);
+          const number = Number(latin);
+          if (number >= 1) onChange(Math.min(100, Math.max(10, number)));
+        }}
+        onBlur={() => setDraft(null)}
+      />
+      <span className="absolute inset-y-0 end-0 flex w-[7px] flex-col">
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="افزایش درصد"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => step(5)}
+          className="flex flex-1 items-center justify-center rounded-sm text-zinc-400 hover:bg-gray-200/70 dark:hover:bg-white/10"
+        >
+          <EditorIcon name="chevronDown" className="h-1.5 w-1.5 rotate-180" />
+        </button>
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="کاهش درصد"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => step(-5)}
+          className="flex flex-1 items-center justify-center rounded-sm text-zinc-400 hover:bg-gray-200/70 dark:hover:bg-white/10"
+        >
+          <EditorIcon name="chevronDown" className="h-1.5 w-1.5" />
+        </button>
+      </span>
+    </span>
+  );
+}
 const TOOLBAR_BUTTON_CLASS =
   "flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md px-0.5 text-xs font-dana text-zinc-500 transition-colors hover:bg-gray-200 hover:text-orange-500 disabled:cursor-pointer disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300";
 const TOOLBAR_BUTTON_ACTIVE_CLASS =
@@ -1652,22 +1710,12 @@ export function AdminArticleEditor({
             )}
             {/* همان خانهٔ دکمهٔ تصویر - عرض/ارتفاع گروه تغییر نمی‌کند تا نوار ابزار یک ردیف بماند */}
             {editor.isActive("image") && (
-              <input
-                type="number"
-                min={10}
-                max={100}
-                step={5}
-                aria-label="عرض دلخواه تصویر (درصد)"
-                title="عرض دلخواه تصویر (درصد)"
-                placeholder="٪"
-                className={PERCENT_INPUT_CLASS}
-                value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || ""}
-                onChange={(e) => {
-                  const value = Math.min(100, Math.max(10, Number(e.target.value)));
-                  if (value) {
-                    editor.chain().focus().updateAttributes("image", { width: `${value}%` }).run();
-                  }
-                }}
+              <PercentField
+                ariaLabel="عرض دلخواه تصویر (درصد)"
+                value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || null}
+                onChange={(width) =>
+                  editor.chain().focus().updateAttributes("image", { width: `${width}%` }).run()
+                }
               />
             )}
             {!editor.isActive("videoEmbed") && (
@@ -1679,36 +1727,50 @@ export function AdminArticleEditor({
             )}
             {/* همان خانهٔ دکمهٔ ویدیو - عرض/ارتفاع گروه تغییر نمی‌کند تا نوار ابزار یک ردیف بماند */}
             {editor.isActive("videoEmbed") && (
-              <input
-                type="number"
-                min={10}
-                max={100}
-                step={5}
-                aria-label="عرض دلخواه ویدیو (درصد)"
-                title="عرض دلخواه ویدیو (درصد)"
-                placeholder="٪"
-                className={PERCENT_INPUT_CLASS}
+              <PercentField
+                ariaLabel="عرض دلخواه ویدیو (درصد)"
                 value={
-                  Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || ""
+                  Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
                 }
-                onChange={(e) => {
-                  const value = Math.min(100, Math.max(10, Number(e.target.value)));
-                  if (value) {
-                    editor
-                      .chain()
-                      .focus()
-                      .updateAttributes("videoEmbed", { width: `${value}%` })
-                      .run();
-                  }
-                }}
+                onChange={(width) =>
+                  editor
+                    .chain()
+                    .focus()
+                    .updateAttributes("videoEmbed", { width: `${width}%` })
+                    .run()
+                }
               />
             )}
-            <ToolbarButton
-              label={<EditorIcon name="emoji" />}
-              title="ایموجی"
-              active={showEmoji}
-              onClick={() => setShowEmoji((value) => !value)}
-            />
+            <span className="relative">
+              <ToolbarButton
+                label={<EditorIcon name="emoji" />}
+                title="ایموجی"
+                active={showEmoji}
+                onClick={() => setShowEmoji((value) => !value)}
+              />
+              {showEmoji && (
+                <>
+                  <span className="fixed inset-0 z-30" onClick={() => setShowEmoji(false)} />
+                  {/* پنل ایموجی از زیر خود دکمه باز می‌شود؛ ده ستون در دسکتاپ */}
+                  <div className="absolute end-0 top-full z-40 mt-1 grid max-h-72 w-72 grid-cols-9 content-start gap-1 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-lg lg:grid-cols-10 dark:border-white/10 dark:bg-zinc-800">
+                    {EMOJI_PICKER.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          editor.chain().focus().insertContent(emoji).run();
+                          setShowEmoji(false);
+                        }}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </span>
             <ToolbarButton
               label={<EditorIcon name="accordion" />}
               title={editor.isActive("details") ? "حذف آکاردئون" : "آکاردئون"}
@@ -2014,32 +2076,8 @@ export function AdminArticleEditor({
           </ToolbarGroup>
         </div>
       )}
-      <div className="relative min-h-0 flex-1">
-        <div className="h-full overflow-y-auto rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-zinc-800 dark:text-white">
-          <EditorContent editor={editor} className="h-full" />
-        </div>
-        {showEmoji && (
-          <>
-            <span className="fixed inset-0 z-30" onClick={() => setShowEmoji(false)} />
-            {/* لبه پایینی مماس با لبه پایینی باکس ادیتور؛ در دسکتاپ ده ستون */}
-            <div className="absolute bottom-0 end-0 z-40 grid max-h-full w-72 grid-cols-9 content-start gap-1 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-lg lg:grid-cols-10 dark:border-white/10 dark:bg-zinc-800">
-              {EMOJI_PICKER.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    editor?.chain().focus().insertContent(emoji).run();
-                    setShowEmoji(false);
-                  }}
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+      <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-zinc-800 dark:text-white">
+        <EditorContent editor={editor} className="h-full" />
       </div>
       {showTableModal && (
         <div
