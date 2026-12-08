@@ -271,6 +271,17 @@ const ICONS = {
       <path d="M3 8V4M1.5 5.5L3 4l1.5 1.5M3 16v4M1.5 18.5L3 20l1.5-1.5" />
     </>
   ),
+  // آیکون‌های MDI (viewBox 2048) با فیلد رنگی
+  spaceBefore: (
+    <g fill="currentColor" stroke="none" transform="scale(0.01171875)">
+      <path d="M128 1792v-128h1792v128zm0-640h1792v128H128zm1149-451l-317 317l-317-317l90-90l163 163V128h128v646l163-163z" />
+    </g>
+  ),
+  spaceAfter: (
+    <g fill="currentColor" stroke="none" transform="scale(0.01171875)">
+      <path d="M128 768V640h1792v128zm0-640h1792v128H128zm896 1414l163-163l90 90l-317 317l-317-317l90-90l163 163V896h128z" />
+    </g>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type EditorIconName = keyof typeof ICONS;

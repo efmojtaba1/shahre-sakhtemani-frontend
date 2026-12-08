@@ -335,6 +335,12 @@ const LineHeight = Extension.create({
             renderHTML: (attributes: Record<string, unknown>) =>
               attributes.lineHeight ? { style: `line-height: ${attributes.lineHeight}` } : {},
           },
+          spaceBefore: {
+            default: null,
+            parseHTML: (element: HTMLElement) => element.style.marginTop || null,
+            renderHTML: (attributes: Record<string, unknown>) =>
+              attributes.spaceBefore ? { style: `margin-top: ${attributes.spaceBefore}` } : {},
+          },
           spaceAfter: {
             default: null,
             parseHTML: (element: HTMLElement) => element.style.marginBottom || null,
@@ -834,6 +840,28 @@ export function AdminArticleEditor({
       setUploadingImage(false);
     }
   }
+
+  /** نوع بلوک متنی فعال — برای فاصله و ارتفاع خط */
+  const textBlockType: "heading" | "codeBlock" | "paragraph" = editor?.isActive("heading")
+    ? "heading"
+    : editor?.isActive("codeBlock")
+      ? "codeBlock"
+      : "paragraph";
+  const spaceBefore = (editor?.getAttributes(textBlockType).spaceBefore as string | null) ?? null;
+  const spaceAfter = (editor?.getAttributes(textBlockType).spaceAfter as string | null) ?? null;
+  const hasSpace = (value: string | null) =>
+    value !== null && Number.parseFloat(value) > 0;
+  /** افزودن/حذف فاصله قبل یا بعد از پاراگراف جاری */
+  const toggleSpace = (side: "before" | "after") => {
+    if (!editor) return;
+    const attr = side === "before" ? "spaceBefore" : "spaceAfter";
+    const current = editor.getAttributes(textBlockType)[attr] as string | null;
+    editor
+      .chain()
+      .focus()
+      .updateAttributes(textBlockType, { [attr]: hasSpace(current) ? "0" : "1rem" })
+      .run();
+  };
 
   return (
     <div className={`admin-article-editor flex min-h-0 flex-1 flex-col ${className ?? ""}`}>
@@ -1413,43 +1441,23 @@ export function AdminArticleEditor({
             <ToolbarDropdown
               icon={<EditorIcon name="lineHeight" />}
               title="ارتفاع خط"
-              value={String(
-                editor.getAttributes(
-                  editor.isActive("heading")
-                    ? "heading"
-                    : editor.isActive("codeBlock")
-                      ? "codeBlock"
-                      : "paragraph"
-                ).lineHeight ?? "1.5"
-              )}
-              options={[
-                "1",
-                "1.25",
-                "1.5",
-                "1.75",
-                "2",
-                "2.5",
-                { value: "space-after-add", label: "فاصله بعد از پاراگراف +" },
-                { value: "space-after-remove", label: "حذف فاصله بعد از پاراگراف" },
-              ]}
-              onChange={(value) => {
-                const type = editor.isActive("heading")
-                  ? "heading"
-                  : editor.isActive("codeBlock")
-                    ? "codeBlock"
-                    : "paragraph";
-                if (value === "space-after-add" || value === "space-after-remove") {
-                  editor
-                    .chain()
-                    .focus()
-                    .updateAttributes(type, {
-                      spaceAfter: value === "space-after-add" ? "1rem" : "0",
-                    })
-                    .run();
-                  return;
-                }
-                editor.chain().focus().updateAttributes(type, { lineHeight: value }).run();
-              }}
+              value={String(editor.getAttributes(textBlockType).lineHeight ?? "1.5")}
+              options={["1", "1.25", "1.5", "1.75", "2", "2.5"]}
+              onChange={(value) =>
+                editor.chain().focus().updateAttributes(textBlockType, { lineHeight: value }).run()
+              }
+            />
+            <ToolbarButton
+              label={<EditorIcon name="spaceBefore" />}
+              title="فاصله قبل از پاراگراف"
+              active={hasSpace(spaceBefore)}
+              onClick={() => toggleSpace("before")}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="spaceAfter" />}
+              title="فاصله بعد از پاراگراف"
+              active={hasSpace(spaceAfter)}
+              onClick={() => toggleSpace("after")}
             />
           </ToolbarGroup>
           <ToolbarGroup>

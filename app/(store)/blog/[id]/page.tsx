@@ -141,6 +141,10 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
       "*": ["dir"],
       a: ["href", "title"],
       img: ["src", "alt", "title"],
+      p: ["style"],
+      h2: ["style"],
+      h3: ["style"],
+      h4: ["style"],
       th: ["colspan", "rowspan", "style"],
       td: ["colspan", "rowspan", "style"],
       table: ["style"],
@@ -169,6 +173,7 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
       "*": {
         "text-align": [/^(left|right|center|justify)$/],
         "line-height": [/^\d{1,2}(\.\d{1,2})?$/],
+        "margin-top": [/^\d{1,3}(\.\d{1,2})?(px|rem|em)$/],
         "margin-bottom": [/^\d{1,3}(\.\d{1,2})?(px|rem|em)$/],
         "font-size": [/^\d{1,3}px$/],
       },
