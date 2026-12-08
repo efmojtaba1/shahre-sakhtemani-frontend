@@ -723,9 +723,12 @@ function rtlColumnResizeMouseDown(view: EditorView, event: MouseEvent): boolean 
 }
 
 /** حداقل ارتفاع ردیف جدول هنگام کشیدن لبهٔ بالا/پایین خانه */
-const RESIZE_MIN_ROW_HEIGHT = 24;
+const RESIZE_MIN_ROW_HEIGHT = 16;
 /** خانه‌ای که کرسر تغییر ارتفاع ردیف روی آن تنظیم شده است */
 let rowResizeCursorCell: HTMLElement | null = null;
+/** هدف ردیف زیر موس در آخرین mousemove — مبنای شروع کشیدن در mousedown */
+type RowResizeTarget = { rowDom: HTMLElement; rowPos: number; tablePos: number; height: number; outerEdge: boolean };
+let rowResizePending: RowResizeTarget | null = null;
 
 function setRowResizeCursor(cell: HTMLElement | null) {
   if (rowResizeCursorCell === cell) return;
@@ -736,22 +739,17 @@ function setRowResizeCursor(cell: HTMLElement | null) {
 
 /**
  * لبهٔ بالا/پایین خانهٔ جدول زیر موس به‌همراه ردیفش و ارتفاع فعلی.
- * لبهٔ بیرونی جدول (بالای ردیف اول / پایین ردیف آخر) کنار گذاشته می‌شود تا کلیک روی
- * بوردر جدول همچنان کل جدول را انتخاب کند و نزدیک لبهٔ چپ/راست هم اولویت با عرض ستون است.
+ * نزدیک لبهٔ چپ/راست اولویت با تغییر عرض ستون است، پس آنجا چیزی برنمی‌گردد.
  */
-function rowResizeHit(
-  view: EditorView,
-  event: MouseEvent,
-): { rowDom: HTMLElement; rowPos: number; height: number } | null {
+function rowResizeHit(view: EditorView, event: MouseEvent): RowResizeTarget | null {
   const cellDom = domCellAround(event.target);
   if (!cellDom) return null;
   const tableDom = cellDom.closest("table");
   if (!tableDom) return null;
   const tableRect = tableDom.getBoundingClientRect();
   const rect = cellDom.getBoundingClientRect();
-  const nearTop = event.clientY - rect.top <= RESIZE_EDGE_WIDTH && rect.top - tableRect.top > 1;
-  const nearBottom =
-    rect.bottom - event.clientY <= RESIZE_EDGE_WIDTH && tableRect.bottom - rect.bottom > 1;
+  const nearTop = event.clientY - rect.top <= RESIZE_EDGE_WIDTH;
+  const nearBottom = rect.bottom - event.clientY <= RESIZE_EDGE_WIDTH;
   if (!nearTop && !nearBottom) return null;
   if (
     event.clientX - rect.left <= RESIZE_EDGE_WIDTH ||
@@ -765,13 +763,22 @@ function rowResizeHit(
   if (!$cell || $cell.parent.type.name !== "tableRow") return null;
   const rowDom = cellDom.closest("tr");
   if (!rowDom) return null;
-  return { rowDom, rowPos: $cell.before($cell.depth), height: rowDom.getBoundingClientRect().height };
+  return {
+    rowDom,
+    rowPos: $cell.before($cell.depth),
+    tablePos: $cell.start(-1) - 1,
+    height: rowDom.getBoundingClientRect().height,
+    outerEdge: nearTop
+      ? rect.top - tableRect.top <= 1
+      : tableRect.bottom - rect.bottom <= 1,
+  };
 }
 
 /** کرسر row-resize روی لبهٔ بالا/پایین خانه‌های جدول */
 function rowResizeMouseMove(view: EditorView, event: MouseEvent): boolean {
   if (rtlDragging) return false;
   const hit = rowResizeHit(view, event);
+  rowResizePending = hit;
   setRowResizeCursor(hit ? domCellAround(event.target) : null);
   return Boolean(hit);
 }
@@ -779,8 +786,9 @@ function rowResizeMouseMove(view: EditorView, event: MouseEvent): boolean {
 /** کشیدن لبهٔ بالا/پایین خانه: پیش‌نمایش ارتفاع ردیف و ذخیرهٔ آن در rowHeight */
 function rowResizeMouseDown(view: EditorView, event: MouseEvent): boolean {
   if (event.button !== 0) return false;
-  const hit = rowResizeHit(view, event);
+  const hit = rowResizeHit(view, event) ?? rowResizePending;
   if (!hit) return false;
+  rowResizePending = null;
   const startY = event.clientY;
   const startHeight = hit.height;
   const startStyle = hit.rowDom.style.height;
@@ -796,6 +804,8 @@ function rowResizeMouseDown(view: EditorView, event: MouseEvent): boolean {
     window.removeEventListener("mouseup", onUp);
     if (upEvent.clientY === startY) {
       hit.rowDom.style.height = startStyle;
+      // کلیک ساده (بدون کشیدن) روی بوردر بیرونی جدول => انتخاب کل جدول
+      if (hit.outerEdge) selectWholeTable(view, hit.tablePos);
       return;
     }
     const height = preview(upEvent.clientY);
@@ -990,6 +1000,7 @@ export function AdminArticleEditor({
           tableBorderMouseDown(view, event),
         mouseup: (view, event) => tableBorderMouseUp(view, event),
         mouseleave: () => {
+          rowResizePending = null;
           setRowResizeCursor(null);
           return false;
         },
@@ -1646,7 +1657,7 @@ export function AdminArticleEditor({
                 hideValue
                 active={Boolean(editor.getAttributes("tableRow").rowHeight)}
                 value={(editor.getAttributes("tableRow").rowHeight as string) ?? "auto"}
-                options={["auto", "0.5rem", "1rem", "1.5rem", "2rem", "3rem", "4rem", "5rem", "6rem", "8rem"]}
+                options={["auto", "1rem", "2rem", "3rem", "4rem", "5rem", "6rem", "8rem"]}
                 onChange={(value) =>
                   editor
                     .chain()
@@ -1985,7 +1996,7 @@ function CellAlignPicker({
       {open && (
         <>
           <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <span className="absolute end-0 top-full z-40 mt-1 grid w-[10.75rem] grid-cols-3 gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+          <span className="absolute end-0 top-full z-40 mt-1 grid w-16 grid-cols-3 gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
             {CELL_ALIGN_VERTICAL.map((v, row) =>
               horizontalOptions.map((h) => (
                 <button
