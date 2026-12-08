@@ -1177,7 +1177,7 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
             />
           </ToolbarGroup>
-          <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
+          <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 p-1 dark:border-white/5">
             <div className="flex items-center gap-0.5">
               <ToolbarButton
                 label={<EditorIcon name="directionRtl" />}
@@ -1563,7 +1563,7 @@ export function AdminArticleEditor({
               }}
             />
           </ToolbarGroup>
-          <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
+          <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 p-1 dark:border-white/5">
             <div className="flex items-center justify-start gap-0.5">
               <span
                 className="relative inline-flex"
@@ -2030,7 +2030,7 @@ function CellAlignPicker({
 /** گروه ابزارها در دو ردیف، شبیه بخش‌بندی نوار Word */
 function ToolbarGroup({ children }: { children: ReactNode }) {
   return (
-    <div className="grid grid-flow-col grid-rows-2 content-center justify-items-center gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
+    <div className="grid grid-flow-col grid-rows-2 content-center justify-items-center gap-0.5 rounded-lg border border-gray-100 p-1 dark:border-white/5">
       {children}
     </div>
   );
