@@ -1703,35 +1703,12 @@ export function AdminArticleEditor({
                 }}
               />
             )}
-            <span className="relative">
-              <ToolbarButton
-                label={<EditorIcon name="emoji" />}
-                title="ایموجی"
-                active={showEmoji}
-                onClick={() => setShowEmoji((value) => !value)}
-              />
-              {showEmoji && (
-                <>
-                  <span className="fixed inset-0 z-30" onClick={() => setShowEmoji(false)} />
-                  <div className="absolute end-0 top-full z-40 mt-1 grid w-72 grid-cols-9 gap-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
-                    {EMOJI_PICKER.map((emoji) => (
-                      <button
-                        key={emoji}
-                        type="button"
-                        className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          editor.chain().focus().insertContent(emoji).run();
-                          setShowEmoji(false);
-                        }}
-                      >
-                        {emoji}
-                        </button>
-                      ))}
-                  </div>
-                </>
-              )}
-            </span>
+            <ToolbarButton
+              label={<EditorIcon name="emoji" />}
+              title="ایموجی"
+              active={showEmoji}
+              onClick={() => setShowEmoji((value) => !value)}
+            />
             <ToolbarButton
               label={<EditorIcon name="accordion" />}
               title={editor.isActive("details") ? "حذف آکاردئون" : "آکاردئون"}
@@ -2037,8 +2014,32 @@ export function AdminArticleEditor({
           </ToolbarGroup>
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-zinc-800 dark:text-white">
-        <EditorContent editor={editor} className="h-full" />
+      <div className="relative min-h-0 flex-1">
+        <div className="h-full overflow-y-auto rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-zinc-800 dark:text-white">
+          <EditorContent editor={editor} className="h-full" />
+        </div>
+        {showEmoji && (
+          <>
+            <span className="fixed inset-0 z-30" onClick={() => setShowEmoji(false)} />
+            {/* لبه پایینی مماس با لبه پایینی باکس ادیتور؛ در دسکتاپ ده ستون */}
+            <div className="absolute bottom-0 end-0 z-40 grid max-h-full w-72 grid-cols-9 content-start gap-1 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-lg lg:grid-cols-10 dark:border-white/10 dark:bg-zinc-800">
+              {EMOJI_PICKER.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    editor?.chain().focus().insertContent(emoji).run();
+                    setShowEmoji(false);
+                  }}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
       {showTableModal && (
         <div
