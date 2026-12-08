@@ -1177,6 +1177,85 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
             />
           </ToolbarGroup>
+          <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
+            <div className="flex items-center gap-0.5">
+              <ToolbarButton
+                label={<EditorIcon name="directionRtl" />}
+                title="راست‌به‌چپ (RTL)"
+                active={
+                  editor.getAttributes(
+                    editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph"
+                  ).dir === "rtl"
+                }
+                onClick={() => {
+                  const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
+                  const current = editor.getAttributes(type).dir;
+                  editor.chain().focus().updateAttributes(type, { dir: current === "rtl" ? null : "rtl" }).run();
+                }}
+              />
+              <ToolbarButton
+                label={<EditorIcon name="directionLtr" />}
+                title="چپ‌به‌راست (LTR)"
+                active={
+                  editor.getAttributes(
+                    editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph"
+                  ).dir === "ltr"
+                }
+                onClick={() => {
+                  const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
+                  const current = editor.getAttributes(type).dir;
+                  editor.chain().focus().updateAttributes(type, { dir: current === "ltr" ? null : "ltr" }).run();
+                }}
+              />
+              <ToolbarDropdown
+                icon={<EditorIcon name="lineHeight" />}
+                title="ارتفاع خط"
+                value={String(editor.getAttributes(textBlockType).lineHeight ?? "1.5")}
+                options={["1", "1.25", "1.5", "1.75", "2", "2.5"]}
+                onChange={(value) =>
+                  editor.chain().focus().updateAttributes(textBlockType, { lineHeight: value }).run()
+                }
+              />
+              <ToolbarButton
+                label={<EditorIcon name="spaceBefore" />}
+                title="فاصله قبل از پاراگراف"
+                active={hasSpace(spaceBefore)}
+                onClick={() => toggleSpace("before")}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-0.5">
+              <ToolbarButton
+                label={<EditorIcon name="alignJustify" />}
+                title="هم‌تراز (Justify)"
+                active={editor.isActive({ textAlign: "justify" })}
+                onClick={() => applyAlign("justify")}
+              />
+              <ToolbarButton
+                label={<EditorIcon name="alignRight" />}
+                title="راست‌چین"
+                active={tableSelected ? tableAlignValue === "right" : editor.isActive({ textAlign: "right" })}
+                onClick={() => applyAlign("right")}
+              />
+              <ToolbarButton
+                label={<EditorIcon name="alignCenter" />}
+                title="وسط‌چین"
+                active={tableSelected ? tableAlignValue === "center" : editor.isActive({ textAlign: "center" })}
+                onClick={() => applyAlign("center")}
+              />
+              <ToolbarButton
+                label={<EditorIcon name="alignLeft" />}
+                title="چپ‌چین"
+                active={tableSelected ? tableAlignValue === "left" : editor.isActive({ textAlign: "left" })}
+                onClick={() => applyAlign("left")}
+              />
+              <ToolbarButton
+                label={<EditorIcon name="spaceAfter" />}
+                title="فاصله بعد از پاراگراف"
+                active={hasSpace(spaceAfter)}
+                onClick={() => toggleSpace("after")}
+              />
+            </div>
+          </div>
           <ToolbarGroup>
             <ToolbarButton
               label={<EditorIcon name="italic" />}
@@ -1730,85 +1809,6 @@ export function AdminArticleEditor({
                   />
                 </label>
               </span>
-            </div>
-          </div>
-          <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
-            <div className="flex items-center gap-0.5">
-              <ToolbarButton
-                label={<EditorIcon name="directionRtl" />}
-                title="راست‌به‌چپ (RTL)"
-                active={
-                  editor.getAttributes(
-                    editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph"
-                  ).dir === "rtl"
-                }
-                onClick={() => {
-                  const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
-                  const current = editor.getAttributes(type).dir;
-                  editor.chain().focus().updateAttributes(type, { dir: current === "rtl" ? null : "rtl" }).run();
-                }}
-              />
-              <ToolbarButton
-                label={<EditorIcon name="directionLtr" />}
-                title="چپ‌به‌راست (LTR)"
-                active={
-                  editor.getAttributes(
-                    editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph"
-                  ).dir === "ltr"
-                }
-                onClick={() => {
-                  const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
-                  const current = editor.getAttributes(type).dir;
-                  editor.chain().focus().updateAttributes(type, { dir: current === "ltr" ? null : "ltr" }).run();
-                }}
-              />
-              <ToolbarDropdown
-                icon={<EditorIcon name="lineHeight" />}
-                title="ارتفاع خط"
-                value={String(editor.getAttributes(textBlockType).lineHeight ?? "1.5")}
-                options={["1", "1.25", "1.5", "1.75", "2", "2.5"]}
-                onChange={(value) =>
-                  editor.chain().focus().updateAttributes(textBlockType, { lineHeight: value }).run()
-                }
-              />
-              <ToolbarButton
-                label={<EditorIcon name="spaceBefore" />}
-                title="فاصله قبل از پاراگراف"
-                active={hasSpace(spaceBefore)}
-                onClick={() => toggleSpace("before")}
-              />
-            </div>
-            <div className="flex items-center justify-between gap-0.5">
-              <ToolbarButton
-                label={<EditorIcon name="alignJustify" />}
-                title="هم‌تراز (Justify)"
-                active={editor.isActive({ textAlign: "justify" })}
-                onClick={() => applyAlign("justify")}
-              />
-              <ToolbarButton
-                label={<EditorIcon name="alignRight" />}
-                title="راست‌چین"
-                active={tableSelected ? tableAlignValue === "right" : editor.isActive({ textAlign: "right" })}
-                onClick={() => applyAlign("right")}
-              />
-              <ToolbarButton
-                label={<EditorIcon name="alignCenter" />}
-                title="وسط‌چین"
-                active={tableSelected ? tableAlignValue === "center" : editor.isActive({ textAlign: "center" })}
-                onClick={() => applyAlign("center")}
-              />
-              <ToolbarButton
-                label={<EditorIcon name="alignLeft" />}
-                title="چپ‌چین"
-                active={tableSelected ? tableAlignValue === "left" : editor.isActive({ textAlign: "left" })}
-                onClick={() => applyAlign("left")}
-              />
-              <ToolbarButton
-                label={<EditorIcon name="spaceAfter" />}
-                title="فاصله بعد از پاراگراف"
-                active={hasSpace(spaceAfter)}
-                onClick={() => toggleSpace("after")}
-              />
             </div>
           </div>
           <ToolbarGroup>
