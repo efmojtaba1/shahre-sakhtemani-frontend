@@ -1334,7 +1334,7 @@ export function AdminArticleEditor({
             />
           </ToolbarGroup>
           <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
-            <div className="flex items-center justify-center gap-0.5">
+            <div className="flex items-center justify-start gap-0.5">
               <span
                 className="relative inline-flex"
                 onMouseEnter={() => setShowTableGrid(true)}
@@ -1472,7 +1472,7 @@ export function AdminArticleEditor({
                 onClick={() => editor.chain().focus().splitCell().run()}
               />
             </div>
-            <div className="flex items-center justify-center gap-0.5">
+            <div className="flex items-center justify-start gap-0.5">
               <ToolbarButton
                 label={<EditorIcon name="removeTable" />}
                 title="حذف جدول"
@@ -1514,10 +1514,8 @@ export function AdminArticleEditor({
               />
               <span className="flex items-center gap-0.5">
                 <label
-                  className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 dark:text-gray-300 ${
-                    inTable
-                      ? "cursor-pointer hover:bg-gray-200 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
-                      : "pointer-events-none opacity-40"
+                  className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
+                    inTable ? "cursor-pointer" : "cursor-not-allowed opacity-40"
                   }`}
                   title="پس‌زمینهٔ خانهٔ جدول"
                 >
@@ -1536,10 +1534,8 @@ export function AdminArticleEditor({
                   />
                 </label>
                 <label
-                  className={`flex items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 dark:text-gray-300 ${
-                    inTable
-                      ? "cursor-pointer hover:bg-gray-200 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
-                      : "pointer-events-none opacity-40"
+                  className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
+                    inTable ? "cursor-pointer" : "cursor-not-allowed opacity-40"
                   }`}
                   title="رنگ بوردر خانهٔ جدول"
                 >
@@ -1548,7 +1544,7 @@ export function AdminArticleEditor({
                     type="color"
                     aria-label="رنگ بوردر خانهٔ جدول"
                     disabled={!inTable}
-                    className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                     value={
                       (editor.getAttributes(
                         editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
@@ -1558,10 +1554,8 @@ export function AdminArticleEditor({
                   />
                 </label>
                 <label
-                  className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 dark:text-gray-300 ${
-                    inTable
-                      ? "cursor-pointer hover:bg-gray-200 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
-                      : "pointer-events-none opacity-40"
+                  className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
+                    inTable ? "cursor-pointer" : "cursor-not-allowed opacity-40"
                   }`}
                   title="رنگ پس‌زمینهٔ جدول"
                 >
