@@ -73,19 +73,6 @@ const ICONS = {
       <path d="M3 10h18M3 15h18M9 4v16M15 4v16" />
     </>
   ),
-  mergeCells: (
-    <>
-      <path fill="currentColor"
-        stroke="none" opacity={0.2} d="M21.24 9.14v5.96H2.76V9.14z" />
-      <path
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.5}
-        d="M2.76 13.24v-2.48c0-3.77 0-5.66 1.17-6.83S7 2.76 10.76 2.76h2.48c3.77 0 5.66 0 6.83 1.17s1.17 3.06 1.17 6.83v2.48c0 3.77 0 5.66-1.17 6.83s-3.06 1.17-6.83 1.17h-2.48c-3.77 0-5.66 0-6.83-1.17S2.76 17 2.76 13.24M21 9.14H3m18 5.96H3M12 3v6.14m0 5.96v6.14"
-      />
-    </>
-  ),
   splitCell: (
     <>
       <path
@@ -100,6 +87,19 @@ const ICONS = {
         strokeLinejoin="round"
         strokeWidth={1.5}
         d="M2.76 13.24v-2.48c0-3.77 0-5.66 1.17-6.83S7 2.76 10.76 2.76h2.48c3.77 0 5.66 0 6.83 1.17s1.17 3.06 1.17 6.83v2.48c0 3.77 0 5.66-1.17 6.83s-3.06 1.17-6.83 1.17h-2.48c-3.77 0-5.66 0-6.83-1.17S2.76 17 2.76 13.24M21 9.14H3m18 5.96H3m9-5.96v5.96"
+      />
+    </>
+  ),
+  mergeCells: (
+    <>
+      <path fill="currentColor"
+        stroke="none" opacity={0.2} d="M21.24 9.14v5.96H2.76V9.14z" />
+      <path
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.5}
+        d="M2.76 13.24v-2.48c0-3.77 0-5.66 1.17-6.83S7 2.76 10.76 2.76h2.48c3.77 0 5.66 0 6.83 1.17s1.17 3.06 1.17 6.83v2.48c0 3.77 0 5.66-1.17 6.83s-3.06 1.17-6.83 1.17h-2.48c-3.77 0-5.66 0-6.83-1.17S2.76 17 2.76 13.24M21 9.14H3m18 5.96H3M12 3v6.14m0 5.96v6.14"
       />
     </>
   ),

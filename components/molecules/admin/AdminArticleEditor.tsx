@@ -1513,6 +1513,8 @@ export function AdminArticleEditor({
                   editor.chain().focus().updateAttributes(cellType, { verticalAlign, textAlign }).run()
                 }
               />
+            </div>
+            <div className="flex items-center justify-start gap-0.5">
               <span className="flex items-center gap-0.5">
                 <label
                   className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
@@ -1842,7 +1844,7 @@ function CellAlignPicker({
       {open && (
         <>
           <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <span className="absolute end-0 top-full z-40 mt-1 grid w-[calc(200%+2px)] grid-cols-3 gap-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+          <span className="absolute end-0 top-full z-40 mt-1 grid w-36 grid-cols-3 gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
             {CELL_ALIGN_VERTICAL.map((v, row) =>
               horizontalOptions.map((h) => (
                 <button
@@ -1856,7 +1858,7 @@ function CellAlignPicker({
                     onSelect(v, h);
                     setOpen(false);
                   }}
-                  className={`flex h-7 w-full cursor-pointer items-center justify-center rounded transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
+                  className={`flex h-8 w-full cursor-pointer items-center justify-center rounded transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
                     v === vertical && h === horizontal
                       ? TOOLBAR_BUTTON_ACTIVE_CLASS
                       : "text-zinc-500 dark:text-gray-300"
