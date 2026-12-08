@@ -1373,7 +1373,8 @@ export function AdminArticleEditor({
               }}
             />
           </ToolbarGroup>
-          <div className="grid grid-cols-9 items-center justify-items-center gap-0 rounded-lg border border-gray-100 bg-gray-50/70 p-0.5 dark:border-white/5 dark:bg-white/[0.03]">
+          <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
+            <div className="flex items-center justify-start gap-0.5">
               <span
                 className="relative inline-flex"
                 onMouseEnter={() => setShowTableGrid(true)}
@@ -1519,6 +1520,8 @@ export function AdminArticleEditor({
                   setCellColor("borderColor", null);
                 }}
               />
+            </div>
+            <div className="flex items-center justify-start gap-0.5">
               <ToolbarButton
                 label={<EditorIcon name="removeTable" />}
                 title="حذف جدول"
@@ -1552,15 +1555,13 @@ export function AdminArticleEditor({
                     .run()
                 }
               />
-              <div className="col-span-2 flex justify-center">
-                <CellAlignPicker
-                  value={`${(cellAttributes.verticalAlign as string) ?? "middle"}-${(cellAttributes.textAlign as string) ?? "center"}`}
-                  onSelect={(verticalAlign, textAlign) =>
-                    editor.chain().focus().updateAttributes(cellType, { verticalAlign, textAlign }).run()
-                  }
-                />
-              </div>
-              <span className="col-span-3 flex items-center justify-center gap-0.5">
+              <CellAlignPicker
+                value={`${(cellAttributes.verticalAlign as string) ?? "middle"}-${(cellAttributes.textAlign as string) ?? "center"}`}
+                onSelect={(verticalAlign, textAlign) =>
+                  editor.chain().focus().updateAttributes(cellType, { verticalAlign, textAlign }).run()
+                }
+              />
+              <span className="flex items-center gap-0.5">
                 <label
                   className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
                     inTable ? "cursor-pointer" : "cursor-pointer opacity-40"
@@ -1618,6 +1619,7 @@ export function AdminArticleEditor({
                   />
                 </label>
               </span>
+            </div>
           </div>
           <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
             <div className="flex items-center gap-0.5">
