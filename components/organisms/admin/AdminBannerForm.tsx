@@ -88,7 +88,6 @@ export function AdminBannerForm({
   );
   /** هلپر مشترک بهینه‌سازی/فشرده‌سازی تصویر (همان الگوی فرم محصول و مقاله) */
   const imageUpload = useImageUpload();
-  const [localError, setLocalError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // آزادسازی blob آدرس قبلی هنگام تعویض تصویر
@@ -130,17 +129,21 @@ export function AdminBannerForm({
     return null;
   }
 
-  /** مرحله بعد: خطای همان مرحله به صورت toast نمایش داده می‌شود */
+  /** فوکوس روی فیلد خطادار — به‌جای نمایش پیام زیر فرم */
+  function focusField(id: string) {
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }
+
+  /** مرحله بعد: فقط toast + فوکوس روی فیلد خطادار */
   function goToNextTab() {
     if (activeTab === 1) {
       const error = validateStep1();
       if (error) {
-        setLocalError(error);
         appToast.error(error);
+        focusField(error.includes("عنوان") ? "banner-title" : "banner-priority");
         return;
       }
     }
-    setLocalError(null);
     setActiveTab((t) => (t + 1) as TabId);
   }
 
@@ -148,9 +151,12 @@ export function AdminBannerForm({
     e.preventDefault();
     const error = validateAll();
     if (error) {
-      setLocalError(error);
+      appToast.error(error);
       if (error.includes("تصویر")) setActiveTab(2);
-      else setActiveTab(1);
+      else {
+        setActiveTab(1);
+        focusField(error.includes("عنوان") ? "banner-title" : "banner-priority");
+      }
       return;
     }
 
@@ -181,7 +187,6 @@ export function AdminBannerForm({
     });
   }
 
-  const error = localError ?? serverError;
   const isLastTab = activeTab === TABS[TABS.length - 1].id;
 
   return (
@@ -246,6 +251,7 @@ export function AdminBannerForm({
 
                 <div className={LABEL_TO_FIELD_CLASS}>
                   <Input
+                    id="banner-priority"
                     label="اولویت نمایش"
                     type="number"
                     min={0}
@@ -292,6 +298,7 @@ export function AdminBannerForm({
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <div className={LABEL_TO_FIELD_CLASS}>
                   <Input
+                    id="banner-title"
                     label={`عنوان${formLocale === "fa" ? " *" : ""}`}
                     dir={formLocale === "en" ? "ltr" : "rtl"}
                     value={translations[formLocale].title}
@@ -413,7 +420,7 @@ export function AdminBannerForm({
 
 
           <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3 dark:border-white/10">
-            {error && <p className="text-xs font-dana text-red-500">{error}</p>}
+            {serverError && <p className="text-xs font-dana text-red-500">{serverError}</p>}
             {/* دو دکمه: هر کدام 6fr از 12fr عرض */}
             <div className={activeTab === 1 ? "flex gap-2" : "grid grid-cols-[6fr_6fr] gap-2"}>
               {activeTab !== 1 && (
