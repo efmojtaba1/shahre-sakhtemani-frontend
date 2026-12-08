@@ -544,9 +544,9 @@ export function AdminPostForm({
   /** آمار مقاله: در دسکتاپ کنار عنوان فرم، در موبایل زیر باکس ادیتور */
   const articleStats = (
     <>
-      <span>{words.toLocaleString("fa-IR")} کلمه</span>
       <span>زمان مطالعه: {readingMinutes.toLocaleString("fa-IR")} دقیقه</span>
       <span>{headings.length.toLocaleString("fa-IR")} بخش</span>
+      <span>{words.toLocaleString("fa-IR")} کلمه</span>
     </>
   );
 
