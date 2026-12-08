@@ -27,6 +27,7 @@ import {
   type BannerTranslationsForm,
 } from "@/hooks/queries/use-admin-banners";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { appToast } from "@/lib/toast";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
@@ -113,13 +114,34 @@ export function AdminBannerForm({
     }));
   }
 
-  function validateAll(): string | null {
+  /** اعتبارسنجی فیلدهای تب مشخصات */
+  function validateStep1(): string | null {
     if (!translations.fa.title.trim()) return "عنوان فارسی الزامی است.";
     if (!Number.isFinite(Number(priority)) || Number(priority) < 0) {
       return "اولویت باید عددی صفر یا بیشتر باشد.";
     }
+    return null;
+  }
+
+  function validateAll(): string | null {
+    const step1 = validateStep1();
+    if (step1) return step1;
     if (!initial && !imageUpload.file) return "تصویر بنر الزامی است.";
     return null;
+  }
+
+  /** مرحله بعد: خطای همان مرحله به صورت toast نمایش داده می‌شود */
+  function goToNextTab() {
+    if (activeTab === 1) {
+      const error = validateStep1();
+      if (error) {
+        setLocalError(error);
+        appToast.error(error);
+        return;
+      }
+    }
+    setLocalError(null);
+    setActiveTab((t) => (t + 1) as TabId);
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -406,7 +428,7 @@ export function AdminBannerForm({
               {!isLastTab ? (
                 <button
                   type="button"
-                  onClick={() => setActiveTab((t) => (t + 1) as TabId)}
+                  onClick={goToNextTab}
                   className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`}
                 >
                   مرحله بعد
