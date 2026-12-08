@@ -45,9 +45,12 @@ const PREVIEW_STYLES = `
   .article pre[dir="ltr"] { direction: ltr; text-align: left; }
   .article hr { border: 0; border-top: 1px solid #c9c9e2; margin: 1.75rem 0; }
   .article img { border-radius: 16px; max-width: 100%; height: auto; margin-bottom: 1.25rem; }
-  .article table { border-collapse: collapse; width: 100%; margin-bottom: 1.25rem; font-size: 14px; display: block; overflow-x: auto; }
+  .article table { border-collapse: collapse; width: 100%; margin-bottom: 1.25rem; font-size: 14px; display: table; table-layout: fixed; }
   .article table[style*="margin"] { display: table; width: auto; max-width: 100%; }
-  .article th, .article td { border: 1px solid #c9c9e2; text-align: start; vertical-align: top; padding: .5rem .75rem; }
+  .article th, .article td { border: 1px solid #c9c9e2; text-align: start; vertical-align: top; padding: .375rem .5rem; }
+  .article td p, .article th p { margin-block: .375rem; font-size: inherit; }
+  .article tr.article-row-compact td, .article tr.article-row-compact th { padding-block: 0; vertical-align: middle; overflow: hidden; }
+  .article tr.article-row-compact td p, .article tr.article-row-compact th p { margin-block: 0; line-height: 1.15; }
   .article th { background: #f8f8fb; color: #303042; font-weight: 700; }
   .article ul[data-type="taskList"] { padding-inline-start: 0; list-style: none; }
   .article ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: .5rem; }

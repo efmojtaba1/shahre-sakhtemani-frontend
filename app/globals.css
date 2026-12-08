@@ -1514,8 +1514,9 @@ html.dark .admin-article-editor .tiptap blockquote {
   border-radius: 1rem;
 }
 .blog-article-html table {
-  display: block;
-  overflow-x: auto;
+  /* مثل ادیتور: چیدمان ثابت تا عرض ستون‌ها یکسان رندر شود */
+  display: table;
+  table-layout: fixed;
   width: 100%;
   margin-bottom: 1.25rem;
   border-collapse: collapse;
@@ -1530,9 +1531,28 @@ html.dark .admin-article-editor .tiptap blockquote {
 .blog-article-html th,
 .blog-article-html td {
   border: 1px solid var(--color-border-default);
-  padding: 0.5rem 0.75rem;
+  /* هم‌اندازه با ادیتور تا پیش‌نمایش و سایت عمومی همان چیزی باشد که در ادیتور دیده می‌شود */
+  padding: 0.375rem 0.5rem;
   text-align: start;
   vertical-align: top;
+}
+/* متن داخل خانه‌های جدول مثل ادیتور */
+.blog-article-html td p,
+.blog-article-html th p {
+  margin-block: 0.375rem;
+  font-size: inherit;
+}
+/* ردیف با ارتفاع دستی کمتر از محتوای طبیعی (مثل ادیتور) */
+.blog-article-html tr.article-row-compact td,
+.blog-article-html tr.article-row-compact th {
+  padding-block: 0;
+  vertical-align: middle;
+  overflow: hidden;
+}
+.blog-article-html tr.article-row-compact td p,
+.blog-article-html tr.article-row-compact th p {
+  margin-block: 0;
+  line-height: 1.15;
 }
 .blog-article-html th {
   background: var(--color-surface-muted);

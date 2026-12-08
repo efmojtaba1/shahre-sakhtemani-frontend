@@ -147,6 +147,7 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
       h2: ["style"],
       h3: ["style"],
       h4: ["style"],
+      tr: ["style", "class"],
       th: ["colspan", "rowspan", "style"],
       td: ["colspan", "rowspan", "style"],
       table: ["style"],
