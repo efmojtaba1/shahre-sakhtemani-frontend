@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
+import { IconPicker } from "@/components/molecules/admin/IconPicker";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import {
   FORM_FIELD_LABEL_CLASS,
@@ -32,6 +33,7 @@ import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-la
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
 import { useImageUpload } from "@/lib/upload/prepare-image-client";
+import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 import { BANNER_TYPE_OPTIONS } from "@/lib/banner-types";
 import type { Banner, BannerType } from "@/types/models";
 
@@ -253,10 +255,11 @@ export function AdminBannerForm({
                   <Input
                     id="banner-priority"
                     label="اولویت نمایش"
-                    type="number"
-                    min={0}
-                    value={priority}
-                    onChange={(e) => setPriority(e.target.value)}
+                    inputMode="numeric"
+                    value={ensureDigitsForLocale(priority, locale)}
+                    onChange={(e) =>
+                      setPriority(normalizeAmountDigits(e.target.value).replace(/[^0-9]/g, ""))
+                    }
                     inputClassName={FIELD_HEIGHT_CLASS}
                   />
                   <p className="mt-1 text-[11px] text-zinc-500 dark:text-gray-400">
@@ -325,16 +328,11 @@ export function AdminBannerForm({
                     inputClassName={FIELD_HEIGHT_CLASS}
                   />
                 </div>
-                <div className={LABEL_TO_FIELD_CLASS}>
-                  <Input
-                    label="آیکون دکمه (اختیاری)"
-                    dir="ltr"
-                    value={buttonIcon}
-                    onChange={(e) => setButtonIcon(e.target.value)}
-                    placeholder="shop"
-                    inputClassName={FIELD_HEIGHT_CLASS}
-                  />
-                </div>
+                <IconPicker
+                  label="آیکون دکمه (اختیاری)"
+                  value={buttonIcon}
+                  onChange={setButtonIcon}
+                />
               </div>
               <div className={LABEL_TO_FIELD_CLASS}>
                 <label className={FORM_FIELD_LABEL_CLASS}>توضیحات</label>
