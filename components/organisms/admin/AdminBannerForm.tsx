@@ -444,7 +444,10 @@ export function AdminBannerForm({
           )}
 
 
-          <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3 dark:border-white/10">
+          <div
+            data-icon-picker-boundary
+            className="shrink-0 space-y-2 border-t border-gray-100 pt-3 dark:border-white/10"
+          >
             {serverError && <p className="text-xs font-dana text-red-500">{serverError}</p>}
             {/* دو دکمه: هر کدام 6fr از 12fr عرض */}
             <div className={activeTab === 1 ? "flex gap-2" : "grid grid-cols-[6fr_6fr] gap-2"}>

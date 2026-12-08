@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/atoms/Icon";
 import { svgSpriteHtml } from "@/components/atoms/icons/svg-sprite.content";
 
@@ -15,14 +16,33 @@ interface IconPickerProps {
   onChange: (name: string) => void;
 }
 
+interface MenuRect {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+}
+
+/** فاصلهٔ لیست از فیلد */
+const MENU_GAP = 6;
+
 /**
  * انتخاب‌گر آیکون از اسپرایت پروژه
  * تایپ داخل خود فیلد انجام می‌شود (combobox) و لیست زیر آن فیلتر می‌شود؛
  * نام آیکون فقط به‌صورت tooltip روی هر آیکون دیده می‌شود.
+ *
+ * لیست در پورتال و با position: fixed رندر می‌شود تا:
+ * - باز شدنش چیدمان فرم را جابه‌جا نکند (فیلد توضیحات پایین نرود)؛
+ * - انتهای لیست دقیقاً مماس با خط جداکنندهٔ بالای دکمه‌های فرم بایستد
+ *   (مرز با data-icon-picker-boundary مشخص می‌شود) و توسط ناحیهٔ اسکرول بریده نشود.
  */
 export function IconPicker({ label, value, onChange }: IconPickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [menuRect, setMenuRect] = useState<MenuRect | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -39,13 +59,59 @@ export function IconPicker({ label, value, onChange }: IconPickerProps) {
     close();
   }
 
+  // موقعیت/ارتفاع لیست: از زیر فیلد تا خط جداکنندهٔ فرم (یا لبهٔ ویوپورت)
+  const updateMenuRect = useCallback(() => {
+    const field = fieldRef.current;
+    if (!field) return;
+    const fieldRect = field.getBoundingClientRect();
+    const boundary = document.querySelector("[data-icon-picker-boundary]");
+    const limit = Math.min(
+      boundary ? boundary.getBoundingClientRect().top : window.innerHeight,
+      window.innerHeight - 8
+    );
+    const top = fieldRect.bottom + MENU_GAP;
+    setMenuRect({
+      top,
+      left: fieldRect.left,
+      width: fieldRect.width,
+      maxHeight: Math.max(96, Math.floor(limit - top)),
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    updateMenuRect();
+    window.addEventListener("resize", updateMenuRect);
+    window.addEventListener("scroll", updateMenuRect, true);
+    return () => {
+      window.removeEventListener("resize", updateMenuRect);
+      window.removeEventListener("scroll", updateMenuRect, true);
+    };
+  }, [open, updateMenuRect]);
+
+  // بستن با کلیک بیرون (لیست در پورتال است، پس هر دو ناحیه چک می‌شوند)
+  useEffect(() => {
+    if (!open) return;
+    function onDocMouseDown(e: MouseEvent) {
+      const target = e.target as Node;
+      if (rootRef.current?.contains(target)) return;
+      if (menuRef.current?.contains(target)) return;
+      close();
+    }
+    document.addEventListener("mousedown", onDocMouseDown);
+    return () => document.removeEventListener("mousedown", onDocMouseDown);
+  }, [open]);
+
   return (
-    <div className="space-y-1.5">
+    <div ref={rootRef} className="space-y-1.5">
       <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
         {label}
       </label>
 
-      <div className="flex h-[42px] w-full items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 transition-all focus-within:border-orange-300 focus-within:ring-2 focus-within:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800">
+      <div
+        ref={fieldRef}
+        className="flex h-[42px] w-full items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 transition-all focus-within:border-orange-300 focus-within:ring-2 focus-within:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800"
+      >
         {value && !query && (
           <Icon name={value} className="h-5 w-5 shrink-0 text-zinc-600 dark:text-gray-300" />
         )}
@@ -97,33 +163,46 @@ export function IconPicker({ label, value, onChange }: IconPickerProps) {
         </button>
       </div>
 
-      {open && (
-        <div className="rounded-xl border border-gray-200 bg-white p-1.5 dark:border-white/20 dark:bg-zinc-800">
-          <div className="grid max-h-44 grid-cols-5 gap-1 overflow-y-auto sm:grid-cols-6">
-            {filtered.map((name) => (
-              <button
-                key={name}
-                type="button"
-                title={name}
-                aria-label={name}
-                onClick={() => select(name)}
-                className={`flex cursor-pointer items-center justify-center rounded-lg p-2 transition-colors ${
-                  value === name
-                    ? "bg-orange-300/20 text-orange-300"
-                    : "text-zinc-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5"
-                }`}
-              >
-                <Icon name={name} className="h-5 w-5" />
-              </button>
-            ))}
-            {filtered.length === 0 && (
-              <p className="col-span-full py-3 text-center text-xs text-gray-400">
-                آیکونی پیدا نشد.
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+      {open &&
+        menuRect &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={menuRef}
+            style={{
+              top: menuRect.top,
+              left: menuRect.left,
+              width: menuRect.width,
+              maxHeight: menuRect.maxHeight,
+            }}
+            className="fixed z-[200] flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg dark:border-white/20 dark:bg-zinc-800"
+          >
+            <div className="grid min-h-0 flex-1 grid-cols-5 gap-1 overflow-y-auto sm:grid-cols-6">
+              {filtered.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  title={name}
+                  aria-label={name}
+                  onClick={() => select(name)}
+                  className={`flex cursor-pointer items-center justify-center rounded-lg p-2 transition-colors ${
+                    value === name
+                      ? "bg-orange-300/20 text-orange-300"
+                      : "text-zinc-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5"
+                  }`}
+                >
+                  <Icon name={name} className="h-5 w-5" />
+                </button>
+              ))}
+              {filtered.length === 0 && (
+                <p className="col-span-full py-3 text-center text-xs text-gray-400">
+                  آیکونی پیدا نشد.
+                </p>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
