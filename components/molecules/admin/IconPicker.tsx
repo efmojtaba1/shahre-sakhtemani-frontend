@@ -214,7 +214,7 @@ export function IconPicker({ label, value, onChange }: IconPickerProps) {
                       : "text-zinc-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5"
                   }`}
                 >
-                  <Icon name={name} className="h-5 w-5" />
+                  <Icon name={name} className="h-6 w-6" />
                 </button>
               ))}
               {filtered.length === 0 && (
