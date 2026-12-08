@@ -1586,15 +1586,6 @@ export function AdminArticleEditor({
             )}
             {editor.isActive("image") && (
               <>
-                {(["25%", "50%", "75%", "100%"] as const).map((w) => (
-                  <ToolbarButton
-                    key={w}
-                    label={w}
-                    title={`عرض تصویر ${w}`}
-                    active={editor.getAttributes("image").width === w}
-                    onClick={() => editor.chain().focus().updateAttributes("image", { width: w }).run()}
-                  />
-                ))}
                 <input
                   type="number"
                   min={10}
@@ -1621,17 +1612,6 @@ export function AdminArticleEditor({
             />
             {editor.isActive("videoEmbed") && (
               <>
-                {(["25%", "50%", "75%", "100%"] as const).map((w) => (
-                  <ToolbarButton
-                    key={w}
-                    label={w}
-                    title={`عرض ویدیو ${w}`}
-                    active={editor.getAttributes("videoEmbed").width === w}
-                    onClick={() =>
-                      editor.chain().focus().updateAttributes("videoEmbed", { width: w }).run()
-                    }
-                  />
-                ))}
                 <input
                   type="number"
                   min={10}
