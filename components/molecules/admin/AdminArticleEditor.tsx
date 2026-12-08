@@ -20,6 +20,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import CodeBlock from "@tiptap/extension-code-block";
 import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
 import { CODE_COPIED_ICON, CODE_COPY_ICON } from "@/lib/code-copy";
+import { Icon } from "@/components/atoms/Icon";
 import { EditorIcon } from "./ArticleEditorIcons";
 
 const TOOLBAR_BUTTON_CLASS =
@@ -1069,7 +1070,7 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().toggleCode().run()}
             />
             <ToolbarButton
-              label={<EditorIcon name="highlight" />}
+              label={<Icon name="highlight" />}
               title="هایلایت"
               active={editor.isActive("highlight")}
               onClick={() => editor.chain().focus().toggleHighlight().run()}
@@ -1509,7 +1510,7 @@ export function AdminArticleEditor({
                   className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
                   title="پس‌زمینهٔ خانهٔ جدول"
                 >
-                  پس‌زمینه
+                  <Icon name="color-fill" className="h-4 w-4 shrink-0" />
                   <input
                     type="color"
                     aria-label="پس‌زمینهٔ خانهٔ جدول"
@@ -1526,7 +1527,7 @@ export function AdminArticleEditor({
                   className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
                   title="رنگ بوردر خانهٔ جدول"
                 >
-                  بوردر
+                  <Icon name="border-color" className="h-4 w-4 shrink-0" />
                   <input
                     type="color"
                     aria-label="رنگ بوردر خانهٔ جدول"
@@ -1543,7 +1544,7 @@ export function AdminArticleEditor({
                   className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
                   title="رنگ پس‌زمینهٔ جدول"
                 >
-                  رنگ جدول
+                  <Icon name="color-palette" className="h-4 w-4 shrink-0" />
                   <input
                     type="color"
                     aria-label="رنگ پس‌زمینهٔ جدول"
