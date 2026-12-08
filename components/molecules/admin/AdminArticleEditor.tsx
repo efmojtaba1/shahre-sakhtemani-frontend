@@ -774,6 +774,8 @@ type RowResizeTarget = {
   rowPos: number;
   tablePos: number;
   height: number;
+  /** لبه‌ای که کشیده می‌شود: بالایی (کشیدن به پایین = کم شدن ارتفاع) یا پایینی */
+  edge: "top" | "bottom";
   /** مختصات لبه برای خط آبی */
   edgeY: number;
   rowLeft: number;
@@ -790,55 +792,60 @@ function setRowResizeCursor(view: EditorView, mode: "row" | "move" | null) {
 }
 
 /**
- * لبه بالا/پایین خانه جدول زیر موس به همراه ردیفش و ارتفاع فعلی.
- * نزدیک لبه چپ/راست اولویت با تغییر عرض ستون است، پس آنجا چیزی برنمی‌گردد.
+ * لبه بالا/پایین ردیف جدول زیر موس به همراه ارتفاع فعلی - مثل ورد:
+ * خط بین ردیف‌ها مال ردیف بالایی است، لبه بالای جدول هم مال ردیف اول
+ * (کشیدنش به پایین ارتفاع را کم می‌کند) و لبه پایین آخرین ردیف مال خودش است.
  */
 function rowResizeHit(view: EditorView, event: MouseEvent): RowResizeTarget | null {
-  // خانه زیر موس؛ اگر روی لبه بیرونی جدول باشیم هدف خود جدول یا wrapper است،
-  // پس چند پیکسل به داخل جدول probe می‌کنیم تا خانه مجاور همان لبه پیدا شود
-  let cellDom = domCellAround(event.target);
-  let probeY = event.clientY;
-  if (!cellDom) {
-    const target = event.target as HTMLElement | null;
-    const tableDom = target?.closest?.("table") ?? target?.querySelector?.("table");
-    if (!tableDom) return null;
-    const tableRect = tableDom.getBoundingClientRect();
-    probeY =
-      event.clientY - tableRect.top < tableRect.bottom - event.clientY
-        ? tableRect.top + 4
-        : tableRect.bottom - 4;
-    cellDom = domCellAround(document.elementFromPoint(event.clientX, probeY));
-    if (!cellDom) return null;
+  const hoveredCell = domCellAround(event.target);
+  const target = event.target as HTMLElement | null;
+  const tableDom =
+    hoveredCell?.closest("table") ?? target?.closest?.("table") ?? target?.querySelector?.("table") ?? null;
+  if (!(tableDom instanceof HTMLTableElement)) return null;
+  // نزدیک مرز ستون‌ها اولویت با تغییر عرض ستون است
+  if (hoveredCell) {
+    const cellRect = hoveredCell.getBoundingClientRect();
+    if (
+      event.clientX - cellRect.left <= RESIZE_EDGE_WIDTH ||
+      cellRect.right - event.clientX <= RESIZE_EDGE_WIDTH
+    ) {
+      return null;
+    }
   }
-  const found = view.posAtCoords({ left: event.clientX, top: probeY });
-  if (!found) return null;
-  const $cell = cellAround(view.state.doc.resolve(found.pos));
-  if (!$cell || $cell.parent.type.name !== "tableRow") return null;
-  const tableDom = cellDom.closest("table");
-  const rowDom = cellDom.closest("tr");
-  if (!tableDom || !rowDom) return null;
   const tableRect = tableDom.getBoundingClientRect();
-  const cellRect = cellDom.getBoundingClientRect();
-  const rowRect = rowDom.getBoundingClientRect();
-  const nearTop = event.clientY - cellRect.top <= RESIZE_EDGE_WIDTH;
-  const nearBottom = cellRect.bottom - event.clientY <= RESIZE_EDGE_WIDTH;
-  if (!nearTop && !nearBottom) return null;
-  if (
-    event.clientX - cellRect.left <= RESIZE_EDGE_WIDTH ||
-    cellRect.right - event.clientX <= RESIZE_EDGE_WIDTH
-  ) {
-    return null;
+  if (event.clientX < tableRect.left || event.clientX > tableRect.right) return null;
+  const rows = Array.from(tableDom.rows);
+  if (!rows.length) return null;
+  // نزدیک‌ترین لبه افقی؛ در تساوی لبه پایینی برنده است تا ردیف بالایی تنظیم شود
+  let best: { row: HTMLTableRowElement; edge: "top" | "bottom"; y: number; dist: number } | null = null;
+  for (const row of rows) {
+    const rect = row.getBoundingClientRect();
+    for (const edge of ["bottom", "top"] as const) {
+      const y = edge === "bottom" ? rect.bottom : rect.top;
+      const dist = Math.abs(event.clientY - y);
+      if (dist > RESIZE_EDGE_WIDTH) continue;
+      const better = !best || dist < best.dist - 0.5 || (Math.abs(dist - best.dist) <= 0.5 && edge === "bottom");
+      if (better) best = { row, edge, y, dist };
+    }
   }
+  if (!best) return null;
+  // موقعیت ردیف مستقیماً از خود tr - با سلول‌های merge شده هم درست است
+  const $pos = view.state.doc.resolve(view.posAtDOM(best.row, 0));
+  let depth = $pos.depth;
+  while (depth > 0 && $pos.node(depth).type.name !== "tableRow") depth--;
+  if (depth === 0) return null;
+  const rowRect = best.row.getBoundingClientRect();
   const insideTable = event.clientY >= tableRect.top && event.clientY <= tableRect.bottom;
   return {
     // بیرون جدول (از سمت خارج لبه بیرونی) مثل ورد برای انتخاب جدول است،
     // داخل جدول حتی روی لبه بیرونی ردیف اول/آخر هم تغییر ارتفاع ردیف می‌دهد
     mode: insideTable ? "row" : "move",
-    rowDom,
-    rowPos: $cell.before($cell.depth),
-    tablePos: $cell.start(-1) - 1,
+    rowDom: best.row,
+    rowPos: $pos.before(depth),
+    tablePos: $pos.before(depth - 1),
     height: rowRect.height,
-    edgeY: nearTop ? cellRect.top : cellRect.bottom,
+    edge: best.edge,
+    edgeY: best.y,
     rowLeft: rowRect.left,
     rowWidth: rowRect.width,
   };
@@ -883,11 +890,17 @@ function rowResizeMouseDown(view: EditorView, event: MouseEvent): boolean {
   const startY = event.clientY;
   const startHeight = hit.height;
   const startStyle = hit.rowDom?.style.height ?? "";
+  // لبه بالایی مثل ورد برعکس است: کشیدن به پایین = کم شدن ارتفاع
+  const dir = hit.edge === "top" ? -1 : 1;
   /** پیش نمایش زنده: ارتفاع ردیف + خط آبی لبه */
   const preview = (clientY: number) => {
-    const height = Math.max(RESIZE_MIN_ROW_HEIGHT, Math.round(startHeight + (clientY - startY)));
+    const height = Math.max(RESIZE_MIN_ROW_HEIGHT, Math.round(startHeight + dir * (clientY - startY)));
     if (hit.rowDom) hit.rowDom.style.height = `${height}px`;
-    setRowResizeLine({ y: hit.edgeY + (clientY - startY), left: hit.rowLeft, width: hit.rowWidth });
+    setRowResizeLine({
+      y: hit.edge === "bottom" ? hit.edgeY + (height - startHeight) : hit.edgeY + (startHeight - height),
+      left: hit.rowLeft,
+      width: hit.rowWidth,
+    });
     return height;
   };
   const onMove = (moveEvent: MouseEvent) => preview(moveEvent.clientY);
@@ -903,7 +916,7 @@ function rowResizeMouseDown(view: EditorView, event: MouseEvent): boolean {
     }
     const height = Math.max(
       RESIZE_MIN_ROW_HEIGHT,
-      Math.round(startHeight + (upEvent.clientY - startY)),
+      Math.round(startHeight + dir * (upEvent.clientY - startY)),
     );
     const rowNode = view.state.doc.nodeAt(hit.rowPos);
     if (!rowNode) return;
