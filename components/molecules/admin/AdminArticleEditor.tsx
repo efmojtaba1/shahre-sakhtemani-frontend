@@ -1051,7 +1051,7 @@ export function AdminArticleEditor({
   return (
     <div className={`admin-article-editor flex min-h-0 flex-1 flex-col ${className ?? ""}`}>
       {editor && (
-        <div className="flex flex-wrap items-start gap-1 pb-2" role="toolbar" aria-label="ابزارهای متن مقاله">
+        <div className="flex flex-wrap items-start gap-0.5 pb-2" role="toolbar" aria-label="ابزارهای متن مقاله">
           <ToolbarGroup>
             <ToolbarButton
               label="H2"
@@ -1373,7 +1373,7 @@ export function AdminArticleEditor({
               }}
             />
           </ToolbarGroup>
-          <div className="grid grid-cols-9 items-center justify-items-center gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
+          <div className="grid grid-cols-9 items-center justify-items-center gap-0 rounded-lg border border-gray-100 bg-gray-50/70 p-0.5 dark:border-white/5 dark:bg-white/[0.03]">
               <span
                 className="relative inline-flex"
                 onMouseEnter={() => setShowTableGrid(true)}
@@ -1917,7 +1917,7 @@ function CellAlignPicker({
 /** گروه ابزارها در دو ردیف، شبیه بخش‌بندی نوار Word */
 function ToolbarGroup({ children }: { children: ReactNode }) {
   return (
-    <div className="grid grid-flow-col grid-rows-2 justify-items-center gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
+    <div className="grid grid-flow-col grid-rows-2 justify-items-center gap-0 rounded-lg border border-gray-100 bg-gray-50/70 p-0.5 dark:border-white/5 dark:bg-white/[0.03]">
       {children}
     </div>
   );
