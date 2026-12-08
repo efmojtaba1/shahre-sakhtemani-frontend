@@ -50,6 +50,9 @@ function renderCellStyle(attributes: Record<string, unknown>) {
   if (attributes.borderColor) styles.push(`border-color: ${attributes.borderColor}`);
   if (attributes.textAlign) styles.push(`text-align: ${attributes.textAlign}`);
   if (attributes.verticalAlign) styles.push(`vertical-align: ${attributes.verticalAlign}`);
+  // ترازبندی بالا/پایین: پدینگ همان سمت کم می‌شود تا ترازبندی به خوبی اعمال شود
+  if (attributes.verticalAlign === "top") styles.push("padding-top: 4px");
+  if (attributes.verticalAlign === "bottom") styles.push("padding-bottom: 4px");
   return styles.length ? { style: styles.join("; ") } : {};
 }
 
