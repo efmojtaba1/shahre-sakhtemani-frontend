@@ -1261,6 +1261,12 @@ export function AdminArticleEditor({
     : editor?.isActive("codeBlock")
       ? "codeBlock"
       : "paragraph";
+  /** جهت خود بلوک متنی؛ null یعنی ارث‌بری از جهت صفحه */
+  const textDirValue = (editor?.getAttributes(textBlockType).dir as "rtl" | "ltr" | null) ?? null;
+  /** جهت مؤثر بلوک - بدون attribute جهت صفحه حاکم است (مثل ورد که RTL پیش‌فرض است و دکمه‌اش روشن) */
+  const pageDir: "rtl" | "ltr" =
+    editor && getComputedStyle(editor.view.dom).direction === "ltr" ? "ltr" : "rtl";
+  const textDir: "rtl" | "ltr" = textDirValue ?? pageDir;
   const spaceBefore = (editor?.getAttributes(textBlockType).spaceBefore as string | null) ?? null;
   const spaceAfter = (editor?.getAttributes(textBlockType).spaceAfter as string | null) ?? null;
   const hasSpace = (value: string | null) =>
@@ -1286,6 +1292,11 @@ export function AdminArticleEditor({
   const cellAttributes = editor?.getAttributes(cellType) ?? {};
   /** آیا مکان‌نما داخل جدول است */
   const inTable = editor?.isActive("table") ?? false;
+  /** ترازبندی مؤثر: پاراگراف، بعد خانهٔ جدول، در نهایت ابتدای خط بر اساس جهت */
+  const effectiveAlign: string =
+    textAlignValue ??
+    (cellAttributes.textAlign as string | null) ??
+    (textDir === "rtl" ? "right" : "left");
   /** وقتی کل جدول انتخاب شده، دکمه‌های ترازبندی موقعیت جدول را تغییر می‌دهند */
   const tableSelected = (() => {
     if (!editor) return false;
@@ -1303,6 +1314,15 @@ export function AdminArticleEditor({
     );
   })();
   const tableAlignValue = (editor?.getAttributes("table").tableAlign as string | null) ?? null;
+  /** تغییر جهت بلوک مثل ورد: ترازبندی کناره‌ای آینه می‌شود ولی وسط/هم‌تراز دست نمی‌خورد */
+  const setDirection = (next: "rtl" | "ltr") => {
+    if (!editor || textDir === next) return;
+    const chain = editor.chain().focus().updateAttributes(textBlockType, { dir: next });
+    if (effectiveAlign === "left" || effectiveAlign === "right") {
+      chain.setTextAlign(next === "rtl" ? "right" : "left");
+    }
+    chain.run();
+  };
   const applyAlign = (value: "left" | "center" | "right" | "justify") => {
     if (!editor) return;
     if (tableSelected && value !== "justify") {
@@ -1335,36 +1355,14 @@ export function AdminArticleEditor({
               <ToolbarButton
                 label={<EditorIcon name="directionRtl" className="h-[22px] w-[22px]" />}
                 title="راست‌به‌چپ (RTL)"
-                active={
-                  editor.getAttributes(
-                    editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph"
-                  ).dir === "rtl"
-                }
-                onClick={() => {
-                  const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
-                  const current = editor.getAttributes(type).dir;
-                  const chain = editor.chain().focus().updateAttributes(type, { dir: current === "rtl" ? null : "rtl" });
-                  // مثل ورد: با فعال شدن RTL ترازبندی هم راست می‌شود و بعد آزادانه قابل تغییر است
-                  if (current !== "rtl") chain.setTextAlign("right");
-                  chain.run();
-                }}
+                active={textDir === "rtl"}
+                onClick={() => setDirection("rtl")}
               />
               <ToolbarButton
                 label={<EditorIcon name="directionLtr" className="h-[22px] w-[22px]" />}
                 title="چپ‌به‌راست (LTR)"
-                active={
-                  editor.getAttributes(
-                    editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph"
-                  ).dir === "ltr"
-                }
-                onClick={() => {
-                  const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
-                  const current = editor.getAttributes(type).dir;
-                  const chain = editor.chain().focus().updateAttributes(type, { dir: current === "ltr" ? null : "ltr" });
-                  // مثل ورد: با فعال شدن LTR ترازبندی هم چپ می‌شود و بعد آزادانه قابل تغییر است
-                  if (current !== "ltr") chain.setTextAlign("left");
-                  chain.run();
-                }}
+                active={textDir === "ltr"}
+                onClick={() => setDirection("ltr")}
               />
               <ToolbarDropdown
                 icon={<EditorIcon name="lineHeight" />}
@@ -1386,25 +1384,25 @@ export function AdminArticleEditor({
               <ToolbarButton
                 label={<EditorIcon name="alignJustify" className="h-[22px] w-[22px]" />}
                 title="هم‌تراز (Justify)"
-                active={textAlignValue === "justify"}
+                active={effectiveAlign === "justify"}
                 onClick={() => applyAlign("justify")}
               />
               <ToolbarButton
                 label={<EditorIcon name="alignRight" className="h-[22px] w-[22px]" />}
                 title="راست‌چین"
-                active={tableSelected ? tableAlignValue === "right" : textAlignValue === "right"}
+                active={tableSelected ? tableAlignValue === "right" : effectiveAlign === "right"}
                 onClick={() => applyAlign("right")}
               />
               <ToolbarButton
                 label={<EditorIcon name="alignCenter" className="h-[22px] w-[22px]" />}
                 title="وسط‌چین"
-                active={tableSelected ? tableAlignValue === "center" : textAlignValue === "center"}
+                active={tableSelected ? tableAlignValue === "center" : effectiveAlign === "center"}
                 onClick={() => applyAlign("center")}
               />
               <ToolbarButton
                 label={<EditorIcon name="alignLeft" className="h-[22px] w-[22px]" />}
                 title="چپ‌چین"
-                active={tableSelected ? tableAlignValue === "left" : textAlignValue === "left"}
+                active={tableSelected ? tableAlignValue === "left" : effectiveAlign === "left"}
                 onClick={() => applyAlign("left")}
               />
               <ToolbarButton
