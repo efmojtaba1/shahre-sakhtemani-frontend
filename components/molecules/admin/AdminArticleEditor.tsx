@@ -1151,7 +1151,7 @@ export function AdminArticleEditor({
   return (
     <div className={`admin-article-editor flex min-h-0 flex-1 flex-col ${className ?? ""}`}>
       {editor && (
-        <div className="flex flex-wrap items-start gap-0.5 pb-2" role="toolbar" aria-label="ابزارهای متن مقاله">
+        <div className="flex flex-wrap items-start gap-0.5 pb-2 lg:justify-between" role="toolbar" aria-label="ابزارهای متن مقاله">
           <ToolbarGroup>
             <ToolbarButton
               label="H2"
@@ -1646,7 +1646,7 @@ export function AdminArticleEditor({
                 hideValue
                 active={Boolean(editor.getAttributes("tableRow").rowHeight)}
                 value={(editor.getAttributes("tableRow").rowHeight as string) ?? "auto"}
-                options={["auto", "2rem", "3rem", "4rem", "5rem", "6rem", "8rem"]}
+                options={["auto", "0.5rem", "1rem", "1.5rem", "2rem", "3rem", "4rem", "5rem", "6rem", "8rem"]}
                 onChange={(value) =>
                   editor
                     .chain()
@@ -1754,6 +1754,7 @@ export function AdminArticleEditor({
               <ToolbarDropdown
                 icon={<EditorIcon name="lineHeight" />}
                 title="ارتفاع خط"
+                hideValue
                 value={String(editor.getAttributes(textBlockType).lineHeight ?? "1.5")}
                 options={["1", "1.25", "1.5", "1.75", "2", "2.5"]}
                 onChange={(value) =>
