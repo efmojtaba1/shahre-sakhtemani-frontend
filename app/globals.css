@@ -1373,6 +1373,11 @@ html.dark .admin-finance-ui textarea:focus {
   system: numeric;
   symbols: "۰" "۱" "۲" "۳" "۴" "۵" "۶" "۷" "۸" "۹";
 }
+@counter-style fa-alpha {
+  system: alphabetic;
+  symbols: "الف" "ب" "ج" "د" "ه" "و" "ز" "ح" "ط" "ی" "ک" "ل" "م" "ن" "س" "ع" "ف" "ص" "ق" "ر" "ش" "ت" "ث" "خ" "ذ" "ض" "ظ" "غ";
+  suffix: " ";
+}
 @counter-style dash {
   system: cyclic;
   symbols: "–";

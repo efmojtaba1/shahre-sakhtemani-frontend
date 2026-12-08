@@ -379,6 +379,7 @@ const ORDERED_LIST_STYLES = [
   { value: "lower-alpha", label: "a b c" },
   { value: "upper-alpha", label: "A B C" },
   { value: "lower-roman", label: "i ii iii" },
+  { value: "fa-alpha", label: "الف ب ج فارسی" },
 ] as const;
 
 /** ارتفاع خط برای بلوک‌های متنی — در بلاگ با regex محدود سانیتایز می‌شود */
