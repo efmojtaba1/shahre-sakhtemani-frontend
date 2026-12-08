@@ -1554,7 +1554,8 @@ export function AdminArticleEditor({
                   />
                 </label>
                 <ToolbarButton
-                  label="حذف رنگ خانه"
+                  label={<Icon name="clear" />}
+                  title="حذف رنگ خانه"
                   onClick={() => {
                     setCellColor("backgroundColor", null);
                     setCellColor("borderColor", null);
