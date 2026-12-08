@@ -994,6 +994,8 @@ export function AdminArticleEditor({
     ? "tableHeader"
     : "tableCell";
   const cellAttributes = editor?.getAttributes(cellType) ?? {};
+  /** آیا مکان‌نما داخل جدول است */
+  const inTable = editor?.isActive("table") ?? false;
   /** وقتی کل جدول انتخاب شده، دکمه‌های ترازبندی موقعیت جدول را تغییر می‌دهند */
   const tableSelected = (() => {
     if (!editor) return false;
@@ -1331,245 +1333,260 @@ export function AdminArticleEditor({
               }}
             />
           </ToolbarGroup>
-          <ToolbarGroup>
-            <span
-              className="relative inline-flex"
-              onMouseEnter={() => setShowTableGrid(true)}
-              onMouseLeave={() => setShowTableGrid(false)}
-            >
+          <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
+            <div className="flex items-center justify-center gap-0.5">
+              <span
+                className="relative inline-flex"
+                onMouseEnter={() => setShowTableGrid(true)}
+                onMouseLeave={() => setShowTableGrid(false)}
+              >
+                <ToolbarButton
+                  label={<EditorIcon name="table" />}
+                  title="درج جدول"
+                  onClick={() => {
+                    setShowTableGrid(false);
+                    setShowTableModal(true);
+                  }}
+                />
+                {showTableGrid && (
+                  <div className="absolute start-0 top-full z-30 pt-1">
+                    <div className="rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+                    <div
+                      className="grid gap-[2px]"
+                      style={{ gridTemplateColumns: "repeat(10, 1.1rem)" }}
+                      onMouseLeave={() => setTableGrid({ rows: 0, cols: 0 })}
+                    >
+                      {Array.from({ length: 80 }).map((_, index) => {
+                        const row = Math.floor(index / 10) + 1;
+                        const col = (index % 10) + 1;
+                        const active = row <= tableGrid.rows && col <= tableGrid.cols;
+                        return (
+                          <button
+                            key={index}
+                            type="button"
+                            aria-label={`جدول ${row} در ${col}`}
+                            className={`h-[1.1rem] w-[1.1rem] rounded-[2px] border ${
+                              active
+                                ? "border-orange-300 bg-orange-300/40"
+                                : "border-gray-200 bg-transparent dark:border-white/10"
+                            }`}
+                            onMouseEnter={() => setTableGrid({ rows: row, cols: col })}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              editor
+                                .chain()
+                                .focus()
+                                .insertTable({ rows: row, cols: col, withHeaderRow: true })
+                                .run();
+                              setShowTableGrid(false);
+                              setTableGrid({ rows: 0, cols: 0 });
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+                    <p className="mt-1 text-center text-[11px] text-zinc-500 dark:text-gray-400">
+                      {tableGrid.rows > 0 ? `${tableGrid.rows} × ${tableGrid.cols}` : "انتخاب اندازه"}
+                    </p>
+                    </div>
+                  </div>
+                )}
+              </span>
               <ToolbarButton
-                label={<EditorIcon name="table" />}
-                title="درج جدول"
-                onClick={() => {
-                  setShowTableGrid(false);
-                  setShowTableModal(true);
-                }}
+                label={<EditorIcon name="addRowBottom" />}
+                title="افزودن سطر از پایین"
+                disabled={!editor.isActive("table")}
+                onClick={() => editor.chain().focus().addRowAfter().run()}
               />
-              {showTableGrid && (
-                <div className="absolute start-0 top-full z-30 pt-1">
-                  <div className="rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
-                  <div
-                    className="grid gap-[2px]"
-                    style={{ gridTemplateColumns: "repeat(10, 1.1rem)" }}
-                    onMouseLeave={() => setTableGrid({ rows: 0, cols: 0 })}
-                  >
-                    {Array.from({ length: 80 }).map((_, index) => {
-                      const row = Math.floor(index / 10) + 1;
-                      const col = (index % 10) + 1;
-                      const active = row <= tableGrid.rows && col <= tableGrid.cols;
-                      return (
-                        <button
-                          key={index}
-                          type="button"
-                          aria-label={`جدول ${row} در ${col}`}
-                          className={`h-[1.1rem] w-[1.1rem] rounded-[2px] border ${
-                            active
-                              ? "border-orange-300 bg-orange-300/40"
-                              : "border-gray-200 bg-transparent dark:border-white/10"
-                          }`}
-                          onMouseEnter={() => setTableGrid({ rows: row, cols: col })}
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => {
-                            editor
-                              .chain()
-                              .focus()
-                              .insertTable({ rows: row, cols: col, withHeaderRow: true })
-                              .run();
-                            setShowTableGrid(false);
-                            setTableGrid({ rows: 0, cols: 0 });
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                  <p className="mt-1 text-center text-[11px] text-zinc-500 dark:text-gray-400">
-                    {tableGrid.rows > 0 ? `${tableGrid.rows} × ${tableGrid.cols}` : "انتخاب اندازه"}
-                  </p>
-                  </div>
-                </div>
-              )}
-            </span>
-            <ToolbarButton
-              label={<EditorIcon name="removeTable" />}
-              title="حذف جدول"
-              disabled={!editor.isActive("table")}
-              onClick={() => editor.chain().focus().deleteTable().run()}
-            />
-            <ToolbarButton
-              label={<EditorIcon name="addRowBottom" />}
-              title="افزودن سطر از پایین"
-              disabled={!editor.isActive("table")}
-              onClick={() => editor.chain().focus().addRowAfter().run()}
-            />
-            <ToolbarButton
-              label={<EditorIcon name="removeRow" />}
-              title="حذف سطر"
-              disabled={!editor.isActive("table")}
-              onClick={() => editor.chain().focus().deleteRow().run()}
-            />
-            <ToolbarButton
-              label={<EditorIcon name="addRowTop" />}
-              title="افزودن سطر از بالا"
-              disabled={!editor.isActive("table")}
-              onClick={() => editor.chain().focus().addRowBefore().run()}
-            />
-            <ToolbarButton
-              label={<EditorIcon name="removeColumn" />}
-              title="حذف ستون"
-              disabled={!editor.isActive("table")}
-              onClick={() => editor.chain().focus().deleteColumn().run()}
-            />
-            <ToolbarButton
-              label={<EditorIcon name="addColumnRight" />}
-              title="افزودن ستون از راست"
-              disabled={!editor.isActive("table")}
-              onClick={() => editor.chain().focus().addColumnBefore().run()}
-            />
-            <ToolbarDropdown
-              icon={<EditorIcon name="rowHeight" />}
-              title="ارتفاع ردیف"
-              hideValue
-              active={Boolean(editor.getAttributes("tableRow").rowHeight)}
-              value={(editor.getAttributes("tableRow").rowHeight as string) ?? "auto"}
-              options={["auto", "2rem", "3rem", "4rem", "5rem", "6rem", "8rem"]}
-              onChange={(value) =>
-                editor
-                  .chain()
-                  .focus()
-                  .updateAttributes("tableRow", { rowHeight: value === "auto" ? null : value })
-                  .run()
-              }
-            />
-            <ToolbarButton
-              label={<EditorIcon name="addColumnLeft" />}
-              title="افزودن ستون از چپ"
-              disabled={!editor.isActive("table")}
-              onClick={() => editor.chain().focus().addColumnAfter().run()}
-            />
-            <CellAlignPicker
-              value={`${(cellAttributes.verticalAlign as string) ?? "middle"}-${(cellAttributes.textAlign as string) ?? "center"}`}
-              onSelect={(verticalAlign, textAlign) =>
-                editor.chain().focus().updateAttributes(cellType, { verticalAlign, textAlign }).run()
-              }
-            />
-            <ToolbarButton
-              label={<EditorIcon name="tableCaption" />}
-              title="عنوان جدول"
-              disabled={!editor.isActive("table")}
-              onClick={() => {
-                const { selection } = editor.state;
-                let tablePos: number | null = null;
-                if (selection instanceof NodeSelection && selection.node.type.name === "table") {
-                  tablePos = selection.from;
-                } else {
-                  const $from = selection.$from;
-                  for (let depth = $from.depth; depth > 0; depth -= 1) {
-                    if ($from.node(depth).type.name === "table") {
-                      tablePos = $from.before(depth);
-                      break;
+              <ToolbarButton
+                label={<EditorIcon name="addRowTop" />}
+                title="افزودن سطر از بالا"
+                disabled={!editor.isActive("table")}
+                onClick={() => editor.chain().focus().addRowBefore().run()}
+              />
+              <ToolbarButton
+                label={<EditorIcon name="addColumnRight" />}
+                title="افزودن ستون از راست"
+                disabled={!editor.isActive("table")}
+                onClick={() => editor.chain().focus().addColumnBefore().run()}
+              />
+              <ToolbarButton
+                label={<EditorIcon name="addColumnLeft" />}
+                title="افزودن ستون از چپ"
+                disabled={!editor.isActive("table")}
+                onClick={() => editor.chain().focus().addColumnAfter().run()}
+              />
+              <ToolbarButton
+                label={<EditorIcon name="tableCaption" />}
+                title="عنوان جدول"
+                disabled={!editor.isActive("table")}
+                onClick={() => {
+                  const { selection } = editor.state;
+                  let tablePos: number | null = null;
+                  if (selection instanceof NodeSelection && selection.node.type.name === "table") {
+                    tablePos = selection.from;
+                  } else {
+                    const $from = selection.$from;
+                    for (let depth = $from.depth; depth > 0; depth -= 1) {
+                      if ($from.node(depth).type.name === "table") {
+                        tablePos = $from.before(depth);
+                        break;
+                      }
                     }
                   }
-                }
-                if (tablePos === null) return;
-                const existing =
-                  tablePos > 0 ? editor.state.doc.resolve(tablePos).nodeBefore : null;
-                if (existing?.type.name === "paragraph" && existing.attrs.fontSize === "12px") {
-                  const start = tablePos - existing.nodeSize + 1;
+                  if (tablePos === null) return;
+                  const existing =
+                    tablePos > 0 ? editor.state.doc.resolve(tablePos).nodeBefore : null;
+                  if (existing?.type.name === "paragraph" && existing.attrs.fontSize === "12px") {
+                    const start = tablePos - existing.nodeSize + 1;
+                    editor
+                      .chain()
+                      .focus()
+                      .setTextSelection({ from: start, to: start + existing.content.size })
+                      .run();
+                    return;
+                  }
+                  const caption = "عنوان جدول";
                   editor
                     .chain()
                     .focus()
-                    .setTextSelection({ from: start, to: start + existing.content.size })
+                    .insertContentAt(tablePos, {
+                      type: "paragraph",
+                      attrs: { textAlign: "center", fontSize: "12px", spaceAfter: "0.5rem" },
+                      content: [{ type: "text", text: caption }],
+                    })
+                    .setTextSelection({ from: tablePos + 1, to: tablePos + 1 + caption.length })
                     .run();
-                  return;
+                }}
+              />
+              <ToolbarButton
+                label={<EditorIcon name="mergeCells" />}
+                title="ادغام خانه‌ها"
+                disabled={!editor.can().mergeCells()}
+                onClick={() => editor.chain().focus().mergeCells().run()}
+              />
+              <ToolbarButton
+                label={<EditorIcon name="splitCell" />}
+                title="تقسیم خانه"
+                disabled={!editor.can().splitCell()}
+                onClick={() => editor.chain().focus().splitCell().run()}
+              />
+            </div>
+            <div className="flex items-center justify-center gap-0.5">
+              <ToolbarButton
+                label={<EditorIcon name="removeTable" />}
+                title="حذف جدول"
+                disabled={!editor.isActive("table")}
+                onClick={() => editor.chain().focus().deleteTable().run()}
+              />
+              <ToolbarButton
+                label={<EditorIcon name="removeRow" />}
+                title="حذف سطر"
+                disabled={!editor.isActive("table")}
+                onClick={() => editor.chain().focus().deleteRow().run()}
+              />
+              <ToolbarButton
+                label={<EditorIcon name="removeColumn" />}
+                title="حذف ستون"
+                disabled={!editor.isActive("table")}
+                onClick={() => editor.chain().focus().deleteColumn().run()}
+              />
+              <ToolbarDropdown
+                icon={<EditorIcon name="rowHeight" />}
+                title="ارتفاع ردیف"
+                hideValue
+                active={Boolean(editor.getAttributes("tableRow").rowHeight)}
+                value={(editor.getAttributes("tableRow").rowHeight as string) ?? "auto"}
+                options={["auto", "2rem", "3rem", "4rem", "5rem", "6rem", "8rem"]}
+                onChange={(value) =>
+                  editor
+                    .chain()
+                    .focus()
+                    .updateAttributes("tableRow", { rowHeight: value === "auto" ? null : value })
+                    .run()
                 }
-                const caption = "عنوان جدول";
-                editor
-                  .chain()
-                  .focus()
-                  .insertContentAt(tablePos, {
-                    type: "paragraph",
-                    attrs: { textAlign: "center", fontSize: "12px", spaceAfter: "0.5rem" },
-                    content: [{ type: "text", text: caption }],
-                  })
-                  .setTextSelection({ from: tablePos + 1, to: tablePos + 1 + caption.length })
-                  .run();
-              }}
-            />
-            <span className="flex items-center gap-0.5">
-              {editor.isActive("table") && (
-                <>
-                  <label
-                    className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
-                    title="پس‌زمینهٔ خانهٔ جدول"
-                  >
-                    <Icon name="color-fill" className="h-4 w-4 shrink-0" />
-                    <input
-                      type="color"
-                      aria-label="پس‌زمینهٔ خانهٔ جدول"
-                      className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-                      value={
-                        (editor.getAttributes(
-                          editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
-                        ).backgroundColor as string) ?? "#ffffff"
-                      }
-                      onChange={(e) => setCellColor("backgroundColor", e.target.value)}
-                    />
-                  </label>
-                  <label
-                    className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
-                    title="رنگ بوردر خانهٔ جدول"
-                  >
-                    <Icon name="border-color" className="h-4 w-4 shrink-0" />
-                    <input
-                      type="color"
-                      aria-label="رنگ بوردر خانهٔ جدول"
-                      className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-                      value={
-                        (editor.getAttributes(
-                          editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
-                        ).borderColor as string) ?? "#a5a5d2"
-                      }
-                      onChange={(e) => setCellColor("borderColor", e.target.value)}
-                    />
-                  </label>
-                  <label
-                    className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
-                    title="رنگ پس‌زمینهٔ جدول"
-                  >
-                    <Icon name="color-palette" className="h-4 w-4 shrink-0" />
-                    <input
-                      type="color"
-                      aria-label="رنگ پس‌زمینهٔ جدول"
-                      className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-                      value={(editor.getAttributes("table").backgroundColor as string) ?? "#ffffff"}
-                      onChange={(e) => setTableColor(e.target.value)}
-                    />
-                  </label>
-                  <ToolbarButton
-                    label={<Icon name="clear" />}
-                    title="حذف رنگ خانه"
-                    onClick={() => {
-                      setCellColor("backgroundColor", null);
-                      setCellColor("borderColor", null);
-                    }}
+              />
+              <CellAlignPicker
+                value={`${(cellAttributes.verticalAlign as string) ?? "middle"}-${(cellAttributes.textAlign as string) ?? "center"}`}
+                onSelect={(verticalAlign, textAlign) =>
+                  editor.chain().focus().updateAttributes(cellType, { verticalAlign, textAlign }).run()
+                }
+              />
+              <span className="flex items-center gap-0.5">
+                <label
+                  className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 dark:text-gray-300 ${
+                    inTable
+                      ? "cursor-pointer hover:bg-gray-200 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
+                      : "pointer-events-none opacity-40"
+                  }`}
+                  title="پس‌زمینهٔ خانهٔ جدول"
+                >
+                  <Icon name="color-fill" className="h-4 w-4 shrink-0" />
+                  <input
+                    type="color"
+                    aria-label="پس‌زمینهٔ خانهٔ جدول"
+                    disabled={!inTable}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    value={
+                      (editor.getAttributes(
+                        editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
+                      ).backgroundColor as string) ?? "#ffffff"
+                    }
+                    onChange={(e) => setCellColor("backgroundColor", e.target.value)}
                   />
-                </>
-              )}
-            </span>
-            <ToolbarButton
-              label={<EditorIcon name="mergeCells" />}
-              title="ادغام خانه‌ها"
-              disabled={!editor.can().mergeCells()}
-              onClick={() => editor.chain().focus().mergeCells().run()}
-            />
-            <span aria-hidden="true" className="h-6 w-6" />
-            <ToolbarButton
-              label={<EditorIcon name="splitCell" />}
-              title="تقسیم خانه"
-              disabled={!editor.can().splitCell()}
-              onClick={() => editor.chain().focus().splitCell().run()}
-            />
-          </ToolbarGroup>
+                </label>
+                <label
+                  className={`flex items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 dark:text-gray-300 ${
+                    inTable
+                      ? "cursor-pointer hover:bg-gray-200 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
+                      : "pointer-events-none opacity-40"
+                  }`}
+                  title="رنگ بوردر خانهٔ جدول"
+                >
+                  <Icon name="border-color" className="h-4 w-4 shrink-0" />
+                  <input
+                    type="color"
+                    aria-label="رنگ بوردر خانهٔ جدول"
+                    disabled={!inTable}
+                    className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                    value={
+                      (editor.getAttributes(
+                        editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
+                      ).borderColor as string) ?? "#a5a5d2"
+                    }
+                    onChange={(e) => setCellColor("borderColor", e.target.value)}
+                  />
+                </label>
+                <label
+                  className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 dark:text-gray-300 ${
+                    inTable
+                      ? "cursor-pointer hover:bg-gray-200 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
+                      : "pointer-events-none opacity-40"
+                  }`}
+                  title="رنگ پس‌زمینهٔ جدول"
+                >
+                  <Icon name="color-palette" className="h-4 w-4 shrink-0" />
+                  <input
+                    type="color"
+                    aria-label="رنگ پس‌زمینهٔ جدول"
+                    disabled={!inTable}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    value={(editor.getAttributes("table").backgroundColor as string) ?? "#ffffff"}
+                    onChange={(e) => setTableColor(e.target.value)}
+                  />
+                </label>
+                <ToolbarButton
+                  label={<Icon name="clear" />}
+                  title="حذف رنگ خانه"
+                  disabled={!inTable}
+                  onClick={() => {
+                    setCellColor("backgroundColor", null);
+                    setCellColor("borderColor", null);
+                  }}
+                />
+              </span>
+            </div>
+          </div>
           <ToolbarGroup>
             <ToolbarButton
               label={<EditorIcon name="alignRight" />}
