@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { notFound } from "next/navigation";
 import { articleJsonLd, faqJsonLd, JsonLd } from "@/lib/seo";
 import sanitizeHtml from "sanitize-html";
+import { BlogArticleContent } from "@/components/organisms/blog/BlogArticleContent";
 import {
   articleContentExcerpt,
   articleContentWordCount,
@@ -447,10 +448,7 @@ export default async function ArticlePage({
             {/* body — rounded card like bonmano content */}
             <div className="rounded-3xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)] md:p-10">
               {htmlArticle && preparedHtml ? (
-                <div
-                  className="blog-article-html"
-                  dangerouslySetInnerHTML={{ __html: preparedHtml.html }}
-                />
+                <BlogArticleContent html={preparedHtml.html} />
               ) : structured
                 ? blocks.map((b, i) => {
                     if (b.type === "h2")

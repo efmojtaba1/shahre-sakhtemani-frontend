@@ -19,6 +19,7 @@ import { CellSelection, TableMap, cellAround, columnResizingPluginKey } from "@t
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import CodeBlock from "@tiptap/extension-code-block";
 import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
+import { CODE_COPIED_ICON, CODE_COPY_ICON } from "@/lib/code-copy";
 import { EditorIcon } from "./ArticleEditorIcons";
 
 const TOOLBAR_BUTTON_CLASS =
@@ -717,10 +718,6 @@ const StyledOrderedList = OrderedList.extend({
   },
 });
 
-const COPY_ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-const COPIED_ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
 /** دکمهٔ کپی در گوشهٔ بالا-راست هر بلوک کد (دکوراسیون است و در HTML خروجی نیست) */
 function codeBlockCopyPlugin() {
@@ -739,7 +736,7 @@ function codeBlockCopyPlugin() {
                 button.className = "code-block-copy";
                 button.contentEditable = "false";
                 button.setAttribute("aria-label", "کپی کد");
-                button.innerHTML = COPY_ICON;
+                button.innerHTML = CODE_COPY_ICON;
                 // انتخاب متن دست نخورد
                 button.addEventListener("mousedown", (event) => event.preventDefault());
                 button.addEventListener("click", (event) => {
@@ -748,10 +745,10 @@ function codeBlockCopyPlugin() {
                   const text =
                     pre?.querySelector("code")?.textContent ?? pre?.textContent ?? "";
                   void navigator.clipboard.writeText(text);
-                  button.innerHTML = COPIED_ICON;
+                  button.innerHTML = CODE_COPIED_ICON;
                   button.classList.add("is-copied");
                   window.setTimeout(() => {
-                    button.innerHTML = COPY_ICON;
+                    button.innerHTML = CODE_COPY_ICON;
                     button.classList.remove("is-copied");
                   }, 1500);
                 });

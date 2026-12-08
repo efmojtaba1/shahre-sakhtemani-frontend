@@ -3,6 +3,8 @@
  * HTML ادیتور سبک پاک‌سازی می‌شود و با استایل نزدیک به صفحهٔ بلاگ رندر می‌شود.
  */
 
+import { enhanceCodeBlocks } from "@/lib/code-copy";
+
 const ALLOWED_IFRAME_HOSTS = [
   "www.youtube.com",
   "youtube.com",
@@ -55,6 +57,15 @@ const PREVIEW_STYLES = `
   .article details > div[data-type="detailsContent"] > p { padding-inline-start: 1.25rem; }
   .article [data-video-embed] iframe { width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: 12px; }
   .empty { color: #70708f; text-align: center; padding: 40px 0; }
+  .article pre { position: relative; }
+  .code-block-copy {
+    position: absolute; top: 6px; right: 6px; display: flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px;
+    background: rgba(255 255 255 / 0.12); color: #e4e4e7; cursor: pointer;
+    opacity: 0.7; transition: opacity .15s, background .15s;
+  }
+  .code-block-copy:hover { opacity: 1; background: rgba(255 255 255 / 0.2); }
+  .code-block-copy.is-copied { color: #4ade80; }
 `;
 
 function escapeHtml(value: string): string {
@@ -140,4 +151,6 @@ export function openArticlePreview(options: ArticlePreviewOptions): void {
   win.document.open();
   win.document.write(buildArticlePreviewDocument(options));
   win.document.close();
+  const article = win.document.querySelector(".article");
+  if (article) enhanceCodeBlocks(article, win);
 }
