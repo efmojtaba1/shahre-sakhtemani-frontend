@@ -1486,6 +1486,8 @@ html.dark .admin-article-editor .tiptap blockquote {
 }
 .blog-article-html pre {
   position: relative;
+  width: fit-content;
+  max-width: 100%;
   margin-bottom: 1.25rem;
   overflow-x: auto;
   border-radius: 1rem;
@@ -1598,6 +1600,8 @@ html.dark .admin-article-editor .tiptap blockquote {
 }
 .admin-article-editor .tiptap pre {
   position: relative;
+  width: fit-content;
+  max-width: 100%;
   margin: 0.5rem 0;
   line-height: 1.4;
   overflow-x: auto;
@@ -1654,6 +1658,14 @@ html.dark .admin-article-editor .tiptap blockquote {
   background: transparent;
   padding: 0;
   color: inherit;
+}
+/* یکدستی خطوط کد: نشانه‌های متن (اندازه/ارتفاع خط) داخل بلوک اعمال نشوند */
+.admin-article-editor .tiptap pre code,
+.admin-article-editor .tiptap pre code *,
+.blog-article-html pre code,
+.blog-article-html pre code * {
+  font-size: inherit !important;
+  line-height: inherit !important;
 }
 .admin-article-editor .tiptap hr {
   margin: 1rem 0;
