@@ -1151,7 +1151,7 @@ export function AdminArticleEditor({
   return (
     <div className={`admin-article-editor flex min-h-0 flex-1 flex-col ${className ?? ""}`}>
       {editor && (
-        <div className="flex flex-wrap items-start gap-0.5 divide-x divide-gray-100 rounded-lg border border-gray-200 p-1 pb-2 lg:justify-between dark:divide-white/5 dark:border-white/10" role="toolbar" aria-label="ابزارهای متن مقاله">
+        <div className="flex flex-wrap items-start gap-0.5 pb-2 lg:justify-between" role="toolbar" aria-label="ابزارهای متن مقاله">
           <ToolbarGroup>
             <ToolbarButton
               label="H2"
@@ -2019,7 +2019,7 @@ function CellAlignPicker({
 /** گروه ابزارها در دو ردیف، شبیه بخش‌بندی نوار Word */
 function ToolbarGroup({ children }: { children: ReactNode }) {
   return (
-    <div className="grid grid-flow-col grid-rows-2 content-center justify-items-center gap-0.5 px-2 py-0.5">
+    <div className="grid grid-flow-col grid-rows-2 content-center justify-items-center gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
       {children}
     </div>
   );
