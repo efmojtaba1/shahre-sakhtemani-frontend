@@ -1743,6 +1743,10 @@ html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
 .admin-article-editor .tiptap .tableWrapper {
   overflow-x: auto;
 }
+/* عنوان جدول در ادیتور کمی به جدول نزدیک‌تر باشد (پیش‌نمایش/سایت عمومی دست نمی‌خورد) */
+.admin-article-editor .tiptap p:has(+ .tableWrapper) {
+  margin-bottom: 0.25rem !important;
+}
 .admin-article-editor .tiptap.resize-cursor {
   cursor: col-resize;
 }
