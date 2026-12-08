@@ -24,6 +24,9 @@ import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { EditorIcon } from "./ArticleEditorIcons";
 
+/** عرض درصدی تصویر/ویدیو: هم‌اندازهٔ خانهٔ دکمه‌اش و کوتاه‌تر از ردیف گرید - ارتفاع گروه را زیاد نمی‌کند */
+const PERCENT_INPUT_CLASS =
+  "h-4 w-6 appearance-none rounded border border-gray-200 px-0.5 text-center text-[10px] leading-none text-zinc-600 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none dark:border-white/10 dark:bg-transparent dark:text-gray-300";
 const TOOLBAR_BUTTON_CLASS =
   "flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md px-0.5 text-xs font-dana text-zinc-500 transition-colors hover:bg-gray-200 hover:text-orange-500 disabled:cursor-pointer disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300";
 const TOOLBAR_BUTTON_ACTIVE_CLASS =
@@ -315,40 +318,13 @@ const VideoEmbed = Node.create({
       handle.className = "video-embed-resize";
       handle.setAttribute("aria-hidden", "true");
       dom.append(handle);
-      handle.addEventListener("pointerdown", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        handle.setPointerCapture(event.pointerId);
-        const container = editor.view.dom;
-        const containerStyle = getComputedStyle(container);
-        const containerWidth =
-          container.clientWidth -
-          Number.parseFloat(containerStyle.paddingLeft) -
-          Number.parseFloat(containerStyle.paddingRight);
-        const startWidth = dom.getBoundingClientRect().width;
-        const startX = event.clientX;
-        const rtl = getComputedStyle(container).direction === "rtl";
-        let percent = Math.round((startWidth / containerWidth) * 100);
-        const onMove = (moveEvent: PointerEvent) => {
-          const delta = rtl ? startX - moveEvent.clientX : moveEvent.clientX - startX;
-          percent = Math.min(100, Math.max(10, Math.round(((startWidth + delta) / containerWidth) * 100)));
-          dom.style.width = `${percent}%`;
-        };
-        const onUp = () => {
-          window.removeEventListener("pointermove", onMove);
-          window.removeEventListener("pointerup", onUp);
-          const pos = typeof getPos === "function" ? getPos() : undefined;
-          if (typeof pos === "number") {
-            const tr = editor.state.tr.setNodeMarkup(pos, undefined, {
-              ...currentNode.attrs,
-              width: `${percent}%`,
-            });
-            editor.view.dispatch(tr);
-          }
-        };
-        window.addEventListener("pointermove", onMove);
-        window.addEventListener("pointerup", onUp);
-      });
+      attachWidthResize(
+        handle,
+        dom,
+        editor,
+        () => (typeof getPos === "function" ? getPos() : undefined),
+        () => currentNode.attrs
+      );
 
       return {
         dom,
@@ -560,7 +536,51 @@ const EMOJI_PICKER = [
   "⛽", "🪵", "🚿", "🔌",
 ] as const;
 
-/** تصویر با عرض اختیاری (درصد) — در بلاگ به style width تبدیل می‌شود */
+/** کشیدن گوشهٔ تصویر/ویدیو برای تغییر عرض (درصد از عرض ستون ادیتور) */
+function attachWidthResize(
+  handle: HTMLElement,
+  frame: HTMLElement,
+  editor: { view: EditorView },
+  getPos: () => number | undefined,
+  getAttrs: () => Record<string, unknown>
+) {
+  handle.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    handle.setPointerCapture(event.pointerId);
+    const container = editor.view.dom;
+    const containerStyle = getComputedStyle(container);
+    const containerWidth =
+      container.clientWidth -
+      Number.parseFloat(containerStyle.paddingLeft) -
+      Number.parseFloat(containerStyle.paddingRight);
+    const startWidth = frame.getBoundingClientRect().width;
+    const startX = event.clientX;
+    const rtl = containerStyle.direction === "rtl";
+    let percent = Math.round((startWidth / containerWidth) * 100);
+    const onMove = (moveEvent: PointerEvent) => {
+      const delta = rtl ? startX - moveEvent.clientX : moveEvent.clientX - startX;
+      percent = Math.min(100, Math.max(10, Math.round(((startWidth + delta) / containerWidth) * 100)));
+      frame.style.width = `${percent}%`;
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      const pos = getPos();
+      if (typeof pos === "number") {
+        const tr = editor.view.state.tr.setNodeMarkup(pos, undefined, {
+          ...getAttrs(),
+          width: `${percent}%`,
+        });
+        editor.view.dispatch(tr);
+      }
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  });
+}
+
+/** تصویر با عرض اختیاری (درصد) و دستهٔ کشیدن گوشه — در بلاگ به width تبدیل می‌شود */
 const ResizableImage = Image.extend({
   addAttributes() {
     return {
@@ -571,6 +591,52 @@ const ResizableImage = Image.extend({
         renderHTML: (attributes) =>
           attributes.width ? { width: attributes.width } : {},
       },
+    };
+  },
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      let currentNode = node;
+      const wrap = document.createElement("div");
+      wrap.className = "image-resize-wrap";
+      const img = document.createElement("img");
+      wrap.append(img);
+
+      const applyAttrs = () => {
+        img.src = (currentNode.attrs.src as string | null) ?? "";
+        img.alt = (currentNode.attrs.alt as string | null) ?? "";
+        const title = currentNode.attrs.title as string | null;
+        if (title) img.title = title;
+        wrap.style.width = (currentNode.attrs.width as string | null) ?? "";
+      };
+      applyAttrs();
+
+      const handle = document.createElement("span");
+      handle.className = "image-resize-handle";
+      handle.setAttribute("aria-hidden", "true");
+      wrap.append(handle);
+      attachWidthResize(
+        handle,
+        wrap,
+        editor,
+        () => (typeof getPos === "function" ? getPos() : undefined),
+        () => currentNode.attrs
+      );
+
+      return {
+        dom: wrap,
+        update(updatedNode) {
+          if (updatedNode.type !== node.type) return false;
+          currentNode = updatedNode;
+          applyAttrs();
+          return true;
+        },
+        selectNode() {
+          wrap.classList.add("is-selected");
+        },
+        deselectNode() {
+          wrap.classList.remove("is-selected");
+        },
+      };
     };
   },
 });
@@ -1563,7 +1629,7 @@ export function AdminArticleEditor({
               active={editor.isActive("link")}
               onClick={setLink}
             />
-            {onImageUpload && (
+            {onImageUpload && !editor.isActive("image") && (
               <>
                 <input
                   ref={imageInputRef}
@@ -1584,58 +1650,58 @@ export function AdminArticleEditor({
                 />
               </>
             )}
+            {/* همان خانهٔ دکمهٔ تصویر - عرض/ارتفاع گروه تغییر نمی‌کند تا نوار ابزار یک ردیف بماند */}
             {editor.isActive("image") && (
-              <>
-                <input
-                  type="number"
-                  min={10}
-                  max={100}
-                  step={5}
-                  aria-label="عرض دلخواه تصویر (درصد)"
-                  title="عرض دلخواه تصویر (درصد)"
-                  placeholder="٪"
-                  className="w-12 rounded-md border border-gray-200 px-1 py-0.5 text-xs text-zinc-600 dark:border-white/10 dark:text-gray-300 dark:bg-transparent"
-                  value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || ""}
-                  onChange={(e) => {
-                    const value = Math.min(100, Math.max(10, Number(e.target.value)));
-                    if (value) {
-                      editor.chain().focus().updateAttributes("image", { width: `${value}%` }).run();
-                    }
-                  }}
-                />
-              </>
-            )}
-            <ToolbarButton
-              label={<EditorIcon name="video" />}
-              title="ویدیو (یوتیوب/آپارات)"
-              onClick={addVideo}
-            />
-            {editor.isActive("videoEmbed") && (
-              <>
-                <input
-                  type="number"
-                  min={10}
-                  max={100}
-                  step={5}
-                  aria-label="عرض دلخواه ویدیو (درصد)"
-                  title="عرض دلخواه ویدیو (درصد)"
-                  placeholder="٪"
-                  className="w-12 rounded-md border border-gray-200 px-1 py-0.5 text-xs text-zinc-600 dark:border-white/10 dark:text-gray-300 dark:bg-transparent"
-                  value={
-                    Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || ""
+              <input
+                type="number"
+                min={10}
+                max={100}
+                step={5}
+                aria-label="عرض دلخواه تصویر (درصد)"
+                title="عرض دلخواه تصویر (درصد)"
+                placeholder="٪"
+                className={PERCENT_INPUT_CLASS}
+                value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || ""}
+                onChange={(e) => {
+                  const value = Math.min(100, Math.max(10, Number(e.target.value)));
+                  if (value) {
+                    editor.chain().focus().updateAttributes("image", { width: `${value}%` }).run();
                   }
-                  onChange={(e) => {
-                    const value = Math.min(100, Math.max(10, Number(e.target.value)));
-                    if (value) {
-                      editor
-                        .chain()
-                        .focus()
-                        .updateAttributes("videoEmbed", { width: `${value}%` })
-                        .run();
-                    }
-                  }}
-                />
-              </>
+                }}
+              />
+            )}
+            {!editor.isActive("videoEmbed") && (
+              <ToolbarButton
+                label={<EditorIcon name="video" />}
+                title="ویدیو (یوتیوب/آپارات)"
+                onClick={addVideo}
+              />
+            )}
+            {/* همان خانهٔ دکمهٔ ویدیو - عرض/ارتفاع گروه تغییر نمی‌کند تا نوار ابزار یک ردیف بماند */}
+            {editor.isActive("videoEmbed") && (
+              <input
+                type="number"
+                min={10}
+                max={100}
+                step={5}
+                aria-label="عرض دلخواه ویدیو (درصد)"
+                title="عرض دلخواه ویدیو (درصد)"
+                placeholder="٪"
+                className={PERCENT_INPUT_CLASS}
+                value={
+                  Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || ""
+                }
+                onChange={(e) => {
+                  const value = Math.min(100, Math.max(10, Number(e.target.value)));
+                  if (value) {
+                    editor
+                      .chain()
+                      .focus()
+                      .updateAttributes("videoEmbed", { width: `${value}%` })
+                      .run();
+                  }
+                }}
+              />
             )}
             <span className="relative">
               <ToolbarButton

@@ -1860,6 +1860,42 @@ html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
 .admin-article-editor .tiptap [data-video-embed].is-selected .video-embed-resize {
   opacity: 1;
 }
+
+/* تصویر در ادیتور: قاب به اندازهٔ تصویر + دستهٔ کشیدن گوشه برای تغییر عرض */
+.admin-article-editor .tiptap .image-resize-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.admin-article-editor .tiptap .image-resize-wrap img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+.admin-article-editor .tiptap .image-resize-wrap.is-selected {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 0.75rem;
+}
+.admin-article-editor .tiptap .image-resize-handle {
+  position: absolute;
+  inset-inline-end: 0.375rem;
+  bottom: 0.375rem;
+  z-index: 3;
+  display: block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 0.25rem;
+  background: var(--color-brand);
+  cursor: ew-resize;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.admin-article-editor .tiptap .image-resize-wrap:hover .image-resize-handle,
+.admin-article-editor .tiptap .image-resize-wrap.is-selected .image-resize-handle {
+  opacity: 1;
+}
 .admin-article-editor .tiptap details,
 .blog-article-html details {
   border: 1px solid var(--color-border-default);

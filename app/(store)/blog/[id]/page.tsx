@@ -142,7 +142,7 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
       // جهت متن (RTL/LTR) روی هر تگ بی‌خطر است
       "*": ["dir"],
       a: ["href", "title"],
-      img: ["src", "alt", "title"],
+      img: ["src", "alt", "title", "width"],
       p: ["style"],
       h2: ["style"],
       h3: ["style"],
