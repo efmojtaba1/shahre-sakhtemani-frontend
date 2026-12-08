@@ -1854,19 +1854,46 @@ html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
   outline-offset: 2px;
   border-radius: 0.75rem;
 }
-.admin-article-editor .tiptap .video-embed-resize {
+.admin-article-editor .tiptap .video-embed-resize,
+.admin-article-editor .tiptap .image-resize-handle {
   position: absolute;
-  inset-inline-end: 0.375rem;
-  bottom: 0.375rem;
   z-index: 3;
   display: block;
   width: 0.875rem;
   height: 0.875rem;
   border-radius: 0.25rem;
   background: var(--color-brand);
-  cursor: ew-resize;
   opacity: 0;
   transition: opacity 0.15s;
+}
+
+/* نشانگر دو جهتهٔ هر گوشه: nwse برای شمال‌غرب/جنوب‌شرق و nesw برای شمال‌شرق/جنوب‌غرب */
+.admin-article-editor .tiptap .video-embed-resize.is-nw,
+.admin-article-editor .tiptap .image-resize-handle.is-nw {
+  left: 0.375rem;
+  top: 0.375rem;
+  cursor: nwse-resize;
+}
+
+.admin-article-editor .tiptap .video-embed-resize.is-ne,
+.admin-article-editor .tiptap .image-resize-handle.is-ne {
+  right: 0.375rem;
+  top: 0.375rem;
+  cursor: nesw-resize;
+}
+
+.admin-article-editor .tiptap .video-embed-resize.is-sw,
+.admin-article-editor .tiptap .image-resize-handle.is-sw {
+  left: 0.375rem;
+  bottom: 0.375rem;
+  cursor: nesw-resize;
+}
+
+.admin-article-editor .tiptap .video-embed-resize.is-se,
+.admin-article-editor .tiptap .image-resize-handle.is-se {
+  right: 0.375rem;
+  bottom: 0.375rem;
+  cursor: nwse-resize;
 }
 .admin-article-editor .tiptap [data-video-embed]:hover .video-embed-resize,
 .admin-article-editor .tiptap [data-video-embed].is-selected .video-embed-resize {
@@ -1889,20 +1916,6 @@ html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
   border-radius: 0.75rem;
-}
-.admin-article-editor .tiptap .image-resize-handle {
-  position: absolute;
-  inset-inline-end: 0.375rem;
-  bottom: 0.375rem;
-  z-index: 3;
-  display: block;
-  width: 0.875rem;
-  height: 0.875rem;
-  border-radius: 0.25rem;
-  background: var(--color-brand);
-  cursor: ew-resize;
-  opacity: 0;
-  transition: opacity 0.15s;
 }
 .admin-article-editor .tiptap .image-resize-wrap:hover .image-resize-handle,
 .admin-article-editor .tiptap .image-resize-wrap.is-selected .image-resize-handle {

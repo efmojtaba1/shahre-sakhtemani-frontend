@@ -44,7 +44,7 @@ function PercentField({
   const display = draft ?? (value ? String(value) : "");
   const step = (delta: number) => onChange(Math.min(100, Math.max(10, (value ?? 50) + delta)));
   return (
-    <span className="relative flex h-4 w-6 items-center" title={ariaLabel}>
+    <span className="relative flex h-4 w-10 items-center" title={ariaLabel}>
       <input
         type="text"
         inputMode="numeric"
@@ -371,14 +371,10 @@ const VideoEmbed = Node.create({
         poster.replaceWith(iframe);
       });
 
-      /** دستهٔ تغییر عرض — هر جا روی قاب، حتی هنگام پخش */
-      const handle = document.createElement("span");
-      handle.className = "video-embed-resize";
-      handle.setAttribute("aria-hidden", "true");
-      dom.append(handle);
-      attachWidthResize(
-        handle,
+      /** دسته‌های تغییر عرض در چهار گوشهٔ قاب — هر جا روی قاب، حتی هنگام پخش */
+      appendResizeHandles(
         dom,
+        "video-embed-resize",
         editor,
         () => (typeof getPos === "function" ? getPos() : undefined),
         () => currentNode.attrs
@@ -600,7 +596,8 @@ function attachWidthResize(
   frame: HTMLElement,
   editor: { view: EditorView },
   getPos: () => number | undefined,
-  getAttrs: () => Record<string, unknown>
+  getAttrs: () => Record<string, unknown>,
+  side: "left" | "right" = "right"
 ) {
   handle.addEventListener("pointerdown", (event) => {
     event.preventDefault();
@@ -614,10 +611,10 @@ function attachWidthResize(
       Number.parseFloat(containerStyle.paddingRight);
     const startWidth = frame.getBoundingClientRect().width;
     const startX = event.clientX;
-    const rtl = containerStyle.direction === "rtl";
     let percent = Math.round((startWidth / containerWidth) * 100);
     const onMove = (moveEvent: PointerEvent) => {
-      const delta = rtl ? startX - moveEvent.clientX : moveEvent.clientX - startX;
+      /** سمت فیزیکی دسته تعیین می‌کند کشیدن به کدام جهت عرض را زیاد کند */
+      const delta = side === "left" ? startX - moveEvent.clientX : moveEvent.clientX - startX;
       percent = Math.min(100, Math.max(10, Math.round(((startWidth + delta) / containerWidth) * 100)));
       frame.style.width = `${percent}%`;
     };
@@ -636,6 +633,30 @@ function attachWidthResize(
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   });
+}
+
+/** چهار گوشهٔ قاب برای تغییر عرض — نشانگر دو جهته و درگ از هر گوشه (مثل ورد/فتوشاپ) */
+const RESIZE_CORNERS = [
+  { corner: "nw", side: "left" },
+  { corner: "ne", side: "right" },
+  { corner: "sw", side: "left" },
+  { corner: "se", side: "right" },
+] as const;
+
+function appendResizeHandles(
+  frame: HTMLElement,
+  className: string,
+  editor: { view: EditorView },
+  getPos: () => number | undefined,
+  getAttrs: () => Record<string, unknown>
+) {
+  for (const { corner, side } of RESIZE_CORNERS) {
+    const handle = document.createElement("span");
+    handle.className = `${className} is-${corner}`;
+    handle.setAttribute("aria-hidden", "true");
+    frame.append(handle);
+    attachWidthResize(handle, frame, editor, getPos, getAttrs, side);
+  }
 }
 
 /** تصویر با عرض اختیاری (درصد) و دستهٔ کشیدن گوشه — در بلاگ به width تبدیل می‌شود */
@@ -668,13 +689,9 @@ const ResizableImage = Image.extend({
       };
       applyAttrs();
 
-      const handle = document.createElement("span");
-      handle.className = "image-resize-handle";
-      handle.setAttribute("aria-hidden", "true");
-      wrap.append(handle);
-      attachWidthResize(
-        handle,
+      appendResizeHandles(
         wrap,
+        "image-resize-handle",
         editor,
         () => (typeof getPos === "function" ? getPos() : undefined),
         () => currentNode.attrs
