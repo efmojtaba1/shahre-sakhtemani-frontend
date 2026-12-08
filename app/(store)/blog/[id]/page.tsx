@@ -134,6 +134,7 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
     allowedTags: [
       "p", "h2", "h3", "h4", "strong", "em", "b", "i", "u", "s", "mark", "del",
       "ul", "ol", "li", "blockquote", "a", "br", "hr", "code", "pre",
+      "sub", "sup",
       "table", "thead", "tbody", "tr", "th", "td", "colgroup", "col",
       "img", "label", "span", "input", "div", "details", "summary", "iframe",
     ],

@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { Extension, Node } from "@tiptap/core";
+import { Extension, Mark, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import { BulletList, OrderedList, TaskItem, TaskList } from "@tiptap/extension-list";
@@ -442,6 +442,29 @@ const TextDirection = Extension.create({
   },
 });
 
+/** زیرنویس و بالانویس متنی (sub/sup) که همدیگر را حذف می‌کنند */
+const Subscript = Mark.create({
+  name: "subscript",
+  excludes: "superscript",
+  parseHTML() {
+    return [{ tag: "sub" }];
+  },
+  renderHTML() {
+    return ["sub", 0];
+  },
+});
+
+const Superscript = Mark.create({
+  name: "superscript",
+  excludes: "subscript",
+  parseHTML() {
+    return [{ tag: "sup" }];
+  },
+  renderHTML() {
+    return ["sup", 0];
+  },
+});
+
 /** Enter در عنوان آکاردئون: باز کردن آکاردئون و انتقال کرسر به محتوای آن */
 const AccordionSummary = DetailsSummary.extend({
   content: "inline*",
@@ -837,6 +860,8 @@ export function AdminArticleEditor({
       Color,
       FontSize,
       BackgroundColor,
+      Subscript,
+      Superscript,
       ColoredTable.configure({ resizable: true }),
       HeightTableRow,
       ColoredTableHeader,
@@ -1125,6 +1150,18 @@ export function AdminArticleEditor({
               title="کد"
               active={editor.isActive("code")}
               onClick={() => editor.chain().focus().toggleCode().run()}
+            />
+            <ToolbarButton
+              label={<Icon name="subscript" />}
+              title="زیرنویس"
+              active={editor.isActive("subscript")}
+              onClick={() => editor.chain().focus().toggleMark("subscript").run()}
+            />
+            <ToolbarButton
+              label={<Icon name="superscript" />}
+              title="بالانویس"
+              active={editor.isActive("superscript")}
+              onClick={() => editor.chain().focus().toggleMark("superscript").run()}
             />
           </ToolbarGroup>
           <ToolbarGroup>
