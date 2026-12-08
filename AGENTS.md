@@ -7,3 +7,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## npm و وابستگی ها
+
+- npm این ماشین (v12) دانلود پکیج از آدرس remote را بلاک می کند (`EALLOWREMOTE`). برای نصب tarball/URL: `npm install <url> --allow-remote=all` — فلگ بدون مقدار کافی نیست. `.npmrc` را برای این کار باز نکن.
+- `xlsx` در `package.json` از CDN رسمی SheetJS (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`) نصب می شود؛ `npm ci`/`npm install` روی ماشین تازه برای این پکیج به همان فلگ نیاز دارد.
+- `overrides` در `package.json` (`deepmerge-ts`, `effect`) برای بستن advisories وابستگی های CLI توسعه Prisma است؛ قبل از حذفشان `npm audit` بگیر.
+
+## dev server و پورت ها
+
+- پورت 3000 این ماشین ممکن است توسط WhatsApp bridge هرمس اشغال باشد؛ dev server را با `npm run dev -- -p 3001` بالا بیاور.
