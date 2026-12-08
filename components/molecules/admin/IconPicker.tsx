@@ -208,13 +208,13 @@ export function IconPicker({ label, value, onChange }: IconPickerProps) {
                   title={name}
                   aria-label={name}
                   onClick={() => select(name)}
-                  className={`flex cursor-pointer items-center justify-center rounded-lg p-2 transition-colors ${
+                  className={`flex cursor-pointer items-center justify-center rounded-lg p-1 transition-colors ${
                     value === name
                       ? "bg-orange-300/20 text-orange-300"
                       : "text-zinc-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5"
                   }`}
                 >
-                  <Icon name={name} className="h-6 w-6" />
+                  <Icon name={name} className="h-6 w-6 shrink-0" />
                 </button>
               ))}
               {filtered.length === 0 && (
