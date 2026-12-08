@@ -4,6 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/atoms/Icon";
 import { svgSpriteHtml } from "@/components/atoms/icons/svg-sprite.content";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useRtlTextField } from "@/hooks/use-rtl-text-field";
 
 /** فهرست آیکون‌های موجود در اسپرایت پروژه (بدون تکرار و مرتب) */
 const ICON_NAMES = Array.from(
@@ -33,8 +35,11 @@ const MENU_GAP = 6;
  *
  * لیست در پورتال و با position: fixed رندر می‌شود تا:
  * - باز شدنش چیدمان فرم را جابه‌جا نکند (فیلد توضیحات پایین نرود)؛
- * - انتهای لیست دقیقاً مماس با خط جداکنندهٔ بالای دکمه‌های فرم بایستد
+ * - انتهای لیست دقیقاً مماس با لبهٔ داخلی پایین پنل فرم بایستد
  *   (مرز با data-icon-picker-boundary مشخص می‌شود) و توسط ناحیهٔ اسکرول بریده نشود.
+ *
+ * جهت فیلد با locale هم‌گام است (هوک useRtlTextField): در fa/ar راست‌چین
+ * می‌ماند و بعد از پاک‌کردن متن، پلیس‌هولدر جابه‌جا و کرسر به چپ نمی‌پرد.
  */
 export function IconPicker({ label, value, onChange }: IconPickerProps) {
   const [open, setOpen] = useState(false);
@@ -43,6 +48,17 @@ export function IconPicker({ label, value, onChange }: IconPickerProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const { dir: localeDir } = useLocale();
+  const displayValue = open ? query : value;
+  const {
+    ref: inputRef,
+    dir: fieldDir,
+    rtlClass,
+    rtlListenerProps,
+    wrapOnChange,
+    wrapOnBlur,
+    wrapOnFocus,
+  } = useRtlTextField<HTMLInputElement>(localeDir, undefined, displayValue);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -65,10 +81,14 @@ export function IconPicker({ label, value, onChange }: IconPickerProps) {
     if (!field) return;
     const fieldRect = field.getBoundingClientRect();
     const boundary = document.querySelector("[data-icon-picker-boundary]");
-    const limit = Math.min(
-      boundary ? boundary.getBoundingClientRect().top : window.innerHeight,
-      window.innerHeight - 8
-    );
+    let limit = window.innerHeight - 8;
+    if (boundary) {
+      const rect = boundary.getBoundingClientRect();
+      const borderBottom =
+        parseFloat(getComputedStyle(boundary).borderBottomWidth) || 0;
+      // لبهٔ داخلی پایین پنل فرم (زیر نوار دکمه‌ها)
+      limit = Math.min(rect.bottom - borderBottom, window.innerHeight - 8);
+    }
     const top = fieldRect.bottom + MENU_GAP;
     setMenuRect({
       top,
@@ -116,15 +136,18 @@ export function IconPicker({ label, value, onChange }: IconPickerProps) {
           <Icon name={value} className="h-5 w-5 shrink-0 text-zinc-600 dark:text-gray-300" />
         )}
         <input
-          value={open ? query : value}
-          onChange={(e) => {
+          {...rtlListenerProps}
+          ref={inputRef}
+          value={displayValue}
+          onChange={wrapOnChange((e) => {
             setQuery(e.target.value);
             if (!open) setOpen(true);
-          }}
-          onFocus={() => {
+          })}
+          onFocus={wrapOnFocus(() => {
             setOpen(true);
             setQuery("");
-          }}
+          })}
+          onBlur={wrapOnBlur()}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               close();
@@ -135,9 +158,9 @@ export function IconPicker({ label, value, onChange }: IconPickerProps) {
             }
           }}
           placeholder="انتخاب آیکون…"
-          dir="ltr"
+          dir={fieldDir}
           aria-label={label}
-          className="min-w-0 flex-1 bg-transparent text-sm font-dana text-zinc-700 outline-none placeholder:text-gray-400 dark:text-white"
+          className={`min-w-0 flex-1 bg-transparent text-sm font-dana text-zinc-700 outline-none placeholder:text-gray-400 dark:text-white ${rtlClass}`}
         />
         {value && (
           <button

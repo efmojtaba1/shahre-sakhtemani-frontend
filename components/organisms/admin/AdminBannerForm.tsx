@@ -206,7 +206,7 @@ export function AdminBannerForm({
         </div>
       </div>
 
-      <div className={`${FORM_PANEL_CLASS} relative`}>
+      <div data-icon-picker-boundary className={`${FORM_PANEL_CLASS} relative`}>
         <nav className="flex w-full shrink-0 items-stretch gap-1.5 px-4 pt-3 pb-1" aria-label="مراحل ثبت بنر">
           {TABS.map((tab, idx) => (
             <div key={tab.id} className="flex min-w-0 flex-1 items-stretch">
@@ -444,10 +444,7 @@ export function AdminBannerForm({
           )}
 
 
-          <div
-            data-icon-picker-boundary
-            className="shrink-0 space-y-2 border-t border-gray-100 pt-3 dark:border-white/10"
-          >
+          <div className="shrink-0 space-y-2 border-t border-gray-100 pt-3 dark:border-white/10">
             {serverError && <p className="text-xs font-dana text-red-500">{serverError}</p>}
             {/* دو دکمه: هر کدام 6fr از 12fr عرض */}
             <div className={activeTab === 1 ? "flex gap-2" : "grid grid-cols-[6fr_6fr] gap-2"}>
