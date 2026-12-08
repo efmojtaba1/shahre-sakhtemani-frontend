@@ -50,6 +50,8 @@ const PREVIEW_STYLES = `
   .article ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: .5rem; }
   .article details { border: 1px solid #c9c9e2; border-radius: 12px; padding: .5rem .75rem; margin: .75rem 0; }
   .article summary { cursor: pointer; font-weight: 700; color: #303042; }
+  .article details > div[data-type="detailsContent"] { padding-top: .5rem; padding-inline-start: 1.25rem; }
+  .article details > div[data-type="detailsContent"] > p { padding-inline-start: 1.25rem; }
   .article [data-video-embed] iframe { width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: 12px; }
   .empty { color: #70708f; text-align: center; padding: 40px 0; }
 `;
