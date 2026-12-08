@@ -1708,6 +1708,11 @@ html.dark .admin-article-editor .tiptap td {
   border-color: rgb(255 255 255 / 0.15);
 }
 
+/* دکمه‌های ترازبندی: بدون پدینگ افقی تا آیکون بزرگ‌تر دیده شود */
+.admin-article-editor .article-align-row > button {
+  padding-inline: 0;
+}
+
 /* ردیف جدول با ارتفاع کم: پدینگ/مارجین متن حذف و محتوای اضافه بریده می‌شود تا ارتفاع دقیق اعمال شود */
 .admin-article-editor .tiptap tr.article-row-compact td,
 .admin-article-editor .tiptap tr.article-row-compact th {

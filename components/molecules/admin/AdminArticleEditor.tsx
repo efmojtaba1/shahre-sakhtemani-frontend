@@ -1221,9 +1221,9 @@ export function AdminArticleEditor({
             />
           </ToolbarGroup>
           <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 p-1 dark:border-white/5">
-            <div className="flex items-center gap-0.5">
+            <div className="article-align-row flex items-center gap-0.5">
               <ToolbarButton
-                label={<EditorIcon name="directionRtl" />}
+                label={<EditorIcon name="directionRtl" className="h-[22px] w-[22px]" />}
                 title="راست‌به‌چپ (RTL)"
                 active={
                   editor.getAttributes(
@@ -1237,7 +1237,7 @@ export function AdminArticleEditor({
                 }}
               />
               <ToolbarButton
-                label={<EditorIcon name="directionLtr" />}
+                label={<EditorIcon name="directionLtr" className="h-[22px] w-[22px]" />}
                 title="چپ‌به‌راست (LTR)"
                 active={
                   editor.getAttributes(
@@ -1260,39 +1260,39 @@ export function AdminArticleEditor({
                 }
               />
               <ToolbarButton
-                label={<EditorIcon name="spaceBefore" />}
+                label={<EditorIcon name="spaceBefore" className="h-[22px] w-[22px]" />}
                 title="فاصله قبل از پاراگراف"
                 active={hasSpace(spaceBefore)}
                 onClick={() => toggleSpace("before")}
               />
             </div>
-            <div className="flex items-center justify-between gap-0.5">
+            <div className="article-align-row flex items-center justify-between gap-0.5">
               <ToolbarButton
-                label={<EditorIcon name="alignJustify" />}
+                label={<EditorIcon name="alignJustify" className="h-[22px] w-[22px]" />}
                 title="هم‌تراز (Justify)"
                 active={editor.isActive({ textAlign: "justify" })}
                 onClick={() => applyAlign("justify")}
               />
               <ToolbarButton
-                label={<EditorIcon name="alignRight" />}
+                label={<EditorIcon name="alignRight" className="h-[22px] w-[22px]" />}
                 title="راست‌چین"
                 active={tableSelected ? tableAlignValue === "right" : editor.isActive({ textAlign: "right" })}
                 onClick={() => applyAlign("right")}
               />
               <ToolbarButton
-                label={<EditorIcon name="alignCenter" />}
+                label={<EditorIcon name="alignCenter" className="h-[22px] w-[22px]" />}
                 title="وسط‌چین"
                 active={tableSelected ? tableAlignValue === "center" : editor.isActive({ textAlign: "center" })}
                 onClick={() => applyAlign("center")}
               />
               <ToolbarButton
-                label={<EditorIcon name="alignLeft" />}
+                label={<EditorIcon name="alignLeft" className="h-[22px] w-[22px]" />}
                 title="چپ‌چین"
                 active={tableSelected ? tableAlignValue === "left" : editor.isActive({ textAlign: "left" })}
                 onClick={() => applyAlign("left")}
               />
               <ToolbarButton
-                label={<EditorIcon name="spaceAfter" />}
+                label={<EditorIcon name="spaceAfter" className="h-[22px] w-[22px]" />}
                 title="فاصله بعد از پاراگراف"
                 active={hasSpace(spaceAfter)}
                 onClick={() => toggleSpace("after")}
@@ -2039,7 +2039,7 @@ function CellAlignPicker({
       {open && (
         <>
           <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <span className="absolute end-0 top-full z-40 mt-1 grid w-16 grid-cols-3 gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+          <span className="absolute start-[-1.5rem] top-full z-40 mt-1 grid w-[3.75rem] grid-cols-3 gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
             {CELL_ALIGN_VERTICAL.map((v, row) =>
               horizontalOptions.map((h) => (
                 <button
