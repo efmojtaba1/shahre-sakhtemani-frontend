@@ -1237,6 +1237,8 @@ export function AdminArticleEditor({
       .run();
   };
 
+  /** ترازبندی خود پاراگراف جاری؛ isActive({ textAlign }) خانهٔ جدول را هم می‌شمرد و انتخاب قبلی پاک نمی‌شد */
+  const textAlignValue = (editor?.getAttributes(textBlockType).textAlign as string | null) ?? null;
   /** نوع خانهٔ فعال جدول */
   const cellType: "tableHeader" | "tableCell" = editor?.isActive("tableHeader")
     ? "tableHeader"
@@ -1344,25 +1346,25 @@ export function AdminArticleEditor({
               <ToolbarButton
                 label={<EditorIcon name="alignJustify" className="h-[22px] w-[22px]" />}
                 title="هم‌تراز (Justify)"
-                active={editor.isActive({ textAlign: "justify" })}
+                active={textAlignValue === "justify"}
                 onClick={() => applyAlign("justify")}
               />
               <ToolbarButton
                 label={<EditorIcon name="alignRight" className="h-[22px] w-[22px]" />}
                 title="راست‌چین"
-                active={tableSelected ? tableAlignValue === "right" : editor.isActive({ textAlign: "right" })}
+                active={tableSelected ? tableAlignValue === "right" : textAlignValue === "right"}
                 onClick={() => applyAlign("right")}
               />
               <ToolbarButton
                 label={<EditorIcon name="alignCenter" className="h-[22px] w-[22px]" />}
                 title="وسط‌چین"
-                active={tableSelected ? tableAlignValue === "center" : editor.isActive({ textAlign: "center" })}
+                active={tableSelected ? tableAlignValue === "center" : textAlignValue === "center"}
                 onClick={() => applyAlign("center")}
               />
               <ToolbarButton
                 label={<EditorIcon name="alignLeft" className="h-[22px] w-[22px]" />}
                 title="چپ‌چین"
-                active={tableSelected ? tableAlignValue === "left" : editor.isActive({ textAlign: "left" })}
+                active={tableSelected ? tableAlignValue === "left" : textAlignValue === "left"}
                 onClick={() => applyAlign("left")}
               />
               <ToolbarButton
@@ -1863,7 +1865,7 @@ export function AdminArticleEditor({
                 }
               />
               <CellAlignPicker
-                value={`${(cellAttributes.verticalAlign as string) ?? "middle"}-${(cellAttributes.textAlign as string) ?? "center"}`}
+                value={`${(cellAttributes.verticalAlign as string) ?? "middle"}-${textAlignValue ?? (cellAttributes.textAlign as string) ?? "center"}`}
                 onSelect={(verticalAlign, textAlign) =>
                   editor
                     .chain()
