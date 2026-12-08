@@ -729,24 +729,35 @@ function rtlColumnResizeMouseDown(view: EditorView, event: MouseEvent): boolean 
 
 /** حداقل ارتفاع ردیف جدول هنگام کشیدن لبهٔ بالا/پایین خانه */
 const RESIZE_MIN_ROW_HEIGHT = 16;
-/** خانه‌ای که کرسر تغییر ارتفاع ردیف روی آن تنظیم شده است */
-let rowResizeCursorCell: HTMLElement | null = null;
+/** استایل کرسرهای تغییر ارتفاع ردیف و انتخاب کل جدول (مثل ورد) */
+const RESIZE_CURSOR_STYLE_ID = "article-editor-resize-cursors";
+function ensureResizeCursorStyle() {
+  if (document.getElementById(RESIZE_CURSOR_STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = RESIZE_CURSOR_STYLE_ID;
+  style.textContent = [
+    ".article-editor-row-resize, .article-editor-row-resize * { cursor: row-resize !important; }",
+    ".article-editor-table-move, .article-editor-table-move * { cursor: move !important; }",
+  ].join("\n");
+  document.head.appendChild(style);
+}
+
 /** هدف ردیف زیر موس در آخرین mousemove — مبنای شروع کشیدن در mousedown */
 type RowResizeTarget = {
   rowDom: HTMLElement;
-  cursorDom: HTMLElement;
   rowPos: number;
   tablePos: number;
   height: number;
   outerEdge: boolean;
 };
 let rowResizePending: RowResizeTarget | null = null;
+/** هنگام کشیدن، کرسر تا پایان کشیدن ثابت می‌ماند */
+let rowResizeActive = false;
 
-function setRowResizeCursor(cell: HTMLElement | null) {
-  if (rowResizeCursorCell === cell) return;
-  if (rowResizeCursorCell) rowResizeCursorCell.style.cursor = "";
-  rowResizeCursorCell = cell;
-  if (cell) cell.style.cursor = "row-resize";
+function setRowResizeCursor(view: EditorView, mode: "row" | "move" | null) {
+  ensureResizeCursorStyle();
+  view.dom.classList.toggle("article-editor-row-resize", mode === "row");
+  view.dom.classList.toggle("article-editor-table-move", mode === "move");
 }
 
 /**
@@ -790,7 +801,6 @@ function rowResizeHit(view: EditorView, event: MouseEvent): RowResizeTarget | nu
   }
   return {
     rowDom,
-    cursorDom: cellDom,
     rowPos: $cell.before($cell.depth),
     tablePos: $cell.start(-1) - 1,
     height: rowDom.getBoundingClientRect().height,
@@ -802,10 +812,11 @@ function rowResizeHit(view: EditorView, event: MouseEvent): RowResizeTarget | nu
 
 /** کرسر row-resize روی لبهٔ بالا/پایین خانه‌های جدول */
 function rowResizeMouseMove(view: EditorView, event: MouseEvent): boolean {
-  if (rtlDragging) return false;
+  if (rtlDragging || rowResizeActive) return false;
   const hit = rowResizeHit(view, event);
   rowResizePending = hit;
-  setRowResizeCursor(hit ? hit.cursorDom : null);
+  // لبهٔ داخلی: تغییر ارتفاع ردیف؛ لبهٔ بیرونی جدول: کرسر جابه‌جایی/انتخاب کل جدول
+  setRowResizeCursor(view, hit ? (hit.outerEdge ? "move" : "row") : null);
   return Boolean(hit);
 }
 
@@ -815,6 +826,8 @@ function rowResizeMouseDown(view: EditorView, event: MouseEvent): boolean {
   const hit = rowResizeHit(view, event) ?? rowResizePending;
   if (!hit) return false;
   rowResizePending = null;
+  rowResizeActive = true;
+  setRowResizeCursor(view, hit.outerEdge ? "move" : "row");
   const startY = event.clientY;
   const startHeight = hit.height;
   const startStyle = hit.rowDom.style.height;
@@ -828,6 +841,7 @@ function rowResizeMouseDown(view: EditorView, event: MouseEvent): boolean {
   const onUp = (upEvent: MouseEvent) => {
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("mouseup", onUp);
+    rowResizeActive = false;
     if (upEvent.clientY === startY) {
       hit.rowDom.style.height = startStyle;
       // کلیک ساده (بدون کشیدن) روی بوردر بیرونی جدول => انتخاب کل جدول
@@ -1025,9 +1039,9 @@ export function AdminArticleEditor({
           rowResizeMouseDown(view, event) ||
           tableBorderMouseDown(view, event),
         mouseup: (view, event) => tableBorderMouseUp(view, event),
-        mouseleave: () => {
+        mouseleave: (view) => {
           rowResizePending = null;
-          setRowResizeCursor(null);
+          if (!rowResizeActive) setRowResizeCursor(view, null);
           return false;
         },
       },
