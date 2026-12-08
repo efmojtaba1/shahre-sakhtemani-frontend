@@ -4,28 +4,6 @@ import type { ReactNode } from "react";
  * آیکون‌های مفهومی نوار ابزار ادیتور مقاله — الهام‌گرفته از آیکون‌های TipTap/Word.
  * همه با stroke=currentColor کشیده شده‌اند تا در تم روشن/تاریک درست دیده شوند.
  */
-/**
- * آیکون ترازبندی متن خانهٔ جدول — قاب آیکون MDI با خطوط داخلی در موقعیت افقی/عمودی
- */
-const CELL_FRAME =
-  "M5.5 3A2.5 2.5 0 0 0 3 5.5v9A2.5 2.5 0 0 0 5.5 17h9a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 14.5 3zM4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 14.5z";
-
-function cellAlignIcon(
-  horizontal: "left" | "center" | "right",
-  vertical: "top" | "middle" | "bottom"
-) {
-  const longX = horizontal === "left" ? 5.5 : horizontal === "center" ? 6.5 : 8.5;
-  const shortX = horizontal === "left" ? 5.5 : horizontal === "center" ? 7.5 : 10.5;
-  const y = vertical === "top" ? 6 : vertical === "middle" ? 8.5 : 11;
-  return (
-    <svg viewBox="0 0 20 20" width="24" height="24">
-      <path fill="currentColor" stroke="none" d={CELL_FRAME} />
-      <rect x={longX} y={y} width={7} height={1} rx={0.5} fill="currentColor" stroke="none" />
-      <rect x={shortX} y={y + 3} width={5} height={1} rx={0.5} fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
 const ICONS = {
   bold: <path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7zM7 4v16" />,
   italic: <path d="M10 4h8M6 20h8M14 4l-4 16" />,
@@ -310,15 +288,52 @@ const ICONS = {
       <path d="M12 8v8M9.5 10.5L12 8l2.5 2.5M9.5 13.5L12 16l2.5-2.5" />
     </>
   ),
-  cellAlignTopLeft: cellAlignIcon("left", "top"),
-  cellAlignTopCenter: cellAlignIcon("center", "top"),
-  cellAlignTopRight: cellAlignIcon("right", "top"),
-  cellAlignMiddleLeft: cellAlignIcon("left", "middle"),
-  cellAlignCenter: cellAlignIcon("center", "middle"),
-  cellAlignMiddleRight: cellAlignIcon("right", "middle"),
-  cellAlignBottomLeft: cellAlignIcon("left", "bottom"),
-  cellAlignBottomCenter: cellAlignIcon("center", "bottom"),
-  cellAlignBottomRight: cellAlignIcon("right", "bottom"),
+  // ترازبندی متن خانهٔ جدول (۳×۳ افقی × عمودی) — آیکون‌های MDI
+  cellAlignTopLeft: (
+    <svg viewBox="0 0 20 20" width="24" height="24">
+      <path fill="currentColor" stroke="none" d="M5.5 3A2.5 2.5 0 0 0 3 5.5v9A2.5 2.5 0 0 0 5.5 17h9a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 14.5 3zM4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 14.5zm2.5.5a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1zm0 3a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1z" />
+    </svg>
+  ),
+  cellAlignTopCenter: (
+    <svg viewBox="0 0 16 16" width="24" height="24">
+      <path fill="currentColor" stroke="none" d="M4.5 2A2.5 2.5 0 0 0 2 4.5v7A2.5 2.5 0 0 0 4.5 14h7a2.5 2.5 0 0 0 2.5-2.5v-7A2.5 2.5 0 0 0 11.5 2zM3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v7a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 11.5zm2.5.5a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1zm1 3a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1z" />
+    </svg>
+  ),
+  cellAlignTopRight: (
+    <svg viewBox="0 0 20 20" width="24" height="24">
+      <path fill="currentColor" stroke="none" d="M5.5 3A2.5 2.5 0 0 0 3 5.5v9A2.5 2.5 0 0 0 5.5 17h9a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 14.5 3zM4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 14.5zm9.5.5a.5.5 0 0 1 0 1h-7a.5.5 0 0 1 0-1zm0 3a.5.5 0 0 1 0 1h-5a.5.5 0 0 1 0-1z" />
+    </svg>
+  ),
+  cellAlignMiddleLeft: (
+    <svg viewBox="0 0 20 20" width="24" height="24">
+      <path fill="currentColor" stroke="none" d="M5.5 3A2.5 2.5 0 0 0 3 5.5v9A2.5 2.5 0 0 0 5.5 17h9a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 14.5 3zM4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 14.5zM6.5 8a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1zm0 3a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1z" />
+    </svg>
+  ),
+  cellAlignCenter: (
+    <svg viewBox="0 0 20 20" width="24" height="24">
+      <path fill="currentColor" stroke="none" d="M14.5 3A2.5 2.5 0 0 1 17 5.5v9a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 14.5v-9A2.5 2.5 0 0 1 5.5 3zm0 1h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16h9a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 4M6 8.5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5m1 3a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5" />
+    </svg>
+  ),
+  cellAlignMiddleRight: (
+    <svg viewBox="0 0 24 24" width="24" height="24">
+      <path fill="currentColor" stroke="none" d="M5.75 3A2.75 2.75 0 0 0 3 5.75v12.5A2.75 2.75 0 0 0 5.75 21h12.5A2.75 2.75 0 0 0 21 18.25V5.75A2.75 2.75 0 0 0 18.25 3zM4.5 5.75c0-.69.56-1.25 1.25-1.25h12.5c.69 0 1.25.56 1.25 1.25v12.5c0 .69-.56 1.25-1.25 1.25H5.75c-.69 0-1.25-.56-1.25-1.25zM16.75 9a.75.75 0 0 1 0 1.5h-9.5a.75.75 0 0 1 0-1.5zm0 4a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5z" />
+    </svg>
+  ),
+  cellAlignBottomLeft: (
+    <svg viewBox="0 0 20 20" width="24" height="24">
+      <path fill="currentColor" stroke="none" d="M5.5 3A2.5 2.5 0 0 0 3 5.5v9A2.5 2.5 0 0 0 5.5 17h9a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 14.5 3zM4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 14.5zM6.5 10a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1zm0 3a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1z" />
+    </svg>
+  ),
+  cellAlignBottomCenter: (
+    <svg viewBox="0 0 20 20" width="24" height="24">
+      <path fill="currentColor" stroke="none" d="M5.5 3A2.5 2.5 0 0 0 3 5.5v9A2.5 2.5 0 0 0 5.5 17h9a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 14.5 3zM4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 14.5zM6.5 10a.5.5 0 0 0 0 1h7a.5.5 0 0 0 0-1zm1 3a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1z" />
+    </svg>
+  ),
+  cellAlignBottomRight: (
+    <svg viewBox="0 0 24 24" width="24" height="24">
+      <path fill="currentColor" stroke="none" d="M5.75 3A2.75 2.75 0 0 0 3 5.75v12.5A2.75 2.75 0 0 0 5.75 21h12.5A2.75 2.75 0 0 0 21 18.25V5.75A2.75 2.75 0 0 0 18.25 3zM4.5 5.75c0-.69.56-1.25 1.25-1.25h12.5c.69 0 1.25.56 1.25 1.25v12.5c0 .69-.56 1.25-1.25 1.25H5.75c-.69 0-1.25-.56-1.25-1.25zm12.25 5.75a.75.75 0 0 1 0 1.5h-9.5a.75.75 0 0 1 0-1.5zm0 4a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5z" />
+    </svg>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type EditorIconName = keyof typeof ICONS;
