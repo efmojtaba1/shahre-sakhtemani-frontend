@@ -1276,6 +1276,9 @@ export function AdminArticleEditor({
         dir,
         class: "tiptap min-h-[14rem] px-3 py-2 text-sm leading-7 outline-none",
       },
+      // اگر کاربر چند خط کد را پیست کند (هر خط یک پاراگراف با کد درون‌خطی)،
+      // همان لحظه به یک بلوک کد واقعی تبدیل می‌شود
+      transformPastedHTML: (html) => mergeInlineCodeLines(html),
       handleDOMEvents: {
         mousemove: (view, event) => {
           // اولویت با لبهٔ ستون است؛ ولی کرسر ردیف هم همیشه به‌روز می‌شود

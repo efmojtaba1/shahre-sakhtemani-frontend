@@ -125,7 +125,7 @@ export function articleContentExcerpt(content: string, limit = 160): string {
 /**
  * خطوطی که در محتوا به‌صورت «پاراگراف‌های پشت‌سرهم با یک کد درون‌خطی» ذخیره شده‌اند را به
  * یک بلوک کد واقعی (`<pre><code>`) تبدیل می‌کند تا پس‌زمینه یکدست و دکمهٔ کپی داشته باشد.
- * فقط وقتی که دست‌کم دو خط کد پشت سر هم باشند؛ متن عادی دست نمی‌خورد.
+ * پاراگراف‌های خالی بین خطوط نادیده گرفته و هنگام ادغام حذف می‌شوند؛ متن عادی دست نمی‌خورد.
  */
 export function mergeInlineCodeLines(html: string): string {
   if (!html || !html.includes("<code") || typeof DOMParser === "undefined") return html;
@@ -141,36 +141,59 @@ export function mergeInlineCodeLines(html: string): string {
       if (!(child instanceof Element)) return null;
       if (child.tagName === "BR") continue;
       if (child.tagName === "CODE") {
-        lines.push(child.textContent ?? "");
+        const text = child.textContent ?? "";
+        // کد خالی (فقط br) خط حساب نمی‌شود
+        if (!text.trim() && [...child.querySelectorAll("*")].every((g) => g.tagName === "BR")) continue;
+        lines.push(text);
         continue;
       }
       return null;
     }
     return lines.length ? lines : null;
   };
-  let run: Element[] = [];
-  let runLines: string[] = [];
+  /** پاراگراف کاملاً خالی (فقط br یا فاصله) */
+  const isEmptyBlock = (el: Element): boolean => {
+    if ((el.textContent ?? "").trim()) return false;
+    return [...el.querySelectorAll("*")].every((child) => child.tagName === "BR");
+  };
+  let parts: Element[] = [];
+  let lines: string[] = [];
+  let pendingGaps: Element[] = [];
   const flush = () => {
-    if (runLines.length >= 2) {
+    if (lines.length >= 2) {
       const pre = doc.createElement("pre");
       const code = doc.createElement("code");
-      code.textContent = runLines.join("\n");
+      code.textContent = lines.join("\n");
       pre.append(code);
-      run[0].replaceWith(pre);
-      run.slice(1).forEach((el) => el.remove());
+      parts[0].replaceWith(pre);
+      parts.slice(1).forEach((el) => el.remove());
     }
-    run = [];
-    runLines = [];
+    parts = [];
+    lines = [];
+    pendingGaps = [];
   };
+  /** فقط بلوک‌های مجاور (خواهر و برادر پشت‌سرهم) با هم ادغام می‌شوند */
+  const lastPart = () => (pendingGaps.length ? pendingGaps[pendingGaps.length - 1] : parts[parts.length - 1]);
   for (const el of [...doc.body.querySelectorAll("p, div")]) {
     if (el.closest("pre")) continue;
-    const lines = codeLinesOf(el);
-    if (lines) {
-      run.push(el);
-      runLines.push(...lines);
-    } else {
-      flush();
+    const linked = parts.length > 0 && lastPart()?.nextElementSibling === el;
+    const elLines = codeLinesOf(el);
+    if (elLines) {
+      if (linked) {
+        parts.push(...pendingGaps);
+      } else {
+        flush();
+      }
+      pendingGaps = [];
+      parts.push(el);
+      lines.push(...elLines);
+      continue;
     }
+    if (isEmptyBlock(el) && linked) {
+      pendingGaps.push(el);
+      continue;
+    }
+    flush();
   }
   flush();
   return doc.body.innerHTML;
