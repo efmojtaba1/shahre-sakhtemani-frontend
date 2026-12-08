@@ -366,7 +366,7 @@ const FONT_SIZES = ["12px", "14px", "16px", "18px", "20px", "24px", "30px"] as c
 
 /** انواع مارکر لیست گلوله‌ای — dash/check با counter-style در globals.css تعریف شده‌اند */
 const BULLET_LIST_STYLES = [
-  { value: "disc", label: "● گلوله" },
+  { value: "disc", label: "● بالت" },
   { value: "circle", label: "○ دایره" },
   { value: "square", label: "■ مربع" },
   { value: "dash", label: "– دش" },
@@ -375,12 +375,12 @@ const BULLET_LIST_STYLES = [
 
 /** انواع شماره‌گذاری لیست شماره‌دار — fa-numeric اعداد فارسی است */
 const ORDERED_LIST_STYLES = [
-  { value: "fa-numeric", label: "۱ ۲ ۳ فارسی" },
-  { value: "decimal", label: "1 2 3 لاتین" },
+  { value: "fa-numeric", label: "۱ ۲ ۳" },
+  { value: "decimal", label: "1 2 3" },
   { value: "lower-alpha", label: "a b c" },
   { value: "upper-alpha", label: "A B C" },
   { value: "lower-roman", label: "i ii iii" },
-  { value: "fa-alpha", label: "الف ب ج فارسی" },
+  { value: "fa-alpha", label: "ا ب ج" },
 ] as const;
 
 /** ارتفاع خط برای بلوک‌های متنی — در بلاگ با regex محدود سانیتایز می‌شود */
@@ -1894,7 +1894,7 @@ function ToolbarDropdown({
           <span
             role="listbox"
             aria-label={title}
-            className="absolute start-0 top-full z-40 mt-1 flex w-full flex-col rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800"
+            className="absolute start-0 top-full z-40 mt-1 flex w-max min-w-full flex-col rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800"
           >
             {options.map((option) => {
               const optionValue = typeof option === "string" ? option : option.value;
@@ -1910,7 +1910,7 @@ function ToolbarDropdown({
                     onChange(optionValue);
                     setOpen(false);
                   }}
-                  className={`cursor-pointer rounded px-1 py-0.5 text-center text-[11px] transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
+                  className={`cursor-pointer whitespace-nowrap rounded px-2 py-0.5 text-center text-[11px] transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
                     optionValue === value
                       ? "bg-orange-300/20 font-bold text-orange-500 dark:text-orange-200"
                       : "text-zinc-600 dark:text-gray-300"
