@@ -25,7 +25,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { EditorIcon } from "./ArticleEditorIcons";
 
 const TOOLBAR_BUTTON_CLASS =
-  "flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md px-1 text-xs font-dana text-zinc-500 transition-colors hover:bg-gray-200 hover:text-orange-500 disabled:cursor-pointer disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300";
+  "flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md px-0.5 text-xs font-dana text-zinc-500 transition-colors hover:bg-gray-200 hover:text-orange-500 disabled:cursor-pointer disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300";
 const TOOLBAR_BUTTON_ACTIVE_CLASS =
   "bg-orange-300/20 text-orange-500 dark:bg-orange-300/10 dark:text-orange-200";
 
@@ -1919,7 +1919,7 @@ function CellAlignPicker({
 /** گروه ابزارها در دو ردیف، شبیه بخش‌بندی نوار Word */
 function ToolbarGroup({ children }: { children: ReactNode }) {
   return (
-    <div className="grid grid-flow-col grid-rows-2 justify-items-center gap-0 rounded-lg border border-gray-100 bg-gray-50/70 p-0.5 dark:border-white/5 dark:bg-white/[0.03]">
+    <div className="grid min-h-[3.25rem] grid-flow-col grid-rows-2 content-center justify-items-center gap-0 rounded-lg border border-gray-100 bg-gray-50/70 p-0.5 dark:border-white/5 dark:bg-white/[0.03]">
       {children}
     </div>
   );
