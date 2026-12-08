@@ -722,6 +722,95 @@ function rtlColumnResizeMouseDown(view: EditorView, event: MouseEvent): boolean 
   return true;
 }
 
+/** حداقل ارتفاع ردیف جدول هنگام کشیدن لبهٔ بالا/پایین خانه */
+const RESIZE_MIN_ROW_HEIGHT = 24;
+/** خانه‌ای که کرسر تغییر ارتفاع ردیف روی آن تنظیم شده است */
+let rowResizeCursorCell: HTMLElement | null = null;
+
+function setRowResizeCursor(cell: HTMLElement | null) {
+  if (rowResizeCursorCell === cell) return;
+  if (rowResizeCursorCell) rowResizeCursorCell.style.cursor = "";
+  rowResizeCursorCell = cell;
+  if (cell) cell.style.cursor = "row-resize";
+}
+
+/**
+ * لبهٔ بالا/پایین خانهٔ جدول زیر موس به‌همراه ردیفش و ارتفاع فعلی.
+ * لبهٔ بیرونی جدول (بالای ردیف اول / پایین ردیف آخر) کنار گذاشته می‌شود تا کلیک روی
+ * بوردر جدول همچنان کل جدول را انتخاب کند و نزدیک لبهٔ چپ/راست هم اولویت با عرض ستون است.
+ */
+function rowResizeHit(
+  view: EditorView,
+  event: MouseEvent,
+): { rowDom: HTMLElement; rowPos: number; height: number } | null {
+  const cellDom = domCellAround(event.target);
+  if (!cellDom) return null;
+  const tableDom = cellDom.closest("table");
+  if (!tableDom) return null;
+  const tableRect = tableDom.getBoundingClientRect();
+  const rect = cellDom.getBoundingClientRect();
+  const nearTop = event.clientY - rect.top <= RESIZE_EDGE_WIDTH && rect.top - tableRect.top > 1;
+  const nearBottom =
+    rect.bottom - event.clientY <= RESIZE_EDGE_WIDTH && tableRect.bottom - rect.bottom > 1;
+  if (!nearTop && !nearBottom) return null;
+  if (
+    event.clientX - rect.left <= RESIZE_EDGE_WIDTH ||
+    rect.right - event.clientX <= RESIZE_EDGE_WIDTH
+  ) {
+    return null;
+  }
+  const found = view.posAtCoords({ left: event.clientX, top: event.clientY });
+  if (!found) return null;
+  const $cell = cellAround(view.state.doc.resolve(found.pos));
+  if (!$cell || $cell.parent.type.name !== "tableRow") return null;
+  const rowDom = cellDom.closest("tr");
+  if (!rowDom) return null;
+  return { rowDom, rowPos: $cell.before($cell.depth), height: rowDom.getBoundingClientRect().height };
+}
+
+/** کرسر row-resize روی لبهٔ بالا/پایین خانه‌های جدول */
+function rowResizeMouseMove(view: EditorView, event: MouseEvent): boolean {
+  if (rtlDragging) return false;
+  const hit = rowResizeHit(view, event);
+  setRowResizeCursor(hit ? domCellAround(event.target) : null);
+  return Boolean(hit);
+}
+
+/** کشیدن لبهٔ بالا/پایین خانه: پیش‌نمایش ارتفاع ردیف و ذخیرهٔ آن در rowHeight */
+function rowResizeMouseDown(view: EditorView, event: MouseEvent): boolean {
+  if (event.button !== 0) return false;
+  const hit = rowResizeHit(view, event);
+  if (!hit) return false;
+  const startY = event.clientY;
+  const startHeight = hit.height;
+  const startStyle = hit.rowDom.style.height;
+  /** پیش‌نمایش زنده: ارتفاع ردیف زیر موس */
+  const preview = (clientY: number) => {
+    const height = Math.max(RESIZE_MIN_ROW_HEIGHT, Math.round(startHeight + (clientY - startY)));
+    hit.rowDom.style.height = `${height}px`;
+    return height;
+  };
+  const onMove = (moveEvent: MouseEvent) => preview(moveEvent.clientY);
+  const onUp = (upEvent: MouseEvent) => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    if (upEvent.clientY === startY) {
+      hit.rowDom.style.height = startStyle;
+      return;
+    }
+    const height = preview(upEvent.clientY);
+    const rowNode = view.state.doc.nodeAt(hit.rowPos);
+    if (!rowNode) return;
+    view.dispatch(
+      view.state.tr.setNodeMarkup(hit.rowPos, undefined, { ...rowNode.attrs, rowHeight: `${height}px` }),
+    );
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+  event.preventDefault();
+  return true;
+}
+
 /** استایل مارکر لیست (گلوله‌ای/شماره‌دار) به‌صورت style ذخیره می‌شود */
 const LIST_STYLE_ATTRIBUTE = {
   listStyle: {
@@ -889,10 +978,21 @@ export function AdminArticleEditor({
         class: "tiptap min-h-[14rem] px-3 py-2 text-sm leading-7 outline-none",
       },
       handleDOMEvents: {
-        mousemove: rtlColumnResizeMouseMove,
+        mousemove: (view, event) => {
+          // اولویت با لبهٔ ستون است؛ ولی کرسر ردیف هم همیشه به‌روز می‌شود
+          const columnHandled = rtlColumnResizeMouseMove(view, event);
+          rowResizeMouseMove(view, event);
+          return columnHandled;
+        },
         mousedown: (view, event) =>
-          rtlColumnResizeMouseDown(view, event) || tableBorderMouseDown(view, event),
+          rtlColumnResizeMouseDown(view, event) ||
+          rowResizeMouseDown(view, event) ||
+          tableBorderMouseDown(view, event),
         mouseup: (view, event) => tableBorderMouseUp(view, event),
+        mouseleave: () => {
+          setRowResizeCursor(null);
+          return false;
+        },
       },
     },
     onUpdate: ({ editor }) => {
