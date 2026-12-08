@@ -15,7 +15,7 @@ import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-detai
 import { Emoji, emojis as emojiItems } from "@tiptap/extension-emoji";
 import TextAlign from "@tiptap/extension-text-align";
 import { NodeSelection, Plugin, Selection } from "@tiptap/pm/state";
-import { TableMap, cellAround, columnResizingPluginKey } from "@tiptap/pm/tables";
+import { CellSelection, TableMap, cellAround, columnResizingPluginKey } from "@tiptap/pm/tables";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import CodeBlock from "@tiptap/extension-code-block";
 import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
@@ -35,25 +35,44 @@ const CELL_COLOR_ATTRIBUTES = {
   borderColor: {
     default: null,
     parseHTML: (element: HTMLElement) => element.style.borderColor || null,
+    // استایلش در رندر ترکیبی نوشته می‌شود؛ خودش نباید attribute جدا بسازد
+    renderHTML: () => ({}),
   },
 };
 
-/** یک style ترکیبی از هر دو رنگ — دو attribute جدا آخرین style را بازنویسی می‌کرد */
-function renderCellColorStyle(attributes: Record<string, unknown>) {
+/** یک style ترکیبی از رنگ‌ها و ترازبندی — چند attribute جدا آخرین style را بازنویسی می‌کرد */
+function renderCellStyle(attributes: Record<string, unknown>) {
   const styles: string[] = [];
   if (attributes.backgroundColor) styles.push(`background-color: ${attributes.backgroundColor}`);
   if (attributes.borderColor) styles.push(`border-color: ${attributes.borderColor}`);
+  if (attributes.textAlign) styles.push(`text-align: ${attributes.textAlign}`);
+  if (attributes.verticalAlign) styles.push(`vertical-align: ${attributes.verticalAlign}`);
   return styles.length ? { style: styles.join("; ") } : {};
 }
+
+/** ترازبندی متن داخل خانهٔ جدول (افقی و عمودی) */
+const CELL_ALIGN_ATTRIBUTES = {
+  textAlign: {
+    default: null,
+    parseHTML: (element: HTMLElement) => element.style.textAlign || null,
+    renderHTML: () => ({}),
+  },
+  verticalAlign: {
+    default: null,
+    parseHTML: (element: HTMLElement) => element.style.verticalAlign || null,
+    renderHTML: () => ({}),
+  },
+};
 
 const ColoredTableCell = TableCell.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
       ...CELL_COLOR_ATTRIBUTES,
+      ...CELL_ALIGN_ATTRIBUTES,
       backgroundColor: {
         ...CELL_COLOR_ATTRIBUTES.backgroundColor,
-        renderHTML: (attributes) => renderCellColorStyle(attributes),
+        renderHTML: (attributes) => renderCellStyle(attributes),
       },
     };
   },
@@ -64,9 +83,25 @@ const ColoredTableHeader = TableHeader.extend({
     return {
       ...this.parent?.(),
       ...CELL_COLOR_ATTRIBUTES,
+      ...CELL_ALIGN_ATTRIBUTES,
       backgroundColor: {
         ...CELL_COLOR_ATTRIBUTES.backgroundColor,
-        renderHTML: (attributes) => renderCellColorStyle(attributes),
+        renderHTML: (attributes) => renderCellStyle(attributes),
+      },
+    };
+  },
+});
+
+/** ردیف جدول با ارتفاع اختیاری (در بلاگ سانیتایز می‌شود) */
+const HeightTableRow = TableRow.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      rowHeight: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.style.height || null,
+        renderHTML: (attributes: Record<string, unknown>) =>
+          attributes.rowHeight ? { style: `height: ${attributes.rowHeight}` } : {},
       },
     };
   },
@@ -77,13 +112,37 @@ const ColoredTable = Table.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
+      // موقعیت جدول در صفحه: چپ/وسط/راست
+      tableAlign: {
+        default: null,
+        // موقعیت در رندر استایل جدول نوشته می‌شود؛ خودش نباید attribute جدا بسازد
+        renderHTML: () => ({}),
+        parseHTML: (element: HTMLElement) => {
+          const { marginLeft, marginRight } = element.style;
+          if (marginLeft === "auto" && marginRight === "auto") return "center";
+          if (marginLeft === "auto") return "right";
+          if (marginRight === "auto") return "left";
+          return null;
+        },
+      },
+      // یک رندر برای همهٔ استایل‌ها (رنگ پس‌زمینه + موقعیت)
       backgroundColor: {
         default: null,
         parseHTML: (element: HTMLElement) => element.style.backgroundColor || null,
-        renderHTML: (attributes: Record<string, unknown>) =>
-          attributes.backgroundColor
-            ? { style: `background-color: ${attributes.backgroundColor}` }
-            : {},
+        renderHTML: (attributes: Record<string, unknown>) => {
+          const styles: string[] = [];
+          if (attributes.backgroundColor) {
+            styles.push(`background-color: ${attributes.backgroundColor}`);
+          }
+          if (attributes.tableAlign === "center") {
+            styles.push("margin-left: auto; margin-right: auto");
+          } else if (attributes.tableAlign === "right") {
+            styles.push("margin-left: auto; margin-right: 0");
+          } else if (attributes.tableAlign === "left") {
+            styles.push("margin-left: 0; margin-right: auto");
+          }
+          return styles.length ? { style: styles.join("; ") } : {};
+        },
       },
     };
   },
@@ -497,6 +556,62 @@ function rtlColumnResizeMouseMove(view: EditorView, event: MouseEvent): boolean 
   return true;
 }
 
+/** کلیک روی بوردر بیرونی جدول: در mousedown فقط ثبت می‌شود و در mouseup جدول انتخاب می‌شود */
+let pendingTableClick: { view: EditorView; pos: number; x: number; y: number } | null = null;
+
+function tableBorderMouseDown(view: EditorView, event: MouseEvent): boolean {
+  if (event.button !== 0) return false;
+  const target = event.target as HTMLElement | null;
+  const tableDom = target?.closest?.("table");
+  if (!tableDom) return false;
+  const rect = tableDom.getBoundingClientRect();
+  const nearEdge =
+    event.clientY - rect.top <= RESIZE_EDGE_WIDTH ||
+    rect.bottom - event.clientY <= RESIZE_EDGE_WIDTH ||
+    event.clientX - rect.left <= RESIZE_EDGE_WIDTH ||
+    rect.right - event.clientX <= RESIZE_EDGE_WIDTH;
+  if (!nearEdge) return false;
+  const found = view.posAtCoords({ left: event.clientX, top: event.clientY });
+  if (!found) return false;
+  const $pos = view.state.doc.resolve(found.pos);
+  for (let depth = $pos.depth; depth > 0; depth -= 1) {
+    if ($pos.node(depth).type.name !== "table") continue;
+    pendingTableClick = {
+      view,
+      pos: $pos.before(depth),
+      x: event.clientX,
+      y: event.clientY,
+    };
+    event.preventDefault();
+    return true;
+  }
+  return false;
+}
+
+/** انتخاب کل جدول (همهٔ خانه‌ها) — CellSelection را پلاگین جدول نگه می‌دارد */
+function selectWholeTable(view: EditorView, tablePos: number) {
+  const table = view.state.doc.nodeAt(tablePos);
+  if (!table || table.type.name !== "table") return;
+  const map = TableMap.get(table);
+  const first = tablePos + 1 + map.map[0];
+  const last = tablePos + 1 + map.map[map.map.length - 1];
+  view.dispatch(view.state.tr.setSelection(CellSelection.create(view.state.doc, first, last)));
+}
+
+function tableBorderMouseUp(view: EditorView, event: MouseEvent): boolean {
+  const pending = pendingTableClick;
+  pendingTableClick = null;
+  if (!pending || pending.view !== view) return false;
+  // کشیدن (نه کلیک ساده) روی بوردر نباید جدول را انتخاب کند
+  if (Math.abs(event.clientX - pending.x) > 4 || Math.abs(event.clientY - pending.y) > 4) {
+    return false;
+  }
+  if (view.state.doc.nodeAt(pending.pos)?.type.name !== "table") return false;
+  selectWholeTable(view, pending.pos);
+  event.preventDefault();
+  return true;
+}
+
 function rtlColumnResizeMouseDown(view: EditorView, event: MouseEvent): boolean {
   if (event.button !== 0) return false;
   const pluginState = columnResizingPluginKey.getState(view.state);
@@ -542,6 +657,14 @@ function rtlColumnResizeMouseDown(view: EditorView, event: MouseEvent): boolean 
     rtlDragging = false;
     if (upEvent.clientX === startX) {
       preview(startX);
+      // کلیک ساده (بدون کشیدن) روی لبهٔ بیرونی جدول => انتخاب کل جدول
+      const tableRect = tableDom.getBoundingClientRect();
+      if (
+        event.clientX - tableRect.left <= RESIZE_EDGE_WIDTH ||
+        tableRect.right - event.clientX <= RESIZE_EDGE_WIDTH
+      ) {
+        selectWholeTable(view, $cell.start(-1) - 1);
+      }
       return;
     }
     const width = preview(upEvent.clientX);
@@ -692,6 +815,8 @@ export function AdminArticleEditor({
 
   const editor = useEditor({
     immediatelyRender: false,
+    // وضعیت فعال دکمه‌های نوار ابزار با هر تغییر انتخاب باید به‌روز شود
+    shouldRerenderOnTransaction: true,
     extensions: [
       // همهٔ بلوک‌های پایه (بولد…لیست‌ها…لینک) از StarterKit؛ تیتر فقط H2..H4
       // چون H1 عنوان خود مقاله است
@@ -713,7 +838,7 @@ export function AdminArticleEditor({
       FontSize,
       BackgroundColor,
       ColoredTable.configure({ resizable: true }),
-      TableRow,
+      HeightTableRow,
       ColoredTableHeader,
       ColoredTableCell,
       Details.configure({
@@ -740,7 +865,9 @@ export function AdminArticleEditor({
       },
       handleDOMEvents: {
         mousemove: rtlColumnResizeMouseMove,
-        mousedown: rtlColumnResizeMouseDown,
+        mousedown: (view, event) =>
+          rtlColumnResizeMouseDown(view, event) || tableBorderMouseDown(view, event),
+        mouseup: (view, event) => tableBorderMouseUp(view, event),
       },
     },
     onUpdate: ({ editor }) => {
@@ -861,6 +988,37 @@ export function AdminArticleEditor({
       .focus()
       .updateAttributes(textBlockType, { [attr]: hasSpace(current) ? "0" : "1rem" })
       .run();
+  };
+
+  /** نوع خانهٔ فعال جدول */
+  const cellType: "tableHeader" | "tableCell" = editor?.isActive("tableHeader")
+    ? "tableHeader"
+    : "tableCell";
+  const cellAttributes = editor?.getAttributes(cellType) ?? {};
+  /** وقتی کل جدول انتخاب شده، دکمه‌های ترازبندی موقعیت جدول را تغییر می‌دهند */
+  const tableSelected = (() => {
+    if (!editor) return false;
+    const { selection } = editor.state;
+    if (!(selection instanceof CellSelection)) return false;
+    const $anchor = selection.$anchorCell;
+    const table = $anchor.node(-1);
+    const map = TableMap.get(table);
+    const start = $anchor.start(-1);
+    const anchorIndex = map.map.indexOf($anchor.pos - start);
+    const headIndex = map.map.indexOf(selection.$headCell.pos - start);
+    return (
+      Math.min(anchorIndex, headIndex) === 0 &&
+      Math.max(anchorIndex, headIndex) === map.map.length - 1
+    );
+  })();
+  const tableAlignValue = (editor?.getAttributes("table").tableAlign as string | null) ?? null;
+  const applyAlign = (value: "left" | "center" | "right" | "justify") => {
+    if (!editor) return;
+    if (tableSelected && value !== "justify") {
+      editor.chain().focus().updateAttributes("table", { tableAlign: value }).run();
+      return;
+    }
+    editor.chain().focus().setTextAlign(value).run();
   };
 
   return (
@@ -1326,6 +1484,27 @@ export function AdminArticleEditor({
               disabled={!editor.can().splitCell()}
               onClick={() => editor.chain().focus().splitCell().run()}
             />
+            <ToolbarDropdown
+              icon={<EditorIcon name="rowHeight" />}
+              title="ارتفاع ردیف"
+              hideValue
+              active={Boolean(editor.getAttributes("tableRow").rowHeight)}
+              value={(editor.getAttributes("tableRow").rowHeight as string) ?? "auto"}
+              options={["auto", "2rem", "3rem", "4rem", "5rem", "6rem", "8rem"]}
+              onChange={(value) =>
+                editor
+                  .chain()
+                  .focus()
+                  .updateAttributes("tableRow", { rowHeight: value === "auto" ? null : value })
+                  .run()
+              }
+            />
+            <CellAlignPicker
+              value={`${(cellAttributes.verticalAlign as string) ?? "middle"}-${(cellAttributes.textAlign as string) ?? "center"}`}
+              onSelect={(verticalAlign, textAlign) =>
+                editor.chain().focus().updateAttributes(cellType, { verticalAlign, textAlign }).run()
+              }
+            />
             {editor.isActive("table") && (
               <>
                 <label
@@ -1389,26 +1568,26 @@ export function AdminArticleEditor({
             <ToolbarButton
               label={<EditorIcon name="alignRight" />}
               title="راست‌چین"
-              active={editor.isActive({ textAlign: "right" })}
-              onClick={() => editor.chain().focus().setTextAlign("right").run()}
+              active={tableSelected ? tableAlignValue === "right" : editor.isActive({ textAlign: "right" })}
+              onClick={() => applyAlign("right")}
             />
             <ToolbarButton
               label={<EditorIcon name="alignCenter" />}
               title="وسط‌چین"
-              active={editor.isActive({ textAlign: "center" })}
-              onClick={() => editor.chain().focus().setTextAlign("center").run()}
+              active={tableSelected ? tableAlignValue === "center" : editor.isActive({ textAlign: "center" })}
+              onClick={() => applyAlign("center")}
             />
             <ToolbarButton
               label={<EditorIcon name="alignLeft" />}
               title="چپ‌چین"
-              active={editor.isActive({ textAlign: "left" })}
-              onClick={() => editor.chain().focus().setTextAlign("left").run()}
+              active={tableSelected ? tableAlignValue === "left" : editor.isActive({ textAlign: "left" })}
+              onClick={() => applyAlign("left")}
             />
             <ToolbarButton
               label={<EditorIcon name="alignJustify" />}
               title="هم‌تراز (Justify)"
               active={editor.isActive({ textAlign: "justify" })}
-              onClick={() => editor.chain().focus().setTextAlign("justify").run()}
+              onClick={() => applyAlign("justify")}
             />
             <ToolbarButton
               label={<EditorIcon name="directionRtl" />}
@@ -1587,6 +1766,76 @@ function ToolbarButton({
     >
       {label}
     </button>
+  );
+}
+
+/** گزینه‌های ترازبندی ۳×۳ متن خانهٔ جدول: سطر = عمودی، ستون = افقی */
+const CELL_ALIGN_MATRIX = [
+  ["cellAlignTopLeft", "cellAlignTopCenter", "cellAlignTopRight"],
+  ["cellAlignMiddleLeft", "cellAlignCenter", "cellAlignMiddleRight"],
+  ["cellAlignBottomLeft", "cellAlignBottomCenter", "cellAlignBottomRight"],
+] as const;
+const CELL_ALIGN_VERTICAL = ["top", "middle", "bottom"] as const;
+const CELL_ALIGN_HORIZONTAL = ["left", "center", "right"] as const;
+
+/** انتخاب‌گر ترازبندی متن داخل خانهٔ جدول (افقی × عمودی) */
+function CellAlignPicker({
+  value,
+  onSelect,
+}: {
+  /** مثل «middle-center» */
+  value: string;
+  onSelect: (vertical: string, horizontal: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [vertical = "middle", horizontal = "center"] = value.split("-");
+  const rowIndex = Math.max(0, (CELL_ALIGN_VERTICAL as readonly string[]).indexOf(vertical));
+  const colIndex = Math.max(0, (CELL_ALIGN_HORIZONTAL as readonly string[]).indexOf(horizontal));
+  return (
+    <span className="relative">
+      <button
+        type="button"
+        title="ترازبندی متن خانهٔ جدول"
+        aria-label="ترازبندی متن خانهٔ جدول"
+        aria-haspopup="grid"
+        aria-expanded={open}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`${TOOLBAR_BUTTON_CLASS} ${open ? TOOLBAR_BUTTON_ACTIVE_CLASS : "bg-gray-200 dark:bg-white/10"}`}
+      >
+        <EditorIcon name={CELL_ALIGN_MATRIX[rowIndex][colIndex]} />
+      </button>
+      {open && (
+        <>
+          <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <span className="absolute start-0 top-full z-40 mt-1 grid grid-cols-3 gap-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+            {CELL_ALIGN_VERTICAL.map((v, row) =>
+              CELL_ALIGN_HORIZONTAL.map((h, col) => (
+                <button
+                  key={`${v}-${h}`}
+                  type="button"
+                  title={`${v} ${h}`}
+                  aria-label={`${v} ${h}`}
+                  aria-pressed={v === vertical && h === horizontal}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    onSelect(v, h);
+                    setOpen(false);
+                  }}
+                  className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
+                    v === vertical && h === horizontal
+                      ? TOOLBAR_BUTTON_ACTIVE_CLASS
+                      : "text-zinc-500 dark:text-gray-300"
+                  }`}
+                >
+                  <EditorIcon name={CELL_ALIGN_MATRIX[row][col]} />
+                </button>
+              ))
+            )}
+          </span>
+        </>
+      )}
+    </span>
   );
 }
 

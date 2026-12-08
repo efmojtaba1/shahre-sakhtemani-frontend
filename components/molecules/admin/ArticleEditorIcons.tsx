@@ -4,6 +4,28 @@ import type { ReactNode } from "react";
  * آیکون‌های مفهومی نوار ابزار ادیتور مقاله — الهام‌گرفته از آیکون‌های TipTap/Word.
  * همه با stroke=currentColor کشیده شده‌اند تا در تم روشن/تاریک درست دیده شوند.
  */
+/**
+ * آیکون ترازبندی متن خانهٔ جدول — قاب آیکون MDI با خطوط داخلی در موقعیت افقی/عمودی
+ */
+const CELL_FRAME =
+  "M5.5 3A2.5 2.5 0 0 0 3 5.5v9A2.5 2.5 0 0 0 5.5 17h9a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 14.5 3zM4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 14.5z";
+
+function cellAlignIcon(
+  horizontal: "left" | "center" | "right",
+  vertical: "top" | "middle" | "bottom"
+) {
+  const longX = horizontal === "left" ? 5.5 : horizontal === "center" ? 6.5 : 8.5;
+  const shortX = horizontal === "left" ? 5.5 : horizontal === "center" ? 7.5 : 10.5;
+  const y = vertical === "top" ? 6 : vertical === "middle" ? 8.5 : 11;
+  return (
+    <svg viewBox="0 0 20 20" width="24" height="24">
+      <path fill="currentColor" stroke="none" d={CELL_FRAME} />
+      <rect x={longX} y={y} width={7} height={1} rx={0.5} fill="currentColor" stroke="none" />
+      <rect x={shortX} y={y + 3} width={5} height={1} rx={0.5} fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 const ICONS = {
   bold: <path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7zM7 4v16" />,
   italic: <path d="M10 4h8M6 20h8M14 4l-4 16" />,
@@ -282,6 +304,21 @@ const ICONS = {
       <path d="M128 768V640h1792v128zm0-640h1792v128H128zm896 1414l163-163l90 90l-317 317l-317-317l90-90l163 163V896h128z" />
     </g>
   ),
+  rowHeight: (
+    <>
+      <path d="M4 5h16M4 19h16" />
+      <path d="M12 8v8M9.5 10.5L12 8l2.5 2.5M9.5 13.5L12 16l2.5-2.5" />
+    </>
+  ),
+  cellAlignTopLeft: cellAlignIcon("left", "top"),
+  cellAlignTopCenter: cellAlignIcon("center", "top"),
+  cellAlignTopRight: cellAlignIcon("right", "top"),
+  cellAlignMiddleLeft: cellAlignIcon("left", "middle"),
+  cellAlignCenter: cellAlignIcon("center", "middle"),
+  cellAlignMiddleRight: cellAlignIcon("right", "middle"),
+  cellAlignBottomLeft: cellAlignIcon("left", "bottom"),
+  cellAlignBottomCenter: cellAlignIcon("center", "bottom"),
+  cellAlignBottomRight: cellAlignIcon("right", "bottom"),
 } satisfies Record<string, ReactNode>;
 
 export type EditorIconName = keyof typeof ICONS;

@@ -186,15 +186,23 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
         "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
         "font-size": [/^\d{1,3}px$/],
       },
-      table: { "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/] },
+      table: {
+        "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
+        "margin-left": [/^(auto|0)$/],
+        "margin-right": [/^(auto|0)$/],
+      },
       div: { width: [/^\d{1,3}%$/] },
       td: {
         "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
         "border-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
+        "text-align": [/^(left|right|center)$/],
+        "vertical-align": [/^(top|middle|bottom)$/],
       },
       th: {
         "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
         "border-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
+        "text-align": [/^(left|right|center)$/],
+        "vertical-align": [/^(top|middle|bottom)$/],
       },
     },
     // لینک‌های خارجی امن باز شوند؛ عرض تصویر از attribute به style امن تبدیل شود

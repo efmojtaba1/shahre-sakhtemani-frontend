@@ -44,6 +44,7 @@ const PREVIEW_STYLES = `
   .article hr { border: 0; border-top: 1px solid #c9c9e2; margin: 1.75rem 0; }
   .article img { border-radius: 16px; max-width: 100%; height: auto; margin-bottom: 1.25rem; }
   .article table { border-collapse: collapse; width: 100%; margin-bottom: 1.25rem; font-size: 14px; display: block; overflow-x: auto; }
+  .article table[style*="margin"] { display: table; width: auto; max-width: 100%; }
   .article th, .article td { border: 1px solid #c9c9e2; text-align: start; vertical-align: top; padding: .5rem .75rem; }
   .article th { background: #f8f8fb; color: #303042; font-weight: 700; }
   .article ul[data-type="taskList"] { padding-inline-start: 0; list-style: none; }
