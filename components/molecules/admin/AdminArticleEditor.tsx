@@ -103,8 +103,13 @@ const HeightTableRow = TableRow.extend({
       rowHeight: {
         default: null,
         parseHTML: (element: HTMLElement) => element.style.height || null,
-        renderHTML: (attributes: Record<string, unknown>) =>
-          attributes.rowHeight ? { style: `height: ${attributes.rowHeight}` } : {},
+        renderHTML: (attributes: Record<string, unknown>) => {
+          if (!attributes.rowHeight) return {};
+          const raw = String(attributes.rowHeight);
+          const px = raw.endsWith("rem") ? parseFloat(raw) * 16 : parseFloat(raw);
+          // ردیف کوتاه‌تر از محتوای طبیعی: کلاس فشرده تا ارتفاع تنظیم‌شده واقعاً اعمال شود
+          return { style: `height: ${raw}`, ...(px < 48 ? { class: "article-row-compact" } : {}) };
+        },
       },
     };
   },
@@ -727,7 +732,14 @@ const RESIZE_MIN_ROW_HEIGHT = 16;
 /** خانه‌ای که کرسر تغییر ارتفاع ردیف روی آن تنظیم شده است */
 let rowResizeCursorCell: HTMLElement | null = null;
 /** هدف ردیف زیر موس در آخرین mousemove — مبنای شروع کشیدن در mousedown */
-type RowResizeTarget = { rowDom: HTMLElement; rowPos: number; tablePos: number; height: number; outerEdge: boolean };
+type RowResizeTarget = {
+  rowDom: HTMLElement;
+  cursorDom: HTMLElement;
+  rowPos: number;
+  tablePos: number;
+  height: number;
+  outerEdge: boolean;
+};
 let rowResizePending: RowResizeTarget | null = null;
 
 function setRowResizeCursor(cell: HTMLElement | null) {
@@ -742,10 +754,29 @@ function setRowResizeCursor(cell: HTMLElement | null) {
  * نزدیک لبهٔ چپ/راست اولویت با تغییر عرض ستون است، پس آنجا چیزی برنمی‌گردد.
  */
 function rowResizeHit(view: EditorView, event: MouseEvent): RowResizeTarget | null {
-  const cellDom = domCellAround(event.target);
-  if (!cellDom) return null;
+  // خانهٔ زیر موس؛ اگر روی لبهٔ بیرونی جدول باشیم هدف خود جدول یا wrapper است،
+  // پس چند پیکسل به داخل جدول probe می‌کنیم تا خانهٔ مجاور همان لبه پیدا شود
+  let cellDom = domCellAround(event.target);
+  let probeY = event.clientY;
+  if (!cellDom) {
+    const target = event.target as HTMLElement | null;
+    const tableDom = target?.closest?.("table") ?? target?.querySelector?.("table");
+    if (!tableDom) return null;
+    const tableRect = tableDom.getBoundingClientRect();
+    probeY =
+      event.clientY - tableRect.top < tableRect.bottom - event.clientY
+        ? tableRect.top + 4
+        : tableRect.bottom - 4;
+    cellDom = domCellAround(document.elementFromPoint(event.clientX, probeY));
+    if (!cellDom) return null;
+  }
+  const found = view.posAtCoords({ left: event.clientX, top: probeY });
+  if (!found) return null;
+  const $cell = cellAround(view.state.doc.resolve(found.pos));
+  if (!$cell || $cell.parent.type.name !== "tableRow") return null;
   const tableDom = cellDom.closest("table");
-  if (!tableDom) return null;
+  const rowDom = cellDom.closest("tr");
+  if (!tableDom || !rowDom) return null;
   const tableRect = tableDom.getBoundingClientRect();
   const rect = cellDom.getBoundingClientRect();
   const nearTop = event.clientY - rect.top <= RESIZE_EDGE_WIDTH;
@@ -757,14 +788,9 @@ function rowResizeHit(view: EditorView, event: MouseEvent): RowResizeTarget | nu
   ) {
     return null;
   }
-  const found = view.posAtCoords({ left: event.clientX, top: event.clientY });
-  if (!found) return null;
-  const $cell = cellAround(view.state.doc.resolve(found.pos));
-  if (!$cell || $cell.parent.type.name !== "tableRow") return null;
-  const rowDom = cellDom.closest("tr");
-  if (!rowDom) return null;
   return {
     rowDom,
+    cursorDom: cellDom,
     rowPos: $cell.before($cell.depth),
     tablePos: $cell.start(-1) - 1,
     height: rowDom.getBoundingClientRect().height,
@@ -779,7 +805,7 @@ function rowResizeMouseMove(view: EditorView, event: MouseEvent): boolean {
   if (rtlDragging) return false;
   const hit = rowResizeHit(view, event);
   rowResizePending = hit;
-  setRowResizeCursor(hit ? domCellAround(event.target) : null);
+  setRowResizeCursor(hit ? hit.cursorDom : null);
   return Boolean(hit);
 }
 
