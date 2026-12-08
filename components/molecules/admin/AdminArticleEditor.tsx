@@ -1608,7 +1608,7 @@ export function AdminArticleEditor({
                   }`}
                   title="رنگ پس‌زمینهٔ جدول"
                 >
-                  <Icon name="color-palette" className="h-4 w-4 shrink-0" />
+                  <Icon name="table-color" className="h-4 w-4 shrink-0" />
                   <input
                     type="color"
                     aria-label="رنگ پس‌زمینهٔ جدول"
