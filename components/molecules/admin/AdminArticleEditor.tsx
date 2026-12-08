@@ -1859,7 +1859,14 @@ export function AdminArticleEditor({
               <CellAlignPicker
                 value={`${(cellAttributes.verticalAlign as string) ?? "middle"}-${(cellAttributes.textAlign as string) ?? "center"}`}
                 onSelect={(verticalAlign, textAlign) =>
-                  editor.chain().focus().updateAttributes(cellType, { verticalAlign, textAlign }).run()
+                  editor
+                    .chain()
+                    .focus()
+                    .updateAttributes(cellType, { verticalAlign, textAlign })
+                    // ترازبندی افقی پاراگراف داخل خانه هم بازنویسی شود، وگرنه استایل خود پاراگراف
+                    // (از نوار ابزار اصلی) بر ترازبندی خانه اولویت می‌گیرد و تغییر دیده نمی‌شود
+                    .setTextAlign(textAlign as "left" | "center" | "right")
+                    .run()
                 }
               />
               <span className="flex items-center gap-0.5">
