@@ -2094,7 +2094,7 @@ function CellAlignPicker({
       {open && (
         <>
           <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <span className="absolute start-[-1.5rem] top-full z-40 mt-1 grid w-[6.25rem] grid-cols-3 gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+          <span className="absolute start-[-1.5rem] top-full z-40 mt-1 grid w-[3.75rem] grid-cols-3 gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
             {CELL_ALIGN_VERTICAL.map((v, row) =>
               horizontalOptions.map((h) => (
                 <button
