@@ -1559,8 +1559,6 @@ export function AdminArticleEditor({
                   editor.chain().focus().updateAttributes(cellType, { verticalAlign, textAlign }).run()
                 }
               />
-            </div>
-            <div className="flex items-center justify-start gap-0.5">
               <span className="flex items-center gap-0.5">
                 <label
                   className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
