@@ -1038,41 +1038,12 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
             />
           </ToolbarGroup>
-          <ToolbarGroup flow="row">
+          <ToolbarGroup>
             <ToolbarButton
               label={<EditorIcon name="italic" />}
               title="ایتالیک"
               active={editor.isActive("italic")}
               onClick={() => editor.chain().focus().toggleItalic().run()}
-            />
-            <ToolbarButton
-              label={<EditorIcon name="underline" />}
-              title="زیرخط"
-              active={editor.isActive("underline")}
-              onClick={() => editor.chain().focus().toggleUnderline().run()}
-            />
-            <ToolbarButton
-              label={<EditorIcon name="bold" />}
-              title="بولد"
-              active={editor.isActive("bold")}
-              onClick={() => editor.chain().focus().toggleBold().run()}
-            />
-            <ToolbarButton
-              label={<span dir="ltr" className="text-sm">A+</span>}
-              title="افزایش اندازه فونت"
-              onClick={() => stepFontSize(1)}
-            />
-            <ToolbarButton
-              label={<span dir="ltr">A−</span>}
-              title="کاهش اندازه فونت"
-              onClick={() => stepFontSize(-1)}
-            />
-            <ToolbarDropdown
-              icon={<EditorIcon name="fontSize" />}
-              title="اندازه فونت"
-              value={((editor.getAttributes("textStyle").fontSize as string) ?? "16px").replace("px", "")}
-              options={FONT_SIZES.map((size) => size.replace("px", ""))}
-              onChange={(value) => editor.chain().focus().setFontSize(`${value}px`).run()}
             />
             <ToolbarButton
               label={<EditorIcon name="strike" />}
@@ -1081,10 +1052,22 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().toggleStrike().run()}
             />
             <ToolbarButton
+              label={<EditorIcon name="underline" />}
+              title="زیرخط"
+              active={editor.isActive("underline")}
+              onClick={() => editor.chain().focus().toggleUnderline().run()}
+            />
+            <ToolbarButton
               label={<Icon name="highlight" />}
               title="هایلایت"
               active={editor.isActive("highlight")}
               onClick={() => editor.chain().focus().toggleHighlight().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="bold" />}
+              title="بولد"
+              active={editor.isActive("bold")}
+              onClick={() => editor.chain().focus().toggleBold().run()}
             />
             <label
               className="relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300"
@@ -1099,6 +1082,11 @@ export function AdminArticleEditor({
                 onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
               />
             </label>
+            <ToolbarButton
+              label={<span dir="ltr" className="text-sm">A+</span>}
+              title="افزایش اندازه فونت"
+              onClick={() => stepFontSize(1)}
+            />
             <label
               className="relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300"
               title="رنگ پس‌زمینهٔ متن"
@@ -1113,9 +1101,21 @@ export function AdminArticleEditor({
               />
             </label>
             <ToolbarButton
+              label={<span dir="ltr">A−</span>}
+              title="کاهش اندازه فونت"
+              onClick={() => stepFontSize(-1)}
+            />
+            <ToolbarButton
               label={<EditorIcon name="eraser" />}
               title="حذف رنگ متن و پس‌زمینه"
               onClick={() => editor.chain().focus().unsetColor().unsetBackgroundColor().run()}
+            />
+            <ToolbarDropdown
+              icon={<EditorIcon name="fontSize" />}
+              title="اندازه فونت"
+              value={((editor.getAttributes("textStyle").fontSize as string) ?? "16px").replace("px", "")}
+              options={FONT_SIZES.map((size) => size.replace("px", ""))}
+              onChange={(value) => editor.chain().focus().setFontSize(`${value}px`).run()}
             />
             <ToolbarButton
               label={<EditorIcon name="code" />}
@@ -1331,7 +1331,7 @@ export function AdminArticleEditor({
               }}
             />
           </ToolbarGroup>
-          <ToolbarGroup flow="row">
+          <ToolbarGroup>
             <span
               className="relative inline-flex"
               onMouseEnter={() => setShowTableGrid(true)}
@@ -1390,10 +1390,22 @@ export function AdminArticleEditor({
               )}
             </span>
             <ToolbarButton
+              label={<EditorIcon name="removeTable" />}
+              title="حذف جدول"
+              disabled={!editor.isActive("table")}
+              onClick={() => editor.chain().focus().deleteTable().run()}
+            />
+            <ToolbarButton
               label={<EditorIcon name="addRowBottom" />}
               title="افزودن سطر از پایین"
               disabled={!editor.isActive("table")}
               onClick={() => editor.chain().focus().addRowAfter().run()}
+            />
+            <ToolbarButton
+              label={<EditorIcon name="removeRow" />}
+              title="حذف سطر"
+              disabled={!editor.isActive("table")}
+              onClick={() => editor.chain().focus().deleteRow().run()}
             />
             <ToolbarButton
               label={<EditorIcon name="addRowTop" />}
@@ -1402,16 +1414,43 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().addRowBefore().run()}
             />
             <ToolbarButton
+              label={<EditorIcon name="removeColumn" />}
+              title="حذف ستون"
+              disabled={!editor.isActive("table")}
+              onClick={() => editor.chain().focus().deleteColumn().run()}
+            />
+            <ToolbarButton
               label={<EditorIcon name="addColumnRight" />}
               title="افزودن ستون از راست"
               disabled={!editor.isActive("table")}
               onClick={() => editor.chain().focus().addColumnBefore().run()}
+            />
+            <ToolbarDropdown
+              icon={<EditorIcon name="rowHeight" />}
+              title="ارتفاع ردیف"
+              hideValue
+              active={Boolean(editor.getAttributes("tableRow").rowHeight)}
+              value={(editor.getAttributes("tableRow").rowHeight as string) ?? "auto"}
+              options={["auto", "2rem", "3rem", "4rem", "5rem", "6rem", "8rem"]}
+              onChange={(value) =>
+                editor
+                  .chain()
+                  .focus()
+                  .updateAttributes("tableRow", { rowHeight: value === "auto" ? null : value })
+                  .run()
+              }
             />
             <ToolbarButton
               label={<EditorIcon name="addColumnLeft" />}
               title="افزودن ستون از چپ"
               disabled={!editor.isActive("table")}
               onClick={() => editor.chain().focus().addColumnAfter().run()}
+            />
+            <CellAlignPicker
+              value={`${(cellAttributes.verticalAlign as string) ?? "middle"}-${(cellAttributes.textAlign as string) ?? "center"}`}
+              onSelect={(verticalAlign, textAlign) =>
+                editor.chain().focus().updateAttributes(cellType, { verticalAlign, textAlign }).run()
+              }
             />
             <ToolbarButton
               label={<EditorIcon name="tableCaption" />}
@@ -1456,116 +1495,80 @@ export function AdminArticleEditor({
                   .run();
               }}
             />
+            <span className="flex items-center gap-0.5">
+              {editor.isActive("table") && (
+                <>
+                  <label
+                    className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+                    title="پس‌زمینهٔ خانهٔ جدول"
+                  >
+                    <Icon name="color-fill" className="h-4 w-4 shrink-0" />
+                    <input
+                      type="color"
+                      aria-label="پس‌زمینهٔ خانهٔ جدول"
+                      className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                      value={
+                        (editor.getAttributes(
+                          editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
+                        ).backgroundColor as string) ?? "#ffffff"
+                      }
+                      onChange={(e) => setCellColor("backgroundColor", e.target.value)}
+                    />
+                  </label>
+                  <label
+                    className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+                    title="رنگ بوردر خانهٔ جدول"
+                  >
+                    <Icon name="border-color" className="h-4 w-4 shrink-0" />
+                    <input
+                      type="color"
+                      aria-label="رنگ بوردر خانهٔ جدول"
+                      className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                      value={
+                        (editor.getAttributes(
+                          editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
+                        ).borderColor as string) ?? "#a5a5d2"
+                      }
+                      onChange={(e) => setCellColor("borderColor", e.target.value)}
+                    />
+                  </label>
+                  <label
+                    className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+                    title="رنگ پس‌زمینهٔ جدول"
+                  >
+                    <Icon name="color-palette" className="h-4 w-4 shrink-0" />
+                    <input
+                      type="color"
+                      aria-label="رنگ پس‌زمینهٔ جدول"
+                      className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                      value={(editor.getAttributes("table").backgroundColor as string) ?? "#ffffff"}
+                      onChange={(e) => setTableColor(e.target.value)}
+                    />
+                  </label>
+                  <ToolbarButton
+                    label={<Icon name="clear" />}
+                    title="حذف رنگ خانه"
+                    onClick={() => {
+                      setCellColor("backgroundColor", null);
+                      setCellColor("borderColor", null);
+                    }}
+                  />
+                </>
+              )}
+            </span>
             <ToolbarButton
               label={<EditorIcon name="mergeCells" />}
               title="ادغام خانه‌ها"
               disabled={!editor.can().mergeCells()}
               onClick={() => editor.chain().focus().mergeCells().run()}
             />
+            <span aria-hidden="true" className="h-6 w-6" />
             <ToolbarButton
               label={<EditorIcon name="splitCell" />}
               title="تقسیم خانه"
               disabled={!editor.can().splitCell()}
               onClick={() => editor.chain().focus().splitCell().run()}
             />
-            <ToolbarButton
-              label={<EditorIcon name="removeTable" />}
-              title="حذف جدول"
-              disabled={!editor.isActive("table")}
-              onClick={() => editor.chain().focus().deleteTable().run()}
-            />
-            <ToolbarButton
-              label={<EditorIcon name="removeRow" />}
-              title="حذف سطر"
-              disabled={!editor.isActive("table")}
-              onClick={() => editor.chain().focus().deleteRow().run()}
-            />
-            <ToolbarButton
-              label={<EditorIcon name="removeColumn" />}
-              title="حذف ستون"
-              disabled={!editor.isActive("table")}
-              onClick={() => editor.chain().focus().deleteColumn().run()}
-            />
-            <ToolbarDropdown
-              icon={<EditorIcon name="rowHeight" />}
-              title="ارتفاع ردیف"
-              hideValue
-              active={Boolean(editor.getAttributes("tableRow").rowHeight)}
-              value={(editor.getAttributes("tableRow").rowHeight as string) ?? "auto"}
-              options={["auto", "2rem", "3rem", "4rem", "5rem", "6rem", "8rem"]}
-              onChange={(value) =>
-                editor
-                  .chain()
-                  .focus()
-                  .updateAttributes("tableRow", { rowHeight: value === "auto" ? null : value })
-                  .run()
-              }
-            />
-            <CellAlignPicker
-              value={`${(cellAttributes.verticalAlign as string) ?? "middle"}-${(cellAttributes.textAlign as string) ?? "center"}`}
-              onSelect={(verticalAlign, textAlign) =>
-                editor.chain().focus().updateAttributes(cellType, { verticalAlign, textAlign }).run()
-              }
-            />
-            {editor.isActive("table") && (
-              <>
-                <label
-                  className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
-                  title="پس‌زمینهٔ خانهٔ جدول"
-                >
-                  <Icon name="color-fill" className="h-4 w-4 shrink-0" />
-                  <input
-                    type="color"
-                    aria-label="پس‌زمینهٔ خانهٔ جدول"
-                    className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-                    value={
-                      (editor.getAttributes(
-                        editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
-                      ).backgroundColor as string) ?? "#ffffff"
-                    }
-                    onChange={(e) => setCellColor("backgroundColor", e.target.value)}
-                  />
-                </label>
-                <label
-                  className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
-                  title="رنگ بوردر خانهٔ جدول"
-                >
-                  <Icon name="border-color" className="h-4 w-4 shrink-0" />
-                  <input
-                    type="color"
-                    aria-label="رنگ بوردر خانهٔ جدول"
-                    className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-                    value={
-                      (editor.getAttributes(
-                        editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
-                      ).borderColor as string) ?? "#a5a5d2"
-                    }
-                    onChange={(e) => setCellColor("borderColor", e.target.value)}
-                  />
-                </label>
-                <label
-                  className="flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-dana text-zinc-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
-                  title="رنگ پس‌زمینهٔ جدول"
-                >
-                  <Icon name="color-palette" className="h-4 w-4 shrink-0" />
-                  <input
-                    type="color"
-                    aria-label="رنگ پس‌زمینهٔ جدول"
-                    className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-                    value={(editor.getAttributes("table").backgroundColor as string) ?? "#ffffff"}
-                    onChange={(e) => setTableColor(e.target.value)}
-                  />
-                </label>
-                <ToolbarButton
-                  label={<Icon name="clear" />}
-                  title="حذف رنگ خانه"
-                  onClick={() => {
-                    setCellColor("backgroundColor", null);
-                    setCellColor("borderColor", null);
-                  }}
-                />
-              </>
-            )}
           </ToolbarGroup>
           <ToolbarGroup>
             <ToolbarButton
@@ -1847,18 +1850,9 @@ function CellAlignPicker({
 }
 
 /** گروه ابزارها در دو ردیف، شبیه بخش‌بندی نوار Word */
-function ToolbarGroup({
-  children,
-  flow = "column",
-}: {
-  children: ReactNode;
-  /** column: چیدمان ستونی (DOM متناوب بین دو ردیف)؛ row: DOM به ترتیب ردیف اول و دوم */
-  flow?: "column" | "row";
-}) {
+function ToolbarGroup({ children }: { children: ReactNode }) {
   return (
-    <div
-      className={`grid grid-rows-2 justify-items-center gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03] ${flow === "column" ? "grid-flow-col" : ""}`}
-    >
+    <div className="grid grid-flow-col grid-rows-2 justify-items-center gap-0.5 rounded-lg border border-gray-100 bg-gray-50/70 p-1 dark:border-white/5 dark:bg-white/[0.03]">
       {children}
     </div>
   );
