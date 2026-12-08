@@ -3178,7 +3178,9 @@ export function AdminPosPanel() {
                             }}
                             aria-label="افزایش تعداد"
                             className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
-                          >+</button>
+                          >
+                            <Icon name="plus-square" className="h-5 w-5" />
+                          </button>
                           <input
                             type="text"
                             inputMode="numeric"
@@ -3200,7 +3202,9 @@ export function AdminPosPanel() {
                             }}
                             aria-label="کاهش تعداد"
                             className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-base leading-none text-zinc-600 transition hover:border-orange-300/60 hover:text-orange-400 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300"
-                          >−</button>
+                          >
+                            <Icon name="minus-square" className="h-5 w-5" />
+                          </button>
                         </div>
                       </td>
                       <td className="px-3 py-2.5 text-center align-middle">
