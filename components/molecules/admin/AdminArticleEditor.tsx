@@ -1276,7 +1276,9 @@ export function AdminArticleEditor({
                 onClick={() => setShowEmoji((value) => !value)}
               />
               {showEmoji && (
-                <div className="absolute end-0 top-full z-20 mt-1 grid w-64 grid-cols-8 gap-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+                <>
+                  <span className="fixed inset-0 z-30" onClick={() => setShowEmoji(false)} />
+                  <div className="absolute end-0 top-full z-40 mt-1 grid w-72 grid-cols-9 gap-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-zinc-800">
                   {EMOJI_PICKER.map((emoji) => (
                     <button
                       key={emoji}
@@ -1289,9 +1291,10 @@ export function AdminArticleEditor({
                       }}
                     >
                       {emoji}
-                    </button>
-                  ))}
-                </div>
+                      </button>
+                    ))}
+                  </div>
+                </>
               )}
             </span>
             <ToolbarButton
