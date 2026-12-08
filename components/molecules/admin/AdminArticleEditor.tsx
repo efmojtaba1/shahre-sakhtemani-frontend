@@ -21,6 +21,7 @@ import CodeBlock from "@tiptap/extension-code-block";
 import { articleMarkdownToHtml, isArticleHtml } from "@/lib/article-content";
 import { CODE_COPIED_ICON, CODE_COPY_ICON } from "@/lib/code-copy";
 import { Icon } from "@/components/atoms/Icon";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import { EditorIcon } from "./ArticleEditorIcons";
 
 const TOOLBAR_BUTTON_CLASS =
@@ -1794,6 +1795,11 @@ const CELL_ALIGN_MATRIX = [
 ] as const;
 const CELL_ALIGN_VERTICAL = ["top", "middle", "bottom"] as const;
 const CELL_ALIGN_HORIZONTAL = ["left", "center", "right"] as const;
+/** برچسب راهنمای ترازبندی به زبان رابط */
+const CELL_ALIGN_LABELS: Record<"fa" | "en", Record<string, string>> = {
+  fa: { top: "بالا", middle: "وسط", bottom: "پایین", left: "چپ", center: "وسط", right: "راست" },
+  en: { top: "Top", middle: "Middle", bottom: "Bottom", left: "Left", center: "Center", right: "Right" },
+};
 
 /** انتخاب‌گر ترازبندی متن داخل خانهٔ جدول (افقی × عمودی) */
 function CellAlignPicker({
@@ -1805,7 +1811,14 @@ function CellAlignPicker({
   onSelect: (vertical: string, horizontal: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const { locale, dir } = useLocale();
   const [vertical = "middle", horizontal = "center"] = value.split("-");
+  /** در RTL اولین ستون گرید سمت راست است، پس ترتیب ستون‌ها برعکس می‌شود تا ستون راست = ترازبندی راست */
+  const horizontalOptions = dir === "rtl" ? [...CELL_ALIGN_HORIZONTAL].reverse() : CELL_ALIGN_HORIZONTAL;
+  const alignLabel = (v: string, h: string) => {
+    const labels = CELL_ALIGN_LABELS[locale === "fa" ? "fa" : "en"];
+    return `${labels[v]} - ${labels[h]}`;
+  };
   const rowIndex = Math.max(0, (CELL_ALIGN_VERTICAL as readonly string[]).indexOf(vertical));
   const colIndex = Math.max(0, (CELL_ALIGN_HORIZONTAL as readonly string[]).indexOf(horizontal));
   return (
@@ -1831,12 +1844,12 @@ function CellAlignPicker({
           <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
           <span className="absolute end-0 top-full z-40 mt-1 grid w-[calc(200%+2px)] grid-cols-3 gap-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
             {CELL_ALIGN_VERTICAL.map((v, row) =>
-              CELL_ALIGN_HORIZONTAL.map((h, col) => (
+              horizontalOptions.map((h) => (
                 <button
                   key={`${v}-${h}`}
                   type="button"
-                  title={`${v} ${h}`}
-                  aria-label={`${v} ${h}`}
+                  title={alignLabel(v, h)}
+                  aria-label={alignLabel(v, h)}
                   aria-pressed={v === vertical && h === horizontal}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
@@ -1849,7 +1862,7 @@ function CellAlignPicker({
                       : "text-zinc-500 dark:text-gray-300"
                   }`}
                 >
-                  <EditorIcon name={CELL_ALIGN_MATRIX[row][col]} />
+                  <EditorIcon name={CELL_ALIGN_MATRIX[row][CELL_ALIGN_HORIZONTAL.indexOf(h)]} />
                 </button>
               ))
             )}
