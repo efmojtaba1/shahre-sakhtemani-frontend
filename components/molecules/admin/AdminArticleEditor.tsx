@@ -1301,7 +1301,10 @@ export function AdminArticleEditor({
                 onClick={() => {
                   const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
                   const current = editor.getAttributes(type).dir;
-                  editor.chain().focus().updateAttributes(type, { dir: current === "rtl" ? null : "rtl" }).run();
+                  const chain = editor.chain().focus().updateAttributes(type, { dir: current === "rtl" ? null : "rtl" });
+                  // مثل ورد: با فعال شدن RTL ترازبندی هم راست می‌شود و بعد آزادانه قابل تغییر است
+                  if (current !== "rtl") chain.setTextAlign("right");
+                  chain.run();
                 }}
               />
               <ToolbarButton
@@ -1315,7 +1318,10 @@ export function AdminArticleEditor({
                 onClick={() => {
                   const type = editor.isActive("heading") ? "heading" : editor.isActive("codeBlock") ? "codeBlock" : "paragraph";
                   const current = editor.getAttributes(type).dir;
-                  editor.chain().focus().updateAttributes(type, { dir: current === "ltr" ? null : "ltr" }).run();
+                  const chain = editor.chain().focus().updateAttributes(type, { dir: current === "ltr" ? null : "ltr" });
+                  // مثل ورد: با فعال شدن LTR ترازبندی هم چپ می‌شود و بعد آزادانه قابل تغییر است
+                  if (current !== "ltr") chain.setTextAlign("left");
+                  chain.run();
                 }}
               />
               <ToolbarDropdown
