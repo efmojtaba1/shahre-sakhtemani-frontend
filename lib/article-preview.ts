@@ -26,7 +26,11 @@ const PREVIEW_STYLES = `
   .article h3 { color: #303042; margin: 1.25rem 0 .5rem; font-size: 1rem; font-weight: 700; }
   .article h4 { color: #303042; margin: 1rem 0 .5rem; font-size: .95rem; font-weight: 700; }
   .article p { color: #5a5a76; margin: 0 0 1.25rem; font-size: 15px; line-height: 2; }
+  @counter-style fa-numeric { system: numeric; symbols: "۰" "۱" "۲" "۳" "۴" "۵" "۶" "۷" "۸" "۹"; }
+  @counter-style dash { system: cyclic; symbols: "–"; suffix: " "; }
+  @counter-style check { system: cyclic; symbols: "✓"; suffix: " "; }
   .article ul, .article ol { color: #5a5a76; margin: 0 0 1.25rem; padding-inline-start: 1.5rem; font-size: 15px; line-height: 2; }
+  .article ol { list-style-type: fa-numeric; }
   .article li { margin-bottom: .375rem; }
   .article blockquote { border-inline-start: 4px solid #ffbd5c; color: #5a5a76; margin: 0 0 1.25rem; padding-inline-start: 1rem; }
   .article a { color: #5a57d6; text-decoration: underline; }

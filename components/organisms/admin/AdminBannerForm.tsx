@@ -41,8 +41,11 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-const FIELD_HEIGHT_CLASS = "min-h-[2.625rem]";
-const INPUT_CLASS = `w-full ${FIELD_HEIGHT_CLASS} rounded-xl bg-field px-4 text-sm font-dana text-ink outline-none dark:text-white`;
+const FIELD_HEIGHT_CLASS = "h-[42px]";
+/** هم‌رنگ با Input باکس‌دار (سفید در تم روشن، zinc در تم تیره) */
+const INPUT_CLASS = `w-full ${FIELD_HEIGHT_CLASS} rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all placeholder:text-gray-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white`;
+const TEXTAREA_CLASS =
+  "w-full rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-dana text-zinc-700 outline-none transition-all placeholder:text-gray-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";
 const IMAGE_BOX_CLASS =
   "group relative flex h-40 w-full overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10 md:h-56";
 /** هم‌استایل با دکمه‌های کوچک روی تصویر در فرم‌های محصول/مقاله */
@@ -226,6 +229,7 @@ export function AdminBannerForm({
                     min={0}
                     value={priority}
                     onChange={(e) => setPriority(e.target.value)}
+                    inputClassName={FIELD_HEIGHT_CLASS}
                   />
                   <p className="mt-1 text-[11px] text-zinc-500 dark:text-gray-400">
                     عدد کمتر، زودتر نمایش داده می‌شود.
@@ -263,13 +267,14 @@ export function AdminBannerForm({
                 </div>
               </div>
 
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <div className={LABEL_TO_FIELD_CLASS}>
                   <Input
                     label={`عنوان${formLocale === "fa" ? " *" : ""}`}
                     dir={formLocale === "en" ? "ltr" : "rtl"}
                     value={translations[formLocale].title}
                     onChange={(e) => patchTranslation(formLocale, { title: e.target.value })}
+                    inputClassName={FIELD_HEIGHT_CLASS}
                   />
                 </div>
                 <div className={LABEL_TO_FIELD_CLASS}>
@@ -278,6 +283,27 @@ export function AdminBannerForm({
                     dir={formLocale === "en" ? "ltr" : "rtl"}
                     value={translations[formLocale].buttonText}
                     onChange={(e) => patchTranslation(formLocale, { buttonText: e.target.value })}
+                    inputClassName={FIELD_HEIGHT_CLASS}
+                  />
+                </div>
+                <div className={LABEL_TO_FIELD_CLASS}>
+                  <Input
+                    label="لینک دکمه"
+                    dir="ltr"
+                    value={buttonLink}
+                    onChange={(e) => setButtonLink(e.target.value)}
+                    placeholder="/products یا https://…"
+                    inputClassName={FIELD_HEIGHT_CLASS}
+                  />
+                </div>
+                <div className={LABEL_TO_FIELD_CLASS}>
+                  <Input
+                    label="آیکون دکمه (اختیاری)"
+                    dir="ltr"
+                    value={buttonIcon}
+                    onChange={(e) => setButtonIcon(e.target.value)}
+                    placeholder="shop"
+                    inputClassName={FIELD_HEIGHT_CLASS}
                   />
                 </div>
               </div>
@@ -288,28 +314,8 @@ export function AdminBannerForm({
                   onChange={(e) => patchTranslation(formLocale, { description: e.target.value })}
                   rows={3}
                   dir={formLocale === "en" ? "ltr" : "rtl"}
-                  className="w-full rounded-xl bg-field px-4 py-2 text-sm font-dana text-ink outline-none dark:text-white"
+                  className={TEXTAREA_CLASS}
                 />
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div className={LABEL_TO_FIELD_CLASS}>
-                  <Input
-                    label="لینک دکمه"
-                    dir="ltr"
-                    value={buttonLink}
-                    onChange={(e) => setButtonLink(e.target.value)}
-                    placeholder="/products یا https://…"
-                  />
-                </div>
-                <div className={LABEL_TO_FIELD_CLASS}>
-                  <Input
-                    label="آیکون دکمه (اختیاری)"
-                    dir="ltr"
-                    value={buttonIcon}
-                    onChange={(e) => setButtonIcon(e.target.value)}
-                    placeholder="shop"
-                  />
-                </div>
               </div>
             </div>
           )}

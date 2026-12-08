@@ -1368,6 +1368,25 @@ html.dark .admin-finance-ui textarea:focus {
   padding-inline-start: 1.5rem;
   list-style: decimal;
 }
+/* مارکرهای سفارشی لیست (دش/تیک) و اعداد فارسی وقتی زبان سایت فارسی است */
+@counter-style fa-numeric {
+  system: numeric;
+  symbols: "۰" "۱" "۲" "۳" "۴" "۵" "۶" "۷" "۸" "۹";
+}
+@counter-style dash {
+  system: cyclic;
+  symbols: "–";
+  suffix: " ";
+}
+@counter-style check {
+  system: cyclic;
+  symbols: "✓";
+  suffix: " ";
+}
+html[lang="fa"] .admin-article-editor .tiptap ol,
+html[lang="fa"] .blog-article-html ol {
+  list-style-type: fa-numeric;
+}
 .admin-article-editor .tiptap blockquote {
   margin: 0.75rem 0;
   border-inline-start: 3px solid var(--color-accent);

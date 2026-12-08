@@ -154,7 +154,8 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
         "src", "width", "height", "frameborder", "allow", "allowfullscreen",
         "loading", "title", "class",
       ],
-      ul: ["data-type"],
+      ul: ["data-type", "style"],
+      ol: ["style", "start", "type"],
       li: ["data-type", "data-checked"],
       // چک‌باکس چک‌لیست‌ها فقط نمایشی (غیرفعال) است
       input: ["type", "checked", "disabled"],
@@ -172,6 +173,8 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
         "font-size": [/^\d{1,3}px$/],
       },
       img: { width: [/^\d{1,3}%$/] },
+      ul: { "list-style-type": [/^[a-z-]+$/] },
+      ol: { "list-style-type": [/^[a-z-]+$/] },
       col: { width: [/^\d{1,4}px$/] },
       span: {
         color: [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],

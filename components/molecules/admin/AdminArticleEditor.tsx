@@ -5,7 +5,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { Extension, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
-import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { BulletList, OrderedList, TaskItem, TaskList } from "@tiptap/extension-list";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import Image from "@tiptap/extension-image";
 import Highlight from "@tiptap/extension-highlight";
@@ -303,6 +303,24 @@ const VideoEmbed = Node.create({
 /** اندازه‌های فونت ادیتور — مشترک بین لیست انتخاب و دکمه‌های A+/A− */
 const FONT_SIZES = ["12px", "14px", "16px", "18px", "20px", "24px", "30px"] as const;
 
+/** انواع مارکر لیست گلوله‌ای — dash/check با counter-style در globals.css تعریف شده‌اند */
+const BULLET_LIST_STYLES = [
+  { value: "disc", label: "● گلوله" },
+  { value: "circle", label: "○ دایره" },
+  { value: "square", label: "■ مربع" },
+  { value: "dash", label: "– دش" },
+  { value: "check", label: "✓ تیک" },
+] as const;
+
+/** انواع شماره‌گذاری لیست شماره‌دار — fa-numeric اعداد فارسی است */
+const ORDERED_LIST_STYLES = [
+  { value: "fa-numeric", label: "۱ ۲ ۳ فارسی" },
+  { value: "decimal", label: "1 2 3 لاتین" },
+  { value: "lower-alpha", label: "a b c" },
+  { value: "upper-alpha", label: "A B C" },
+  { value: "lower-roman", label: "i ii iii" },
+] as const;
+
 /** ارتفاع خط برای بلوک‌های متنی — در بلاگ با regex محدود سانیتایز می‌شود */
 const LineHeight = Extension.create({
   name: "lineHeight",
@@ -548,6 +566,28 @@ function rtlColumnResizeMouseDown(view: EditorView, event: MouseEvent): boolean 
   return true;
 }
 
+/** استایل مارکر لیست (گلوله‌ای/شماره‌دار) به‌صورت style ذخیره می‌شود */
+const LIST_STYLE_ATTRIBUTE = {
+  listStyle: {
+    default: null,
+    parseHTML: (element: HTMLElement) => element.style.listStyleType || null,
+    renderHTML: (attributes: Record<string, unknown>) =>
+      attributes.listStyle ? { style: `list-style-type: ${attributes.listStyle}` } : {},
+  },
+};
+
+const StyledBulletList = BulletList.extend({
+  addAttributes() {
+    return { ...this.parent?.(), ...LIST_STYLE_ATTRIBUTE };
+  },
+});
+
+const StyledOrderedList = OrderedList.extend({
+  addAttributes() {
+    return { ...this.parent?.(), ...LIST_STYLE_ATTRIBUTE };
+  },
+});
+
 const COPY_ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const COPIED_ICON =
@@ -649,8 +689,15 @@ export function AdminArticleEditor({
     extensions: [
       // همهٔ بلوک‌های پایه (بولد…لیست‌ها…لینک) از StarterKit؛ تیتر فقط H2..H4
       // چون H1 عنوان خود مقاله است
-      StarterKit.configure({ heading: { levels: [2, 3, 4] }, codeBlock: false }),
+      StarterKit.configure({
+        heading: { levels: [2, 3, 4] },
+        codeBlock: false,
+        bulletList: false,
+        orderedList: false,
+      }),
       ArticleCodeBlock,
+      StyledBulletList,
+      StyledOrderedList,
       Placeholder.configure({ placeholder: placeholder ?? "" }),
       TaskList,
       TaskItem.configure({ nested: true }),
@@ -743,6 +790,29 @@ export function AdminArticleEditor({
       editor.chain().focus().setFontSize(`${next}px`).run();
     },
     [editor]
+  );
+
+  /** انتخاب نوع لیست: همان استایل دوباره => حذف لیست، وگرنه تبدیل/ساخت لیست با استایل */
+  const applyListStyle = useCallback(
+    (type: "bulletList" | "orderedList", style: string) => {
+      if (!editor) return;
+      const isActive = editor.isActive(type);
+      const currentStyle = (editor.getAttributes(type).listStyle as string | null) ?? null;
+      if (isActive && currentStyle === style) {
+        if (type === "bulletList") editor.chain().focus().toggleBulletList().run();
+        else editor.chain().focus().toggleOrderedList().run();
+        return;
+      }
+      const chain = editor.chain().focus();
+      if (type === "bulletList") {
+        if (!isActive) chain.toggleBulletList();
+        chain.updateAttributes("bulletList", { listStyle: style }).run();
+      } else {
+        if (!isActive) chain.toggleOrderedList();
+        chain.updateAttributes("orderedList", { listStyle: style }).run();
+      }
+    },
+    [editor],
   );
 
   const addVideo = useCallback(() => {
@@ -870,17 +940,23 @@ export function AdminArticleEditor({
             />
           </ToolbarGroup>
           <ToolbarGroup>
-            <ToolbarButton
-              label={<EditorIcon name="bulletList" />}
-              title="گلوله‌ای"
+            <ToolbarDropdown
+              icon={<EditorIcon name="bulletList" />}
+              title="لیست گلوله‌ای"
+              hideValue
               active={editor.isActive("bulletList")}
-              onClick={() => editor.chain().focus().toggleBulletList().run()}
+              value={(editor.getAttributes("bulletList").listStyle as string) ?? "disc"}
+              options={BULLET_LIST_STYLES}
+              onChange={(value) => applyListStyle("bulletList", value)}
             />
-            <ToolbarButton
-              label={<EditorIcon name="orderedList" />}
-              title="شماره‌دار"
+            <ToolbarDropdown
+              icon={<EditorIcon name="orderedList" />}
+              title="لیست شماره‌دار"
+              hideValue
               active={editor.isActive("orderedList")}
-              onClick={() => editor.chain().focus().toggleOrderedList().run()}
+              value={(editor.getAttributes("orderedList").listStyle as string) ?? "fa-numeric"}
+              options={ORDERED_LIST_STYLES}
+              onChange={(value) => applyListStyle("orderedList", value)}
             />
             <ToolbarButton
               label={<EditorIcon name="taskList" />}
@@ -1524,12 +1600,16 @@ function ToolbarDropdown({
   value,
   options,
   onChange,
+  hideValue = false,
+  active = false,
 }: {
   icon?: ReactNode;
   title: string;
   value: string;
   options: readonly ToolbarOption[];
   onChange: (value: string) => void;
+  hideValue?: boolean;
+  active?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -1542,10 +1622,10 @@ function ToolbarDropdown({
         aria-expanded={open}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setOpen((prev) => !prev)}
-        className={`${TOOLBAR_BUTTON_CLASS} min-w-16 gap-1 ${open ? TOOLBAR_BUTTON_ACTIVE_CLASS : "bg-gray-200 dark:bg-white/10"}`}
+        className={`${TOOLBAR_BUTTON_CLASS} gap-1 ${hideValue ? "min-w-6" : "min-w-16"} ${open || active ? TOOLBAR_BUTTON_ACTIVE_CLASS : "bg-gray-200 dark:bg-white/10"}`}
       >
         {icon}
-        <span className="min-w-3 text-center text-[11px]">{value}</span>
+        {!hideValue && <span className="min-w-3 text-center text-[11px]">{value}</span>}
         <EditorIcon
           name="chevronDown"
           className={`h-3 w-3 transition-transform ${open ? "rotate-180" : ""}`}
