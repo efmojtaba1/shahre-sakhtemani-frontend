@@ -1754,7 +1754,6 @@ export function AdminArticleEditor({
               <ToolbarDropdown
                 icon={<EditorIcon name="lineHeight" />}
                 title="ارتفاع خط"
-                hideValue
                 value={String(editor.getAttributes(textBlockType).lineHeight ?? "1.5")}
                 options={["1", "1.25", "1.5", "1.75", "2", "2.5"]}
                 onChange={(value) =>
@@ -1768,7 +1767,7 @@ export function AdminArticleEditor({
                 onClick={() => toggleSpace("before")}
               />
             </div>
-            <div className="flex items-center gap-0.5">
+            <div className="flex items-center justify-between gap-0.5">
               <ToolbarButton
                 label={<EditorIcon name="alignJustify" />}
                 title="هم‌تراز (Justify)"
