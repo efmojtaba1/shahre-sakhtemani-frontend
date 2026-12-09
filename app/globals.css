@@ -1795,6 +1795,33 @@ html.dark .admin-article-editor .tiptap blockquote {
 .blog-article-html ol:has(> li > p):not(:has(> li > p:not([style*="text-align: center"]))) {
   padding-inline-start: 0;
 }
+/* چپ‌چین در بافت راست‌به‌چپ / راست‌چین در بافت چپ‌به‌راست: مارکر هم به همان سمت متن برود
+   (مثل اینکه جهت متن با ترازبندی عوض شود) */
+.admin-article-editor .tiptap li:has(> p[style*="text-align: left"]):dir(rtl),
+.blog-article-html li:has(> p[style*="text-align: left"]):dir(rtl) {
+  direction: ltr;
+  list-style-position: inside;
+  text-align: left;
+}
+.admin-article-editor .tiptap li:has(> p[style*="text-align: right"]):dir(ltr),
+.blog-article-html li:has(> p[style*="text-align: right"]):dir(ltr) {
+  direction: rtl;
+  list-style-position: inside;
+  text-align: right;
+}
+.admin-article-editor .tiptap li:has(> p[style*="text-align: left"]):dir(rtl) > p,
+.blog-article-html li:has(> p[style*="text-align: left"]):dir(rtl) > p,
+.admin-article-editor .tiptap li:has(> p[style*="text-align: right"]):dir(ltr) > p,
+.blog-article-html li:has(> p[style*="text-align: right"]):dir(ltr) > p {
+  display: inline;
+}
+/* چک‌لیست: مربع/تیک هم از سمت متن چیده شود */
+.admin-article-editor .tiptap ul[data-type="taskList"] li:has(> div > p[style*="text-align: left"]):dir(rtl),
+.blog-article-html ul[data-type="taskList"] li:has(> div > p[style*="text-align: left"]):dir(rtl),
+.admin-article-editor .tiptap ul[data-type="taskList"] li:has(> div > p[style*="text-align: right"]):dir(ltr),
+.blog-article-html ul[data-type="taskList"] li:has(> div > p[style*="text-align: right"]):dir(ltr) {
+  flex-direction: row-reverse;
+}
 /* چک‌لیست: مربع/تیک هم با متن وسط‌چین شود */
 .admin-article-editor .tiptap ul[data-type="taskList"] li:has(> div > p[style*="text-align: center"]),
 .blog-article-html ul[data-type="taskList"] li:has(> div > p[style*="text-align: center"]) {

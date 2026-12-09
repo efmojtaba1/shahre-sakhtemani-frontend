@@ -84,6 +84,11 @@ const PREVIEW_STYLES = `
   .article ul:has(> li > p):not(:has(> li > p:not([style*="text-align: center"]))),
   .article ol:has(> li > p):not(:has(> li > p:not([style*="text-align: center"]))) { padding-inline-start: 0; }
   .article ul[data-type="taskList"] li:has(> div > p[style*="text-align: center"]) { justify-content: center; }
+  .article li:has(> p[style*="text-align: left"]):dir(rtl) { direction: ltr; list-style-position: inside; text-align: left; }
+  .article li:has(> p[style*="text-align: right"]):dir(ltr) { direction: rtl; list-style-position: inside; text-align: right; }
+  .article li:has(> p[style*="text-align: left"]):dir(rtl) > p, .article li:has(> p[style*="text-align: right"]):dir(ltr) > p { display: inline; }
+  .article ul[data-type="taskList"] li:has(> div > p[style*="text-align: left"]):dir(rtl),
+  .article ul[data-type="taskList"] li:has(> div > p[style*="text-align: right"]):dir(ltr) { flex-direction: row-reverse; }
   .article ul[data-type="taskList"] li:has(> div > p[style*="text-align: center"]) > div { flex: 0 1 auto; }
   .article details { border: 1px solid #c9c9e2; border-radius: 12px; padding: .5rem .75rem; margin: .75rem 0; }
   .article summary { cursor: pointer; font-weight: 700; color: #303042; }
