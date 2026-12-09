@@ -50,7 +50,11 @@ function PercentField({
   const shown = locale === "fa" ? toPersianDigits(display) : display;
   /** هنگام تایپ، علامت ٪ کنار عدد نمی‌ماند تا تایپ راحت باشد */
   const withUnit = draft === null && shown ? `${shown}٪` : shown;
-  const step = (delta: number) => onChange(Math.min(100, Math.max(1, (value ?? 50) + delta)));
+  const step = (delta: number) => {
+    // پیش‌نویس تایپ‌شده کنار برود تا عدد جدید همان لحظه در فیلد دیده شود
+    setDraft(null);
+    onChange(Math.min(100, Math.max(1, (value ?? 50) + delta)));
+  };
   return (
     <span className={`relative col-span-2 flex h-6 w-[3.125rem] min-w-0 items-center ${className}`} title={ariaLabel}>
       <input
@@ -81,7 +85,7 @@ function PercentField({
           tabIndex={-1}
           aria-label="افزایش درصد"
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => step(5)}
+          onClick={() => step(1)}
           className="flex flex-1 items-center justify-center rounded-[2px] text-zinc-400 hover:bg-gray-200/70 hover:text-zinc-600 dark:hover:bg-white/10"
         >
           <svg viewBox="0 0 10 6" className="h-[5px] w-[7px]" aria-hidden="true">
@@ -93,7 +97,7 @@ function PercentField({
           tabIndex={-1}
           aria-label="کاهش درصد"
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => step(-5)}
+          onClick={() => step(-1)}
           className="flex flex-1 items-center justify-center rounded-[2px] text-zinc-400 hover:bg-gray-200/70 hover:text-zinc-600 dark:hover:bg-white/10"
         >
           <svg viewBox="0 0 10 6" className="h-[5px] w-[7px]" aria-hidden="true">
