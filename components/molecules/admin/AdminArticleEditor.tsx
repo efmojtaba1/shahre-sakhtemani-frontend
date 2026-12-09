@@ -2050,9 +2050,36 @@ export function AdminArticleEditor({
                     .chain()
                     .focus()
                     .updateAttributes(cellType, { verticalAlign, textAlign })
-                    // ترازبندی افقی پاراگراف داخل خانه هم بازنویسی شود، وگرنه استایل خود پاراگراف
-                    // (از نوار ابزار اصلی) بر ترازبندی خانه اولویت می‌گیرد و تغییر دیده نمی‌شود
-                    .setTextAlign(textAlign as "left" | "center" | "right")
+                    // ترازبندی افقی همهٔ پاراگراف‌های داخل خانه هم بازنویسی شود، وگرنه استایل
+                    // خود پاراگراف بر ترازبندی خانه اولویت می‌گیرد و تغییر دیده نمی‌شود؛
+                    // با ذخیره روی پاراگراف، حتی اگر نما استایل خانه را بازسازی کند ترازبندی نمی‌پرد
+                    .command(({ tr }) => {
+                      const { selection } = tr;
+                      const ranges: [number, number][] = [];
+                      if (selection instanceof CellSelection) {
+                        selection.forEachCell((cell, pos) => {
+                          ranges.push([pos + 1, pos + 1 + cell.content.size]);
+                        });
+                      } else {
+                        const { $from } = selection;
+                        for (let depth = $from.depth; depth > 0; depth -= 1) {
+                          const name = $from.node(depth).type.name;
+                          if (name === "tableCell" || name === "tableHeader") {
+                            ranges.push([$from.start(depth), $from.end(depth)]);
+                            break;
+                          }
+                        }
+                      }
+                      if (!ranges.length) return false;
+                      for (const [from, to] of ranges) {
+                        tr.doc.nodesBetween(from, to, (node, pos) => {
+                          if (node.isTextblock) {
+                            tr.setNodeMarkup(pos, undefined, { ...node.attrs, textAlign });
+                          }
+                        });
+                      }
+                      return true;
+                    })
                     .run()
                 }
               />
