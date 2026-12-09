@@ -1394,9 +1394,11 @@ html[lang="fa"] .blog-article-html ol {
   list-style-type: fa-numeric;
 }
 .admin-article-editor .tiptap blockquote {
+  --quote-bar: 3px;
+  --quote-pad: 0.75rem;
   margin: 0.75rem 0;
-  border-inline-start: 3px solid var(--color-accent);
-  padding-inline-start: 0.75rem;
+  border-inline-start: var(--quote-bar) solid var(--color-accent);
+  padding-inline-start: var(--quote-pad);
   color: var(--color-ink-secondary);
 }
 .admin-article-editor .tiptap a {
@@ -1451,10 +1453,25 @@ html.dark .admin-article-editor .tiptap blockquote {
   margin-bottom: 0.375rem;
 }
 .blog-article-html blockquote {
+  --quote-bar: 4px;
+  --quote-pad: 1rem;
   margin: 0 0 1.25rem;
-  border-inline-start: 4px solid var(--color-accent);
-  padding-inline-start: 1rem;
+  border-inline-start: var(--quote-bar) solid var(--color-accent);
+  padding-inline-start: var(--quote-pad);
   color: var(--color-ink-secondary);
+}
+/* نوار نقل قول با تراز صریح چپ/راست متن جابه‌جا می‌شود؛ وسط‌چین سمت جهت بلوک می‌ماند */
+:is(.admin-article-editor .tiptap, .blog-article-html) blockquote:has(> p[style*="text-align: left"]) {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+  border-left: var(--quote-bar) solid var(--color-accent);
+  padding-left: var(--quote-pad);
+}
+:is(.admin-article-editor .tiptap, .blog-article-html) blockquote:has(> p[style*="text-align: right"]) {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+  border-right: var(--quote-bar) solid var(--color-accent);
+  padding-right: var(--quote-pad);
 }
 .blog-article-html a {
   color: var(--color-brand);

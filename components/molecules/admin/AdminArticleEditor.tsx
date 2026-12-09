@@ -1545,6 +1545,8 @@ export function AdminArticleEditor({
         .updateAttributes("bulletList", { dir: next })
         .updateAttributes("orderedList", { dir: next });
     }
+    // نوار عمودی نقل قول تابع جهت خود blockquote است، نه پاراگراف داخلش
+    if (editor.isActive("blockquote")) chain.updateAttributes("blockquote", { dir: next });
     if (effectiveAlign === "left" || effectiveAlign === "right") {
       chain.setTextAlign(next === "rtl" ? "right" : "left");
     }
