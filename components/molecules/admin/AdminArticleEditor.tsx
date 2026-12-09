@@ -1712,10 +1712,10 @@ export function AdminArticleEditor({
             />
             <span className="flex items-center">
               <ToolbarButton
-                label={<EditorIcon name="code" />}
-                title="کد"
-                active={editor.isActive("code")}
-                onClick={() => editor.chain().focus().toggleCode().run()}
+                label={<EditorIcon name="codeBlock" />}
+                title="بلوک کد"
+                active={editor.isActive("codeBlock")}
+                onClick={() => editor.chain().focus().toggleCodeBlock().run()}
               />
               <ToolbarButton
                 label={<Icon name="subscript" />}
@@ -1763,10 +1763,37 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().toggleBlockquote().run()}
             />
             <ToolbarButton
-              label={<EditorIcon name="codeBlock" />}
-              title="بلوک کد"
-              active={editor.isActive("codeBlock")}
-              onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+              label={<EditorIcon name="accordion" />}
+              title={editor.isActive("details") ? "حذف آکاردئون" : "آکاردئون"}
+              active={editor.isActive("details")}
+              onClick={() => {
+                if (editor.isActive("details")) {
+                  editor.chain().focus().unsetDetails().run();
+                  return;
+                }
+                editor.chain().focus().setDetails().run();
+                const { $from } = editor.state.selection;
+                for (let depth = $from.depth; depth > 0; depth -= 1) {
+                  const details = $from.node(depth);
+                  if (details.type.name !== "details") continue;
+                  const detailsPos = $from.before(depth);
+                  const contentPos = detailsPos + details.child(0).nodeSize + 2;
+                  const dom = editor.view.nodeDOM(detailsPos);
+                  if (dom instanceof HTMLElement) {
+                    const toggle = dom.querySelector(":scope > button");
+                    if (toggle instanceof HTMLElement && !dom.classList.contains("is-open")) {
+                      toggle.click();
+                    }
+                  }
+                  const { state } = editor;
+                  editor
+                    .chain()
+                    .focus()
+                    .setTextSelection(Selection.near(state.doc.resolve(contentPos), 1))
+                    .run();
+                  break;
+                }
+              }}
             />
             <ToolbarButton
               label={<EditorIcon name="horizontalRule" />}
@@ -1865,39 +1892,6 @@ export function AdminArticleEditor({
                 }
               />
             )}
-            <ToolbarButton
-              label={<EditorIcon name="accordion" />}
-              title={editor.isActive("details") ? "حذف آکاردئون" : "آکاردئون"}
-              active={editor.isActive("details")}
-              onClick={() => {
-                if (editor.isActive("details")) {
-                  editor.chain().focus().unsetDetails().run();
-                  return;
-                }
-                editor.chain().focus().setDetails().run();
-                const { $from } = editor.state.selection;
-                for (let depth = $from.depth; depth > 0; depth -= 1) {
-                  const details = $from.node(depth);
-                  if (details.type.name !== "details") continue;
-                  const detailsPos = $from.before(depth);
-                  const contentPos = detailsPos + details.child(0).nodeSize + 2;
-                  const dom = editor.view.nodeDOM(detailsPos);
-                  if (dom instanceof HTMLElement) {
-                    const toggle = dom.querySelector(":scope > button");
-                    if (toggle instanceof HTMLElement && !dom.classList.contains("is-open")) {
-                      toggle.click();
-                    }
-                  }
-                  const { state } = editor;
-                  editor
-                    .chain()
-                    .focus()
-                    .setTextSelection(Selection.near(state.doc.resolve(contentPos), 1))
-                    .run();
-                  break;
-                }
-              }}
-            />
           </ToolbarGroup>
           <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 p-1 dark:border-white/5">
             <div className="flex items-center justify-start gap-0.5">
