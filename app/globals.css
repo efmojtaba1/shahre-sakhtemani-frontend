@@ -1473,6 +1473,11 @@ html.dark .admin-article-editor .tiptap blockquote {
   border-right: var(--quote-bar) solid var(--color-accent);
   padding-right: var(--quote-pad);
 }
+/* وسط‌چین: نوار متقارن در دو طرف تا متن وسط‌چین متعادل بماند */
+:is(.admin-article-editor .tiptap, .blog-article-html) blockquote:has(> p[style*="text-align: center"]) {
+  border-inline: var(--quote-bar) solid var(--color-accent);
+  padding-inline: var(--quote-pad);
+}
 .blog-article-html a {
   color: var(--color-brand);
   text-decoration: underline;
