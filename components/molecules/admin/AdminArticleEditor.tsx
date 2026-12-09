@@ -525,6 +525,40 @@ const TabIndent = Extension.create({
   },
 });
 
+/**
+ * ارقام هنگام تایپ: مرورگر زبان کیبورد را نمی‌بیند، پس متن اطراف مکان‌نما ملاک است:
+ * در سایت فارسی، اگر نزدیک‌ترین حرف قبل از مکان‌نما فارسی باشد (کیبورد کاربر فارسی است)
+ * ارقام انگلیسی تایپ‌شده فارسی درج می‌شوند؛ در متن انگلیسی ارقام انگلیسی می‌مانند و
+ * داخل بلوک کد هرگز تبدیل نمی‌شوند.
+ */
+const DigitStyle = Extension.create<{ getLocale: () => string }>({
+  name: "digitStyle",
+  addOptions() {
+    return { getLocale: () => "fa" };
+  },
+  addProseMirrorPlugins() {
+    const getLocale = this.options.getLocale;
+    return [
+      new Plugin({
+        props: {
+          handleTextInput(view, from, to, text) {
+            if (getLocale() !== "fa") return false;
+            if (!/^[0-9]+$/.test(text)) return false;
+            const { $from } = view.state.selection;
+            if ($from.parent.type.name === "codeBlock") return false;
+            const before = $from.parent.textBetween(0, $from.parentOffset, undefined, "\ufffc");
+            const letter = [...before].reverse().find((ch) => /\p{L}/u.test(ch));
+            if (!letter || !/[\u0600-\u06ff]/u.test(letter)) return false;
+            const persian = text.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+            view.dispatch(view.state.tr.insertText(persian, from, to));
+            return true;
+          },
+        },
+      }),
+    ];
+  },
+});
+
 /** زیرنویس و بالانویس متنی (sub/sup) که همدیگر را حذف می‌کنند */
 const Subscript = Mark.create({
   name: "subscript",
@@ -1241,6 +1275,8 @@ export function AdminArticleEditor({
   const [initialContent] = useState(() =>
     mergeInlineCodeLines(isArticleHtml(value) ? value : articleMarkdownToHtml(value))
   );
+  /** زبان فعلی برای اکستنشن‌های ساخته‌شده یک‌باره (پنل ادمین همیشه فارسی است) */
+  const { locale } = useLocale();
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
@@ -1297,6 +1333,7 @@ export function AdminArticleEditor({
       TextAlign.configure({ types: ["heading", "paragraph", "codeBlock"] }),
       // آخر لیست تا شورت‌کات تبش برتب و لیست اولویت بگیرد (رفتارشان را خودش صدا می‌زند)
       TabIndent,
+      DigitStyle.configure({ getLocale: () => locale }),
     ],
     content: initialContent,
     editorProps: {
