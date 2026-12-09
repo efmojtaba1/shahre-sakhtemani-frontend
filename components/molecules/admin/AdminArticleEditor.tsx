@@ -371,10 +371,9 @@ const VideoEmbed = Node.create({
         poster.replaceWith(iframe);
       });
 
-      /** دسته‌های تغییر عرض در چهار گوشهٔ قاب — هر جا روی قاب، حتی هنگام پخش */
-      appendResizeHandles(
+      /** تغییر عرض از گوشه‌های خود قاب ویدیو (نشانگر مورب دو جهته، بدون مربع دسته) */
+      attachCornerResize(
         dom,
-        "video-embed-resize",
         editor,
         () => (typeof getPos === "function" ? getPos() : undefined),
         () => currentNode.attrs
@@ -590,19 +589,63 @@ const EMOJI_PICKER = [
   "⛽", "🪵", "🚿", "🔌",
 ] as const;
 
-/** کشیدن گوشهٔ تصویر/ویدیو برای تغییر عرض (درصد از عرض ستون ادیتور) */
-function attachWidthResize(
-  handle: HTMLElement,
+/** ناحیهٔ گوشهٔ قاب (px) که وقتی موس داخلش می‌رود نشانگر دو جهته می‌شود */
+const RESIZE_CORNER_ZONE = 16;
+
+/**
+ * اگر موس نزدیک یکی از چهار گوشهٔ قاب باشد، جهت کشیدن (چپ/راست) و نشانگر مورب همان گوشه
+ * را برمی‌گرداند: بالا-چپ و پایین-راست ۱۳۵ درجه (nwse)، بالا-راست و پایین-چپ ۴۵ درجه (nesw).
+ */
+function resizeCornerAt(
+  frame: HTMLElement,
+  event: MouseEvent
+): { side: "left" | "right"; cursor: string } | null {
+  const rect = frame.getBoundingClientRect();
+  const nearX =
+    event.clientX - rect.left <= RESIZE_CORNER_ZONE
+      ? "left"
+      : rect.right - event.clientX <= RESIZE_CORNER_ZONE
+        ? "right"
+        : null;
+  if (!nearX) return null;
+  const nearTop = event.clientY - rect.top <= RESIZE_CORNER_ZONE;
+  const nearBottom = rect.bottom - event.clientY <= RESIZE_CORNER_ZONE;
+  if (!nearTop && !nearBottom) return null;
+  const diagonal = (nearX === "left") === nearTop ? "nwse-resize" : "nesw-resize";
+  return { side: nearX, cursor: diagonal };
+}
+
+/**
+ * تغییر عرض با کشیدن از گوشه‌های خود قاب (بدون مربع دسته روی تصویر):
+ * نزدیک هر گوشه نشانگر مورب همان گوشه و از هر گوشه مثل ورد/فتوشاپ قابل کشیدن است.
+ */
+function attachCornerResize(
   frame: HTMLElement,
   editor: { view: EditorView },
   getPos: () => number | undefined,
-  getAttrs: () => Record<string, unknown>,
-  side: "left" | "right" = "right"
+  getAttrs: () => Record<string, unknown>
 ) {
-  handle.addEventListener("pointerdown", (event) => {
+  let dragging = false;
+
+  frame.addEventListener("pointermove", (event) => {
+    if (dragging) return;
+    frame.style.cursor = resizeCornerAt(frame, event)?.cursor ?? "";
+  });
+
+  frame.addEventListener("pointerleave", () => {
+    if (dragging) return;
+    frame.style.cursor = "";
+  });
+
+  frame.addEventListener("pointerdown", (event) => {
+    const corner = resizeCornerAt(frame, event);
+    if (!corner) return;
+    const side = corner.side;
     event.preventDefault();
     event.stopPropagation();
-    handle.setPointerCapture(event.pointerId);
+    dragging = true;
+    frame.style.cursor = corner.cursor;
+    frame.setPointerCapture(event.pointerId);
     const container = editor.view.dom;
     const containerStyle = getComputedStyle(container);
     const containerWidth =
@@ -613,12 +656,14 @@ function attachWidthResize(
     const startX = event.clientX;
     let percent = Math.round((startWidth / containerWidth) * 100);
     const onMove = (moveEvent: PointerEvent) => {
-      /** سمت فیزیکی دسته تعیین می‌کند کشیدن به کدام جهت عرض را زیاد کند */
+      /** سمت فیزیکی گوشه تعیین می‌کند کشیدن به کدام جهت عرض را زیاد کند */
       const delta = side === "left" ? startX - moveEvent.clientX : moveEvent.clientX - startX;
       percent = Math.min(100, Math.max(10, Math.round(((startWidth + delta) / containerWidth) * 100)));
       frame.style.width = `${percent}%`;
     };
     const onUp = () => {
+      dragging = false;
+      frame.style.cursor = "";
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       const pos = getPos();
@@ -633,30 +678,6 @@ function attachWidthResize(
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   });
-}
-
-/** چهار گوشهٔ قاب برای تغییر عرض — نشانگر دو جهته و درگ از هر گوشه (مثل ورد/فتوشاپ) */
-const RESIZE_CORNERS = [
-  { corner: "nw", side: "left" },
-  { corner: "ne", side: "right" },
-  { corner: "sw", side: "left" },
-  { corner: "se", side: "right" },
-] as const;
-
-function appendResizeHandles(
-  frame: HTMLElement,
-  className: string,
-  editor: { view: EditorView },
-  getPos: () => number | undefined,
-  getAttrs: () => Record<string, unknown>
-) {
-  for (const { corner, side } of RESIZE_CORNERS) {
-    const handle = document.createElement("span");
-    handle.className = `${className} is-${corner}`;
-    handle.setAttribute("aria-hidden", "true");
-    frame.append(handle);
-    attachWidthResize(handle, frame, editor, getPos, getAttrs, side);
-  }
 }
 
 /** تصویر با عرض اختیاری (درصد) و دستهٔ کشیدن گوشه — در بلاگ به width تبدیل می‌شود */
@@ -689,9 +710,8 @@ const ResizableImage = Image.extend({
       };
       applyAttrs();
 
-      appendResizeHandles(
+      attachCornerResize(
         wrap,
-        "image-resize-handle",
         editor,
         () => (typeof getPos === "function" ? getPos() : undefined),
         () => currentNode.attrs
