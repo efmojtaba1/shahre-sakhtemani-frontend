@@ -26,8 +26,8 @@ import { normalizeAmountDigits, toPersianDigits } from "@/lib/i18n/format";
 import { EditorIcon } from "./ArticleEditorIcons";
 
 /**
- * عرض درصدی تصویر/ویدیو: هم‌اندازهٔ خانهٔ دکمه‌اش و کوتاه‌تر از ردیف گرید (ارتفاع گروه زیاد نمی‌شود).
- * ارقام با زبان فارسی فارسی می‌شوند و فلش‌های کم/زیاد در حالت عادی پس‌زمینه ندارند.
+ * عرض درصدی تصویر/ویدیو: هماندازهٔ خانهٔ دکمه‌اش، عدد با علامت درصد و مثلث‌های کوچک کم/زیاد
+ * که کمی از لبه فاصله دارند. عدد کمی به سمت راست (دور از مثلث‌ها) و کمی درشت‌تر و بولد است.
  */
 function PercentField({
   value,
@@ -42,6 +42,9 @@ function PercentField({
   /** عدد در حال تایپ - تا بِلر کردن همان چیزی که ذخیره شد نمایش داده نشود */
   const [draft, setDraft] = useState<string | null>(null);
   const display = draft ?? (value ? String(value) : "");
+  const shown = locale === "fa" ? toPersianDigits(display) : display;
+  /** هنگام تایپ، علامت ٪ کنار عدد نمی‌ماند تا تایپ راحت باشد */
+  const withUnit = draft === null && shown ? `${shown}٪` : shown;
   const step = (delta: number) => onChange(Math.min(100, Math.max(10, (value ?? 50) + delta)));
   return (
     <span className="relative col-span-2 flex h-6 w-[3.125rem] min-w-0 items-center" title={ariaLabel}>
@@ -50,8 +53,9 @@ function PercentField({
         inputMode="numeric"
         aria-label={ariaLabel}
         placeholder="٪"
-        className="h-6 w-full min-w-0 rounded border border-gray-200 bg-transparent px-0.5 pe-[11px] text-center text-[10px] leading-none text-zinc-600 dark:border-white/10 dark:text-gray-300"
-        value={locale === "fa" ? toPersianDigits(display) : display}
+        className="h-6 w-full min-w-0 rounded border border-gray-200 bg-transparent ps-0.5 pe-[15px] text-center text-[11px] font-semibold leading-none text-zinc-600 dark:border-white/10 dark:text-gray-300"
+        value={withUnit}
+        onFocus={() => setDraft(display)}
         onChange={(e) => {
           const latin = normalizeAmountDigits(e.target.value).replace(/\D/g, "").slice(0, 3);
           setDraft(latin);
@@ -60,16 +64,18 @@ function PercentField({
         }}
         onBlur={() => setDraft(null)}
       />
-      <span className="absolute inset-y-0 end-0 flex w-[11px] flex-col">
+      <span className="absolute inset-y-1 end-1 flex w-[7px] flex-col">
         <button
           type="button"
           tabIndex={-1}
           aria-label="افزایش درصد"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => step(5)}
-          className="flex flex-1 items-center justify-center rounded-sm text-zinc-400 hover:bg-gray-200/70 dark:hover:bg-white/10"
+          className="flex flex-1 items-center justify-center rounded-[2px] text-zinc-400 hover:bg-gray-200/70 hover:text-zinc-600 dark:hover:bg-white/10"
         >
-          <EditorIcon name="chevronDown" className="h-2.5 w-2.5 rotate-180" />
+          <svg viewBox="0 0 10 6" className="h-[5px] w-[7px]" aria-hidden="true">
+            <path d="M5 0 10 6H0Z" fill="currentColor" />
+          </svg>
         </button>
         <button
           type="button"
@@ -77,9 +83,11 @@ function PercentField({
           aria-label="کاهش درصد"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => step(-5)}
-          className="flex flex-1 items-center justify-center rounded-sm text-zinc-400 hover:bg-gray-200/70 dark:hover:bg-white/10"
+          className="flex flex-1 items-center justify-center rounded-[2px] text-zinc-400 hover:bg-gray-200/70 hover:text-zinc-600 dark:hover:bg-white/10"
         >
-          <EditorIcon name="chevronDown" className="h-2.5 w-2.5" />
+          <svg viewBox="0 0 10 6" className="h-[5px] w-[7px]" aria-hidden="true">
+            <path d="M5 6 0 0h10Z" fill="currentColor" />
+          </svg>
         </button>
       </span>
     </span>
