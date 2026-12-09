@@ -44,13 +44,13 @@ function PercentField({
   const display = draft ?? (value ? String(value) : "");
   const step = (delta: number) => onChange(Math.min(100, Math.max(10, (value ?? 50) + delta)));
   return (
-    <span className="relative col-span-2 flex h-4 w-[3.125rem] min-w-0 items-center" title={ariaLabel}>
+    <span className="relative col-span-2 flex h-6 w-[3.125rem] min-w-0 items-center" title={ariaLabel}>
       <input
         type="text"
         inputMode="numeric"
         aria-label={ariaLabel}
         placeholder="٪"
-        className="h-4 w-full min-w-0 rounded border border-gray-200 bg-transparent px-0.5 pe-2 text-center text-[9px] leading-none text-zinc-600 dark:border-white/10 dark:text-gray-300"
+        className="h-6 w-full min-w-0 rounded border border-gray-200 bg-transparent px-0.5 pe-[11px] text-center text-[10px] leading-none text-zinc-600 dark:border-white/10 dark:text-gray-300"
         value={locale === "fa" ? toPersianDigits(display) : display}
         onChange={(e) => {
           const latin = normalizeAmountDigits(e.target.value).replace(/\D/g, "").slice(0, 3);
@@ -60,7 +60,7 @@ function PercentField({
         }}
         onBlur={() => setDraft(null)}
       />
-      <span className="absolute inset-y-0 end-0 flex w-[7px] flex-col">
+      <span className="absolute inset-y-0 end-0 flex w-[11px] flex-col">
         <button
           type="button"
           tabIndex={-1}
@@ -69,7 +69,7 @@ function PercentField({
           onClick={() => step(5)}
           className="flex flex-1 items-center justify-center rounded-sm text-zinc-400 hover:bg-gray-200/70 dark:hover:bg-white/10"
         >
-          <EditorIcon name="chevronDown" className="h-1.5 w-1.5 rotate-180" />
+          <EditorIcon name="chevronDown" className="h-2.5 w-2.5 rotate-180" />
         </button>
         <button
           type="button"
@@ -79,7 +79,7 @@ function PercentField({
           onClick={() => step(-5)}
           className="flex flex-1 items-center justify-center rounded-sm text-zinc-400 hover:bg-gray-200/70 dark:hover:bg-white/10"
         >
-          <EditorIcon name="chevronDown" className="h-1.5 w-1.5" />
+          <EditorIcon name="chevronDown" className="h-2.5 w-2.5" />
         </button>
       </span>
     </span>
