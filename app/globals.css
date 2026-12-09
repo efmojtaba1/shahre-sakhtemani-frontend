@@ -1857,7 +1857,7 @@ html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
 }
 .admin-article-editor .tiptap [data-video-embed].is-selected {
   outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
+  outline-offset: 0;
   border-radius: 0.75rem;
 }
 /* تصویر در ادیتور: قاب به اندازهٔ تصویر + دستهٔ کشیدن گوشه برای تغییر عرض */
@@ -1874,7 +1874,7 @@ html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
 }
 .admin-article-editor .tiptap .image-resize-wrap.is-selected {
   outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
+  outline-offset: 0;
   border-radius: 0.75rem;
 }
 .admin-article-editor .tiptap details,
