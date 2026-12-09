@@ -1603,6 +1603,8 @@ export function AdminArticleEditor({
   /** فیلد عرض تصویر/ویدیو هنگام انتخاب محو-محوشو می‌شود */
   const imageField = useFadeMount(!!editor?.isActive("image"));
   const videoField = useFadeMount(!!editor?.isActive("videoEmbed"));
+  /** انتخاب هر عکس یا ویدیو: هر دو آیکون درج محو می‌شوند و فیلد عرض می‌آید */
+  const iconsField = useFadeMount(!(editor?.isActive("image") || editor?.isActive("videoEmbed")));
   /** نوع بلوک متنی فعال — برای فاصله و ارتفاع خط */
   const textBlockType: "heading" | "codeBlock" | "paragraph" = editor?.isActive("heading")
     ? "heading"
@@ -1965,14 +1967,16 @@ export function AdminArticleEditor({
                     if (file) void insertImage(file);
                   }}
                 />
-                {/* هنگام انتخاب تصویر، فیلد عرض جایش را می‌گیرد */}
-                {!imageField.mounted && (
-                  <ToolbarButton
-                    label={<EditorIcon name="image" />}
-                    title="تصویر"
-                    disabled={uploadingImage}
-                    onClick={() => imageInputRef.current?.click()}
-                  />
+                {/* هنگام انتخاب تصویر یا ویدیو، هر دو آیکون محو و فیلد عرض جایش را می‌گیرد */}
+                {iconsField.mounted && (
+                  <span className={`inline-flex transition-opacity duration-150 ${iconsField.visible ? "opacity-100" : "opacity-0"}`}>
+                    <ToolbarButton
+                      label={<EditorIcon name="image" />}
+                      title="تصویر"
+                      disabled={uploadingImage}
+                      onClick={() => imageInputRef.current?.click()}
+                    />
+                  </span>
                 )}
               </>
             )}
@@ -2017,12 +2021,14 @@ export function AdminArticleEditor({
                 </>
               )}
             </span>
-            {!videoField.mounted && (
-              <ToolbarButton
-                label={<EditorIcon name="video" />}
-                title="ویدیو (یوتیوب/آپارات)"
-                onClick={addVideo}
-              />
+            {iconsField.mounted && (
+              <span className={`inline-flex transition-opacity duration-150 ${iconsField.visible ? "opacity-100" : "opacity-0"}`}>
+                <ToolbarButton
+                  label={<EditorIcon name="video" />}
+                  title="ویدیو (یوتیوب/آپارات)"
+                  onClick={addVideo}
+                />
+              </span>
             )}
             {/* همان خانهٔ دکمهٔ ویدیو - عرض/ارتفاع گروه تغییر نمی‌کند تا نوار ابزار یک ردیف بماند */}
             {videoField.mounted && (
@@ -2033,11 +2039,7 @@ export function AdminArticleEditor({
                   Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
                 }
                 onChange={(width) =>
-                  editor
-                    .chain()
-                    .focus()
-                    .updateAttributes("videoEmbed", { width: `${width}%` })
-                    .run()
+                  editor.chain().updateAttributes("videoEmbed", { width: `${width}%` }).run()
                 }
               />
             )}
