@@ -1781,6 +1781,12 @@ html.dark .admin-article-editor .tiptap blockquote {
 .admin-article-editor .tiptap li:has(> p[style*="text-align: center"]),
 .blog-article-html li:has(> p[style*="text-align: center"]) {
   list-style-position: inside;
+  text-align: center;
+}
+/* پاراگراف بلوکی باعث می‌شود مارکر روی خط جدا بیفتد؛ inline شدن، مارکر و متن را در یک خط وسط‌چین می‌کند */
+.admin-article-editor .tiptap li:has(> p[style*="text-align: center"]) > p,
+.blog-article-html li:has(> p[style*="text-align: center"]) > p {
+  display: inline;
 }
 /* اگر همهٔ آیتم‌های لیست وسط‌چین‌اند، تورفتگی لیست هم برداشته شود تا مرکز واقعی باشد */
 .admin-article-editor .tiptap ul:has(> li > p):not(:has(> li > p:not([style*="text-align: center"]))),

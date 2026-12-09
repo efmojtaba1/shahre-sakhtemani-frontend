@@ -79,6 +79,12 @@ const PREVIEW_STYLES = `
   .article table[data-borders~="horizontal"] tr:not(:last-child) > * { border-bottom-width: 0 !important; }
   .article ul[data-type="taskList"] { padding-inline-start: 0; list-style: none; }
   .article ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: .5rem; }
+  .article li:has(> p[style*="text-align: center"]) { list-style-position: inside; text-align: center; }
+  .article li:has(> p[style*="text-align: center"]) > p { display: inline; }
+  .article ul:has(> li > p):not(:has(> li > p:not([style*="text-align: center"]))),
+  .article ol:has(> li > p):not(:has(> li > p:not([style*="text-align: center"]))) { padding-inline-start: 0; }
+  .article ul[data-type="taskList"] li:has(> div > p[style*="text-align: center"]) { justify-content: center; }
+  .article ul[data-type="taskList"] li:has(> div > p[style*="text-align: center"]) > div { flex: 0 1 auto; }
   .article details { border: 1px solid #c9c9e2; border-radius: 12px; padding: .5rem .75rem; margin: .75rem 0; }
   .article summary { cursor: pointer; font-weight: 700; color: #303042; }
   .article details > div[data-type="detailsContent"] { padding-top: .5rem; padding-inline-start: 1.25rem; }
