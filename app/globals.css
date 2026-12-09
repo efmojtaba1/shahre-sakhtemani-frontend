@@ -1818,28 +1818,32 @@ html.dark .admin-article-editor .tiptap td {
 :is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] tr:last-child > * {
   border-block-end-color: transparent;
 }
-:is(.blog-article-html, .admin-article-editor .tiptap) .tableWrapper:has(> table[data-radius])::after {
+/* قاب روی خود جدول می‌نشیند (نه wrapper) تا اگر عرض جدول از ظرف کمتر شد، قاب با جدول کوچک شود */
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] {
+  position: relative;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius]::after {
   content: "";
   position: absolute;
   inset: 0;
   border: 1px solid var(--color-border-default);
-  border-radius: inherit;
+  border-radius: 0.75rem;
   pointer-events: none;
 }
-html.dark :is(.blog-article-html, .admin-article-editor .tiptap) .tableWrapper:has(> table[data-radius])::after {
+html.dark :is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius]::after {
   border-color: rgb(255 255 255 / 0.15);
 }
 /* سمت‌هایی که از بوردر جدول حذف شده‌اند، از قاب گرد هم حذف شوند */
-:is(.blog-article-html, .admin-article-editor .tiptap) .tableWrapper:has(> table[data-radius][data-borders~="top"])::after {
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="top"]::after {
   border-top-width: 0;
 }
-:is(.blog-article-html, .admin-article-editor .tiptap) .tableWrapper:has(> table[data-radius][data-borders~="bottom"])::after {
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="bottom"]::after {
   border-bottom-width: 0;
 }
-:is(.blog-article-html, .admin-article-editor .tiptap) .tableWrapper:has(> table[data-radius][data-borders~="right"])::after {
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="right"]::after {
   border-right-width: 0;
 }
-:is(.blog-article-html, .admin-article-editor .tiptap) .tableWrapper:has(> table[data-radius][data-borders~="left"])::after {
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="left"]::after {
   border-left-width: 0;
 }
 /* جدول: حذف بوردر سمت‌های انتخاب‌شده - راست/چپ بر اساس جهت جدول */
