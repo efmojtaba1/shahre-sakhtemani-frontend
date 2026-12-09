@@ -1791,6 +1791,10 @@ html.dark .admin-article-editor .tiptap td {
   border-radius: 0.75rem;
   overflow: hidden;
 }
+/* بدون حذف margin عمودی جدول، گوشه‌ها داخل ناحیهٔ بریده‌نشده می‌مانند و کرو شدن دیده نمی‌شود */
+:is(.blog-article-html, .admin-article-editor .tiptap) .tableWrapper:has(> table[data-radius]) > table {
+  margin-block: 0;
+}
 :is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] {
   border-radius: 0.75rem;
 }

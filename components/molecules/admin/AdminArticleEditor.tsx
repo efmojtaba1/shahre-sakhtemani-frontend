@@ -2189,6 +2189,21 @@ export function AdminArticleEditor({
                   setCellColor("borderColor", null);
                 }}
               />
+              <ToolbarButton
+                label={<EditorIcon name="borderRadius" />}
+                title="گوشه‌های کرو"
+                active={Boolean(editor.getAttributes("table").borderRadius)}
+                disabled={!inTable}
+                onClick={() =>
+                  editor
+                    .chain()
+                    .focus()
+                    .updateAttributes("table", {
+                      borderRadius: editor.getAttributes("table").borderRadius ? null : "1",
+                    })
+                    .run()
+                }
+              />
             </div>
             <div className="flex items-center justify-start gap-0.5">
               <ToolbarButton
@@ -2322,21 +2337,6 @@ export function AdminArticleEditor({
                   />
                 </label>
               </span>
-              <ToolbarButton
-                label={<EditorIcon name="borderRadius" />}
-                title="گوشه‌های کرو"
-                active={Boolean(editor.getAttributes("table").borderRadius)}
-                disabled={!inTable}
-                onClick={() =>
-                  editor
-                    .chain()
-                    .focus()
-                    .updateAttributes("table", {
-                      borderRadius: editor.getAttributes("table").borderRadius ? null : "1",
-                    })
-                    .run()
-                }
-              />
               <TableBordersPicker
                 value={(editor.getAttributes("table").hiddenBorders as string) ?? ""}
                 disabled={!inTable}
@@ -2640,7 +2640,7 @@ function TableBordersPicker({
           <span
             role="menu"
             aria-label="بوردر جدول"
-            className="absolute end-0 top-full z-40 mt-1 grid grid-cols-3 gap-0.5 rounded-xl border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800"
+            className="absolute end-0 top-full z-40 mt-1 grid w-[4.875rem] grid-cols-3 gap-0 rounded-lg border border-gray-200 bg-white p-0.5 shadow-lg dark:border-white/10 dark:bg-zinc-800"
           >
             {TABLE_BORDER_OPTIONS.map((option) => (
               <button
@@ -2651,11 +2651,13 @@ function TableBordersPicker({
                 aria-pressed={isActive(option.key)}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => toggle(option.key)}
-                className={`flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
-                  isActive(option.key) ? TOOLBAR_BUTTON_ACTIVE_CLASS : ""
+                className={`flex h-6 w-full items-center justify-center rounded transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
+                  isActive(option.key)
+                    ? TOOLBAR_BUTTON_ACTIVE_CLASS
+                    : "text-zinc-500 dark:text-gray-300"
                 }`}
               >
-                <EditorIcon name={option.icon} />
+                <EditorIcon name={option.icon} className="h-4 w-4" />
               </button>
             ))}
           </span>
