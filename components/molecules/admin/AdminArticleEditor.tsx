@@ -216,6 +216,19 @@ const ColoredTable = Table.extend({
           return null;
         },
       },
+      // گوشه‌های کرو و بوردرهای حذف‌شده: data attribute تا در بلاگ هم استایل بگیرند
+      borderRadius: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-radius"),
+        renderHTML: (attributes: Record<string, unknown>) =>
+          attributes.borderRadius ? { "data-radius": "1" } : {},
+      },
+      hiddenBorders: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-borders"),
+        renderHTML: (attributes: Record<string, unknown>) =>
+          attributes.hiddenBorders ? { "data-borders": attributes.hiddenBorders } : {},
+      },
       // یک رندر برای همهٔ استایل‌ها (رنگ پس‌زمینه + موقعیت)
       backgroundColor: {
         default: null,
@@ -2309,6 +2322,32 @@ export function AdminArticleEditor({
                   />
                 </label>
               </span>
+              <ToolbarButton
+                label={<EditorIcon name="borderRadius" />}
+                title="گوشه‌های کرو"
+                active={Boolean(editor.getAttributes("table").borderRadius)}
+                disabled={!inTable}
+                onClick={() =>
+                  editor
+                    .chain()
+                    .focus()
+                    .updateAttributes("table", {
+                      borderRadius: editor.getAttributes("table").borderRadius ? null : "1",
+                    })
+                    .run()
+                }
+              />
+              <TableBordersPicker
+                value={(editor.getAttributes("table").hiddenBorders as string) ?? ""}
+                disabled={!inTable}
+                onChange={(next) =>
+                  editor
+                    .chain()
+                    .focus()
+                    .updateAttributes("table", { hiddenBorders: next || null })
+                    .run()
+                }
+              />
             </div>
           </div>
           <ToolbarGroup>
@@ -2528,6 +2567,104 @@ function CellAlignPicker({
 }
 
 /** گروه ابزارها در دو ردیف، شبیه بخش‌بندی نوار Word */
+/** سمت‌های بوردر جدول که قابل حذف‌اند */
+const TABLE_BORDER_SIDES = ["top", "bottom", "left", "right", "vertical", "horizontal"] as const;
+
+/** آیتم‌های منوی بوردر جدول به همان ترتیب آیکون‌های استاندارد */
+const TABLE_BORDER_OPTIONS = [
+  { key: "border", icon: "border", title: "بوردر کلی" },
+  { key: "top", icon: "borderTop", title: "بوردر بالا" },
+  { key: "vertical", icon: "borderVertical", title: "خطوط عمودی" },
+  { key: "bottom", icon: "borderBottom", title: "بوردر پایین" },
+  { key: "left", icon: "borderLeft", title: "بوردر چپ" },
+  { key: "none", icon: "borderNone", title: "بدون بوردر" },
+  { key: "right", icon: "borderRight", title: "بوردر راست" },
+  { key: "horizontal", icon: "borderHorizontal", title: "خطوط افقی" },
+  { key: "all", icon: "borderAll", title: "همهٔ بوردرها" },
+] as const;
+
+/** منوی حذف/بازگردانی بوردرهای جدول - هر سمت جداگانه قابل انتخاب است */
+function TableBordersPicker({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  /** سمت‌های حذف‌شده با فاصله، مثل «top left» */
+  value: string;
+  onChange: (next: string) => void;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const hidden = new Set(value.split(/\s+/).filter(Boolean));
+  const toggle = (key: string) => {
+    if (key === "all") {
+      onChange("");
+      return;
+    }
+    if (key === "none") {
+      onChange(TABLE_BORDER_SIDES.join(" "));
+      return;
+    }
+    if (key === "border") {
+      onChange(hidden.size ? "" : TABLE_BORDER_SIDES.join(" "));
+      return;
+    }
+    const next = new Set(hidden);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    onChange([...next].join(" "));
+  };
+  const isActive = (key: string) => {
+    if (key === "all") return hidden.size === 0;
+    if (key === "none" || key === "border") return hidden.size === TABLE_BORDER_SIDES.length;
+    return hidden.has(key);
+  };
+  return (
+    <span className="relative">
+      <button
+        type="button"
+        title="بوردر جدول"
+        aria-label="بوردر جدول"
+        aria-haspopup="true"
+        aria-expanded={open}
+        disabled={disabled}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`${TOOLBAR_BUTTON_CLASS} ${open || hidden.size ? TOOLBAR_BUTTON_ACTIVE_CLASS : ""}`}
+      >
+        <EditorIcon name="border" />
+      </button>
+      {open && (
+        <>
+          <span className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <span
+            role="menu"
+            aria-label="بوردر جدول"
+            className="absolute end-0 top-full z-40 mt-1 grid grid-cols-3 gap-0.5 rounded-xl border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-zinc-800"
+          >
+            {TABLE_BORDER_OPTIONS.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                title={option.title}
+                aria-label={option.title}
+                aria-pressed={isActive(option.key)}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => toggle(option.key)}
+                className={`flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
+                  isActive(option.key) ? TOOLBAR_BUTTON_ACTIVE_CLASS : ""
+                }`}
+              >
+                <EditorIcon name={option.icon} />
+              </button>
+            ))}
+          </span>
+        </>
+      )}
+    </span>
+  );
+}
+
 function ToolbarGroup({ children }: { children: ReactNode }) {
   return (
     <div className="grid grid-flow-col grid-rows-2 content-center justify-items-center gap-0.5 rounded-lg border border-gray-100 p-1 dark:border-white/5">

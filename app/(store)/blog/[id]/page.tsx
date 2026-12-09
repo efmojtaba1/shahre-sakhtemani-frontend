@@ -150,7 +150,7 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
       tr: ["style", "class"],
       th: ["colspan", "rowspan", "style"],
       td: ["colspan", "rowspan", "style"],
-      table: ["style"],
+      table: ["style", "data-radius", "data-borders"],
       colgroup: ["span"],
       col: ["span", "width", "style"],
       span: ["style", "data-type", "data-name"],

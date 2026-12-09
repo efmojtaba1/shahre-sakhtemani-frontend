@@ -1779,6 +1779,58 @@ html.dark .admin-article-editor .tiptap td {
   border-color: rgb(255 255 255 / 0.15);
 }
 
+/* جدول: گوشه‌های کرو (دکمهٔ اختیاری نوار ابزار) */
+:is(.blog-article-html, .admin-article-editor .tiptap) .tableWrapper:has(> table[data-radius]) {
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] {
+  border-radius: 0.75rem;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] tr:first-child > *:first-child {
+  border-top-right-radius: 0.75rem;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] tr:first-child > *:last-child {
+  border-top-left-radius: 0.75rem;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] tr:last-child > *:first-child {
+  border-bottom-right-radius: 0.75rem;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] tr:last-child > *:last-child {
+  border-bottom-left-radius: 0.75rem;
+}
+/* جدول: حذف بوردر سمت‌های انتخاب‌شده - راست/چپ بر اساس جهت جدول */
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-borders~="top"] tr:first-child > * {
+  border-top-width: 0 !important;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-borders~="bottom"] tr:last-child > * {
+  border-bottom-width: 0 !important;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-borders~="right"]:dir(rtl) tr > *:first-child {
+  border-right-width: 0 !important;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-borders~="right"]:dir(ltr) tr > *:last-child {
+  border-right-width: 0 !important;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-borders~="left"]:dir(rtl) tr > *:last-child {
+  border-left-width: 0 !important;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-borders~="left"]:dir(ltr) tr > *:first-child {
+  border-left-width: 0 !important;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-borders~="vertical"] tr > *:not(:first-child) {
+  border-right-width: 0 !important;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-borders~="vertical"] tr > *:not(:last-child) {
+  border-left-width: 0 !important;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-borders~="horizontal"] tr:not(:first-child) > * {
+  border-top-width: 0 !important;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-borders~="horizontal"] tr:not(:last-child) > * {
+  border-bottom-width: 0 !important;
+}
+
 /* دکمه‌های ترازبندی: بدون پدینگ افقی تا آیکون بزرگ‌تر دیده شود */
 .admin-article-editor .article-align-row > button {
   padding-inline: 0;
