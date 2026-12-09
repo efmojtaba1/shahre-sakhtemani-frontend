@@ -53,7 +53,7 @@ function PercentField({
         inputMode="numeric"
         aria-label={ariaLabel}
         placeholder="٪"
-        className="h-6 w-full min-w-0 rounded border border-gray-200 bg-transparent ps-0.5 pe-[15px] text-center text-[11px] font-semibold leading-none text-zinc-600 dark:border-white/10 dark:text-gray-300"
+        className="h-6 w-full min-w-0 rounded border border-gray-200 bg-transparent px-[11px] text-center text-[11px] font-semibold leading-none text-zinc-600 dark:border-white/10 dark:text-gray-300"
         value={withUnit}
         onFocus={() => setDraft(display)}
         onChange={(e) => {
