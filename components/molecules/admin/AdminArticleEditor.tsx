@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { Extension, Mark, Node } from "@tiptap/core";
+import { Editor, Extension, Mark, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import { BulletList, OrderedList, TaskItem, TaskList } from "@tiptap/extension-list";
@@ -14,7 +15,7 @@ import { Color } from "@tiptap/extension-color";
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import { Emoji, emojis as emojiItems } from "@tiptap/extension-emoji";
 import TextAlign from "@tiptap/extension-text-align";
-import { NodeSelection, Plugin, Selection } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, PluginKey, Selection } from "@tiptap/pm/state";
 import { CellSelection, TableMap, cellAround, columnResizingPluginKey } from "@tiptap/pm/tables";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import CodeBlock from "@tiptap/extension-code-block";
@@ -23,6 +24,8 @@ import { CODE_COPIED_ICON, CODE_COPY_ICON } from "@/lib/code-copy";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { normalizeAmountDigits, toPersianDigits } from "@/lib/i18n/format";
+import ThreeDot from "react-loading-indicators/ThreeDot";
+import { loaderColor } from "@/lib/loading-indicator";
 import { EditorIcon } from "./ArticleEditorIcons";
 
 /**
@@ -33,10 +36,12 @@ function PercentField({
   value,
   onChange,
   ariaLabel,
+  className = "",
 }: {
   value: number | null;
   onChange: (value: number) => void;
   ariaLabel: string;
+  className?: string;
 }) {
   const { locale } = useLocale();
   /** عدد در حال تایپ - تا بِلر کردن همان چیزی که ذخیره شد نمایش داده نشود */
@@ -47,7 +52,7 @@ function PercentField({
   const withUnit = draft === null && shown ? `${shown}٪` : shown;
   const step = (delta: number) => onChange(Math.min(100, Math.max(1, (value ?? 50) + delta)));
   return (
-    <span className="relative col-span-2 flex h-6 w-[3.125rem] min-w-0 items-center" title={ariaLabel}>
+    <span className={`relative col-span-2 flex h-6 w-[3.125rem] min-w-0 items-center ${className}`} title={ariaLabel}>
       <input
         type="text"
         inputMode="numeric"
@@ -1252,6 +1257,110 @@ const ArticleCodeBlock = CodeBlock.extend({
   },
 });
 
+/**
+ * تبدیل انتخاب چندخطی به یک بلوک کد یکپارچه.
+ * رفتار پیش‌فرض تیپ‌تپ هر پاراگراف را جدا به بلوک کد تبدیل می‌کند (هر خط یک
+ * پس‌زمینه و یک دکمهٔ کپی)؛ اینجا متن کل انتخاب با خط‌جدید در یک بلوک می‌نشیند.
+ */
+function toggleCodeBlockMerged(editor: Editor) {
+  const { state } = editor;
+  const { from, to, empty } = state.selection;
+  let textblocks = 0;
+  // در انتخاب، تصویر/ویدیو/خط افقی نباید با ادغام حذف شوند
+  let hasBlockLeaf = false;
+  state.doc.nodesBetween(from, to, (node) => {
+    if (node.isTextblock) textblocks += 1;
+    else if (node.isLeaf && !node.isText && !node.isInline) hasBlockLeaf = true;
+  });
+  // تک‌خطی، داخل بلوک کد یا جدول، یا همراه با عنصر غیرمتنی: رفتار پیش‌فرض
+  if (
+    empty ||
+    textblocks <= 1 ||
+    hasBlockLeaf ||
+    editor.isActive("codeBlock") ||
+    editor.isActive("table")
+  ) {
+    editor.chain().focus().toggleCodeBlock().run();
+    return;
+  }
+  editor
+    .chain()
+    .focus()
+    .command(({ tr, state: current }) => {
+      const { from: start, to: end } = current.selection;
+      const text = current.doc.textBetween(start, end, "\n", "\n");
+      const codeBlock = current.schema.nodes.codeBlock.create(
+        null,
+        text ? current.schema.text(text) : null,
+      );
+      tr.replaceWith(start, end, codeBlock);
+      tr.setSelection(Selection.near(tr.doc.resolve(start + codeBlock.nodeSize - 1)));
+      return true;
+    })
+    .run();
+}
+
+/** نگه‌داشتن محتوا تا پایان محوشدن، تا خروج هم با ترنزیشن دیده شود */
+function useFadeMount(show: boolean, duration = 150) {
+  const [mounted, setMounted] = useState(show);
+  useEffect(() => {
+    // حذف از درخت بعد از پایان محوشدن؛ setState با تایمر، نه همگام در بدنهٔ افکت
+    const timer = window.setTimeout(() => setMounted(show), show ? 0 : duration);
+    return () => window.clearTimeout(timer);
+  }, [show, duration]);
+  return { mounted: show || mounted, visible: show };
+}
+
+/** مکان نمایش لودر آپلود تصویر در سند — فقط وضعیت رابط کاربری است و ذخیره نمی‌شود */
+const imageUploadPluginKey = new PluginKey<number | null>("imageUpload");
+
+/** لودر سه‌نقطه‌ای همان‌جایی که تصویر درج می‌شود */
+function createUploadLoader() {
+  const host = document.createElement("span");
+  host.className = "image-upload-loader";
+  host.contentEditable = "false";
+  const root = createRoot(host);
+  root.render(<ThreeDot color={loaderColor()} size="small" text="" textColor="" />);
+  (host as HTMLElement & { reactRoot?: Root }).reactRoot = root;
+  return host;
+}
+
+function destroyUploadLoader(node: globalThis.Node) {
+  (node as unknown as HTMLElement & { reactRoot?: Root }).reactRoot?.unmount();
+}
+
+function imageUploadPlugin() {
+  return new Plugin<number | null>({
+    key: imageUploadPluginKey,
+    state: {
+      init: () => null,
+      apply(tr, pos) {
+        const meta = tr.getMeta(imageUploadPluginKey);
+        if (meta !== undefined) return meta;
+        if (pos === null) return null;
+        return tr.mapping.mapResult(pos).deleted ? null : tr.mapping.map(pos);
+      },
+    },
+    props: {
+      decorations(state) {
+        const pos = imageUploadPluginKey.getState(state);
+        if (pos == null) return null;
+        return DecorationSet.create(state.doc, [
+          Decoration.widget(pos, createUploadLoader, { side: -1, destroy: destroyUploadLoader }),
+        ]);
+      },
+    },
+  });
+}
+
+/** افزودن لودر آپلود تصویر به ادیتور */
+const ImageUploadIndicator = Extension.create({
+  name: "imageUploadIndicator",
+  addProseMirrorPlugins() {
+    return [imageUploadPlugin()];
+  },
+});
+
 interface AdminArticleEditorProps {
   /** HTML ادیتور یا مارک‌داون قدیمی — مارک‌داون فقط یک‌بار هنگام باز شدن تبدیل می‌شود */
   value: string;
@@ -1306,6 +1415,7 @@ export function AdminArticleEditor({
         orderedList: false,
       }),
       ArticleCodeBlock,
+      ImageUploadIndicator,
       StyledBulletList,
       StyledOrderedList,
       Placeholder.configure({ placeholder: placeholder ?? "" }),
@@ -1462,14 +1572,24 @@ export function AdminArticleEditor({
   async function insertImage(file: File) {
     if (!editor || !onImageUpload) return;
     setUploadingImage(true);
+    // لودر دقیقاً همان‌جایی که تصویر درج می‌شود نمایش داده می‌شود
+    editor.view.dispatch(
+      editor.state.tr.setMeta(imageUploadPluginKey, editor.state.selection.from),
+    );
     try {
       const url = await onImageUpload(file);
       if (url) editor.chain().focus().setImage({ src: url, alt: file.name }).run();
     } finally {
       setUploadingImage(false);
+      if (!editor.isDestroyed) {
+        editor.view.dispatch(editor.state.tr.setMeta(imageUploadPluginKey, null));
+      }
     }
   }
 
+  /** فیلد عرض تصویر/ویدیو هنگام انتخاب محو-محوشو می‌شود */
+  const imageField = useFadeMount(!!editor?.isActive("image"));
+  const videoField = useFadeMount(!!editor?.isActive("videoEmbed"));
   /** نوع بلوک متنی فعال — برای فاصله و ارتفاع خط */
   const textBlockType: "heading" | "codeBlock" | "paragraph" = editor?.isActive("heading")
     ? "heading"
@@ -1726,7 +1846,7 @@ export function AdminArticleEditor({
                 label={<EditorIcon name="codeBlock" />}
                 title="بلوک کد"
                 active={editor.isActive("codeBlock")}
-                onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+                onClick={() => toggleCodeBlockMerged(editor)}
               />
               <ToolbarButton
                 label={<Icon name="subscript" />}
@@ -1819,7 +1939,7 @@ export function AdminArticleEditor({
               active={editor.isActive("link")}
               onClick={setLink}
             />
-            {onImageUpload && !editor.isActive("image") && (
+            {onImageUpload && (
               <>
                 <input
                   ref={imageInputRef}
@@ -1832,17 +1952,21 @@ export function AdminArticleEditor({
                     if (file) void insertImage(file);
                   }}
                 />
-                <ToolbarButton
-                  label={uploadingImage ? "در حال آپلود…" : <EditorIcon name="image" />}
-                  title="تصویر"
-                  disabled={uploadingImage}
-                  onClick={() => imageInputRef.current?.click()}
-                />
+                {/* هنگام انتخاب تصویر، فیلد عرض جایش را می‌گیرد */}
+                {!imageField.mounted && (
+                  <ToolbarButton
+                    label={<EditorIcon name="image" />}
+                    title="تصویر"
+                    disabled={uploadingImage}
+                    onClick={() => imageInputRef.current?.click()}
+                  />
+                )}
               </>
             )}
             {/* همان خانهٔ دکمهٔ تصویر - عرض/ارتفاع گروه تغییر نمی‌کند تا نوار ابزار یک ردیف بماند */}
-            {editor.isActive("image") && (
+            {imageField.mounted && (
               <PercentField
+                className={`transition-opacity duration-150 ${imageField.visible ? "opacity-100" : "opacity-0"}`}
                 ariaLabel="عرض دلخواه تصویر (درصد)"
                 value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || null}
                 onChange={(width) =>
@@ -1880,7 +2004,7 @@ export function AdminArticleEditor({
                 </>
               )}
             </span>
-            {!editor.isActive("videoEmbed") && (
+            {!videoField.mounted && (
               <ToolbarButton
                 label={<EditorIcon name="video" />}
                 title="ویدیو (یوتیوب/آپارات)"
@@ -1888,8 +2012,9 @@ export function AdminArticleEditor({
               />
             )}
             {/* همان خانهٔ دکمهٔ ویدیو - عرض/ارتفاع گروه تغییر نمی‌کند تا نوار ابزار یک ردیف بماند */}
-            {editor.isActive("videoEmbed") && (
+            {videoField.mounted && (
               <PercentField
+                className={`transition-opacity duration-150 ${videoField.visible ? "opacity-100" : "opacity-0"}`}
                 ariaLabel="عرض دلخواه ویدیو (درصد)"
                 value={
                   Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
