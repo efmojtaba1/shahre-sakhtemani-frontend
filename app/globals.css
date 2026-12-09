@@ -2022,10 +2022,11 @@ html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
   font-weight: 700;
   color: var(--color-ink);
 }
-.admin-article-editor .tiptap details summary:empty::before,
-.admin-article-editor .tiptap details summary:has(> br.ProseMirror-trailingBreak:only-child)::before {
+.admin-article-editor .tiptap details summary:empty::after,
+.admin-article-editor .tiptap details summary:has(> br.ProseMirror-trailingBreak:only-child)::after {
   content: "عنوان آکاردئون";
   color: var(--color-ink-faint);
+  pointer-events: none;
 }
 .admin-article-editor .tiptap details > div[data-type="detailsContent"],
 .blog-article-html details > div[data-type="detailsContent"] {
@@ -2071,10 +2072,11 @@ html.dark .admin-article-editor .tiptap p.is-editor-empty:first-child::before {
 .admin-article-editor .tiptap div[data-type="details"] summary::-webkit-details-marker {
   display: none;
 }
-.admin-article-editor .tiptap div[data-type="details"] summary:empty::before,
-.admin-article-editor .tiptap div[data-type="details"] summary:has(> br.ProseMirror-trailingBreak:only-child)::before {
+.admin-article-editor .tiptap div[data-type="details"] summary:empty::after,
+.admin-article-editor .tiptap div[data-type="details"] summary:has(> br.ProseMirror-trailingBreak:only-child)::after {
   content: "عنوان آکاردئون";
   color: var(--color-ink-faint);
+  pointer-events: none;
 }
 .admin-article-editor .tiptap div[data-type="details"] div[data-type="detailsContent"] {
   padding-inline-start: 1.25rem;
