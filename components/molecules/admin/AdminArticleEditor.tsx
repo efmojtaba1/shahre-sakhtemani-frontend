@@ -59,9 +59,14 @@ function PercentField({
         onFocus={() => setDraft(display)}
         onChange={(e) => {
           const latin = normalizeAmountDigits(e.target.value).replace(/\D/g, "").slice(0, 3);
-          setDraft(latin);
           const number = Number(latin);
-          if (number >= 1) onChange(Math.min(100, number));
+          if (number >= 1) {
+            const clamped = Math.min(100, number);
+            setDraft(String(clamped));
+            onChange(clamped);
+          } else {
+            setDraft(latin);
+          }
         }}
         onBlur={() => setDraft(null)}
       />
@@ -1835,7 +1840,7 @@ export function AdminArticleEditor({
                 ariaLabel="عرض دلخواه تصویر (درصد)"
                 value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || null}
                 onChange={(width) =>
-                  editor.chain().focus().updateAttributes("image", { width: `${width}%` }).run()
+                  editor.chain().updateAttributes("image", { width: `${width}%` }).run()
                 }
               />
             )}
