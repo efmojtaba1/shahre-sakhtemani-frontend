@@ -45,22 +45,23 @@ function PercentField({
   const shown = locale === "fa" ? toPersianDigits(display) : display;
   /** هنگام تایپ، علامت ٪ کنار عدد نمی‌ماند تا تایپ راحت باشد */
   const withUnit = draft === null && shown ? `${shown}٪` : shown;
-  const step = (delta: number) => onChange(Math.min(100, Math.max(10, (value ?? 50) + delta)));
+  const step = (delta: number) => onChange(Math.min(100, Math.max(1, (value ?? 50) + delta)));
   return (
     <span className="relative col-span-2 flex h-6 w-[3.125rem] min-w-0 items-center" title={ariaLabel}>
       <input
         type="text"
         inputMode="numeric"
+        dir="ltr"
         aria-label={ariaLabel}
         placeholder="٪"
-        className="h-6 w-full min-w-0 rounded border border-gray-200 bg-transparent ps-[8px] pe-[14px] text-center text-[11px] font-semibold leading-none text-zinc-600 dark:border-white/10 dark:text-gray-300"
+        className="h-6 w-full min-w-0 rounded border border-gray-200 bg-transparent pl-[14px] pr-[8px] text-center text-[11px] font-semibold leading-none text-zinc-600 dark:border-white/10 dark:text-gray-300"
         value={withUnit}
         onFocus={() => setDraft(display)}
         onChange={(e) => {
           const latin = normalizeAmountDigits(e.target.value).replace(/\D/g, "").slice(0, 3);
           setDraft(latin);
           const number = Number(latin);
-          if (number >= 1) onChange(Math.min(100, Math.max(10, number)));
+          if (number >= 1) onChange(Math.min(100, number));
         }}
         onBlur={() => setDraft(null)}
       />
