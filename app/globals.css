@@ -1376,7 +1376,8 @@ html.dark .admin-finance-ui textarea:focus {
 @counter-style fa-alpha {
   system: alphabetic;
   symbols: "الف" "ب" "ج" "د" "ه" "و" "ز" "ح" "ط" "ی" "ک" "ل" "م" "ن" "س" "ع" "ف" "ص" "ق" "ر" "ش" "ت" "ث" "خ" "ذ" "ض" "ظ" "غ";
-  suffix: " ";
+  /* پرانتز بعد از حرف: در RTL سمت چپ حرف و در LTR سمت راست حرف دیده می‌شود */
+  suffix: ") ";
 }
 @counter-style dash {
   system: cyclic;
@@ -1653,6 +1654,21 @@ html.dark .admin-article-editor .tiptap blockquote {
   text-align: right;
   margin-right: 0;
   margin-left: auto;
+}
+
+/* در بلوک کد راست‌چین، دکمهٔ کپی به گوشهٔ مقابل (بالا-چپ) می‌رود */
+.blog-article-html pre[dir="rtl"] .code-block-copy,
+.admin-article-editor .tiptap pre[dir="rtl"] .code-block-copy {
+  right: auto;
+  left: 0.375rem;
+}
+
+/* لودر سه‌نقطه‌ای آپلود تصویر، درجای متن در حال درج */
+.image-upload-loader {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+  vertical-align: middle;
 }
 
 .blog-article-html pre[dir="ltr"],
