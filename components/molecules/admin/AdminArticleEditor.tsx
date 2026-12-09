@@ -479,7 +479,7 @@ const TextDirection = Extension.create({
   addGlobalAttributes() {
     return [
       {
-        types: ["paragraph", "heading", "codeBlock", "blockquote", "bulletList", "orderedList"],
+        types: ["paragraph", "heading", "codeBlock", "blockquote", "bulletList", "orderedList", "listItem"],
         attributes: {
           dir: {
             default: null,
@@ -1539,7 +1539,11 @@ export function AdminArticleEditor({
     if (!editor || textDir === next) return;
     const chain = editor.chain().focus().updateAttributes(textBlockType, { dir: next });
     if (editor.isActive("listItem")) {
-      chain.updateAttributes("bulletList", { dir: next }).updateAttributes("orderedList", { dir: next });
+      // مارکر لیست در مرورگرها تابع جهت خود li است؛ پس li هم باید بچرخد نه فقط ul/ol
+      chain
+        .updateAttributes("listItem", { dir: next })
+        .updateAttributes("bulletList", { dir: next })
+        .updateAttributes("orderedList", { dir: next });
     }
     if (effectiveAlign === "left" || effectiveAlign === "right") {
       chain.setTextAlign(next === "rtl" ? "right" : "left");
