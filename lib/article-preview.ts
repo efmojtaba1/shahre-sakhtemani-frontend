@@ -40,7 +40,7 @@ const PREVIEW_STYLES = `
   .article strong { color: #303042; }
   .article mark { background: #ffe9b8; border-radius: .25em; padding: 0 .15em; }
   .article code { direction: ltr; unicode-bidi: isolate; background: #27272a; color: #e4e4e7; border-radius: .375rem; padding: .1em .35em; font-family: "Fira Code", ui-monospace, Consolas, monospace; font-size: .875em; }
-  .article pre { direction: ltr; text-align: left; width: fit-content; max-width: 100%; background: #27272a; color: #e4e4e7; border-radius: 16px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.4; }
+  .article pre { direction: ltr; text-align: left; width: fit-content; max-width: 100%; margin-right: auto; margin-left: 0; background: #27272a; color: #e4e4e7; border-radius: 16px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.4; }
   .article pre code, .article pre code * { font-size: inherit !important; line-height: inherit !important; }
   .article pre code { background: transparent; padding: 0; color: inherit; }
   .article pre[dir="rtl"] { direction: rtl; text-align: right; }
