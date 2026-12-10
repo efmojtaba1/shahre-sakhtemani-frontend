@@ -26,6 +26,9 @@ export function resolvePostLoginPath(
   if (
     requested &&
     requested.startsWith("/") &&
+    !requested.startsWith("//") &&
+    !requested.startsWith("/\\") &&
+    !requested.includes("\\") &&
     requested !== "/profile" &&
     !requested.startsWith("/auth")
   ) {

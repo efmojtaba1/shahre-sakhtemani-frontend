@@ -21,27 +21,6 @@ import Link from "next/link";
  * → بنفش افزودن به سبد خرید + stepper → ویدیو معرفی → tabs مشخصات/توضیحات/نظرات
  * → محصولات مشابه carousel.
  */
-const GALLERY = [
-  "/images/cement/Saveh-portland-T2.webp",
-  "/images/cement/Tehran-Portland-Tip2.webp",
-  "/images/cement/FirouzKoh-Portland-Tip2.webp",
-  "/images/cement/Abyek-Portlamd-Tip2.webp",
-];
-
-const SPEC_TABLE: [string, string][] = [
-  ["استانداردها", "ISIRI-389 , ASTM C150"],
-  ["کاربرد ها", "بتن ریزی حجیم، فونداسیون، دیوار چینی، کف ها و رویه های آب و فاضلاب، مصارف ساختمانی"],
-  ["ویژگی ها", "حرارت هیدراسیون پایین، مقاومت متوسط در برابر سولفات ها"],
-  ["مقاومت فشاری", "۵۲ – ۶۲ مگاپاسکال"],
-  ["زمان مخلوط بودن", "۳.۲۵ – ۳.۵"],
-  ["زمان گیرش اولیه", "۴۵ – ۴۵ دقیقه"],
-  ["واحد فروش", "پاکت"],
-  ["تعداد در هر پالت", "۳۰ پاکت"],
-  ["محصول کارخانه", "سیمان تهران"],
-  ["آدرس کارخانه", "کیلومتر ۸۰ اتوبان تهران- قزوین"],
-  ["ویژگی ها", "نها شرکت دارای گواهینامه، تندیس زرین، میخایی، اولین تولید کننده سیمان تیپ ۲ در کشور."],
-  ["توضیحات", "بهره‌ترین رویال مصرف ۶۰،۴۹،۴۳،۴۸،۲۴،۴۵،۴۰،۴۲،۳۵،۳۰،۲۵،۲۰،۱۵،۱۰،۵،۲،۱ است."],
-];
 
 /** ISR — پوستهٔ صفحهٔ محصول هر ۵ دقیقه بازسازی می‌شود (بک‌اند کند است ~۱s) */
 export const revalidate = 300;
@@ -185,6 +164,21 @@ export default async function ProductPage({
     ["ارسال", "۲ تا ۳ روز کاری بعد از ثبت سفارش"],
   ];
 
+  /** مشخصات فنی واقعی محصول از API (productAttributes) */
+  const apiSpecs: [string, string][] = Array.isArray(product?.specifications)
+    ? (product!.specifications as { attribute?: string; value?: string }[])
+        .filter((sp) => sp?.attribute && sp?.value)
+        .map((sp) => [sp.attribute!, sp.value!])
+    : [];
+
+  const categoryId = num((product?.category as { id?: number | string } | undefined)?.id);
+  const relatedRes = categoryId
+    ? await serverApi<{ data?: Product[] }>(`/shop/products?category_id=${categoryId}&per_page=5`, 3600)
+    : null;
+  const related = (relatedRes?.data ?? [])
+    .filter((rp) => rp && rp.slug !== slug)
+    .slice(0, 4);
+
   return (
     <div className="min-h-dvh bg-surface-muted pb-16">
       <SiteHeader />
@@ -196,7 +190,7 @@ export default async function ProductPage({
               description:
                 (product.description as string | undefined)?.slice(0, 300) ?? null,
               final_price: price,
-              image: galleryImgs[0] ?? GALLERY[0],
+              image: galleryImgs[0] ?? null,
               brand: product.brand ?? null,
               in_stock: product.in_stock ?? true,
               slug: slug,
@@ -252,14 +246,20 @@ export default async function ProductPage({
           {/* main image */}
           <div className="flex items-center justify-center rounded-2xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
             <div className="relative mx-auto aspect-square w-full max-w-[420px]">
-              <Image
-                src={galleryImgs[0] ?? GALLERY[0]}
-                alt={imageAlt}
-                fill
-                priority
-                sizes="(min-width: 768px) 420px, 100vw"
-                className="object-contain"
-              />
+              {galleryImgs[0] ? (
+                <Image
+                  src={galleryImgs[0]}
+                  alt={imageAlt}
+                  fill
+                  priority
+                  sizes="(min-width: 768px) 420px, 100vw"
+                  className="object-contain"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-sm text-ink-muted">
+                  بدون تصویر
+                </div>
+              )}
             </div>
           </div>
 
@@ -355,12 +355,16 @@ export default async function ProductPage({
             ))}
           </div>
           <div className="divide-y divide-border-subtle/70 px-6 py-2">
-            {SPEC_TABLE.map(([k, v]) => (
-              <div key={k} className="flex items-start justify-between gap-6 py-3 text-sm leading-6">
-                <span className="text-left text-ink-secondary">{v}</span>
-                <span className="shrink-0 font-bold text-ink">{k} :</span>
-              </div>
-            ))}
+            {apiSpecs.length ? (
+              apiSpecs.map(([k, v]) => (
+                <div key={`${k}-${v}`} className="flex items-start justify-between gap-6 py-3 text-sm leading-6">
+                  <span className="text-left text-ink-secondary">{v}</span>
+                  <span className="shrink-0 font-bold text-ink">{k} :</span>
+                </div>
+              ))
+            ) : (
+              <p className="py-4 text-sm text-ink-muted">مشخصات فنی برای این محصول ثبت نشده است.</p>
+            )}
           </div>
         </div>
 
@@ -372,36 +376,18 @@ export default async function ProductPage({
           </p>
         </div>
 
-        {/* محصولات مشابه */}
-        <div className="mb-4 mt-8 flex items-center justify-end gap-4">
-          <h2 className="text-lg font-bold text-ink-secondary md:text-xl">محصولات مشابه</h2>
-          <div className="flex gap-2" dir="ltr">
-            <button className="flex size-9 items-center justify-center rounded-full border border-ink-faint/50 text-ink-secondary">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 5l7 7-7 7" /></svg>
-            </button>
-            <button className="flex size-9 items-center justify-center rounded-full border border-ink-faint/50 text-ink-secondary">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 5l-7 7 7 7" /></svg>
-            </button>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {GALLERY.map((src, i) => (
-            <ProductCardHome
-              key={src}
-              product={{
-                id: i + 100,
-                slug: `similar-${i}`,
-                title: i % 2 ? "سیمان پورتلند تیپ ۲ ساوه" : "سیمان پورتلند تیپ ۳ ساوه",
-                price: 145_000,
-                final_price: 125_000,
-                discount_percent: 12,
-                rating: 4,
-                in_stock: true,
-                image: src,
-              }}
-            />
-          ))}
-        </div>
+        {related.length > 0 && (
+          <>
+            <div className="mb-4 mt-8 flex items-center justify-end gap-4">
+              <h2 className="text-lg font-bold text-ink-secondary md:text-xl">محصولات مشابه</h2>
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {related.map((rp) => (
+                <ProductCardHome key={rp.id} product={rp} />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
