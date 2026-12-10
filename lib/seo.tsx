@@ -75,7 +75,8 @@ export function productJsonLd(p: {
       "@type": "Offer",
       url: absoluteUrl(p.slug ? `/products/${p.slug}` : "/products"),
       priceCurrency: "IRR",
-      price: p.final_price,
+      // قیمت‌ها در پروژه به تومان ذخیره می‌شوند؛ schema.org واحد رسمی ایران (ریال) را می‌خواهد.
+      price: p.final_price * 10,
       availability: p.in_stock
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
