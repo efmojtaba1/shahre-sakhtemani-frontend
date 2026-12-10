@@ -12,7 +12,6 @@ import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanel
 import { clearPosDiscountPercent, switchPosDiscountType } from "@/lib/pos-discount";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
-import { AdminPosTerminalSettings } from "@/components/molecules/admin/AdminPosTerminalSettings";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import { AdminUserCreatePanel } from "@/components/organisms/admin/AdminUserCreatePanel";
 import {
@@ -30,7 +29,6 @@ import {
   formatAmountDigits,
   formatIntegerDigits,
   normalizeAmountDigits,
-  toPersianDigits,
 } from "@/lib/i18n/format";
 import {
   fetchPosProduct,
@@ -42,7 +40,6 @@ import {
   useUpdatePosSale,
   usePosOrders,
   usePosProformas,
-  type PosProformaRow,
   usePosOrder,
   usePosTaxRate,
   type PosCustomerSearchResult,
@@ -59,77 +56,33 @@ import type {
   PosCreateSalePayload,
   PosOrder,
   PosOrderRevision,
-  PosOrderRevisionSnapshot,
   PosPaymentMethod,
   PosSearchProduct,
 } from "@/types/pos";
 import { queryKeys } from "@/lib/query/keys";
+import {
+  PAYMENT_METHODS,
+  POS_DRAFT_KEY,
+  generatePayoutReference,
+  loadPosDraft,
+  type PaymentRow,
+  type PosDraft,
+  type TodayInvoiceRow,
+} from "./admin-pos/pos-types";
+import {
+  applyNumericDigitDisplay,
+  formatPhoneDisplay,
+  normalizeCustomerSearchText,
+  parseUnitPrice,
+} from "./admin-pos/pos-format";
+import { PosPaymentsEditor } from "./admin-pos/PosPaymentsEditor";
+import {
+  PosNationalCodeInput,
+  PosRevision,
+  PosSaleTypeInner,
+  PosSummaryInner,
+} from "./admin-pos/PosFormSections";
 
-/**
- * روش‌های پرداخت قابل انتخاب در صندوق فروش
- */
-const PAYMENT_METHODS: { value: PosPaymentMethod; labelKey: string }[] = [
-  { value: "cash", labelKey: "admin.posMethodCash" },
-  { value: "pos", labelKey: "admin.posMethodPos" },
-  { value: "card_to_card", labelKey: "admin.posMethodCardToCard" },
-  { value: "wallet", labelKey: "admin.posMethodWallet" },
-];
-
-interface PaymentRow {
-  method: PosPaymentMethod;
-  amount: number;
-  reference: string;
-}
-
-/** ردیف لیست «فاکتورهای امروز» — فاکتور حضوری یا پیش‌فاکتور (تشخیص با kind) */
-type TodayInvoiceRow = (PosOrder & { kind?: undefined }) | PosProformaRow;
-
-/** کلید پیش‌نویس فرم POS در localStorage — خروج از صفحه و بازگشت، داده‌ها را نگه می‌دارد */
-const POS_DRAFT_KEY = "shahre_sk_pos_draft";
-
-interface PosDraft {
-  cart: PosCartItem[];
-  customer: { name: string; phone: string; nationalCode: string };
-  walkInCustomer: boolean;
-  selectedCustomerId: number | null;
-  paymentRows: PaymentRow[];
-  saleType: "cash" | "credit";
-  invoiceMode: "normal" | "official" | "proforma";
-  paymentAmountEdited: boolean;
-  /** پیش‌فاکتور مبدأ — بعد از ثبت سفارش، تبدیل‌شده علامت می‌خورد */
-  sourceProformaId?: number | null;
-}
-
-/** پیش‌نویس فقط وقتی معنا دارد که چیزی وارد شده باشد (سبد یا مشخصات مشتری) */
-function loadPosDraft(): PosDraft | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(POS_DRAFT_KEY);
-    if (!raw) return null;
-    const d = JSON.parse(raw) as PosDraft | null;
-    if (!d || typeof d !== "object") return null;
-    const hasCart = Array.isArray(d.cart) && d.cart.length > 0;
-    const hasCustomer =
-      !!d.customer &&
-      ((d.customer.phone ?? "").trim() !== "" ||
-        (d.customer.nationalCode ?? "").trim() !== "");
-    if (!hasCart && !hasCustomer) return null;
-    return d;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * شناسهٔ یکتا برای هر ثبت اضافه‌پرداخت — تلاش دوبارهٔ همان کلیک با کلید جدید می‌آید و
- * دوبار واریز کیف پول ممکن نمی‌شود (بک‌اند اضافه‌پرداخت را هم رد می‌کند).
- * در سطح ماژول است تا فراخوانی impure در بدنهٔ رندر کامپوننت رخ ندهد.
- */
-function generatePayoutReference(): string {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
 
 /**
  * پنل فروش حضوری (POS) — جستجوی محصول، سبد خرید، ثبت فاکتور و چاپ
@@ -602,8 +555,6 @@ export function AdminPosPanel() {
   // نام معتبر (غیرِ «مشتری گذری») وارد شده، مشتری انتخاب نشده، جستجو تمام شده
   // و نتیجه‌ای برنگشته → فرم ایجاد مشتری پیشنهاد می‌شود.
   const guestCustomerLabel = t("admin.posGuestCustomer");
-  const normalizeCustomerSearchText = (value: string) =>
-    value.trim().toLocaleLowerCase().replace(/ي/g, "ی").replace(/ك/g, "ک");
   const customerSearchQueryIsCurrent =
     normalizeCustomerSearchText(debouncedCustomerQuery) ===
     normalizeCustomerSearchText(customer.name);
@@ -659,31 +610,6 @@ export function AdminPosPanel() {
   };
 
   // ── نمایش ارقام — فقط برای خوانایی (موبایل ۴-۳-۴، فارسی وقتی سایت فارسی است) ──
-  const formatPhoneDisplay = (raw: string, loc: string, mobile = false) => {
-    const latin = normalizeAmountDigits(raw).replace(/\D/g, "");
-    if (!latin) return "";
-    // در موبایل بدون فاصله‌گذاری گروهی — فیلد باریک است و متن وسط‌چین
-    // از دو طرف بیرون می‌زند (فیلدهای عددی باید وسط فرم بمانند).
-    const grouped =
-      !mobile && latin.length === 11
-        ? `${latin.slice(0, 4)} ${latin.slice(4, 7)} ${latin.slice(7)}`
-        : latin;
-    return loc === "fa" ? toPersianDigits(grouped) : grouped;
-  };
-  const formatNationalCodeDisplay = (raw: string, loc: string) => {
-    const latin = normalizeAmountDigits(raw).replace(/\D/g, "");
-    if (!latin) return "";
-    return loc === "fa" ? toPersianDigits(latin) : latin;
-  };
-
-  const parseUnitPrice = (value: string) => {
-    const normalized = value
-      .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
-      .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
-      .replace(/[٬،,\s]/g, "");
-    const parsed = Number(normalized);
-    return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
-  };
 
   const createSale = useCreatePosSale();
   const updateSale = useUpdatePosSale();
@@ -1215,37 +1141,11 @@ export function AdminPosPanel() {
   // تبدیل رقم‌ها ۱:۱ است؛ caret بر اساس «تعداد رقم‌های قبل از caret» در متن تازه بازگردانده می‌شود
   // (group=true: نمایش گروه‌بندی‌شدهٔ مبلغ با همان فرمت formatAmountDigits و عبور caret از میان
   // جداکننده‌ها تا بعدِ رقمِ هدف). بدون این، بازنویسی value توسط React caret را به انتها می‌برد. ──
-  const applyNumericDigitDisplay = (input: HTMLInputElement, group = false): string => {
-    const raw = input.value;
-    const caret = input.selectionStart ?? raw.length;
-    const latinRaw = normalizeAmountDigits(raw);
-    const digitsBefore = (latinRaw.slice(0, caret).match(/\d/g) ?? []).length;
-    const digits = latinRaw.replace(/\D/g, "");
-    const display = group
-      ? digits
-        ? formatAmountDigits(Number(digits), locale)
-        : ""
-      : locale === "fa"
-        ? toPersianDigits(digits)
-        : digits;
-    if (input.value !== display) {
-      input.value = display;
-      let position = 0;
-      let seen = 0;
-      const digitRe = /[0-9\u06F0-\u06F9\u0660-\u0669]/;
-      while (position < display.length && seen < digitsBefore) {
-        if (digitRe.test(display[position])) seen += 1;
-        position += 1;
-      }
-      input.setSelectionRange(position, position);
-    }
-    return display;
-  };
 
   // ── ورود دستی تعداد: فیلد در لوکل fa همیشه ارقام فارسی و وسط‌چین نشان می‌دهد (هر کیبوردی)؛
   // سبد همان لحظه با عدد نرمال‌شده و clamp به بازه [1, موجودی] به‌روز می‌شود؛ blur فرمت نهایی می‌دهد ──
   const handleQtyInput = (item: PosCartItem, input: HTMLInputElement) => {
-    const display = applyNumericDigitDisplay(input);
+    const display = applyNumericDigitDisplay(input, locale);
     setQtyDrafts((prev) => ({ ...prev, [item.variationId]: display }));
     const digits = normalizeAmountDigits(display).replace(/\D/g, "");
     if (!digits) return; // بدون رقم وسط تایپ — مقدار سبد دست نمی‌خورد
@@ -2024,34 +1924,14 @@ export function AdminPosPanel() {
   // در ویو موبایل، کد ملی (رسمی)، نوع فروش (عادی) و روش‌های پرداخت از فرم
   // محو می‌شوند و در مودالی که با «ثبت فروش» باز می‌شود ظاهر می‌شوند.
   const nationalCodeInput = (id: string) => (
-    <Input
+    <PosNationalCodeInput
       id={id}
-      label={t("admin.posCustomerNationalCode")}
-      dir="ltr"
-      contentCenter
-      fillHeight={isMobileViewport}
-      inputMode="numeric"
-      maxLength={10}
-      inputClassName="max-lg:text-lg max-lg:h-[42px] max-lg:min-h-0 max-lg:py-1.5"
-      className="text-center placeholder:text-center"
-      value={formatNationalCodeDisplay(customer.nationalCode, locale)}
-      onChange={(e) =>
-        setCustomer((c) => ({
-          ...c,
-          nationalCode: normalizeAmountDigits(e.target.value).replace(
-            /\D/g,
-            ""
-          ).slice(0, 10),
-        }))
-      }
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          if (normalizeAmountDigits(customer.nationalCode).replace(/\D/g, "").length === 10) {
-            searchInputRef.current?.focus();
-          }
-        }
-      }}
+      customer={customer}
+      isMobileViewport={isMobileViewport}
+      locale={locale}
+      searchInputRef={searchInputRef}
+      setCustomer={setCustomer}
+      t={t}
     />
   );
 
@@ -2065,400 +1945,62 @@ export function AdminPosPanel() {
         : !customer.phone.trim()));
 
   const saleTypeInner = (
-    <>
-      <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
-        {t("admin.posSaleType")}:
-      </span>
-      <div className="flex min-h-0 flex-1 items-center gap-1.5">
-        {(["cash", "credit"] as const).map((type) => {
-          // امانی فقط برای فاکتور رسمی مجاز نیست؛ با برگشت به فاکتور عادی دوباره فعال می‌شود
-          const creditLocked = type === "credit" && issueInvoice;
-          return (
-            <button
-              key={type}
-              type="button"
-              disabled={creditLocked}
-              onClick={() => handleSaleTypeChange(type)}
-              className={
-                // flex-auto مثل دکمه‌های نوع فاکتور — در ستون auto گرید بیرون‌زدگی ندهد
-                "flex-auto whitespace-nowrap rounded-xl px-2 py-2 text-sm transition " +
-                (creditLocked
-                  ? "cursor-not-allowed border border-gray-100 text-gray-300 opacity-60 dark:border-white/5 dark:text-gray-600"
-                  : saleType === type
-                    ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
-                    : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
-              }
-            >
-              {type === "cash"
-                ? t("admin.posSaleTypeCash")
-                : t("admin.posSaleTypeCredit")}
-            </button>
-          );
-        })}
-      </div>
-      {saleType === "credit" && cart.some((item) => !item.isCreditSale) && (
-        <span className="text-xs text-amber-700 dark:text-amber-400">
-          {t("admin.posCreditPriceAlert")}
-        </span>
-      )}
-    </>
+    <PosSaleTypeInner
+      cart={cart}
+      handleSaleTypeChange={handleSaleTypeChange}
+      issueInvoice={issueInvoice}
+      saleType={saleType}
+      t={t}
+    />
   );
 
   const hasCardToCardPayment = paymentRows.some(
     (row) => row.method === "card_to_card"
   );
   const showPaymentReference = !isEditing;
-  const renderPaymentsEditor = (opts?: { hideReference?: boolean }) => {
-    const effectiveShowReference = showPaymentReference && !(opts?.hideReference ?? false);
-    return (
-    <div className="min-w-0 md:pe-4">
-      <div
-        className={`mb-1 grid items-end gap-1.5 ${
-          isEditing
-            ? hasCardToCardPayment
-              ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[9rem_8rem_minmax(0,0.9fr)_minmax(0,1.3fr)_34px]"
-              : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-            : effectiveShowReference
-              ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-              : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
-        }`}
-      >
-        <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-          روش پرداخت
-        </span>
-        <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-          {t("admin.posPaymentAmount")} ({unitLabel})
-        </span>
-        {isEditing && hasCardToCardPayment && (
-          <span className="whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white">
-            {t("admin.posPaymentReference")}
-          </span>
-        )}
-        {isEditing && (
-          <span className="whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white">
-            {t("admin.posEditReason")}
-          </span>
-        )}
-        {!isEditing && effectiveShowReference && (
-          <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-            {paymentRows[0]?.method === "card_to_card"
-              ? t("admin.posPaymentReferenceTracking")
-              : t("admin.posPaymentDescription")}
-          </span>
-        )}
-        {/* تنظیمات کارتخوان — بین ستون توضیحات و دکمه افزودن؛ فقط وقتی روش کارتخوان انتخاب شده */}
-        {paymentRows.some((row) => row.method === "pos") ? (
-          <AdminPosTerminalSettings />
-        ) : (
-          <span />
-        )}
-      </div>
-      <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
-        {paymentRows.map((row, idx) => (
-          <div
-            key={idx}
-            className={`grid items-center gap-1.5 ${
-              isEditing
-                ? hasCardToCardPayment
-                  ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[9rem_8rem_minmax(0,0.9fr)_minmax(0,1.3fr)_34px]"
-                  : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-                : effectiveShowReference
-                ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-                : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
-            }`}
-          >
-            <div className="min-w-0">
-              {isEditing ? (
-                <div className="relative">
-                  <button
-                    type="button"
-                    aria-label={t("admin.posPayments")}
-                    aria-haspopup="listbox"
-                    aria-expanded={paymentMethodDropdownIndex === idx}
-                    onClick={() =>
-                      setPaymentMethodDropdownIndex((openIndex) =>
-                        openIndex === idx ? null : idx
-                      )
-                    }
-                    className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-xl border border-gray-200 bg-white px-3 text-start text-sm text-zinc-700 max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                  >
-                    <span className="truncate">{t(PAYMENT_METHODS.find((method) => method.value === row.method)?.labelKey ?? PAYMENT_METHODS[0].labelKey)}</span>
-                    <Icon
-                      name="chevron-down"
-                      className={`ms-1 h-4 w-4 shrink-0 transition-transform ${paymentMethodDropdownIndex === idx ? "rotate-180" : ""}`}
-                    />
-                  </button>
-                  {paymentMethodDropdownIndex === idx && (
-                    <div
-                      role="listbox"
-                      className="scrollbar-ghost absolute inset-x-0 top-full z-[70] mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0"
-                    >
-                      {PAYMENT_METHODS.map((method) => (
-                        <button
-                          key={method.value}
-                          type="button"
-                          role="option"
-                          aria-selected={row.method === method.value}
-                          onClick={() => {
-                            updatePaymentRow(idx, {
-                              method: method.value,
-                              reference:
-                                method.value !== "card_to_card"
-                                  ? ""
-                                  : row.reference,
-                            });
-                            setPaymentMethodDropdownIndex(null);
-                          }}
-                          className={`flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm text-zinc-800 transition dark:text-white ${
-                            row.method === method.value
-                              ? "bg-orange-50 dark:bg-orange-500/10"
-                              : "hover:bg-gray-100 dark:hover:bg-white/10"
-                          }`}
-                        >
-                          {t(method.labelKey)}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <select
-                  value={row.method}
-                  onChange={(e) => {
-                    const method = e.target.value as PosPaymentMethod;
-                    updatePaymentRow(idx, { method });
-                  }}
-                  className="h-[34px] w-full appearance-none rounded-xl border border-gray-200 bg-white ps-3 pe-7 text-sm max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                  style={{
-                    backgroundImage:
-                      "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-                    backgroundRepeat: "no-repeat",
-                    backgroundPosition: "left 8px center",
-                  }}
-                >
-                  {PAYMENT_METHODS.map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {t(m.labelKey)}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <div className="relative min-w-0">
-              <Input
-                label={t("admin.posPaymentAmount")}
-                hideLabel
-                contentCenter={isMobileViewport}
-                type="text"
-                inputMode="numeric"
-                dir="ltr"
-                value={amountDrafts[`pay:${idx}`] ?? formatAmountInputValue(row.amount, locale, true)}
-                inputClassName="h-[34px] py-1.5 text-lg max-lg:h-[42px] max-lg:text-lg max-lg:text-center"
-                onChange={(e) => {
-                  const display = applyNumericDigitDisplay(e.currentTarget, true);
-                  setAmountDraft(`pay:${idx}`, display);
-                  updatePaymentRow(idx, { amount: parseUnitPrice(display) });
-                }}
-                onBlur={() => setAmountDraft(`pay:${idx}`, undefined)}
-              />
-            </div>
-            {((isEditing && row.method === "card_to_card") ||
-              (!isEditing && effectiveShowReference)) && (
-              <div className="min-w-0">
-                <Input
-                  label={!isEditing && row.method !== "card_to_card" ? t("admin.posPaymentDescription") : t("admin.posPaymentReference")}
-                  aria-label={!isEditing && row.method !== "card_to_card" ? t("admin.posPaymentDescription") : t("admin.posPaymentReference")}
-                  hideLabel
-                  value={row.reference}
-                  maxLength={100}
-                  inputClassName={`h-[34px] py-1.5 max-lg:text-xs ${row.method === "card_to_card" ? "text-center" : ""}`}
-                  onChange={(e) => updatePaymentRow(idx, { reference: e.target.value })}
-                />
-              </div>
-            )}
-            {isEditing &&
-              hasCardToCardPayment &&
-              row.method !== "card_to_card" && <div aria-hidden="true" />}
-            {isEditing && idx === 0 && (
-              <div className="relative min-w-0">
-                <Input
-                  id="pos-edit-reason-input"
-                  label={t("admin.posEditReason")}
-                  aria-label={t("admin.posEditReason")}
-                  hideLabel
-                  value={editReason}
-                  autoComplete="off"
-                  maxLength={500}
-                  placeholder={t(
-                    row.method === "card_to_card"
-                      ? "admin.posEditReasonCardToCardPlaceholder"
-                      : "admin.posEditReasonPlaceholder"
-                  )}
-                  trailingSlot={
-                    <button
-                      type="button"
-                      aria-label={t("admin.posEditReason")}
-                      aria-expanded={editReasonSuggestionsOpen}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => {
-                        setEditReasonSuggestionsOpen((open) => !open);
-                        document.getElementById("pos-edit-reason-input")?.focus();
-                      }}
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
-                    >
-                      <Icon
-                        name="chevron-down"
-                        className={`h-4 w-4 transition-transform ${editReasonSuggestionsOpen ? "rotate-180" : ""}`}
-                      />
-                    </button>
-                  }
-                  inputClassName="h-[34px] py-1.5 max-lg:text-xs"
-                  onFocus={() => setEditReasonSuggestionsOpen(true)}
-                  onBlur={() => window.setTimeout(() => setEditReasonSuggestionsOpen(false), 120)}
-                  onChange={(event) => {
-                    setEditReason(event.target.value);
-                    setEditReasonSuggestionsOpen(true);
-                  }}
-                />
-                {editReasonSuggestionsOpen && (
-                  <div className="scrollbar-ghost absolute inset-x-0 top-full z-[70] mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0">
-                    {[
-                      t("admin.posEditReasonQuantity"),
-                      t("admin.posEditReasonPrice"),
-                      t("admin.posEditReasonDiscount"),
-                      t("admin.posEditReasonCustomer"),
-                      t("admin.posEditReasonPayment"),
-                      t("admin.posEditReasonOther"),
-                    ]
-                      .filter((reason) => !editReason.trim() || reason.toLocaleLowerCase().includes(editReason.trim().toLocaleLowerCase()))
-                      .map((reason) => (
-                        <button
-                          key={reason}
-                          type="button"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => {
-                            setEditReason(reason);
-                            setEditReasonSuggestionsOpen(false);
-                            document.getElementById("pos-edit-reason-input")?.blur();
-                          }}
-                          className="flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm text-zinc-800 transition hover:bg-gray-100 dark:text-white dark:hover:bg-white/10"
-                        >
-                          {reason}
-                        </button>
-                      ))}
-                  </div>
-                )}
-              </div>
-            )}
-            {isEditing && hasCardToCardPayment && idx !== 0 && (
-              <div aria-hidden="true" />
-            )}
-            {isEditing && !hasCardToCardPayment && idx !== 0 && (
-              <div aria-hidden="true" />
-            )}
-            {idx === 0 ? (
-              <button
-                type="button"
-                onClick={addPaymentRow}
-                aria-label={t("admin.posAddPaymentRow")}
-                title={t("admin.posAddPaymentRow")}
-                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
-              >
-                <Icon name="plus" className="h-5 w-5 shrink-0" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => removePaymentRow(idx)}
-                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
-                aria-label={t("admin.posRemove")}
-                title={t("admin.posRemove")}
-              >
-                <Icon name="trash" className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-    );
-  };
+  const renderPaymentsEditor = (opts?: { hideReference?: boolean }) => (
+    <PosPaymentsEditor
+      amountDrafts={amountDrafts}
+      addPaymentRow={addPaymentRow}
+      editReason={editReason}
+      editReasonSuggestionsOpen={editReasonSuggestionsOpen}
+      hasCardToCardPayment={hasCardToCardPayment}
+      isEditing={isEditing}
+      isMobileViewport={isMobileViewport}
+      locale={locale}
+      paymentMethodDropdownIndex={paymentMethodDropdownIndex}
+      paymentRows={paymentRows}
+      removePaymentRow={removePaymentRow}
+      setAmountDraft={setAmountDraft}
+      setEditReason={setEditReason}
+      setEditReasonSuggestionsOpen={setEditReasonSuggestionsOpen}
+      setPaymentMethodDropdownIndex={setPaymentMethodDropdownIndex}
+      showPaymentReference={showPaymentReference}
+      t={t}
+      unitLabel={unitLabel}
+      updatePaymentRow={updatePaymentRow}
+      hideReference={opts?.hideReference ?? false}
+    />
+  );
   const paymentsEditor = renderPaymentsEditor();
 
   // محتوای جمع‌بندی — هم در فرم و هم در مودال ثبت موبایل استفاده می‌شود
   const summaryInner = (
-    <div className="flex flex-col gap-1 text-sm">
-      <div className="flex justify-between text-gray-500 dark:text-gray-300">
-        <span>جمع کل</span>
-        <span>{formatMoney(cartTotals.subtotal)}</span>
-      </div>
-      {cartTotals.discount > 0 && (
-        <div className="flex justify-between text-red-500">
-          <span>{t("admin.posDiscountTotal")}</span>
-          <span>{formatMoney(cartTotals.discount)}</span>
-        </div>
-      )}
-      {/* مالیات همیشه نمایش داده می‌شود — حتی با نرخ صفر */}
-      <div className="flex justify-between text-gray-500 dark:text-gray-300">
-        <span>
-          {t("admin.posTax")} ({formatAmountDigits(cartTotals.taxRate, locale)}%)
-        </span>
-        <span>{formatMoney(cartTotals.tax)}</span>
-      </div>
-      {isEditing && originalPaid > 0 && (
-        <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-          <span>{t("admin.posPaid")}</span>
-          <span>{formatMoney(originalPaid)}</span>
-        </div>
-      )}
-      {/* باقیمانده فقط وقتی نمایش داده می‌شود که واقعاً مانده داشته باشد —
-          فاکتور تسویه‌شده در حال ویرایش ردیف صفر نشان نمی‌دهد (پرداخت به مشتری جدا و همیشه نمایش) */}
-      {(!isEditing || isPayoutMode || paymentTarget > 0) && (
-        <div
-          className={`flex justify-between border-t border-gray-100 pt-1 font-dana-demibold dark:border-white/10 ${
-            isPayoutMode
-              ? "text-red-500 dark:text-red-400"
-              : isEditing && paymentTarget > 0
-                ? "text-orange-500 dark:text-orange-300"
-              : "text-zinc-800 dark:text-white"
-          }`}
-        >
-          <span>
-            {isPayoutMode
-              ? t("admin.posOverpayment")
-              : isEditing
-                ? t("admin.posDue")
-                : "قابل پرداخت"}
-          </span>
-          {isPayoutMode ? (
-            <button
-              type="button"
-              onClick={injectPayoutAmount}
-              className="cursor-pointer rounded-lg px-1 font-dana-demibold text-red-500 transition hover:text-red-600 dark:hover:text-red-400"
-              title={t("admin.posPayToCustomer")}
-              aria-label={t("admin.posPayToCustomer")}
-            >
-              {formatMoney(overpayAmount)}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={injectFinalAmount}
-              disabled={!canInjectFinalAmount || isProforma}
-              title={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
-              aria-label={canInjectFinalAmount ? t("admin.posInjectFinalAmount") : undefined}
-              className={
-                canInjectFinalAmount
-                  ? "cursor-pointer rounded-lg px-1 font-dana-demibold text-orange-500 transition hover:text-orange-600 dark:text-orange-300 dark:hover:text-orange-200"
-                  : "font-dana-demibold"
-              }
-            >
-              {formatMoney(paymentTarget)}
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+    <PosSummaryInner
+      canInjectFinalAmount={canInjectFinalAmount}
+      cartTotals={cartTotals}
+      formatMoney={formatMoney}
+      injectFinalAmount={injectFinalAmount}
+      injectPayoutAmount={injectPayoutAmount}
+      isEditing={isEditing}
+      isPayoutMode={isPayoutMode}
+      isProforma={isProforma}
+      locale={locale}
+      originalPaid={originalPaid}
+      overpayAmount={overpayAmount}
+      paymentTarget={paymentTarget}
+      t={t}
+    />
   );
 
   // بلوک جمع‌بندی فرم (در موبایل بدون جداکننده افقی بالای جمع کل)
@@ -2470,147 +2012,10 @@ export function AdminPosPanel() {
     </div>
   );
 
-  const renderRevisionSnapshot = (
-    title: string,
-    snapshot: PosOrderRevisionSnapshot
-  ) => (
-    <div className="min-w-0 rounded-xl bg-gray-50 p-3 dark:bg-zinc-800/60">
-      <h4 className="mb-2 font-dana-demibold text-sm text-zinc-800 dark:text-white">
-        {title}
-      </h4>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-        <span className="text-gray-500">{t("admin.posFinal")}</span>
-        <span className="text-left">{formatMoney(snapshot.final_amount)}</span>
-        <span className="text-gray-500">{t("admin.posPaid")}</span>
-        <span className="text-left">{formatMoney(snapshot.paid_amount)}</span>
-        <span className="text-gray-500">{t("admin.posDue")}</span>
-        <span className="text-left">{formatMoney(snapshot.due_amount)}</span>
-        <span className="text-gray-500">{t("admin.posTax")}</span>
-        <span className="text-left">{formatMoney(snapshot.tax_amount)}</span>
-        <span className="text-gray-500">{t("admin.posDiscountTotal")}</span>
-        <span className="text-left">{formatMoney(snapshot.total_discount_amount)}</span>
-      </div>
-      <div className="mt-3 border-t border-gray-200 pt-2 dark:border-white/10">
-        <p className="mb-1 text-xs font-dana-medium text-gray-500">
-          {t("admin.posRevisionItems")}
-        </p>
-        {snapshot.items.map((item, index) => (
-          <div
-            key={`${item.product_variation_id}-${index}`}
-            className="flex justify-between gap-2 py-0.5 text-xs"
-          >
-            <span className="min-w-0 truncate">
-              {item.product_name} {item.variation_name} × {item.quantity}
-            </span>
-            <span className="shrink-0">{formatMoney(item.total_price)}</span>
-          </div>
-        ))}
-      </div>
-      <div className="mt-3 border-t border-gray-200 pt-2 dark:border-white/10">
-        <p className="mb-1 text-xs font-dana-medium text-gray-500">
-          {t("admin.posRevisionPayments")}
-        </p>
-        {snapshot.payments.length === 0 ? (
-          <p className="text-xs text-gray-400">—</p>
-        ) : (
-          snapshot.payments.map((payment) => (
-            <div
-              key={payment.id}
-              className="flex justify-between gap-2 py-0.5 text-xs"
-            >
-              <span>{paymentMethodLabel(payment.method)}</span>
-              <span>{formatMoney(payment.amount)}</span>
-            </div>
-          ))
-        )}
-      </div>
-    </div>
-  );
 
-  const paymentMethodLabel = (method: string) => {
-    const labels: Record<string, string> = {
-      cash: "admin.posMethodCash",
-      pos: "admin.posMethodPos",
-      card_to_card: "admin.posMethodCardToCard",
-      wallet: "admin.posMethodWallet",
-      credit: "admin.posMethodCredit",
-    };
-    const label = labels[method];
-    return label ? t(label) : method;
-  };
 
   const renderRevision = (revision: PosOrderRevision) => (
-    <article
-      key={revision.id}
-      className="rounded-2xl border border-gray-100 p-4 dark:border-white/10"
-    >
-      <div className="mb-3 flex flex-wrap justify-between gap-2 text-xs text-gray-500">
-        <span>
-          {t("admin.posRevisionDate")}:{" "}
-          {new Date(revision.created_at).toLocaleString(locale)}
-        </span>
-        <span>
-          {t("admin.posRevisionOperator")}:{" "}
-          {revision.creator?.name ?? "—"}
-        </span>
-      </div>
-      <p className="mb-3 text-sm text-zinc-700 dark:text-gray-200">
-        <span className="font-dana-demibold">
-          {t("admin.posRevisionReason")}:
-        </span>{" "}
-        {revision.reason}
-      </p>
-      <div className="grid gap-3 md:grid-cols-2">
-        {renderRevisionSnapshot(
-          t("admin.posRevisionBefore"),
-          revision.old_values
-        )}
-        {renderRevisionSnapshot(
-          t("admin.posRevisionAfter"),
-          revision.new_values
-        )}
-      </div>
-      <div className="mt-3 border-t border-gray-100 pt-3 dark:border-white/10">
-        <h4 className="mb-2 text-sm font-dana-demibold text-zinc-700 dark:text-gray-200">
-          {t("admin.posRevisionJournal")}
-        </h4>
-        {revision.journal_entries.length === 0 ? (
-          <p className="text-xs text-gray-400">
-            {t("admin.posRevisionNoJournal")}
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {revision.journal_entries.map((entry) => (
-              <div
-                key={entry.id}
-                className="rounded-xl bg-gray-50 p-3 text-xs dark:bg-zinc-800/60"
-              >
-                <p className="font-dana-demibold text-zinc-700 dark:text-white">
-                  {entry.entry_number} — {entry.description}
-                </p>
-                <div className="mt-2 space-y-1">
-                  {entry.lines.map((line) => (
-                    <div
-                      key={line.id}
-                      className="flex justify-between gap-2 text-gray-500 dark:text-gray-300"
-                    >
-                      <span>
-                        {line.account.code} — {line.account.name}
-                      </span>
-                      <span className="shrink-0">
-                        {t("admin.posRevisionDebit")}: {formatMoney(line.debit)}
-                        {" / "}
-                        {t("admin.posRevisionCredit")}: {formatMoney(line.credit)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </article>
+    <PosRevision revision={revision} locale={locale} t={t} formatMoney={formatMoney} />
   );
 
   return (
@@ -3154,7 +2559,7 @@ export function AdminPosPanel() {
                           dir="ltr"
                           value={amountDrafts[`price:${item.variationId}`] ?? formatAmountInputValue(item.unitPrice, locale, false)}
                           onChange={(e) => {
-                            const display = applyNumericDigitDisplay(e.currentTarget, true);
+                            const display = applyNumericDigitDisplay(e.currentTarget, locale, true);
                             setAmountDraft(`price:${item.variationId}`, display);
                             updateCartItem(item.variationId, { unitPrice: parseUnitPrice(display) });
                           }}
@@ -3239,7 +2644,7 @@ export function AdminPosPanel() {
                           dir="ltr"
                           value={amountDrafts[`discount:${item.variationId}`] ?? formatAmountInputValue(item.discount, locale, true)}
                           onChange={(e) => {
-                            const display = applyNumericDigitDisplay(e.currentTarget, true);
+                            const display = applyNumericDigitDisplay(e.currentTarget, locale, true);
                             setAmountDraft(`discount:${item.variationId}`, display);
                             const parsed = parseUnitPrice(display);
                             const maxDiscount =

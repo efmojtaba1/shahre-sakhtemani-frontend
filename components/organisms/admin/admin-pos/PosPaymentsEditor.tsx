@@ -1,0 +1,331 @@
+"use client";
+
+import type { Dispatch, SetStateAction } from "react";
+import { Icon } from "@/components/atoms/Icon";
+import { Input } from "@/components/atoms/Input";
+import { AdminPosTerminalSettings } from "@/components/molecules/admin/AdminPosTerminalSettings";
+import { formatAmountInputValue } from "@/lib/i18n/format";
+import type { LocaleCode } from "@/types";
+import type { PosPaymentMethod } from "@/types/pos";
+import { applyNumericDigitDisplay, parseUnitPrice } from "./pos-format";
+import { PAYMENT_METHODS, type PaymentRow } from "./pos-types";
+
+export interface PosPaymentsEditorProps {
+  amountDrafts: Record<string, string>;
+  addPaymentRow: () => void;
+  editReason: string;
+  editReasonSuggestionsOpen: boolean;
+  hasCardToCardPayment: boolean;
+  hideReference?: boolean;
+  isEditing: boolean;
+  isMobileViewport: boolean;
+  locale: LocaleCode;
+  paymentMethodDropdownIndex: number | null;
+  paymentRows: PaymentRow[];
+  removePaymentRow: (idx: number) => void;
+  setAmountDraft: (key: string, value: string | undefined) => void;
+  setEditReason: Dispatch<SetStateAction<string>>;
+  setEditReasonSuggestionsOpen: Dispatch<SetStateAction<boolean>>;
+  setPaymentMethodDropdownIndex: Dispatch<SetStateAction<number | null>>;
+  showPaymentReference: boolean;
+  t: (key: string) => string;
+  unitLabel: string;
+  updatePaymentRow: (idx: number, patch: Partial<PaymentRow>) => void;
+}
+
+export function PosPaymentsEditor({
+  amountDrafts,
+  addPaymentRow,
+  editReason,
+  editReasonSuggestionsOpen,
+  hasCardToCardPayment,
+  isEditing,
+  isMobileViewport,
+  locale,
+  paymentMethodDropdownIndex,
+  paymentRows,
+  removePaymentRow,
+  setAmountDraft,
+  setEditReason,
+  setEditReasonSuggestionsOpen,
+  setPaymentMethodDropdownIndex,
+  showPaymentReference,
+  t,
+  unitLabel,
+  updatePaymentRow,
+  hideReference = false,
+}: PosPaymentsEditorProps) {
+  const effectiveShowReference = showPaymentReference && !hideReference;
+    return (
+    <div className="min-w-0 md:pe-4">
+      <div
+        className={`mb-1 grid items-end gap-1.5 ${
+          isEditing
+            ? hasCardToCardPayment
+              ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[9rem_8rem_minmax(0,0.9fr)_minmax(0,1.3fr)_34px]"
+              : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
+            : effectiveShowReference
+              ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
+              : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
+        }`}
+      >
+        <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+          روش پرداخت
+        </span>
+        <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+          {t("admin.posPaymentAmount")} ({unitLabel})
+        </span>
+        {isEditing && hasCardToCardPayment && (
+          <span className="whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white">
+            {t("admin.posPaymentReference")}
+          </span>
+        )}
+        {isEditing && (
+          <span className="whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white">
+            {t("admin.posEditReason")}
+          </span>
+        )}
+        {!isEditing && effectiveShowReference && (
+          <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+            {paymentRows[0]?.method === "card_to_card"
+              ? t("admin.posPaymentReferenceTracking")
+              : t("admin.posPaymentDescription")}
+          </span>
+        )}
+        {/* تنظیمات کارتخوان — بین ستون توضیحات و دکمه افزودن؛ فقط وقتی روش کارتخوان انتخاب شده */}
+        {paymentRows.some((row) => row.method === "pos") ? (
+          <AdminPosTerminalSettings />
+        ) : (
+          <span />
+        )}
+      </div>
+      <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
+        {paymentRows.map((row, idx) => (
+          <div
+            key={idx}
+            className={`grid items-center gap-1.5 ${
+              isEditing
+                ? hasCardToCardPayment
+                  ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[9rem_8rem_minmax(0,0.9fr)_minmax(0,1.3fr)_34px]"
+                  : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
+                : effectiveShowReference
+                ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
+                : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
+            }`}
+          >
+            <div className="min-w-0">
+              {isEditing ? (
+                <div className="relative">
+                  <button
+                    type="button"
+                    aria-label={t("admin.posPayments")}
+                    aria-haspopup="listbox"
+                    aria-expanded={paymentMethodDropdownIndex === idx}
+                    onClick={() =>
+                      setPaymentMethodDropdownIndex((openIndex) =>
+                        openIndex === idx ? null : idx
+                      )
+                    }
+                    className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-xl border border-gray-200 bg-white px-3 text-start text-sm text-zinc-700 max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  >
+                    <span className="truncate">{t(PAYMENT_METHODS.find((method) => method.value === row.method)?.labelKey ?? PAYMENT_METHODS[0].labelKey)}</span>
+                    <Icon
+                      name="chevron-down"
+                      className={`ms-1 h-4 w-4 shrink-0 transition-transform ${paymentMethodDropdownIndex === idx ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  {paymentMethodDropdownIndex === idx && (
+                    <div
+                      role="listbox"
+                      className="scrollbar-ghost absolute inset-x-0 top-full z-[70] mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0"
+                    >
+                      {PAYMENT_METHODS.map((method) => (
+                        <button
+                          key={method.value}
+                          type="button"
+                          role="option"
+                          aria-selected={row.method === method.value}
+                          onClick={() => {
+                            updatePaymentRow(idx, {
+                              method: method.value,
+                              reference:
+                                method.value !== "card_to_card"
+                                  ? ""
+                                  : row.reference,
+                            });
+                            setPaymentMethodDropdownIndex(null);
+                          }}
+                          className={`flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm text-zinc-800 transition dark:text-white ${
+                            row.method === method.value
+                              ? "bg-orange-50 dark:bg-orange-500/10"
+                              : "hover:bg-gray-100 dark:hover:bg-white/10"
+                          }`}
+                        >
+                          {t(method.labelKey)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <select
+                  value={row.method}
+                  onChange={(e) => {
+                    const method = e.target.value as PosPaymentMethod;
+                    updatePaymentRow(idx, { method });
+                  }}
+                  className="h-[34px] w-full appearance-none rounded-xl border border-gray-200 bg-white ps-3 pe-7 text-sm max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  style={{
+                    backgroundImage:
+                      "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
+                    backgroundRepeat: "no-repeat",
+                    backgroundPosition: "left 8px center",
+                  }}
+                >
+                  {PAYMENT_METHODS.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {t(m.labelKey)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <div className="relative min-w-0">
+              <Input
+                label={t("admin.posPaymentAmount")}
+                hideLabel
+                contentCenter={isMobileViewport}
+                type="text"
+                inputMode="numeric"
+                dir="ltr"
+                value={amountDrafts[`pay:${idx}`] ?? formatAmountInputValue(row.amount, locale, true)}
+                inputClassName="h-[34px] py-1.5 text-lg max-lg:h-[42px] max-lg:text-lg max-lg:text-center"
+                onChange={(e) => {
+                  const display = applyNumericDigitDisplay(e.currentTarget, locale, true);
+                  setAmountDraft(`pay:${idx}`, display);
+                  updatePaymentRow(idx, { amount: parseUnitPrice(display) });
+                }}
+                onBlur={() => setAmountDraft(`pay:${idx}`, undefined)}
+              />
+            </div>
+            {((isEditing && row.method === "card_to_card") ||
+              (!isEditing && effectiveShowReference)) && (
+              <div className="min-w-0">
+                <Input
+                  label={!isEditing && row.method !== "card_to_card" ? t("admin.posPaymentDescription") : t("admin.posPaymentReference")}
+                  aria-label={!isEditing && row.method !== "card_to_card" ? t("admin.posPaymentDescription") : t("admin.posPaymentReference")}
+                  hideLabel
+                  value={row.reference}
+                  maxLength={100}
+                  inputClassName={`h-[34px] py-1.5 max-lg:text-xs ${row.method === "card_to_card" ? "text-center" : ""}`}
+                  onChange={(e) => updatePaymentRow(idx, { reference: e.target.value })}
+                />
+              </div>
+            )}
+            {isEditing &&
+              hasCardToCardPayment &&
+              row.method !== "card_to_card" && <div aria-hidden="true" />}
+            {isEditing && idx === 0 && (
+              <div className="relative min-w-0">
+                <Input
+                  id="pos-edit-reason-input"
+                  label={t("admin.posEditReason")}
+                  aria-label={t("admin.posEditReason")}
+                  hideLabel
+                  value={editReason}
+                  autoComplete="off"
+                  maxLength={500}
+                  placeholder={t(
+                    row.method === "card_to_card"
+                      ? "admin.posEditReasonCardToCardPlaceholder"
+                      : "admin.posEditReasonPlaceholder"
+                  )}
+                  trailingSlot={
+                    <button
+                      type="button"
+                      aria-label={t("admin.posEditReason")}
+                      aria-expanded={editReasonSuggestionsOpen}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        setEditReasonSuggestionsOpen((open) => !open);
+                        document.getElementById("pos-edit-reason-input")?.focus();
+                      }}
+                      className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+                    >
+                      <Icon
+                        name="chevron-down"
+                        className={`h-4 w-4 transition-transform ${editReasonSuggestionsOpen ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                  }
+                  inputClassName="h-[34px] py-1.5 max-lg:text-xs"
+                  onFocus={() => setEditReasonSuggestionsOpen(true)}
+                  onBlur={() => window.setTimeout(() => setEditReasonSuggestionsOpen(false), 120)}
+                  onChange={(event) => {
+                    setEditReason(event.target.value);
+                    setEditReasonSuggestionsOpen(true);
+                  }}
+                />
+                {editReasonSuggestionsOpen && (
+                  <div className="scrollbar-ghost absolute inset-x-0 top-full z-[70] mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0">
+                    {[
+                      t("admin.posEditReasonQuantity"),
+                      t("admin.posEditReasonPrice"),
+                      t("admin.posEditReasonDiscount"),
+                      t("admin.posEditReasonCustomer"),
+                      t("admin.posEditReasonPayment"),
+                      t("admin.posEditReasonOther"),
+                    ]
+                      .filter((reason) => !editReason.trim() || reason.toLocaleLowerCase().includes(editReason.trim().toLocaleLowerCase()))
+                      .map((reason) => (
+                        <button
+                          key={reason}
+                          type="button"
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => {
+                            setEditReason(reason);
+                            setEditReasonSuggestionsOpen(false);
+                            document.getElementById("pos-edit-reason-input")?.blur();
+                          }}
+                          className="flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm text-zinc-800 transition hover:bg-gray-100 dark:text-white dark:hover:bg-white/10"
+                        >
+                          {reason}
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {isEditing && hasCardToCardPayment && idx !== 0 && (
+              <div aria-hidden="true" />
+            )}
+            {isEditing && !hasCardToCardPayment && idx !== 0 && (
+              <div aria-hidden="true" />
+            )}
+            {idx === 0 ? (
+              <button
+                type="button"
+                onClick={addPaymentRow}
+                aria-label={t("admin.posAddPaymentRow")}
+                title={t("admin.posAddPaymentRow")}
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
+              >
+                <Icon name="plus" className="h-5 w-5 shrink-0" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => removePaymentRow(idx)}
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-red-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
+                aria-label={t("admin.posRemove")}
+                title={t("admin.posRemove")}
+              >
+                <Icon name="trash" className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+    );
+}
