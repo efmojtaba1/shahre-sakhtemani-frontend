@@ -323,7 +323,9 @@ export function AdminFlashSalesPanel() {
         header: (
           <>
             {priceHeaderMobile}
-            <span className="hidden lg:inline">{t("admin.flashSale.priceColumn")}</span>
+            <span className="hidden lg:inline">
+              {t("admin.flashSale.priceColumn")} ({unitLabel})
+            </span>
           </>
         ),
         align: "center" as const,
@@ -346,7 +348,9 @@ export function AdminFlashSalesPanel() {
               <span className="inline-block lg:hidden" dir="ltr">
                 {formatAmountDigits(amount, locale)}
               </span>
-              <span className="hidden lg:inline">{formatMoney(amount)}</span>
+              <span className="hidden lg:inline">
+                {formatAmountDigits(amount, locale)}
+              </span>
             </>
           );
         },
@@ -463,7 +467,7 @@ export function AdminFlashSalesPanel() {
         },
       },
     ];
-  }, [t, locale, unitLabel, formatMoney, flashSales, openFormForProduct, updateSale]);
+  }, [t, locale, unitLabel, flashSales, openFormForProduct, updateSale]);
 
   if (isLoading) {
     return <AdminPanelLoading />;
