@@ -91,7 +91,7 @@ export function AdminChatsPanel() {
             href="/admin/inbox?tab=channels"
             aria-label="تنظیمات اتصال پیام‌رسان‌ها"
             title="تنظیمات اتصال پیام‌رسان‌ها"
-            className="badge-center h-9 w-9 rounded-xl bg-field text-ink-muted hover:text-ink"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-field text-ink-muted hover:text-ink dark:bg-white/10 dark:text-zinc-300 dark:hover:text-white"
           >
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
               <circle cx="12" cy="12" r="3" />
@@ -101,10 +101,10 @@ export function AdminChatsPanel() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:flex-row">
+      <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:flex-row">
       {/* conversations */}
       <div className="flex w-full shrink-0 flex-col rounded-2xl bg-white dark:bg-zinc-900 shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:h-full lg:w-80">
-        <div className="border-b border-gray-100 dark:border-white/10 px-4 py-3">
+        <div className="border-b border-border-subtle dark:border-white/10 px-4 py-3">
           <h2 className="text-sm font-bold text-ink">مکالمه‌ها</h2>
         </div>
         <div className="max-h-[65vh] flex-1 overflow-y-auto p-2 lg:max-h-none lg:min-h-0">
@@ -139,7 +139,7 @@ export function AdminChatsPanel() {
 
       {/* thread */}
       <div className="flex min-h-[50vh] flex-1 flex-col rounded-2xl bg-white dark:bg-zinc-900 shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:h-full lg:min-h-0">
-        <div className="flex items-center justify-between border-b border-gray-100 dark:border-white/10 px-4 py-3">
+        <div className="flex items-center justify-between border-b border-border-subtle dark:border-white/10 px-4 py-3">
           <h2 className="text-sm font-bold text-ink">
             {selected == null ? "یک مکالمه را انتخاب کنید" : nameOf(selectedChat?.user)}
           </h2>
@@ -170,7 +170,7 @@ export function AdminChatsPanel() {
           )}
         </div>
 
-        <div className="flex gap-2 border-t border-gray-100 dark:border-white/10 p-3">
+        <div className="flex gap-2 border-t border-border-subtle dark:border-white/10 p-3">
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}

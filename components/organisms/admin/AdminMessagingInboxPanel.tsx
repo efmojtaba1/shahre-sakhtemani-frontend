@@ -215,11 +215,11 @@ function InboxView() {
     >
       {/* ── ستون فهرست مکالمه‌ها ── */}
       <div
-        className={`w-full min-w-0 flex-col border-e border-gray-100 dark:border-white/10 lg:flex lg:w-80 ${
+        className={`w-full min-w-0 flex-col border-e border-border-subtle dark:border-white/10 lg:flex lg:w-80 ${
           selectedId != null ? "hidden" : "flex"
         }`}
       >
-        <div className="flex items-center gap-2 border-b border-gray-100 dark:border-white/10 p-3">
+        <div className="flex items-center gap-2 border-b border-border-subtle dark:border-white/10 p-3">
           <select
             value={channelId}
             onChange={(e) => setChannelId(e.target.value ? Number(e.target.value) : "")}
@@ -304,7 +304,7 @@ function InboxView() {
           </div>
         ) : (
           <>
-            <div className="flex items-center gap-3 border-b border-gray-100 dark:border-white/10 px-3 py-2.5">
+            <div className="flex items-center gap-3 border-b border-border-subtle dark:border-white/10 px-3 py-2.5">
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
@@ -361,7 +361,7 @@ function InboxView() {
             </div>
 
             {/* ارسال پاسخ */}
-            <div className="border-t border-gray-100 dark:border-white/10 p-2.5">
+            <div className="border-t border-border-subtle dark:border-white/10 p-2.5">
               <div className="flex items-end gap-2">
                 <textarea
                   ref={textareaRef}
@@ -431,7 +431,7 @@ export function AdminMessagingInboxPanel() {
             onClick={() => setTab("channels")}
             aria-label="تنظیمات اتصال پیام‌رسان‌ها"
             title="تنظیمات اتصال پیام‌رسان‌ها"
-            className="badge-center h-9 w-9 rounded-xl bg-field text-ink-muted hover:text-ink"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-field text-ink-muted hover:text-ink dark:bg-white/10 dark:text-zinc-300 dark:hover:text-white"
           >
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
               <circle cx="12" cy="12" r="3" />
