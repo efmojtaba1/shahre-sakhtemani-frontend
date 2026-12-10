@@ -1875,8 +1875,11 @@ html.dark .admin-article-editor .tiptap td {
   border-block-end-color: transparent;
 }
 /* قاب روی خود جدول می‌نشیند (نه wrapper) تا اگر عرض جدول از ظرف کمتر شد، قاب با جدول کوچک شود */
+/* بریدن محتوا با overflow در حالت collapse لازم است وگرنه پس‌زمینهٔ خانه‌های گوشه از کمان بیرون می‌زند */
 :is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] {
   position: relative;
+  border-radius: 0.75rem;
+  overflow: hidden;
 }
 :is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius]::after {
   content: "";
