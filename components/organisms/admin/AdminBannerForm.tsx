@@ -5,14 +5,7 @@ import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { IconPicker } from "@/components/molecules/admin/IconPicker";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
-import {
-  FORM_FIELD_LABEL_CLASS,
-  FORM_PANEL_CLASS,
-  LABEL_TO_FIELD_CLASS,
-  PRODUCT_TAB_ACTIVE_CLASS,
-  PRODUCT_TAB_IDLE_CLASS,
-  TAB_CONTENT_CLASS,
-} from "@/components/organisms/admin/AdminProductForm";
+import { FORM_FIELD_LABEL_CLASS, FORM_PANEL_CLASS, LABEL_TO_FIELD_CLASS, PRODUCT_TAB_ACTIVE_CLASS, PRODUCT_TAB_IDLE_CLASS, TAB_CONTENT_CLASS } from "@/components/organisms/admin/product-form/form-classes";
 import {
   ADMIN_ADD_CIRCLE_CLASS,
   ADMIN_IMAGE_DELETE_BADGE_CLASS,

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AdminPostForm, clearPostDraft } from "@/components/organisms/admin/AdminPostForm";
-import { ADMIN_PRODUCT_PAGE_STACK_CLASS } from "@/components/organisms/admin/AdminProductForm";
+import { ADMIN_PRODUCT_PAGE_STACK_CLASS } from "@/components/organisms/admin/product-form/form-classes";
 import { useCreatePost, type AdminPostFormValues } from "@/hooks/queries/use-admin-posts";
 
 /**

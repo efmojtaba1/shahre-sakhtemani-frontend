@@ -23,15 +23,7 @@ import {
   AdminScrollableGallery,
   useFlipGrid,
 } from "@/components/molecules/admin/AdminImagePair";
-import {
-  FORM_FIELD_LABEL_CLASS,
-  FORM_PANEL_CLASS,
-  LABEL_TO_FIELD_CLASS,
-  PRODUCT_TAB_ACTIVE_CLASS,
-  PRODUCT_TAB_IDLE_CLASS,
-  SPECS_TAB_CLASS,
-  TAB_CONTENT_CLASS,
-} from "@/components/organisms/admin/AdminProductForm";
+import { FORM_FIELD_LABEL_CLASS, FORM_PANEL_CLASS, LABEL_TO_FIELD_CLASS, PRODUCT_TAB_ACTIVE_CLASS, PRODUCT_TAB_IDLE_CLASS, SPECS_TAB_CLASS, TAB_CONTENT_CLASS } from "@/components/organisms/admin/product-form/form-classes";
 import {
   useAdminPostProductSearch,
   type AdminPost,

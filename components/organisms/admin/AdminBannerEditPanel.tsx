@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminBannerForm } from "@/components/organisms/admin/AdminBannerForm";
-import { ADMIN_PRODUCT_PAGE_STACK_CLASS } from "@/components/organisms/admin/AdminProductForm";
+import { ADMIN_PRODUCT_PAGE_STACK_CLASS } from "@/components/organisms/admin/product-form/form-classes";
 import {
   useAdminBanner,
   useUpdateAdminBanner,

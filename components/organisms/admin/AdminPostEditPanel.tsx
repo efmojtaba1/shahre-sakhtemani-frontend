@@ -4,7 +4,7 @@ import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadSta
 import { useRouter, useParams } from "next/navigation";
 import { useState } from "react";
 import { AdminPostForm } from "@/components/organisms/admin/AdminPostForm";
-import { ADMIN_PRODUCT_PAGE_STACK_CLASS } from "@/components/organisms/admin/AdminProductForm";
+import { ADMIN_PRODUCT_PAGE_STACK_CLASS } from "@/components/organisms/admin/product-form/form-classes";
 import { useAdminPost, useUpdatePost, type AdminPostFormValues } from "@/hooks/queries/use-admin-posts";
 
 /**

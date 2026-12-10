@@ -3,11 +3,8 @@
 import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
 import Link from "next/link";
-import {
-  AdminProductForm,
-  AdminProductSecondaryNavAction,
-  ADMIN_PRODUCT_PAGE_STACK_CLASS,
-} from "@/components/organisms/admin/AdminProductForm";
+import { AdminProductForm, AdminProductSecondaryNavAction } from "@/components/organisms/admin/AdminProductForm";
+import { ADMIN_PRODUCT_PAGE_STACK_CLASS } from "@/components/organisms/admin/product-form/form-classes";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAdminProduct, useToggleAdminProductStatus } from "@/hooks/queries/use-admin-products";
