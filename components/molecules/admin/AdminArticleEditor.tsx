@@ -554,10 +554,11 @@ const TabIndent = Extension.create({
 });
 
 /**
- * ارقام هنگام تایپ: مرورگر زبان کیبورد را نمی‌بیند، پس متن اطراف مکان‌نما ملاک است:
- * در سایت فارسی، اگر نزدیک‌ترین حرف قبل از مکان‌نما فارسی باشد (کیبورد کاربر فارسی است)
- * ارقام انگلیسی تایپ‌شده فارسی درج می‌شوند؛ در متن انگلیسی ارقام انگلیسی می‌مانند و
- * داخل بلوک کد هرگز تبدیل نمی‌شوند.
+ * ارقام هنگام تایپ: مرورگر زبان کیبورد را نمی‌بیند، پس متن اطراف مکان‌نما ملاک است
+ * (مثل تنظیم Context در ورد): نزدیک‌ترین حرف/رقم قبل از مکان‌نما، اگر نبود بعد از آن،
+ * و اگر بلوک خالی بود جهت همان بلوک/ادیتور تعیین می‌کند. در بافت فارسی ارقام انگلیسی
+ * تایپ‌شده فارسی درج می‌شوند؛ در بافت انگلیسی انگلیسی می‌مانند و داخل بلوک کد هرگز
+ * تبدیل نمی‌شوند.
  */
 const DigitStyle = Extension.create<{ getLocale: () => string }>({
   name: "digitStyle",
@@ -566,6 +567,12 @@ const DigitStyle = Extension.create<{ getLocale: () => string }>({
   },
   addProseMirrorPlugins() {
     const getLocale = this.options.getLocale;
+    /** اسکریپت یک کاراکتر: فارسی/عربی، لاتین یا بی‌اثر (فاصله، نقطه، ایموجی…) */
+    const scriptOf = (ch: string): "fa" | "en" | null => {
+      if (/[\u0600-\u06ff\u0750-\u077f]/u.test(ch)) return "fa";
+      if (/[a-z0-9]/i.test(ch)) return "en";
+      return null;
+    };
     return [
       new Plugin({
         props: {
@@ -575,8 +582,28 @@ const DigitStyle = Extension.create<{ getLocale: () => string }>({
             const { $from } = view.state.selection;
             if ($from.parent.type.name === "codeBlock") return false;
             const before = $from.parent.textBetween(0, $from.parentOffset, undefined, "\ufffc");
-            const letter = [...before].reverse().find((ch) => /\p{L}/u.test(ch));
-            if (!letter || !/[\u0600-\u06ff]/u.test(letter)) return false;
+            const after = $from.parent.textBetween(
+              $from.parentOffset,
+              $from.parent.content.size,
+              undefined,
+              "\ufffc",
+            );
+            let script: "fa" | "en" | null = null;
+            for (const ch of [...before].reverse()) {
+              script = scriptOf(ch);
+              if (script) break;
+            }
+            if (!script) {
+              for (const ch of after) {
+                script = scriptOf(ch);
+                if (script) break;
+              }
+            }
+            if (!script) {
+              const dir = ($from.parent.attrs.dir as string | null) ?? view.dom.getAttribute("dir");
+              script = dir === "ltr" ? "en" : "fa";
+            }
+            if (script !== "fa") return false;
             const persian = text.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
             view.dispatch(view.state.tr.insertText(persian, from, to));
             return true;
