@@ -4,13 +4,15 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { messagingApi, type MessagingChannel, type MessagingPlatform } from "@/lib/api/messaging";
 
-/** پلتفرم‌های قابل اتصال — فعلاً تلگرام و بله آداپتور دارند */
-const PLATFORMS: { value: MessagingPlatform; label: string; ready: boolean }[] = [
-  { value: "telegram", label: "تلگرام", ready: true },
-  { value: "bale", label: "بله", ready: true },
-  { value: "rubika", label: "روبیکا", ready: false },
-  { value: "whatsapp", label: "واتساپ", ready: false },
-  { value: "instagram", label: "اینستاگرام", ready: false },
+/** پلتفرم‌های قابل اتصال و وضعیت هر آداپتور */
+const PLATFORMS: { value: MessagingPlatform; label: string; note?: string }[] = [
+  { value: "telegram", label: "تلگرام" },
+  { value: "bale", label: "بله" },
+  { value: "soroush", label: "سروش پلاس" },
+  { value: "eitaa", label: "ایتا", note: "ارسال فقط" },
+  { value: "instagram", label: "اینستاگرام", note: "وب‌هوک از پنل متا" },
+  { value: "rubika", label: "روبیکا", note: "آداپتور در فاز بعد" },
+  { value: "whatsapp", label: "واتساپ", note: "آداپتور در فاز بعد" },
 ];
 
 const PLATFORM_LABEL: Record<string, string> = Object.fromEntries(
@@ -148,7 +150,7 @@ export function AdminMessagingChannelsPanel() {
               {PLATFORMS.map((p) => (
                 <option key={p.value} value={p.value}>
                   {p.label}
-                  {p.ready ? "" : " (آداپتور در فاز بعد)"}
+                  {p.note ? ` (${p.note})` : ""}
                 </option>
               ))}
             </select>

@@ -17,6 +17,8 @@ const PLATFORM_META: Record<string, { label: string; color: string; bg: string }
   rubika: { label: "روبیکا", color: "#7C3AED", bg: "#F1EAFF" },
   whatsapp: { label: "واتساپ", color: "#128C7E", bg: "#E6F5F1" },
   instagram: { label: "اینستاگرام", color: "#C13584", bg: "#FBEAF4" },
+  eitaa: { label: "ایتا", color: "#EF6C1F", bg: "#FDEFE6" },
+  soroush: { label: "سروش پلاس", color: "#E4002B", bg: "#FDE8EB" },
 };
 
 const platformOf = (p?: string | null) =>

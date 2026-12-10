@@ -4,7 +4,7 @@
  */
 import { queryFetch } from "@/lib/query/fetcher";
 
-export type MessagingPlatform = "telegram" | "bale" | "rubika" | "whatsapp" | "instagram";
+export type MessagingPlatform = "telegram" | "bale" | "rubika" | "whatsapp" | "instagram" | "eitaa" | "soroush";
 
 export interface MessagingChannel {
   id: number;
