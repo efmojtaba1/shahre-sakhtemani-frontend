@@ -1,4 +1,5 @@
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import Image from "next/image";
 import { ProductBuyBox } from "@/components/organisms/shop/ProductBuyBox";
 import { ProductCardHome } from "@/features/products/ProductCardHome";
 import { QrImageServer } from "@/components/atoms/QrImage";
@@ -250,23 +251,27 @@ export default async function ProductPage({
         <div className="grid gap-6 md:grid-cols-[1fr_120px]">
           {/* main image */}
           <div className="flex items-center justify-center rounded-2xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={galleryImgs[0] ?? GALLERY[0]}
-              alt={imageAlt}
-              fetchPriority="high"
-              className="max-h-[420px] object-contain"
-            />
+            <div className="relative mx-auto aspect-square w-full max-w-[420px]">
+              <Image
+                src={galleryImgs[0] ?? GALLERY[0]}
+                alt={imageAlt}
+                fill
+                priority
+                sizes="(min-width: 768px) 420px, 100vw"
+                className="object-contain"
+              />
+            </div>
           </div>
 
           {/* thumbs (left in RTL) */}
           <div className="flex gap-3 overflow-x-auto md:flex-col">
             {galleryImgs.slice(1, 5).map((src) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 key={src}
                 src={src}
                 alt=""
+                width={96}
+                height={96}
                 className="size-24 shrink-0 cursor-pointer rounded-xl bg-white object-contain p-1 shadow-sm transition-shadow hover:shadow-md"
               />
             ))}
@@ -315,8 +320,7 @@ export default async function ProductPage({
         {/* intro video */}
         <div className="mt-6 overflow-hidden rounded-2xl shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
           <div className="relative flex h-56 items-center justify-center bg-[#3d4a6b] md:h-72">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/001.webp" alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" />
+            <Image src="/images/001.webp" alt="" fill sizes="(min-width: 768px) 768px, 100vw" className="object-cover opacity-70" />
             <button className="relative flex size-16 items-center justify-center rounded-full bg-white/25 backdrop-blur transition-transform hover:scale-110">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7L8 5z" /></svg>
             </button>

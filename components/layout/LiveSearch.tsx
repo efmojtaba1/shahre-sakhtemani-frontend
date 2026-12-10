@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api/client";
@@ -127,8 +128,7 @@ export function LiveSearch() {
                 }}
                 className="flex w-full items-center gap-3 border-b border-border-subtle/40 px-4 py-2.5 text-right transition-colors hover:bg-surface-muted"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img(s)} alt="" className="size-10 shrink-0 rounded-lg object-contain" />
+                <Image src={img(s)} alt="" width={40} height={40} className="size-10 shrink-0 rounded-lg object-contain" />
                 <span className="flex-1 truncate text-xs font-medium text-ink">
                   {s.name ?? s.title}
                 </span>

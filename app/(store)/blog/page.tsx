@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { type BlogPost } from "@/lib/api/products";
 import { serverApi } from "@/lib/api/server";
@@ -101,12 +102,15 @@ export default async function BlogPage() {
             href={`/blog/${featured.id}`}
             className="group mb-8 grid overflow-hidden rounded-3xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)] transition-shadow hover:shadow-lg md:grid-cols-2"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={featured.image ?? "/images/articles/Cement.jpg"}
-              alt={featured.title}
-              className="h-52 w-full object-cover md:h-full"
-            />
+            <div className="relative h-52 w-full md:h-full">
+              <Image
+                src={featured.image ?? "/images/articles/Cement.jpg"}
+                alt={featured.title}
+                fill
+                sizes="(min-width: 768px) 50vw, 100vw"
+                className="object-cover"
+              />
+            </div>
             <div className="flex flex-col justify-center gap-3 p-6 md:p-10">
               <span className="badge-center w-fit rounded-full bg-accent/15 px-3 py-1 text-[11px] font-bold text-accent-dark">
                 مقاله ویژه
@@ -145,13 +149,13 @@ export default async function BlogPage() {
               className="group overflow-hidden rounded-3xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)] transition-all hover:-translate-y-0.5 hover:shadow-lg"
             >
               {/* image + date chip + arrow (bonmano post-card__img) */}
-              <div className="relative overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+              <div className="relative h-44 overflow-hidden">
+                <Image
                   src={p.image ?? "/images/articles/Cement.jpg"}
                   alt={p.title}
-                  className="h-44 w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  loading="lazy"
+                  fill
+                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                  className="object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 {p.date && (
                   <span className="badge-center absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold text-ink backdrop-blur">

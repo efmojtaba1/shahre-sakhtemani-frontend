@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import Image from "next/image";
+
 export interface TeaserPost {
   id: number;
   title: string;
@@ -41,13 +43,15 @@ export async function MagazineTeaser() {
             href={`/blog/${p.id}`}
             className="group overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-overlay)]"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={p.image ?? "/images/articles/placeholder.jpg"}
-              alt={p.title}
-              loading="lazy"
-              className="aspect-video w-full object-cover transition-transform group-hover:scale-[1.02]"
-            />
+            <div className="relative aspect-video w-full overflow-hidden">
+              <Image
+                src={p.image ?? "/images/articles/placeholder.jpg"}
+                alt={p.title}
+                fill
+                sizes="(min-width: 768px) 33vw, 100vw"
+                className="object-cover transition-transform group-hover:scale-[1.02]"
+              />
+            </div>
             <div className="p-4">
               <h3 className="mb-2 line-clamp-2 font-bold leading-7 text-ink">{p.title}</h3>
               {p.excerpt && (

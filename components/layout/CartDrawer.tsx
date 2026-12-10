@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCartStore, lineKey } from "@/stores/cart";
 import { Price } from "@/components/ui/PriceRating";
 import Link from "next/link";
@@ -54,10 +55,11 @@ export function CartDrawer() {
             <div className="flex-1 divide-y divide-border-subtle overflow-y-auto px-5">
               {lines.map((l) => (
                 <div key={lineKey(l)} className="flex gap-3 py-4">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={l.image ?? "/product-placeholder.svg"}
                     alt={l.title}
+                    width={80}
+                    height={80}
                     className="size-20 rounded-lg bg-surface-muted object-contain"
                   />
                   <div className="flex-1">

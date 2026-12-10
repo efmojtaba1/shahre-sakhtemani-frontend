@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -87,10 +88,11 @@ function UserAvatar({
   if (avatar?.trim()) {
     return (
       <div className="shrink-0 h-9 w-9 overflow-hidden rounded-full ring-2 ring-white dark:ring-zinc-800 shadow-sm">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={avatar}
           alt=""
+          width={36}
+          height={36}
           className="h-full w-full object-cover"
         />
       </div>

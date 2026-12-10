@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
@@ -108,13 +109,7 @@ export function CertificatesAlbum() {
               href={c.href}
               className="group relative block aspect-square overflow-hidden rounded-2xl bg-white shadow-lg transition-transform hover:scale-[1.04]"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={c.img}
-                alt={c.title}
-                className="h-full w-full object-contain p-3"
-                loading="lazy"
-              />
+              <Image src={c.img} alt={c.title} fill sizes="(min-width: 768px) 25vw, 50vw" className="object-contain p-3" />
               {/* title overlay bottom (tjpc titleOnMedia) */}
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pb-2 pt-6 text-center text-[11px] font-bold text-white">
                 {c.title}

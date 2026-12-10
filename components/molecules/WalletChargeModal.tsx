@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { userApi } from "@/lib/api/orders";
@@ -171,8 +172,7 @@ export function WalletChargeModal({ open, onClose }: { open: boolean; onClose: (
               )}
             >
               <span className="flex items-center gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={g.logo} alt={g.label} className="size-10 shrink-0 rounded-lg object-contain" />
+                <Image src={g.logo} alt={g.label} width={40} height={40} className="size-10 shrink-0 rounded-lg object-contain" />
                 <span>
                   <span className="block text-sm font-bold text-ink dark:text-zinc-100">{g.label}</span>
                   <span className="block text-xs text-ink-muted dark:text-zinc-500">{g.desc}</span>

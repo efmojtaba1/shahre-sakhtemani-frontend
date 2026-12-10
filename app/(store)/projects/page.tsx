@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import Link from "next/link";
 
@@ -56,8 +57,9 @@ export default function ProjectsPage() {
             <article key={p.id} className="overflow-hidden rounded-3xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)] transition-shadow hover:shadow-lg">
               <div className="grid h-40 grid-cols-2">
                 {p.images.slice(0, 2).map((img, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={i} src={img} alt={p.title} className={`h-full w-full object-cover ${i === 0 ? "col-span-1" : ""}`} loading="lazy" />
+                  <div key={i} className={`relative h-full ${i === 0 ? "col-span-1" : ""}`}>
+                    <Image src={img} alt={p.title} fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover" />
+                  </div>
                 ))}
               </div>
               <div className="p-5">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { type BlogPost } from "@/lib/api/products";
 import { serverApi, serverApiDetailed } from "@/lib/api/server";
@@ -421,12 +422,9 @@ export default async function ArticlePage({
 
             {/* hero image */}
             {post.image && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={post.image}
-                alt={post.title}
-                className="mb-7 w-full rounded-3xl object-cover shadow-[0_4px_20px_rgba(48,48,66,0.1)]"
-              />
+              <div className="relative mb-7 aspect-video w-full overflow-hidden rounded-3xl shadow-[0_4px_20px_rgba(48,48,66,0.1)]">
+                <Image src={post.image} alt={post.title} fill sizes="(min-width: 768px) 768px, 100vw" className="object-cover" />
+              </div>
             )}
 
             {h2s.length >= 2 && (
@@ -528,14 +526,15 @@ export default async function ArticlePage({
             {gallery.length > 0 && (
               <div className="mt-6 grid grid-cols-2 gap-3 rounded-3xl bg-white p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)] md:grid-cols-3 md:p-5">
                 {gallery.map((g) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={g.id}
-                    src={g.url}
-                    alt={g.alt || post.title}
-                    className="h-32 w-full rounded-2xl object-cover md:h-44"
-                    loading="lazy"
-                  />
+                  <div key={g.id} className="relative h-32 w-full overflow-hidden rounded-2xl md:h-44">
+                    <Image
+                      src={g.url}
+                      alt={g.alt || post.title}
+                      fill
+                      sizes="(min-width: 768px) 33vw, 50vw"
+                      className="object-cover"
+                    />
+                  </div>
                 ))}
               </div>
             )}
@@ -549,12 +548,12 @@ export default async function ArticlePage({
                     const content = (
                       <>
                         {p.image_url && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <Image
                             src={p.image_url}
                             alt=""
+                            width={56}
+                            height={56}
                             className="size-14 shrink-0 rounded-xl object-cover"
-                            loading="lazy"
                           />
                         )}
                         <span className="line-clamp-2 text-sm font-bold leading-6 text-ink">{p.name}</span>
@@ -601,12 +600,12 @@ export default async function ArticlePage({
                   {related.map((r) => (
                     <li key={r.id}>
                       <Link href={`/blog/${r.id}`} className="group flex items-center gap-3">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <Image
                           src={r.image}
                           alt=""
+                          width={56}
+                          height={56}
                           className="size-14 shrink-0 rounded-xl object-cover"
-                          loading="lazy"
                         />
                         <p className="line-clamp-3 text-xs leading-5 text-ink-secondary transition-colors group-hover:text-brand">
                           {r.title}

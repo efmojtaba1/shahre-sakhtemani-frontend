@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -407,8 +408,7 @@ export default function CheckoutPage() {
                       )}
                     >
                       <span className="text-sm font-bold text-ink">{label}</span>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={img} alt={label} className="size-10 rounded-lg object-contain" />
+                      <Image src={img} alt={label} width={40} height={40} className="size-10 rounded-lg object-contain" />
                     </button>
                   ))}
                 </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
@@ -62,12 +63,10 @@ export function Footer() {
             {/* messengers (right in RTL = first in DOM) */}
             <div className="flex items-center gap-4">
               <a href="https://t.me/" aria-label="تلگرام" className="transition-transform hover:scale-110">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/footer/telegram.png" alt="تلگرام" loading="lazy" className="size-8 object-contain" />
+                <Image src="/images/footer/telegram.png" alt="تلگرام" width={32} height={32} className="size-8 object-contain" />
               </a>
               <a href="https://instagram.com/" aria-label="اینستاگرام" className="transition-transform hover:scale-110">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/footer/instagram-logo-3.png" alt="اینستاگرام" loading="lazy" className="size-8 object-contain" />
+                <Image src="/images/footer/instagram-logo-3.png" alt="اینستاگرام" width={32} height={32} className="size-8 object-contain" />
               </a>
               <a href="https://wa.me/" aria-label="واتساپ" className="flex size-8 items-center justify-center rounded-full bg-[#25D366] transition-transform hover:scale-110">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff">

@@ -17,3 +17,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## dev server و پورت ها
 
 - پورت 3000 این ماشین ممکن است توسط WhatsApp bridge هرمس اشغال باشد؛ dev server را با `npm run dev -- -p 3001` بالا بیاور.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

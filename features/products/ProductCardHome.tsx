@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -48,7 +49,6 @@ const CARD_SHELL_CLASS =
 const SIDE_ACTION_BTN_CLASS =
   "flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/80 backdrop-blur-sm transition-colors duration-200 dark:bg-zinc-800/70 lg:h-8 lg:w-8";
 
-const IMAGE_CLASS = "mx-auto h-28 w-28 object-contain sm:h-32 sm:w-32 lg:h-36 lg:w-36";
 
 const TITLE_BASE_CLASS =
   "block min-h-[2.5rem] text-[13px] font-bold text-ink-secondary line-clamp-2 dark:text-white sm:min-h-[2.75rem] sm:text-sm lg:min-h-[3.25rem] lg:text-base";
@@ -245,13 +245,17 @@ export function ProductCardHome({
 
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="relative pt-9">
-          <Link href={`/products/${product.slug}`} aria-label={title}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+          <Link
+            href={`/products/${product.slug}`}
+            aria-label={title}
+            className="relative mx-auto block h-28 w-28 sm:h-32 sm:w-32 lg:h-36 lg:w-36"
+          >
+            <Image
               src={image || "/images/cement/Saveh-portland-T2.webp"}
               alt={title}
-              className={cn(IMAGE_CLASS, "transition-transform group-hover:scale-105")}
-              loading="lazy"
+              fill
+              sizes="(min-width: 1024px) 144px, (min-width: 640px) 128px, 112px"
+              className="object-contain transition-transform group-hover:scale-105"
             />
           </Link>
         </div>

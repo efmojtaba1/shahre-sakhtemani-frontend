@@ -7,7 +7,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { api, getToken } from "@/lib/api/client";
-import { listenChat } from "@/lib/realtime/echo";
 import { isSupportHiddenOn } from "@/lib/supportVisibility";
 import { cn } from "@/lib/utils";
 
@@ -63,7 +62,11 @@ export function HumanLiveChat() {
   const fetchHistory = useCallback(async () => {
     try {
       const res = await api.get("/user/chat");
-      return Array.isArray(res.data?.data) ? res.data.data : [];
+      const userId = Number(res.data?.user_id);
+      return {
+        messages: Array.isArray(res.data?.data) ? res.data.data : [],
+        userId: Number.isFinite(userId) && userId > 0 ? userId : null,
+      };
     } catch {
       return null; /* silent — history optional */
     }
@@ -72,31 +75,45 @@ export function HumanLiveChat() {
   // history + realtime + fallback polling
   useEffect(() => {
     if (!open || !authed) return;
-    fetchHistory().then((history) => {
-      if (history !== null) setMsgs(history);
+    let cancelled = false;
+    let unsub: (() => void) | null = null;
+
+    const subscribe = (userId: number) => {
+      // echo/pusher فقط وقتی چت باز است دانلود می‌شود (dynamic import)
+      import("@/lib/realtime/echo")
+        .then(({ listenChat }) => {
+          if (cancelled || unsub) return;
+          try {
+            unsub = listenChat(userId, getToken() ?? "", (payload) => {
+              const incoming: ChatMsg = {
+                id: Date.now(),
+                sender_role: payload.sender_role === "admin" ? "admin" : "user",
+                body: payload.body,
+                created_at: payload.created_at,
+              };
+              setMsgs((prev) => [...prev, incoming]);
+            });
+          } catch {
+            /* echo unavailable → polling */
+          }
+        })
+        .catch(() => {});
+    };
+
+    fetchHistory().then((res) => {
+      if (!res || cancelled) return;
+      setMsgs(res.messages);
+      if (res.userId) subscribe(res.userId);
     });
 
-    let unsub: (() => void) | null = null;
-    try {
-      unsub = listenChat(0, getToken() ?? "", (payload) => {
-        const incoming: ChatMsg = {
-          id: Date.now(),
-          sender_role: payload.sender_role === "admin" ? "admin" : "user",
-          body: payload.body,
-          created_at: payload.created_at,
-        };
-        setMsgs((prev) => [...prev, incoming]);
-      });
-    } catch {
-      /* echo unavailable → polling below */
-    }
-
     const poll = setInterval(() => {
-      fetchHistory().then((history) => {
-        if (history !== null) setMsgs(history);
+      fetchHistory().then((res) => {
+        if (res !== null) setMsgs(res.messages);
       });
     }, 8000); // fallback when Reverb down
+
     return () => {
+      cancelled = true;
       unsub?.();
       clearInterval(poll);
     };

@@ -1,4 +1,5 @@
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import Image from "next/image";
 import { HeroSlider } from "@/features/home/HeroSlider";
 import { BannerSlot } from "@/features/banners/BannerSlot";
 import { fetchBanners } from "@/lib/api/banners";
@@ -200,8 +201,9 @@ export default async function HomePage() {
             { img: "/images/articles/001.jpg", title: "اجرای بتن مگر — نکات اجرایی" },
           ].map((a) => (
             <article key={a.title} className="overflow-hidden rounded-2xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={a.img} alt={a.title} loading="lazy" className="h-44 w-full object-cover" />
+              <div className="relative h-44 w-full">
+                <Image src={a.img} alt={a.title} fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover" />
+              </div>
               <p className="p-4 text-center text-sm font-bold leading-6 text-ink-secondary">{a.title}</p>
             </article>
           ))}
