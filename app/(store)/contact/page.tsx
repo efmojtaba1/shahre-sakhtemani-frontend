@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 
 export const metadata: Metadata = {
-  title: "تماس با ما | شهر ساختمانی",
+  title: "تماس با ما",
   description:
     "راه‌های ارتباط با شهر ساختمانی — تلفن، واتساپ، تلگرام، اینستاگرام، آدرس دفتر مرکزی و فرم پیام مستقیم",
   alternates: { canonical: "/contact" },

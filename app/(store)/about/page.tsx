@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 
 export const metadata: Metadata = {
-  title: "درباره شهر ساختمانی | بازار آنلاین مصالح ساختمانی",
+  title: "درباره ما | بازار آنلاین مصالح ساختمانی",
   description:
     "داستان شکل‌گیری شهر ساختمانی، ماموریت ما برای شفاف‌سازی بازار مصالح ساختمانی ایران و ارزش‌هایی که باور داریم",
   alternates: { canonical: "/about" },

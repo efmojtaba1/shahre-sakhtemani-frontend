@@ -5,9 +5,10 @@ import { type BlogPost } from "@/lib/api/products";
 import { serverApi } from "@/lib/api/server";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { articleContentExcerpt } from "@/lib/article-content";
+import { breadcrumbJsonLd, JsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "مجله شهر ساختمانی | آموزش‌های تخصصی مصالح و ساخت‌وساز",
+  title: "مجله مصالح و ساخت‌وساز | آموزش‌های تخصصی",
   description:
     "مجله شهر ساختمانی — راهنمای خرید سیمان و گچ، علل ترک بتن، انواع سفال و آجر و نکات اجرایی به قلم کارشناسان",
   alternates: { canonical: "/blog" },
@@ -66,6 +67,12 @@ export default async function BlogPage() {
 
   return (
     <div className="min-h-dvh bg-surface-muted">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "خانه", href: "/" },
+          { name: "مجله", href: "/blog" },
+        ])}
+      />
       <SiteHeader />
 
       {/* ── Hero «مجله شهر ساختمانی» ── */}

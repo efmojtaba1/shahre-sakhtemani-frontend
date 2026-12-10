@@ -5,7 +5,7 @@ import { type BlogPost } from "@/lib/api/products";
 import { serverApi, serverApiDetailed } from "@/lib/api/server";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { notFound } from "next/navigation";
-import { articleJsonLd, faqJsonLd, JsonLd } from "@/lib/seo";
+import { articleJsonLd, breadcrumbJsonLd, faqJsonLd, JsonLd } from "@/lib/seo";
 import sanitizeHtml from "sanitize-html";
 import { BlogArticleContent } from "@/components/organisms/blog/BlogArticleContent";
 import {
@@ -379,6 +379,13 @@ export default async function ArticlePage({
               datePublished: post.created_at ?? null,
               slugOrId: id,
             })}
+          />
+          <JsonLd
+            data={breadcrumbJsonLd([
+              { name: "خانه", href: "/" },
+              { name: "مجله", href: "/blog" },
+              { name: post.title || "مقاله", href: `/blog/${id}` },
+            ])}
           />
           {faqs.length > 0 && <JsonLd data={faqJsonLd(faqs)} />}
         </>

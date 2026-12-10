@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "پیگیری سفارش | شهر ساختمانی",
+  title: "پیگیری سفارش",
   description: "پیگیری و مشاهده وضعیت سفارش کالا — ویدیو و متن راهنما",
 };
 

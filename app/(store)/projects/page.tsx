@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "نمونه‌کارهای شهر ساختمانی",
+  title: "نمونه‌کارهای اجرایی",
   description:
     "پروژه‌های تامین مصالح شهر ساختمانی — مسکن ملی، شهرداری اسلامشهر و همکاران؛ سابقه بارگیری، دپو و ساخت‌وساز با عکس",
   alternates: { canonical: "/projects" },

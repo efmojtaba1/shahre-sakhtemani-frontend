@@ -7,7 +7,7 @@ import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/layout/CartDrawer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { FetchBackendRewrite } from "@/components/system/FetchBackendRewrite";
-import { SITE_URL, SITE_NAME } from "@/lib/seo";
+import { SITE_URL, SITE_NAME, organizationJsonLd, websiteJsonLd, JsonLd } from "@/lib/seo";
 import "@fontsource/fira-code/400.css";
 import "./globals.css";
 
@@ -67,6 +67,8 @@ export default function RootLayout({
       <body
         className={`${vazirmatn.variable} ${morabba.variable} ${robotoNum.variable} antialiased`}
       >
+        <JsonLd data={organizationJsonLd} />
+        <JsonLd data={websiteJsonLd} />
         <Providers>
           <FetchBackendRewrite />
           <SvgSprite />

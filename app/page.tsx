@@ -13,10 +13,9 @@ import { ProductCardHome } from "@/features/products/ProductCardHome";
 import { type Product } from "@/lib/api/products";
 import { serverApi } from "@/lib/api/server";
 import type { Metadata } from "next";
-import { organizationJsonLd, websiteJsonLd, JsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "شهر ساختمانی | خرید عمده سیمان، گچ و مصالح ساختمانی با قیمت کارخانه",
+  title: "شهر ساختمانی | بازار آنلاین مصالح ساختمانی",
   description:
     "بازار آنلاین مصالح ساختمانی — قیمت روز بورس کالا، خرید اعتباری، صادرات و تحویل سریع. قیمت شفاف، حذف واسطه.",
   alternates: { canonical: "https://www.shahrsakhtemani.ir/" },
@@ -87,8 +86,6 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-dvh bg-surface-muted">
-      <JsonLd data={organizationJsonLd} />
-      <JsonLd data={websiteJsonLd} />
       <SiteHeader />
 
       {/* ── Hero slider (autoplay 5s) ── */}
