@@ -8,6 +8,32 @@ import type { NextConfig } from "next";
 const BACKEND =
   process.env.BACKEND_ORIGIN ?? "https://api.shahrsakhtemani.ir";
 
+const isDev = process.env.NODE_ENV !== "production";
+
+/**
+ * CSP بدون nonce تا صفحات استاتیک/ISR بمانند (nonce همهٔ صفحات را dynamic می‌کند).
+ * script-src ناچار 'unsafe-inline' دارد چون Next اسکریپت‌های inline تزریق می‌کند؛
+ * بقیهٔ دایرکتیوها تنگ بسته شده‌اند تا حتی در صورت تزریق، بارگذاری اسکریپت بیرونی و
+ * ارسال داده به دامنهٔ ناشناس ممکن نباشد.
+ * میزبان‌های مجاز: نشان (نقشه)، jsdelivr (leaflet-draw)، یوتیوب/آپارات (iframe مقالات)،
+ * تصاویر API/سوپابیس/تایل نقشه/تامبنیل یوتیوب.
+ */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://static.neshan.org https://cdn.jsdelivr.net`,
+  "style-src 'self' 'unsafe-inline' https://static.neshan.org https://cdn.jsdelivr.net",
+  "img-src 'self' data: blob: https://*.shahrsakhtemani.ir https://*.supabase.co https://static.neshan.org https://img.youtube.com https://*.tile.openstreetmap.org",
+  "font-src 'self' data:",
+  `connect-src 'self' https://api.shahrsakhtemani.ir https://api.neshan.org https://static.neshan.org${isDev ? " ws: wss: http://localhost:* http://127.0.0.1:*" : ""}`,
+  "frame-src https://www.youtube.com https://www.aparat.com",
+  "media-src 'self' blob:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   images: {
@@ -31,6 +57,7 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self)" },
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+          { key: "Content-Security-Policy", value: csp },
         ],
       },
     ];
