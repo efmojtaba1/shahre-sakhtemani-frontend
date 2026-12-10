@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "react-toastify";
@@ -34,6 +35,7 @@ import {
   formatIntegerDigits,
 } from "@/lib/i18n/format";
 import { useAdminOrder } from "@/hooks/queries/use-admin-panel";
+import { adminExtrasApi } from "@/lib/api/admin";
 import { useAdminSupplier } from "@/hooks/queries/use-admin-suppliers";
 import { adminOrderStatusSuccessMessage } from "@/lib/admin-order-status";
 import { numberToPersianWords } from "@/lib/persian-words";
@@ -772,6 +774,59 @@ export function AdminOrderDetailPanel({
   );
 }
 
+const SHIPMENT_STATUS_OPTIONS: { value: string; label: string }[] = [
+  { value: "pending", label: "در انتظار تایید" },
+  { value: "preparing", label: "در حال آماده‌سازی" },
+  { value: "packed", label: "بسته‌بندی شد" },
+  { value: "shipped", label: "خارج شده از انبار" },
+  { value: "in_transit", label: "در مسیر مقصد" },
+  { value: "out_for_delivery", label: "در حال تحویل" },
+  { value: "delivered", label: "تحویل داده شد" },
+  { value: "failed_delivery", label: "عدم تحویل" },
+  { value: "returned", label: "مرجوع شده" },
+  { value: "lost", label: "مفقود" },
+  { value: "canceled", label: "لغو شده" },
+];
+
+/** تغییر وضعیت یک مرسوله از جدول وضعیت ارسال */
+function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; current: string }) {
+  const qc = useQueryClient();
+  const [status, setStatus] = useState(current);
+  const update = useMutation({
+    mutationFn: () => adminExtrasApi.shipments.update(shipmentId, { status }),
+    onSuccess: () => {
+      toast.success("وضعیت مرسوله به‌روزرسانی شد");
+      qc.invalidateQueries({ queryKey: ["admin"] });
+    },
+    onError: () => toast.error("تغییر وضعیت مرسوله انجام نشد"),
+  });
+
+  return (
+    <span className="flex items-center gap-1">
+      <select
+        value={status}
+        onChange={(e) => setStatus(e.target.value)}
+        aria-label="وضعیت مرسوله"
+        className="h-8 max-w-28 rounded-lg border border-gray-200 bg-white px-1 text-[10px] text-zinc-600 outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-gray-300"
+      >
+        {SHIPMENT_STATUS_OPTIONS.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        onClick={() => update.mutate()}
+        disabled={update.isPending || status === current}
+        className="inline-flex min-h-[32px] items-center justify-center rounded-lg border border-orange-200 bg-orange-50 px-2 text-[10px] font-dana-medium text-orange-600 transition-colors hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-orange-300/20 dark:bg-orange-400/10 dark:text-orange-300"
+      >
+        {update.isPending ? "…" : "ثبت"}
+      </button>
+    </span>
+  );
+}
+
 function SupplierShipmentsStatusTable({
   rows,
   onSupplierClick,
@@ -866,6 +921,13 @@ function SupplierShipmentsStatusTable({
             >
               {t("admin.supplierShipmentViewItems")}
             </button>
+            {row.shipment_id ? (
+              <ShipmentStatusAction
+                key={`${row.shipment_id}-${row.status}`}
+                shipmentId={row.shipment_id}
+                current={row.status}
+              />
+            ) : null}
           </div>
         ),
       },
