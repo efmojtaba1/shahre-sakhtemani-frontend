@@ -129,7 +129,7 @@ export function AdminMessagingChannelsPanel() {
             if (!form.name.trim() || !form.bot_token.trim() || create.isPending) return;
             create.mutate();
           }}
-          className="grid gap-3 rounded-2xl bg-white p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)] sm:grid-cols-2"
+          className="grid gap-3 rounded-2xl bg-white dark:bg-zinc-900 p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)] sm:grid-cols-2"
         >
           <label className="flex flex-col gap-1 text-[11px] text-ink-muted">
             نام کانال
@@ -186,12 +186,12 @@ export function AdminMessagingChannelsPanel() {
           {error instanceof Error ? error.message : "خطا در دریافت کانال‌ها"}
         </p>
       ) : channels.length === 0 ? (
-        <p className="rounded-2xl bg-white p-6 text-center text-xs text-ink-muted shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
+        <p className="rounded-2xl bg-white dark:bg-zinc-900 p-6 text-center text-xs text-ink-muted shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
           هنوز کانالی ثبت نشده است.
         </p>
       ) : (
         channels.map((c) => (
-          <div key={c.id} className="rounded-2xl bg-white p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
+          <div key={c.id} className="rounded-2xl bg-white dark:bg-zinc-900 p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
             <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`badge-center h-9 w-9 shrink-0 rounded-full text-sm font-bold text-white ${c.is_active ? "bg-brand" : "bg-gray-400"}`}

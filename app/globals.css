@@ -2156,3 +2156,15 @@ html.dark .admin-article-editor .tiptap div[data-type="details"] summary {
 .blog-article-html table[style] th {
   background: transparent;
 }
+
+
+/* ── صندوق ورودی پیام‌رسان‌ها: پس‌زمینه ناحیه چت (روشن/تاریک) ── */
+.messaging-thread {
+  background-color: #f7f6f3;
+  background-image: radial-gradient(circle at 1px 1px, rgba(48, 48, 66, 0.05) 1px, transparent 0);
+  background-size: 18px 18px;
+}
+.dark .messaging-thread {
+  background-color: #101014;
+  background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.045) 1px, transparent 0);
+}

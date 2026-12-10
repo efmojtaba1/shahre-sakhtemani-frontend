@@ -74,7 +74,7 @@ function Avatar({ name, platform, size = 40 }: { name: string; platform?: string
       </span>
       {platform && (
         <span
-          className="absolute -bottom-0.5 -end-0.5 h-3.5 w-3.5 rounded-full border-2 border-white"
+          className="absolute -bottom-0.5 -end-0.5 h-3.5 w-3.5 rounded-full border-2 border-white dark:border-zinc-900"
           style={{ backgroundColor: platformOf(platform).color }}
         />
       )}
@@ -92,7 +92,7 @@ function Bubble({ message }: { message: MessagingMessage }) {
         className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-6 shadow-sm sm:max-w-[70%] ${
           out
             ? `rounded-tl-sm ${failed ? "bg-red-50 text-red-700" : "bg-brand text-white"}`
-            : "rounded-tr-sm bg-white text-ink-secondary"
+            : "rounded-tr-sm bg-white dark:bg-zinc-900 text-ink-secondary"
         }`}
       >
         <p className="whitespace-pre-line break-words">{message.body ?? `[${message.type}]`}</p>
@@ -210,16 +210,15 @@ function InboxView() {
 
   return (
     <div
-      className="flex overflow-hidden rounded-2xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)]"
-      style={{ height: "min(74vh, 780px)" }}
+      className="flex h-[74dvh] overflow-hidden rounded-2xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:bg-zinc-900"
     >
       {/* ── ستون فهرست مکالمه‌ها ── */}
       <div
-        className={`w-full min-w-0 flex-col border-e border-gray-100 lg:flex lg:w-80 ${
+        className={`w-full min-w-0 flex-col border-e border-gray-100 dark:border-white/10 lg:flex lg:w-80 ${
           selectedId != null ? "hidden" : "flex"
         }`}
       >
-        <div className="flex items-center gap-2 border-b border-gray-100 p-3">
+        <div className="flex items-center gap-2 border-b border-gray-100 dark:border-white/10 p-3">
           <select
             value={channelId}
             onChange={(e) => setChannelId(e.target.value ? Number(e.target.value) : "")}
@@ -304,7 +303,7 @@ function InboxView() {
           </div>
         ) : (
           <>
-            <div className="flex items-center gap-3 border-b border-gray-100 px-3 py-2.5">
+            <div className="flex items-center gap-3 border-b border-gray-100 dark:border-white/10 px-3 py-2.5">
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
@@ -339,12 +338,7 @@ function InboxView() {
             {/* پیام‌ها */}
             <div
               ref={listRef}
-              className="flex-1 space-y-1.5 overflow-y-auto p-4"
-              style={{
-                backgroundColor: "#f7f6f3",
-                backgroundImage: "radial-gradient(circle at 1px 1px, rgba(48,48,66,0.05) 1px, transparent 0)",
-                backgroundSize: "18px 18px",
-              }}
+              className="messaging-thread flex-1 space-y-1.5 overflow-y-auto p-4"
             >
               {threadQuery.isLoading ? (
                 <p className="py-8 text-center text-xs text-ink-muted">در حال بارگذاری…</p>
@@ -354,7 +348,7 @@ function InboxView() {
                 days.map((item) =>
                   item.label ? (
                     <div key={item.key} className="flex justify-center py-2">
-                      <span className="rounded-full bg-white/90 px-3 py-1 text-[10px] text-ink-muted shadow-sm">
+                      <span className="rounded-full bg-white/90 dark:bg-zinc-800/90 px-3 py-1 text-[10px] text-ink-muted shadow-sm">
                         {item.label}
                       </span>
                     </div>
@@ -366,7 +360,7 @@ function InboxView() {
             </div>
 
             {/* ارسال پاسخ */}
-            <div className="border-t border-gray-100 p-2.5">
+            <div className="border-t border-gray-100 dark:border-white/10 p-2.5">
               <div className="flex items-end gap-2">
                 <textarea
                   ref={textareaRef}
@@ -435,7 +429,7 @@ export function AdminMessagingInboxPanel() {
               type="button"
               onClick={() => setTab(id)}
               className={`rounded-lg px-4 py-1.5 text-xs transition-colors ${
-                tab === id ? "bg-white font-bold text-brand shadow-sm" : "text-ink-muted hover:text-ink"
+                tab === id ? "bg-white dark:bg-zinc-900 font-bold text-brand shadow-sm" : "text-ink-muted hover:text-ink"
               }`}
             >
               {label}
