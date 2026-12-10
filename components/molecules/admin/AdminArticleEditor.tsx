@@ -1344,40 +1344,46 @@ function toggleCodeBlockMerged(editor: Editor) {
     .run();
 }
 
-/** اسلات عکس/ویدیو در نوار ابزار: آیکون و فیلد عرض در یک خانه با محو-محوشوی نرم؛
- *  عرض اسلات هم ترنزیشن دارد تا ردیف ابزارها هنگام انتخاب نلرزد */
-function MediaToolSlot({
-  selected,
-  dimmed,
-  icon,
-  field,
+/** ناحیه ثابت عکس/ویدیو در نوار ابزار: عرض همیشه ۳.۱۲۵rem می‌ماند تا ردیف ابزارها
+ *  هنگام انتخاب عکس/ویدیو نلرزد؛ آیکون‌های درج و فیلدهای عرض فقط محو-محوشو می‌شوند */
+function MediaToolArea({
+  imageSelected,
+  videoSelected,
+  icons,
+  imageField,
+  videoField,
 }: {
-  selected: boolean;
-  dimmed: boolean;
-  icon: ReactNode;
-  field: ReactNode;
+  imageSelected: boolean;
+  videoSelected: boolean;
+  icons: ReactNode;
+  imageField: ReactNode;
+  videoField: ReactNode;
 }) {
-  // selected: همان نوع انتخاب شده | dimmed: نوع دیگر انتخاب شده و این اسلات جمع می‌شود
-  const width = selected ? "w-[3.125rem]" : dimmed || !icon ? "w-0" : "w-6";
+  const mediaSelected = imageSelected || videoSelected;
   const layer =
-    "absolute inset-y-0 start-0 inline-flex items-center transition-opacity duration-200 ease-out";
+    "absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out";
   return (
-    <span
-      className={`relative inline-flex h-6 shrink-0 items-center overflow-hidden transition-[width] duration-200 ease-out ${width}`}
-    >
+    <span className="relative inline-flex h-6 w-[3.125rem] shrink-0 items-center">
       <span
-        aria-hidden={selected}
-        inert={selected}
-        className={`${layer} ${selected ? "pointer-events-none opacity-0" : "opacity-100"}`}
+        aria-hidden={mediaSelected}
+        inert={mediaSelected}
+        className={`${layer} ${mediaSelected ? "pointer-events-none opacity-0" : "opacity-100"}`}
       >
-        {icon}
+        {icons}
       </span>
       <span
-        aria-hidden={!selected}
-        inert={!selected}
-        className={`${layer} ${selected ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        aria-hidden={!imageSelected}
+        inert={!imageSelected}
+        className={`${layer} ${imageSelected ? "opacity-100" : "pointer-events-none opacity-0"}`}
       >
-        {field}
+        {imageField}
+      </span>
+      <span
+        aria-hidden={!videoSelected}
+        inert={!videoSelected}
+        className={`${layer} ${videoSelected ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      >
+        {videoField}
       </span>
     </span>
   );
@@ -2024,26 +2030,44 @@ export function AdminArticleEditor({
                 }}
               />
             )}
-            {/* انتخاب تصویر/ویدیو: آیکون درج نرم محو و فیلد عرض جایش می‌آید */}
-            <MediaToolSlot
-              selected={imageSelected}
-              dimmed={videoSelected}
-              icon={
-                onImageUpload ? (
+            {/* ناحیه ثابت عکس/ویدیو: با انتخاب هرکدام، هر دو آیکون محو و فیلد عرض در همان عرض می‌آید */}
+            <MediaToolArea
+              imageSelected={imageSelected}
+              videoSelected={videoSelected}
+              icons={
+                <>
+                  {onImageUpload && (
+                    <ToolbarButton
+                      label={<EditorIcon name="image" />}
+                      title="تصویر"
+                      disabled={uploadingImage}
+                      onClick={() => imageInputRef.current?.click()}
+                    />
+                  )}
                   <ToolbarButton
-                    label={<EditorIcon name="image" />}
-                    title="تصویر"
-                    disabled={uploadingImage}
-                    onClick={() => imageInputRef.current?.click()}
+                    label={<EditorIcon name="video" />}
+                    title="ویدیو (یوتیوب/آپارات)"
+                    onClick={addVideo}
                   />
-                ) : null
+                </>
               }
-              field={
+              imageField={
                 <PercentField
                   ariaLabel="عرض دلخواه تصویر (درصد)"
                   value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || null}
                   onChange={(width) =>
                     editor.chain().updateAttributes("image", { width: `${width}%` }).run()
+                  }
+                />
+              }
+              videoField={
+                <PercentField
+                  ariaLabel="عرض دلخواه ویدیو (درصد)"
+                  value={
+                    Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
+                  }
+                  onChange={(width) =>
+                    editor.chain().updateAttributes("videoEmbed", { width: `${width}%` }).run()
                   }
                 />
               }
@@ -2078,28 +2102,7 @@ export function AdminArticleEditor({
                 </>
               )}
             </span>
-            <MediaToolSlot
-              selected={videoSelected}
-              dimmed={imageSelected}
-              icon={
-                <ToolbarButton
-                  label={<EditorIcon name="video" />}
-                  title="ویدیو (یوتیوب/آپارات)"
-                  onClick={addVideo}
-                />
-              }
-              field={
-                <PercentField
-                  ariaLabel="عرض دلخواه ویدیو (درصد)"
-                  value={
-                    Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
-                  }
-                  onChange={(width) =>
-                    editor.chain().updateAttributes("videoEmbed", { width: `${width}%` }).run()
-                  }
-                />
-              }
-            />
+
           </ToolbarGroup>
           <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 p-1 dark:border-white/5">
             <div className="flex items-center justify-start gap-0.5">
