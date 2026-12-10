@@ -3,7 +3,6 @@ import {
   AUTH_TOKEN_COOKIE,
   AUTH_ROLE_COOKIE,
   AUTH_SIGNED_OUT_COOKIE,
-  SKIP_AUTH_CONTEXT_COOKIE,
 } from "./constants";
 
 const COOKIE_OPTIONS = {
@@ -36,7 +35,6 @@ export async function clearAuthCookies() {
   store.set(AUTH_ROLE_COOKIE, "", expired);
   store.delete(AUTH_TOKEN_COOKIE);
   store.delete(AUTH_ROLE_COOKIE);
-  store.delete(SKIP_AUTH_CONTEXT_COOKIE);
 }
 
 /** علامت خروج در حالت توسعه با SKIP_AUTH */

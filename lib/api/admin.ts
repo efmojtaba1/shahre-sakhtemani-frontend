@@ -103,7 +103,7 @@ export const adminExtrasApi = {
   withdrawals: {
     list: () => api.get("/admin/withdrawals").then((r) => r.data),
     update: (id: number, payload: Record<string, unknown>) =>
-      api.put(`/admin/withdrawals/${id}`, payload).then((r) => r.data),
+      api.post(`/admin/withdrawals/${id}`, payload).then((r) => r.data),
   },
   shipments: {
     list: () => api.get("/admin/shipments").then((r) => r.data),
@@ -119,9 +119,9 @@ export const adminExtrasApi = {
     create: (payload: Record<string, unknown>) => api.post("/admin/flash-sales", payload).then((r) => r.data),
   },
   settings: {
-    get: () => api.get("/admin/settings/update-bulk").then((r) => r.data),
+    get: () => api.get("/admin/settings").then((r) => r.data),
     updateBulk: (payload: Record<string, unknown>) =>
-      api.post("/admin/settings/update-bulk", payload).then((r) => r.data),
+      api.patch("/admin/settings/update-bulk", payload).then((r) => r.data),
   },
   analytics: {
     summary: () => api.get("/admin/analytics/summary").then((r) => r.data),

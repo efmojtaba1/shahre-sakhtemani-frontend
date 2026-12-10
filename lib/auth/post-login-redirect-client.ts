@@ -5,7 +5,7 @@ import {
   isProfileIncomplete,
   resolvePostLoginPath,
 } from "@/lib/auth/post-login-redirect";
-import type { ProfileDto } from "@/lib/server/profile";
+import type { ProfileDto } from "@/types/profile";
 
 async function fetchProfileDto(): Promise<ProfileDto> {
   const res = await queryFetch<{ data?: ProfileDto }>("/api/user/profile");

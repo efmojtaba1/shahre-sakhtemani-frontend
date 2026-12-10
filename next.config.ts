@@ -9,7 +9,6 @@ const BACKEND =
   process.env.BACKEND_ORIGIN ?? "https://api.shahrsakhtemani.ir";
 
 const nextConfig: NextConfig = {
-  typescript: { ignoreBuildErrors: true },
   reactStrictMode: true,
   images: {
     remotePatterns: [

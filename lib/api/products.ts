@@ -75,7 +75,7 @@ export const productsApi = {
   provinces: () =>
     api.get("/shop/locations/provinces").then((r) => r.data),
 
-  settings: () => api.get("/settings").then((r) => r.data),
+  settings: () => api.get("/shop/settings").then((r) => r.data),
 };
 
 export interface BlogPostGalleryItem {

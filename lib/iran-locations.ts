@@ -44,3 +44,15 @@ export async function findProvinceByName(name: string): Promise<Province | undef
   const { provinces } = await load();
   return provinces.find((p) => p.name === name);
 }
+
+/** یافتن استان با id (برای آدرس‌های ذخیره‌شده که فقط id دارند) */
+export async function findProvinceById(id: number): Promise<Province | undefined> {
+  const { provinces } = await load();
+  return provinces.find((p) => p.id === id);
+}
+
+/** یافتن شهر با id */
+export async function findCityById(id: number): Promise<City | undefined> {
+  const { cities } = await load();
+  return cities.find((c) => c.id === id);
+}

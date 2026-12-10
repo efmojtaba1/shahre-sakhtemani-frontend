@@ -1,4 +1,4 @@
-import type { ProfileDto } from "@/lib/server/profile";
+import type { ProfileDto } from "@/types/profile";
 
 /** آدرس پروفایل ناقص است و باید تکمیل شود */
 export function isProfileIncomplete(
