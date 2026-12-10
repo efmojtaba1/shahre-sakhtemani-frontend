@@ -20,19 +20,19 @@ export const USER_STANDALONE_NAV: NavItem[] = [
 ];
 
 export const USER_NAV: NavItem[] = [
-  { href: "/profile", labelKey: "dashboard.nav.profile", icon: "user" },
-  { href: "/orders", labelKey: "dashboard.nav.myOrders", icon: "shopping-bag" },
-  { href: "/tickets", labelKey: "dashboard.nav.tickets", icon: "chat-bubble-left-ellipsis" },
-  { href: "/wallet", labelKey: "dashboard.nav.wallet", icon: "shopping-cart" },
+  { href: "/account/edit-profile", labelKey: "dashboard.nav.profile", icon: "user" },
+  { href: "/account/orders", labelKey: "dashboard.nav.myOrders", icon: "shopping-bag" },
+  { href: "/account/tickets", labelKey: "dashboard.nav.tickets", icon: "chat-bubble-left-ellipsis" },
+  { href: "/account/wallet", labelKey: "dashboard.nav.wallet", icon: "shopping-cart" },
   {
-    href: "/supplier-request",
+    href: "/supplier/register",
     labelKey: "dashboard.nav.supplierRequest",
     icon: "briefcase",
   },
 ];
 
 export const SUPPLIER_NAV: NavItem[] = [
-  { href: "/supplier/dashboard", labelKey: "dashboard.nav.dashboard", icon: "home" },
+  { href: "/supplier", labelKey: "dashboard.nav.dashboard", icon: "home" },
   { href: "/supplier/orders", labelKey: "dashboard.nav.orders", icon: "shopping-bag" },
   {
     href: "/supplier/settlements",
@@ -54,7 +54,7 @@ export const SUPPLIER_NAV: NavItem[] = [
 export const ADMIN_STANDALONE_NAV: NavItem[] = [
   { href: "/", labelKey: "dashboard.nav.backToShop", icon: "storefront" },
   {
-    href: "/admin/dashboard",
+    href: "/admin",
     labelKey: "dashboard.nav.dashboard",
     icon: "layout-dashboard",
   },
@@ -124,7 +124,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
         icon: "layout-list",
       },
       {
-        href: "/admin/products/pending",
+        href: "/admin/product-pending",
         labelKey: "dashboard.nav.productsPending",
         icon: "hourglass",
       },
@@ -205,7 +205,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
         icon: "layout-list",
       },
       {
-        href: "/admin/discount-codes/new",
+        href: "/admin/discount-codes/create",
         labelKey: "dashboard.nav.discountCodesNew",
         icon: "plus",
       },

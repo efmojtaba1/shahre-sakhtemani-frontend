@@ -3,12 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
 import { queryFetch } from "@/lib/query/fetcher";
-import {
-  MOCK_PERMISSIONS,
-  MOCK_ROLES,
-  type MockPermission,
-  type MockRole,
-} from "@/data/mock-panel-data";
+import type { MockPermission, MockRole } from "@/data/mock-panel-data";
 
 export function useAdminRoles() {
   return useQuery({
@@ -16,14 +11,11 @@ export function useAdminRoles() {
     queryFn: async () => {
       try {
         const res = await queryFetch<{ data: MockRole[] }>("/backend/admin/roles");
-        if (res.data?.length) {
-          // API دسترسی‌ها را به‌صورت آرایه‌ای از آبجکت‌ها می‌فرستد؛
-          // پنل به permissionIds (آرایه id) و permissions (تعداد) نیاز دارد.
-          return res.data.map((r) => normalizeRole(r));
-        }
-        return MOCK_ROLES;
+        // API دسترسی‌ها را به‌صورت آرایه‌ای از آبجکت‌ها می‌فرستد؛
+        // پنل به permissionIds (آرایه id) و permissions (تعداد) نیاز دارد.
+        return (res.data ?? []).map((r) => normalizeRole(r));
       } catch {
-        return MOCK_ROLES;
+        return [];
       }
     },
     staleTime: 30 * 1000,
@@ -56,9 +48,9 @@ export function useAdminPermissionsList() {
         const res = await queryFetch<{ data: MockPermission[] }>(
           "/backend/admin/permissions"
         );
-        return res.data?.length ? res.data : MOCK_PERMISSIONS;
+        return res.data ?? [];
       } catch {
-        return MOCK_PERMISSIONS;
+        return [];
       }
     },
     staleTime: 60 * 1000,

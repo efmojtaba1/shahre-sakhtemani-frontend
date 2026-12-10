@@ -1,12 +1,4 @@
-import {
-  MOCK_SUPPLIER_APPLICATIONS,
-  type MockSupplierApplication,
-} from "@/data/mock-panel-data";
-
-const DEFAULT_SUPPLIER_DOCUMENTS: MockSupplierApplication["documents"] = [
-  { label: "کارت ملی", url: "/images/products/p1.png" },
-  { label: "مجوز کسب‌وکار", url: "/images/products/p2.png" },
-];
+import type { MockSupplierApplication } from "@/data/mock-panel-data";
 
 export function mapSupplierApplicationFromDb(row: {
   id: number;
@@ -42,46 +34,6 @@ export function mapSupplierApplicationFromDb(row: {
     street_address,
     address: street_address,
   };
-}
-
-/** تکمیل مدارک و فیلدهای نمونه برای نمایش در پنل ادمین */
-export function enrichSupplierApplication(
-  app: MockSupplierApplication
-): MockSupplierApplication {
-  const sample = MOCK_SUPPLIER_APPLICATIONS.find((s) => s.id === app.id);
-  if (sample) {
-    return {
-      ...sample,
-      ...app,
-      status: app.status,
-      account_active:
-        app.account_active ??
-        sample.account_active ??
-        (app.status === "approved"),
-      cooperation_role:
-        app.cooperation_role ?? sample.cooperation_role,
-      documents: sample.documents ?? app.documents ?? DEFAULT_SUPPLIER_DOCUMENTS,
-    };
-  }
-  return {
-    ...app,
-    account_active:
-      app.account_active ?? (app.status === "approved" ? true : undefined),
-    cooperation_role: app.cooperation_role ?? "تأمین‌کننده",
-    documents:
-      app.documents && app.documents.length > 0
-        ? app.documents
-        : DEFAULT_SUPPLIER_DOCUMENTS,
-  };
-}
-
-/** ادغام ردیف‌های DB با نمونه‌های mock که هنوز در دیتابیس نیستند */
-export function mergeSupplierApplicationsWithMockSamples(
-  fromDb: MockSupplierApplication[]
-): MockSupplierApplication[] {
-  const dbIds = new Set(fromDb.map((a) => a.id));
-  const extras = MOCK_SUPPLIER_APPLICATIONS.filter((m) => !dbIds.has(m.id));
-  return [...fromDb, ...extras];
 }
 
 export function isSupplierAccountActive(

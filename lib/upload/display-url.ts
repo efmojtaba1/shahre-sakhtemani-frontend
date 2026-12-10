@@ -28,9 +28,6 @@ export function resolvePublicImageDisplayUrl(
     return `${trimmed}${sep}t=${Date.now()}`;
   }
 
-  const base = trimmed.startsWith("/images/")
-    ? `/api/images/${trimmed.slice("/images/".length)}`
-    : trimmed;
-
-  return options?.bustCache ? `${base}?t=${Date.now()}` : base;
+  // تصاویر public مستقیماً از همان مسیر سرو می‌شوند (Route داخلی /api/images وجود ندارد)
+  return options?.bustCache ? `${trimmed}?t=${Date.now()}` : trimmed;
 }

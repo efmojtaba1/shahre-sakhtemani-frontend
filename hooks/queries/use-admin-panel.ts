@@ -5,11 +5,7 @@ import { queryKeys } from "@/lib/query/keys";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 import type { AdminDashboardData } from "@/types/api";
 import type { AdminOrderDetail } from "@/types/admin-order";
-import {
-  ADMIN_DASHBOARD_STATS,
-  type MockAdminOrder,
-  type MockShipment,
-} from "@/data/mock-panel-data";
+import type { MockAdminOrder, MockShipment } from "@/data/mock-panel-data";
 
 /** نتیجهٔ موفق ارسال یک سفارش در ارسال گروهی */
 export interface BulkShipResult {
@@ -24,15 +20,10 @@ export function useAdminDashboard() {
   return useQuery({
     queryKey: queryKeys.admin.dashboard(),
     queryFn: async () => {
-      try {
-        const res = await queryFetch<{ data: AdminDashboardData }>(
-          "/backend/admin/dashboard"
-        );
-        if (res.data) return res.data;
-      } catch {
-        /* mock fallback */
-      }
-      return ADMIN_DASHBOARD_STATS as AdminDashboardData;
+      const res = await queryFetch<{ data: AdminDashboardData }>(
+        "/backend/admin/dashboard"
+      );
+      return res.data;
     },
     staleTime: 60 * 1000,
   });
@@ -42,15 +33,10 @@ export function useAdminOrders() {
   return useQuery({
     queryKey: queryKeys.admin.orders(),
     queryFn: async () => {
-      try {
-        const res = await queryFetch<{ data: MockAdminOrder[] }>(
-          "/backend/admin/orders"
-        );
-        return res.data ?? [];
-      } catch {
-        const { MOCK_ADMIN_ORDERS } = await import("@/data/mock-panel-data");
-        return MOCK_ADMIN_ORDERS;
-      }
+      const res = await queryFetch<{ data: MockAdminOrder[] }>(
+        "/backend/admin/orders"
+      );
+      return res.data ?? [];
     },
     staleTime: 30 * 1000,
   });
@@ -125,15 +111,10 @@ export function useAdminShipments() {
   return useQuery({
     queryKey: queryKeys.admin.shipments(),
     queryFn: async () => {
-      try {
-        const res = await queryFetch<{ data: MockShipment[] }>(
-          "/backend/admin/shipments"
-        );
-        return res.data ?? [];
-      } catch {
-        const { MOCK_SHIPMENTS } = await import("@/data/mock-panel-data");
-        return MOCK_SHIPMENTS;
-      }
+      const res = await queryFetch<{ data: MockShipment[] }>(
+        "/backend/admin/shipments"
+      );
+      return res.data ?? [];
     },
     staleTime: 30 * 1000,
   });

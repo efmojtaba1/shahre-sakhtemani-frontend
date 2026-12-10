@@ -8,9 +8,7 @@ import {
   ACCOUNT_STATUS_TO_API,
   type AdminUserAccountStatus,
 } from "@/lib/admin-user-status";
-import {
-  type MockAdminUser,
-} from "@/data/mock-panel-data";
+import type { MockAdminUser } from "@/data/mock-panel-data";
 
 export type CreateAdminUserBody = {
   name: string;

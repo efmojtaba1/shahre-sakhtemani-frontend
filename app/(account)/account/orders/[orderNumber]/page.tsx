@@ -163,7 +163,7 @@ export default function OrderDetailPage() {
           🖨 چاپ سفارش
         </button>
         <a
-          href={`/backend/invoices/${order?.id}/pdf`}
+          href={`/backend/user/orders/${params.orderNumber}/receipt`}
           target="_blank"
           rel="noreferrer"
           className="flex h-11 items-center rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-brand-dark"

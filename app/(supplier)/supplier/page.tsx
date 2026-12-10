@@ -1,41 +1,86 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { PanelShell, StatCard, PanelTable, PanelCard, StatusBadge, type PanelColumn } from "@/components/panel/PanelKit";
+import {
+  PanelShell,
+  StatCard,
+  PanelTable,
+  PanelCard,
+  StatusBadge,
+  type PanelColumn,
+} from "@/components/panel/PanelKit";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supplierApi } from "@/lib/api/supplier";
+import { supplierApi, type SupplierOrder, type SupplierProduct, type SupplierSettlement } from "@/lib/api/supplier";
 import { userExtrasApi } from "@/lib/api/user-extras";
-import { Field, PrimaryButton } from "@/components/auth/AuthKit";
 
-/**
- * Supplier panel — nav structure from Coffeshop SUPPLIER_NAV
- * (dashboard / orders / settlements / products / settings / location / analytics / tickets)
- * reskinned + شهر ساختمانی flows (ثبت محصول، خرید اقساطی، صادرات).
- */
+/** داشبورد تأمین‌کننده متصل به API واقعی (/supplier/dashboard|products|orders|settlements). */
 
-interface SupProduct { id: number; title: string; price: number; stock: number; status: string }
-interface SupOrder { id: number; product: string; qty: number; total: number; status: string; date: string }
-
-const PRODUCTS: SupProduct[] = [
-  { id: 1, title: "سیمان پورتلند تیپ ۲ تهران", price: 125_000, stock: 4200, status: "تایید شده" },
-  { id: 2, title: "سیمان پورتلند تیپ ۲ ساوه", price: 122_000, stock: 0, status: "ناموجود" },
-  { id: 3, title: "سیمان فله", price: 118_000, stock: 15000, status: "در انتظار تایید" },
-];
-
-const ORDERS: SupOrder[] = [
-  { id: 1042, product: "سیمان پورتلند تیپ ۲ تهران", qty: 240, total: 30_000_000, status: "پرداخت شده", date: "۱۴۰۵/۰۶/۰۹" },
-  { id: 1038, product: "سیمان فله", qty: 60, total: 7_080_000, status: "در حال حمل", date: "۱۴۰۵/۰۶/۰۵" },
-];
+interface SupProduct {
+  id: number;
+  title: string;
+  price: number;
+  stock: number;
+  status: string;
+  tone: "success" | "warning" | "danger";
+}
+interface SupOrder {
+  id: number;
+  product: string;
+  qty: number;
+  total: number;
+  status: string;
+  date: string;
+}
+interface SupplierDash {
+  wallet?: { withdrawable?: number; pending?: number };
+  shipments_count?: { pending?: number; shipped?: number; delivered?: number };
+  total_settled?: number;
+}
 
 const TABS = ["محصولات من", "سفارش‌های فروش", "تسویه حساب‌ها"] as const;
 
+const ORDER_STATUS_FA: Record<string, string> = {
+  pending: "در انتظار",
+  preparing: "در حال آماده‌سازی",
+  packed: "بسته‌بندی شده",
+  shipped: "ارسال شده",
+  delivered: "تحویل شده",
+  canceled: "لغو شده",
+  paid: "پرداخت شده",
+};
+
+const num = (n: number) => n.toLocaleString("en-US");
+
+/** پاسخ بک‌اند می‌تواند آرایه مستقیم یا پیجینیتور لاراول باشد */
+function rowsOf<T>(res: unknown): T[] {
+  const body = (res as { data?: unknown })?.data;
+  if (Array.isArray(body)) return body as T[];
+  const inner = (body as { data?: unknown } | undefined)?.data;
+  return Array.isArray(inner) ? (inner as T[]) : [];
+}
+
 export default function SupplierPage() {
   const qc = useQueryClient();
+  const [tab, setTab] = useState<(typeof TABS)[number]>("محصولات من");
 
   const { data: dash } = useQuery({
     queryKey: ["supplier-dashboard"],
     queryFn: () => supplierApi.dashboard(),
     retry: false,
+  });
+  const { data: productsData } = useQuery({
+    queryKey: ["supplier-products"],
+    queryFn: () => supplierApi.products.list(),
+  });
+  const { data: ordersData } = useQuery({
+    queryKey: ["supplier-orders"],
+    queryFn: () => supplierApi.orders.list(),
+  });
+  const { data: settlementsData } = useQuery({
+    queryKey: ["supplier-settlements"],
+    queryFn: () => supplierApi.settlements.list(),
   });
 
   const vacation = useMutation({
@@ -57,31 +102,92 @@ export default function SupplierPage() {
     }
   };
 
-  const [tab, setTab] = useState<(typeof TABS)[number]>("محصولات من");
-  const [creating, setCreating] = useState(false);
+  const stats = (dash?.data as { data?: SupplierDash } | undefined)?.data ?? {};
+
+  const products: SupProduct[] = rowsOf<SupplierProduct>(productsData).map((p) => {
+    const approval = p.approval_status;
+    return {
+      id: p.id,
+      title: String(p.name ?? "—"),
+      price: Number(p.price ?? 0),
+      stock: Number((p as Record<string, unknown>).stock ?? 0),
+      status:
+        p.is_active === false
+          ? "غیرفعال"
+          : approval === "approved"
+            ? "تایید شده"
+            : approval === "rejected"
+              ? "رد شده"
+              : "در انتظار تایید",
+      tone:
+        p.is_active === false || approval === "rejected"
+          ? "danger"
+          : approval === "approved"
+            ? "success"
+            : "warning",
+    };
+  });
+
+  const orders: SupOrder[] = rowsOf<SupplierOrder>(ordersData).map((o) => ({
+    id: o.id,
+    product: String(o.order_number ?? `#${o.id}`),
+    qty: Number((o as Record<string, unknown>).items_count ?? 0),
+    total: Number(o.total ?? 0),
+    status: ORDER_STATUS_FA[String(o.status)] ?? String(o.status ?? "—"),
+    date: o.created_at
+      ? new Date(String(o.created_at)).toLocaleDateString("fa-IR")
+      : "—",
+  }));
+
+  const settlements: SupplierSettlement[] = rowsOf<SupplierSettlement>(settlementsData);
 
   const productCols: PanelColumn<SupProduct>[] = [
-    { key: "actions", header: "عملیات", render: () => (
-      <div className="flex gap-3 text-xs font-bold">
-        <button className="text-brand hover:underline">ویرایش</button>
-        <button className="text-danger hover:underline">حذف</button>
-      </div>
-    )},
-    { key: "status", header: "وضعیت", render: (p) => (
-      <StatusBadge status={p.status} tone={p.status === "تایید شده" ? "success" : p.status === "ناموجود" ? "danger" : "warning"} />
-    )},
-    { key: "stock", header: "موجودی (کیسه)", render: (p) => <span className="num">{p.stock.toLocaleString("en-US")}</span> },
-    { key: "price", header: "قیمت (تومان)", render: (p) => <span className="num font-bold">{p.price.toLocaleString("en-US")}</span> },
+    {
+      key: "actions",
+      header: "عملیات",
+      render: () => (
+        <Link href="/supplier/products" className="text-xs font-bold text-brand hover:underline">
+          مدیریت
+        </Link>
+      ),
+    },
+    {
+      key: "status",
+      header: "وضعیت",
+      render: (p) => <StatusBadge status={p.status} tone={p.tone} />,
+    },
+    { key: "stock", header: "موجودی", render: (p) => <span className="num">{num(p.stock)}</span> },
+    { key: "price", header: "قیمت (تومان)", render: (p) => <span className="num font-bold">{num(p.price)}</span> },
     { key: "title", header: "نام محصول", render: (p) => <span className="font-bold">{p.title}</span> },
   ];
 
   const orderCols: PanelColumn<SupOrder>[] = [
     { key: "date", header: "تاریخ", render: (o) => <span className="num text-ink-secondary">{o.date}</span> },
-    { key: "status", header: "وضعیت", render: (o) => <StatusBadge status={o.status} tone={o.status === "پرداخت شده" ? "success" : "info"} /> },
-    { key: "total", header: "مبلغ (تومان)", render: (o) => <span className="num font-bold">{o.total.toLocaleString("en-US")}</span> },
-    { key: "qty", header: "تعداد", render: (o) => <span className="num">{o.qty}</span> },
-    { key: "product", header: "محصول", render: (o) => o.product },
-    { key: "id", header: "شماره", render: (o) => <span className="num text-brand">#{o.id}</span> },
+    {
+      key: "status",
+      header: "وضعیت",
+      render: (o) => (
+        <StatusBadge status={o.status} tone={o.status === "تحویل شده" || o.status === "پرداخت شده" ? "success" : "info"} />
+      ),
+    },
+    { key: "total", header: "مبلغ (تومان)", render: (o) => <span className="num font-bold">{num(o.total)}</span> },
+    { key: "qty", header: "تعداد اقلام", render: (o) => <span className="num">{o.qty}</span> },
+    { key: "product", header: "شماره سفارش", render: (o) => <span className="num">{o.product}</span> },
+    { key: "id", header: "شناسه", render: (o) => <span className="num text-brand">#{o.id}</span> },
+  ];
+
+  const settlementCols: PanelColumn<SupplierSettlement>[] = [
+    { key: "id", header: "#", render: (r) => <span className="num text-ink-muted">{r.id}</span> },
+    {
+      key: "amount",
+      header: "مبلغ",
+      render: (r) => <span className="num font-medium text-ink">{r.amount ? num(Number(r.amount)) : "—"}</span>,
+    },
+    {
+      key: "status",
+      header: "وضعیت",
+      render: (r) => <StatusBadge status={String(r.status ?? "PENDING")} tone="warning" />,
+    },
   ];
 
   return (
@@ -90,22 +196,25 @@ export default function SupplierPage() {
       homeHref="/"
       nav={[
         { href: "/supplier", label: "داشبورد", icon: "🏠" },
-        { href: "/supplier", label: "محصولات", icon: "🧱" },
-        { href: "/supplier", label: "سفارش‌ها", icon: "📦" },
-        { href: "/supplier", label: "تسویه حساب‌ها", icon: "💰" },
-        { href: "/supplier", label: "خرید اقساطی", icon: "🧾" },
-        { href: "/supplier", label: "صادرات", icon: "🚢" },
-        { href: "/supplier", label: "تیکت‌ها", icon: "💬" },
+        { href: "/supplier/products", label: "محصولات", icon: "🧱" },
+        { href: "/supplier/orders", label: "سفارش‌ها", icon: "📦" },
+        { href: "/supplier/settlements", label: "تسویه حساب‌ها", icon: "💰" },
+        { href: "/supplier/analytics", label: "تحلیل فروش", icon: "📈" },
+        { href: "/supplier/location", label: "موقعیت ارسال", icon: "📍" },
+        { href: "/supplier/settings", label: "تنظیمات", icon: "⚙️" },
+        { href: "/supplier/tickets", label: "تیکت‌ها", icon: "💬" },
         { href: "/account", label: "حساب کاربری", icon: "👤" },
       ]}
     >
       {/* stats */}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="محصولات فعال" value={String((dash?.data as Record<string, unknown> | undefined)?.active_products ?? "—")} icon="🧱" />
-        <StatCard label="سفارش‌های امروز" value={String((dash?.data as Record<string, unknown> | undefined)?.today_orders ?? "—")} icon="📦" />
-        <StatCard label="فروش این ماه (تومان)" value="۱۲۰,۰۰۰,۰۰۰" icon="💳" />
-        <StatCard label="طلب تسویه (تومان)" value="۱۸,۵۰۰,۰۰۰" icon="⏳" />
-      {/* actions — vacation mode + CSV export */}
+        <StatCard label="محصولات" value={String(products.length)} icon="🧱" />
+        <StatCard label="مرسولات در انتظار" value={String(stats.shipments_count?.pending ?? 0)} icon="📦" />
+        <StatCard label="فروش تسویه‌شده (تومان)" value={num(Number(stats.total_settled ?? 0))} icon="💳" />
+        <StatCard label="قابل برداشت (تومان)" value={num(Number(stats.wallet?.withdrawable ?? 0))} icon="⏳" />
+      </div>
+
+      {/* actions */}
       <div className="mb-4 flex flex-wrap gap-2">
         <button
           onClick={() => vacation.mutate()}
@@ -120,19 +229,24 @@ export default function SupplierPage() {
         >
           ⬇ خروجی CSV فروش
         </button>
-      </div>
+        <Link
+          href="/supplier/analytics"
+          className="rounded-xl border border-border-subtle bg-white px-4 py-2 text-xs font-bold text-ink-secondary hover:bg-surface-muted"
+        >
+          📈 تحلیل فروش
+        </Link>
       </div>
 
       <PanelCard
         title="مدیریت فروش"
         action={
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setCreating(true)}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/supplier/products"
               className="rounded-lg bg-brand px-4 py-1.5 text-xs font-bold text-white hover:bg-brand-dark"
             >
               + محصول جدید
-            </button>
+            </Link>
             <div className="flex gap-1.5">
               {TABS.map((t) => (
                 <button
@@ -149,57 +263,31 @@ export default function SupplierPage() {
           </div>
         }
       >
-        {tab === "محصولات من" && <PanelTable columns={productCols} data={PRODUCTS} />}
-        {tab === "سفارش‌های فروش" && <PanelTable columns={orderCols} data={ORDERS} />}
-        {tab === "تسویه حساب‌ها" && (
-          <div className="py-8 text-center text-sm text-ink-muted">
-            درخواست‌های تسویه — آماده اتصال به API مالی
-          </div>
-        )}
+        {tab === "محصولات من" &&
+          (products.length ? (
+            <PanelTable columns={productCols} data={products} />
+          ) : (
+            <EmptyState icon="🧱" title="محصولی ثبت نشده" description="از صفحه محصولات اولین محصول را ثبت کنید" />
+          ))}
+        {tab === "سفارش‌های فروش" &&
+          (orders.length ? (
+            <PanelTable columns={orderCols} data={orders} />
+          ) : (
+            <EmptyState icon="📦" title="سفارشی ثبت نشده" />
+          ))}
+        {tab === "تسویه حساب‌ها" &&
+          (settlements.length ? (
+            <PanelTable columns={settlementCols} data={settlements} />
+          ) : (
+            <EmptyState icon="💰" title="تسویه‌ای ثبت نشده" description="از صفحه تسویه حساب‌ها درخواست بدهید" />
+          ))}
       </PanelCard>
 
-      {/* new product form (new-product / Edit-product frames) */}
-      {creating && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
-          <div className="absolute inset-0 cursor-pointer bg-black/70" onClick={() => setCreating(false)} />
-          <div className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-white p-6 md:rounded-[28px]">
-            <h2 className="mb-5 text-center font-display text-2xl text-title-indigo">محصول جدید</h2>
-            <div className="space-y-3">
-              <Field label="نام محصول" placeholder="سیمان پورتلند تیپ ۲ ..." />
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="قیمت (تومان)" dir="ltr" inputMode="numeric" placeholder="125000" />
-                <Field label="موجودی (کیسه)" dir="ltr" inputMode="numeric" placeholder="4200" />
-              </div>
-              <Field label="حداقل سفارش" dir="ltr" inputMode="numeric" placeholder="240" />
-              <div>
-                <label className="mb-2 block text-right text-sm text-ink-secondary">دسته‌بندی :</label>
-                <select className="h-12 w-full rounded-2xl bg-field px-4 text-sm text-ink outline-none">
-                  <option>مصالح سفت کاری › سیمان</option>
-                  <option>مصالح سفت کاری › آجر</option>
-                  <option>مصالح سفت کاری › سفال</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-2 block text-right text-sm text-ink-secondary">تصویر محصول :</label>
-                <input type="file" className="h-12 w-full rounded-2xl bg-field px-4 py-3 text-sm text-ink-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white" />
-              </div>
-              <div className="flex items-center justify-between gap-3 pt-2">
-                <button onClick={() => setCreating(false)} className="h-12 flex-1 rounded-2xl bg-ink-faint text-sm font-bold text-white">
-                  انصراف
-                </button>
-                <PrimaryButton onClick={() => setCreating(false)} className="h-12 flex-1">
-                  ثبت محصول
-                </PrimaryButton>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       <p className="mt-4 text-xs leading-6 text-ink-muted">
-        جریان کامل فروشنده (ثبت‌نام تأمین‌کننده ← تایید ادمین ← ثبت محصول ← سفارش ← تسویه)
-        طبق «جریان کاری سفارشات و مرسولات.docx» — endpoint ها:{" "}
-        <span className="num" dir="ltr">/supplier/request · /supplier/products · /supplier/dashboard</span>
+        جریان کامل فروشنده (ثبت‌نام تأمین‌کننده ← تایید ادمین ← ثبت محصول ← سفارش ← تسویه) — endpointها:{" "}
+        <span className="num" dir="ltr">
+          /supplier/dashboard · /supplier/products · /supplier/orders · /supplier/settlements
+        </span>
       </p>
     </PanelShell>
   );

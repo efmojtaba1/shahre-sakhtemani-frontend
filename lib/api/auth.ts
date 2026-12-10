@@ -59,7 +59,7 @@ export const authApi = {
     api.post<AuthResult>("/auth/reset-password", data).then((r) => r.data),
 
   googleRedirectUrl(): string {
-    const base = api.defaults.baseURL ?? "/api/v1";
+    const base = api.defaults.baseURL ?? "/backend";
     return `${base}/auth/google/redirect`;
   },
 

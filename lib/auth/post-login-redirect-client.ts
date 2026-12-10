@@ -8,7 +8,7 @@ import {
 import type { ProfileDto } from "@/types/profile";
 
 async function fetchProfileDto(): Promise<ProfileDto> {
-  const res = await queryFetch<{ data?: ProfileDto }>("/api/user/profile");
+  const res = await queryFetch<{ data?: ProfileDto }>("/backend/user/profile");
   if (!res.data) {
     return {
       name: "",

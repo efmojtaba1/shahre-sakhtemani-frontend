@@ -11,7 +11,7 @@ async function fetchExchangeRates(): Promise<ExchangeRate[]> {
     const json = await queryFetch<{
       data?: { exchange_rates?: ExchangeRate[] };
       exchange_rates?: ExchangeRate[];
-    }>("/api/shop/settings");
+    }>("/backend/shop/settings");
 
     const list =
       json.data?.exchange_rates ?? json.exchange_rates;

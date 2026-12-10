@@ -100,15 +100,26 @@ export function HumanLiveChat() {
         .catch(() => {});
     };
 
+    let readSent = false;
+    const markRead = (messages: ChatMsg[]) => {
+      if (readSent || !messages.some((m) => m.sender_role === "admin")) return;
+      readSent = true;
+      // خوانده‌شدن پیام‌های ادمین (شمارندهٔ «پیام جدید» در پنل ادمین صفر می‌شود)
+      api.post("/user/chat/read").catch(() => {});
+    };
+
     fetchHistory().then((res) => {
       if (!res || cancelled) return;
       setMsgs(res.messages);
+      markRead(res.messages);
       if (res.userId) subscribe(res.userId);
     });
 
     const poll = setInterval(() => {
       fetchHistory().then((res) => {
-        if (res !== null) setMsgs(res.messages);
+        if (res === null) return;
+        setMsgs(res.messages);
+        markRead(res.messages);
       });
     }, 8000); // fallback when Reverb down
 

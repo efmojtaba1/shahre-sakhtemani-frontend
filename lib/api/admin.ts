@@ -60,7 +60,8 @@ export const adminApi = {
     list: (params?: Record<string, string | number>) =>
       api.get<Paginated<AdminOrder>>("/admin/orders", { params }),
     single: (id: number) => api.get<{ data: AdminOrder }>(`/admin/orders/${id}`),
-    updateStatus: (id: number, status: string) => api.put(`/admin/orders/${id}`, { status }),
+    updateStatus: (id: number, status: string) =>
+      api.post(`/admin/orders/${id}/status`, { status }).then((r) => r.data),
   },
 
   // ── Tickets / Posts / Shop features ──
@@ -146,9 +147,10 @@ export interface AdminTicket {
 
 export const adminTicketsApi = {
   list: () => api.get("/admin/tickets").then((r) => r.data),
-  show: (id: number) => api.get(`/admin/tickets/${id}`).then((r) => r.data),
+  // بک‌اند پیام‌ها را از مسیر messages می‌دهد/می‌گیرد و فیلد ارسال body است
+  show: (id: number) => api.get(`/admin/tickets/${id}/messages`).then((r) => r.data),
   reply: (id: number, message: string) =>
-    api.post(`/admin/tickets/${id}/reply`, { message }).then((r) => r.data),
+    api.post(`/admin/tickets/${id}/messages`, { body: message }).then((r) => r.data),
 };
 
 export interface AdminDiscountCode {

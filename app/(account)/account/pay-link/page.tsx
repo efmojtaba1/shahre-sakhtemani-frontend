@@ -27,6 +27,7 @@ export default function PayLinkPage() {
   const qc = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState<number | null>(null);
   const [amount, setAmount] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -69,6 +70,16 @@ export default function PayLinkPage() {
     setTimeout(() => setCopied(null), 1500);
   };
 
+  const remove = async (l: PayLink) => {
+    try {
+      await api.delete(`/user/pay-links/${l.id}`);
+      qc.invalidateQueries({ queryKey: ["pay-links"] });
+      setDeleting(null);
+    } catch (e) {
+      setError(toApiError(e).message);
+    }
+  };
+
   const shareSms = (l: PayLink) => {
     const url = `${location.origin}/pay/${l.token}`;
     window.open(`sms:${l.debtor_phone}?body=${encodeURIComponent(`پرداخت به شهر ساختمانی\nمبلغ: ${formatPrice(l.amount)} تومان\n${l.debtor_name} عزیز، جهت تسویه روی لینک بزنید:\n${url}`)}`);
@@ -91,6 +102,10 @@ export default function PayLinkPage() {
         واریز مستقیماً به حساب شهر ساختمانی ثبت و در کارتابل به نام طرف‌حساب شما درج می‌شود —
         بدون نیاز به کارت‌به‌کارت.
       </p>
+
+      {error && !creating && (
+        <p className="mb-3 rounded-xl bg-danger/10 p-3 text-sm text-danger">{error}</p>
+      )}
 
       {links.length === 0 ? (
         <div className="rounded-2xl bg-white p-10 text-center text-sm text-ink-muted shadow-sm">
@@ -117,6 +132,12 @@ export default function PayLinkPage() {
                 </button>
                 <button onClick={() => copyLink(l)} className="rounded-lg bg-field px-3 py-2 text-ink-secondary">
                   {copied === l.id ? "کپی شد ✓" : "کپی لینک"}
+                </button>
+                <button
+                  onClick={() => (deleting === l.id ? remove(l) : setDeleting(l.id))}
+                  className="rounded-lg bg-danger/10 px-3 py-2 text-danger"
+                >
+                  {deleting === l.id ? "مطمئنم، حذف" : "حذف"}
                 </button>
               </div>
             </div>

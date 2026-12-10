@@ -59,6 +59,28 @@ export interface SupplierShippingCatalog {
   warehouse_city_name: string | null;
 }
 
+
+export interface SupplierTicketMessage {
+  id: number;
+  content?: string;
+  user_id?: number;
+  created_at?: string;
+  user?: { id: number; display_name?: string; first_name?: string; last_name?: string } | null;
+}
+
+export interface SupplierTicket {
+  id: number;
+  uuid: string;
+  subject?: string;
+  department?: string;
+  priority?: string;
+  status?: string;
+  created_at?: string;
+  user?: { id: number; display_name?: string; first_name?: string; last_name?: string } | null;
+  order?: { id: number; order_number?: string } | null;
+  messages?: SupplierTicketMessage[];
+}
+
 export const supplierApi = {
   products: {
     list: () => api.get<Paginated<SupplierProduct>>("/supplier/products"),
@@ -72,6 +94,15 @@ export const supplierApi = {
   settlements: {
     list: () => api.get<Paginated<SupplierSettlement>>("/supplier/settlements"),
     request: (payload: { amount: number }) => api.post("/supplier/settlements/request", payload),
+  },
+  analytics: {
+    summary: () => api.get("/supplier/analytics/summary").then((r) => r.data),
+    chart: () => api.get("/supplier/analytics/chart").then((r) => r.data),
+  },
+  tickets: {
+    list: () => api.get<Paginated<SupplierTicket>>("/supplier/tickets"),
+    reply: (uuid: string, message: string) =>
+      api.post(`/supplier/tickets/${uuid}/reply`, { message }),
   },
   dashboard: () => api.get("/supplier/dashboard"),
   /** کاتالوگ خواندنی روش‌های ارسال + شهر انبار فعلی */

@@ -3,22 +3,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
 import { queryFetch } from "@/lib/query/fetcher";
-import {
-  MOCK_SUPPLIER_APPLICATIONS,
-  type MockSupplierApplication,
-} from "@/data/mock-panel-data";
+import type { MockSupplierApplication } from "@/data/mock-panel-data";
 
 async function fetchSuppliers(): Promise<MockSupplierApplication[]> {
   try {
     const data = await queryFetch<{ data: MockSupplierApplication[] }>(
       "/backend/admin/suppliers"
     );
-    const rows = data.data ?? [];
-    // لیست خالیِ واقعی نباید با داده نمونه پر شود؛ وگرنه ادمین ردیف‌های جعلی
-    // می‌بیند و فکر می‌کند تامین‌کننده‌ها ثبت شده‌اند.
-    return rows;
+    return data.data ?? [];
   } catch {
-    return MOCK_SUPPLIER_APPLICATIONS;
+    return [];
   }
 }
 
@@ -29,7 +23,7 @@ async function fetchSupplier(id: string): Promise<MockSupplierApplication | null
     );
     return data.data ?? null;
   } catch {
-    return MOCK_SUPPLIER_APPLICATIONS.find((a) => a.id === Number(id)) ?? null;
+    return null;
   }
 }
 

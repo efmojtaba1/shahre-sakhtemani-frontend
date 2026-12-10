@@ -1,24 +1,46 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useCompare } from "@/hooks/use-compare";
 import Link from "next/link";
 import { useCartStore } from "@/stores/cart";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { formatPrice } from "@/lib/design-tokens";
-import type { Product } from "@/lib/api/products";
+import { productsApi, type Product } from "@/lib/api/products";
 
-const DEMO: Product[] = [
-  { id: 1, slug: "saveh-t2", title: "سیمان پورتلند تیپ ۲ ساوه", price: 145_000, final_price: 125_000, discount_percent: 12, rating: 4, in_stock: true, image: "/images/cement/Saveh-portland-T2.webp", brand: { id: 1, name: "ساوه" }, specs: { عیار: "۳۲۵", وزن: "۵۰kg", نوع: "پاکتی", محل: "خشک" } },
-  { id: 2, slug: "tehran-t2", title: "سیمان پورتلند تیپ ۲ تهران", price: 145_000, final_price: 125_000, discount_percent: 12, rating: 4, in_stock: true, image: "/images/cement/Tehran-Portland-Tip2.webp", brand: { id: 2, name: "تهران" }, specs: { عیار: "۴۲۵", وزن: "۵۰kg", نوع: "پاکتی", محل: "مرطوب" } },
-  { id: 3, slug: "firouzkooh-t2", title: "سیمان پورتلند تیپ ۲ فیروزکوه", price: 148_000, final_price: 128_000, discount_percent: 12, rating: 5, in_stock: true, image: "/images/cement/FirouzKoh-Portland-Tip2.webp", brand: { id: 3, name: "فیروزکوه" }, specs: { عیار: "۴۲۵", وزن: "۵۰kg", نوع: "پاکتی", محل: "مرطوب" } },
-  { id: 4, slug: "abyek-t2", title: "سیمان پورتلند تیپ ۲ آبیک", price: 146_000, final_price: 126_500, discount_percent: 12, rating: 4, in_stock: true, image: "/images/cement/Abyek-Portlamd-Tip2.webp", brand: { id: 4, name: "آبیک" }, specs: { عیار: "۳۲۵", وزن: "۵۰kg", نوع: "پاکتی", محل: "خشک" } },
-];
+/** ساختار specs در بک‌اند می‌تواند آرایه کلید/مقدار یا آبجکت باشد */
+function specKeysOf(items: Product[]): string[] {
+  const specs = items[0]?.specs;
+  if (!specs) return [];
+  return Array.isArray(specs) ? specs.map((s) => s.key) : Object.keys(specs);
+}
+
+function specValue(p: Product, key: string): string {
+  const specs = p.specs;
+  if (!specs) return "—";
+  if (Array.isArray(specs)) return specs.find((s) => s.key === key)?.value ?? "—";
+  return (specs as Record<string, string>)[key] ?? "—";
+}
+
 
 export default function ComparePage() {
-  const { ids } = useCompare();
+  const { ids, toggle } = useCompare();
   const { add, open } = useCartStore();
-  const items = ids.length ? DEMO.filter((p) => ids.includes(p.id)) : [];
-  const specKeys = items.length ? Object.keys(items[0].specs ?? {}) : [];
+
+  const { data: items = [], isLoading } = useQuery({
+    queryKey: ["compare-products", ids],
+    queryFn: async () => {
+      const results = await Promise.all(
+        ids.map((id) => productsApi.single(id).catch(() => null))
+      );
+      return results
+        .map((r) => (r && "data" in r ? r.data : r))
+        .filter((p): p is Product => Boolean(p));
+    },
+    enabled: ids.length > 0,
+  });
+
+  const specKeys = specKeysOf(items);
 
   const bestPrice = items.length
     ? Math.min(...items.map((p) => Number(p.final_price ?? p.price)))
@@ -35,7 +57,11 @@ export default function ComparePage() {
           </Link>
         </div>
 
-        {items.length === 0 ? (
+        {isLoading ? (
+          <div className="rounded-3xl bg-white p-12 text-center text-sm text-ink-muted shadow-sm">
+            در حال دریافت اطلاعات محصولات…
+          </div>
+        ) : items.length === 0 ? (
           <div className="flex flex-col items-center gap-4 rounded-3xl bg-white p-12 text-center shadow-sm">
             <span className="text-5xl">⚖️</span>
             <p className="font-bold text-ink">هنوز محصولی برای مقایسه انتخاب نکرده‌اید</p>
@@ -56,19 +82,14 @@ export default function ComparePage() {
                     <td key={p.id} className="border-b border-border-subtle/60 p-4 align-top">
                       <div className="flex flex-col items-center gap-2 text-center">
                         <button
-                          onClick={() => {
-                            const next = ids.filter((x) => x !== p.id);
-                            localStorage.setItem("shahre_sk_compare", JSON.stringify(next));
-                            window.dispatchEvent(new Event("compare-change"));
-                            location.reload();
-                          }}
+                          onClick={() => toggle(p.id)}
                           aria-label="حذف"
                           className="badge-center mr-auto flex size-7 items-center justify-center rounded-full bg-surface-muted text-xs text-danger"
                         >
                           ✕
                         </button>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.image ?? ""} alt={p.title} className="h-28 object-contain" />
+                        <img src={p.image ?? p.main_image ?? ""} alt={p.main_image_alt ?? p.title} className="h-28 object-contain" />
                         <p className="text-xs font-bold leading-5 text-ink">{p.title}</p>
                         {Number(p.final_price ?? p.price) === bestPrice && (
                           <span className="badge-center rounded-full bg-success px-2 py-0.5 text-[10px] font-bold text-white">
@@ -99,7 +120,7 @@ export default function ComparePage() {
                 {specKeys.map((k) => (
                   <tr key={k} className="border-b border-border-subtle/40">
                     <TableCell label={k} items={items} render={(p) => (
-                      <span className="text-ink-secondary">{(p.specs as Record<string, string>)?.[k] ?? "—"}</span>
+                      <span className="text-ink-secondary">{specValue(p, k)}</span>
                     )} />
                   </tr>
                 ))}
