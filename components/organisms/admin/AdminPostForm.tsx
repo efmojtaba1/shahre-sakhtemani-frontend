@@ -39,6 +39,7 @@ import {
   type AdminPostProduct,
 } from "@/hooks/queries/use-admin-posts";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { shapeDigitsByContext } from "@/lib/i18n/format";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import {
   articleContentH2s,
@@ -615,7 +616,7 @@ export function AdminPostForm({
                 <Input
                   label="عنوان مقاله *"
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => setTitle(shapeDigitsByContext(e.target.value, "rtl"))}
                   placeholder="عنوان مقاله را وارد کنید"
                   inputClassName={FIELD_HEIGHT_CLASS}
                 />

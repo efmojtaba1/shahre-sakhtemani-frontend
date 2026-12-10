@@ -184,6 +184,54 @@ export function toPersianDigits(text: string): string {
   );
 }
 
+/**
+ * اسکریپت بافت برای ارقام هنگام تایپ (مثل تنظیم Context در ورد): مرورگر زبان
+ * کیبورد را در اختیار نمی‌گذارد، پس نزدیک‌ترین حرف/رقم قبل از مکان‌نما، اگر نبود
+ * بعد از آن، و اگر هیچ بافتی نبود جهت بلوک تصمیم می‌گیرد.
+ */
+export function digitScriptForContext(
+  before: string,
+  after: string,
+  fallbackDir: "rtl" | "ltr"
+): "fa" | "en" {
+  const scriptOf = (ch: string): "fa" | "en" | null => {
+    if (/[\u0600-\u06ff\u0750-\u077f]/u.test(ch)) return "fa";
+    if (/[a-z0-9]/i.test(ch)) return "en";
+    return null;
+  };
+  for (const ch of [...before].reverse()) {
+    const script = scriptOf(ch);
+    if (script) return script;
+  }
+  for (const ch of after) {
+    const script = scriptOf(ch);
+    if (script) return script;
+  }
+  return fallbackDir === "ltr" ? "en" : "fa";
+}
+
+/** ارقام لاتین متن را بر اساس بافتِ هر رشتهٔ عددی به فارسی تبدیل می‌کند (ورودی‌های متنی ساده) */
+export function shapeDigitsByContext(text: string, fallbackDir: "rtl" | "ltr"): string {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    if (!/[0-9]/.test(text[i])) {
+      out += text[i];
+      i += 1;
+      continue;
+    }
+    let j = i;
+    while (j < text.length && /[0-9]/.test(text[j])) j += 1;
+    const run = text.slice(i, j);
+    out +=
+      digitScriptForContext(text.slice(0, i), text.slice(j), fallbackDir) === "fa"
+        ? toPersianDigits(run)
+        : run;
+    i = j;
+  }
+  return out;
+}
+
 /** خروجی نهایی ارقام بر اساس locale */
 export function ensureDigitsForLocale(text: string, locale: LocaleCode): string {
   const latin = normalizeAmountDigits(text);
