@@ -1229,6 +1229,8 @@
     "purchaseListColPrice": "سعر الشراء ({unit})",
     "purchaseListPrintTitle": "قائمة شراء المنتجات",
     "purchaseListPrintAt": "تاريخ الطباعة: {date}",
+    "purchaseListServerExport": "تصدير كامل (الخادم)",
+    "purchaseListServerExportError": "تعذّر جلب التصدير من الخادم.",
     "printPurchaseList": "طباعة قائمة الشراء",
     "posTitle": "فروش حضوری",
     "posSearchPlaceholder": "بارکد، شماره انبار یا نام محصول",

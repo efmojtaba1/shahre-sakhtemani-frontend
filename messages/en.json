@@ -1327,6 +1327,8 @@
     "purchaseListColPrice": "Purchase price ({unit})",
     "purchaseListPrintTitle": "Product purchase list",
     "purchaseListPrintAt": "Printed on: {date}",
+    "purchaseListServerExport": "Full export (server)",
+    "purchaseListServerExportError": "Failed to fetch the export from the server.",
     "printPurchaseList": "Print purchase list",
     "posTitle": "فروش حضوری",
     "posSearchPlaceholder": "بارکد، شماره انبار یا نام محصول",
