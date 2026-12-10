@@ -21,7 +21,7 @@ import {
   STORE_CURRENCY_CODES,
   currencyUnitKey,
 } from "@/lib/currency/store-currency";
-import type { SiteSettingsDto } from "@/lib/server/site-settings";
+import type { SiteSettingsDto } from "@/types/site-settings";
 
 const SETTINGS_PAGE_STACK_CLASS =
   "flex min-h-0 max-w-4xl w-full flex-col gap-2 max-lg:min-h-0 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-border-subtle lg:bg-white lg:p-3 dark:lg:border-white/10 dark:lg:bg-zinc-900";

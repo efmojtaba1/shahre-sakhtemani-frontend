@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
 import { queryFetch } from "@/lib/query/fetcher";
 import { CURRENCY_COOKIE } from "@/lib/i18n/cookies";
-import type { SiteSettingsDto } from "@/lib/server/site-settings";
+import type { SiteSettingsDto } from "@/types/site-settings";
 
 export function useAdminSettings() {
   return useQuery({
