@@ -41,6 +41,3 @@ build-*.log
 
 # graphify knowledge graph output (local, not shared)
 graphify-out/
-
-# ابزار dev محلی — هرگز دیپلوی نشود
-app/dev-editor/
