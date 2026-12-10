@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { Editor, Extension, Mark, Node } from "@tiptap/core";
@@ -1317,15 +1317,43 @@ function toggleCodeBlockMerged(editor: Editor) {
     .run();
 }
 
-/** نگه‌داشتن محتوا تا پایان محوشدن، تا خروج هم با ترنزیشن دیده شود */
-function useFadeMount(show: boolean, duration = 150) {
-  const [mounted, setMounted] = useState(show);
-  useEffect(() => {
-    // حذف از درخت بعد از پایان محوشدن؛ setState با تایمر، نه همگام در بدنهٔ افکت
-    const timer = window.setTimeout(() => setMounted(show), show ? 0 : duration);
-    return () => window.clearTimeout(timer);
-  }, [show, duration]);
-  return { mounted: show || mounted, visible: show };
+/** اسلات عکس/ویدیو در نوار ابزار: آیکون و فیلد عرض در یک خانه با محو-محوشوی نرم؛
+ *  عرض اسلات هم ترنزیشن دارد تا ردیف ابزارها هنگام انتخاب نلرزد */
+function MediaToolSlot({
+  selected,
+  dimmed,
+  icon,
+  field,
+}: {
+  selected: boolean;
+  dimmed: boolean;
+  icon: ReactNode;
+  field: ReactNode;
+}) {
+  // selected: همان نوع انتخاب شده | dimmed: نوع دیگر انتخاب شده و این اسلات جمع می‌شود
+  const width = selected ? "w-[3.125rem]" : dimmed || !icon ? "w-0" : "w-6";
+  const layer =
+    "absolute inset-y-0 start-0 inline-flex items-center transition-opacity duration-200 ease-out";
+  return (
+    <span
+      className={`relative inline-flex h-6 shrink-0 items-center overflow-hidden transition-[width] duration-200 ease-out ${width}`}
+    >
+      <span
+        aria-hidden={selected}
+        inert={selected}
+        className={`${layer} ${selected ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      >
+        {icon}
+      </span>
+      <span
+        aria-hidden={!selected}
+        inert={!selected}
+        className={`${layer} ${selected ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      >
+        {field}
+      </span>
+    </span>
+  );
 }
 
 /** مکان نمایش لودر آپلود تصویر در سند — فقط وضعیت رابط کاربری است و ذخیره نمی‌شود */
@@ -1604,11 +1632,9 @@ export function AdminArticleEditor({
     }
   }
 
-  /** فیلد عرض تصویر/ویدیو هنگام انتخاب محو-محوشو می‌شود */
-  const imageField = useFadeMount(!!editor?.isActive("image"));
-  const videoField = useFadeMount(!!editor?.isActive("videoEmbed"));
-  /** انتخاب هر عکس یا ویدیو: هر دو آیکون درج محو می‌شوند و فیلد عرض می‌آید */
-  const iconsField = useFadeMount(!(editor?.isActive("image") || editor?.isActive("videoEmbed")));
+  /** انتخاب عکس یا ویدیو: آیکون درج محو و فیلد عرض نرم جایش می‌آید */
+  const imageSelected = !!editor?.isActive("image");
+  const videoSelected = !!editor?.isActive("videoEmbed");
   /** نوع بلوک متنی فعال — برای فاصله و ارتفاع خط */
   const textBlockType: "heading" | "codeBlock" | "paragraph" = editor?.isActive("heading")
     ? "heading"
@@ -1959,42 +1985,42 @@ export function AdminArticleEditor({
               onClick={setLink}
             />
             {onImageUpload && (
-              <>
-                <input
-                  ref={imageInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    if (file) void insertImage(file);
-                  }}
-                />
-                {/* هنگام انتخاب تصویر یا ویدیو، هر دو آیکون محو و فیلد عرض جایش را می‌گیرد */}
-                {iconsField.mounted && (
-                  <span className={`inline-flex transition-opacity duration-150 ${iconsField.visible ? "opacity-100" : "opacity-0"}`}>
-                    <ToolbarButton
-                      label={<EditorIcon name="image" />}
-                      title="تصویر"
-                      disabled={uploadingImage}
-                      onClick={() => imageInputRef.current?.click()}
-                    />
-                  </span>
-                )}
-              </>
-            )}
-            {/* همان خانهٔ دکمهٔ تصویر - عرض/ارتفاع گروه تغییر نمی‌کند تا نوار ابزار یک ردیف بماند */}
-            {imageField.mounted && (
-              <PercentField
-                className={`transition-opacity duration-150 ${imageField.visible ? "opacity-100" : "opacity-0"}`}
-                ariaLabel="عرض دلخواه تصویر (درصد)"
-                value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || null}
-                onChange={(width) =>
-                  editor.chain().updateAttributes("image", { width: `${width}%` }).run()
-                }
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void insertImage(file);
+                }}
               />
             )}
+            {/* انتخاب تصویر/ویدیو: آیکون درج نرم محو و فیلد عرض جایش می‌آید */}
+            <MediaToolSlot
+              selected={imageSelected}
+              dimmed={videoSelected}
+              icon={
+                onImageUpload ? (
+                  <ToolbarButton
+                    label={<EditorIcon name="image" />}
+                    title="تصویر"
+                    disabled={uploadingImage}
+                    onClick={() => imageInputRef.current?.click()}
+                  />
+                ) : null
+              }
+              field={
+                <PercentField
+                  ariaLabel="عرض دلخواه تصویر (درصد)"
+                  value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || null}
+                  onChange={(width) =>
+                    editor.chain().updateAttributes("image", { width: `${width}%` }).run()
+                  }
+                />
+              }
+            />
             <span className="relative">
               <ToolbarButton
                 label={<EditorIcon name="emoji" />}
@@ -2025,28 +2051,28 @@ export function AdminArticleEditor({
                 </>
               )}
             </span>
-            {iconsField.mounted && (
-              <span className={`inline-flex transition-opacity duration-150 ${iconsField.visible ? "opacity-100" : "opacity-0"}`}>
+            <MediaToolSlot
+              selected={videoSelected}
+              dimmed={imageSelected}
+              icon={
                 <ToolbarButton
                   label={<EditorIcon name="video" />}
                   title="ویدیو (یوتیوب/آپارات)"
                   onClick={addVideo}
                 />
-              </span>
-            )}
-            {/* همان خانهٔ دکمهٔ ویدیو - عرض/ارتفاع گروه تغییر نمی‌کند تا نوار ابزار یک ردیف بماند */}
-            {videoField.mounted && (
-              <PercentField
-                className={`transition-opacity duration-150 ${videoField.visible ? "opacity-100" : "opacity-0"}`}
-                ariaLabel="عرض دلخواه ویدیو (درصد)"
-                value={
-                  Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
-                }
-                onChange={(width) =>
-                  editor.chain().updateAttributes("videoEmbed", { width: `${width}%` }).run()
-                }
-              />
-            )}
+              }
+              field={
+                <PercentField
+                  ariaLabel="عرض دلخواه ویدیو (درصد)"
+                  value={
+                    Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
+                  }
+                  onChange={(width) =>
+                    editor.chain().updateAttributes("videoEmbed", { width: `${width}%` }).run()
+                  }
+                />
+              }
+            />
           </ToolbarGroup>
           <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 p-1 dark:border-white/5">
             <div className="flex items-center justify-start gap-0.5">
