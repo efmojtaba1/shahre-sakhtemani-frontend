@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { PanelShell, PanelCard } from "@/components/panel/PanelKit";
 import { supplierApi } from "@/lib/api/supplier";
 import { userExtrasApi } from "@/lib/api/user-extras";
+import { toApiError } from "@/lib/api/client";
 
 const NAV = [
   { href: "/supplier", label: "داشبورد", icon: "🏠" },
@@ -16,6 +18,93 @@ const NAV = [
   { href: "/supplier/settings", label: "تنظیمات", icon: "⚙️" },
   { href: "/supplier/tickets", label: "تیکت‌ها", icon: "💬" },
 ];
+
+const DOC_TYPES = [
+  { value: "national_card_front", label: "روی کارت ملی" },
+  { value: "national_card_back", label: "پشت کارت ملی" },
+  { value: "birth_certificate", label: "شناسنامه" },
+  { value: "business_license", label: "پروانه کسب" },
+  { value: "economic_code", label: "کد اقتصادی" },
+  { value: "tax_value_added", label: "گواهی ارزش افزوده" },
+  { value: "official_gazette", label: "روزنامه رسمی آخرین تغییرات" },
+  { value: "articles_of_association", label: "اساسنامه شرکت" },
+  { value: "bank_confirmation", label: "تاییدیه شماره شبا" },
+];
+
+/** آپلود مدارک احراز هویت فروشندگی */
+function DocumentsCard() {
+  const [type, setType] = useState(DOC_TYPES[0].value);
+  const [file, setFile] = useState<File | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const { data: status } = useQuery({
+    queryKey: ["supplier-request-status"],
+    queryFn: () => supplierApi.documents.status(),
+  });
+
+  const upload = useMutation({
+    mutationFn: () => {
+      const fd = new FormData();
+      fd.append("type", type);
+      if (file) fd.append("file", file);
+      return supplierApi.documents.upload(fd);
+    },
+    onSuccess: () => {
+      setMsg("مدرک آپلود شد و در انتظار تأیید است");
+      setErr(null);
+      setFile(null);
+    },
+    onError: (e) => {
+      setMsg(null);
+      setErr(toApiError(e).message);
+    },
+  });
+
+  return (
+    <PanelCard title="مدارک و احراز هویت">
+      {status && (
+        <p className="mb-3 text-xs text-ink-muted">
+          وضعیت درخواست فروشندگی:{" "}
+          <span className="font-bold text-ink-secondary">
+            {status.label ?? (status.is_supplier ? "ثبت شده" : "درخواستی ثبت نشده")}
+          </span>
+        </p>
+      )}
+      <div className="space-y-2">
+        <select
+          value={type}
+          onChange={(e) => setType(e.target.value)}
+          className="h-10 w-full rounded-xl bg-field px-3 text-sm text-ink outline-none"
+        >
+          {DOC_TYPES.map((d) => (
+            <option key={d.value} value={d.value}>
+              {d.label}
+            </option>
+          ))}
+        </select>
+        <input
+          type="file"
+          accept=".jpg,.jpeg,.png,.webp,.pdf"
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          className="block w-full text-xs text-ink-muted file:me-3 file:rounded-xl file:border-0 file:bg-field file:px-4 file:py-2 file:text-xs file:font-bold file:text-brand"
+        />
+        {msg && <p className="text-xs text-success">{msg}</p>}
+        {err && <p className="text-xs text-danger">{err}</p>}
+        <button
+          onClick={() => upload.mutate()}
+          disabled={upload.isPending || !file}
+          className="w-full rounded-xl bg-brand py-2.5 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-60"
+        >
+          {upload.isPending ? "در حال آپلود…" : "آپلود مدرک"}
+        </button>
+        <p className="text-[10px] leading-5 text-ink-faint">
+          فرمت‌های مجاز: JPG، PNG، WEBP، PDF — حداکثر ۵ مگابایت.
+        </p>
+      </div>
+    </PanelCard>
+  );
+}
 
 /** تنظیمات فروشنده — حالت تعطیلات، روش‌های ارسال، خروجی داده */
 export default function SupplierSettingsPage() {
@@ -95,6 +184,8 @@ export default function SupplierSettingsPage() {
             </p>
           )}
         </PanelCard>
+
+        <DocumentsCard />
       </div>
     </PanelShell>
   );

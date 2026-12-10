@@ -10,11 +10,15 @@ import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_FINANCE_UI_CLASS, ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
   downloadAccountingExport,
+  useAccounts,
   useBalanceSheet,
   useCashFlow,
+  useCreateAccount,
+  useCreateJournalEntry,
   useGeneralLedger,
   useProfitLoss,
   useTrialBalance,
+  type AccountRow,
 } from "@/hooks/queries/use-admin-accounting";
 import type {
   BalanceSheetData,
@@ -24,7 +28,7 @@ import type {
   TrialBalanceRow,
 } from "@/types/admin-accounting";
 
-type Tab = "trial" | "pl" | "bs" | "gl" | "cf";
+type Tab = "trial" | "pl" | "bs" | "gl" | "cf" | "acc" | "je";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "trial", label: "تراز آزمایشی" },
@@ -32,6 +36,8 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "bs", label: "ترازنامه" },
   { id: "gl", label: "دفتر کل" },
   { id: "cf", label: "گردش نقد" },
+  { id: "acc", label: "حساب‌ها" },
+  { id: "je", label: "سند روزنامه" },
 ];
 
 const ACCOUNT_TYPE_LABELS: Record<string, string> = {
@@ -304,6 +310,253 @@ function CashFlowTab({
   );
 }
 
+
+/* ─── حساب‌ها ─── */
+
+const FIELD_CLS =
+  "h-9 rounded-lg border border-gray-200 bg-white px-2 text-xs text-zinc-700 outline-none focus:border-orange-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white";
+
+function flattenAccounts(rows: AccountRow[], depth = 0): { account: AccountRow; depth: number }[] {
+  return rows.flatMap((r) => [{ account: r, depth }, ...flattenAccounts(r.children ?? [], depth + 1)]);
+}
+
+function AccountsTab() {
+  const { data: accounts = [], isLoading } = useAccounts();
+  const create = useCreateAccount();
+  const [form, setForm] = useState({ code: "", name: "", type: "asset", parentId: "" });
+  const rows = flattenAccounts(accounts);
+
+  const submit = () => {
+    if (!form.code.trim() || !form.name.trim()) return;
+    create.mutate(
+      {
+        code: form.code.trim(),
+        name: form.name.trim(),
+        type: form.type,
+        parent_id: form.parentId ? Number(form.parentId) : null,
+      },
+      { onSuccess: () => setForm({ code: "", name: "", type: "asset", parentId: "" }) }
+    );
+  };
+
+  return (
+    <div className="space-y-3 overflow-y-auto pb-4">
+      <div className="rounded-xl border border-gray-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-800">
+        <p className="mb-2 text-xs font-dana-medium text-zinc-600 dark:text-gray-300">ایجاد حساب</p>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <input
+            placeholder="کد حساب *"
+            dir="ltr"
+            value={form.code}
+            onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
+            className={FIELD_CLS}
+          />
+          <input
+            placeholder="نام حساب *"
+            value={form.name}
+            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+            className={FIELD_CLS}
+          />
+          <select
+            value={form.type}
+            onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
+            className={FIELD_CLS}
+          >
+            {Object.entries(ACCOUNT_TYPE_LABELS).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <select
+            value={form.parentId}
+            onChange={(e) => setForm((f) => ({ ...f, parentId: e.target.value }))}
+            className={FIELD_CLS}
+          >
+            <option value="">بدون حساب والد</option>
+            {rows.map(({ account, depth }) => (
+              <option key={account.id} value={account.id}>
+                {"— ".repeat(depth)}
+                {account.code} · {account.name}
+              </option>
+            ))}
+          </select>
+          <Button className="!py-1.5 !text-xs" disabled={create.isPending} onClick={submit}>
+            {create.isPending ? "…" : "ثبت حساب"}
+          </Button>
+        </div>
+        {create.isError && <p className="mt-2 text-[11px] text-red-500">ثبت حساب انجام نشد</p>}
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-zinc-700 dark:bg-zinc-800">
+        {isLoading ? (
+          <div className="h-16 animate-pulse bg-gray-100 dark:bg-zinc-700" />
+        ) : rows.length === 0 ? (
+          <p className="p-4 text-center text-xs text-zinc-500">حسابی تعریف نشده</p>
+        ) : (
+          <table className="w-full text-right text-xs">
+            <thead className="bg-gray-50 text-zinc-500 dark:bg-zinc-900/40">
+              <tr>
+                <th className="px-3 py-2 font-normal">کد</th>
+                <th className="px-3 py-2 font-normal">نام</th>
+                <th className="px-3 py-2 font-normal">نوع</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-zinc-700">
+              {rows.map(({ account, depth }) => (
+                <tr key={account.id}>
+                  <td className="px-3 py-2 font-mono text-[11px]" dir="ltr">
+                    {account.code}
+                  </td>
+                  <td className="px-3 py-2" style={{ paddingInlineStart: 12 + depth * 16 }}>
+                    {account.name}
+                  </td>
+                  <td className="px-3 py-2 text-zinc-500">
+                    {ACCOUNT_TYPE_LABELS[account.type] ?? account.type}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ─── سند دفتر روزنامه ─── */
+
+interface LineDraft {
+  accountId: string;
+  debit: string;
+  credit: string;
+  description: string;
+}
+
+const emptyLine = (): LineDraft => ({ accountId: "", debit: "", credit: "", description: "" });
+
+function JournalEntryTab() {
+  const { data: accounts = [] } = useAccounts();
+  const create = useCreateJournalEntry();
+  const rows = flattenAccounts(accounts);
+  const [entryNumber, setEntryNumber] = useState("");
+  const [entryDate, setEntryDate] = useState("");
+  const [description, setDescription] = useState("");
+  const [lines, setLines] = useState<LineDraft[]>([emptyLine(), emptyLine()]);
+
+  const setLine = (idx: number, patch: Partial<LineDraft>) =>
+    setLines((ls) => ls.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
+
+  const totalDebit = lines.reduce((sum, l) => sum + Number(l.debit || 0), 0);
+  const totalCredit = lines.reduce((sum, l) => sum + Number(l.credit || 0), 0);
+  const linesValid = lines.every(
+    (l) => l.accountId && (Number(l.debit || 0) > 0) !== (Number(l.credit || 0) > 0)
+  );
+  const balanced = totalDebit > 0 && totalDebit === totalCredit;
+  const valid = description.trim().length > 2 && linesValid && balanced;
+
+  const submit = () => {
+    if (!valid) return;
+    create.mutate(
+      {
+        entry_number: entryNumber.trim() || undefined,
+        entry_date: entryDate || undefined,
+        description: description.trim(),
+        lines: lines.map((l) => ({
+          account_id: Number(l.accountId),
+          debit: Number(l.debit || 0),
+          credit: Number(l.credit || 0),
+          description: l.description.trim() || undefined,
+        })),
+      },
+      {
+        onSuccess: () => {
+          setLines([emptyLine(), emptyLine()]);
+          setDescription("");
+          setEntryNumber("");
+        },
+      }
+    );
+  };
+
+  const inputCls =
+    "h-9 w-full rounded-lg border border-gray-200 bg-white px-2 text-xs text-zinc-700 outline-none focus:border-orange-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white";
+
+  return (
+    <div className="space-y-3 overflow-y-auto pb-4">
+      <div className="grid gap-2 sm:grid-cols-3">
+        <input placeholder="شماره سند (اختیاری)" dir="ltr" value={entryNumber} onChange={(e) => setEntryNumber(e.target.value)} className={inputCls} />
+        <input type="date" dir="ltr" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} className={inputCls} />
+        <input placeholder="شرح سند *" value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} />
+      </div>
+
+      <div className="space-y-2">
+        {lines.map((l, idx) => (
+          <div key={idx} className="grid gap-2 rounded-xl border border-gray-200 bg-white p-2 sm:grid-cols-[2fr_1fr_1fr_2fr_auto] dark:border-zinc-700 dark:bg-zinc-800">
+            <select value={l.accountId} onChange={(e) => setLine(idx, { accountId: e.target.value })} className={inputCls}>
+              <option value="">انتخاب حساب *</option>
+              {rows.map(({ account, depth }) => (
+                <option key={account.id} value={account.id}>
+                  {"— ".repeat(depth)}
+                  {account.code} · {account.name}
+                </option>
+              ))}
+            </select>
+            <input
+              placeholder="بدهکار"
+              inputMode="numeric"
+              dir="ltr"
+              value={l.debit}
+              onChange={(e) => setLine(idx, { debit: e.target.value, credit: "" })}
+              className={inputCls}
+            />
+            <input
+              placeholder="بستانکار"
+              inputMode="numeric"
+              dir="ltr"
+              value={l.credit}
+              onChange={(e) => setLine(idx, { credit: e.target.value, debit: "" })}
+              className={inputCls}
+            />
+            <input
+              placeholder="شرح ردیف"
+              value={l.description}
+              onChange={(e) => setLine(idx, { description: e.target.value })}
+              className={inputCls}
+            />
+            <button
+              type="button"
+              onClick={() => setLines((ls) => (ls.length > 2 ? ls.filter((_, i) => i !== idx) : ls))}
+              className="rounded-lg px-2 text-xs text-red-500 hover:bg-red-50 disabled:opacity-40 dark:hover:bg-red-500/10"
+              disabled={lines.length <= 2}
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button className="!py-1.5 !text-xs" onClick={() => setLines((ls) => [...ls, emptyLine()])}>
+          + ردیف
+        </Button>
+        <div className="flex items-center gap-3 text-xs">
+          <span className={totalDebit === totalCredit && totalDebit > 0 ? "text-emerald-600" : "text-red-500"}>
+            بدهکار: {totalDebit.toLocaleString("en-US")}
+          </span>
+          <span className={totalDebit === totalCredit && totalDebit > 0 ? "text-emerald-600" : "text-red-500"}>
+            بستانکار: {totalCredit.toLocaleString("en-US")}
+          </span>
+          <Button className="!py-1.5 !text-xs" disabled={!valid || create.isPending} onClick={submit}>
+            {create.isPending ? "…" : "ثبت سند"}
+          </Button>
+        </div>
+      </div>
+      {create.isError && <p className="text-[11px] text-red-500">ثبت سند انجام نشد — ردیف‌ها و مانده را بررسی کنید</p>}
+    </div>
+  );
+}
+
 /**
  * پنل گزارش‌های حسابداری ادمین — فاز ۷ نقشه راه
  * تب‌ها: تراز آزمایشی / سود و زیان / ترازنامه / دفتر کل / گردش نقد + خروجی CSV
@@ -338,19 +591,21 @@ export function AdminAccountingPanel() {
           حسابداری
         </h2>
         <div className="flex flex-wrap items-center gap-3">
-          {tab !== "trial" && tab !== "bs" && (
+          {(tab === "pl" || tab === "gl" || tab === "cf") && (
             <>
               <DateField label="از" value={from} onChange={setFrom} />
               <DateField label="تا" value={to} onChange={setTo} />
             </>
           )}
-          <Button
-            className="!py-1.5 !px-3 !text-xs"
-            disabled={exporting}
-            onClick={handleExport}
-          >
-            {exporting ? "در حال تهیه…" : "خروجی CSV"}
-          </Button>
+          {tab !== "acc" && tab !== "je" && (
+            <Button
+              className="!py-1.5 !px-3 !text-xs"
+              disabled={exporting}
+              onClick={handleExport}
+            >
+              {exporting ? "در حال تهیه…" : "خروجی CSV"}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -377,6 +632,8 @@ export function AdminAccountingPanel() {
         {tab === "bs" && <BalanceSheetTab formatMoney={formatMoney} />}
         {tab === "gl" && <GeneralLedgerTab from={from} to={to} formatMoney={formatMoney} />}
         {tab === "cf" && <CashFlowTab from={from} to={to} formatMoney={formatMoney} />}
+        {tab === "acc" && <AccountsTab />}
+        {tab === "je" && <JournalEntryTab />}
       </div>
     </div>
   );

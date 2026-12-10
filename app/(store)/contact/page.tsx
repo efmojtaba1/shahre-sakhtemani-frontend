@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { ContactForm } from "@/components/molecules/contact/ContactForm";
 
 export const metadata: Metadata = {
   title: "تماس با ما",
@@ -99,12 +100,10 @@ export default function ContactPage() {
           {/* فرم */}
           <div className="rounded-2xl bg-white p-6 shadow-[0_2px_10px_rgba(48,48,66,0.05)] md:col-span-3">
             <h2 className="mb-4 text-lg font-bold text-ink">پیام مستقیم به پشتیبانی</h2>
-            <form
-              action="/account/tickets"
-              className="space-y-3"
-            >
+            <div className="space-y-3">
+              <ContactForm />
               <p className="rounded-xl bg-surface-lavender p-3 text-xs leading-5 text-ink-secondary">
-                پیام شما به‌صورت تیکت پشتیبانی ثبت می‌شود و پاسخ در پنل کاربری قابل مشاهده است.
+                برای پیگیری سریع‌تر می‌توانید تیکت پشتیبانی هم ثبت کنید؛ پاسخ در پنل کاربری قابل مشاهده است.
               </p>
               <Link
                 href="/account/tickets"
@@ -118,7 +117,7 @@ export default function ContactPage() {
               >
                 استعلام قیمت محصول
               </Link>
-            </form>
+            </div>
           </div>
 
           {/* آدرس */}

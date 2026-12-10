@@ -98,11 +98,22 @@ export const supplierApi = {
   analytics: {
     summary: () => api.get("/supplier/analytics/summary").then((r) => r.data),
     chart: () => api.get("/supplier/analytics/chart").then((r) => r.data),
+    /** آمار دوره‌ای فروش + هشدار موجودی کم — GET /supplier/statistics */
+    statistics: (params?: { period?: "this_month" | "last_month"; days?: number }) =>
+      api.get("/supplier/statistics", { params }).then((r) => r.data),
   },
   tickets: {
     list: () => api.get<Paginated<SupplierTicket>>("/supplier/tickets"),
     reply: (uuid: string, message: string) =>
       api.post(`/supplier/tickets/${uuid}/reply`, { message }),
+  },
+  /** مدارک فروشندگی — وضعیت درخواست و آپلود مدرک */
+  documents: {
+    status: () => api.get("/user/supplier-request").then((r) => r.data),
+    upload: (form: FormData) =>
+      api.post("/user/supplier-request/documents", form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      }),
   },
   dashboard: () => api.get("/supplier/dashboard"),
   /** کاتالوگ خواندنی روش‌های ارسال + شهر انبار فعلی */

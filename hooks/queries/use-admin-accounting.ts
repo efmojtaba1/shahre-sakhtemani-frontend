@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
 import { queryFetch } from "@/lib/query/fetcher";
 import type {
@@ -154,4 +154,65 @@ export async function downloadTaxExport(from?: string, to?: string): Promise<voi
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+/* ─── حساب‌ها و سند دفتر روزنامه ─── */
+
+export interface AccountRow {
+  id: number;
+  code: string;
+  name: string;
+  type: string;
+  parent_id?: number | null;
+  is_active?: boolean;
+  children?: AccountRow[];
+}
+
+export interface JournalLineInput {
+  account_id: number;
+  debit?: number;
+  credit?: number;
+  description?: string;
+}
+
+/** درخت حساب‌های فعال — GET admin/accounts */
+export function useAccounts() {
+  return useQuery({
+    queryKey: ["admin", "accounting", "accounts"] as const,
+    queryFn: async () => {
+      const res = await queryFetch<{ data: AccountRow[] }>("/backend/admin/accounts");
+      return res.data ?? [];
+    },
+    staleTime: 60 * 1000,
+  });
+}
+
+/** ایجاد حساب جدید — POST admin/accounts */
+export function useCreateAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { code: string; name: string; type: string; parent_id?: number | null }) =>
+      queryFetch("/backend/admin/accounts", { method: "POST", body: JSON.stringify(body) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "accounting", "accounts"] }),
+  });
+}
+
+/** ثبت سند دفتر روزنامه — POST admin/journal-entries */
+export function useCreateJournalEntry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      entry_number?: string;
+      entry_date?: string;
+      description: string;
+      lines: JournalLineInput[];
+    }) =>
+      queryFetch("/backend/admin/journal-entries", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "accounting"] });
+    },
+  });
 }
