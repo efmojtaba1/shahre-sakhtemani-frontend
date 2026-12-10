@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryFetch } from "@/lib/query/fetcher";
 
@@ -73,13 +74,40 @@ export function AdminChatsPanel() {
   const selectedChat = chats.find((c) => c.user_id === selected);
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-black text-ink">چت زنده</h1>
+          <p className="mt-1 text-xs text-ink-muted">گفتگو با کاربران سایت از داخل پنل</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/admin/inbox"
+            className="h-9 rounded-xl bg-brand px-4 text-xs font-bold leading-9 text-white hover:bg-brand-dark"
+          >
+            پیام‌رسان‌ها
+          </Link>
+          <Link
+            href="/admin/inbox?tab=channels"
+            aria-label="تنظیمات اتصال پیام‌رسان‌ها"
+            title="تنظیمات اتصال پیام‌رسان‌ها"
+            className="badge-center h-9 w-9 rounded-xl bg-field text-ink-muted hover:text-ink"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z" />
+            </svg>
+          </Link>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:flex-row">
       {/* conversations */}
-      <div className="w-full shrink-0 rounded-2xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:w-80">
-        <div className="border-b border-gray-100 px-4 py-3">
+      <div className="flex w-full shrink-0 flex-col rounded-2xl bg-white dark:bg-zinc-900 shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:h-full lg:w-80">
+        <div className="border-b border-gray-100 dark:border-white/10 px-4 py-3">
           <h2 className="text-sm font-bold text-ink">مکالمه‌ها</h2>
         </div>
-        <div className="max-h-[65vh] overflow-y-auto p-2">
+        <div className="max-h-[65vh] flex-1 overflow-y-auto p-2 lg:max-h-none lg:min-h-0">
           {isLoading ? (
             <div className="h-20 animate-pulse rounded-xl bg-surface-lavender/50" />
           ) : chats.length === 0 ? (
@@ -110,8 +138,8 @@ export function AdminChatsPanel() {
       </div>
 
       {/* thread */}
-      <div className="flex min-h-[50vh] flex-1 flex-col rounded-2xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
-        <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+      <div className="flex min-h-[50vh] flex-1 flex-col rounded-2xl bg-white dark:bg-zinc-900 shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:h-full lg:min-h-0">
+        <div className="flex items-center justify-between border-b border-gray-100 dark:border-white/10 px-4 py-3">
           <h2 className="text-sm font-bold text-ink">
             {selected == null ? "یک مکالمه را انتخاب کنید" : nameOf(selectedChat?.user)}
           </h2>
@@ -142,7 +170,7 @@ export function AdminChatsPanel() {
           )}
         </div>
 
-        <div className="flex gap-2 border-t border-gray-100 p-3">
+        <div className="flex gap-2 border-t border-gray-100 dark:border-white/10 p-3">
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -162,6 +190,7 @@ export function AdminChatsPanel() {
           </button>
         </div>
         {send.isError && <p className="px-3 pb-3 text-xs text-danger">ارسال نشد — دوباره تلاش کنید</p>}
+      </div>
       </div>
     </div>
   );

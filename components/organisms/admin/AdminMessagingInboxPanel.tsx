@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   messagingApi,
@@ -406,39 +407,55 @@ type Tab = "inbox" | "channels";
 
 /** ادمین — صندوق ورودی یکپارچه پیام‌رسان‌ها (/admin/inbox) */
 export function AdminMessagingInboxPanel() {
-  const [tab, setTab] = useState<Tab>("inbox");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  // تب از URL مشتق می‌شود: /admin/inbox?tab=channels (دکمه چرخ‌دنده چت زنده)
+  const tab: Tab = searchParams.get("tab") === "channels" ? "channels" : "inbox";
+  const setTab = (next: Tab) =>
+    router.replace(next === "channels" ? "/admin/inbox?tab=channels" : "/admin/inbox", {
+      scroll: false,
+    });
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-black text-ink">صندوق ورودی پیام‌رسان‌ها</h1>
+          <h1 className="text-lg font-black text-ink">پیام‌رسان‌ها</h1>
           <p className="mt-1 text-xs text-ink-muted">
             پیام مشتری از هر پیام‌رسان اینجا می‌آید و پاسخ شما از همان پلتفرم برای مشتری ارسال می‌شود.
           </p>
         </div>
-        <div className="inline-flex rounded-xl bg-field p-1">
-          {(
-            [
-              ["inbox", "صندوق ورودی"],
-              ["channels", "کانال‌ها"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className={`rounded-lg px-4 py-1.5 text-xs transition-colors ${
-                tab === id ? "bg-white dark:bg-zinc-900 font-bold text-brand shadow-sm" : "text-ink-muted hover:text-ink"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {tab === "inbox" ? (
+          <button
+            type="button"
+            onClick={() => setTab("channels")}
+            aria-label="تنظیمات اتصال پیام‌رسان‌ها"
+            title="تنظیمات اتصال پیام‌رسان‌ها"
+            className="badge-center h-9 w-9 rounded-xl bg-field text-ink-muted hover:text-ink"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z" />
+            </svg>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setTab("inbox")}
+            className="h-9 rounded-xl bg-field px-4 text-xs text-ink-muted hover:text-ink"
+          >
+            بازگشت به صندوق
+          </button>
+        )}
       </div>
 
-      {tab === "inbox" ? <InboxView /> : <AdminMessagingChannelsPanel />}
+      {tab === "inbox" ? (
+        <InboxView />
+      ) : (
+        <div className="lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-y-auto lg:pe-1">
+          <AdminMessagingChannelsPanel />
+        </div>
+      )}
     </div>
   );
 }
