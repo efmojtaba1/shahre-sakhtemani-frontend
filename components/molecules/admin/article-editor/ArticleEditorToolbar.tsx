@@ -389,3 +389,50 @@ export function ToolbarDropdown({
     </span>
   );
 }
+
+/** ناحیه ثابت عکس/ویدیو در نوار ابزار: عرض همیشه ۳.۱۲۵rem می‌ماند تا ردیف ابزارها
+ *  هنگام انتخاب عکس/ویدیو نلرزد؛ آیکون‌های درج و فیلدهای عرض فقط محو-محوشو می‌شوند */
+export function MediaToolArea({
+  imageSelected,
+  videoSelected,
+  icons,
+  imageField,
+  videoField,
+}: {
+  imageSelected: boolean;
+  videoSelected: boolean;
+  icons: ReactNode;
+  imageField: ReactNode;
+  videoField: ReactNode;
+}) {
+  const mediaSelected = imageSelected || videoSelected;
+  const layer =
+    "absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out";
+  return (
+    <span className="relative inline-flex h-6 w-[3.125rem] shrink-0 items-center">
+      <span
+        aria-hidden={mediaSelected}
+        inert={mediaSelected}
+        className={`${layer} ${mediaSelected ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      >
+        {icons}
+      </span>
+      <span
+        aria-hidden={!imageSelected}
+        inert={!imageSelected}
+        className={`${layer} ${imageSelected ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      >
+        {imageField}
+      </span>
+      <span
+        aria-hidden={!videoSelected}
+        inert={!videoSelected}
+        className={`${layer} ${videoSelected ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      >
+        {videoField}
+      </span>
+    </span>
+  );
+}
+
+/** مکان نمایش لودر آپلود تصویر در سند — فقط وضعیت رابط کاربری است و ذخیره نمی‌شود */

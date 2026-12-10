@@ -1,12 +1,10 @@
 "use client";
 
-import { useCallback, useRef, useState, type ReactNode } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { useCallback, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { Editor, Extension, Mark, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
-import { BulletList, OrderedList, TaskItem, TaskList } from "@tiptap/extension-list";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import Image from "@tiptap/extension-image";
 import Highlight from "@tiptap/extension-highlight";
@@ -15,18 +13,19 @@ import { Color } from "@tiptap/extension-color";
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import { Emoji, emojis as emojiItems } from "@tiptap/extension-emoji";
 import TextAlign from "@tiptap/extension-text-align";
-import { NodeSelection, Plugin, PluginKey, Selection } from "@tiptap/pm/state";
+import { NodeSelection, Selection } from "@tiptap/pm/state";
 import { CellSelection, TableMap, cellAround, columnResizingPluginKey } from "@tiptap/pm/tables";
-import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import CodeBlock from "@tiptap/extension-code-block";
+import { type EditorView } from "@tiptap/pm/view";
 import { articleMarkdownToHtml, isArticleHtml, mergeInlineCodeLines } from "@/lib/article-content";
-import { CODE_COPIED_ICON, CODE_COPY_ICON } from "@/lib/code-copy";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { digitScriptForContext } from "@/lib/i18n/format";
-import ThreeDot from "react-loading-indicators/ThreeDot";
-import { loaderColor } from "@/lib/loading-indicator";
 import { EditorIcon } from "./ArticleEditorIcons";
+import { attachCornerResize } from "./article-editor/resize";
+import { VideoEmbed, toEmbedUrl } from "./article-editor/extensions/video";
+import {
+  ImageUploadIndicator,
+  imageUploadPluginKey,
+} from "./article-editor/extensions/image-upload";
 import {
   CellAlignPicker,
   PercentField,
@@ -34,7 +33,25 @@ import {
   ToolbarButton,
   ToolbarDropdown,
   ToolbarGroup,
+  MediaToolArea,
 } from "./article-editor/ArticleEditorToolbar";
+import {
+  ArticleCodeBlock,
+  StyledBulletList,
+  StyledOrderedList,
+  toggleCodeBlockMerged,
+} from "./article-editor/extensions/lists-code";
+import {
+  BULLET_LIST_STYLES,
+  DigitStyle,
+  FONT_SIZES,
+  LineHeight,
+  ORDERED_LIST_STYLES,
+  Subscript,
+  Superscript,
+  TabIndent,
+  TextDirection,
+} from "./article-editor/extensions/typography";
 
 /**
  * عرض درصدی تصویر/ویدیو: هماندازهٔ خانهٔ دکمه‌اش، عدد با علامت درصد و مثلث‌های کوچک کم/زیاد
@@ -185,369 +202,8 @@ const ColoredTable = Table.extend({
 });
 
 /** آدرس ویدیو را به آدرس embed یوتیوب/آپارات تبدیل می‌کند */
-function toEmbedUrl(raw: string): string | null {
-  const value = raw.trim();
-  if (!value) return null;
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-  const host = url.hostname.replace(/^www\./, "");
-  if (host === "youtu.be") {
-    const id = url.pathname.slice(1);
-    return id ? `https://www.youtube.com/embed/${id}` : null;
-  }
-  if (host.endsWith("youtube.com")) {
-    if (url.pathname.startsWith("/embed/")) return value;
-    const id = url.searchParams.get("v");
-    return id ? `https://www.youtube.com/embed/${id}` : null;
-  }
-  if (host.endsWith("aparat.com")) {
-    if (url.pathname.includes("/embed/")) return value;
-    const id = url.pathname.match(/\/v\/([^/]+)/)?.[1];
-    return id ? `https://www.aparat.com/video/video/embed/videohash/${id}/vt/frame` : null;
-  }
-  return value;
-}
-
-/** آیکون پخش روی قاب ویدیو */
-const PLAY_ICON =
-  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>';
-
-/** تصویر بندانگشتی یوتیوب از آدرس embed */
-function youtubeThumbnail(src: string | null): string | null {
-  if (!src) return null;
-  const match = src.match(/(?:youtube(?:-nocookie)?\.com\/embed\/|youtu\.be\/)([\w-]{6,})/);
-  return match ? `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg` : null;
-}
-
-/** آدرس پخش خودکار با کلیک روی دکمهٔ play */
-function autoplayUrl(src: string | null): string {
-  if (!src) return "";
-  try {
-    const url = new URL(src, window.location.href);
-    if (url.hostname.endsWith("youtube.com") || url.hostname.endsWith("youtube-nocookie.com")) {
-      url.searchParams.set("autoplay", "1");
-    } else if (url.hostname.endsWith("aparat.com")) {
-      url.searchParams.set("autoplay", "true");
-    }
-    return url.toString();
-  } catch {
-    return src;
-  }
-}
-
-/** ویدیوی جاسازی‌شده — خروجی HTML همان iframe است که بلاگ سانیتایز می‌کند */
-const VideoEmbed = Node.create({
-  name: "videoEmbed",
-  group: "block",
-  atom: true,
-  draggable: true,
-  addAttributes() {
-    return {
-      src: {
-        default: null,
-        parseHTML: (element: HTMLElement) =>
-          element.querySelector("iframe")?.getAttribute("src") ?? null,
-      },
-      width: {
-        default: null,
-        parseHTML: (element: HTMLElement) => element.style.width || null,
-        renderHTML: (attributes: Record<string, unknown>) =>
-          attributes.width ? { style: `width: ${attributes.width}` } : {},
-      },
-    };
-  },
-  parseHTML() {
-    return [{ tag: "div[data-video-embed]" }];
-  },
-  renderHTML({ HTMLAttributes }) {
-    return [
-      "div",
-      {
-        "data-video-embed": "",
-        class: "video-embed",
-        ...(HTMLAttributes.style ? { style: HTMLAttributes.style } : {}),
-      },
-      [
-        "iframe",
-        {
-          src: HTMLAttributes.src,
-          frameborder: "0",
-          allow:
-            "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
-          allowfullscreen: "true",
-          loading: "lazy",
-        },
-      ],
-    ];
-  },
-  addNodeView() {
-    return ({ node, editor, getPos }) => {
-      let currentNode = node;
-      const dom = document.createElement("div");
-      dom.className = "video-embed";
-      dom.setAttribute("data-video-embed", "");
-
-      const applyWidth = () => {
-        const width = currentNode.attrs.width as string | null;
-        dom.style.width = width ?? "";
-      };
-      applyWidth();
-
-      const poster = document.createElement("div");
-      poster.className = "video-embed-poster";
-      const thumbnail = youtubeThumbnail(node.attrs.src as string | null);
-      if (thumbnail) poster.style.backgroundImage = `url("${thumbnail}")`;
-      const play = document.createElement("button");
-      play.type = "button";
-      play.className = "video-embed-play";
-      play.setAttribute("aria-label", "پخش ویدیو");
-      play.innerHTML = PLAY_ICON;
-      poster.append(play);
-      dom.append(poster);
-
-      const select = () => {
-        const pos = typeof getPos === "function" ? getPos() : undefined;
-        if (typeof pos === "number") editor.commands.setNodeSelection(pos);
-      };
-
-      poster.addEventListener("mousedown", (event) => {
-        if (event.target instanceof Element && event.target.closest(".video-embed-play")) return;
-        event.preventDefault();
-        select();
-      });
-
-      play.addEventListener("click", (event) => {
-        event.stopPropagation();
-        if (!poster.isConnected) return;
-        const iframe = document.createElement("iframe");
-        iframe.src = autoplayUrl(currentNode.attrs.src as string | null);
-        iframe.setAttribute("frameborder", "0");
-        iframe.setAttribute(
-          "allow",
-          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        );
-        iframe.setAttribute("allowfullscreen", "true");
-        poster.replaceWith(iframe);
-      });
-
-      /** تغییر عرض از گوشه‌های خود قاب ویدیو (نشانگر مورب دو جهته، بدون مربع دسته) */
-      attachCornerResize(
-        dom,
-        editor,
-        () => (typeof getPos === "function" ? getPos() : undefined),
-        () => currentNode.attrs
-      );
-
-      return {
-        dom,
-        update(updatedNode) {
-          if (updatedNode.type !== node.type) return false;
-          currentNode = updatedNode;
-          applyWidth();
-          return true;
-        },
-        selectNode() {
-          dom.classList.add("is-selected");
-        },
-        deselectNode() {
-          dom.classList.remove("is-selected");
-        },
-      };
-    };
-  },
-});
-
 /** ایموجی‌های پرکاربرد برای انتخابگر (درج به‌صورت متن ساده) */
 /** اندازه‌های فونت ادیتور — مشترک بین لیست انتخاب و دکمه‌های A+/A− */
-const FONT_SIZES = ["12px", "14px", "16px", "18px", "20px", "24px", "30px"] as const;
-
-/** انواع مارکر لیست گلوله‌ای — dash/check با counter-style در globals.css تعریف شده‌اند */
-const BULLET_LIST_STYLES = [
-  { value: "disc", label: "● بالت" },
-  { value: "circle", label: "○ دایره" },
-  { value: "square", label: "■ مربع" },
-  { value: "dash", label: "– دش" },
-  { value: "check", label: "✓ تیک" },
-] as const;
-
-/** انواع شماره‌گذاری لیست شماره‌دار — fa-numeric اعداد فارسی است */
-const ORDERED_LIST_STYLES = [
-  { value: "fa-numeric", label: "۱ ۲ ۳" },
-  { value: "decimal", label: "1 2 3" },
-  { value: "lower-alpha", label: "a b c" },
-  { value: "upper-alpha", label: "A B C" },
-  { value: "lower-roman", label: "i ii iii" },
-  { value: "fa-alpha", label: "ا ب ج" },
-] as const;
-
-/** ارتفاع خط برای بلوک‌های متنی — در بلاگ با regex محدود سانیتایز می‌شود */
-const LineHeight = Extension.create({
-  name: "lineHeight",
-  addGlobalAttributes() {
-    return [
-      {
-        types: ["paragraph", "heading", "codeBlock"],
-        attributes: {
-          lineHeight: {
-            default: null,
-            parseHTML: (element: HTMLElement) => element.style.lineHeight || null,
-            renderHTML: (attributes: Record<string, unknown>) =>
-              attributes.lineHeight ? { style: `line-height: ${attributes.lineHeight}` } : {},
-          },
-          spaceBefore: {
-            default: null,
-            parseHTML: (element: HTMLElement) => element.style.marginTop || null,
-            renderHTML: (attributes: Record<string, unknown>) =>
-              attributes.spaceBefore ? { style: `margin-top: ${attributes.spaceBefore}` } : {},
-          },
-          spaceAfter: {
-            default: null,
-            parseHTML: (element: HTMLElement) => element.style.marginBottom || null,
-            renderHTML: (attributes: Record<string, unknown>) =>
-              attributes.spaceAfter ? { style: `margin-bottom: ${attributes.spaceAfter}` } : {},
-          },
-          fontSize: {
-            default: null,
-            parseHTML: (element: HTMLElement) => element.style.fontSize || null,
-            renderHTML: (attributes: Record<string, unknown>) =>
-              attributes.fontSize ? { style: `font-size: ${attributes.fontSize}` } : {},
-          },
-        },
-      },
-    ];
-  },
-});
-
-/** جهت بلوک متن (RTL/LTR) روی پاراگراف/تیتر/بلوک کد */
-const TextDirection = Extension.create({
-  name: "textDirection",
-  addGlobalAttributes() {
-    return [
-      {
-        types: ["paragraph", "heading", "codeBlock", "blockquote", "bulletList", "orderedList", "listItem"],
-        attributes: {
-          dir: {
-            default: null,
-            parseHTML: (element: HTMLElement) => element.getAttribute("dir"),
-            renderHTML: (attributes: Record<string, unknown>) =>
-              attributes.dir ? { dir: attributes.dir } : {},
-          },
-        },
-      },
-    ];
-  },
-});
-
-/** تب در ادیتور: ۴ کاراکتر تورفتگی - داخل جدول و لیست مثل ورد جابه‌جایی خانه/سطح */
-const TabIndent = Extension.create({
-  name: "tabIndent",
-  addKeyboardShortcuts() {
-    /** حذف حداکثر ۴ فاصله (معمولی/نشکن) یا تب قبل از مکان‌نما */
-    const outdent = () => {
-      const { state } = this.editor;
-      const { from, empty } = state.selection;
-      if (!empty) return false;
-      const $from = state.doc.resolve(from);
-      const textBefore = $from.parent.textBetween(
-        Math.max(0, $from.parentOffset - 4),
-        $from.parentOffset,
-        undefined,
-        "\ufffc",
-      );
-      const match = textBefore.match(/[ \u00a0\t]+$/);
-      if (!match) return false;
-      return this.editor.commands.deleteRange({ from: from - match[0].length, to: from });
-    };
-    return {
-      Tab: () => {
-        if (this.editor.isActive("table")) return this.editor.commands.goToNextCell();
-        if (this.editor.isActive("listItem")) return this.editor.commands.sinkListItem("listItem");
-        // در بلوک کد فاصلهٔ معمولی؛ در بقیهٔ متن فاصلهٔ نشکن تا تورفتگی در HTML هم دیده شود
-        // متن مستقیم (نه رشته) درج می‌شود وگرنه رشتهٔ فقط-فاصله به‌عنوان HTML خالی تجزیه می‌شود
-        const spaces = this.editor.isActive("codeBlock") ? "    " : "\u00a0\u00a0\u00a0\u00a0";
-        return this.editor.commands.insertContent(this.editor.state.schema.text(spaces));
-      },
-      "Shift-Tab": () => {
-        if (this.editor.isActive("table")) return this.editor.commands.goToPreviousCell();
-        if (this.editor.isActive("listItem")) return this.editor.commands.liftListItem("listItem");
-        return outdent();
-      },
-    };
-  },
-});
-
-/**
- * ارقام هنگام تایپ: مرورگر زبان کیبورد را نمی‌بیند، پس متن اطراف مکان‌نما ملاک است
- * (مثل تنظیم Context در ورد): نزدیک‌ترین حرف/رقم قبل از مکان‌نما، اگر نبود بعد از آن،
- * و اگر بلوک خالی بود جهت همان بلوک/ادیتور تعیین می‌کند. در بافت فارسی ارقام انگلیسی
- * تایپ‌شده فارسی درج می‌شوند؛ در بافت انگلیسی انگلیسی می‌مانند و داخل بلوک کد هرگز
- * تبدیل نمی‌شوند.
- */
-const DigitStyle = Extension.create<{ getLocale: () => string }>({
-  name: "digitStyle",
-  addOptions() {
-    return { getLocale: () => "fa" };
-  },
-  addProseMirrorPlugins() {
-    const getLocale = this.options.getLocale;
-    return [
-      new Plugin({
-        props: {
-          handleTextInput(view, from, to, text) {
-            if (getLocale() !== "fa") return false;
-            if (!/^[0-9]+$/.test(text)) return false;
-            const { $from } = view.state.selection;
-            if ($from.parent.type.name === "codeBlock") return false;
-            const before = $from.parent.textBetween(0, $from.parentOffset, undefined, "\ufffc");
-            const after = $from.parent.textBetween(
-              $from.parentOffset,
-              $from.parent.content.size,
-              undefined,
-              "\ufffc",
-            );
-            const dir =
-              ($from.parent.attrs.dir as string | null) ?? view.dom.getAttribute("dir");
-            const script = digitScriptForContext(before, after, dir === "ltr" ? "ltr" : "rtl");
-            if (script !== "fa") return false;
-            const persian = text.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
-            view.dispatch(view.state.tr.insertText(persian, from, to));
-            return true;
-          },
-        },
-      }),
-    ];
-  },
-});
-
-/** زیرنویس و بالانویس متنی (sub/sup) که همدیگر را حذف می‌کنند */
-const Subscript = Mark.create({
-  name: "subscript",
-  excludes: "superscript",
-  parseHTML() {
-    return [{ tag: "sub" }];
-  },
-  renderHTML() {
-    return ["sub", 0];
-  },
-});
-
-const Superscript = Mark.create({
-  name: "superscript",
-  excludes: "subscript",
-  parseHTML() {
-    return [{ tag: "sup" }];
-  },
-  renderHTML() {
-    return ["sup", 0];
-  },
-});
-
-/** Enter در عنوان آکاردئون: باز کردن آکاردئون و انتقال کرسر به محتوای آن */
 const AccordionSummary = DetailsSummary.extend({
   content: "inline*",
   addKeyboardShortcuts() {
@@ -596,96 +252,6 @@ const EMOJI_PICKER = [
   "⛽", "🪵", "🚿", "🔌",
 ] as const;
 
-/** ناحیهٔ گوشهٔ قاب (px) که وقتی موس داخلش می‌رود نشانگر دو جهته می‌شود */
-const RESIZE_CORNER_ZONE = 16;
-
-/**
- * اگر موس نزدیک یکی از چهار گوشهٔ قاب باشد، جهت کشیدن (چپ/راست) و نشانگر مورب همان گوشه
- * را برمی‌گرداند: بالا-چپ و پایین-راست ۱۳۵ درجه (nwse)، بالا-راست و پایین-چپ ۴۵ درجه (nesw).
- */
-function resizeCornerAt(
-  frame: HTMLElement,
-  event: MouseEvent
-): { side: "left" | "right"; cursor: string } | null {
-  const rect = frame.getBoundingClientRect();
-  const nearX =
-    event.clientX - rect.left <= RESIZE_CORNER_ZONE
-      ? "left"
-      : rect.right - event.clientX <= RESIZE_CORNER_ZONE
-        ? "right"
-        : null;
-  if (!nearX) return null;
-  const nearTop = event.clientY - rect.top <= RESIZE_CORNER_ZONE;
-  const nearBottom = rect.bottom - event.clientY <= RESIZE_CORNER_ZONE;
-  if (!nearTop && !nearBottom) return null;
-  const diagonal = (nearX === "left") === nearTop ? "nwse-resize" : "nesw-resize";
-  return { side: nearX, cursor: diagonal };
-}
-
-/**
- * تغییر عرض با کشیدن از گوشه‌های خود قاب (بدون مربع دسته روی تصویر):
- * نزدیک هر گوشه نشانگر مورب همان گوشه و از هر گوشه مثل ورد/فتوشاپ قابل کشیدن است.
- */
-function attachCornerResize(
-  frame: HTMLElement,
-  editor: { view: EditorView },
-  getPos: () => number | undefined,
-  getAttrs: () => Record<string, unknown>
-) {
-  let dragging = false;
-
-  frame.addEventListener("pointermove", (event) => {
-    if (dragging) return;
-    frame.style.cursor = resizeCornerAt(frame, event)?.cursor ?? "";
-  });
-
-  frame.addEventListener("pointerleave", () => {
-    if (dragging) return;
-    frame.style.cursor = "";
-  });
-
-  frame.addEventListener("pointerdown", (event) => {
-    const corner = resizeCornerAt(frame, event);
-    if (!corner) return;
-    const side = corner.side;
-    event.preventDefault();
-    event.stopPropagation();
-    dragging = true;
-    frame.style.cursor = corner.cursor;
-    frame.setPointerCapture(event.pointerId);
-    const container = editor.view.dom;
-    const containerStyle = getComputedStyle(container);
-    const containerWidth =
-      container.clientWidth -
-      Number.parseFloat(containerStyle.paddingLeft) -
-      Number.parseFloat(containerStyle.paddingRight);
-    const startWidth = frame.getBoundingClientRect().width;
-    const startX = event.clientX;
-    let percent = Math.round((startWidth / containerWidth) * 100);
-    const onMove = (moveEvent: PointerEvent) => {
-      /** سمت فیزیکی گوشه تعیین می‌کند کشیدن به کدام جهت عرض را زیاد کند */
-      const delta = side === "left" ? startX - moveEvent.clientX : moveEvent.clientX - startX;
-      percent = Math.min(100, Math.max(10, Math.round(((startWidth + delta) / containerWidth) * 100)));
-      frame.style.width = `${percent}%`;
-    };
-    const onUp = () => {
-      dragging = false;
-      frame.style.cursor = "";
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      const pos = getPos();
-      if (typeof pos === "number") {
-        const tr = editor.view.state.tr.setNodeMarkup(pos, undefined, {
-          ...getAttrs(),
-          width: `${percent}%`,
-        });
-        editor.view.dispatch(tr);
-      }
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  });
-}
 
 /** تصویر با عرض اختیاری (درصد) و دستهٔ کشیدن گوشه — در بلاگ به width تبدیل می‌شود */
 const ResizableImage = Image.extend({
@@ -1135,219 +701,6 @@ function rowResizeMouseDown(view: EditorView, event: MouseEvent): boolean {
   return true;
 }
 
-/** استایل مارکر لیست (گلوله‌ای/شماره‌دار) به‌صورت style ذخیره می‌شود */
-const LIST_STYLE_ATTRIBUTE = {
-  listStyle: {
-    default: null,
-    parseHTML: (element: HTMLElement) => element.style.listStyleType || null,
-    renderHTML: (attributes: Record<string, unknown>) =>
-      attributes.listStyle ? { style: `list-style-type: ${attributes.listStyle}` } : {},
-  },
-};
-
-const StyledBulletList = BulletList.extend({
-  addAttributes() {
-    return { ...this.parent?.(), ...LIST_STYLE_ATTRIBUTE };
-  },
-});
-
-const StyledOrderedList = OrderedList.extend({
-  addAttributes() {
-    return { ...this.parent?.(), ...LIST_STYLE_ATTRIBUTE };
-  },
-});
-
-
-/** دکمهٔ کپی در گوشهٔ بالا-راست هر بلوک کد (دکوراسیون است و در HTML خروجی نیست) */
-function codeBlockCopyPlugin() {
-  return new Plugin({
-    props: {
-      decorations(state) {
-        const widgets: Decoration[] = [];
-        state.doc.descendants((node, pos) => {
-          if (node.type.spec.code !== true) return;
-          widgets.push(
-            Decoration.widget(
-              pos + 1,
-              () => {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = "code-block-copy";
-                button.contentEditable = "false";
-                button.setAttribute("aria-label", "کپی کد");
-                button.innerHTML = CODE_COPY_ICON;
-                // انتخاب متن دست نخورد
-                button.addEventListener("mousedown", (event) => event.preventDefault());
-                button.addEventListener("click", (event) => {
-                  event.preventDefault();
-                  const pre = button.closest("pre");
-                  const text =
-                    pre?.querySelector("code")?.textContent ?? pre?.textContent ?? "";
-                  void navigator.clipboard.writeText(text);
-                  button.innerHTML = CODE_COPIED_ICON;
-                  button.classList.add("is-copied");
-                  window.setTimeout(() => {
-                    button.innerHTML = CODE_COPY_ICON;
-                    button.classList.remove("is-copied");
-                  }, 1500);
-                });
-                return button;
-              },
-              { side: -1 },
-            ),
-          );
-        });
-        return DecorationSet.create(state.doc, widgets);
-      },
-    },
-  });
-}
-
-/** بلوک کد: دکمهٔ کپی + اجازهٔ رنگ/استایل متن داخل کد */
-const ArticleCodeBlock = CodeBlock.extend({
-  marks: "textStyle",
-  addProseMirrorPlugins() {
-    return [codeBlockCopyPlugin()];
-  },
-});
-
-/**
- * تبدیل انتخاب چندخطی به یک بلوک کد یکپارچه.
- * رفتار پیش‌فرض تیپ‌تپ هر پاراگراف را جدا به بلوک کد تبدیل می‌کند (هر خط یک
- * پس‌زمینه و یک دکمهٔ کپی)؛ اینجا متن کل انتخاب با خط‌جدید در یک بلوک می‌نشیند.
- */
-function toggleCodeBlockMerged(editor: Editor) {
-  const { state } = editor;
-  const { from, to, empty } = state.selection;
-  let textblocks = 0;
-  // در انتخاب، تصویر/ویدیو/خط افقی نباید با ادغام حذف شوند
-  let hasBlockLeaf = false;
-  state.doc.nodesBetween(from, to, (node) => {
-    if (node.isTextblock) textblocks += 1;
-    else if (node.isLeaf && !node.isText && !node.isInline) hasBlockLeaf = true;
-  });
-  // تک‌خطی، داخل بلوک کد یا جدول، یا همراه با عنصر غیرمتنی: رفتار پیش‌فرض
-  if (
-    empty ||
-    textblocks <= 1 ||
-    hasBlockLeaf ||
-    editor.isActive("codeBlock") ||
-    editor.isActive("table")
-  ) {
-    editor.chain().focus().toggleCodeBlock().run();
-    return;
-  }
-  editor
-    .chain()
-    .focus()
-    .command(({ tr, state: current }) => {
-      const { from: start, to: end } = current.selection;
-      const text = current.doc.textBetween(start, end, "\n", "\n");
-      const codeBlock = current.schema.nodes.codeBlock.create(
-        null,
-        text ? current.schema.text(text) : null,
-      );
-      tr.replaceWith(start, end, codeBlock);
-      tr.setSelection(Selection.near(tr.doc.resolve(start + codeBlock.nodeSize - 1)));
-      return true;
-    })
-    .run();
-}
-
-/** ناحیه ثابت عکس/ویدیو در نوار ابزار: عرض همیشه ۳.۱۲۵rem می‌ماند تا ردیف ابزارها
- *  هنگام انتخاب عکس/ویدیو نلرزد؛ آیکون‌های درج و فیلدهای عرض فقط محو-محوشو می‌شوند */
-function MediaToolArea({
-  imageSelected,
-  videoSelected,
-  icons,
-  imageField,
-  videoField,
-}: {
-  imageSelected: boolean;
-  videoSelected: boolean;
-  icons: ReactNode;
-  imageField: ReactNode;
-  videoField: ReactNode;
-}) {
-  const mediaSelected = imageSelected || videoSelected;
-  const layer =
-    "absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out";
-  return (
-    <span className="relative inline-flex h-6 w-[3.125rem] shrink-0 items-center">
-      <span
-        aria-hidden={mediaSelected}
-        inert={mediaSelected}
-        className={`${layer} ${mediaSelected ? "pointer-events-none opacity-0" : "opacity-100"}`}
-      >
-        {icons}
-      </span>
-      <span
-        aria-hidden={!imageSelected}
-        inert={!imageSelected}
-        className={`${layer} ${imageSelected ? "opacity-100" : "pointer-events-none opacity-0"}`}
-      >
-        {imageField}
-      </span>
-      <span
-        aria-hidden={!videoSelected}
-        inert={!videoSelected}
-        className={`${layer} ${videoSelected ? "opacity-100" : "pointer-events-none opacity-0"}`}
-      >
-        {videoField}
-      </span>
-    </span>
-  );
-}
-
-/** مکان نمایش لودر آپلود تصویر در سند — فقط وضعیت رابط کاربری است و ذخیره نمی‌شود */
-const imageUploadPluginKey = new PluginKey<number | null>("imageUpload");
-
-/** لودر سه‌نقطه‌ای همان‌جایی که تصویر درج می‌شود */
-function createUploadLoader() {
-  const host = document.createElement("span");
-  host.className = "image-upload-loader";
-  host.contentEditable = "false";
-  const root = createRoot(host);
-  root.render(<ThreeDot color={loaderColor()} size="small" text="" textColor="" />);
-  (host as HTMLElement & { reactRoot?: Root }).reactRoot = root;
-  return host;
-}
-
-function destroyUploadLoader(node: globalThis.Node) {
-  (node as unknown as HTMLElement & { reactRoot?: Root }).reactRoot?.unmount();
-}
-
-function imageUploadPlugin() {
-  return new Plugin<number | null>({
-    key: imageUploadPluginKey,
-    state: {
-      init: () => null,
-      apply(tr, pos) {
-        const meta = tr.getMeta(imageUploadPluginKey);
-        if (meta !== undefined) return meta;
-        if (pos === null) return null;
-        return tr.mapping.mapResult(pos).deleted ? null : tr.mapping.map(pos);
-      },
-    },
-    props: {
-      decorations(state) {
-        const pos = imageUploadPluginKey.getState(state);
-        if (pos == null) return null;
-        return DecorationSet.create(state.doc, [
-          Decoration.widget(pos, createUploadLoader, { side: -1, destroy: destroyUploadLoader }),
-        ]);
-      },
-    },
-  });
-}
-
-/** افزودن لودر آپلود تصویر به ادیتور */
-const ImageUploadIndicator = Extension.create({
-  name: "imageUploadIndicator",
-  addProseMirrorPlugins() {
-    return [imageUploadPlugin()];
-  },
-});
 
 interface AdminArticleEditorProps {
   /** HTML ادیتور یا مارک‌داون قدیمی — مارک‌داون فقط یک‌بار هنگام باز شدن تبدیل می‌شود */
