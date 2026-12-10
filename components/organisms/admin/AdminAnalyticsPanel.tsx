@@ -32,6 +32,17 @@ async function fetchAnalyticsSummary(): Promise<AnalyticsSummary> {
   return res?.data ?? {};
 }
 
+interface ReceivablesMeta {
+  total?: number;
+  total_remaining?: number;
+  total_overdue?: number;
+}
+
+async function fetchReceivablesMeta(): Promise<ReceivablesMeta> {
+  const res = await queryFetch<{ meta?: ReceivablesMeta }>("/backend/admin/analytics/receivables");
+  return res?.meta ?? {};
+}
+
 async function fetchAnalyticsMonthly(): Promise<MonthlyRow[]> {
   const res = await queryFetch<{ data?: MonthlyRow[] }>("/backend/admin/analytics/monthly");
   return Array.isArray(res?.data) ? res.data : [];
@@ -82,8 +93,14 @@ export function AdminAnalyticsPanel() {
     queryFn: fetchAnalyticsMonthly,
     retry: false,
   });
+  const receivables = useQuery({
+    queryKey: [...queryKeys.admin.analytics(), "receivables"],
+    queryFn: fetchReceivablesMeta,
+    retry: false,
+  });
 
   const s = summary.data ?? {};
+  const recv = receivables.data ?? {};
   const months = monthly.data ?? [];
   const count = (value?: number) => (value === undefined ? "—" : value.toLocaleString("fa-IR"));
   const money = (value?: number) => (value === undefined ? "—" : formatMoney(value));
@@ -115,6 +132,8 @@ export function AdminAnalyticsPanel() {
     { label: "موجودی قابل برداشت", value: money(s.total_withdrawable) },
     { label: "پرداخت‌شده", value: money(s.total_payouts) },
     { label: "درخواست برداشت در انتظار", value: count(s.pending_requests) },
+    { label: "مطالبات", value: money(recv.total_remaining) },
+    { label: "مطالبات معوق", value: money(recv.total_overdue) },
   ];
 
   const grossLabel = "فروش ناخالص";

@@ -109,7 +109,7 @@ export const adminExtrasApi = {
   shipments: {
     list: () => api.get("/admin/shipments").then((r) => r.data),
     update: (id: number, payload: Record<string, unknown>) =>
-      api.put(`/admin/shipments/${id}`, payload).then((r) => r.data),
+      api.post(`/admin/shipments/${id}/status`, payload).then((r) => r.data),
   },
   attributes: {
     list: () => api.get("/admin/attributes").then((r) => r.data),

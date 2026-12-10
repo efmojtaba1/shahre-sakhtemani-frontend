@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
@@ -20,6 +21,7 @@ import {
 } from "@/components/organisms/admin/AdminOrderDetailPanel";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAdminShipments } from "@/hooks/queries/use-admin-panel";
+import { queryFetch } from "@/lib/query/fetcher";
 import {
   ADMIN_SHIPMENT_STATUS_FILTERS,
   filterAdminShipments,
@@ -43,6 +45,68 @@ export function parseShipmentDetailTab(
   tab: string | null | undefined
 ): AdminOrderDetailTabId | undefined {
   return parseAdminOrderDetailTab(tab);
+}
+
+interface CarrierPerformanceRow {
+  method_code: string;
+  max_promise_days: number;
+  total_shipments: number;
+  delivered_count: number;
+  on_time_count: number;
+  on_time_rate: number | null;
+  avg_transit_days: number | null;
+  active_overdue_count: number;
+}
+
+/** گزارش عملکرد شرکت‌های حمل — GET admin/reports/carrier-performance */
+function CarrierPerformanceReport() {
+  const { data = [], isLoading, isError } = useQuery({
+    queryKey: ["admin", "carrierPerformance"],
+    queryFn: async () =>
+      (
+        await queryFetch<{ data?: CarrierPerformanceRow[] }>(
+          "/backend/admin/reports/carrier-performance"
+        )
+      ).data ?? [],
+  });
+
+  if (isLoading) return <div className="h-16 animate-pulse rounded-xl bg-gray-100 dark:bg-zinc-700" />;
+  if (isError) return <p className="p-3 text-xs text-red-500">دریافت گزارش انجام نشد</p>;
+  if (data.length === 0) return <p className="p-3 text-center text-xs text-zinc-500">داده‌ای برای گزارش نیست</p>;
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-right text-xs">
+        <thead className="bg-gray-50 text-zinc-500 dark:bg-zinc-900/40">
+          <tr>
+            <th className="px-3 py-2 font-normal">روش ارسال</th>
+            <th className="px-3 py-2 font-normal">تعداد مرسوله</th>
+            <th className="px-3 py-2 font-normal">تحویل‌شده</th>
+            <th className="px-3 py-2 font-normal">تحویل به‌موقع</th>
+            <th className="px-3 py-2 font-normal">میانگین روز Transit</th>
+            <th className="px-3 py-2 font-normal">معوق فعال</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-100 dark:divide-zinc-700">
+          {data.map((r) => (
+            <tr key={r.method_code}>
+              <td className="px-3 py-2 font-mono text-[11px]" dir="ltr">{r.method_code}</td>
+              <td className="px-3 py-2">{r.total_shipments}</td>
+              <td className="px-3 py-2">{r.delivered_count}</td>
+              <td className="px-3 py-2">
+                {r.on_time_rate == null ? "—" : `${r.on_time_rate}%`}
+                <span className="text-zinc-400"> ({r.on_time_count})</span>
+              </td>
+              <td className="px-3 py-2">{r.avg_transit_days ?? "—"}</td>
+              <td className={`px-3 py-2 ${r.active_overdue_count > 0 ? "font-bold text-red-500" : ""}`}>
+                {r.active_overdue_count}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 interface AdminShipmentsPanelProps {
@@ -435,6 +499,12 @@ export function AdminShipmentsPanel({
         />
         {dateFilter.calendarPopover}
       </div>
+      <details className="shrink-0 rounded-xl border border-gray-200 bg-white dark:border-zinc-700 dark:bg-zinc-800">
+        <summary className="cursor-pointer px-3 py-2 text-xs font-dana-medium text-zinc-600 dark:text-gray-300">
+          📊 گزارش عملکرد شرکت‌های حمل
+        </summary>
+        <CarrierPerformanceReport />
+      </details>
       <AdminListWithScrollbarRail
         contentKey={`${statusFilter}-${searchQuery}-${dateFilter.rangeKey}-${filteredShipments.length}`}
         snapOnMobile
