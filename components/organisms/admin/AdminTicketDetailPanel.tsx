@@ -15,6 +15,7 @@ import {
 } from "@/lib/admin-review-bubble-styles";
 import { Icon } from "@/components/atoms/Icon";
 import { queryFetch } from "@/lib/query/fetcher";
+import { useAdminSuppliers } from "@/hooks/queries/use-admin-suppliers";
 import type { MockTicket, MockTicketMessage } from "@/data/mock-panel-data";
 
 interface AdminTicketDetailPanelProps {
@@ -34,6 +35,12 @@ export function AdminTicketDetailPanel({
   const loading = loadedTicketId !== ticket.id;
   const [replyText, setReplyText] = useState("");
   const [sending, setSending] = useState(false);
+
+  const { data: suppliers = [] } = useAdminSuppliers();
+  const [assignSupplierId, setAssignSupplierId] = useState("");
+  const [assigning, setAssigning] = useState(false);
+  const [assignMessage, setAssignMessage] = useState("");
+  const [assignError, setAssignError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -72,6 +79,25 @@ export function AdminTicketDetailPanel({
     }
   }
 
+  async function handleAssign() {
+    if (!assignSupplierId || assigning) return;
+    setAssigning(true);
+    setAssignMessage("");
+    setAssignError("");
+    try {
+      await queryFetch(`/backend/admin/tickets/${ticket.id}/assign`, {
+        method: "POST",
+        body: JSON.stringify({ supplier_id: Number(assignSupplierId) }),
+      });
+      setAssignMessage("تیکت به تامین‌کننده ارجاع شد.");
+      setAssignSupplierId("");
+    } catch (err) {
+      setAssignError(err instanceof Error ? err.message : "خطا در ارجاع");
+    } finally {
+      setAssigning(false);
+    }
+  }
+
   const priorityKey =
     ticket.priority === "high"
       ? "priority.high"
@@ -105,6 +131,36 @@ export function AdminTicketDetailPanel({
           <span>{t("common.back")}</span>
         </button>
       </div>
+
+      {ticket.status !== "closed" && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-gray-200/80 px-3 py-2 dark:border-white/10">
+          <span className="text-xs font-dana text-gray-500">ارجاع به تامین‌کننده:</span>
+          <select
+            value={assignSupplierId}
+            onChange={(e) => setAssignSupplierId(e.target.value)}
+            className="h-9 min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2 text-xs font-dana text-zinc-700 outline-none dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+          >
+            <option value="">انتخاب کنید…</option>
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.shop_name || s.full_name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={handleAssign}
+            disabled={!assignSupplierId || assigning}
+            className={ADMIN_SECONDARY_ACTION_CLASS}
+          >
+            {assigning ? <AdminLoadingState variant="dots" className="min-h-5" /> : "ارجاع"}
+          </button>
+          {assignMessage && (
+            <span className="text-xs font-dana text-green-600">{assignMessage}</span>
+          )}
+          {assignError && <span className="text-xs font-dana text-red-500">{assignError}</span>}
+        </div>
+      )}
 
       <AdminListWithScrollbarRail
         contentKey={`ticket-detail-${ticket.id}-${messages.length}`}
