@@ -143,7 +143,7 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
       // جهت متن (RTL/LTR) روی هر تگ بی‌خطر است
       "*": ["dir"],
       a: ["href", "title"],
-      img: ["src", "alt", "title", "width"],
+      img: ["src", "alt", "title", "width", "style"],
       p: ["style"],
       h2: ["style"],
       h3: ["style"],
@@ -181,7 +181,13 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
         "margin-bottom": [/^\d{1,3}(\.\d{1,2})?(px|rem|em)$/],
         "font-size": [/^\d{1,3}px$/],
       },
-      img: { width: [/^\d{1,3}%$/] },
+      // ترازبندی عکس: بلوکِ تمام‌عرض با حاشیهٔ خودکار سمت مقابل
+      img: {
+        width: [/^\d{1,3}%$/],
+        display: [/^block$/],
+        "margin-left": [/^(auto|0(px)?)$/],
+        "margin-right": [/^(auto|0(px)?)$/],
+      },
       ul: { "list-style-type": [/^[a-z-]+$/] },
       ol: { "list-style-type": [/^[a-z-]+$/] },
       col: { width: [/^\d{1,4}px$/] },
@@ -195,7 +201,11 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
         "margin-left": [/^(auto|0)$/],
         "margin-right": [/^(auto|0)$/],
       },
-      div: { width: [/^\d{1,3}%$/] },
+      div: {
+        width: [/^\d{1,3}%$/],
+        "margin-left": [/^(auto|0(px)?)$/],
+        "margin-right": [/^(auto|0(px)?)$/],
+      },
       td: {
         "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
         "border-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/],
@@ -216,10 +226,12 @@ function prepareArticleHtml(html: string): { html: string; h2s: ArticleH2[] } {
         attribs: { ...attribs, rel: "noopener noreferrer" },
       }),
       img: (tagName, attribs) => {
-        const { width, ...rest } = attribs;
+        // عرض از attribute به style می‌رود ولی style ترازبندی (حاشیهٔ خودکار) حفظ شود
+        const { width, style, ...rest } = attribs;
+        const styles = [width ? `width: ${width}` : "", style ?? ""].filter(Boolean).join("; ");
         return {
           tagName,
-          attribs: width ? { ...rest, style: `width: ${width}` } : rest,
+          attribs: styles ? { ...rest, style: styles } : rest,
         };
       },
     },

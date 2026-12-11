@@ -1,5 +1,6 @@
 import { Node } from "@tiptap/core";
 import { attachCornerResize } from "../resize";
+import { applyMediaAlign, mediaAlignStyle, parseMediaAlign } from "../media-align";
 
 export function toEmbedUrl(raw: string): string | null {
   const value = raw.trim();
@@ -72,8 +73,25 @@ export const VideoEmbed = Node.create({
       width: {
         default: null,
         parseHTML: (element: HTMLElement) => element.style.width || null,
+        // استایل در attribute ترازبندی ترکیب می‌شود (خروجی فقط یک style واحد دارد)
+        renderHTML: () => ({}),
+      },
+      textAlign: {
+        default: null,
+        parseHTML: (element: HTMLElement) => parseMediaAlign(element),
+        renderHTML: (attributes: Record<string, unknown>) => {
+          const styles = [
+            attributes.width ? `width: ${attributes.width}` : "",
+            mediaAlignStyle(attributes.textAlign),
+          ].filter(Boolean);
+          return styles.length ? { style: styles.join("; ") } : {};
+        },
+      },
+      dir: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("dir"),
         renderHTML: (attributes: Record<string, unknown>) =>
-          attributes.width ? { style: `width: ${attributes.width}` } : {},
+          attributes.dir ? { dir: attributes.dir } : {},
       },
     };
   },
@@ -108,11 +126,14 @@ export const VideoEmbed = Node.create({
       dom.className = "video-embed";
       dom.setAttribute("data-video-embed", "");
 
-      const applyWidth = () => {
-        const width = currentNode.attrs.width as string | null;
-        dom.style.width = width ?? "";
+      const applyAttrs = () => {
+        dom.style.width = (currentNode.attrs.width as string | null) ?? "";
+        applyMediaAlign(dom, currentNode.attrs.textAlign);
+        const dirAttr = currentNode.attrs.dir as string | null;
+        if (dirAttr) dom.setAttribute("dir", dirAttr);
+        else dom.removeAttribute("dir");
       };
-      applyWidth();
+      applyAttrs();
 
       const poster = document.createElement("div");
       poster.className = "video-embed-poster";
@@ -164,7 +185,7 @@ export const VideoEmbed = Node.create({
         update(updatedNode) {
           if (updatedNode.type !== node.type) return false;
           currentNode = updatedNode;
-          applyWidth();
+          applyAttrs();
           return true;
         },
         selectNode() {

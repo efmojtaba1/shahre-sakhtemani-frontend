@@ -21,6 +21,7 @@ import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { EditorIcon } from "./ArticleEditorIcons";
 import { attachCornerResize } from "./article-editor/resize";
+import { applyMediaAlign, mediaAlignStyle, parseMediaAlign } from "./article-editor/media-align";
 import { VideoEmbed, toEmbedUrl } from "./article-editor/extensions/video";
 import {
   ImageUploadIndicator,
@@ -252,7 +253,7 @@ const EMOJI_PICKER = [
 ] as const;
 
 
-/** تصویر با عرض اختیاری (درصد) و دستهٔ کشیدن گوشه — در بلاگ به width تبدیل می‌شود */
+/** تصویر با عرض اختیاری (درصد)، ترازبندی/جهت اختیاری و دستهٔ کشیدن گوشه */
 const ResizableImage = Image.extend({
   addAttributes() {
     return {
@@ -262,6 +263,19 @@ const ResizableImage = Image.extend({
         parseHTML: (element) => element.getAttribute("width"),
         renderHTML: (attributes) =>
           attributes.width ? { width: attributes.width } : {},
+      },
+      textAlign: {
+        default: null,
+        parseHTML: (element) => parseMediaAlign(element as HTMLElement),
+        renderHTML: (attributes) =>
+          attributes.textAlign
+            ? { style: `display: block; ${mediaAlignStyle(attributes.textAlign)}` }
+            : {},
+      },
+      dir: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("dir"),
+        renderHTML: (attributes) => (attributes.dir ? { dir: attributes.dir } : {}),
       },
     };
   },
@@ -278,7 +292,13 @@ const ResizableImage = Image.extend({
         img.alt = (currentNode.attrs.alt as string | null) ?? "";
         const title = currentNode.attrs.title as string | null;
         if (title) img.title = title;
-        wrap.style.width = (currentNode.attrs.width as string | null) ?? "";
+        const width = (currentNode.attrs.width as string | null) ?? "";
+        const align = currentNode.attrs.textAlign as string | null;
+        wrap.style.width = width;
+        // ترازبندی فقط با کادر بلوکی معنا دارد؛ بدون عرض ثبت‌شده به اندازهٔ خود تصویر
+        wrap.style.display = align ? "block" : "";
+        if (align && !width) wrap.style.width = "fit-content";
+        applyMediaAlign(wrap, align);
       };
       applyAttrs();
 
@@ -1003,6 +1023,14 @@ export function AdminArticleEditor({
       ? ((editor.getAttributes("orderedList").dir as "rtl" | "ltr" | null) ?? null)
       : null;
   const textDir: "rtl" | "ltr" = textDirValue ?? listDirValue ?? pageDir;
+  /** عکس/ویدیوی انتخاب‌شده: ترازبندی و جهت مخصوص خودش (پاراگراف اطراف ملاک نیست) */
+  const mediaNodeName = imageSelected ? ("image" as const) : videoSelected ? ("videoEmbed" as const) : null;
+  const mediaAttrs = mediaNodeName && editor ? editor.getAttributes(mediaNodeName) : {};
+  const mediaDir = (mediaAttrs.dir as "rtl" | "ltr" | null) ?? null;
+  const mediaAlign = (mediaAttrs.textAlign as string | null) ?? null;
+  /** جهت مؤثر رسانه؛ پیش‌فرض مثل ورد سمت شروع جهت صفحه است */
+  const mediaEffectiveDir: "rtl" | "ltr" = mediaDir ?? pageDir;
+  const mediaEffectiveAlign = mediaAlign ?? (mediaEffectiveDir === "rtl" ? "right" : "left");
   const spaceBefore = (editor?.getAttributes(textBlockType).spaceBefore as string | null) ?? null;
   const spaceAfter = (editor?.getAttributes(textBlockType).spaceAfter as string | null) ?? null;
   const hasSpace = (value: string | null) =>
@@ -1052,7 +1080,14 @@ export function AdminArticleEditor({
   const tableAlignValue = (editor?.getAttributes("table").tableAlign as string | null) ?? null;
   /** تغییر جهت بلوک مثل ورد: ترازبندی کناره‌ای آینه می‌شود ولی وسط/هم‌تراز دست نمی‌خورد */
   const setDirection = (next: "rtl" | "ltr") => {
-    if (!editor || textDir === next) return;
+    if (!editor) return;
+    if (mediaNodeName) {
+      // جهت روی عکس/ویدیو ذخیره می‌شود و تراز به همان سمت می‌رود؛ وسط‌چین دست نمی‌خورد
+      const nextAlign = mediaAlign === "center" ? "center" : next === "rtl" ? "right" : "left";
+      editor.chain().focus().updateAttributes(mediaNodeName, { dir: next, textAlign: nextAlign }).run();
+      return;
+    }
+    if (textDir === next) return;
     const chain = editor.chain().focus().updateAttributes(textBlockType, { dir: next });
     if (editor.isActive("listItem")) {
       // مارکر لیست در مرورگرها تابع جهت خود li است؛ پس li هم باید بچرخد نه فقط ul/ol
@@ -1070,6 +1105,13 @@ export function AdminArticleEditor({
   };
   const applyAlign = (value: "left" | "center" | "right" | "justify") => {
     if (!editor) return;
+    if (mediaNodeName) {
+      // هم‌تراز برای عکس/ویدیو معنا ندارد؛ فقط چپ/وسط/راست
+      if (value !== "justify") {
+        editor.chain().focus().updateAttributes(mediaNodeName, { textAlign: value }).run();
+      }
+      return;
+    }
     if (tableSelected && value !== "justify") {
       editor.chain().focus().updateAttributes("table", { tableAlign: value }).run();
       return;
@@ -1100,13 +1142,13 @@ export function AdminArticleEditor({
               <ToolbarButton
                 label={<EditorIcon name="directionRtl" className="h-[22px] w-[22px]" />}
                 title="راست‌به‌چپ (RTL)"
-                active={textDir === "rtl"}
+                active={mediaSelected ? mediaEffectiveDir === "rtl" : textDir === "rtl"}
                 onClick={() => setDirection("rtl")}
               />
               <ToolbarButton
                 label={<EditorIcon name="directionLtr" className="h-[22px] w-[22px]" />}
                 title="چپ‌به‌راست (LTR)"
-                active={textDir === "ltr"}
+                active={mediaSelected ? mediaEffectiveDir === "ltr" : textDir === "ltr"}
                 onClick={() => setDirection("ltr")}
               />
               <ToolbarDropdown
@@ -1129,25 +1171,43 @@ export function AdminArticleEditor({
               <ToolbarButton
                 label={<EditorIcon name="alignJustify" className="h-[22px] w-[22px]" />}
                 title="هم‌تراز (Justify)"
-                active={effectiveAlign === "justify"}
+                active={!mediaSelected && effectiveAlign === "justify"}
                 onClick={() => applyAlign("justify")}
               />
               <ToolbarButton
                 label={<EditorIcon name="alignRight" className="h-[22px] w-[22px]" />}
                 title="راست‌چین"
-                active={tableSelected ? tableAlignValue === "right" : effectiveAlign === "right"}
+                active={
+                  mediaSelected
+                    ? mediaEffectiveAlign === "right"
+                    : tableSelected
+                      ? tableAlignValue === "right"
+                      : effectiveAlign === "right"
+                }
                 onClick={() => applyAlign("right")}
               />
               <ToolbarButton
                 label={<EditorIcon name="alignCenter" className="h-[22px] w-[22px]" />}
                 title="وسط‌چین"
-                active={tableSelected ? tableAlignValue === "center" : effectiveAlign === "center"}
+                active={
+                  mediaSelected
+                    ? mediaEffectiveAlign === "center"
+                    : tableSelected
+                      ? tableAlignValue === "center"
+                      : effectiveAlign === "center"
+                }
                 onClick={() => applyAlign("center")}
               />
               <ToolbarButton
                 label={<EditorIcon name="alignLeft" className="h-[22px] w-[22px]" />}
                 title="چپ‌چین"
-                active={tableSelected ? tableAlignValue === "left" : effectiveAlign === "left"}
+                active={
+                  mediaSelected
+                    ? mediaEffectiveAlign === "left"
+                    : tableSelected
+                      ? tableAlignValue === "left"
+                      : effectiveAlign === "left"
+                }
                 onClick={() => applyAlign("left")}
               />
               <ToolbarButton
