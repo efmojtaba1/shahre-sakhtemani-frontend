@@ -5,26 +5,31 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { setToken } from "@/lib/api/client";
 
 /**
- * بازگشت از OAuth گوگل — بک‌اند به اینجا با ?token=... هدایت می‌کند
- * (GoogleAuthController → {FRONTEND_URL}/auth/callback?token=...)
- * توکن را در localStorage می‌گذارد و به صفحه اصلی می‌رود.
+ * بازگشت از OAuth گوگل.
+ * توکن در fragment (#token=...) می‌آید تا در Referer، تاریخچه و لاگ سرور نیفتد؛
+ * پارامتر query فقط برای سازگاری با نسخه قدیمی بک‌اند پذیرفته می‌شود.
  */
 function CallbackInner() {
   const router = useRouter();
   const params = useSearchParams();
-
-  // خطای OAuth/پارامتر ناقص مستقیماً از پارامترهای URL مشتق می‌شود (بجای setState همگام در effect)
-  const token = params.get("token");
   const oauthError = params.get("error");
-  const error =
-    oauthError || !token
-      ? oauthError === "google_auth_failed"
-        ? "ورود با گوگل ناموفق بود."
-        : "پارامترهای ورود ناقص است."
-      : null;
+  const queryToken = params.get("token");
 
   useEffect(() => {
-    if (oauthError || !token) return;
+    if (oauthError) return;
+    const hash = typeof window !== "undefined" ? window.location.hash : "";
+    const hashToken = hash.startsWith("#token=")
+      ? decodeURIComponent(hash.slice("#token=".length))
+      : null;
+    const token = hashToken ?? queryToken;
+    if (!token) {
+      router.replace("/login");
+      return;
+    }
+    if (hashToken) {
+      // توکن را از نوار آدرس پاک کن تا در history مرورگر نماند
+      window.history.replaceState(null, "", window.location.pathname);
+    }
     setToken(token);
     const stored =
       typeof window !== "undefined"
@@ -38,7 +43,13 @@ function CallbackInner() {
       sessionStorage.removeItem("login_redirect");
     }
     router.replace(target);
-  }, [params, router, token, oauthError]);
+  }, [oauthError, queryToken, router]);
+
+  const error = oauthError
+    ? oauthError === "google_auth_failed"
+      ? "ورود با گوگل ناموفق بود."
+      : "درخواست ورود نامعتبر است."
+    : null;
 
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center">

@@ -8,9 +8,15 @@ import { NextRequest, NextResponse } from "next/server";
  *   curl "https://www.shahrsakhtemani.ir/api/revalidate?secret=..."
  * SECRET را در Vercel روی REVALIDATE_SECRET ست کن (پیش‌فرض فقط برای dev).
  */
-const SECRET = process.env.REVALIDATE_SECRET ?? "shahre-sk-dev-revalidate";
+const SECRET = process.env.REVALIDATE_SECRET;
 
 export async function GET(req: NextRequest) {
+  // fail-closed: بدون REVALIDATE_SECRET مسیر غیرفعال است.
+  // پیش‌تر یک secret پیش‌فرض dev داشت و اگر env روی Vercel ست نمی‌شد
+  // هر کسی می‌توانست کش کل سایت را خالی کند.
+  if (!SECRET) {
+    return NextResponse.json({ message: "revalidate disabled" }, { status: 503 });
+  }
   const secret = req.nextUrl.searchParams.get("secret");
   if (secret !== SECRET) {
     return NextResponse.json({ message: "forbidden" }, { status: 403 });
