@@ -58,8 +58,8 @@ const STATUS_OPTIONS = [
 
 const TABS = [
   { id: 1, label: "مشخصات", mobile: "مشخصات" },
-  { id: 2, label: "متن مقاله", mobile: "متن" },
-  { id: 3, label: "تصاویر", mobile: "تصاویر" },
+  { id: 2, label: "تصاویر", mobile: "تصاویر" },
+  { id: 3, label: "متن مقاله", mobile: "متن" },
   { id: 4, label: "محصولات مرتبط", mobile: "محصولات" },
   { id: 5, label: "بررسی و انتشار", mobile: "انتشار" },
 ] as const;
@@ -500,9 +500,9 @@ export function AdminPostForm({
 
   function validate(): { ok: true } | { ok: false; tab: number; message: string } {
     if (!title.trim()) return { ok: false, tab: 1, message: "عنوان مقاله الزامی است." };
-    if (articleContentIsEmpty(content)) return { ok: false, tab: 2, message: "متن مقاله الزامی است." };
-    if (anyUploading) return { ok: false, tab: 3, message: "لطفاً تا پایان آپلود تصاویر صبر کنید." };
-    if (!cover?.path) return { ok: false, tab: 3, message: "تصویر شاخص الزامی است." };
+    if (articleContentIsEmpty(content)) return { ok: false, tab: 3, message: "متن مقاله الزامی است." };
+    if (anyUploading) return { ok: false, tab: 2, message: "لطفاً تا پایان آپلود تصاویر صبر کنید." };
+    if (!cover?.path) return { ok: false, tab: 2, message: "تصویر شاخص الزامی است." };
     return { ok: true };
   }
 
@@ -661,7 +661,7 @@ export function AdminPostForm({
             </div>
           )}
 
-          {activeTab === 2 && (
+          {activeTab === 3 && (
             <div className={SPECS_TAB_CLASS}>
               <AdminArticleEditor
                 value={content}
@@ -675,7 +675,7 @@ export function AdminPostForm({
             </div>
           )}
 
-          {activeTab === 3 && (
+          {activeTab === 2 && (
             <div className={IMAGE_PAIR_ROW_CLASS}>
               <input
                 ref={coverInputRef}
