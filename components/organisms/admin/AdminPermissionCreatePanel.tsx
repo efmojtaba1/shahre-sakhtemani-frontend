@@ -25,6 +25,8 @@ interface AdminPermissionCreatePanelProps {
   }) => Promise<void>;
   isPending?: boolean;
   isDuplicateName?: (name: string) => boolean;
+  /** مقادیر اولیه در حالت ویرایش */
+  initial?: { label: string; name: string; description?: string };
 }
 
 const PERMISSION_NAME_PATTERN = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]+)*$/;
@@ -37,11 +39,12 @@ export function AdminPermissionCreatePanel({
   onCreate,
   isPending = false,
   isDuplicateName,
+  initial,
 }: AdminPermissionCreatePanelProps) {
   const { t } = useLocale();
-  const [label, setLabel] = useState("");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  const [label, setLabel] = useState(initial?.label ?? "");
+  const [name, setName] = useState(initial?.name ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
   const [labelError, setLabelError] = useState("");
   const [nameError, setNameError] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);

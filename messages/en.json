@@ -677,6 +677,7 @@
     "addPermission": "Add permission",
     "addPermissionShort": "Permission",
     "createPermissionTitle": "Create permission",
+    "editPermissionTitle": "Edit permission",
     "permissionsSearchPlaceholder": "Search by label or technical name…",
     "permissionName": "Permission",
     "permissionNamePlaceholder": "e.g. products.view or manage-orders",

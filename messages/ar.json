@@ -669,6 +669,7 @@
     "addPermission": "إضافة صلاحية",
     "addPermissionShort": "صلاحية",
     "createPermissionTitle": "إنشاء صلاحية جديدة",
+    "editPermissionTitle": "تعديل الصلاحية",
     "permissionsSearchPlaceholder": "البحث حسب العنوان أو الاسم التقني أو الحارس…",
     "permissionName": "اسم الصلاحية",
     "permissionNamePlaceholder": "مثلاً products.view",

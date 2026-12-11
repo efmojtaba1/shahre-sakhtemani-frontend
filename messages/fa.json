@@ -676,6 +676,7 @@
     "addPermission": "افزودن دسترسی",
     "addPermissionShort": "دسترسی",
     "createPermissionTitle": "ثبت دسترسی جدید",
+    "editPermissionTitle": "ویرایش دسترسی",
     "permissionsSearchPlaceholder": "جستجو بر اساس عنوان یا نام فنی…",
     "permissionName": "نام دسترسی",
     "permissionNamePlaceholder": "مثلاً products.view یا manage-orders",

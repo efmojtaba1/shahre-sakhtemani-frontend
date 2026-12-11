@@ -11,6 +11,8 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   useAdminPermissionsList,
   useCreateAdminPermission,
+  useDeleteAdminPermission,
+  useUpdateAdminPermission,
 } from "@/hooks/queries/use-admin-roles";
 import type { MockPermission } from "@/data/mock-panel-data";
 import { filterCatalogBySearch } from "@/lib/admin-catalog-search";
@@ -25,8 +27,11 @@ export function AdminPermissionsPanel() {
   const { data: permissions = [], isLoading, isError, refetch } =
     useAdminPermissionsList();
   const create = useCreateAdminPermission();
+  const update = useUpdateAdminPermission();
+  const remove = useDeleteAdminPermission();
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreate, setShowCreate] = useState(false);
+  const [editingPermission, setEditingPermission] = useState<MockPermission | null>(null);
 
   const filteredPermissions = useMemo(
     () =>
@@ -38,29 +43,52 @@ export function AdminPermissionsPanel() {
     [permissions, searchQuery]
   );
 
-  const columns = useMemo(
-    () => [
-      {
-        key: "label",
-        header: t("admin.name"),
-        align: "start" as const,
-        render: (row: MockPermission) => (
-          <span className="inline-block text-orange-300">{row.label}</span>
-        ),
-      },
-      {
-        key: "name",
-        header: t("admin.permissionName"),
-        align: "start" as const,
-        render: (row: MockPermission) => (
-          <span dir="ltr" className="inline-block tabular-nums text-zinc-700 dark:text-white">
-            {row.name}
-          </span>
-        ),
-      },
-    ],
-    [t]
-  );
+  const columns = [
+    {
+      key: "label",
+      header: t("admin.name"),
+      align: "start" as const,
+      render: (row: MockPermission) => (
+        <span className="inline-block text-orange-300">{row.label}</span>
+      ),
+    },
+    {
+      key: "name",
+      header: t("admin.permissionName"),
+      align: "start" as const,
+      render: (row: MockPermission) => (
+        <span dir="ltr" className="inline-block tabular-nums text-zinc-700 dark:text-white">
+          {row.name}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: t("common.actions"),
+      align: "center" as const,
+      className:
+        "max-lg:w-[1%] max-lg:min-w-[9.5rem] max-lg:px-2 lg:w-[28%] lg:min-w-[11rem] lg:whitespace-nowrap",
+      render: (row: MockPermission) => (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setEditingPermission(row)}
+            className={ADMIN_SECONDARY_ACTION_CLASS}
+          >
+            {t("common.edit")}
+          </button>
+          <button
+            type="button"
+            onClick={() => remove.mutate(row.id)}
+            disabled={remove.isPending}
+            className={ADMIN_SECONDARY_ACTION_CLASS}
+          >
+            {t("common.delete")}
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   if (isLoading) {
     return <AdminPanelLoading />;
@@ -81,21 +109,39 @@ export function AdminPermissionsPanel() {
     );
   }
 
-  if (showCreate) {
+  if (showCreate || editingPermission) {
+    const isEdit = editingPermission != null;
     return (
       <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
         <AdminPermissionCreatePanel
-          title={t("admin.createPermissionTitle")}
-          submitLabel={t("admin.addPermission")}
-          onBack={() => setShowCreate(false)}
-          onCreated={() => setShowCreate(false)}
+          title={
+            isEdit
+              ? t("admin.editPermissionTitle")
+              : t("admin.createPermissionTitle")
+          }
+          submitLabel={isEdit ? t("common.save") : t("admin.addPermission")}
+          initial={editingPermission ?? undefined}
+          onBack={() => {
+            setShowCreate(false);
+            setEditingPermission(null);
+          }}
+          onCreated={() => {
+            setShowCreate(false);
+            setEditingPermission(null);
+          }}
           isDuplicateName={(name) =>
-            permissions.some((perm) => perm.name === name)
+            permissions.some(
+              (perm) => perm.name === name && perm.id !== editingPermission?.id
+            )
           }
           onCreate={async (input) => {
-            await create.mutateAsync(input);
+            if (editingPermission) {
+              await update.mutateAsync({ id: editingPermission.id, payload: input });
+            } else {
+              await create.mutateAsync(input);
+            }
           }}
-          isPending={create.isPending}
+          isPending={create.isPending || update.isPending}
         />
       </div>
     );
@@ -123,6 +169,11 @@ export function AdminPermissionsPanel() {
           onChange={setSearchQuery}
           placeholder={t("admin.permissionsSearchPlaceholder")}
         />
+        {remove.isError && (
+          <p className="mt-2 text-sm font-dana text-red-500">
+            {remove.error instanceof Error ? remove.error.message : t("common.error")}
+          </p>
+        )}
       </div>
 
       <AdminListWithScrollbarRail

@@ -110,6 +110,37 @@ export function useDeleteAdminRole() {
   });
 }
 
+export function useUpdateAdminPermission() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: { label: string; name: string; description?: string };
+    }) =>
+      queryFetch<{ data: MockPermission }>(`/backend/admin/permissions/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.permissions() });
+    },
+  });
+}
+
+export function useDeleteAdminPermission() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      queryFetch(`/backend/admin/permissions/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.permissions() });
+    },
+  });
+}
+
 export function useCreateAdminPermission() {
   const qc = useQueryClient();
   return useMutation({
