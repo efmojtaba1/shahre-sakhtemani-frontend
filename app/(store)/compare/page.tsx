@@ -89,7 +89,7 @@ export default function ComparePage() {
                           ✕
                         </button>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.image ?? p.main_image ?? ""} alt={p.main_image_alt ?? p.title} className="h-28 object-contain" />
+                        <img src={p.image ?? p.main_image ?? ""} alt={p.main_image_alt ?? p.title} loading="lazy" className="h-28 object-contain" />
                         <p className="text-xs font-bold leading-5 text-ink">{p.title}</p>
                         {Number(p.final_price ?? p.price) === bestPrice && (
                           <span className="badge-center rounded-full bg-success px-2 py-0.5 text-[10px] font-bold text-white">

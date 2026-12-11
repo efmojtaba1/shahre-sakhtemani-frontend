@@ -1,4 +1,3 @@
-import * as XLSX from "xlsx";
 import {
   downloadAdminTableListPdf,
   openAdminTableListPrintPreview,
@@ -6,12 +5,15 @@ import {
 } from "@/lib/admin-table-list-preview";
 import type { AdminTableListColumn } from "@/lib/admin-table-list-document";
 
-export function downloadAdminTableListExcel<T>(
+export async function downloadAdminTableListExcel<T>(
   rows: T[],
   columns: AdminTableListColumn<T>[],
   labels: Pick<AdminTableListPreviewLabels, "title" | "empty">,
   filename = "list.xlsx"
-): void {
+): Promise<void> {
+  // xlsx سنگین است و فقط هنگام Export لازم می‌شود - chunk جدا.
+  const XLSX = await import("xlsx").catch(() => null);
+  if (!XLSX) return;
   const sheetData: (string | number)[][] = [
     columns.map((c) => c.header),
     ...rows.map((row) => columns.map((c) => c.value(row))),

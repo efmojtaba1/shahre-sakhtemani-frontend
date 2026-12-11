@@ -1,4 +1,3 @@
-import * as XLSX from "xlsx";
 import {
   downloadAdminProductsListPdf,
   type AdminProductsListPreviewLabels,
@@ -14,14 +13,17 @@ export interface ExportProductsLabels
 }
 
 /** دانلود لیست محصولات به‌صورت فایل Excel (.xlsx) */
-export function downloadAdminProductsExcel(
+export async function downloadAdminProductsExcel(
   rows: AdminProductRow[],
   labels: ExportProductsLabels,
   locale: LocaleCode,
   statusLabel: (status: AdminProductRow["status"]) => string,
   formatAmount: (price: number) => string,
   filename = "products-list.xlsx"
-): void {
+): Promise<void> {
+  // xlsx سنگین است و فقط هنگام Export لازم می‌شود - chunk جدا.
+  const XLSX = await import("xlsx").catch(() => null);
+  if (!XLSX) return;
   const hasBarcode = Boolean(labels.barcode) && rows.some((row) => row.barcode);
 
   const headerRow = hasBarcode

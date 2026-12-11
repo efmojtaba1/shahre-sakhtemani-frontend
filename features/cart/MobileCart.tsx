@@ -165,6 +165,7 @@ export function MobileCart() {
                   <img
                     src={l.image ?? "/images/cement/Saveh-portland-T2.webp"}
                     alt={l.title}
+                    loading="lazy"
                     className="h-28 w-full rounded-lg object-contain"
                   />
                 </div>

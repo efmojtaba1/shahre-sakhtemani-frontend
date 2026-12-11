@@ -1,5 +1,3 @@
-import QRCode from "qrcode";
-
 /**
  * تولید تصویر QR برای رشتهٔ داده‌شده (مثلاً بارکد سفارش/محصول).
  * برای اسکن با دوربین گوشی.
@@ -11,6 +9,8 @@ export async function generateQrDataUrl(
   const text = value.trim();
   if (!text) return null;
   try {
+    // qrcode سنگین است و فقط هنگام ساخت QR لازم می‌شود - chunk جدا.
+    const QRCode = (await import("qrcode")).default;
     return await QRCode.toDataURL(text, {
       width: options?.size ?? 160,
       margin: options?.margin ?? 2,
