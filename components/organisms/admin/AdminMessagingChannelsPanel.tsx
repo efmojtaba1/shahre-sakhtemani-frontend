@@ -118,7 +118,7 @@ export function AdminMessagingChannelsPanel({
           aria-modal="true"
           aria-labelledby="messaging-add-channel-title"
         >
-          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-3xl bg-white shadow-2xl dark:bg-zinc-900">
+          <div className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-3xl bg-white shadow-2xl dark:bg-zinc-900">
             <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/10">
               <h3
                 id="messaging-add-channel-title"
