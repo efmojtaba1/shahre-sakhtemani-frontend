@@ -22,6 +22,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { EditorIcon } from "./ArticleEditorIcons";
 import { attachCornerResize } from "./article-editor/resize";
 import { applyMediaAlign, mediaAlignStyle, parseMediaAlign } from "./article-editor/media-align";
+import { ColorField } from "./article-editor/ColorField";
 import { VideoEmbed, toEmbedUrl } from "./article-editor/extensions/video";
 import {
   ImageUploadIndicator,
@@ -1249,37 +1250,25 @@ export function AdminArticleEditor({
               active={editor.isActive("bold")}
               onClick={() => editor.chain().focus().toggleBold().run()}
             />
-            <label
-              className="relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300"
+            <ColorField
               title="رنگ متن"
+              value={(editor.getAttributes("textStyle").color as string) ?? "#303042"}
+              onChange={(hex) => editor.chain().focus().setColor(hex).run()}
             >
               <EditorIcon name="textColor" />
-              <input
-                type="color"
-                aria-label="رنگ متن"
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                value={(editor.getAttributes("textStyle").color as string) ?? "#303042"}
-                onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
-              />
-            </label>
+            </ColorField>
             <ToolbarButton
               label={<span dir="ltr" className="text-sm">A+</span>}
               title="افزایش اندازه فونت"
               onClick={() => stepFontSize(1)}
             />
-            <label
-              className="relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300"
+            <ColorField
               title="رنگ پس‌زمینهٔ متن"
+              value={(editor.getAttributes("textStyle").backgroundColor as string) ?? "#fff3c4"}
+              onChange={(hex) => editor.chain().focus().setBackgroundColor(hex).run()}
             >
               <EditorIcon name="backgroundColor" />
-              <input
-                type="color"
-                aria-label="رنگ پس‌زمینهٔ متن"
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                value={(editor.getAttributes("textStyle").backgroundColor as string) ?? "#fff3c4"}
-                onChange={(e) => editor.chain().focus().setBackgroundColor(e.target.value).run()}
-              />
-            </label>
+            </ColorField>
             <ToolbarButton
               label={<span dir="ltr">A−</span>}
               title="کاهش اندازه فونت"
@@ -1724,62 +1713,38 @@ export function AdminArticleEditor({
                 }
               />
               <span className="flex items-center gap-0.5">
-                <label
-                  className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
-                    inTable ? "cursor-pointer" : "cursor-pointer opacity-40"
-                  }`}
+                <ColorField
                   title="پس‌زمینهٔ خانهٔ جدول"
+                  disabled={!inTable}
+                  value={
+                    (editor.getAttributes(
+                      editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
+                    ).backgroundColor as string) ?? "#ffffff"
+                  }
+                  onChange={(hex) => setCellColor("backgroundColor", hex)}
                 >
                   <Icon name="color-fill" className="h-4 w-4 shrink-0" />
-                  <input
-                    type="color"
-                    aria-label="پس‌زمینهٔ خانهٔ جدول"
-                    disabled={!inTable}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                    value={
-                      (editor.getAttributes(
-                        editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
-                      ).backgroundColor as string) ?? "#ffffff"
-                    }
-                    onChange={(e) => setCellColor("backgroundColor", e.target.value)}
-                  />
-                </label>
-                <label
-                  className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
-                    inTable ? "cursor-pointer" : "cursor-pointer opacity-40"
-                  }`}
+                </ColorField>
+                <ColorField
                   title="رنگ بوردر خانهٔ جدول"
+                  disabled={!inTable}
+                  value={
+                    (editor.getAttributes(
+                      editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
+                    ).borderColor as string) ?? "#a5a5d2"
+                  }
+                  onChange={(hex) => setCellColor("borderColor", hex)}
                 >
                   <Icon name="border-color" className="h-4 w-4 shrink-0" />
-                  <input
-                    type="color"
-                    aria-label="رنگ بوردر خانهٔ جدول"
-                    disabled={!inTable}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                    value={
-                      (editor.getAttributes(
-                        editor.isActive("tableHeader") ? "tableHeader" : "tableCell"
-                      ).borderColor as string) ?? "#a5a5d2"
-                    }
-                    onChange={(e) => setCellColor("borderColor", e.target.value)}
-                  />
-                </label>
-                <label
-                  className={`relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${
-                    inTable ? "cursor-pointer" : "cursor-pointer opacity-40"
-                  }`}
+                </ColorField>
+                <ColorField
                   title="رنگ پس‌زمینهٔ جدول"
+                  disabled={!inTable}
+                  value={(editor.getAttributes("table").backgroundColor as string) ?? "#ffffff"}
+                  onChange={(hex) => setTableColor(hex)}
                 >
                   <Icon name="table-color" className="h-4 w-4 shrink-0" />
-                  <input
-                    type="color"
-                    aria-label="رنگ پس‌زمینهٔ جدول"
-                    disabled={!inTable}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                    value={(editor.getAttributes("table").backgroundColor as string) ?? "#ffffff"}
-                    onChange={(e) => setTableColor(e.target.value)}
-                  />
-                </label>
+                </ColorField>
               </span>
               <TableBordersPicker
                 value={(editor.getAttributes("table").hiddenBorders as string) ?? ""}

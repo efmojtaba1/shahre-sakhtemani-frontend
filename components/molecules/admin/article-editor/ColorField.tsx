@@ -1,0 +1,318 @@
+"use client";
+
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+
+/**
+ * پیکر رنگ مشترک ادیتور مقاله: به‌جای دیالوگ بومی `input[type=color]` که هر مرورگر
+ * شکل خودش را دارد (فایرفاکس کامل، کروم ساده)، همین پالت در همهٔ مرورگرها باز می‌شود:
+ * ناحیهٔ اشباع/روشنایی، نوار هوی، فیلد کد رنگ، رنگ‌های آماده و قطره‌چکان (اگر مرورگر
+ * EyeDropper داشته باشد).
+ */
+
+/** رنگ‌های آمادهٔ پالت — ردیف اول خنثی/پایه، بعدی رنگ‌های سایت */
+const COLOR_PRESETS = [
+  "#000000", "#303042", "#6b7280", "#a5a5d2", "#ffffff",
+  "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6",
+  "#3b82f6", "#8b5cf6", "#ec4899", "#fff3c4", "#fee2e2",
+];
+
+const POPOVER_WIDTH = 208;
+/** ارتفاع تخمینی پنل برای باز شدن رو به بالا وقتی جا نیست (با سایزهای داخل پنل هماهنگ است) */
+const POPOVER_HEIGHT = 250;
+
+type Hsv = { h: number; s: number; v: number };
+
+/** #rgb یا #rrggbb (با یا بدون #) → #rrggbb کوچک؛ نامعتبر → null */
+export function normalizeHex(input: string): string | null {
+  const raw = input.trim().replace(/^#/, "").toLowerCase();
+  if (!/^(?:[0-9a-f]{3}|[0-9a-f]{6})$/.test(raw)) return null;
+  const full = raw.length === 3 ? raw.split("").map((char) => char + char).join("") : raw;
+  return `#${full}`;
+}
+
+function hexToHsv(hex: string): Hsv {
+  const normalized = normalizeHex(hex) ?? "#000000";
+  const r = Number.parseInt(normalized.slice(1, 3), 16) / 255;
+  const g = Number.parseInt(normalized.slice(3, 5), 16) / 255;
+  const b = Number.parseInt(normalized.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  let h = 0;
+  if (delta !== 0) {
+    if (max === r) h = ((g - b) / delta) % 6;
+    else if (max === g) h = (b - r) / delta + 2;
+    else h = (r - g) / delta + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  return { h, s: max === 0 ? 0 : delta / max, v: max };
+}
+
+function hsvToHex({ h, s, v }: Hsv): string {
+  const c = v * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = v - c;
+  const [r, g, b] =
+    h < 60 ? [c, x, 0]
+    : h < 120 ? [x, c, 0]
+    : h < 180 ? [0, c, x]
+    : h < 240 ? [0, x, c]
+    : h < 300 ? [x, 0, c]
+    : [c, 0, x];
+  const toHex = (value: number) => Math.round((value + m) * 255).toString(16).padStart(2, "0");
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+type EyeDropperConstructor = new () => { open: () => Promise<{ sRGBHex: string }> };
+
+const TRIGGER_CLASS =
+  "relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 disabled:hover:bg-transparent disabled:hover:text-zinc-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 dark:disabled:hover:text-gray-300";
+
+export function ColorField({
+  value,
+  onChange,
+  title,
+  disabled = false,
+  children,
+}: {
+  value: string;
+  onChange: (hex: string) => void;
+  title: string;
+  disabled?: boolean;
+  /** آیکون دکمهٔ بازکنندهٔ پالت */
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value));
+  const [hexDraft, setHexDraft] = useState(value);
+  const anchorRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const svRef = useRef<HTMLDivElement>(null);
+  const hueRef = useRef<HTMLDivElement>(null);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    setPos(null);
+  }, []);
+
+  const toggle = () => {
+    if (disabled) return;
+    if (open) {
+      close();
+      return;
+    }
+    const rect = anchorRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const margin = 8;
+    const gap = 4;
+    const spaceBelow = window.innerHeight - rect.bottom - gap - margin;
+    const openUp = spaceBelow < POPOVER_HEIGHT && rect.top > spaceBelow;
+    const top = openUp ? rect.top - gap - POPOVER_HEIGHT : rect.bottom + gap;
+    const left = Math.min(Math.max(margin, rect.left), window.innerWidth - POPOVER_WIDTH - margin);
+    setHsv(hexToHsv(value));
+    setHexDraft(normalizeHex(value) ?? value);
+    setPos({
+      top: Math.max(margin, Math.min(top, window.innerHeight - POPOVER_HEIGHT - margin)),
+      left,
+    });
+    setOpen(true);
+  };
+
+  // مثل پنل ایموجی: با کلیک بیرون، Escape، اسکرول یا تغییر اندازه بسته می‌شود
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (popoverRef.current?.contains(target) || anchorRef.current?.contains(target)) return;
+      close();
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    const handleScroll = (event: Event) => {
+      const target = event.target;
+      if (popoverRef.current && target instanceof Node && popoverRef.current.contains(target)) return;
+      close();
+    };
+    window.addEventListener("pointerdown", handlePointerDown, true);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown, true);
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [open, close]);
+
+  /** هر تغییر همان لحظه اعمال می‌شود (مثل پیکر بومی مرورگر) */
+  const apply = (next: Hsv) => {
+    setHsv(next);
+    const hex = hsvToHex(next);
+    setHexDraft(hex);
+    onChange(hex);
+  };
+
+  const updateFromSv = (clientX: number, clientY: number) => {
+    const element = svRef.current;
+    if (!element) return;
+    const rect = element.getBoundingClientRect();
+    const s = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    const v = 1 - Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+    apply({ ...hsv, s, v });
+  };
+
+  const updateFromHue = (clientX: number) => {
+    const element = hueRef.current;
+    if (!element) return;
+    const rect = element.getBoundingClientRect();
+    const h = Math.min(359.9, Math.max(0, ((clientX - rect.left) / rect.width) * 360));
+    apply({ ...hsv, h });
+  };
+
+  const eyeDropper =
+    typeof window !== "undefined"
+      ? (window as unknown as { EyeDropper?: EyeDropperConstructor }).EyeDropper
+      : undefined;
+
+  return (
+    <>
+      <button
+        ref={anchorRef}
+        type="button"
+        title={title}
+        aria-label={title}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        disabled={disabled}
+        // کلیک نباید فوکوس و انتخاب ادیتور را بدزدد
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={toggle}
+        className={`${TRIGGER_CLASS} ${disabled ? "opacity-40" : "cursor-pointer"}`}
+      >
+        {children}
+      </button>
+      {open && pos && (
+        <div
+          ref={popoverRef}
+          role="dialog"
+          aria-label={title}
+          className="fixed z-50 flex select-none flex-col gap-2 rounded-xl border border-gray-200 bg-white p-2.5 shadow-lg dark:border-white/10 dark:bg-zinc-800"
+          style={{ top: pos.top, left: pos.left, width: POPOVER_WIDTH }}
+        >
+          <div
+            ref={svRef}
+            aria-label="اشباع و روشنایی رنگ"
+            role="presentation"
+            className="relative h-28 w-full cursor-crosshair touch-none overflow-hidden rounded-md border border-gray-200 dark:border-white/10"
+            style={{ backgroundColor: `hsl(${hsv.h} 100% 50%)` }}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              updateFromSv(event.clientX, event.clientY);
+            }}
+            onPointerMove={(event) => {
+              if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+              updateFromSv(event.clientX, event.clientY);
+            }}
+          >
+            <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white to-transparent" />
+            <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black to-transparent" />
+            <span
+              className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.3)]"
+              style={{
+                left: `${hsv.s * 100}%`,
+                top: `${(1 - hsv.v) * 100}%`,
+                backgroundColor: hsvToHex(hsv),
+              }}
+            />
+          </div>
+          <div
+            ref={hueRef}
+            aria-label="درجهٔ رنگ (هوی)"
+            role="presentation"
+            className="relative h-3 w-full cursor-pointer touch-none rounded-full"
+            style={{
+              background:
+                "linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%)",
+            }}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              updateFromHue(event.clientX);
+            }}
+            onPointerMove={(event) => {
+              if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+              updateFromHue(event.clientX);
+            }}
+          >
+            <span
+              className="pointer-events-none absolute top-1/2 h-4 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.3)]"
+              style={{ left: `${(hsv.h / 360) * 100}%` }}
+            />
+          </div>
+          <div className="flex items-center gap-1">
+            <input
+              type="text"
+              dir="ltr"
+              aria-label="کد رنگ"
+              placeholder="#rrggbb"
+              value={hexDraft}
+              onChange={(event) => {
+                const next = event.target.value;
+                setHexDraft(next);
+                const normalized = normalizeHex(next);
+                if (!normalized) return;
+                setHsv(hexToHsv(normalized));
+                onChange(normalized);
+              }}
+              onBlur={() => setHexDraft(hsvToHex(hsv))}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+              }}
+              className="h-6 min-w-0 flex-1 rounded border border-gray-200 bg-transparent px-1.5 text-center font-mono text-[11px] font-semibold text-zinc-600 dark:border-white/10 dark:text-gray-300"
+            />
+            {eyeDropper && (
+              <button
+                type="button"
+                title="برداشتن رنگ از صفحه"
+                aria-label="برداشتن رنگ از صفحه"
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300"
+                onClick={async () => {
+                  try {
+                    const result = await new eyeDropper().open();
+                    const normalized = normalizeHex(result.sRGBHex);
+                    if (normalized) apply(hexToHsv(normalized));
+                  } catch {
+                    // کاربر قطره‌چکان را لغو کرد
+                  }
+                }}
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m2 22 1-1h3l9-9" />
+                  <path d="M3 21v-3l9-9" />
+                  <path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z" />
+                </svg>
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-5 gap-1">
+            {COLOR_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                title={preset}
+                aria-label={`رنگ ${preset}`}
+                className="h-4 w-full cursor-pointer rounded border border-black/10 dark:border-white/20"
+                style={{ backgroundColor: preset }}
+                onClick={() => apply(hexToHsv(preset))}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
