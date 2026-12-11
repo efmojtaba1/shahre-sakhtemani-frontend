@@ -98,7 +98,7 @@ export function Footer() {
           <div className="relative h-64 bg-[#e8ecef] md:h-72">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/map.png"
+              src="/images/footer/neshan.webp"
               alt="نقشه دفتر فروش"
               className="h-full w-full object-cover"
               loading="lazy"

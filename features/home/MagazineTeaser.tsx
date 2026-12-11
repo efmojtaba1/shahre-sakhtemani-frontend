@@ -45,7 +45,7 @@ export async function MagazineTeaser() {
           >
             <div className="relative aspect-video w-full overflow-hidden">
               <Image
-                src={p.image ?? "/images/articles/placeholder.jpg"}
+                src={p.image ?? "/images/articles/Cement.jpg"}
                 alt={p.title}
                 fill
                 sizes="(min-width: 768px) 33vw, 100vw"

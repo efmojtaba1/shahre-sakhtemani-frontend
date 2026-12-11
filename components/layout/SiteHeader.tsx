@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -74,7 +75,7 @@ export function SiteHeader() {
             {/* راست: لوگو */}
             <Link href="/" aria-label={dict.siteName} className="flex shrink-0 items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png" alt={dict.siteName} width={990} height={1008} className="h-12 w-auto" />
+              <Image src="/logo.png" alt={dict.siteName} width={990} height={1008} priority sizes="(max-width: 768px) 44px, 48px" className="h-12 w-auto" />
             </Link>
 
             {/* وسط: پیل جستجو */}

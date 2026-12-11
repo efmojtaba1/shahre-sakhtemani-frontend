@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -66,7 +67,7 @@ export function MobileBottomNav() {
           {/* لوگو وسط */}
           <Link href="/" aria-label="شهر ساختمانی" className="flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="شهر ساختمانی" width={990} height={1008} className="h-11 w-auto" />
+            <Image src="/logo.png" alt="شهر ساختمانی" width={990} height={1008} priority sizes="(max-width: 768px) 44px, 48px" className="h-11 w-auto" />
           </Link>
 
           {/* کاربر */}

@@ -56,7 +56,7 @@ export function CartDrawer() {
               {lines.map((l) => (
                 <div key={lineKey(l)} className="flex gap-3 py-4">
                   <Image
-                    src={l.image ?? "/product-placeholder.svg"}
+                    src={l.image ?? "/images/cement/Saveh-portland-T2.webp"}
                     alt={l.title}
                     width={80}
                     height={80}
