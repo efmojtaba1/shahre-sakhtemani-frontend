@@ -51,6 +51,8 @@ export const userApi = {
 
   walletTransactions: () =>
     api.get("/user/wallet/transactions").then((r) => r.data),
+  walletWithdrawals: () =>
+    api.get("/user/wallet/withdrawals").then((r) => r.data),
   /** پاسخ: { action, inputs, method } — فرم auto-submit درگاه */
   walletCharge: (amount: number, gateway: string) =>
     api
