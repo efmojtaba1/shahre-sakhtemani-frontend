@@ -16,5 +16,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc -p tsconfig.json --noEmit
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run lint
+      - name: Production build
+        run: npm run build
+        env:
+          # مقادیر ساختگی برای build در CI؛ هیچ راز واقعی لازم نیست
+          NEXT_PUBLIC_SITE_URL: https://www.shahrsakhtemani.ir
+          NEXT_PUBLIC_API_URL: https://api.shahrsakhtemani.ir/api
+          NEXT_PUBLIC_REVERB_HOST: 127.0.0.1
+          NEXT_PUBLIC_REVERB_PORT: "8080"
+          NEXT_PUBLIC_REVERB_SCHEME: http
+          NEXT_PUBLIC_REVERB_KEY: ci-placeholder
+          NEXT_PUBLIC_NESHAN_WEB_KEY: ci-placeholder
+          NESHAN_WEB_KEY: ci-placeholder
