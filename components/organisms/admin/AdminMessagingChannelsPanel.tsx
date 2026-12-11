@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { messagingApi, type MessagingChannel, type MessagingPlatform } from "@/lib/api/messaging";
+import { appToast } from "@/lib/toast";
 
 /** پلتفرم‌های قابل اتصال و وضعیت هر آداپتور */
 const PLATFORMS: { value: MessagingPlatform; label: string; note?: string }[] = [
@@ -21,8 +22,6 @@ const PLATFORM_LABEL: Record<string, string> = Object.fromEntries(
 
 const emptyForm = { name: "", platform: "telegram" as MessagingPlatform, bot_token: "" };
 
-type Notice = { type: "ok" | "err"; text: string } | null;
-
 /** ادمین — کانال‌های پیام‌رسان صندوق ورودی (/admin/inbox → تب کانال‌ها) */
 export function AdminMessagingChannelsPanel({
   showForm,
@@ -33,18 +32,9 @@ export function AdminMessagingChannelsPanel({
 }) {
   const qc = useQueryClient();
   const [form, setForm] = useState(emptyForm);
-  const [notice, setNotice] = useState<Notice>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-
-  // باز شدن مودال → پاک‌سازی خطای قبلی (تنظیم state در فاز رندر، جایگزین effect)
-  const [prevShowForm, setPrevShowForm] = useState(showForm);
-  if (showForm !== prevShowForm) {
-    setPrevShowForm(showForm);
-    if (showForm) setFormError(null);
-  }
 
   const onErr = (e: unknown) =>
-    setNotice({ type: "err", text: e instanceof Error ? e.message : "خطای غیرمنتظره" });
+    appToast.error(e instanceof Error ? e.message : "خطای غیرمنتظره");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["messaging-channels"],
@@ -65,13 +55,11 @@ export function AdminMessagingChannelsPanel({
       }),
     onSuccess: () => {
       setForm(emptyForm);
-      setFormError(null);
       setShowForm(false);
-      setNotice({ type: "ok", text: "کانال ساخته شد. حالا «ثبت وب‌هوک» را بزنید تا پیام‌ها به این پنل برسند." });
+      appToast.success("کانال ساخته شد. حالا «ثبت وب‌هوک» را بزنید تا پیام‌ها به این پنل برسند.");
       invalidate();
     },
-    onError: (e) =>
-      setFormError(e instanceof Error ? e.message : "خطای غیرمنتظره"),
+    onError: onErr,
   });
 
   const toggle = useMutation({
@@ -82,24 +70,23 @@ export function AdminMessagingChannelsPanel({
 
   const register = useMutation({
     mutationFn: (id: number) => messagingApi.registerWebhook(id),
-    onSuccess: () => setNotice({ type: "ok", text: "وب‌هوک روی پلتفرم ثبت شد؛ پیام‌های جدید به صندوق ورودی می‌رسند." }),
+    onSuccess: () => appToast.success("وب‌هوک روی پلتفرم ثبت شد؛ پیام‌های جدید به صندوق ورودی می‌رسند."),
     onError: onErr,
   });
 
   const verify = useMutation({
     mutationFn: (id: number) => messagingApi.verifyChannel(id),
     onSuccess: (r) =>
-      setNotice({
-        type: "ok",
-        text: `اتصال برقرار است${r.data.username ? ` — ربات @${r.data.username}` : ""}.`,
-      }),
+      appToast.success(
+        `اتصال برقرار است${r.data.username ? ` — ربات @${r.data.username}` : ""}.`,
+      ),
     onError: onErr,
   });
 
   const remove = useMutation({
     mutationFn: (id: number) => messagingApi.deleteChannel(id),
     onSuccess: () => {
-      setNotice({ type: "ok", text: "کانال حذف شد." });
+      appToast.success("کانال حذف شد.");
       invalidate();
     },
     onError: onErr,
@@ -108,9 +95,9 @@ export function AdminMessagingChannelsPanel({
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setNotice({ type: "ok", text: "آدرس وب‌هوک کپی شد." });
+      appToast.success("آدرس وب‌هوک کپی شد.");
     } catch {
-      setNotice({ type: "err", text: "کپی نشد — آدرس را دستی انتخاب کنید." });
+      appToast.error("کپی نشد — آدرس را دستی انتخاب کنید.");
     }
   };
 
@@ -123,12 +110,6 @@ export function AdminMessagingChannelsPanel({
           برای هر پیام‌رسان یک ربات بسازید، توکنش را اینجا ثبت کنید و وب‌هوک را روی پلتفرم فعال کنید.
         </p>
       </div>
-
-      {notice && (
-        <p className={`rounded-xl px-3 py-2 text-xs ${notice.type === "ok" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>
-          {notice.text}
-        </p>
-      )}
 
       {showForm && (
         <div
@@ -171,11 +152,6 @@ export function AdminMessagingChannelsPanel({
               }}
               className="grid min-h-0 flex-1 gap-3 overflow-y-auto px-5 py-4 sm:grid-cols-2"
             >
-              {formError && (
-                <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600 sm:col-span-2">
-                  {formError}
-                </p>
-              )}
               <label className="flex flex-col gap-1 text-[11px] text-ink-muted">
                 نام کانال
                 <input
