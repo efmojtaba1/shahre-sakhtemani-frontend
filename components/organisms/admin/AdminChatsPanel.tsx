@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryFetch } from "@/lib/query/fetcher";
+import { messagingApi, type MessagingMessage } from "@/lib/api/messaging";
+import { useRtlTextField } from "@/hooks/use-rtl-text-field";
 
 interface ChatUser {
   id: number;
@@ -13,7 +15,7 @@ interface ChatUser {
   last_name?: string;
   mobile?: string;
 }
-interface Conversation {
+interface SiteConversation {
   user_id: number;
   user?: ChatUser | null;
   unread: number;
@@ -26,6 +28,45 @@ interface ChatMsg {
   sender_role: "user" | "admin" | string;
   created_at?: string;
 }
+interface SiteThread {
+  data?: ChatMsg[];
+  user?: ChatUser;
+}
+
+/** یک ردیف یکپارچه در فهرست: مکالمه کاربر سایت یا مکالمه پیام‌رسان */
+interface Entry {
+  key: string;
+  source: "site" | "messaging";
+  /** user_id برای سایت، conversation_id برای پیام‌رسان */
+  id: number;
+  name: string;
+  /** null یعنی کاربر سایت */
+  platform: string | null;
+  last: string | null;
+  at: string | null;
+  unread: number;
+}
+
+interface BubbleItem {
+  key: string;
+  out: boolean;
+  body: string;
+  at?: string;
+  status?: string;
+  error?: string | null;
+}
+
+const PLATFORM_META: Record<string, { label: string; color: string; bg: string }> = {
+  telegram: { label: "تلگرام", color: "#229ED9", bg: "#E8F6FD" },
+  bale: { label: "بله", color: "#0F9D58", bg: "#E7F6EE" },
+  rubika: { label: "روبیکا", color: "#7C3AED", bg: "#F1EAFF" },
+  whatsapp: { label: "واتساپ", color: "#128C7E", bg: "#E6F5F1" },
+  instagram: { label: "اینستاگرام", color: "#C13584", bg: "#FBEAF4" },
+  eitaa: { label: "ایتا", color: "#EF6C1F", bg: "#FDEFE6" },
+  soroush: { label: "سروش پلاس", color: "#E4002B", bg: "#FDE8EB" },
+};
+const platformOf = (p?: string | null) =>
+  p ? PLATFORM_META[p] ?? { label: p, color: "#4B5563", bg: "#F3F4F6" } : { label: "سایت", color: "#6366F1", bg: "#EEF2FF" };
 
 const nameOf = (u?: ChatUser | null) => {
   const full = [u?.first_name, u?.last_name].filter(Boolean).join(" ");
@@ -33,150 +74,313 @@ const nameOf = (u?: ChatUser | null) => {
 };
 
 const timeOf = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleString("fa-IR") : "";
+  iso ? new Date(iso).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }) : "";
 
-/** ادمین — چت زنده با کاربران (/admin/chats) */
+const AVATAR_COLORS = ["#F59E0B", "#10B981", "#3B82F6", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316", "#6366F1"];
+function avatarColor(seed: string): string {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "؟";
+  if (parts.length === 1) return parts[0].slice(0, 2);
+  return (parts[0][0] ?? "") + (parts[1][0] ?? "");
+}
+
+/**
+ * ادمین — چت زنده یکپارچه (/admin/chats)
+ * مکالمه کاربران سایت و پیام‌های همه پیام‌رسان‌ها در یک فهرست؛ پاسخ از همان‌جا به مسیر درست می‌رود.
+ */
 export function AdminChatsPanel() {
   const qc = useQueryClient();
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [text, setText] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const { data: chats = [], isLoading } = useQuery({
+  // ── فهرست‌ها: سایت + پیام‌رسان‌ها ──
+  const siteQ = useQuery({
     queryKey: ["admin-chats"],
     queryFn: async () =>
-      (await queryFetch<{ data: Conversation[] }>("/backend/admin/chats")).data ?? [],
+      (await queryFetch<{ data: SiteConversation[] }>("/backend/admin/chats")).data ?? [],
     refetchInterval: 30_000,
   });
 
-  const { data: thread } = useQuery({
-    queryKey: ["admin-chat", selected],
-    queryFn: () =>
-      queryFetch<{ data: ChatMsg[]; user?: ChatUser }>(
-        `/backend/admin/chats/${selected}`
-      ),
-    enabled: selected != null,
+  const msgQ = useQuery({
+    queryKey: ["messaging-conversations"],
+    queryFn: () => messagingApi.conversations({ per_page: 50 }),
     refetchInterval: 15_000,
   });
 
+  const entries = useMemo<Entry[]>(() => {
+    const list: Entry[] = [];
+    for (const c of msgQ.data?.data ?? []) {
+      const name = c.contact?.name?.trim() || (c.contact?.username ? `@${c.contact.username}` : `چت #${c.platform_chat_id}`);
+      list.push({
+        key: `msg-${c.id}`,
+        source: "messaging",
+        id: c.id,
+        name,
+        platform: c.channel?.platform ?? null,
+        last: c.last_message?.body ?? (c.last_message ? `[${c.last_message.type}]` : null),
+        at: c.last_message_at,
+        unread: c.unread_count,
+      });
+    }
+    for (const c of siteQ.data ?? []) {
+      list.push({
+        key: `site-${c.user_id}`,
+        source: "site",
+        id: c.user_id,
+        name: nameOf(c.user),
+        platform: null,
+        last: c.last_message ?? null,
+        at: c.last_at ?? null,
+        unread: c.unread,
+      });
+    }
+    return list.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+  }, [siteQ.data, msgQ.data]);
+
+  const selected = entries.find((e) => e.key === selectedKey) ?? null;
+  const sel = selected;
+
+  // ── رشته پیام‌ها از منبع انتخاب‌شده ──
+  const siteThread = useQuery({
+    queryKey: ["admin-chat", sel?.source === "site" ? sel.id : null],
+    queryFn: () => queryFetch<SiteThread>(`/backend/admin/chats/${sel && sel.source === "site" ? sel.id : 0}`),
+    enabled: sel?.source === "site",
+    refetchInterval: 15_000,
+  });
+
+  const msgThread = useQuery({
+    queryKey: ["messaging-thread", sel?.source === "messaging" ? sel.id : null],
+    queryFn: () => messagingApi.thread(sel && sel.source === "messaging" ? sel.id : 0),
+    enabled: sel?.source === "messaging",
+    refetchInterval: 10_000,
+  });
+
+  const bubbles = useMemo<BubbleItem[]>(() => {
+    if (!sel) return [];
+    if (sel.source === "site") {
+      return (siteThread.data?.data ?? []).map((m) => ({
+        key: `s-${m.id}`,
+        out: m.sender_role === "admin",
+        body: m.body,
+        at: m.created_at,
+        status: m.sender_role === "admin" ? "sent" : undefined,
+      }));
+    }
+    const msgs: MessagingMessage[] = msgThread.data?.data.messages ?? [];
+    return msgs.map((m) => ({
+      key: `m-${m.id}`,
+      out: m.direction === "outgoing",
+      body: m.body ?? `[${m.type}]`,
+      at: m.created_at,
+      status: m.status,
+      error: m.error,
+    }));
+  }, [sel, siteThread.data, msgThread.data]);
+
+  // اسکرول خودکار به آخرین پیام
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [bubbles.length, selectedKey]);
+
+  const {
+    ref: textareaRef,
+    dir: textareaDir,
+    rtlClass,
+    rtlListenerProps,
+    wrapOnChange,
+    wrapOnFocus,
+  } = useRtlTextField<HTMLTextAreaElement>("rtl", "rtl", text);
+
   const send = useMutation({
-    mutationFn: () =>
-      queryFetch(`/backend/admin/chats/${selected}`, {
-        method: "POST",
-        body: JSON.stringify({ body: text.trim() }),
-      }),
+    mutationFn: async () => {
+      if (!sel) return;
+      const body = text.trim();
+      if (sel.source === "site") {
+        await queryFetch(`/backend/admin/chats/${sel.id}`, {
+          method: "POST",
+          body: JSON.stringify({ body }),
+        });
+      } else {
+        await messagingApi.reply(sel.id, body);
+      }
+    },
     onSuccess: () => {
       setText("");
-      qc.invalidateQueries({ queryKey: ["admin-chat", selected] });
+      qc.invalidateQueries({ queryKey: ["admin-chat"] });
+      qc.invalidateQueries({ queryKey: ["messaging-thread"] });
       qc.invalidateQueries({ queryKey: ["admin-chats"] });
+      qc.invalidateQueries({ queryKey: ["messaging-conversations"] });
     },
   });
+
+  const submit = () => {
+    if (!text.trim() || !sel || send.isPending) return;
+    send.mutate();
+  };
 
   return (
     <div className="flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border-subtle bg-white p-3 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:border-white/10 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">چت زنده</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/admin/inbox"
-            className="h-9 rounded-xl bg-brand px-4 text-xs font-bold leading-9 text-white hover:bg-brand-dark"
-          >
-            پیام‌رسان‌ها
-          </Link>
-          <Link
-            href="/admin/inbox?tab=channels"
-            aria-label="تنظیمات اتصال پیام‌رسان‌ها"
-            title="تنظیمات اتصال پیام‌رسان‌ها"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-field text-ink-muted hover:text-ink dark:bg-white/10 dark:text-zinc-300 dark:hover:text-white"
-          >
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z" />
-            </svg>
-          </Link>
-        </div>
+        <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">چت زنده</h1>
+        <Link
+          href="/admin/inbox"
+          aria-label="تنظیمات اتصال پیام‌رسان‌ها"
+          title="تنظیمات اتصال پیام‌رسان‌ها"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-field text-ink-muted hover:text-ink dark:bg-white/10 dark:text-zinc-300 dark:hover:text-white"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z" />
+          </svg>
+        </Link>
       </div>
 
       <div className="flex min-h-[50vh] flex-1 flex-col overflow-hidden rounded-2xl border border-border-subtle lg:min-h-0 lg:flex-row dark:border-white/10">
-      {/* conversations */}
-      <div className="flex w-full shrink-0 flex-col border-b border-border-subtle lg:w-80 lg:border-b-0 lg:border-e dark:border-white/10">
-        <div className="max-h-[65vh] flex-1 overflow-y-auto p-2 lg:max-h-none lg:min-h-0">
-          {isLoading ? (
-            <div className="h-20 animate-pulse rounded-xl bg-surface-lavender/50" />
-          ) : chats.length === 0 ? (
-            <p className="p-4 text-center text-xs text-ink-muted">مکالمه‌ای وجود ندارد</p>
-          ) : (
-            chats.map((c) => (
-              <button
-                key={c.user_id}
-                onClick={() => setSelected(c.user_id)}
-                className={`mb-1 flex w-full flex-col gap-1 rounded-xl px-3 py-2 text-right transition-colors ${
-                  selected === c.user_id ? "bg-field" : "hover:bg-surface-muted"
-                }`}
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs font-bold text-ink">{nameOf(c.user)}</span>
-                  {c.unread > 0 && (
-                    <span className="badge-center rounded-full bg-danger px-1.5 py-0.5 text-[10px] font-bold text-white">
-                      {c.unread}
-                    </span>
-                  )}
-                </span>
-                <span className="truncate text-[11px] text-ink-muted">{c.last_message ?? "—"}</span>
-                <span className="num text-[10px] text-ink-faint">{timeOf(c.last_at)}</span>
-              </button>
-            ))
-          )}
-        </div>
-      </div>
-
-      {/* thread */}
-      <div className="flex min-h-[50vh] flex-1 flex-col lg:min-h-0">
-
-        <div className="flex-1 space-y-2 overflow-y-auto p-4">
-          {selected == null ? (
-            <p className="py-10 text-center text-xs text-ink-muted">از فهرست سمت راست انتخاب کنید</p>
-          ) : !thread?.data?.length ? (
-            <p className="py-10 text-center text-xs text-ink-muted">پیامی ندارد</p>
-          ) : (
-            thread.data.map((m) => (
-              <div
-                key={m.id}
-                className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-6 ${
-                  m.sender_role === "admin"
-                    ? "ms-auto bg-brand text-white"
-                    : "me-auto bg-surface-muted text-ink-secondary"
-                }`}
-              >
-                <p className="whitespace-pre-line">{m.body}</p>
-                <span className="num mt-1 block text-[10px] opacity-70">{timeOf(m.created_at)}</span>
+        {/* ── فهرست یکپارچه مکالمه‌ها ── */}
+        <div className="flex w-full shrink-0 flex-col border-b border-border-subtle lg:w-80 lg:border-b-0 lg:border-e dark:border-white/10">
+          <div className="max-h-[65vh] flex-1 overflow-y-auto p-2 lg:max-h-none lg:min-h-0">
+            {siteQ.isLoading || msgQ.isLoading ? (
+              <div className="space-y-2 p-2">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="h-14 animate-pulse rounded-xl bg-surface-lavender/50" />
+                ))}
               </div>
-            ))
-          )}
+            ) : entries.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-ink-muted">
+                <span className="text-3xl">📭</span>
+                <p className="text-xs">هنوز مکالمه‌ای وجود ندارد.</p>
+              </div>
+            ) : (
+              entries.map((e) => {
+                const p = platformOf(e.platform);
+                return (
+                  <button
+                    key={e.key}
+                    type="button"
+                    onClick={() => setSelectedKey(e.key)}
+                    className={`mb-1 flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-right transition-colors ${
+                      selectedKey === e.key ? "bg-field" : "hover:bg-surface-muted"
+                    }`}
+                  >
+                    <span
+                      className="badge-center h-9 w-9 shrink-0 rounded-full text-xs font-bold text-white"
+                      style={{ backgroundColor: avatarColor(e.name) }}
+                    >
+                      {initials(e.name)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="truncate text-xs font-bold text-ink">{e.name}</span>
+                        <span className="num shrink-0 text-[10px] text-ink-faint">{timeOf(e.at)}</span>
+                      </span>
+                      <span className="mt-0.5 flex items-center justify-between gap-2">
+                        <span className="truncate text-[11px] text-ink-muted">{e.last ?? "—"}</span>
+                        {e.unread > 0 && (
+                          <span className="badge-center min-w-4 rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                            {e.unread}
+                          </span>
+                        )}
+                      </span>
+                      <span
+                        className="mt-1 inline-block rounded px-1 text-[9px]"
+                        style={{ color: p.color, backgroundColor: p.bg }}
+                      >
+                        {p.label}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
         </div>
 
-        <div className="flex gap-2 border-t border-border-subtle dark:border-white/10 p-3">
-          <input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && text.trim() && selected != null) send.mutate();
-            }}
-            disabled={selected == null}
-            placeholder="پاسخ ادمین…"
-            className="h-10 flex-1 rounded-xl bg-field px-3 text-sm outline-none disabled:opacity-60"
-          />
-          <button
-            onClick={() => send.mutate()}
-            disabled={selected == null || send.isPending || !text.trim()}
-            className="h-10 rounded-xl bg-brand px-5 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-60"
-          >
-            {send.isPending ? "…" : "ارسال"}
-          </button>
+        {/* ── پنجره مکالمه ── */}
+        <div className="flex min-h-[50vh] flex-1 flex-col lg:min-h-0">
+          {sel == null ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 text-ink-muted">
+              <span className="text-4xl">💬</span>
+              <p className="text-xs">یک مکالمه را از فهرست انتخاب کنید</p>
+            </div>
+          ) : (
+            <>
+              <div ref={listRef} className="messaging-thread flex-1 space-y-1.5 overflow-y-auto p-4">
+                {bubbles.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-ink-muted">این مکالمه پیامی ندارد.</p>
+                ) : (
+                  bubbles.map((b) => (
+                    <div key={b.key} className={`flex ${b.out ? "justify-end" : "justify-start"}`}>
+                      <div
+                        className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-6 shadow-sm sm:max-w-[70%] ${
+                          b.out
+                            ? `rounded-tl-sm ${b.status === "failed" ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : "bg-brand text-white"}`
+                            : "rounded-tr-sm bg-white text-ink-secondary dark:bg-zinc-800 dark:text-zinc-200"
+                        }`}
+                      >
+                        <p className="whitespace-pre-line break-words">{b.body}</p>
+                        <span
+                          className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
+                            b.out && b.status !== "failed" ? "text-white/70" : "text-ink-faint"
+                          }`}
+                        >
+                          <span className="num">{timeOf(b.at)}</span>
+                          {b.out && b.status && (
+                            <span title={b.error ?? undefined}>
+                              {b.status === "sent" ? "✓✓" : b.status === "failed" ? "⚠" : "🕓"}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="border-t border-border-subtle p-2.5 dark:border-white/10">
+                <div className="flex items-end gap-2">
+                  <textarea
+                    ref={textareaRef}
+                    dir={textareaDir}
+                    rows={1}
+                    value={text}
+                    placeholder="پاسخ خود را بنویسید…"
+                    onChange={wrapOnChange((e) => setText(e.target.value))}
+                    onFocus={wrapOnFocus()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        submit();
+                      }
+                    }}
+                    className={`max-h-28 min-h-10 flex-1 resize-none rounded-xl bg-field px-3 py-2.5 text-sm text-ink outline-none ${rtlClass}`}
+                    {...rtlListenerProps}
+                  />
+                  <button
+                    type="button"
+                    onClick={submit}
+                    disabled={!text.trim() || send.isPending}
+                    aria-label="ارسال"
+                    className="badge-center h-10 w-10 shrink-0 rounded-full bg-brand text-white hover:bg-brand-dark disabled:opacity-50"
+                  >
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden>
+                      <path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z" />
+                    </svg>
+                  </button>
+                </div>
+                {send.isError && (
+                  <p className="mt-1.5 px-1 text-[11px] text-danger">{(send.error as Error).message}</p>
+                )}
+              </div>
+            </>
+          )}
         </div>
-        {send.isError && <p className="px-3 pb-3 text-xs text-danger">ارسال نشد — دوباره تلاش کنید</p>}
-      </div>
       </div>
     </div>
   );
