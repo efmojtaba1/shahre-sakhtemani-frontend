@@ -5,8 +5,8 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 /**
  * پیکر رنگ مشترک ادیتور مقاله: به‌جای دیالوگ بومی `input[type=color]` که هر مرورگر
  * شکل خودش را دارد (فایرفاکس کامل، کروم ساده)، همین پالت در همهٔ مرورگرها باز می‌شود:
- * ناحیهٔ اشباع/روشنایی، نوار هوی، فیلد کد رنگ، رنگ‌های آماده و قطره‌چکان (اگر مرورگر
- * EyeDropper داشته باشد).
+ * ناحیهٔ اشباع/روشنایی، نوار هوی، فیلد کد رنگ، رنگ‌های آماده و قطره‌چکان.
+ * قطره‌چکان حالت سمپل خودمان است (نه EyeDropper بومی) تا کرسر موس هم قطره‌چکان شود.
  */
 
 /** رنگ‌های آمادهٔ پالت — ردیف اول خنثی/پایه، بعدی رنگ‌های سایت */
@@ -63,7 +63,48 @@ function hsvToHex({ h, s, v }: Hsv): string {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
-type EyeDropperConstructor = new () => { open: () => Promise<{ sRGBHex: string }> };
+/** آیکون قطره‌چکان به‌عنوان کرسر موس (هات‌اسپات روی نوک قطره‌چکان: ۲، ۲۲) */
+const EYE_DROPPER_SVG = [
+  '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">',
+  '<g stroke="#fff" stroke-width="4">',
+  '<path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/>',
+  '<path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/>',
+  "</g>",
+  '<g stroke="#111" stroke-width="2">',
+  '<path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/>',
+  '<path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/>',
+  "</g>",
+  "</svg>",
+].join("");
+const EYE_DROPPER_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(EYE_DROPPER_SVG)}") 2 22, crosshair`;
+
+type Rgba = { r: number; g: number; b: number; a: number };
+
+let colorProbe: HTMLCanvasElement | null = null;
+
+/**
+ * هر رنگ CSS (rgb، oklab، oklch، نام رنگ و ...) را با canvas به rgba نرمال می‌کند؛
+ * مرورگرهای جدید رنگ Tailwind را به شکل oklab برمی‌گردانند و پارس متنی کافی نیست.
+ */
+function parseCssColor(value: string): Rgba | null {
+  if (typeof document === "undefined") return null;
+  colorProbe ??= Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
+  const ctx = colorProbe.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  const sentinel = "#010203";
+  ctx.fillStyle = sentinel;
+  ctx.fillStyle = value;
+  if (ctx.fillStyle === sentinel) return null; // رنگ نامعتبر
+  ctx.clearRect(0, 0, 1, 1);
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+  return { r, g, b, a: a / 255 };
+}
+
+function rgbaToHex({ r, g, b }: Rgba): string {
+  const channel = (value: number) => Math.round(value).toString(16).padStart(2, "0");
+  return `#${channel(r)}${channel(g)}${channel(b)}`;
+}
 
 const TRIGGER_CLASS =
   "relative flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 hover:bg-gray-200 hover:text-orange-500 disabled:hover:bg-transparent disabled:hover:text-zinc-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 dark:disabled:hover:text-gray-300";
@@ -73,16 +114,22 @@ export function ColorField({
   onChange,
   title,
   disabled = false,
+  sample = "background",
   children,
 }: {
   value: string;
   onChange: (hex: string) => void;
   title: string;
   disabled?: boolean;
+  /** قطره‌چکان چه چیزی را بردارد: پس‌زمینهٔ عنصر زیر موس یا رنگ متنش */
+  sample?: "background" | "text";
   /** آیکون دکمهٔ بازکنندهٔ پالت */
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const pickingRef = useRef(false);
+  const stopPickingRef = useRef<(() => void) | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value));
   const [hexDraft, setHexDraft] = useState(value);
@@ -92,6 +139,7 @@ export function ColorField({
   const hueRef = useRef<HTMLDivElement>(null);
 
   const close = useCallback(() => {
+    stopPickingRef.current?.();
     setOpen(false);
     setPos(null);
   }, []);
@@ -123,6 +171,8 @@ export function ColorField({
   useEffect(() => {
     if (!open) return;
     const handlePointerDown = (event: PointerEvent) => {
+      // کلیک سمپل قطره‌چکان نباید پنل را ببندد
+      if (pickingRef.current) return;
       const target = event.target as Node;
       if (popoverRef.current?.contains(target) || anchorRef.current?.contains(target)) return;
       close();
@@ -146,6 +196,9 @@ export function ColorField({
       window.removeEventListener("resize", close);
     };
   }, [open, close]);
+
+  // اگر کامپوننت در حال سمپل از صفحه برود کرسر و لیسنرها پاک شوند
+  useEffect(() => () => stopPickingRef.current?.(), []);
 
   /** هر تغییر همان لحظه اعمال می‌شود (مثل پیکر بومی مرورگر) */
   const apply = (next: Hsv) => {
@@ -172,10 +225,100 @@ export function ColorField({
     apply({ ...hsv, h });
   };
 
-  const eyeDropper =
-    typeof window !== "undefined"
-      ? (window as unknown as { EyeDropper?: EyeDropperConstructor }).EyeDropper
-      : undefined;
+  /** رنگ زیر نقطهٔ کلیک: لایه‌های پس‌زمینه روی هم چیده می‌شوند یا رنگ متن برداشته می‌شود */
+  const sampleAt = (clientX: number, clientY: number): string | null => {
+    const target = document.elementFromPoint(clientX, clientY);
+    if (!target) return null;
+    if (sample === "text") {
+      const textColor = parseCssColor(getComputedStyle(target).color);
+      return textColor ? rgbaToHex(textColor) : null;
+    }
+    const layers: Rgba[] = [];
+    for (let node: Element | null = target; node; node = node.parentElement) {
+      const layer = parseCssColor(getComputedStyle(node).backgroundColor);
+      if (!layer || layer.a === 0) continue;
+      layers.push(layer);
+      if (layer.a >= 1) break;
+    }
+    if (layers.length === 0) {
+      const textColor = parseCssColor(getComputedStyle(target).color);
+      return textColor ? rgbaToHex(textColor) : null;
+    }
+    // از پایین‌ترین لایه به بالا ترکیب (source-over) تا رنگ دیده‌شده به دست آید
+    let composed = { r: 255, g: 255, b: 255 };
+    for (let index = layers.length - 1; index >= 0; index -= 1) {
+      const layer = layers[index];
+      composed = {
+        r: layer.r * layer.a + composed.r * (1 - layer.a),
+        g: layer.g * layer.a + composed.g * (1 - layer.a),
+        b: layer.b * layer.a + composed.b * (1 - layer.a),
+      };
+    }
+    return rgbaToHex({ ...composed, a: 1 });
+  };
+
+  /** حالت سمپل: کرسر کل صفحه قطره‌چکان می‌شود؛ کلیک بعدی رنگ را برمی‌دارد و Escape لغو می‌کند */
+  const startPicking = () => {
+    if (pickingRef.current || disabled) return;
+    pickingRef.current = true;
+    setPicking(true);
+    const cursorStyle = document.createElement("style");
+    cursorStyle.textContent = `*, *::before, *::after { cursor: ${EYE_DROPPER_CURSOR} !important; }`;
+    document.head.appendChild(cursorStyle);
+
+    let clickSuppressor: ((event: MouseEvent) => void) | null = null;
+    let suppressorTimer: number | null = null;
+
+    const stop = () => {
+      pickingRef.current = false;
+      setPicking(false);
+      cursorStyle.remove();
+      window.removeEventListener("pointerdown", handlePointerDown, true);
+      window.removeEventListener("keydown", handleKeyDown, true);
+      if (suppressorTimer !== null) window.clearTimeout(suppressorTimer);
+      if (clickSuppressor) window.removeEventListener("click", clickSuppressor, true);
+      clickSuppressor = null;
+      suppressorTimer = null;
+      stopPickingRef.current = null;
+    };
+
+    // کلیک سمپل نباید روی دکمه/لینک زیرش هم اجرا شود
+    const suppressNextClick = () => {
+      clickSuppressor = (event: MouseEvent) => {
+        event.preventDefault();
+        event.stopPropagation();
+      };
+      window.addEventListener("click", clickSuppressor, true);
+      suppressorTimer = window.setTimeout(() => {
+        if (clickSuppressor) window.removeEventListener("click", clickSuppressor, true);
+        clickSuppressor = null;
+      }, 400);
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (popoverRef.current?.contains(event.target as Node)) {
+        stop();
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      const hex = sampleAt(event.clientX, event.clientY);
+      stop();
+      suppressNextClick();
+      if (hex) apply(hexToHsv(hex));
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      stop();
+    };
+
+    window.addEventListener("pointerdown", handlePointerDown, true);
+    window.addEventListener("keydown", handleKeyDown, true);
+    stopPickingRef.current = stop;
+  };
 
   return (
     <>
@@ -274,29 +417,20 @@ export function ColorField({
               }}
               className="h-6 min-w-0 flex-1 rounded border border-gray-200 bg-transparent px-1.5 text-center font-mono text-[11px] font-semibold text-zinc-600 dark:border-white/10 dark:text-gray-300"
             />
-            {eyeDropper && (
-              <button
-                type="button"
-                title="برداشتن رنگ از صفحه"
-                aria-label="برداشتن رنگ از صفحه"
-                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300"
-                onClick={async () => {
-                  try {
-                    const result = await new eyeDropper().open();
-                    const normalized = normalizeHex(result.sRGBHex);
-                    if (normalized) apply(hexToHsv(normalized));
-                  } catch {
-                    // کاربر قطره‌چکان را لغو کرد
-                  }
-                }}
-              >
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="m2 22 1-1h3l9-9" />
-                  <path d="M3 21v-3l9-9" />
-                  <path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z" />
-                </svg>
-              </button>
-            )}
+            <button
+              type="button"
+              title="برداشتن رنگ از صفحه"
+              aria-label="برداشتن رنگ از صفحه"
+              aria-pressed={picking}
+              className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded text-zinc-500 hover:bg-gray-200 hover:text-orange-500 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-orange-300 ${picking ? "bg-orange-100 text-orange-500 dark:bg-white/10 dark:text-orange-300" : ""}`}
+              onClick={startPicking}
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m2 22 1-1h3l9-9" />
+                <path d="M3 21v-3l9-9" />
+                <path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z" />
+              </svg>
+            </button>
           </div>
           <div className="grid grid-cols-5 gap-1">
             {COLOR_PRESETS.map((preset) => (

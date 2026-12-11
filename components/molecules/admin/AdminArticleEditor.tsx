@@ -18,6 +18,7 @@ import { CellSelection, TableMap, cellAround, columnResizingPluginKey } from "@t
 import { type EditorView } from "@tiptap/pm/view";
 import { articleMarkdownToHtml, isArticleHtml, mergeInlineCodeLines } from "@/lib/article-content";
 import { Icon } from "@/components/atoms/Icon";
+import { ScrollAreaScrollbarRail } from "@/components/atoms/ScrollAreaScrollbarRail";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { EditorIcon } from "./ArticleEditorIcons";
 import { attachCornerResize } from "./article-editor/resize";
@@ -1252,6 +1253,7 @@ export function AdminArticleEditor({
             />
             <ColorField
               title="رنگ متن"
+              sample="text"
               value={(editor.getAttributes("textStyle").color as string) ?? "#303042"}
               onChange={(hex) => editor.chain().focus().setColor(hex).run()}
             >
@@ -1775,9 +1777,16 @@ export function AdminArticleEditor({
           </ToolbarGroup>
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-zinc-800 dark:text-white">
-        <EditorContent editor={editor} className="h-full" />
-      </div>
+      <ScrollAreaScrollbarRail className="min-h-0 flex-1">
+        {(scrollRef) => (
+          <div
+            ref={scrollRef}
+            className="no-scrollbar min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+          >
+            <EditorContent editor={editor} className="h-full" />
+          </div>
+        )}
+      </ScrollAreaScrollbarRail>
       {showTableModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
