@@ -58,3 +58,19 @@ export function sanitizeCartItems(items: unknown): CartLineItem[] {
   }
   return out;
 }
+
+/**
+ * ساخت lineId یکتا (از storage به normalize منتقل شد تا import cycle سبد شکسته شود)
+ */
+export function buildCartLineId(
+  productId: number,
+  attributes?: Record<string, number>
+): string {
+  const attrKey = attributes
+    ? Object.entries(attributes)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => `${k}:${v}`)
+        .join("|")
+    : "";
+  return `${productId}${attrKey ? `-${attrKey}` : ""}`;
+}

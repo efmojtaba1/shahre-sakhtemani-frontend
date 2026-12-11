@@ -71,22 +71,6 @@ export function clearCartGuestDirty(): void {
 }
 
 /**
- * ساخت lineId یکتا
- */
-export function buildCartLineId(
-  productId: number,
-  attributes?: Record<string, number>
-): string {
-  const attrKey = attributes
-    ? Object.entries(attributes)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([k, v]) => `${k}:${v}`)
-        .join("|")
-    : "";
-  return `${productId}${attrKey ? `-${attrKey}` : ""}`;
-}
-
-/**
  * پاک‌سازی کامل سبد محلی — برای خروج کاربر یا اتمام سفارش.
  * سبد سرور دست‌نخورده می‌ماند؛ این تابع فقط دادهٔ محلی را پاک می‌کند.
  */

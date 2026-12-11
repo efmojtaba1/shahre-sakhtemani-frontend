@@ -1,5 +1,5 @@
 import { normalizeCartQuantity } from "@/lib/cart/normalize";
-import { buildCartLineId } from "@/lib/cart/storage";
+import { buildCartLineId } from "@/lib/cart/normalize";
 import type { CartLineItem } from "@/types/cart-client";
 
 export type CartLineMatchInput = {
