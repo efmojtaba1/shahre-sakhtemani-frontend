@@ -321,6 +321,37 @@ export function useUpdateCategory() {
   });
 }
 
+export function useUpdatePackagingType() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: number;
+      body: { name?: string; is_active?: boolean; sort_order?: number };
+    }) =>
+      adminWrite<{ data: MockPackagingType }>(
+        `/backend/admin/packaging-types/${id}`,
+        { method: "PATCH", body: JSON.stringify(body) }
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "packagingTypes"] });
+    },
+  });
+}
+
+export function useDeletePackagingType() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      adminWrite(`/backend/admin/packaging-types/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "packagingTypes"] });
+    },
+  });
+}
+
 export function useCreatePackagingType() {
   const qc = useQueryClient();
   return useMutation({

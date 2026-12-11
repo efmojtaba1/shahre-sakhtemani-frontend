@@ -40,6 +40,8 @@ import {
   useCategoryCatalogConfig,
   useAdminPackagingTypes,
   useCreatePackagingType,
+  useUpdatePackagingType,
+  useDeletePackagingType,
 } from "@/hooks/queries/use-admin-catalog-crud";
 import { useSelectableShippingMethods } from "@/hooks/queries/use-admin-shipping";
 import { useIsMobileView } from "@/hooks/use-is-mobile-view";
@@ -219,6 +221,8 @@ export function AdminProductForm({
   const { data: selectableMethods = [] } = useSelectableShippingMethods();
   const { data: packagingTypes = [] } = useAdminPackagingTypes();
   const createPackagingType = useCreatePackagingType();
+  const updatePackagingType = useUpdatePackagingType();
+  const deletePackagingType = useDeletePackagingType();
   const catalogFormLocked =
     !isEdit && (readinessLoading || !readiness?.ready);
   const { data: fetchedProduct, isLoading: productLoading } = useAdminProduct(
@@ -282,6 +286,10 @@ export function AdminProductForm({
   /** نام بسته‌بندی جدید در حال وارد شدن */
   const [newPackagingName, setNewPackagingName] = useState("");
   const [packagingModalOpen, setPackagingModalOpen] = useState(false);
+  /** ویرایش/حذف نوع بسته‌بندی از داخل همان مودال */
+  const [editingPackagingId, setEditingPackagingId] = useState<number | null>(null);
+  const [editingPackagingName, setEditingPackagingName] = useState("");
+  const [deletingPackagingId, setDeletingPackagingId] = useState<number | null>(null);
   // قوانین ارسالِ قابل انتخاب (از فرم «قوانین ارسال»)
   // شناسه روش‌های ارسال انتخاب‌شده (shipping_methods.id — نه قوانین مسیر)
   const [shippingRuleIds, setShippingRuleIds] = useState<number[]>(
@@ -967,6 +975,31 @@ export function AdminProductForm({
         },
       }
     );
+  }
+
+  /** ذخیرهٔ نام جدید نوع بسته‌بندی در حالت ویرایش */
+  function submitPackagingEdit() {
+    const name = editingPackagingName.trim();
+    if (editingPackagingId === null || !name) return;
+    updatePackagingType.mutate(
+      { id: editingPackagingId, body: { name } },
+      {
+        onSuccess: () => {
+          setEditingPackagingId(null);
+          setEditingPackagingName("");
+        },
+      }
+    );
+  }
+
+  /** حذف نوع بسته‌بندی و پاک کردن آن از انتخاب‌های محصول */
+  function submitPackagingDelete(id: number) {
+    deletePackagingType.mutate(id, {
+      onSuccess: () => {
+        setPackagingIds((prev) => prev.filter((pid) => pid !== id));
+        setDeletingPackagingId(null);
+      },
+    });
   }
 
   function selectIranShipping() {
@@ -2032,6 +2065,8 @@ export function AdminProductForm({
                         type="button"
                         onClick={() => {
                           setNewPackagingName("");
+                          setEditingPackagingId(null);
+                          setDeletingPackagingId(null);
                           setPackagingModalOpen(true);
                         }}
                         title={t("admin.catalog.addPackaging")}
@@ -2389,6 +2424,114 @@ export function AdminProductForm({
                 </button>
               </div>
             </form>
+
+            <div className="mt-5 border-t border-gray-100 pt-4 dark:border-white/10">
+              <p className="mb-2 text-xs font-dana text-gray-500 dark:text-gray-400">
+                {t("admin.catalog.packagingManageExisting")}
+              </p>
+              {packagingTypes.length === 0 ? (
+                <p className="text-xs font-dana text-gray-400 dark:text-gray-500">
+                  {t("common.noData")}
+                </p>
+              ) : (
+                <ul className="max-h-44 space-y-1.5 overflow-y-auto">
+                  {packagingTypes.map((pkg) => (
+                    <li
+                      key={pkg.id}
+                      className="flex items-center gap-2 rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-white/5"
+                    >
+                      {editingPackagingId === pkg.id ? (
+                        <>
+                          <input
+                            value={editingPackagingName}
+                            onChange={(e) => setEditingPackagingName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                submitPackagingEdit();
+                              }
+                            }}
+                            autoFocus
+                            className="h-8 min-w-0 flex-1 rounded-md border border-orange-200 bg-white px-2 text-sm font-dana text-zinc-700 outline-none dark:border-orange-500/40 dark:bg-zinc-800 dark:text-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={submitPackagingEdit}
+                            disabled={!editingPackagingName.trim() || updatePackagingType.isPending}
+                            className="shrink-0 text-xs font-dana-demibold text-green-600 disabled:opacity-40"
+                          >
+                            {t("common.save")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingPackagingId(null)}
+                            aria-label={t("common.cancel")}
+                            className="shrink-0 text-gray-400 hover:text-gray-600"
+                          >
+                            <Icon name="x-mark" className="h-4 w-4" />
+                          </button>
+                        </>
+                      ) : deletingPackagingId === pkg.id ? (
+                        <>
+                          <span className="min-w-0 flex-1 truncate text-xs font-dana text-red-500">
+                            {t("admin.catalog.packagingDeleteConfirm")}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => submitPackagingDelete(pkg.id)}
+                            disabled={deletePackagingType.isPending}
+                            className="shrink-0 text-xs font-dana-demibold text-red-500 disabled:opacity-40"
+                          >
+                            {t("common.confirm")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingPackagingId(null)}
+                            className="shrink-0 text-xs font-dana text-gray-400 hover:text-gray-600"
+                          >
+                            {t("common.cancel")}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <span className="min-w-0 flex-1 truncate text-sm font-dana text-zinc-700 dark:text-zinc-200">
+                            {pkg.name}
+                            {!pkg.is_active && (
+                              <span className="ms-1 text-[10px] text-gray-400">
+                                ({t("admin.catalog.packagingInactive")})
+                              </span>
+                            )}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPackagingId(pkg.id);
+                              setEditingPackagingName(pkg.name);
+                              setDeletingPackagingId(null);
+                            }}
+                            aria-label={t("common.edit")}
+                            className="shrink-0 text-gray-400 hover:text-orange-500"
+                          >
+                            <Icon name="pencil-square" className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeletingPackagingId(pkg.id);
+                              setEditingPackagingId(null);
+                            }}
+                            aria-label={t("common.delete")}
+                            className="shrink-0 text-gray-400 hover:text-red-500"
+                          >
+                            <Icon name="trash" className="h-4 w-4" />
+                          </button>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         </div>
       ) : null}
