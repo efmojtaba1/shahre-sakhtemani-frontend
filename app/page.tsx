@@ -66,7 +66,25 @@ export default async function HomePage() {
   const middleBanners = banners.filter((b) => b.type === "middle_promo");
   const footerBanners = banners.filter((b) => b.type === "footer_banner");
   const fetched = ((res as { data?: Product[] })?.data ?? (res as Product[])) ?? [];
-  const products: Product[] = fetched;
+  // فقط فیلدهای مصرفی ProductCardHome به کلاینت سریالایز می‌شود (≈۲۴KB کمتر در RSC payload)
+  const products: Product[] = fetched.map((p) => ({
+    id: p.id,
+    title: p.title,
+    slug: p.slug,
+    brand: p.brand,
+    price: p.price,
+    final_price: p.final_price,
+    discount_percent: p.discount_percent,
+    rating: p.rating,
+    in_stock: p.in_stock,
+    image: p.image,
+    main_image: p.main_image,
+    default_variation_id: p.default_variation_id,
+    type: p.type,
+    barcode: p.barcode,
+    wholesale_steps: p.wholesale_steps,
+    is_credit_sale: p.is_credit_sale,
+  }));
   const railCategories = (cats?.data ?? [])
     .filter((c) => c.slug && c.name)
     .map((c) => ({ id: c.id, name: c.name as string, slug: c.slug as string }));
