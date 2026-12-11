@@ -36,6 +36,8 @@ const csp = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // هدر X-Powered-By: Next.js را حذف می‌کند (افشای کمتر)
+  poweredByHeader: false,
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "**.shahrsakhtemani.ir" },
