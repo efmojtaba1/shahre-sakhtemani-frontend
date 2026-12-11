@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AxiosError } from "axios";
 import { api } from "@/lib/api/client";
 import { AuthSheet, Field } from "@/components/auth/AuthKit";
+import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
 
 /**
  * new-reciver per Figma: تحویل‌گیرنده modal —
@@ -18,11 +19,11 @@ export default function NewReceiverPage() {
   const [error, setError] = useState<string | null>(null);
 
   const save = async () => {
-    if (!name.trim() || !/^09\d{9}$/.test(phone)) {
+    if (!name.trim() || !isValidIranMobile(phone)) {
       setError("نام و شماره همراه معتبر وارد کنید");
       return;
     }
-    if (phoneTwo && !/^0[1-9]\d{9}$/.test(phoneTwo) && !/^09\d{9}$/.test(phoneTwo)) {
+    if (phoneTwo && !/^0[1-9]\d{9}$/.test(phoneTwo) && !isValidIranMobile(phoneTwo)) {
       setError("شماره تماس دوم معتبر نیست");
       return;
     }
@@ -30,7 +31,7 @@ export default function NewReceiverPage() {
       await api.post("/user/addresses", {
         title: name.trim(),
         transferee_name: name.trim(),
-        transferee_mobile: phone,
+        transferee_mobile: normalizeIranMobile(phone),
         transferee_phone_two: phoneTwo || undefined,
       });
       router.back();

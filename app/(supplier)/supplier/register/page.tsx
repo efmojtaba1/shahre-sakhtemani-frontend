@@ -7,6 +7,7 @@ import { api } from "@/lib/api/client";
 import { useImageUpload } from "@/lib/upload/prepare-image";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
 
 /**
  * درخواست همکاری فروشندگان — ریدیزاین یکپارچه با هدر سایت.
@@ -34,14 +35,14 @@ export default function SupplierRegisterPage() {
   const docFile = docUpload.file;
 
   const submit = async () => {
-    if (!shopName.trim() || !/^09\d{9}$/.test(phone) || !/^\d{10}$/.test(nationalId) || address.trim().length < 15 || !docFile) {
+    if (!shopName.trim() || !isValidIranMobile(phone) || !/^\d{10}$/.test(nationalId) || address.trim().length < 15 || !docFile) {
       setError("نام فروشگاه، موبایل، کد ملی ۱۰ رقمی، آدرس (حداقل ۱۵ حرف) و مدارک الزامی است");
       return;
     }
     try {
       const fd = new FormData();
       fd.append("national_id", nationalId);
-      fd.append("business_phone", phone);
+      fd.append("business_phone", normalizeIranMobile(phone));
       fd.append("address", address);
       fd.append("fa[shop_name]", shopName);
       if (docFile) fd.append("document_file", docFile);

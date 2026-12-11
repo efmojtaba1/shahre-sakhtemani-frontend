@@ -31,6 +31,7 @@ import {
   ADMIN_USER_PANEL_CLASS,
   ADMIN_USER_SECONDARY_ACTION_CLASS,
 } from "@/lib/admin-user-panel-layout";
+import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
 
 const NATIONAL_DOC_LABEL = "کارت ملی";
 const BUSINESS_DOC_LABEL = "مجوز کسب‌وکار";
@@ -150,6 +151,8 @@ export function AdminSupplierCreatePanel({
     }
     if (!mobile.trim()) {
       errors.mobile = t("checkout.validation.mobileRequired");
+    } else if (!isValidIranMobile(mobile)) {
+      errors.mobile = t("admin.posIranianMobileInvalid");
     }
     if (!email.trim()) {
       errors.email = t("admin.validation.emailRequired");
@@ -187,7 +190,7 @@ export function AdminSupplierCreatePanel({
       full_name: fullName.trim(),
       national_id: nationalId.trim(),
       shop_name: shopName.trim(),
-      mobile: mobile.trim(),
+      mobile: normalizeIranMobile(mobile),
       email: email.trim(),
       cooperation_role_id: cooperationRoleId!,
       cooperation_role_label: selectedCooperationRole!.name,

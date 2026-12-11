@@ -7,6 +7,7 @@ import { authApi } from "@/lib/api/auth";
 import { markAuthed, toApiError } from "@/lib/api/client";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
+import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
 
 type Step = "method" | "details" | "otp";
 
@@ -77,6 +78,10 @@ function RegisterPageInner() {
   };
 
   const sendOtp = async () => {
+    if (tab === "mobile" && !isValidIranMobile(phone)) {
+      setError("شماره موبایل معتبر نیست");
+      return;
+    }
     if (!name.trim() || !family.trim()) {
       setError("لطفا نام و نام خانوادگی خود را وارد کنید");
       return;
@@ -86,7 +91,7 @@ function RegisterPageInner() {
     try {
       // real API: login-mobile / register-email → returns { token } for verify step
       const res = tab === "mobile"
-        ? await authApi.loginWithMobile(phone)
+        ? await authApi.loginWithMobile(normalizeIranMobile(phone))
         : await authApi.registerOrResetWithEmail({
             email,
             password,
@@ -176,7 +181,16 @@ function RegisterPageInner() {
 
           {error && <p className="text-sm text-danger">{error}</p>}
 
-          <PrimaryButton onClick={() => setStep("details")} disabled={tab === "mobile" ? !phone : !email}>
+          <PrimaryButton
+            onClick={() => {
+              if (tab === "mobile" && !isValidIranMobile(phone)) {
+                setError("شماره موبایل معتبر نیست");
+                return;
+              }
+              setStep("details");
+            }}
+            disabled={tab === "mobile" ? !phone : !email}
+          >
             ادامه
           </PrimaryButton>
 

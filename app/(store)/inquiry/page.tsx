@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthSheet, Field, PrimaryButton } from "@/components/auth/AuthKit";
+import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
 
 /**
  * استعلام قیمت per UX doc (lines 150-168):
@@ -23,7 +24,7 @@ export default function InquiryPage() {
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
-    if (!product.trim() || !/^09\d{9}$/.test(phone)) {
+    if (!product.trim() || !isValidIranMobile(phone)) {
       setError("نام کالا و شماره همراه معتبر را وارد کنید");
       return;
     }
@@ -36,7 +37,7 @@ export default function InquiryPage() {
         headers: { "Content-Type": "application/json; charset=utf-8", Accept: "application/json" },
         body: JSON.stringify({
           sale_type: saleType, product, spec: spec || undefined,
-          qty: qty || undefined, unit, name, phone,
+          qty: qty || undefined, unit, name, phone: normalizeIranMobile(phone),
         }),
       });
       if (!res.ok) throw new Error();

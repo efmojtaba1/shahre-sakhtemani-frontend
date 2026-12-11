@@ -82,6 +82,7 @@ import {
   PosSaleTypeInner,
   PosSummaryInner,
 } from "./admin-pos/PosFormSections";
+import { isValidIranMobile } from "@/lib/auth/validation";
 
 
 /**
@@ -1049,7 +1050,7 @@ export function AdminPosPanel() {
     const name = customer.name.trim();
     if (!name || name === guestCustomerLabel) return;
     const phone = customer.phone.trim();
-    if (!/^09\d{9}$/.test(phone)) return;
+    if (!isValidIranMobile(phone)) return;
     void queryClient
       .fetchQuery({
         queryKey: queryKeys.admin.posCustomers(phone),
@@ -1629,7 +1630,7 @@ export function AdminPosPanel() {
       locale === "fa" &&
       phoneEditable &&
       customer.phone.trim() &&
-      !/^09\d{9}$/.test(customer.phone.trim())
+      !isValidIranMobile(customer.phone.trim())
     ) {
       toast.error(t("admin.posIranianMobileInvalid"));
       return;

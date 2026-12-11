@@ -11,6 +11,7 @@ import type {
   PosCreateSalePayload,
   PosPaymentMethod,
 } from "@/types/pos";
+import { isValidIranMobile } from "@/lib/auth/validation";
 
 function invalidatePosCustomerWallet(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -132,7 +133,7 @@ export async function findPosCustomerByPhone(
   phone: string
 ): Promise<PosCustomerSearchResult | null> {
   const normalized = normalizeMobileDigits(phone);
-  if (!/^09\d{9}$/.test(normalized)) return null;
+  if (!isValidIranMobile(normalized)) return null;
   const results = await fetchPosCustomers(phone);
   return (
     results.find((c) => normalizeMobileDigits(c.mobile) === normalized) ?? null

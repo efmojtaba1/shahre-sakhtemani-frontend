@@ -7,6 +7,7 @@ import { AccountShell } from "@/features/account/AccountShell";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
 import { formatPrice } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
+import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
 
 /**
  * لینک پرداخت per UX doc (line 94-96) + figma «pay-link»/«send-pay-link» frames:
@@ -43,7 +44,7 @@ export default function PayLinkPage() {
   const links: PayLink[] = data?.data ?? [];
 
   const create = async () => {
-    if (!amount || !name.trim() || !/^09\d{9}$/.test(phone)) {
+    if (!amount || !name.trim() || !isValidIranMobile(phone)) {
       setError("مبلغ، نام و شماره همراه معتبر الزامی است");
       return;
     }
@@ -52,7 +53,7 @@ export default function PayLinkPage() {
       await api.post("/user/pay-links", {
         amount: Number(amount.replace(/,/g, "")),
         debtor_name: name,
-        debtor_phone: phone,
+        debtor_phone: normalizeIranMobile(phone),
         note: note || undefined,
       });
       qc.invalidateQueries({ queryKey: ["pay-links"] });

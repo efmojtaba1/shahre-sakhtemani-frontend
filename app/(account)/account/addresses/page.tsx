@@ -8,6 +8,7 @@ import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
 import type { ProvinceCityValue } from "@/lib/iran-locations/types";
 import { api, toApiError } from "@/lib/api/client";
 import { findCityById, findProvinceById } from "@/lib/iran-locations";
+import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
 
 /**
  * Addresses per Figma «adresses» + «new-addrerss»/«edit-addrerss»:
@@ -103,7 +104,7 @@ export default function AddressesPage() {
       if (!loc.provinceId || !loc.cityId) {
         throw new Error("استان و شهر را انتخاب کنید");
       }
-      if (!editing.transferee_name.trim() || !/^09\d{9}$/.test(editing.transferee_mobile.trim())) {
+      if (!editing.transferee_name.trim() || !isValidIranMobile(editing.transferee_mobile)) {
         throw new Error("نام گیرنده و شماره همراه معتبر الزامی است");
       }
       if (!editing.address_detail.trim()) {
@@ -113,7 +114,7 @@ export default function AddressesPage() {
         province_id: loc.provinceId,
         city_id: loc.cityId,
         transferee_name: editing.transferee_name.trim(),
-        transferee_mobile: editing.transferee_mobile.trim(),
+        transferee_mobile: normalizeIranMobile(editing.transferee_mobile),
         address_detail: editing.address_detail.trim(),
         unit: editing.unit || undefined,
         number: editing.number || undefined,

@@ -11,6 +11,7 @@ import { Field, PrimaryButton } from "@/components/auth/AuthKit";
 import { FORM_CARD } from "@/components/ui/Form";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
+import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
 
 /**
  * Edit profile per Figma «edit-profile» + «User-Detail»:
@@ -156,7 +157,11 @@ export default function EditProfilePage() {
                   setChangeErr(null);
                   try {
                     if (phoneStep === "idle") {
-                      const res = await userExtrasApi.accountChanges.requestPhoneChange(newPhone);
+                      if (!isValidIranMobile(newPhone)) {
+                        setChangeErr("شماره موبایل معتبر نیست");
+                        return;
+                      }
+                      const res = await userExtrasApi.accountChanges.requestPhoneChange(normalizeIranMobile(newPhone));
                       setPhoneStep("verify");
                       setChangeErr(res?.message ?? null); // پیام بک‌اند: کد ارسال شد
                     } else {

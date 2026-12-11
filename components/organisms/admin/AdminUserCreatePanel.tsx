@@ -41,6 +41,7 @@ import {
   ADMIN_USER_PANEL_CLASS,
   ADMIN_USER_SECONDARY_ACTION_CLASS,
 } from "@/lib/admin-user-panel-layout";
+import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
 
 interface AdminUserCreatePanelProps {
   onBack: () => void;
@@ -524,7 +525,7 @@ function AdminUserCreatePanelForm({
     }
     if (!mobile.trim()) {
       errors.mobile = t("checkout.validation.mobileRequired");
-    } else if (!/^09\d{9}$/.test(mobile.trim())) {
+    } else if (!isValidIranMobile(mobile)) {
       errors.mobile = t("admin.posIranianMobileInvalid");
     }
     // شماره تماس دوم اختیاری — اگر وارد شد باید شماره معتبر باشد (ثابت با کد شهر یا موبایل)
@@ -585,7 +586,7 @@ function AdminUserCreatePanelForm({
       name: name.trim(),
       email: isEditing ? email.trim() || null : email.trim() || undefined,
       national_code: isEditing ? nationalCode.trim() || null : nationalCode.trim() || undefined,
-      mobile: mobile.trim(),
+      mobile: normalizeIranMobile(mobile),
       // شماره تماس دوم — برای همهٔ نقش‌ها (ایجاد و ویرایش) ارسال می‌شود؛
       // در ویرایش خالی یعنی حذف مقدار قبلی، در ایجاد خالی یعنی ثبت نشود.
       secondary_phone: isEditing

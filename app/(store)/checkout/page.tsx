@@ -12,6 +12,7 @@ import { api, toApiError } from "@/lib/api/client";
 import { formatPrice } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 import { ProvinceCitySelect } from "@/components/ui/ProvinceCitySelect";
+import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
 
 /**
  * Checkout per Digikala-style flow adapted to the figma palette:
@@ -176,7 +177,7 @@ export default function CheckoutPage() {
         coupon_code: coupon || undefined,
         gateway,
         receiver_name: receiver,
-        receiver_phone: phone,
+        receiver_phone: normalizeIranMobile(phone),
         province,
         city,
         address,
@@ -366,7 +367,7 @@ export default function CheckoutPage() {
                 </div>
                 <button
                   onClick={() => {
-                    if (!receiver.trim() || !address.trim() || !/^09\d{9}$/.test(phone)) {
+                    if (!receiver.trim() || !address.trim() || !isValidIranMobile(phone)) {
                       setError("نام، شماره همراه معتبر و آدرس را کامل کنید");
                       return;
                     }

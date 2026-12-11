@@ -7,6 +7,7 @@ import { authApi } from "@/lib/api/auth";
 import { markAuthed, toApiError } from "@/lib/api/client";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
+import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
 
 /** آیا کاربر خودش پردهٔ اثر انگشت را لغو کرده؟ (نشانه‌ای که webauthn.ts روی خطا می‌گذارد) */
 function isUserCancelled(e: unknown): boolean {
@@ -108,7 +109,7 @@ function LoginPageInner() {
     // شمارهٔ این دستگاه را برای ورود بعدی با passkey نگه دار (allowCredentials path → بدون پنجرهٔ انتخاب)
     if (typeof window !== "undefined" && phone.trim()) {
       try {
-        localStorage.setItem("last_login_phone", phone.trim());
+        localStorage.setItem("last_login_phone", normalizeIranMobile(phone));
       } catch {
         /* private mode */
       }
@@ -133,7 +134,7 @@ function LoginPageInner() {
   useEffect(() => {
     if (!passkey.supported || tab !== "mobile") return;
     const p = phone.replace(/\D/g, "");
-    if (!/^09\d{9}$/.test(p)) return;
+    if (!isValidIranMobile(p)) return;
     const t = setTimeout(() => passkey.prepare({ phone: p }), 400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -156,16 +157,20 @@ function LoginPageInner() {
 
   // ورود با OTP — مرحله ۱: ارسال کد
   const sendOtp = async () => {
+    if (!isValidIranMobile(phone)) {
+      setError("شماره موبایل معتبر نیست");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       // real API: POST /auth/login-mobile → sends OTP, returns { token } for verify step
-      const res = await authApi.loginWithMobile(phone);
+      const res = await authApi.loginWithMobile(normalizeIranMobile(phone));
       // شماره در دیتابیس نبود (کاربر جدید) → صفحه ثبت‌نام باز شود با همان OTP ارسالی
       if (res.is_new) {
         sessionStorage.setItem(
           "city_pending_registration",
-          JSON.stringify({ phone: phone.trim(), token: res.token ?? "" }),
+          JSON.stringify({ phone: normalizeIranMobile(phone), token: res.token ?? "" }),
         );
         const red = params.get("redirect");
         router.push(`/register?mode=details${red ? `&redirect=${encodeURIComponent(red)}` : ""}`);
@@ -198,7 +203,7 @@ function LoginPageInner() {
   // ورود با Passkey — با شماره: بک‌اند allowCredentials همان کاربر را می‌فرستد →
   // Chrome کلید همین دستگاه را مستقیم می‌شناسد و بدون پنجرهٔ «Use this passkey?» مستقیم اثر انگشت می‌آید.
   const passkeyPhone = () =>
-    phone.trim() || (typeof window !== "undefined" ? localStorage.getItem("last_login_phone") ?? "" : "");
+    normalizeIranMobile(phone) || (typeof window !== "undefined" ? localStorage.getItem("last_login_phone") ?? "" : "");
 
   const loginPasskey = async () => {
     setError(null);
