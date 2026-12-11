@@ -142,7 +142,7 @@ export function ColorField({
   const popoverRef = useRef<HTMLDivElement>(null);
   const svRef = useRef<HTMLDivElement>(null);
   const hueRef = useRef<HTMLDivElement>(null);
-  const triangleRef = useRef<HTMLCanvasElement>(null);
+  const lightnessRef = useRef<HTMLDivElement>(null);
 
   const close = useCallback(() => {
     stopPickingRef.current?.();
@@ -231,63 +231,14 @@ export function ColorField({
     apply({ ...hsv, h });
   };
 
-  /**
-   * مثلث اشباع/روشنایی (مثل GIMP): راس بالا سفید، پایین‌چپ سیاه، پایین‌راست رنگ خالص.
-   * هر نقطهٔ داخل مثلث با مختصات باری‌سنتریک به (s, v) تبدیل می‌شود.
-   */
-  const updateFromTriangle = (clientX: number, clientY: number) => {
-    const element = triangleRef.current;
+  /** ستون سفید→مشکی سمت راست پالت: فقط روشنایی (v) را تغییر می‌دهد */
+  const updateFromLightness = (clientY: number) => {
+    const element = lightnessRef.current;
     if (!element) return;
     const rect = element.getBoundingClientRect();
-    const px = (clientX - rect.left) / rect.width;
-    const py = (clientY - rect.top) / rect.height;
-    // وزن‌های سفید/سیاه/رنگ خالص (بیرون مثلث به نزدیک‌ترین لبه clamp می‌شود)
-    const raw = [1 - py, 0.5 + 0.5 * py - px, px + 0.5 * py - 0.5].map((weight) => Math.max(0, weight));
-    const sum = raw[0] + raw[1] + raw[2];
-    if (sum === 0) return;
-    const [, blackWeight, hueWeight] = raw.map((weight) => weight / sum);
-    const v = 1 - blackWeight;
-    const s = v > 0 ? hueWeight / v : 0;
-    apply({ h: hsv.h, s, v });
+    const v = 1 - Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+    apply({ ...hsv, v });
   };
-
-  /** موقعیت نشانگر روی مثلث از روی (s, v) */
-  const triangleMarker = {
-    x: 0.5 * hsv.v * (1 - hsv.s) + hsv.s * hsv.v,
-    y: 1 - hsv.v + hsv.s * hsv.v,
-  };
-
-  // نقاشی مثلث با درون‌یابی خطی بین سه راس (فقط وقتی پنل باز است)
-  useEffect(() => {
-    const canvas = triangleRef.current;
-    if (!open || !canvas) return;
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    if (!width || !height) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    const image = context.createImageData(canvas.width, canvas.height);
-    const hue = hsvToRgb({ h: hsv.h, s: 1, v: 1 });
-    for (let y = 0; y < canvas.height; y += 1) {
-      const py = (y + 0.5) / canvas.height;
-      for (let x = 0; x < canvas.width; x += 1) {
-        const px = (x + 0.5) / canvas.width;
-        const whiteWeight = 1 - py;
-        const blackWeight = 0.5 + 0.5 * py - px;
-        const hueWeight = px + 0.5 * py - 0.5;
-        if (whiteWeight < 0 || blackWeight < 0 || hueWeight < 0) continue;
-        const offset = (y * canvas.width + x) * 4;
-        image.data[offset] = whiteWeight * 255 + hueWeight * hue.r;
-        image.data[offset + 1] = whiteWeight * 255 + hueWeight * hue.g;
-        image.data[offset + 2] = whiteWeight * 255 + hueWeight * hue.b;
-        image.data[offset + 3] = 255;
-      }
-    }
-    context.putImageData(image, 0, 0);
-  }, [open, hsv.h]);
 
   /** رنگ زیر نقطهٔ کلیک: لایه‌های پس‌زمینه روی هم چیده می‌شوند یا رنگ متن برداشته می‌شود */
   const sampleAt = (clientX: number, clientY: number): string | null => {
@@ -410,30 +361,28 @@ export function ColorField({
           style={{ top: pos.top, left: pos.left, width: POPOVER_WIDTH }}
         >
           <div className="flex gap-2">
-            {/* مثلث اشباع/روشنایی (مثل GIMP) سمت راست پالت */}
-            <div className="relative h-28 w-16 shrink-0">
-              <canvas
-                ref={triangleRef}
-                aria-label="مثلث اشباع و روشنایی"
-                role="presentation"
-                className="h-full w-full cursor-crosshair touch-none rounded-md border border-gray-200 dark:border-white/10"
-                onPointerDown={(event) => {
-                  event.preventDefault();
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  updateFromTriangle(event.clientX, event.clientY);
-                }}
-                onPointerMove={(event) => {
-                  if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-                  updateFromTriangle(event.clientX, event.clientY);
-                }}
-              />
+            {/* ستون سفید→مشکی سمت راست پالت با نشانگر مثلثی */}
+            <div
+              ref={lightnessRef}
+              role="slider"
+              aria-label="روشنایی رنگ"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(hsv.v * 100)}
+              className="relative h-28 w-3 shrink-0 cursor-ns-resize touch-none rounded-md bg-gradient-to-b from-white to-black"
+              onPointerDown={(event) => {
+                event.preventDefault();
+                event.currentTarget.setPointerCapture(event.pointerId);
+                updateFromLightness(event.clientY);
+              }}
+              onPointerMove={(event) => {
+                if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                updateFromLightness(event.clientY);
+              }}
+            >
               <span
-                className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.3)]"
-                style={{
-                  left: `${triangleMarker.x * 100}%`,
-                  top: `${triangleMarker.y * 100}%`,
-                  backgroundColor: hsvToHex(hsv),
-                }}
+                className="pointer-events-none absolute -left-1.5 h-0 w-0 -translate-y-1/2 border-y-[6px] border-y-transparent border-r-[6px] border-r-zinc-700 drop-shadow-[0_0_1px_rgba(255,255,255,0.9)]"
+                style={{ top: `${(1 - hsv.v) * 100}%` }}
               />
             </div>
           <div
