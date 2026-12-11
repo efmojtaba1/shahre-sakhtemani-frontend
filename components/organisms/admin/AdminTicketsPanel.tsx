@@ -168,6 +168,14 @@ export function AdminTicketsPanel() {
           trailing={
             <div className="flex items-center gap-1.5">
               <AdminPanelSearchStatusFilters
+                filters={TICKET_PRIORITY_FILTERS}
+                value={priorityFilter}
+                onChange={setPriorityFilter}
+                getLabel={priorityFilterLabel}
+                ariaLabel={t("admin.ticketsPriorityFilter")}
+              />
+              <div className="hidden lg:block w-px h-5 bg-gray-200 dark:bg-white/15" />
+              <AdminPanelSearchStatusFilters
                 filters={TICKET_STATUS_FILTERS}
                 mobileFilters={TICKET_STATUS_MOBILE_FILTERS}
                 value={statusFilter}
@@ -175,14 +183,6 @@ export function AdminTicketsPanel() {
                 getLabel={statusFilterLabel}
                 ariaLabel={t("admin.ticketsStatusFilter")}
                 variant="dropdown"
-              />
-              <div className="hidden lg:block w-px h-5 bg-gray-200 dark:bg-white/15" />
-              <AdminPanelSearchStatusFilters
-                filters={TICKET_PRIORITY_FILTERS}
-                value={priorityFilter}
-                onChange={setPriorityFilter}
-                getLabel={priorityFilterLabel}
-                ariaLabel={t("admin.ticketsPriorityFilter")}
               />
             </div>
           }
