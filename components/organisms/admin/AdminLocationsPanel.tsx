@@ -98,21 +98,11 @@ function buildLocationTableColumns<T extends IranCity | IranProvince>(options: {
   const coordColumns: DataTableColumn<T>[] = getVisibleCoordColumns(rows).map(
     (key) => ({
       key,
-      header: (() => {
-        const label = t(COORD_HEADER_KEYS[key]);
-        const [first, ...rest] = label.split(" ");
-        return (
-          <span title={label} className="block text-xs leading-tight">
-            {first}
-            {rest.length > 0 && (
-              <>
-                <br />
-                {rest.join(" ")}
-              </>
-            )}
-          </span>
-        );
-      })(),
+      header: (
+        <span title={t(COORD_HEADER_KEYS[key])} className="block text-xs leading-tight">
+          {t(COORD_HEADER_KEYS[key])}
+        </span>
+      ),
       align: "center" as const,
       className: width(key),
       render: (r: T) => {
@@ -147,7 +137,7 @@ function buildLocationTableColumns<T extends IranCity | IranProvince>(options: {
           <span
             dir="ltr"
             title={title}
-            className={`max-lg:block text-center ${LOCATION_DESKTOP_NAME_TEXT_CLASS}`}
+            className="block max-w-full truncate text-center"
           >
             {text}
           </span>

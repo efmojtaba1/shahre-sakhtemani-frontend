@@ -61,21 +61,21 @@ export const LOCATION_TABLE_ACTIONS_CELL_CLASS =
  */
 const NAME_WIDTH_CLASS: Record<0 | 1 | 2, string> = {
   0: "lg:w-[51%]",
-  1: "lg:w-[50%]",
-  2: "lg:w-[36%]",
+  1: "lg:w-[42%]",
+  2: "lg:w-[30%]",
 };
 
 const EN_NAME_WIDTH_CLASS: Record<0 | 1 | 2, string> = {
   0: "lg:w-[25%]",
-  1: "lg:w-[13%]",
-  2: "lg:w-[11%]",
+  1: "lg:w-[18%]",
+  2: "lg:w-[15%]",
 };
 
 /**
  * مختصات — فقط دسکتاپ. عرض ثابت ۶.۵rem تا مقدار کامل (تا ۱۱ کاراکتر مثل
  * 51.38900000) و تیتر دوخطی «طول/عرض جغرافیایی» جا شود.
  */
-const COORD_WIDTH_CLASS = "lg:w-[6.5rem] lg:px-1";
+const COORD_WIDTH_CLASS = "lg:w-[7rem] lg:px-1";
 
 export function locationTableColumnClass(
   key: "name" | "en_name" | "lon" | "lat" | "phone" | "actions",
@@ -100,7 +100,7 @@ export function locationTableColumnClass(
     | 2;
 
   if (key === "en_name") {
-    const desktop = `${EN_NAME_WIDTH_CLASS[coordCount]} max-lg:min-w-0 ${LOCATION_TABLE_EN_NAME_COL_CLASS} ${MOBILE_NAME_TRUNCATE} ${DESKTOP_NAME_COLUMN_CLASS}`;
+    const desktop = `${EN_NAME_WIDTH_CLASS[coordCount]} max-lg:min-w-0 lg:pe-3 ${LOCATION_TABLE_EN_NAME_COL_CLASS} ${MOBILE_NAME_TRUNCATE} ${DESKTOP_NAME_COLUMN_CLASS}`;
     if (mobileEnName) {
       return `${desktop} max-lg:w-[26%] max-lg:min-w-0 max-lg:px-1 max-lg:text-xs`;
     }
