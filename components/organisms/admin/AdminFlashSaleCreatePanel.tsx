@@ -279,6 +279,7 @@ export function AdminFlashSaleCreatePanel({
       onSaved();
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
+      const status = (err as Error & { status?: number }).status;
       if (message.includes("flash_sale_exists")) {
         setSubmitError(t("admin.flashSale.alreadyExists"));
       } else if (message.includes("invalid_flash_sale_dates")) {
@@ -289,6 +290,10 @@ export function AdminFlashSaleCreatePanel({
         setFieldErrors({});
       } else if (message.includes("invalid_flash_sale_quantity")) {
         setFieldErrors({ sale_quantity: saleQuantityRequired });
+      } else if (status === 401) {
+        setSubmitError(t("admin.flashSale.sessionExpired"));
+      } else if (status === 403) {
+        setSubmitError(t("admin.flashSale.noPermission"));
       } else {
         setSubmitError(t("common.error"));
       }

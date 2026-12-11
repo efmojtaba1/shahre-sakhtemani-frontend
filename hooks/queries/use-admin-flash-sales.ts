@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
-import { withAuthHeader } from "@/lib/query/fetcher";
+import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 import type { MockFlashSale } from "@/data/mock-panel-data";
 
 export function useCreateFlashSale() {
@@ -18,20 +18,12 @@ export function useCreateFlashSale() {
       ends_at: string;
       is_active?: boolean;
     }) => {
-      const res = await fetch("/backend/admin/flash-sales", {
+      const res = await queryFetch<{ data?: MockFlashSale }>("/backend/admin/flash-sales", {
         method: "POST",
-        headers: withAuthHeader(),
         body: JSON.stringify(body),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        data?: MockFlashSale;
-        error?: string;
-        message?: string;
-      };
-      if (!res.ok) {
-        throw new Error(data.error ?? data.message ?? "server_error");
-      }
-      return data.data as MockFlashSale;
+      return res.data as MockFlashSale;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.flashSales() });
@@ -55,20 +47,15 @@ export function useUpdateFlashSale() {
       ends_at: string;
       is_active?: boolean;
     }) => {
-      const res = await fetch(`/backend/admin/flash-sales/${id}`, {
-        method: "PATCH",
-        headers: withAuthHeader(),
-        body: JSON.stringify(body),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        data?: MockFlashSale;
-        error?: string;
-        message?: string;
-      };
-      if (!res.ok) {
-        throw new Error(data.error ?? data.message ?? "server_error");
-      }
-      return data.data as MockFlashSale;
+      const res = await queryFetch<{ data?: MockFlashSale }>(
+        `/backend/admin/flash-sales/${id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(body),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data as MockFlashSale;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.flashSales() });

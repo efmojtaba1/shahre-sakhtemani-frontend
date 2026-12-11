@@ -620,6 +620,8 @@
       "register": "Register flash sale",
       "registered": "Registered",
       "alreadyExists": "An active flash sale already exists for this product.",
+      "sessionExpired": "Please sign in again to register a flash sale (session expired).",
+      "noPermission": "You don't have permission for this action.",
       "invalidDiscount": "Discount must be between 1 and 99",
       "invalidFixedDiscount": "Discount amount must be greater than zero",
       "typePercent": "Percentage",
