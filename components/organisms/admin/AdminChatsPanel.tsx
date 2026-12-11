@@ -101,9 +101,9 @@ export function AdminChatsPanel() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:flex-row">
+      <div className="flex min-h-[50vh] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:min-h-0 lg:flex-row dark:border-white/10 dark:bg-zinc-900">
       {/* conversations */}
-      <div className="flex w-full shrink-0 flex-col rounded-2xl bg-white dark:bg-zinc-900 shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:h-full lg:w-80">
+      <div className="flex w-full shrink-0 flex-col border-b border-border-subtle lg:w-80 lg:border-b-0 lg:border-e dark:border-white/10">
         <div className="border-b border-border-subtle dark:border-white/10 px-4 py-3">
           <h2 className="text-sm font-bold text-ink">مکالمه‌ها</h2>
         </div>
@@ -138,7 +138,7 @@ export function AdminChatsPanel() {
       </div>
 
       {/* thread */}
-      <div className="flex min-h-[50vh] flex-1 flex-col rounded-2xl bg-white dark:bg-zinc-900 shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:h-full lg:min-h-0">
+      <div className="flex min-h-[50vh] flex-1 flex-col lg:min-h-0">
         <div className="flex items-center justify-between border-b border-border-subtle dark:border-white/10 px-4 py-3">
           <h2 className="text-sm font-bold text-ink">
             {selected == null ? "یک مکالمه را انتخاب کنید" : nameOf(selectedChat?.user)}

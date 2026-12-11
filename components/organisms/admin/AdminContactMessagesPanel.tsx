@@ -58,13 +58,20 @@ export function AdminContactMessagesPanel() {
   });
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-black text-ink">پیام‌های تماس</h1>
+          <p className="mt-1 text-xs text-ink-muted">پیام‌های ارسال‌شده از فرم «تماس با ما»ی سایت</p>
+        </div>
+      </div>
+      <div className="flex min-h-[50vh] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:min-h-0 lg:flex-row dark:border-white/10 dark:bg-zinc-900">
       {/* messages */}
-      <div className="w-full shrink-0 rounded-2xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:w-80">
-        <div className="border-b border-gray-100 px-4 py-3">
+      <div className="flex w-full shrink-0 flex-col border-b border-border-subtle lg:w-80 lg:border-b-0 lg:border-e dark:border-white/10">
+        <div className="border-b border-border-subtle dark:border-white/10 px-4 py-3">
           <h2 className="text-sm font-bold text-ink">پیام‌های تماس</h2>
         </div>
-        <div className="max-h-[65vh] overflow-y-auto p-2">
+        <div className="max-h-[65vh] flex-1 overflow-y-auto p-2 lg:max-h-none lg:min-h-0">
           {isLoading ? (
             <div className="h-20 animate-pulse rounded-xl bg-surface-lavender/50" />
           ) : list.length === 0 ? (
@@ -96,12 +103,12 @@ export function AdminContactMessagesPanel() {
       </div>
 
       {/* detail */}
-      <div className="flex min-h-[50vh] flex-1 flex-col rounded-2xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
+      <div className="flex min-h-[50vh] flex-1 flex-col lg:min-h-0">
         {detail == null ? (
           <p className="py-16 text-center text-xs text-ink-muted">یک پیام را از فهرست انتخاب کنید</p>
         ) : (
           <>
-            <div className="border-b border-gray-100 px-4 py-3">
+            <div className="border-b border-border-subtle dark:border-white/10 px-4 py-3">
               <h2 className="text-sm font-bold text-ink">{detail.subject}</h2>
               <p className="mt-1 text-[11px] text-ink-muted">
                 {detail.name} · <span dir="ltr">{detail.email}</span>
@@ -120,7 +127,7 @@ export function AdminContactMessagesPanel() {
                 </div>
               )}
             </div>
-            <div className="border-t border-gray-100 p-3">
+            <div className="border-t border-border-subtle dark:border-white/10 p-3">
               <textarea
                 rows={3}
                 value={reply}
@@ -145,6 +152,7 @@ export function AdminContactMessagesPanel() {
             </div>
           </>
         )}
+      </div>
       </div>
     </div>
   );
