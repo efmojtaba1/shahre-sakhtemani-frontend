@@ -211,17 +211,16 @@ export function CellAlignPicker({
 /** سمت‌های بوردر جدول که قابل حذف‌اند */
 const TABLE_BORDER_SIDES = ["top", "bottom", "left", "right", "vertical", "horizontal"] as const;
 
-/** آیتم‌های منوی بوردر جدول به همان ترتیب آیکون‌های استاندارد */
+/** آیتم‌های منوی بوردر جدول - دو ستون، هر ردیف یک جفت هم‌خانواده */
 const TABLE_BORDER_OPTIONS = [
-  { key: "border", icon: "border", title: "بوردر کلی" },
-  { key: "top", icon: "borderTop", title: "بوردر بالا" },
-  { key: "vertical", icon: "borderVertical", title: "خطوط عمودی" },
-  { key: "bottom", icon: "borderBottom", title: "بوردر پایین" },
-  { key: "left", icon: "borderLeft", title: "بوردر چپ" },
-  { key: "none", icon: "borderNone", title: "بدون بوردر" },
-  { key: "right", icon: "borderRight", title: "بوردر راست" },
-  { key: "horizontal", icon: "borderHorizontal", title: "خطوط افقی" },
-  { key: "all", icon: "borderAll", title: "همهٔ بوردرها" },
+  { key: "top", icon: "borderTop", label: "بوردر بالا" },
+  { key: "bottom", icon: "borderBottom", label: "بوردر پایین" },
+  { key: "right", icon: "borderRight", label: "بوردر راست" },
+  { key: "left", icon: "borderLeft", label: "بوردر چپ" },
+  { key: "vertical", icon: "borderVertical", label: "خطوط عمودی" },
+  { key: "horizontal", icon: "borderHorizontal", label: "خطوط افقی" },
+  { key: "border", icon: "border", label: "بوردر کلی" },
+  { key: "none", icon: "borderNone", label: "بدون بوردر" },
 ] as const;
 
 /** منوی حذف/بازگردانی بوردرهای جدول - هر سمت جداگانه قابل انتخاب است */
@@ -238,16 +237,12 @@ export function TableBordersPicker({
   const [open, setOpen] = useState(false);
   const hidden = new Set(value.split(/\s+/).filter(Boolean));
   const toggle = (key: string) => {
-    if (key === "all") {
+    if (key === "border") {
       onChange("");
       return;
     }
     if (key === "none") {
       onChange(TABLE_BORDER_SIDES.join(" "));
-      return;
-    }
-    if (key === "border") {
-      onChange(hidden.size ? "" : TABLE_BORDER_SIDES.join(" "));
       return;
     }
     const next = new Set(hidden);
@@ -256,9 +251,15 @@ export function TableBordersPicker({
     onChange([...next].join(" "));
   };
   const isActive = (key: string) => {
-    if (key === "all") return hidden.size === 0;
-    if (key === "none" || key === "border") return hidden.size === TABLE_BORDER_SIDES.length;
+    if (key === "border") return hidden.size === 0;
+    if (key === "none") return hidden.size === TABLE_BORDER_SIDES.length;
     return hidden.has(key);
+  };
+  /** عنوان دکمه بر اساس عمل واقعی کلیک: حذف یا بازگردانی */
+  const titleFor = (key: string, label: string) => {
+    if (key === "border") return "نمایش تمام بوردرها";
+    if (key === "none") return "حذف تمام بوردرها";
+    return hidden.has(key) ? `بازگردانی ${label}` : `حذف ${label}`;
   };
   return (
     <span className="relative">
@@ -281,26 +282,29 @@ export function TableBordersPicker({
           <span
             role="menu"
             aria-label="بوردر جدول"
-            className="absolute end-0 top-full z-40 mt-1 grid w-[4.875rem] grid-cols-3 gap-0 rounded-lg border border-gray-200 bg-white p-0.5 shadow-lg dark:border-white/10 dark:bg-zinc-800"
+            className="absolute end-0 top-full z-40 mt-1 grid w-[3.25rem] grid-cols-2 gap-0 rounded-lg border border-gray-200 bg-white p-0.5 shadow-lg dark:border-white/10 dark:bg-zinc-800"
           >
-            {TABLE_BORDER_OPTIONS.map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                title={option.title}
-                aria-label={option.title}
-                aria-pressed={isActive(option.key)}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => toggle(option.key)}
-                className={`flex h-6 w-full items-center justify-center rounded transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
-                  isActive(option.key)
-                    ? TOOLBAR_BUTTON_ACTIVE_CLASS
-                    : "text-zinc-500 dark:text-gray-300"
-                }`}
-              >
-                <EditorIcon name={option.icon} className="h-4 w-4" />
-              </button>
-            ))}
+            {TABLE_BORDER_OPTIONS.map((option) => {
+              const title = titleFor(option.key, option.label);
+              return (
+                <button
+                  key={option.key}
+                  type="button"
+                  title={title}
+                  aria-label={title}
+                  aria-pressed={isActive(option.key)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => toggle(option.key)}
+                  className={`flex h-6 w-full items-center justify-center rounded transition-colors hover:bg-gray-100 dark:hover:bg-white/10 ${
+                    isActive(option.key)
+                      ? TOOLBAR_BUTTON_ACTIVE_CLASS
+                      : "text-zinc-500 dark:text-gray-300"
+                  }`}
+                >
+                  <EditorIcon name={option.icon} className="h-4 w-4" />
+                </button>
+              );
+            })}
           </span>
         </>
       )}
