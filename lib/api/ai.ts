@@ -1,5 +1,4 @@
 import axios, { AxiosError } from "axios";
-import { getToken } from "./client";
 
 /**
  * AI advisor client — calls the backend AI proxy endpoint
@@ -27,8 +26,9 @@ export const aiApi = {
           headers: {
             "Content-Type": "application/json",
             Accept: "application/json",
-            ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
           },
+          // کوکی httpOnly نشست همراه درخواست برود
+          withCredentials: true,
           timeout: 60_000,
         },
       );

@@ -9,7 +9,9 @@ export async function requireLaravelAdmin(
   request: Request
 ): Promise<NextResponse | null> {
   const authHeader = request.headers.get("authorization") ?? "";
-  if (!authHeader.toLowerCase().startsWith("bearer ")) {
+  const cookieHeader = request.headers.get("cookie") ?? "";
+  const hasBearer = authHeader.toLowerCase().startsWith("bearer ");
+  if (!hasBearer && !cookieHeader) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -19,7 +21,7 @@ export async function requireLaravelAdmin(
   try {
     const res = await fetch(`${backend}/api/user/profile`, {
       headers: {
-        Authorization: authHeader,
+        ...(hasBearer ? { Authorization: authHeader } : { Cookie: cookieHeader }),
         Accept: "application/json",
       },
       cache: "no-store",

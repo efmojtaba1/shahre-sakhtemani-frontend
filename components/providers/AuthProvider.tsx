@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, getToken, setToken } from "@/lib/api/client";
+import { api, clearAuth, isAuthed } from "@/lib/api/client";
 
 export interface AuthUser {
   id?: number;
@@ -46,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
-    setToken(null);
+    clearAuth();
     qc.clear();
   }, [qc]);
 
@@ -55,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user: getToken() ? cached : null, loading: false, refresh, logout }}
+      value={{ user: isAuthed() ? cached : null, loading: false, refresh, logout }}
     >
       {children}
     </AuthContext.Provider>

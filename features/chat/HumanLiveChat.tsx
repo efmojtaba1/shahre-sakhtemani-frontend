@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { api, getToken } from "@/lib/api/client";
+import { api, isAuthed } from "@/lib/api/client";
 import { isSupportHiddenOn } from "@/lib/supportVisibility";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +48,7 @@ export function HumanLiveChat() {
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
     setPrevOpen(open);
-    setAuthed(Boolean(getToken()));
+    setAuthed(isAuthed());
   }
 
   // باز شدن از منوی پشتیبانی (لانچر مستقل حذف شد — فقط یک آیکون پشتیبانی داریم)
@@ -84,7 +84,7 @@ export function HumanLiveChat() {
         .then(({ listenChat }) => {
           if (cancelled || unsub) return;
           try {
-            unsub = listenChat(userId, getToken() ?? "", (payload) => {
+            unsub = listenChat(userId, (payload) => {
               const incoming: ChatMsg = {
                 id: Date.now(),
                 sender_role: payload.sender_role === "admin" ? "admin" : "user",

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SideMenu } from "./SideMenu";
 import { useCartStore } from "@/stores/cart";
-import { getToken } from "@/lib/api/client";
+import { isAuthed } from "@/lib/api/client";
 
 /**
  * نویگیشن پایین موبایل — دقیقاً طبق Footer.png فیگما:
@@ -20,8 +20,8 @@ export function MobileBottomNav() {
   const pathname = usePathname();
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- توکن در localStorage است و فقط بعد از mount خواندنی می‌شود؛ خواندن در فاز رندر باعث hydration mismatch در href لینک می‌شود
-    setAuthed(Boolean(getToken()));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- کوکی hint فقط بعد از mount خواندنی است؛ خواندن در فاز رندر باعث hydration mismatch در href لینک می‌شود
+    setAuthed(isAuthed());
   }, [pathname]);
 
   const userHref = authed ? "/account" : "/login";

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getToken } from "@/lib/api/client";
+import { isAuthed } from "@/lib/api/client";
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
 import { CurrencyProvider } from "@/components/providers/CurrencyProvider";
 import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
@@ -16,7 +16,8 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   const [authed, setAuthed] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (getToken()) {
+    // hint کوکی (توکن httpOnly است و JS نمی‌بیند)؛ گارد نهایی پاسخ سرور است
+    if (isAuthed()) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- توکن در localStorage است و فقط بعد از mount خواندنی می‌شود؛ خواندن در فاز رندر باعث hydration mismatch می‌شود
       setAuthed(true);
     } else {

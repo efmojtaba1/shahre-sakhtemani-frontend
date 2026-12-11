@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
-import { getToken } from "@/lib/api/client";
+import { isAuthed } from "@/lib/api/client";
 import { formatPrice } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 import { numberToPersianWords } from "@/lib/persian-words";
@@ -55,7 +55,7 @@ export function WalletWithdrawModal({
   const submit = async () => {
     setError("");
     setOk("");
-    if (!getToken()) { router.push("/login"); return; }
+    if (!isAuthed()) { router.push("/login"); return; }
     if (amount < MIN_WITHDRAW) { setError(`حداقل مبلغ برداشت ${formatPrice(MIN_WITHDRAW)} تومان است.`); return; }
     if (amount > balance) { setError("مبلغ درخواستی بیشتر از موجودی کیف پول است."); return; }
     if (!/^6\d{15}$/.test(card)) { setError("شماره کارت ۱۶ رقمی و با ۶ شروع می‌شود."); return; }

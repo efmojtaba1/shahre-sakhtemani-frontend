@@ -2,35 +2,26 @@
 
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { setToken } from "@/lib/api/client";
+import { markAuthed } from "@/lib/api/client";
 
 /**
  * بازگشت از OAuth گوگل.
- * توکن در fragment (#token=...) می‌آید تا در Referer، تاریخچه و لاگ سرور نیفتد؛
- * پارامتر query فقط برای سازگاری با نسخه قدیمی بک‌اند پذیرفته می‌شود.
+ * بک‌اند کوکی httpOnly نشست را ست می‌کند و کاربر را به این صفحه می‌فرستد؛
+ * توکنی در URL لازم نیست (پاک‌سازی legacy #token= برای نبودن در history).
  */
 function CallbackInner() {
   const router = useRouter();
   const params = useSearchParams();
   const oauthError = params.get("error");
-  const queryToken = params.get("token");
 
   useEffect(() => {
     if (oauthError) return;
     const hash = typeof window !== "undefined" ? window.location.hash : "";
-    const hashToken = hash.startsWith("#token=")
-      ? decodeURIComponent(hash.slice("#token=".length))
-      : null;
-    const token = hashToken ?? queryToken;
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
-    if (hashToken) {
-      // توکن را از نوار آدرس پاک کن تا در history مرورگر نماند
+    if (hash.startsWith("#token=")) {
+      // لینک legacy: توکن را از نوار آدرس پاک کن تا در history مرورگر نماند
       window.history.replaceState(null, "", window.location.pathname);
     }
-    setToken(token);
+    markAuthed();
     const stored =
       typeof window !== "undefined"
         ? sessionStorage.getItem("login_redirect")
@@ -43,7 +34,7 @@ function CallbackInner() {
       sessionStorage.removeItem("login_redirect");
     }
     router.replace(target);
-  }, [oauthError, queryToken, router]);
+  }, [oauthError, router]);
 
   const error = oauthError
     ? oauthError === "google_auth_failed"

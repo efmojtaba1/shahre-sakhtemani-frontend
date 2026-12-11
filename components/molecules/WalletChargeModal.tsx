@@ -7,7 +7,7 @@ import { userApi } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/design-tokens";
 import { numberToPersianWords } from "@/lib/persian-words";
 import { cn } from "@/lib/utils";
-import { getToken } from "@/lib/api/client";
+import { isAuthed } from "@/lib/api/client";
 
 /** ثبت فرم مخفی و هدایت به درگاه — همان منطق checkout */
 export function submitGatewayForm(res: { action: string; inputs?: Record<string, string>; method?: string }) {
@@ -81,7 +81,7 @@ export function WalletChargeModal({ open, onClose }: { open: boolean; onClose: (
 
   const submit = async () => {
     setError("");
-    if (!getToken()) {
+    if (!isAuthed()) {
       router.push("/login");
       return;
     }

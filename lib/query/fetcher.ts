@@ -2,17 +2,13 @@ import { formatErrorMessage } from "@/lib/format-error-message";
 
 const DEFAULT_TIMEOUT_MS = 8_000;
 
-/** توکن Sanctum — همان کلیدی که lib/api/client.ts ذخیره می‌کند */
-function bearerToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem("shahre_sk_token");
-}
-
+/**
+ * هدرهای درخواست‌های احرازدار.
+ * توکن در کوکی httpOnly است و مرورگر خودش آن را می‌فرستد (credentials: include)؛
+ * هیچ هدر Authorization دستی لازم نیست.
+ */
 export function withAuthFormHeader(): Record<string, string> {
-  const out: Record<string, string> = { Accept: "application/json" };
-  const token = bearerToken();
-  if (token) out.Authorization = `Bearer ${token}`;
-  return out;
+  return { Accept: "application/json" };
 }
 
 export function withAuthHeader(headers?: HeadersInit): Record<string, string> {
@@ -27,8 +23,6 @@ export function withAuthHeader(headers?: HeadersInit): Record<string, string> {
   if (!out["Content-Type"] && !out["content-type"]) {
     out["Content-Type"] = "application/json";
   }
-  const token = bearerToken();
-  if (token && !out.Authorization) out.Authorization = `Bearer ${token}`;
   return out;
 }
 
@@ -89,6 +83,8 @@ export async function queryFetch<T>(
   try {
     const res = await fetch(backendUrlFor(path), {
       ...fetchInit,
+      // کوکی httpOnly نشست همراه درخواست (حتی cross-origin) برود
+      credentials: fetchInit.credentials ?? "include",
       signal: controller.signal,
       headers: withAuthHeader(fetchInit.headers),
     });

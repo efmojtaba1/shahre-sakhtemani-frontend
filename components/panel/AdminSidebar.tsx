@@ -11,7 +11,7 @@ import {
   type NavItem,
 } from "@/config/admin-nav";
 import { useTheme } from "@/hooks/useTheme";
-import { api, setToken } from "@/lib/api/client";
+import { api, clearAuth } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -178,7 +178,7 @@ export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string
               e.preventDefault();
               e.stopPropagation();
               try { await api.post("/auth/logout"); } catch { /* ignore */ }
-              setToken(null);
+              clearAuth();
               router.push("/login");
             }}
             title="خروج از پنل"

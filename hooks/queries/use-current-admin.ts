@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { api, getToken } from "@/lib/api/client";
+import { api, isAuthed } from "@/lib/api/client";
 
 /**
  * پروفایل کاربر جاری در پنل ادمین.
@@ -39,7 +39,7 @@ export function useCurrentAdmin() {
       } & CurrentAdminProfile;
       return (payload.data ?? payload) as CurrentAdminProfile;
     },
-    enabled: typeof window !== "undefined" && Boolean(getToken()),
+    enabled: typeof window !== "undefined" && isAuthed(),
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
   });

@@ -27,34 +27,38 @@ export const api = axios.create({
   baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json", Accept: "application/json" },
   timeout: 30_000,
+  // کوکی httpOnly نشست همراه درخواست‌ها (حتی cross-origin) ارسال/دریافت شود
+  withCredentials: true,
 });
 
-// ── Auth token handling ──────────────────────────────────────────
-const TOKEN_KEY = "shahre_sk_token";
+// ── Auth hint ───────────────────────────────────────────────────
+// توکن واقعی در کوکی httpOnly بک‌اند است و جاوااسکریپت به آن دسترسی ندارد؛
+// این کوکی غیرحساس فقط برای تصمیم‌های UI (گارد مسیر، آیکون‌ها) نگه داشته
+// می‌شود و مرجع نهایی همیشه پاسخ 401 سرور است.
+const AUTH_HINT_COOKIE = "city_auth";
+const AUTH_HINT_MAX_AGE = 60 * 60 * 24 * 30;
 
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(TOKEN_KEY);
+export function isAuthed(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.cookie.split("; ").some((c) => c.startsWith(`${AUTH_HINT_COOKIE}=`));
 }
 
-export function setToken(token: string | null) {
-  if (typeof window === "undefined") return;
-  if (token) window.localStorage.setItem(TOKEN_KEY, token);
-  else window.localStorage.removeItem(TOKEN_KEY);
+export function markAuthed() {
+  if (typeof document === "undefined") return;
+  document.cookie = `${AUTH_HINT_COOKIE}=1; path=/; max-age=${AUTH_HINT_MAX_AGE}; samesite=lax`;
 }
 
-api.interceptors.request.use((config) => {
-  const token = getToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
+export function clearAuth() {
+  if (typeof document === "undefined") return;
+  document.cookie = `${AUTH_HINT_COOKIE}=; path=/; max-age=0; samesite=lax`;
+}
 
-// On 401 → drop token (client components react to auth store change)
+// On 401 → the session is gone; drop the UI hint
 api.interceptors.response.use(
   (res) => res,
   (error: AxiosError) => {
     if (error.response?.status === 401 && typeof window !== "undefined") {
-      window.localStorage.removeItem(TOKEN_KEY);
+      clearAuth();
     }
     return Promise.reject(error);
   },

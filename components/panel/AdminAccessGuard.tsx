@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { api, getToken } from "@/lib/api/client";
+import { api, isAuthed } from "@/lib/api/client";
 import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
 
 /**
@@ -22,7 +22,7 @@ export function AdminAccessGuard({ children }: { children: React.ReactNode }) {
   }>({
     queryKey: ["admin-guard-me"],
     queryFn: () => api.get("/user/profile").then((r) => r.data),
-    enabled: typeof window !== "undefined" && Boolean(getToken()),
+    enabled: typeof window !== "undefined" && isAuthed(),
     retry: false,
     // نتیجهٔ بررسی دسترسی کش می‌شود: هر کوئری به بک‌اند (از ایران) چند صد
     // میلی‌ثانیه هزینه دارد و بک‌اند خودش مجوز هر API را چک می‌کند. بدون این
@@ -32,7 +32,7 @@ export function AdminAccessGuard({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!isAuthed()) {
       // مقصد را یادداشت کن تا بعد از لاگین به همان‌جا برگردیم (شامل فلوی گوگل که
       // از بک‌اند ریدایرکت می‌شود و پارامتر query حفظ نمی‌شود)
       if (typeof window !== "undefined") {

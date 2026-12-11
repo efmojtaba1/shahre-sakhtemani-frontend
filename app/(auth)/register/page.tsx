@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthSheet, Field, PrimaryButton, GhostButton, OtpInput, Countdown, TermsNote, GoogleIcon } from "@/components/auth/AuthKit";
 import { authApi } from "@/lib/api/auth";
-import { setToken, toApiError } from "@/lib/api/client";
+import { markAuthed, toApiError } from "@/lib/api/client";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
 
@@ -67,8 +67,8 @@ function RegisterPageInner() {
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const done = (token: string) => {
-    setToken(token);
+  const done = () => {
+    markAuthed();
     sessionStorage.removeItem("city_pending_registration");
     // مقصد بعد از ثبت‌نام: ?redirect= از صفحه ورود (فقط مسیر داخلی)
     const red = params.get("redirect");
@@ -113,13 +113,13 @@ function RegisterPageInner() {
     try {
       // real API: هر دو تب = verify-otp با { token, code } (توکن از مرحله ۱)
       // در حالت ثبت‌نام، نام و نام خانوادگی هم ذخیره می‌شوند (بک‌اند verifyOtp)
-      const res = await authApi.verifyOtp({
+      await authApi.verifyOtp({
         token: otpToken,
         code: otp,
         first_name: name.trim() || undefined,
         last_name: family.trim() || undefined,
       });
-      done(res.token ?? res.access_token ?? "");
+      done();
     } catch (e) {
       setError(toApiError(e).message);
     } finally {
@@ -186,7 +186,7 @@ function RegisterPageInner() {
           </GhostButton>
 
           {passkey.supported && (
-            <GhostButton onClick={() => passkey.register({ phone: tab === "mobile" ? phone : undefined, email: tab === "email" ? email : undefined, name }).then((r) => done(r.access_token ?? r.token ?? ""))} loading={passkey.isRegistering}>
+            <GhostButton onClick={() => passkey.register({ phone: tab === "mobile" ? phone : undefined, email: tab === "email" ? email : undefined, name }).then(() => done())} loading={passkey.isRegistering}>
               🔑 ثبت‌نام با کلید عبور
             </GhostButton>
           )}

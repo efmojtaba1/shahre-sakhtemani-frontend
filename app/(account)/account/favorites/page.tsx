@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, getToken } from "@/lib/api/client";
+import { api, isAuthed } from "@/lib/api/client";
 import { productsApi } from "@/lib/api/products";
 import { AccountShell } from "@/features/account/AccountShell";
 import { ProductCardHome, localFavorites, setLocalFavorite } from "@/features/products/ProductCardHome";
@@ -25,7 +25,7 @@ export default function FavoritesPage() {
     staleTime: 0,
     refetchOnMount: "always", // هر بار ورود به صفحه = واکشی تازه (رفع نمایش کهنه بعد از قلب‌کردن)
     queryFn: async () => {
-      const server: Product[] = getToken()
+      const server: Product[] = isAuthed()
         ? ((await api.get("/user/favorites").then((r) => r.data?.data ?? []).catch(() => [])) as Product[])
         : [];
       const byId = new Map<number, Product>();
@@ -44,7 +44,7 @@ export default function FavoritesPage() {
 
   const remove = async (id: number) => {
     setLocalFavorite(id, false);
-    if (getToken()) await api.delete(`/user/favorites/${id}`).catch(() => null);
+    if (isAuthed()) await api.delete(`/user/favorites/${id}`).catch(() => null);
     qc.invalidateQueries({ queryKey: ["favorites"] });
   };
 

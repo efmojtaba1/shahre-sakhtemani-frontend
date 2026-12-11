@@ -12,7 +12,7 @@ interface AuthState {
   reset: () => void;
 }
 
-/** Ephemeral auth-flow state (OTP steps) — token lives in localStorage via lib/api/client */
+/** Ephemeral auth-flow state (OTP steps) — session token lives in the backend httpOnly cookie */
 export const useAuthStore = create<AuthState>((set) => ({
   phone: null,
   stage: "phone",

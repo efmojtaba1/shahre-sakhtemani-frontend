@@ -32,12 +32,13 @@ export async function uploadImage(
   formData.append("originalWidth", String(params.originalWidth ?? 0));
 
   try {
-    // بک‌اند لاراول از طریق پروکسی next.config — همراه با توکن پنل
-    const { getToken } = await import("@/lib/api/client");
-    const headers: Record<string, string> = {};
-    const tok = getToken();
-    if (tok) headers.Authorization = `Bearer ${tok}`;
-    const res = await fetch("/backend/admin/uploads", { method: "POST", body: formData, headers });
+    // بک‌اند لاراول از طریق پروکسی next.config — کوکی httpOnly نشست
+    // با credentials خودکار همراه می‌شود
+    const res = await fetch("/backend/admin/uploads", {
+      method: "POST",
+      body: formData,
+      credentials: "include",
+    });
     const data = (await res.json()) as ImageUploadResponse;
 
     if (!res.ok && data.success === false) {

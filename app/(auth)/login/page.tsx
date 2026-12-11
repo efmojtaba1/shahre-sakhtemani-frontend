@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthSheet, Field, PrimaryButton, GhostButton, OtpInput, Countdown, TermsNote, GoogleIcon } from "@/components/auth/AuthKit";
 import { authApi } from "@/lib/api/auth";
-import { setToken, toApiError } from "@/lib/api/client";
+import { markAuthed, toApiError } from "@/lib/api/client";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
 
@@ -103,8 +103,8 @@ function LoginPageInner() {
     }
     return "/";
   };
-  const done = (token: string) => {
-    setToken(token);
+  const done = () => {
+    markAuthed();
     // شمارهٔ این دستگاه را برای ورود بعدی با passkey نگه دار (allowCredentials path → بدون پنجرهٔ انتخاب)
     if (typeof window !== "undefined" && phone.trim()) {
       try {
@@ -145,8 +145,8 @@ function LoginPageInner() {
     setError(null);
     try {
       // real API: POST /auth/login-email (mobile is OTP-only)
-      const res = await authApi.loginWithEmail({ email, password });
-      done(res.token ?? res.access_token ?? "");
+      await authApi.loginWithEmail({ email, password });
+      done();
     } catch (e) {
       setError(toApiError(e).message);
     } finally {
@@ -186,8 +186,8 @@ function LoginPageInner() {
     setError(null);
     try {
       // real API: POST /auth/verify-otp — backend wants { token, code }
-      const res = await authApi.verifyOtp({ token: otpToken, code: otp });
-      done(res.token ?? res.access_token ?? "");
+      await authApi.verifyOtp({ token: otpToken, code: otp });
+      done();
     } catch (e) {
       setError(toApiError(e).message);
     } finally {
@@ -208,11 +208,8 @@ function LoginPageInner() {
       return;
     }
     try {
-      const res = (await passkey.authenticate({ phone: identityPhone })) as {
-        access_token?: string;
-        token?: string;
-      };
-      done(res.access_token ?? res.token ?? "");
+      await passkey.authenticate({ phone: identityPhone });
+      done();
     } catch (e) {
       // کاربر خودش پردهٔ اثر انگشت را لغو کرده — هیچ پیامی نمایش داده نشود
       if (isUserCancelled(e)) return;
@@ -229,9 +226,8 @@ function LoginPageInner() {
     conditionalAbortRef.current = controller;
     passkey
       .startConditionalLogin(controller.signal)
-      .then((res) => {
-        const r = res as { access_token?: string; token?: string };
-        if (r?.access_token ?? r?.token) done(r.access_token ?? r.token ?? "");
+      .then(() => {
+        done();
       })
       .catch((e: unknown) => {
         const name = (e as { name?: string })?.name;

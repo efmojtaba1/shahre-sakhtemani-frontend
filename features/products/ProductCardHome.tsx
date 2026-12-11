@@ -8,7 +8,7 @@ import { formatPrice } from "@/lib/design-tokens";
 import { num } from "@/lib/api/products";
 import type { Product } from "@/lib/api/products";
 import { useCartStore } from "@/stores/cart";
-import { api, getToken } from "@/lib/api/client";
+import { api, isAuthed } from "@/lib/api/client";
 import { useCompare } from "@/hooks/use-compare";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { QrImage } from "@/components/atoms/QrImage";
@@ -98,7 +98,7 @@ export function ProductCardHome({
   }, [product.id]);
 
   useEffect(() => {
-    if (!getToken() || !product.id) return;
+    if (!isAuthed() || !product.id) return;
     let dead = false;
     api
       .get("/user/favorites")
@@ -155,7 +155,7 @@ export function ProductCardHome({
     pendingToggle.current = true;
     setLocalFavorite(product.id, next); // UI فوری و حتی بدون لاگین
     window.dispatchEvent(new CustomEvent("city:favorites-changed")); // پنل علاقه‌مندی‌ها بی‌درنگ همگام شود (حتی مهمان)
-    if (!getToken()) {
+    if (!isAuthed()) {
       pendingToggle.current = false;
       return;
     }

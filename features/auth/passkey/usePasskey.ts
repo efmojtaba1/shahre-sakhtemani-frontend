@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { authApi } from "@/lib/api/auth";
-import { setToken, toApiError, api } from "@/lib/api/client";
+import { markAuthed, toApiError, api, isAuthed } from "@/lib/api/client";
 import { deviceDisplayName } from "@/lib/device-name";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -30,9 +30,9 @@ export function usePasskey() {
     isPasskeySupported().then(setSupported).catch(() => setSupported(false));
   }, []);
 
-  const onSuccessAuth = (result: { token?: string; access_token?: string; user: unknown }) => {
+  const onSuccessAuth = () => {
     // بک‌اند passkey در پاسخ access_token برمی‌گرداند
-    setToken(result.access_token ?? result.token ?? "");
+    markAuthed();
     queryClient.invalidateQueries({ queryKey: ["me"] });
   };
 
@@ -164,7 +164,7 @@ export function usePasskey() {
   const credentialsQuery = useQuery<{ data: { id: number; name: string | null; last_used_at: string | null }[] }>({
     queryKey: ["passkeys-my"],
     queryFn: () => api.get("/passkeys/my").then((r) => r.data),
-    enabled: typeof window !== "undefined" && !!localStorage.getItem("shahre_sk_token"),
+    enabled: typeof window !== "undefined" && isAuthed(),
     staleTime: 30_000,
   });
 
