@@ -21,8 +21,11 @@ export function PercentField({
   const [draft, setDraft] = useState<string | null>(null);
   const display = draft ?? (value ? String(value) : "");
   const shown = locale === "fa" ? toPersianDigits(display) : display;
-  /** هنگام تایپ، علامت ٪ کنار عدد نمی‌ماند تا تایپ راحت باشد */
-  const withUnit = draft === null && shown ? `${shown}٪` : shown;
+  /**
+   * در فارسی علامت ٪ سمت چپ عدد می‌نشیند (متن RTL: اول عدد خوانده می‌شود، بعد درصد)
+   * و در انگلیسی سمت راست؛ هنگام تایپ علامت کنار نمی‌ماند تا تایپ راحت باشد.
+   */
+  const withUnit = draft === null && shown ? (locale === "fa" ? `٪${shown}` : `${shown}٪`) : shown;
   const step = (delta: number) => {
     // پیش‌نویس تایپ‌شده کنار برود تا عدد جدید همان لحظه در فیلد دیده شود
     setDraft(null);
