@@ -18,12 +18,12 @@ export const metadata: Metadata = {
   title: "شهر ساختمانی | بازار آنلاین مصالح ساختمانی",
   description:
     "بازار آنلاین مصالح ساختمانی — قیمت روز بورس کالا، خرید اعتباری، صادرات و تحویل سریع. قیمت شفاف، حذف واسطه.",
-  alternates: { canonical: "https://www.shahrsakhtemani.ir/" },
+  alternates: { canonical: "/" },
   openGraph: {
     title: "شهر ساختمانی | خرید عمده سیمان، گچ و مصالح ساختمانی با قیمت کارخانه",
     description:
       "بازار آنلاین مصالح ساختمانی — قیمت روز بورس کالا، خرید اعتباری، صادرات و تحویل سریع. قیمت شفاف، حذف واسطه.",
-    url: "https://www.shahrsakhtemani.ir/",
+    url: "/",
     type: "website",
     locale: "fa_IR",
     siteName: "شهر ساختمانی",
