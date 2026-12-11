@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   messagingApi,
@@ -419,34 +422,31 @@ export function AdminMessagingInboxPanel() {
   return (
     <div className="flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border-subtle bg-white p-3 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:border-white/10 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">پیام‌رسان‌ها</h1>
-          <p className="mt-1 text-xs text-ink-muted">
-            پیام مشتری از هر پیام‌رسان اینجا می‌آید و پاسخ شما از همان پلتفرم برای مشتری ارسال می‌شود.
-          </p>
+        <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
+          {tab === "channels" ? "تنظیمات اتصال پیام‌رسان‌ها" : "پیام‌رسان‌ها"}
+        </h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/chats" className={ADMIN_SECONDARY_ACTION_CLASS}>
+            <span className="max-lg:hidden">
+              <AdminBackIcon />
+            </span>
+            <span>بازگشت</span>
+          </Link>
+          {tab === "inbox" && (
+            <button
+              type="button"
+              onClick={() => setTab("channels")}
+              aria-label="تنظیمات اتصال پیام‌رسان‌ها"
+              title="تنظیمات اتصال پیام‌رسان‌ها"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-field text-ink-muted hover:text-ink dark:bg-white/10 dark:text-zinc-300 dark:hover:text-white"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z" />
+              </svg>
+            </button>
+          )}
         </div>
-        {tab === "inbox" ? (
-          <button
-            type="button"
-            onClick={() => setTab("channels")}
-            aria-label="تنظیمات اتصال پیام‌رسان‌ها"
-            title="تنظیمات اتصال پیام‌رسان‌ها"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-field text-ink-muted hover:text-ink dark:bg-white/10 dark:text-zinc-300 dark:hover:text-white"
-          >
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z" />
-            </svg>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setTab("inbox")}
-            className="h-9 rounded-xl bg-field px-4 text-xs text-ink-muted hover:text-ink"
-          >
-            بازگشت به صندوق
-          </button>
-        )}
       </div>
 
       {tab === "inbox" ? (
