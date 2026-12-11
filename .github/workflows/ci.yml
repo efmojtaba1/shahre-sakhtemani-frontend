@@ -16,4 +16,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc -p tsconfig.json --noEmit
+      - run: npm test
       - run: npm run lint
