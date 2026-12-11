@@ -6,6 +6,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryFetch } from "@/lib/query/fetcher";
 import { messagingApi, type MessagingMessage } from "@/lib/api/messaging";
 import { useRtlTextField } from "@/hooks/use-rtl-text-field";
+import { MessengerAvatar } from "@/components/molecules/admin/MessengerAvatar";
+import { platformMeta } from "@/lib/messenger-platforms";
 
 interface ChatUser {
   id: number;
@@ -56,18 +58,6 @@ interface BubbleItem {
   error?: string | null;
 }
 
-const PLATFORM_META: Record<string, { label: string; color: string; bg: string }> = {
-  telegram: { label: "تلگرام", color: "#229ED9", bg: "#E8F6FD" },
-  bale: { label: "بله", color: "#0F9D58", bg: "#E7F6EE" },
-  rubika: { label: "روبیکا", color: "#7C3AED", bg: "#F1EAFF" },
-  whatsapp: { label: "واتساپ", color: "#128C7E", bg: "#E6F5F1" },
-  instagram: { label: "اینستاگرام", color: "#C13584", bg: "#FBEAF4" },
-  eitaa: { label: "ایتا", color: "#EF6C1F", bg: "#FDEFE6" },
-  soroush: { label: "سروش پلاس", color: "#E4002B", bg: "#FDE8EB" },
-};
-const platformOf = (p?: string | null) =>
-  p ? PLATFORM_META[p] ?? { label: p, color: "#4B5563", bg: "#F3F4F6" } : { label: "سایت", color: "#6366F1", bg: "#EEF2FF" };
-
 const nameOf = (u?: ChatUser | null) => {
   const full = [u?.first_name, u?.last_name].filter(Boolean).join(" ");
   return u?.display_name ?? (full || u?.name) ?? `کاربر #${u?.id ?? "?"}`;
@@ -75,19 +65,6 @@ const nameOf = (u?: ChatUser | null) => {
 
 const timeOf = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }) : "";
-
-const AVATAR_COLORS = ["#F59E0B", "#10B981", "#3B82F6", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316", "#6366F1"];
-function avatarColor(seed: string): string {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return AVATAR_COLORS[h % AVATAR_COLORS.length];
-}
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "؟";
-  if (parts.length === 1) return parts[0].slice(0, 2);
-  return (parts[0][0] ?? "") + (parts[1][0] ?? "");
-}
 
 /**
  * ادمین — چت زنده یکپارچه (/admin/chats)
@@ -259,22 +236,17 @@ export function AdminChatsPanel() {
               </div>
             ) : (
               entries.map((e) => {
-                const p = platformOf(e.platform);
+                const p = platformMeta(e.platform);
                 return (
                   <button
                     key={e.key}
                     type="button"
                     onClick={() => setSelectedKey(e.key)}
-                    className={`mb-1 flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-right transition-colors ${
+                    className={`mb-1 flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-start transition-colors ${
                       selectedKey === e.key ? "bg-field" : "hover:bg-surface-muted"
                     }`}
                   >
-                    <span
-                      className="badge-center h-9 w-9 shrink-0 rounded-full text-xs font-bold text-white"
-                      style={{ backgroundColor: avatarColor(e.name) }}
-                    >
-                      {initials(e.name)}
-                    </span>
+                    <MessengerAvatar name={e.name} platform={e.platform} size={36} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className="truncate text-xs font-bold text-ink">{e.name}</span>
