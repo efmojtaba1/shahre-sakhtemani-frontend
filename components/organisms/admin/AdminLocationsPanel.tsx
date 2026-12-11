@@ -179,6 +179,9 @@ function buildLocationTableColumns<T extends IranCity | IranProvince>(options: {
           onEdit={() => onEdit(r)}
           onDelete={() => onDelete(r)}
           stopRowClick
+          nowrap
+          compactMobile
+          rowClassName="max-lg:flex-wrap"
         />
       </div>
     ),

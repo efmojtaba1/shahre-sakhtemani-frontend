@@ -60,6 +60,8 @@ interface AdminCatalogTableActionsProps {
   buttonMobileClass?: string;
   /** کلاس اضافه روی دکمه‌ها در دسکتاپ */
   buttonDesktopClass?: string;
+  /** کلاس اضافه روی ردیف دکمه‌ها (مثلاً max-lg:flex-wrap وقتی nowrap فقط در دسکتاپ لازم است) */
+  rowClassName?: string;
 }
 
 export function AdminCatalogTableActions({
@@ -78,10 +80,15 @@ export function AdminCatalogTableActions({
   nowrap = false,
   buttonMobileClass: buttonMobileClassOverride,
   buttonDesktopClass = "",
+  rowClassName = "",
 }: AdminCatalogTableActionsProps) {
   const { t } = useLocale();
   const buttonGrow = adminActionGrowClass(fillColumn);
-  const rowClass = adminTableActionsRowClass(fillColumn, compactMobile, nowrap);
+  const rowClass = `${adminTableActionsRowClass(
+    fillColumn,
+    compactMobile,
+    nowrap
+  )}${rowClassName ? ` ${rowClassName}` : ""}`;
   const buttonMobileClass =
     buttonMobileClassOverride ??
     (compactMobile

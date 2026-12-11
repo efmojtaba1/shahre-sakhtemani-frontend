@@ -37,7 +37,7 @@ const DESKTOP_NAME_COLUMN_CLASS = "lg:max-w-none lg:whitespace-nowrap";
 
 /** دسکتاپ — متن داخل سلول نام */
 export const LOCATION_DESKTOP_NAME_TEXT_CLASS =
-  "max-lg:truncate max-lg:min-w-0 lg:inline-block lg:w-auto lg:max-w-full lg:whitespace-nowrap";
+  "max-lg:truncate max-lg:min-w-0 lg:inline-block lg:w-auto lg:max-w-none lg:whitespace-nowrap";
 
 /** موبایل — مخفی کردن ستون بدون بیرون‌زدگی از جدول */
 export const LOCATION_MOBILE_HIDDEN_COLUMN_CLASS =
@@ -47,9 +47,32 @@ export const LOCATION_MOBILE_HIDDEN_COLUMN_CLASS =
 export const LOCATION_DESKTOP_HIDDEN_COLUMN_CLASS =
   "lg:w-0 lg:max-w-0 lg:min-w-0 lg:p-0 lg:overflow-hidden lg:border-0 lg:leading-[0] lg:text-[0px]";
 
-/** عرض کافی برای عنوان «عملیات» و دکمه ویرایش وسط ستون */
+/**
+ * ستون عملیات — دسکتاپ ۱۰rem تا دکمه‌های ویرایش/حذف در یک ردیف بمانند (عرض دکمه‌ها + gap ≈ ۱۳۱px).
+ * (کلاس‌ها استاتیک‌اند چون Tailwind کلاس ساخته‌شده در زمان اجرا را کامپایل نمی‌کند.)
+ */
 export const LOCATION_TABLE_ACTIONS_CELL_CLASS =
-  "w-[5.75rem] min-w-[5.75rem] max-w-[5.75rem] shrink-0 whitespace-nowrap px-2 text-center";
+  "w-[7rem] shrink-0 whitespace-nowrap px-2 text-center lg:w-[10rem] lg:min-w-[10rem] lg:max-w-[10rem]";
+
+/**
+ * عرض ستون نام/نام انگلیسی بر اساس تعداد ستون‌های مختصات دیده‌شده.
+ * عمداً رشته‌های کامل و استاتیک‌اند؛ الگوی قبلی `w-[${pct}%]` در Tailwind
+ * کامپایل نمی‌شد و عرض ستون‌ها در مرورگر هیچ وقت اعمال نمی‌شد.
+ */
+const NAME_WIDTH_CLASS: Record<0 | 1 | 2, string> = {
+  0: "lg:w-[51%]",
+  1: "lg:w-[47%]",
+  2: "lg:w-[43%]",
+};
+
+const EN_NAME_WIDTH_CLASS: Record<0 | 1 | 2, string> = {
+  0: "lg:w-[25%]",
+  1: "lg:w-[22%]",
+  2: "lg:w-[19%]",
+};
+
+/** مختصات — فقط دسکتاپ؛ عرض کم ولی خوانا */
+const COORD_WIDTH_CLASS = "lg:w-[7.5%]";
 
 export function locationTableColumnClass(
   key: "name" | "en_name" | "lon" | "lat" | "phone" | "actions",
@@ -68,69 +91,45 @@ export function locationTableColumnClass(
   const mobilePhone = visible.mobilePhone ?? visible.phone;
   if (key === "actions") return LOCATION_TABLE_ACTIONS_CELL_CLASS;
 
-  let namePct = 48;
-  let enPct = 30;
-  let lonPct = 0;
-  let latPct = 0;
-  let phonePct = 0;
-
-  if (visible.lon) lonPct = 6;
-  if (visible.lat) latPct = 6;
-  if (visible.phone) phonePct = 9;
-
-  const coordCount = (visible.lon ? 1 : 0) + (visible.lat ? 1 : 0);
-  if (coordCount === 0) {
-    namePct += 8;
-    enPct += 6;
-  } else if (coordCount === 1) {
-    namePct += 4;
-    enPct += 3;
-  }
-
-  const map: Record<string, number> = {
-    name: namePct,
-    en_name: enPct,
-    lon: lonPct,
-    lat: latPct,
-    phone: phonePct,
-  };
+  const coordCount = ((visible.lon ? 1 : 0) + (visible.lat ? 1 : 0)) as
+    | 0
+    | 1
+    | 2;
 
   if (key === "en_name") {
-    const pct = map.en_name;
-    const desktop = `w-[${pct}%] max-lg:min-w-0 ${LOCATION_TABLE_EN_NAME_COL_CLASS} ${MOBILE_NAME_TRUNCATE} ${DESKTOP_NAME_COLUMN_CLASS}`;
+    const desktop = `${EN_NAME_WIDTH_CLASS[coordCount]} max-lg:min-w-0 ${LOCATION_TABLE_EN_NAME_COL_CLASS} ${MOBILE_NAME_TRUNCATE} ${DESKTOP_NAME_COLUMN_CLASS}`;
     if (mobileEnName) {
-      return `${desktop} max-lg:w-[34%] max-lg:min-w-0 max-lg:px-1 max-lg:text-xs`;
+      return `${desktop} max-lg:w-[26%] max-lg:min-w-0 max-lg:px-1 max-lg:text-xs`;
     }
     return `${desktop} ${LOCATION_MOBILE_HIDDEN_COLUMN_CLASS}`;
   }
 
   if (key === "lon" || key === "lat") {
-    const pct = map[key];
-    const desktop = pct ? `w-[${pct}%] min-w-0 ${TRUNCATE}` : TRUNCATE;
+    const coordVisible = key === "lon" ? visible.lon : visible.lat;
+    const desktop = coordVisible
+      ? `${COORD_WIDTH_CLASS} min-w-0 overflow-hidden truncate whitespace-nowrap`
+      : TRUNCATE;
     return `${desktop} ${LOCATION_MOBILE_HIDDEN_COLUMN_CLASS}`;
   }
 
   if (key === "name") {
-    const pct = map.name;
     let mobileWidth = mobilePhone
-      ? "max-lg:w-[58%] max-lg:min-w-0"
-      : "max-lg:w-[calc(100%-5.75rem)] max-lg:min-w-0";
+      ? "max-lg:w-[47%] max-lg:min-w-0"
+      : "max-lg:w-[calc(100%_-_7rem)] max-lg:min-w-0";
     if (mobileEnName) {
-      mobileWidth = "max-lg:w-[38%] max-lg:min-w-0 max-lg:px-1 max-lg:text-xs";
+      mobileWidth = "max-lg:w-[40%] max-lg:min-w-0 max-lg:px-1 max-lg:text-xs";
     }
-    return `w-[${pct}%] max-lg:min-w-0 ${LOCATION_TABLE_NAME_COL_CLASS} ${MOBILE_NAME_TRUNCATE} ${DESKTOP_NAME_COLUMN_CLASS} ${mobileWidth}`;
+    return `${NAME_WIDTH_CLASS[coordCount]} max-lg:min-w-0 ${LOCATION_TABLE_NAME_COL_CLASS} ${MOBILE_NAME_TRUNCATE} ${DESKTOP_NAME_COLUMN_CLASS} ${mobileWidth}`;
   }
 
   if (key === "phone") {
     if (!visible.phone && mobilePhone) {
-      return `min-w-0 ${TRUNCATE} max-lg:w-[30%] max-lg:min-w-0 max-lg:px-1 ${LOCATION_DESKTOP_HIDDEN_COLUMN_CLASS}`;
+      return `min-w-0 ${TRUNCATE} max-lg:w-[21%] max-lg:min-w-0 max-lg:px-1 ${LOCATION_DESKTOP_HIDDEN_COLUMN_CLASS}`;
     }
-    return `w-[${map.phone}%] min-w-0 ${TRUNCATE} max-lg:w-[30%] max-lg:min-w-0 max-lg:px-1`;
+    return `lg:w-[9%] min-w-0 overflow-hidden truncate whitespace-nowrap max-lg:w-[21%] max-lg:min-w-0 max-lg:px-1`;
   }
 
-  const pct = map[key];
-  if (!pct) return TRUNCATE;
-  return `w-[${pct}%] min-w-0 ${TRUNCATE}`;
+  return TRUNCATE;
 }
 
 export function formatOptionalCell(
