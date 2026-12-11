@@ -34,6 +34,14 @@ export function AdminMessagingChannelsPanel({
   const qc = useQueryClient();
   const [form, setForm] = useState(emptyForm);
   const [notice, setNotice] = useState<Notice>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  // باز شدن مودال → پاک‌سازی خطای قبلی (تنظیم state در فاز رندر، جایگزین effect)
+  const [prevShowForm, setPrevShowForm] = useState(showForm);
+  if (showForm !== prevShowForm) {
+    setPrevShowForm(showForm);
+    if (showForm) setFormError(null);
+  }
 
   const onErr = (e: unknown) =>
     setNotice({ type: "err", text: e instanceof Error ? e.message : "خطای غیرمنتظره" });
@@ -57,11 +65,13 @@ export function AdminMessagingChannelsPanel({
       }),
     onSuccess: () => {
       setForm(emptyForm);
+      setFormError(null);
       setShowForm(false);
       setNotice({ type: "ok", text: "کانال ساخته شد. حالا «ثبت وب‌هوک» را بزنید تا پیام‌ها به این پنل برسند." });
       invalidate();
     },
-    onError: onErr,
+    onError: (e) =>
+      setFormError(e instanceof Error ? e.message : "خطای غیرمنتظره"),
   });
 
   const toggle = useMutation({
@@ -121,60 +131,99 @@ export function AdminMessagingChannelsPanel({
       )}
 
       {showForm && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!form.name.trim() || !form.bot_token.trim() || create.isPending) return;
-            create.mutate();
-          }}
-          className="grid gap-3 rounded-2xl bg-white dark:bg-zinc-900 p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)] sm:grid-cols-2"
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 print:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="messaging-add-channel-title"
         >
-          <label className="flex flex-col gap-1 text-[11px] text-ink-muted">
-            نام کانال
-            <input
-              value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="مثلاً ربات تلگرام فروشگاه"
-              className="h-10 rounded-xl bg-field px-3 text-sm text-ink outline-none"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-[11px] text-ink-muted">
-            پیام‌رسان
-            <select
-              value={form.platform}
-              onChange={(e) => setForm((f) => ({ ...f, platform: e.target.value as MessagingPlatform }))}
-              className="h-10 rounded-xl bg-field px-3 text-sm text-ink outline-none"
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-3xl bg-white shadow-2xl dark:bg-zinc-900">
+            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/10">
+              <h3
+                id="messaging-add-channel-title"
+                className="font-dana-demibold text-lg text-zinc-800 dark:text-white"
+              >
+                افزودن کانال
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="text-gray-400 transition hover:text-gray-600 dark:hover:text-gray-200"
+                aria-label="بستن"
+              >
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                >
+                  <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!form.name.trim() || !form.bot_token.trim() || create.isPending) return;
+                create.mutate();
+              }}
+              className="grid min-h-0 flex-1 gap-3 overflow-y-auto px-5 py-4 sm:grid-cols-2"
             >
-              {PLATFORMS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                  {p.note ? ` (${p.note})` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-[11px] text-ink-muted sm:col-span-2">
-            توکن ربات (BotFather / Bot API)
-            <input
-              type="password"
-              value={form.bot_token}
-              onChange={(e) => setForm((f) => ({ ...f, bot_token: e.target.value }))}
-              placeholder="123456789:AA..."
-              dir="ltr"
-              className="h-10 rounded-xl bg-field px-3 text-left text-sm text-ink outline-none"
-            />
-          </label>
-          <div className="flex items-center gap-2 sm:col-span-2">
-            <button
-              type="submit"
-              disabled={create.isPending || !form.name.trim() || !form.bot_token.trim()}
-              className="h-10 rounded-xl bg-brand px-6 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-50"
-            >
-              {create.isPending ? "…" : "ذخیره کانال"}
-            </button>
-            <span className="text-[10px] text-ink-faint">توکن رمزنگاری‌شده ذخیره می‌شود و در پاسخ API برگردانده نمی‌شود.</span>
+              {formError && (
+                <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600 sm:col-span-2">
+                  {formError}
+                </p>
+              )}
+              <label className="flex flex-col gap-1 text-[11px] text-ink-muted">
+                نام کانال
+                <input
+                  value={form.name}
+                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="مثلاً ربات تلگرام فروشگاه"
+                  className="h-10 rounded-xl bg-field px-3 text-sm text-ink outline-none"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] text-ink-muted">
+                پیام‌رسان
+                <select
+                  value={form.platform}
+                  onChange={(e) => setForm((f) => ({ ...f, platform: e.target.value as MessagingPlatform }))}
+                  className="h-10 rounded-xl bg-field px-3 text-sm text-ink outline-none"
+                >
+                  {PLATFORMS.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                      {p.note ? ` (${p.note})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] text-ink-muted sm:col-span-2">
+                توکن ربات (BotFather / Bot API)
+                <input
+                  type="password"
+                  value={form.bot_token}
+                  onChange={(e) => setForm((f) => ({ ...f, bot_token: e.target.value }))}
+                  placeholder="123456789:AA..."
+                  dir="ltr"
+                  className="h-10 rounded-xl bg-field px-3 text-left text-sm text-ink outline-none"
+                />
+              </label>
+              <div className="flex items-center gap-2 sm:col-span-2">
+                <button
+                  type="submit"
+                  disabled={create.isPending || !form.name.trim() || !form.bot_token.trim()}
+                  className="h-10 rounded-xl bg-brand px-6 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-50"
+                >
+                  {create.isPending ? "…" : "ذخیره کانال"}
+                </button>
+                <span className="text-[10px] text-ink-faint">توکن رمزنگاری‌شده ذخیره می‌شود و در پاسخ API برگردانده نمی‌شود.</span>
+              </div>
+            </form>
           </div>
-        </form>
+        </div>
       )}
 
       <div className="flex min-h-[240px] flex-1 flex-col overflow-y-auto rounded-2xl border border-border-subtle p-2 dark:border-white/10">

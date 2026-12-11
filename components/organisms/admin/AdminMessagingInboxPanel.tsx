@@ -16,10 +16,10 @@ export function AdminMessagingInboxPanel() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setShowForm((v) => !v)}
+            onClick={() => setShowForm(true)}
             className={ADMIN_SECONDARY_ACTION_CLASS}
           >
-            {showForm ? "بستن" : "افزودن کانال"}
+            افزودن کانال
           </button>
           <Link href="/admin/chats" className={ADMIN_SECONDARY_ACTION_CLASS}>
             <span className="max-lg:hidden">
