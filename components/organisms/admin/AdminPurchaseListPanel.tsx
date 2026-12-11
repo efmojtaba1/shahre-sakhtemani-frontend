@@ -39,6 +39,19 @@ function variantLabel(item: PurchaseListItem, locale?: LocaleCode): string {
     .join("، ");
 }
 
+/**
+ * نام کامل ردیف: محصول + تنوع.
+ *
+ * هر تنوع یک SKU، موجودی و نقطه سفارش مستقل دارد؛ این نام باعث می‌شود در
+ * جدول و خروجی‌ها (اکسل/PDF/چاپ) هر تنوع مثل یک محصول جدا دیده شود، نه
+ * چند ردیف هم‌نام از یک محصول.
+ */
+function itemLabel(item: PurchaseListItem, locale?: LocaleCode): string {
+  const productName = item.product?.name ?? "—";
+  const variant = variantLabel(item, locale);
+  return variant === "—" ? productName : `${productName} ${variant}`;
+}
+
 export function AdminPurchaseListPanel() {
   const { t, locale } = useLocale();
   const isMobileView = useIsMobileView();
@@ -71,7 +84,7 @@ export function AdminPurchaseListPanel() {
         render: (row) => (
           <div className="min-w-0">
             <span className="block truncate font-dana-medium text-zinc-700 dark:text-white">
-              {row.product?.name ?? "—"}
+              {itemLabel(row, locale)}
             </span>
             <span className="block truncate text-xs text-gray-400">
               {row.product?.category?.name}
@@ -153,7 +166,7 @@ export function AdminPurchaseListPanel() {
     return [
       {
         header: t("admin.purchaseListColProduct"),
-        value: (r) => r.product?.name ?? "—",
+        value: (r) => itemLabel(r, locale),
       },
       {
         header: t("admin.purchaseListColCategory"),
