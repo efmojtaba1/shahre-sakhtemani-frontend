@@ -65,6 +65,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/posts", label: "وبلاگ", icon: "📝" },
       { href: "/admin/reviews", label: "دیدگاه‌ها", icon: "⭐" },
       { href: "/admin/inquiries", label: "استعلام‌ها", icon: "📋" },
+      { href: "/admin/export-requests", label: "درخواست‌های صادرات", icon: "🚢" },
       { href: "/admin/tickets", label: "تیکت‌ها", icon: "💬" },
       { href: "/admin/chats", label: "چت زنده", icon: "🗨" },
       { href: "/admin/contact-messages", label: "پیام‌های تماس", icon: "✉️" },

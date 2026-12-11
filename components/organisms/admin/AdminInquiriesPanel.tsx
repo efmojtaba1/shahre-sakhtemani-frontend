@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useUpdateAdminInquiry } from "@/hooks/queries/use-admin-shop-features";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { queryFetch } from "@/lib/query/fetcher";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
@@ -83,6 +84,34 @@ export default function AdminInquiriesPanel() {
   const { formatDateTime, locale } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
   const [saleTypeFilter, setSaleTypeFilter] = useState<SaleTypeFilter>("all");
+
+  const update = useUpdateAdminInquiry();
+  const [editing, setEditing] = useState<AdminInquiry | null>(null);
+  const [editStatus, setEditStatus] = useState("new");
+  const [editNote, setEditNote] = useState("");
+  const [editError, setEditError] = useState("");
+
+  function startEdit(row: AdminInquiry) {
+    setEditing(row);
+    setEditStatus(row.status ?? "new");
+    setEditNote(row.admin_note ?? "");
+    setEditError("");
+  }
+
+  async function saveEdit() {
+    if (!editing) return;
+    setEditError("");
+    try {
+      await update.mutateAsync({
+        id: editing.id,
+        status: editStatus,
+        admin_note: editNote.trim() || undefined,
+      });
+      setEditing(null);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "خطا در ذخیره");
+    }
+  }
 
   /**
    * جستجو سمت کلاینت انجام می‌شود؛ کلید کوئری عمداً به متن جستجو/فیلتر وابسته
@@ -220,7 +249,19 @@ export default function AdminInquiriesPanel() {
       /* padding کم تا دکمه دقیقاً وسط ستون بنشیند و از آن بیرون نزند */
       className: `w-[7%] !px-1 max-lg:!px-1 ${NOWRAP}`,
       render: (r: AdminInquiry) => (
-        <div className="flex items-center justify-center">
+        <div className="flex items-center justify-center gap-1">
+          <button
+            type="button"
+            onClick={() => startEdit(r)}
+            className={CONTACT_BTN_CLASS}
+            title="ویرایش وضعیت و یادداشت"
+            aria-label="ویرایش وضعیت و یادداشت"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+          </button>
           <a
             /* tel: همیشه ارقام لاتین — حتی وقتی نمایش فارسی است */
             href={`tel:${normalizeAmountDigits(r.phone ?? "")}`}
@@ -284,6 +325,68 @@ export default function AdminInquiriesPanel() {
             tableClassName="min-w-0 w-full table-fixed lg:min-w-[48rem]"
           />
         </AdminListWithScrollbarRail>
+
+        {editing ? (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label="ویرایش استعلام"
+            onClick={() => setEditing(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl dark:bg-zinc-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="mb-4 font-dana-demibold text-base text-zinc-800 dark:text-white">
+                استعلام #{editing.id} — {editing.name || "بدون نام"}
+              </h2>
+              <div className="space-y-4">
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">وضعیت</span>
+                  <select
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 outline-none dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  >
+                    <option value="new">جدید</option>
+                    <option value="contacted">تماس گرفته شد</option>
+                    <option value="done">تکمیل شد</option>
+                  </select>
+                </label>
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">
+                    یادداشت ادمین (اختیاری)
+                  </span>
+                  <textarea
+                    value={editNote}
+                    onChange={(e) => setEditNote(e.target.value)}
+                    rows={3}
+                    className="w-full rounded-xl border border-gray-200 bg-white p-3 text-sm text-zinc-700 outline-none dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  />
+                </label>
+                {editError ? <p className="text-sm font-dana text-red-500">{editError}</p> : null}
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(null)}
+                    className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-dana text-zinc-600 transition-colors hover:bg-gray-50 dark:border-white/10 dark:text-zinc-300 dark:hover:bg-white/5"
+                  >
+                    انصراف
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void saveEdit()}
+                    disabled={update.isPending}
+                    className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-dana-demibold text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {update.isPending ? "در حال ذخیره…" : "ذخیره"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     </PanelLoadState>
   );
