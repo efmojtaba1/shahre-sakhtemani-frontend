@@ -55,13 +55,13 @@ const PREVIEW_STYLES = `
   .article tr.article-row-compact td p, .article tr.article-row-compact th p { margin-block: 0; line-height: 1.15; }
   .article th { background: #f8f8fb; color: #303042; font-weight: 700; }
   /* جدول: گوشه‌های کرو و بوردرهای حذف‌شده - هماهنگ با ادیتور و صفحهٔ بلاگ */
-  .article .tableWrapper:has(> table[data-radius]) { position: relative; border-radius: 12px; overflow-x: auto; overflow-y: hidden; margin-bottom: 1.25rem; }
-  .article .tableWrapper:has(> table[data-radius]) > table { margin-bottom: 0; }
-  .article .tableWrapper:has(> table[data-radius])::after { content: ""; position: absolute; inset: 0; border: 1px solid #c9c9e2; border-radius: 12px; pointer-events: none; }
-  .article .tableWrapper:has(> table[data-radius][data-borders~="top"])::after { border-top-width: 0; }
-  .article .tableWrapper:has(> table[data-radius][data-borders~="bottom"])::after { border-bottom-width: 0; }
-  .article .tableWrapper:has(> table[data-radius][data-borders~="right"])::after { border-right-width: 0; }
-  .article .tableWrapper:has(> table[data-radius][data-borders~="left"])::after { border-left-width: 0; }
+  .article .tableWrapper:has(> table[data-radius]) { overflow: visible; }
+  .article table[data-radius] { position: relative; clip-path: inset(-1px round 13px); }
+  .article table[data-radius]::after { content: ""; position: absolute; inset: -1px; border: 1px solid #c9c9e2; border-radius: 12px; pointer-events: none; }
+  .article table[data-radius][data-borders~="top"]::after { border-top-width: 0; }
+  .article table[data-radius][data-borders~="bottom"]::after { border-bottom-width: 0; }
+  .article table[data-radius][data-borders~="right"]::after { border-right-width: 0; }
+  .article table[data-radius][data-borders~="left"]::after { border-left-width: 0; }
   .article table[data-borders~="top"] tr:first-child > * { border-top-width: 0 !important; }
   .article table[data-borders~="bottom"] tr:last-child > * { border-bottom-width: 0 !important; }
   .article table[data-borders~="right"]:dir(rtl) tr > *:first-child { border-right-width: 0 !important; }
