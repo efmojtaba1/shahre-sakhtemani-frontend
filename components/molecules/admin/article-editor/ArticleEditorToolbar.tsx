@@ -216,16 +216,17 @@ export function CellAlignPicker({
 /** سمت‌های بوردر جدول که قابل حذف‌اند */
 const TABLE_BORDER_SIDES = ["top", "bottom", "left", "right", "vertical", "horizontal"] as const;
 
-/** آیتم‌های منوی بوردر جدول - سه ستون: بیرونی، کلی، خطوط داخلی */
+/** آیتم‌های منوی بوردر جدول - شبکه ۳×۳ به ترتیب راست به چپ:
+ *  سمت‌ها در میانه‌های ضربدر (بالا/پایین/راست/چپ)، همه بوردرها در مرکز و خطوط داخلی/بدون بوردر در گوشه ها */
 const TABLE_BORDER_OPTIONS = [
-  { key: "top", icon: "borderTop", label: "بوردر بالا" },
-  { key: "bottom", icon: "borderBottom", label: "بوردر پایین" },
-  { key: "none", icon: "borderNone", label: "بدون بوردر" },
-  { key: "right", icon: "borderRight", label: "بوردر راست" },
-  { key: "left", icon: "borderLeft", label: "بوردر چپ" },
-  { key: "border", icon: "border", label: "بوردر کلی" },
   { key: "vertical", icon: "borderVertical", label: "خطوط عمودی" },
+  { key: "top", icon: "borderTop", label: "بوردر بالا" },
   { key: "horizontal", icon: "borderHorizontal", label: "خطوط افقی" },
+  { key: "right", icon: "borderRight", label: "بوردر راست" },
+  { key: "border", icon: "border", label: "بوردر کلی" },
+  { key: "left", icon: "borderLeft", label: "بوردر چپ" },
+  { key: "none", icon: "borderNone", label: "بدون بوردر" },
+  { key: "bottom", icon: "borderBottom", label: "بوردر پایین" },
   { key: "inside", icon: "borderInside", label: "خطوط داخلی" },
 ] as const;
 
