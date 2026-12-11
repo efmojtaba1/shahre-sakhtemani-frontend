@@ -6,6 +6,7 @@
  */
 import Echo from "laravel-echo";
 import Pusher from "pusher-js";
+import { backendUrlFor } from "@/lib/query/fetcher";
 
 let echo: Echo<"reverb"> | null = null;
 
@@ -27,6 +28,9 @@ export function getEcho(token: string): Echo<"reverb"> | null {
     wssPort: Number(process.env.NEXT_PUBLIC_REVERB_PORT ?? 8080),
     forceTLS: (process.env.NEXT_PUBLIC_REVERB_SCHEME ?? "http") === "https",
     enabledTransports: ["ws", "wss"],
+    // پیش‌فرض Echo مسیر /broadcasting/auth روی همین دامنه فرانت است که
+    // وجود ندارد؛ مسیر واقعی در بک‌اند Laravel ثبت شده (/api/broadcasting/auth).
+    authEndpoint: backendUrlFor("/backend/broadcasting/auth"),
     auth: {
       headers: {
         Authorization: `Bearer ${token}`,
