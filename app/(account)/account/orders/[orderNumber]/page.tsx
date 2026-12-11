@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { userExtrasApi } from "@/lib/api/user-extras";
 import { AccountShell } from "@/features/account/AccountShell";
-import { TrackingMap } from "@/features/account/TrackingMap";
+import { TrackingMap, type TrackingEvent } from "@/features/account/TrackingMap";
 import { StatusBadge, PanelTable, type PanelColumn } from "@/components/panel/PanelKit";
 import { QrImage } from "@/components/atoms/QrImage";
 import { cn } from "@/lib/utils";
@@ -16,27 +16,60 @@ import { cn } from "@/lib/utils";
 /**
  * Order detail per Figma «order-detail» + «print-order»:
  * status timeline → items table → totals → invoice/print actions.
+ * شکل داده مطابق OrderResource بک‌اند: shipments[].items و tracking_events.
  */
+interface OrderShipmentItem {
+  id?: number;
+  product_id?: number;
+  product_name?: string;
+  quantity?: number;
+  unit_price?: string | number;
+  total_price?: string | number;
+  image?: string | null;
+}
+
+interface OrderShipment {
+  id: number;
+  supplier_name?: string;
+  status_label?: string;
+  logistics?: {
+    tracking_code?: string | null;
+    tracking_number?: string | null;
+    tracking_url?: string | null;
+    driver_name?: string | null;
+    driver_phone?: string | null;
+    shipped_at?: string | null;
+    delivered_at?: string | null;
+  };
+  tracking_events?: TrackingEvent[];
+  items?: OrderShipmentItem[];
+}
+
 interface OrderDetail {
   id: number;
   order_number?: string;
-  status: string;
+  status?: string;
+  status_label?: string;
   created_at?: string;
-  total?: number | string;
   barcode?: string | null;
-  items?: {
-    id: number;
-    title?: string;
-    product?: { title: string };
-    product_id?: number;
-    qty: number;
-    unit_price?: number | string;
-    total_price?: number | string;
-  }[];
+  shipments?: OrderShipment[];
   [key: string]: unknown;
 }
 
-const TIMELINE = ["ثبت شده", "پرداخت شده", "در حال پردازش", "ارسال شده", "تحویل شده"];
+/** مراحل تایم‌لاین بر اساس OrderStatus انگلیسی بک‌اند */
+const TIMELINE = ["ثبت شده", "در حال پردازش", "ارسال شده", "تحویل شده"];
+
+const STATUS_STEP: Record<string, number> = {
+  pending: 0,
+  on_hold: 0,
+  processing: 1,
+  shipped: 2,
+  delivered: 3,
+  completed: 3,
+};
+
+/** وضعیت‌های پایانی غیرعادی که تایم‌لاین را بی‌معنا می‌کنند */
+const ABNORMAL_STATUSES = new Set(["canceled", "refunded", "failed"]);
 
 export default function OrderDetailPage() {
   const params = useParams<{ orderNumber: string }>();
@@ -49,20 +82,39 @@ export default function OrderDetailPage() {
   });
 
   const order = (data?.data ?? data) as OrderDetail | undefined;
-  const statusIndex = order
-    ? Math.max(0, TIMELINE.indexOf(order.status ?? "ثبت شده"))
-    : 0;
+  const status = order?.status ?? "";
+  const isAbnormal = ABNORMAL_STATUSES.has(status);
+  const statusIndex = isAbnormal ? -1 : Math.max(0, STATUS_STEP[status] ?? 0);
 
-  const columns: PanelColumn<NonNullable<OrderDetail["items"]>[number]>[] = [
-    { key: "actions", header: "جمع (تومان)", render: (it) => (
-      <span className="num font-bold">
-        {formatPrice(Number(it.total_price ?? (Number(it.qty) * Number(it.unit_price ?? 0))))}
-      </span>
-    )},
-    { key: "unit", header: "فی (تومان)", render: (it) => <span className="num">{formatPrice(Number(it.unit_price ?? 0))}</span> },
-    { key: "qty", header: "تعداد", render: (it) => <span className="num">{it.qty}</span> },
-    { key: "title", header: "نام کالا", render: (it) => it.product?.title ?? it.title ?? "—" },
+  const shipments = order?.shipments ?? [];
+  const items = shipments
+    .flatMap((s) => s.items ?? [])
+    .map((it, index) => ({ ...it, id: index }));
+  const trackingEvents = shipments.flatMap((s) => s.tracking_events ?? []);
+  const logisticsWithTracking = shipments
+    .map((s) => s.logistics)
+    .find((l) => l?.tracking_number || l?.tracking_url);
+
+  const columns: PanelColumn<OrderShipmentItem>[] = [
+    {
+      key: "total",
+      header: "جمع (تومان)",
+      render: (it) => (
+        <span className="num font-bold">
+          {formatPrice(Number(it.total_price ?? (Number(it.quantity ?? 0) * Number(it.unit_price ?? 0))))}
+        </span>
+      ),
+    },
+    {
+      key: "unit",
+      header: "فی (تومان)",
+      render: (it) => <span className="num">{formatPrice(Number(it.unit_price ?? 0))}</span>,
+    },
+    { key: "qty", header: "تعداد", render: (it) => <span className="num">{it.quantity ?? 0}</span> },
+    { key: "title", header: "نام کالا", render: (it) => it.product_name ?? "—" },
   ];
+
+  const reviewableItem = items.find((it) => typeof it.product_id === "number");
 
   if (isLoading) {
     return (
@@ -71,9 +123,9 @@ export default function OrderDetailPage() {
           در حال بارگذاری سفارش...
         </div>
         <Link href="/track" className="mt-4 block rounded-2xl bg-white p-4 text-center text-sm font-bold text-brand shadow-sm hover:underline">
-      🚚 ارسال و پیگیری سفارش — راهنمای کامل
-    </Link>
-  </AccountShell>
+          🚚 ارسال و پیگیری سفارش — راهنمای کامل
+        </Link>
+      </AccountShell>
     );
   }
 
@@ -106,53 +158,64 @@ export default function OrderDetailPage() {
 
       {/* status timeline */}
       <div className="mb-4 rounded-2xl bg-white p-5 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
-        <div className="flex flex-wrap items-center gap-1" dir="rtl">
-          {TIMELINE.map((s, i) => (
-            <div key={s} className="flex items-center">
-              <div className="flex flex-col items-center gap-1.5">
-                <span
-                  className={cn(
-                    "badge-center flex size-8 items-center justify-center rounded-full text-xs font-bold",
-                    i <= statusIndex ? "bg-success text-white" : "bg-surface-muted text-ink-faint",
-                  )}
-                >
-                  {i <= statusIndex ? "✓" : i + 1}
-                </span>
-                <span
-                  className={cn(
-                    "whitespace-nowrap text-[10px]",
-                    i <= statusIndex ? "font-bold text-success" : "text-ink-faint",
-                  )}
-                >
-                  {s}
-                </span>
+        {isAbnormal ? (
+          <p className="text-sm font-bold text-danger">
+            این سفارش در وضعیت «{order?.status_label ?? status}» است.
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-1" dir="rtl">
+            {TIMELINE.map((s, i) => (
+              <div key={s} className="flex items-center">
+                <div className="flex flex-col items-center gap-1.5">
+                  <span
+                    className={cn(
+                      "badge-center flex size-8 items-center justify-center rounded-full text-xs font-bold",
+                      i <= statusIndex ? "bg-success text-white" : "bg-surface-muted text-ink-faint",
+                    )}
+                  >
+                    {i <= statusIndex ? "✓" : i + 1}
+                  </span>
+                  <span
+                    className={cn(
+                      "whitespace-nowrap text-[10px]",
+                      i <= statusIndex ? "font-bold text-success" : "text-ink-faint",
+                    )}
+                  >
+                    {s}
+                  </span>
+                </div>
+                {i < TIMELINE.length - 1 && (
+                  <span className={cn("mx-1 mb-5 h-0.5 w-8 md:w-14", i < statusIndex ? "bg-success" : "bg-surface-muted")} />
+                )}
               </div>
-              {i < TIMELINE.length - 1 && (
-                <span className={cn("mx-1 mb-5 h-0.5 w-8 md:w-14", i < statusIndex ? "bg-success" : "bg-surface-muted")} />
-              )}
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
         <div className="mt-3 flex items-center justify-between border-t border-border-subtle/60 pt-3 text-sm">
-          <StatusBadge status={order?.status ?? "ثبت شده"} tone="info" />
+          <StatusBadge status={order?.status_label ?? order?.status ?? "ثبت شده"} tone={isAbnormal ? "danger" : "info"} />
           {order?.created_at && (
             <span className="num text-ink-secondary">تاریخ ثبت: {order.created_at}</span>
           )}
         </div>
       </div>
 
-      {/* live tracking map (UX doc: ردیابی آنلاین روی نقشه) */}
+      {/* live tracking map / تایم‌لاین رهگیری مرسوله */}
       <div className="mb-4">
-        <TrackingMap label="موقعیت فعلی مرسوله" />
+        <TrackingMap
+          label="موقعیت فعلی مرسوله"
+          trackingNumber={logisticsWithTracking?.tracking_number ?? logisticsWithTracking?.tracking_code}
+          trackingUrl={logisticsWithTracking?.tracking_url}
+          events={trackingEvents}
+        />
       </div>
 
       {/* items */}
-      <PanelTable columns={columns} data={order?.items ?? []} emptyMessage="قلمی ثبت نشده" />
+      <PanelTable columns={columns} data={items} emptyMessage="قلمی ثبت نشده" />
 
-      {/* ثبت دیدگاه — فقط سفارش تحویل‌شده (doc 432) */}
-      {order?.status === "تحویل شده" && (order.items?.length ?? 0) > 0 && (
-        <ReviewBox orderId={order.id} productId={Number(order.items![0].product_id)} />
-      )}
+      {/* ثبت دیدگاه — فقط سفارش تحویل/تکمیل‌شده (doc 432) */}
+      {(status === "delivered" || status === "completed") && reviewableItem && order ? (
+        <ReviewBox orderId={order.id} productId={Number(reviewableItem.product_id)} />
+      ) : null}
 
       {/* actions */}
       <div className="mt-4 flex flex-wrap gap-3">
@@ -172,12 +235,11 @@ export default function OrderDetailPage() {
         </a>
       </div>
       <Link href="/track" className="mt-4 block rounded-2xl bg-white p-4 text-center text-sm font-bold text-brand shadow-sm hover:underline">
-      🚚 ارسال و پیگیری سفارش — راهنمای کامل
-    </Link>
-  </AccountShell>
+        🚚 ارسال و پیگیری سفارش — راهنمای کامل
+      </Link>
+    </AccountShell>
   );
 }
-
 
 /** فرم دیدگاه — rating + comment، POST /user/reviews */
 function ReviewBox({ orderId, productId }: { orderId: number; productId: number }) {
