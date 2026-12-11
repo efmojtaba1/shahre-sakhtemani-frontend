@@ -1332,8 +1332,6 @@
     "purchaseListColPrice": "قیمت خرید ({unit})",
     "purchaseListPrintTitle": "لیست خرید محصولات",
     "purchaseListPrintAt": "تاریخ چاپ: {date}",
-    "purchaseListServerExport": "خروجی کامل (سرور)",
-    "purchaseListServerExportError": "خطا در دریافت خروجی از سرور.",
     "printPurchaseList": "چاپ لیست خرید",
     "posTitle": "فروش حضوری",
     "posSearchPlaceholder": "بارکد، شماره انبار یا نام محصول",

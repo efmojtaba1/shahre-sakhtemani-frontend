@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useIsMobileView } from "@/hooks/use-is-mobile-view";
@@ -13,9 +12,6 @@ import type { DataTableColumn } from "@/components/molecules/dashboard/DataTable
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
-import { Icon } from "@/components/atoms/Icon";
-import { api } from "@/lib/api/client";
-import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
   downloadAdminTableListExcel,
@@ -50,7 +46,6 @@ export function AdminPurchaseListPanel() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const { data: items = [], isLoading, isError, refetch } = useAdminPurchaseList();
-  const [serverExportPending, setServerExportPending] = useState(false);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -235,35 +230,6 @@ export function AdminPurchaseListPanel() {
     );
   }
 
-  /**
-   * خروجی کامل از سرور: روت `admin/purchase-list/export` کل اقلام زیر نقطه
-   * سفارش را برمی‌گرداند (نه فقط صفحه بارگذاری‌شده در جدول).
-   */
-  async function handleExportServer() {
-    setServerExportPending(true);
-    try {
-      const res = await api.get("/admin/purchase-list/export", {
-        params: { only_active: true },
-        responseType: "blob",
-      });
-      const blob = new Blob([res.data], {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `purchase-list-${new Date().toISOString().slice(0, 10)}.xlsx`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-    } catch {
-      toast.error(t("admin.purchaseListServerExportError"));
-    } finally {
-      setServerExportPending(false);
-    }
-  }
-
   if (isLoading) {
     return <AdminPanelLoading />;
   }
@@ -309,19 +275,6 @@ export function AdminPurchaseListPanel() {
           onExportExcel={handleExportExcel}
           printAriaLabel={t("admin.printPurchaseList")}
         />
-        <button
-          type="button"
-          onClick={() => void handleExportServer()}
-          disabled={serverExportPending}
-          className={`${ADMIN_SECONDARY_ACTION_CLASS} max-lg:justify-center max-lg:px-2.5`}
-          aria-label={t("admin.purchaseListServerExport")}
-          title={t("admin.purchaseListServerExport")}
-        >
-          <Icon name="table-color" className="h-4 w-4 shrink-0" />
-          <span className="hidden lg:inline">
-            {serverExportPending ? t("common.loading") : t("admin.purchaseListServerExport")}
-          </span>
-        </button>
       </div>
       <div className="shrink-0">
         <AdminPanelSearchBar
