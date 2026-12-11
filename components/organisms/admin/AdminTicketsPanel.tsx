@@ -174,6 +174,7 @@ export function AdminTicketsPanel() {
                 onChange={handleStatusFilterChange}
                 getLabel={statusFilterLabel}
                 ariaLabel={t("admin.ticketsStatusFilter")}
+                variant="dropdown"
               />
               <div className="hidden lg:block w-px h-5 bg-gray-200 dark:bg-white/15" />
               <AdminPanelSearchStatusFilters
