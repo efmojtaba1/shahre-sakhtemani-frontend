@@ -57,12 +57,8 @@ const PREVIEW_STYLES = `
   /* جدول: گوشه‌های کرو و بوردرهای حذف‌شده - هماهنگ با ادیتور و صفحهٔ بلاگ */
   .article .tableWrapper:has(> table[data-radius]) { position: relative; border-radius: 12px; overflow-x: auto; overflow-y: hidden; margin-bottom: 1.25rem; }
   .article .tableWrapper:has(> table[data-radius]) > table { margin-bottom: 0; }
-  .article table[data-radius] tr > *:first-child { border-inline-start-color: transparent; }
-  .article table[data-radius] tr > *:last-child { border-inline-end-color: transparent; }
-  .article table[data-radius] tr:first-child > * { border-block-start-color: transparent; }
-  .article table[data-radius] tr:last-child > * { border-block-end-color: transparent; }
   .article table[data-radius] { position: relative; border-radius: 12px; overflow: hidden; }
-  .article table[data-radius]::after { content: ""; position: absolute; inset: 0; border: 1px solid #c9c9e2; border-radius: 12px; pointer-events: none; }
+  .article table[data-radius]::after { content: ""; position: absolute; inset: -1px; border: 1px solid #c9c9e2; border-radius: 12px; pointer-events: none; }
   .article table[data-radius][data-borders~="top"]::after { border-top-width: 0; }
   .article table[data-radius][data-borders~="bottom"]::after { border-bottom-width: 0; }
   .article table[data-radius][data-borders~="right"]::after { border-right-width: 0; }
