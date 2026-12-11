@@ -27,7 +27,6 @@ export const metadata: Metadata = {
     "سفال",
     "بازار مصالح ساختمانی",
   ],
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "fa_IR",
