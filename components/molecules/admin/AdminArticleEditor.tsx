@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -735,11 +735,66 @@ export function AdminArticleEditor({
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
+  const emojiAnchorRef = useRef<HTMLSpanElement>(null);
+  const emojiPanelRef = useRef<HTMLDivElement>(null);
+  const [emojiPanelPos, setEmojiPanelPos] = useState<{
+    top: number;
+    left: number;
+    maxHeight: number;
+  } | null>(null);
   const [showTableGrid, setShowTableGrid] = useState(false);
 
   const [tableGrid, setTableGrid] = useState({ rows: 0, cols: 0 });
   const [showTableModal, setShowTableModal] = useState(false);
   const [tableSize, setTableSize] = useState({ rows: 3, cols: 3 });
+
+  const closeEmojiPanel = useCallback(() => {
+    setShowEmoji(false);
+    setEmojiPanelPos(null);
+  }, []);
+
+  /**
+   * پنل ایموجی با موقعیت ثابت باز می‌شود تا از کادرهای overflow-hidden بیرون
+   * بزند؛ اگر زیر دکمه جا نبود، بالای آن باز می‌شود.
+   */
+  const toggleEmojiPanel = useCallback(() => {
+    if (showEmoji) {
+      closeEmojiPanel();
+      return;
+    }
+    const rect = emojiAnchorRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const margin = 8;
+    const gap = 4;
+    const panelWidth = 288; // w-72
+    const spaceBelow = window.innerHeight - rect.bottom - gap - margin;
+    const spaceAbove = rect.top - gap - margin;
+    const openUp = spaceBelow < 160 && spaceAbove > spaceBelow;
+    // ۳۲۰ = ارتفاع کامل ۹ ردیف ایموجی در عرض باریک‌تر؛ ردیف آخر نصفه نماند
+    const maxHeight = Math.max(120, Math.min(320, openUp ? spaceAbove : spaceBelow));
+    setEmojiPanelPos({
+      top: openUp ? rect.top - gap - maxHeight : Math.min(rect.bottom + gap, window.innerHeight - margin - maxHeight),
+      left: Math.min(Math.max(margin, rect.left), window.innerWidth - panelWidth - margin),
+      maxHeight,
+    });
+    setShowEmoji(true);
+  }, [showEmoji, closeEmojiPanel]);
+
+  // با اسکرول یا تغییر اندازهٔ صفحه، پنل ثابت جابه‌جا می‌شود؛ بسته شود
+  useEffect(() => {
+    if (!showEmoji) return;
+    const handleScroll = (event: Event) => {
+      const panel = emojiPanelRef.current;
+      if (panel && event.target instanceof Node && panel.contains(event.target)) return;
+      closeEmojiPanel();
+    };
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", closeEmojiPanel);
+    return () => {
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", closeEmojiPanel);
+    };
+  }, [showEmoji, closeEmojiPanel]);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -1301,18 +1356,22 @@ export function AdminArticleEditor({
               disabled={!onImageUpload || uploadingImage}
               onClick={() => imageInputRef.current?.click()}
             />
-            <span className="relative">
+            <span ref={emojiAnchorRef} className="relative">
               <ToolbarButton
                 label={<EditorIcon name="emoji" />}
                 title="ایموجی"
                 active={showEmoji}
-                onClick={() => setShowEmoji((value) => !value)}
+                onClick={toggleEmojiPanel}
               />
-              {showEmoji && (
+              {showEmoji && emojiPanelPos && (
                 <>
-                  <span className="fixed inset-0 z-30" onClick={() => setShowEmoji(false)} />
-                  {/* پنل ایموجی از زیر خود دکمه باز می‌شود؛ ده ستون در دسکتاپ */}
-                  <div className="absolute end-0 top-full z-40 mt-1 grid max-h-72 w-72 grid-cols-9 content-start gap-1 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-lg lg:grid-cols-10 dark:border-white/10 dark:bg-zinc-800">
+                  <span className="fixed inset-0 z-30" onClick={closeEmojiPanel} />
+                  {/* پنل ایموجی با موقعیت ثابت از زیر دکمه باز می‌شود؛ ده ستون در دسکتاپ */}
+                  <div
+                    ref={emojiPanelRef}
+                    className="fixed z-40 grid w-72 grid-cols-9 content-start gap-1 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-lg lg:grid-cols-10 dark:border-white/10 dark:bg-zinc-800"
+                    style={{ top: emojiPanelPos.top, left: emojiPanelPos.left, maxHeight: emojiPanelPos.maxHeight }}
+                  >
                     {EMOJI_PICKER.map((emoji) => (
                       <button
                         key={emoji}
@@ -1321,7 +1380,7 @@ export function AdminArticleEditor({
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => {
                           editor.chain().focus().insertContent(emoji).run();
-                          setShowEmoji(false);
+                          closeEmojiPanel();
                         }}
                       >
                         {emoji}
