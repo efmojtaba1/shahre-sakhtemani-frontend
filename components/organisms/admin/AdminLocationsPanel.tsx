@@ -441,6 +441,14 @@ export function AdminLocationsPanel() {
           <div className="flex shrink-0 items-center gap-2" dir="ltr">
             <button
               type="button"
+              onClick={backToProvinces}
+              className={ADMIN_USER_SECONDARY_ACTION_CLASS}
+            >
+              <AdminBackIcon />
+              <span>{t("common.back")}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setFormOverlay({ mode: "create", kind: "city" })}
               className={ADMIN_SECONDARY_ACTION_CLASS}
             >
@@ -449,14 +457,6 @@ export function AdminLocationsPanel() {
               <span className="hidden lg:inline">
                 {t("admin.locationsPanel.addCity")}
               </span>
-            </button>
-            <button
-              type="button"
-              onClick={backToProvinces}
-              className={ADMIN_USER_SECONDARY_ACTION_CLASS}
-            >
-              <AdminBackIcon />
-              <span>{t("common.back")}</span>
             </button>
           </div>
         </div>
