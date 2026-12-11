@@ -839,6 +839,7 @@
       "editCityTitleFor": "Edit city: {name}",
       "isCounty": "County seat",
       "searchProvinces": "Search provinces…",
+      "deleteConfirm": "Delete «{name}»? This cannot be undone.",
       "searchCities": "Search cities…",
       "editPersianName": "Edit Persian name",
       "editEnglishName": "Edit English name",

@@ -839,6 +839,7 @@
       "editCityTitleFor": "ویرایش شهر: {name}",
       "isCounty": "شهرستان (مرجع)",
       "searchProvinces": "جستجو در نام استان…",
+      "deleteConfirm": "«{name}» حذف شود؟ این عمل بازگشت‌پذیر نیست.",
       "searchCities": "جستجو در نام شهر…",
       "editPersianName": "ویرایش نام فارسی",
       "editEnglishName": "ویرایش نام انگلیسی",

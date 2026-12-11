@@ -16,6 +16,8 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   useAdminCities,
   useAdminProvinces,
+  useDeleteAdminCity,
+  useDeleteAdminProvince,
 } from "@/hooks/queries/use-admin-locations";
 import {
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
@@ -59,6 +61,7 @@ function buildLocationTableColumns<T extends IranCity | IranProvince>(options: {
   showEnNameOnMobile?: boolean;
   nameColumn: DataTableColumn<T>;
   onEdit: (row: T) => void;
+  onDelete: (row: T) => void;
   getCoord: (
     row: T,
     key: LocationCoordColumnKey
@@ -72,6 +75,7 @@ function buildLocationTableColumns<T extends IranCity | IranProvince>(options: {
     showEnNameOnMobile,
     nameColumn,
     onEdit,
+    onDelete,
     getCoord,
   } = options;
   const visible = {
@@ -173,8 +177,7 @@ function buildLocationTableColumns<T extends IranCity | IranProvince>(options: {
           onSave={() => {}}
           onCancel={() => {}}
           onEdit={() => onEdit(r)}
-          onDelete={() => {}}
-          editOnly
+          onDelete={() => onDelete(r)}
           stopRowClick
         />
       </div>
@@ -193,6 +196,13 @@ export function AdminLocationsPanel() {
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearch = useDeferredValue(searchQuery);
   const [formOverlay, setFormOverlay] = useState<FormOverlay>(null);
+  const deleteProvince = useDeleteAdminProvince();
+  const deleteCity = useDeleteAdminCity();
+  const [pendingDelete, setPendingDelete] = useState<{
+    kind: "province" | "city";
+    id: number;
+    name: string;
+  } | null>(null);
 
   const {
     data: provinces = [],
@@ -217,6 +227,7 @@ export function AdminLocationsPanel() {
         hidePhoneOnDesktop: true,
         onEdit: (r) =>
           setFormOverlay({ mode: "edit", kind: "province", item: r }),
+        onDelete: (r) => setPendingDelete({ kind: "province", id: r.id, name: r.name }),
         getCoord: (r, key) => r[key],
         nameColumn: {
           key: "name",
@@ -254,6 +265,7 @@ export function AdminLocationsPanel() {
         showPhone: false,
         showEnNameOnMobile: true,
         onEdit: (r) => setFormOverlay({ mode: "edit", kind: "city", item: r }),
+        onDelete: (r) => setPendingDelete({ kind: "city", id: r.id, name: r.name }),
         getCoord: (r, key) => r[key],
         nameColumn: {
           key: "name",
@@ -286,6 +298,57 @@ export function AdminLocationsPanel() {
   function closeForm() {
     setFormOverlay(null);
   }
+
+  const deletePending = deleteProvince.isPending || deleteCity.isPending;
+
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    try {
+      if (pendingDelete.kind === "province") {
+        await deleteProvince.mutateAsync(pendingDelete.id);
+      } else {
+        await deleteCity.mutateAsync(pendingDelete.id);
+      }
+      setPendingDelete(null);
+    } catch {
+      // خطا بسته نمی شود تا کاربر دوباره تلاش کند
+    }
+  }
+
+  const deleteConfirm = pendingDelete ? (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      onClick={() => setPendingDelete(null)}
+    >
+      <div
+        className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl dark:bg-zinc-900"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <p className="mb-4 text-sm font-dana text-zinc-700 dark:text-zinc-200">
+          {t("admin.locationsPanel.deleteConfirm", { name: pendingDelete.name })}
+        </p>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setPendingDelete(null)}
+            className={ADMIN_SECONDARY_ACTION_CLASS}
+          >
+            {t("common.cancel")}
+          </button>
+          <button
+            type="button"
+            disabled={deletePending}
+            onClick={confirmDelete}
+            className="rounded-xl bg-red-500 px-4 py-2 text-sm font-dana-demibold text-white transition-colors hover:bg-red-600 disabled:opacity-50"
+          >
+            {deletePending ? "..." : t("common.confirm")}
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
 
   function openCities(province: IranProvince) {
     setSelectedProvince(province);
@@ -405,6 +468,7 @@ export function AdminLocationsPanel() {
             />
           </AdminListWithScrollbarRail>
         )}
+        {deleteConfirm}
       </div>
     );
   }
@@ -466,6 +530,7 @@ export function AdminLocationsPanel() {
           />
         </AdminListWithScrollbarRail>
       )}
+      {deleteConfirm}
     </div>
   );
 }
