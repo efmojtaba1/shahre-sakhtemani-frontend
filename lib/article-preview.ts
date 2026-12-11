@@ -55,7 +55,11 @@ const PREVIEW_STYLES = `
   .article tr.article-row-compact td p, .article tr.article-row-compact th p { margin-block: 0; line-height: 1.15; }
   .article th { background: #f8f8fb; color: #303042; font-weight: 700; }
   /* جدول: گوشه‌های کرو و بوردرهای حذف‌شده - هماهنگ با ادیتور و صفحهٔ بلاگ */
-  .article table[data-radius] { border-collapse: separate; border-spacing: 0; border: 1px solid #c9c9e2; border-radius: 12px; overflow: hidden; }
+  .article table[data-radius] { border-collapse: separate; border-spacing: 0; border: 1px solid #c9c9e2; border-radius: 12px; }
+  .article table[data-radius] tr:first-child > *:first-child { border-start-start-radius: 11px; }
+  .article table[data-radius] tr:first-child > *:last-child { border-start-end-radius: 11px; }
+  .article table[data-radius] tr:last-child > *:first-child { border-end-start-radius: 11px; }
+  .article table[data-radius] tr:last-child > *:last-child { border-end-end-radius: 11px; }
   .article table[data-radius] th, .article table[data-radius] td { border: 0; border-inline-end: 1px solid #c9c9e2; border-block-end: 1px solid #c9c9e2; }
   .article table[data-radius] tr > *:last-child { border-inline-end-width: 0; }
   .article table[data-radius] tr:last-child > * { border-block-end-width: 0; }
