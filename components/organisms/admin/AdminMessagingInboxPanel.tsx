@@ -211,7 +211,7 @@ function InboxView() {
 
   return (
     <div
-      className="flex h-[74dvh] overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:border-white/10 dark:bg-zinc-900"
+      className="flex h-[74dvh] min-h-0 flex-1 overflow-hidden rounded-2xl border border-border-subtle bg-white lg:h-auto dark:border-white/10 dark:bg-zinc-900"
     >
       {/* ── ستون فهرست مکالمه‌ها ── */}
       <div
@@ -417,7 +417,7 @@ export function AdminMessagingInboxPanel() {
     });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border-subtle bg-white p-3 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:border-white/10 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-black text-ink">پیام‌رسان‌ها</h1>
@@ -452,7 +452,7 @@ export function AdminMessagingInboxPanel() {
       {tab === "inbox" ? (
         <InboxView />
       ) : (
-        <div className="lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-border-subtle lg:bg-white lg:p-3 dark:lg:border-white/10 dark:lg:bg-zinc-900">
+        <div className="min-h-0 flex-1 lg:overflow-y-auto lg:pe-1">
           <AdminMessagingChannelsPanel />
         </div>
       )}

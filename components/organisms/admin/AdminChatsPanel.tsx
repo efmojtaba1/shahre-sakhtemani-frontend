@@ -74,7 +74,7 @@ export function AdminChatsPanel() {
   const selectedChat = chats.find((c) => c.user_id === selected);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border-subtle bg-white p-3 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:border-white/10 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-black text-ink">چت زنده</h1>
@@ -101,7 +101,7 @@ export function AdminChatsPanel() {
         </div>
       </div>
 
-      <div className="flex min-h-[50vh] flex-col overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)] lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] lg:min-h-0 lg:flex-row dark:border-white/10 dark:bg-zinc-900">
+      <div className="flex min-h-[50vh] flex-1 flex-col overflow-hidden rounded-2xl border border-border-subtle lg:min-h-0 lg:flex-row dark:border-white/10">
       {/* conversations */}
       <div className="flex w-full shrink-0 flex-col border-b border-border-subtle lg:w-80 lg:border-b-0 lg:border-e dark:border-white/10">
         <div className="border-b border-border-subtle dark:border-white/10 px-4 py-3">
