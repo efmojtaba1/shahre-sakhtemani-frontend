@@ -33,7 +33,6 @@ import {
   ToolbarButton,
   ToolbarDropdown,
   ToolbarGroup,
-  MediaToolArea,
 } from "./article-editor/ArticleEditorToolbar";
 import {
   ArticleCodeBlock,
@@ -928,9 +927,10 @@ export function AdminArticleEditor({
     }
   }
 
-  /** انتخاب عکس یا ویدیو: آیکون درج محو و فیلد عرض نرم جایش می‌آید */
+  /** انتخاب عکس یا ویدیو: آیکون‌های درج جای خود را به فیلد عرض می‌دهند */
   const imageSelected = !!editor?.isActive("image");
   const videoSelected = !!editor?.isActive("videoEmbed");
+  const mediaSelected = imageSelected || videoSelected;
   /** نوع بلوک متنی فعال — برای فاصله و ارتفاع خط */
   const textBlockType: "heading" | "codeBlock" | "paragraph" = editor?.isActive("heading")
     ? "heading"
@@ -1274,12 +1274,6 @@ export function AdminArticleEditor({
             />
           </ToolbarGroup>
           <ToolbarGroup>
-            <ToolbarButton
-              label={<EditorIcon name="link" />}
-              title="لینک"
-              active={editor.isActive("link")}
-              onClick={setLink}
-            />
             {onImageUpload && (
               <input
                 ref={imageInputRef}
@@ -1293,79 +1287,83 @@ export function AdminArticleEditor({
                 }}
               />
             )}
-            {/* ناحیه ثابت عکس/ویدیو: با انتخاب هرکدام، هر دو آیکون محو و فیلد عرض در همان عرض می‌آید */}
-            <MediaToolArea
-              imageSelected={imageSelected}
-              videoSelected={videoSelected}
-              icons={
-                <>
-                  {onImageUpload && (
-                    <ToolbarButton
-                      label={<EditorIcon name="image" />}
-                      title="تصویر"
-                      disabled={uploadingImage}
-                      onClick={() => imageInputRef.current?.click()}
-                    />
-                  )}
-                  <ToolbarButton
-                    label={<EditorIcon name="video" />}
-                    title="ویدیو (یوتیوب/آپارات)"
-                    onClick={addVideo}
+            {/* با انتخاب عکس/ویدیو، گروه درج به فیلد عرض تبدیل می‌شود؛ عرض گروه
+                ثابت می‌ماند (۳.۱۲۵rem به‌علاوهٔ پدینگ) تا ردیف ابزارها نلرزد */}
+            {mediaSelected ? (
+              <span className="row-span-2 flex items-center">
+                {imageSelected ? (
+                  <PercentField
+                    ariaLabel="عرض دلخواه تصویر (درصد)"
+                    value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || null}
+                    onChange={(width) =>
+                      editor.chain().updateAttributes("image", { width: `${width}%` }).run()
+                    }
                   />
-                </>
-              }
-              imageField={
-                <PercentField
-                  ariaLabel="عرض دلخواه تصویر (درصد)"
-                  value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || null}
-                  onChange={(width) =>
-                    editor.chain().updateAttributes("image", { width: `${width}%` }).run()
-                  }
+                ) : (
+                  <PercentField
+                    ariaLabel="عرض دلخواه ویدیو (درصد)"
+                    value={
+                      Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
+                    }
+                    onChange={(width) =>
+                      editor.chain().updateAttributes("videoEmbed", { width: `${width}%` }).run()
+                    }
+                  />
+                )}
+              </span>
+            ) : (
+              <>
+                <ToolbarButton
+                  label={<EditorIcon name="link" />}
+                  title="لینک"
+                  active={editor.isActive("link")}
+                  onClick={setLink}
                 />
-              }
-              videoField={
-                <PercentField
-                  ariaLabel="عرض دلخواه ویدیو (درصد)"
-                  value={
-                    Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
-                  }
-                  onChange={(width) =>
-                    editor.chain().updateAttributes("videoEmbed", { width: `${width}%` }).run()
-                  }
+                <span className="relative">
+                  <ToolbarButton
+                    label={<EditorIcon name="emoji" />}
+                    title="ایموجی"
+                    active={showEmoji}
+                    onClick={() => setShowEmoji((value) => !value)}
+                  />
+                  {showEmoji && (
+                    <>
+                      <span className="fixed inset-0 z-30" onClick={() => setShowEmoji(false)} />
+                      {/* پنل ایموجی از زیر خود دکمه باز می‌شود؛ ده ستون در دسکتاپ */}
+                      <div className="absolute end-0 top-full z-40 mt-1 grid max-h-72 w-72 grid-cols-9 content-start gap-1 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-lg lg:grid-cols-10 dark:border-white/10 dark:bg-zinc-800">
+                        {EMOJI_PICKER.map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              editor.chain().focus().insertContent(emoji).run();
+                              setShowEmoji(false);
+                            }}
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </span>
+                {onImageUpload && (
+                  <ToolbarButton
+                    label={<EditorIcon name="image" />}
+                    title="تصویر"
+                    disabled={uploadingImage}
+                    onClick={() => imageInputRef.current?.click()}
+                  />
+                )}
+                <ToolbarButton
+                  label={<EditorIcon name="video" />}
+                  title="ویدیو (یوتیوب/آپارات)"
+                  onClick={addVideo}
                 />
-              }
-            />
-            <span className="relative">
-              <ToolbarButton
-                label={<EditorIcon name="emoji" />}
-                title="ایموجی"
-                active={showEmoji}
-                onClick={() => setShowEmoji((value) => !value)}
-              />
-              {showEmoji && (
-                <>
-                  <span className="fixed inset-0 z-30" onClick={() => setShowEmoji(false)} />
-                  {/* پنل ایموجی از زیر خود دکمه باز می‌شود؛ ده ستون در دسکتاپ */}
-                  <div className="absolute end-0 top-full z-40 mt-1 grid max-h-72 w-72 grid-cols-9 content-start gap-1 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-lg lg:grid-cols-10 dark:border-white/10 dark:bg-zinc-800">
-                    {EMOJI_PICKER.map((emoji) => (
-                      <button
-                        key={emoji}
-                        type="button"
-                        className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          editor.chain().focus().insertContent(emoji).run();
-                          setShowEmoji(false);
-                        }}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </span>
-
+              </>
+            )}
           </ToolbarGroup>
           <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 p-1 dark:border-white/5">
             <div className="flex items-center justify-start gap-0.5">
