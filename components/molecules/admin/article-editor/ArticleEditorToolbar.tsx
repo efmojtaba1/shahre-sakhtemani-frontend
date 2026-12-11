@@ -211,16 +211,17 @@ export function CellAlignPicker({
 /** سمت‌های بوردر جدول که قابل حذف‌اند */
 const TABLE_BORDER_SIDES = ["top", "bottom", "left", "right", "vertical", "horizontal"] as const;
 
-/** آیتم‌های منوی بوردر جدول - دو ستون، هر ردیف یک جفت هم‌خانواده */
+/** آیتم‌های منوی بوردر جدول - سه ستون: بیرونی، کلی، خطوط داخلی */
 const TABLE_BORDER_OPTIONS = [
   { key: "top", icon: "borderTop", label: "بوردر بالا" },
   { key: "bottom", icon: "borderBottom", label: "بوردر پایین" },
+  { key: "none", icon: "borderNone", label: "بدون بوردر" },
   { key: "right", icon: "borderRight", label: "بوردر راست" },
   { key: "left", icon: "borderLeft", label: "بوردر چپ" },
+  { key: "border", icon: "border", label: "بوردر کلی" },
   { key: "vertical", icon: "borderVertical", label: "خطوط عمودی" },
   { key: "horizontal", icon: "borderHorizontal", label: "خطوط افقی" },
-  { key: "border", icon: "border", label: "بوردر کلی" },
-  { key: "none", icon: "borderNone", label: "بدون بوردر" },
+  { key: "inside", icon: "borderInside", label: "خطوط داخلی" },
 ] as const;
 
 /** منوی حذف/بازگردانی بوردرهای جدول - هر سمت جداگانه قابل انتخاب است */
@@ -245,6 +246,19 @@ export function TableBordersPicker({
       onChange(TABLE_BORDER_SIDES.join(" "));
       return;
     }
+    if (key === "inside") {
+      const next = new Set(hidden);
+      const bothHidden = next.has("vertical") && next.has("horizontal");
+      if (bothHidden) {
+        next.delete("vertical");
+        next.delete("horizontal");
+      } else {
+        next.add("vertical");
+        next.add("horizontal");
+      }
+      onChange([...next].join(" "));
+      return;
+    }
     const next = new Set(hidden);
     if (next.has(key)) next.delete(key);
     else next.add(key);
@@ -253,12 +267,18 @@ export function TableBordersPicker({
   const isActive = (key: string) => {
     if (key === "border") return hidden.size === 0;
     if (key === "none") return hidden.size === TABLE_BORDER_SIDES.length;
+    if (key === "inside") return hidden.has("vertical") && hidden.has("horizontal");
     return hidden.has(key);
   };
   /** عنوان دکمه بر اساس عمل واقعی کلیک: حذف یا بازگردانی */
   const titleFor = (key: string, label: string) => {
     if (key === "border") return "نمایش تمام بوردرها";
     if (key === "none") return "حذف تمام بوردرها";
+    if (key === "inside") {
+      return hidden.has("vertical") && hidden.has("horizontal")
+        ? "بازگردانی خطوط داخلی"
+        : "حذف خطوط داخلی";
+    }
     return hidden.has(key) ? `بازگردانی ${label}` : `حذف ${label}`;
   };
   return (
@@ -282,7 +302,7 @@ export function TableBordersPicker({
           <span
             role="menu"
             aria-label="بوردر جدول"
-            className="absolute end-0 top-full z-40 mt-1 grid w-[3.25rem] grid-cols-2 gap-0 rounded-lg border border-gray-200 bg-white p-0.5 shadow-lg dark:border-white/10 dark:bg-zinc-800"
+            className="absolute end-0 top-full z-40 mt-1 grid w-[4.875rem] grid-cols-3 gap-0 rounded-lg border border-gray-200 bg-white p-0.5 shadow-lg dark:border-white/10 dark:bg-zinc-800"
           >
             {TABLE_BORDER_OPTIONS.map((option) => {
               const title = titleFor(option.key, option.label);
