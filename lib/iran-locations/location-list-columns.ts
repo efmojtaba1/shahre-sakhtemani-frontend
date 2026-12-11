@@ -61,18 +61,21 @@ export const LOCATION_TABLE_ACTIONS_CELL_CLASS =
  */
 const NAME_WIDTH_CLASS: Record<0 | 1 | 2, string> = {
   0: "lg:w-[51%]",
-  1: "lg:w-[47%]",
-  2: "lg:w-[43%]",
+  1: "lg:w-[50%]",
+  2: "lg:w-[36%]",
 };
 
 const EN_NAME_WIDTH_CLASS: Record<0 | 1 | 2, string> = {
   0: "lg:w-[25%]",
-  1: "lg:w-[22%]",
-  2: "lg:w-[19%]",
+  1: "lg:w-[13%]",
+  2: "lg:w-[11%]",
 };
 
-/** مختصات — فقط دسکتاپ؛ عرض کم ولی خوانا */
-const COORD_WIDTH_CLASS = "lg:w-[7.5%]";
+/**
+ * مختصات — فقط دسکتاپ. عرض ثابت ۶.۵rem تا مقدار کامل (تا ۱۱ کاراکتر مثل
+ * 51.38900000) و تیتر دوخطی «طول/عرض جغرافیایی» جا شود.
+ */
+const COORD_WIDTH_CLASS = "lg:w-[6.5rem] lg:px-1";
 
 export function locationTableColumnClass(
   key: "name" | "en_name" | "lon" | "lat" | "phone" | "actions",

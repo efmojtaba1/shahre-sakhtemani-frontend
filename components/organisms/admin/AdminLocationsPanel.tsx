@@ -98,7 +98,21 @@ function buildLocationTableColumns<T extends IranCity | IranProvince>(options: {
   const coordColumns: DataTableColumn<T>[] = getVisibleCoordColumns(rows).map(
     (key) => ({
       key,
-      header: t(COORD_HEADER_KEYS[key]),
+      header: (() => {
+        const label = t(COORD_HEADER_KEYS[key]);
+        const [first, ...rest] = label.split(" ");
+        return (
+          <span title={label} className="block text-xs leading-tight">
+            {first}
+            {rest.length > 0 && (
+              <>
+                <br />
+                {rest.join(" ")}
+              </>
+            )}
+          </span>
+        );
+      })(),
       align: "center" as const,
       className: width(key),
       render: (r: T) => {
@@ -108,7 +122,7 @@ function buildLocationTableColumns<T extends IranCity | IranProvince>(options: {
           <span
             dir="ltr"
             title={title}
-            className="block truncate text-center tabular-nums"
+            className="block truncate text-center text-xs tabular-nums"
           >
             {text}
           </span>
