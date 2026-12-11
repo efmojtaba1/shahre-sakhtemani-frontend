@@ -381,7 +381,8 @@ export function ColorField({
               }}
             >
               <span
-                className="pointer-events-none absolute -left-1.5 h-0 w-0 -translate-y-1/2 border-y-[6px] border-y-transparent border-r-[6px] border-r-zinc-700 drop-shadow-[0_0_1px_rgba(255,255,255,0.9)]"
+                aria-hidden="true"
+                className="absolute -right-1.5 h-0 w-0 -translate-y-1/2 cursor-pointer border-y-[6px] border-y-transparent border-l-[6px] border-l-zinc-700 drop-shadow-[0_0_1px_rgba(255,255,255,0.9)]"
                 style={{ top: `${(1 - hsv.v) * 100}%` }}
               />
             </div>
