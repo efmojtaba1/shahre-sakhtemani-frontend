@@ -61,7 +61,7 @@ export function AdminContactMessagesPanel() {
     <div className="flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border-subtle bg-white p-3 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:border-white/10 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-black text-ink">پیام‌های تماس</h1>
+          <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">پیام‌های تماس</h1>
           <p className="mt-1 text-xs text-ink-muted">پیام‌های ارسال‌شده از فرم «تماس با ما»ی سایت</p>
         </div>
       </div>

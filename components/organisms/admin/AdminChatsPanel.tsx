@@ -71,14 +71,11 @@ export function AdminChatsPanel() {
     },
   });
 
-  const selectedChat = chats.find((c) => c.user_id === selected);
-
   return (
     <div className="flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border-subtle bg-white p-3 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:border-white/10 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-black text-ink">چت زنده</h1>
-          <p className="mt-1 text-xs text-ink-muted">گفتگو با کاربران سایت از داخل پنل</p>
+          <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">چت زنده</h1>
         </div>
         <div className="flex items-center gap-2">
           <Link
@@ -104,9 +101,6 @@ export function AdminChatsPanel() {
       <div className="flex min-h-[50vh] flex-1 flex-col overflow-hidden rounded-2xl border border-border-subtle lg:min-h-0 lg:flex-row dark:border-white/10">
       {/* conversations */}
       <div className="flex w-full shrink-0 flex-col border-b border-border-subtle lg:w-80 lg:border-b-0 lg:border-e dark:border-white/10">
-        <div className="border-b border-border-subtle dark:border-white/10 px-4 py-3">
-          <h2 className="text-sm font-bold text-ink">مکالمه‌ها</h2>
-        </div>
         <div className="max-h-[65vh] flex-1 overflow-y-auto p-2 lg:max-h-none lg:min-h-0">
           {isLoading ? (
             <div className="h-20 animate-pulse rounded-xl bg-surface-lavender/50" />
@@ -139,14 +133,6 @@ export function AdminChatsPanel() {
 
       {/* thread */}
       <div className="flex min-h-[50vh] flex-1 flex-col lg:min-h-0">
-        <div className="flex items-center justify-between border-b border-border-subtle dark:border-white/10 px-4 py-3">
-          <h2 className="text-sm font-bold text-ink">
-            {selected == null ? "یک مکالمه را انتخاب کنید" : nameOf(selectedChat?.user)}
-          </h2>
-          {selectedChat?.user?.mobile && (
-            <span className="num text-[11px] text-ink-muted">{selectedChat.user.mobile}</span>
-          )}
-        </div>
 
         <div className="flex-1 space-y-2 overflow-y-auto p-4">
           {selected == null ? (
