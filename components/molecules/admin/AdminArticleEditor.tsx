@@ -1273,7 +1273,7 @@ export function AdminArticleEditor({
               onClick={() => editor.chain().focus().setHorizontalRule().run()}
             />
           </ToolbarGroup>
-          <ToolbarGroup>
+          <ToolbarGroup className="relative">
             {onImageUpload && (
               <input
                 ref={imageInputRef}
@@ -1287,83 +1287,85 @@ export function AdminArticleEditor({
                 }}
               />
             )}
-            {/* با انتخاب عکس/ویدیو، گروه درج به فیلد عرض تبدیل می‌شود؛ عرض گروه
-                ثابت می‌ماند (۳.۱۲۵rem به‌علاوهٔ پدینگ) تا ردیف ابزارها نلرزد */}
-            {mediaSelected ? (
-              <span className="row-span-2 flex items-center">
-                {imageSelected ? (
-                  <PercentField
-                    ariaLabel="عرض دلخواه تصویر (درصد)"
-                    value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || null}
-                    onChange={(width) =>
-                      editor.chain().updateAttributes("image", { width: `${width}%` }).run()
-                    }
-                  />
-                ) : (
-                  <PercentField
-                    ariaLabel="عرض دلخواه ویدیو (درصد)"
-                    value={
-                      Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
-                    }
-                    onChange={(width) =>
-                      editor.chain().updateAttributes("videoEmbed", { width: `${width}%` }).run()
-                    }
-                  />
-                )}
-              </span>
-            ) : (
-              <>
-                <ToolbarButton
-                  label={<EditorIcon name="link" />}
-                  title="لینک"
-                  active={editor.isActive("link")}
-                  onClick={setLink}
+            {/* ردیف اول: لینک و ایموجی · ردیف دوم: درج عکس و ویدیو */}
+            <ToolbarButton
+              label={<EditorIcon name="link" />}
+              title="لینک"
+              active={editor.isActive("link")}
+              onClick={setLink}
+            />
+            <ToolbarButton
+              hidden={mediaSelected}
+              label={<EditorIcon name="image" />}
+              title="تصویر"
+              disabled={!onImageUpload || uploadingImage}
+              onClick={() => imageInputRef.current?.click()}
+            />
+            <span className="relative">
+              <ToolbarButton
+                label={<EditorIcon name="emoji" />}
+                title="ایموجی"
+                active={showEmoji}
+                onClick={() => setShowEmoji((value) => !value)}
+              />
+              {showEmoji && (
+                <>
+                  <span className="fixed inset-0 z-30" onClick={() => setShowEmoji(false)} />
+                  {/* پنل ایموجی از زیر خود دکمه باز می‌شود؛ ده ستون در دسکتاپ */}
+                  <div className="absolute end-0 top-full z-40 mt-1 grid max-h-72 w-72 grid-cols-9 content-start gap-1 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-lg lg:grid-cols-10 dark:border-white/10 dark:bg-zinc-800">
+                    {EMOJI_PICKER.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          editor.chain().focus().insertContent(emoji).run();
+                          setShowEmoji(false);
+                        }}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </span>
+            <ToolbarButton
+              hidden={mediaSelected}
+              label={<EditorIcon name="video" />}
+              title="ویدیو (یوتیوب/آپارات)"
+              onClick={addVideo}
+            />
+            {/* با انتخاب عکس/ویدیو، فیلد عرض دقیقاً جای همان دو آیکون (ردیف دوم)
+                می‌نشیند؛ عرض گروه تغییری نمی‌کند و با دیسلکت به حالت قبل برمی‌گردد */}
+            <span
+              aria-hidden={!mediaSelected}
+              inert={!mediaSelected}
+              className={`absolute bottom-1 start-1 end-1 flex h-6 items-center justify-center transition-opacity duration-200 ${
+                mediaSelected ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+            >
+              {imageSelected ? (
+                <PercentField
+                  ariaLabel="عرض دلخواه تصویر (درصد)"
+                  value={Number.parseInt(String(editor.getAttributes("image").width ?? ""), 10) || null}
+                  onChange={(width) =>
+                    editor.chain().updateAttributes("image", { width: `${width}%` }).run()
+                  }
                 />
-                <span className="relative">
-                  <ToolbarButton
-                    label={<EditorIcon name="emoji" />}
-                    title="ایموجی"
-                    active={showEmoji}
-                    onClick={() => setShowEmoji((value) => !value)}
-                  />
-                  {showEmoji && (
-                    <>
-                      <span className="fixed inset-0 z-30" onClick={() => setShowEmoji(false)} />
-                      {/* پنل ایموجی از زیر خود دکمه باز می‌شود؛ ده ستون در دسکتاپ */}
-                      <div className="absolute end-0 top-full z-40 mt-1 grid max-h-72 w-72 grid-cols-9 content-start gap-1 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-lg lg:grid-cols-10 dark:border-white/10 dark:bg-zinc-800">
-                        {EMOJI_PICKER.map((emoji) => (
-                          <button
-                            key={emoji}
-                            type="button"
-                            className="rounded p-0.5 text-lg leading-6 hover:bg-gray-100 dark:hover:bg-white/10"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => {
-                              editor.chain().focus().insertContent(emoji).run();
-                              setShowEmoji(false);
-                            }}
-                          >
-                            {emoji}
-                          </button>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </span>
-                {onImageUpload && (
-                  <ToolbarButton
-                    label={<EditorIcon name="image" />}
-                    title="تصویر"
-                    disabled={uploadingImage}
-                    onClick={() => imageInputRef.current?.click()}
-                  />
-                )}
-                <ToolbarButton
-                  label={<EditorIcon name="video" />}
-                  title="ویدیو (یوتیوب/آپارات)"
-                  onClick={addVideo}
+              ) : (
+                <PercentField
+                  ariaLabel="عرض دلخواه ویدیو (درصد)"
+                  value={
+                    Number.parseInt(String(editor.getAttributes("videoEmbed").width ?? ""), 10) || null
+                  }
+                  onChange={(width) =>
+                    editor.chain().updateAttributes("videoEmbed", { width: `${width}%` }).run()
+                  }
                 />
-              </>
-            )}
+              )}
+            </span>
           </ToolbarGroup>
           <div className="flex flex-col gap-0.5 rounded-lg border border-gray-100 p-1 dark:border-white/5">
             <div className="flex items-center justify-start gap-0.5">

@@ -91,12 +91,15 @@ export function ToolbarButton({
   title,
   active = false,
   disabled = false,
+  hidden = false,
   onClick,
 }: {
   label: ReactNode;
   title?: string;
   active?: boolean;
   disabled?: boolean;
+  /** محوشدن بدون تغییر اندازه در چیدمان (برای جای‌گزینی با فیلد عرض) */
+  hidden?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -108,8 +111,10 @@ export function ToolbarButton({
       disabled={disabled}
       aria-pressed={active}
       aria-label={title}
+      aria-hidden={hidden || undefined}
+      tabIndex={hidden ? -1 : undefined}
       title={title}
-      className={`${TOOLBAR_BUTTON_CLASS} ${active ? TOOLBAR_BUTTON_ACTIVE_CLASS : ""}`}
+      className={`${TOOLBAR_BUTTON_CLASS} transition-opacity duration-150 ${active ? TOOLBAR_BUTTON_ACTIVE_CLASS : ""} ${hidden ? "pointer-events-none opacity-0" : "opacity-100"}`}
     >
       {label}
     </button>
@@ -303,9 +308,9 @@ export function TableBordersPicker({
   );
 }
 
-export function ToolbarGroup({ children }: { children: ReactNode }) {
+export function ToolbarGroup({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className="grid grid-flow-col grid-rows-2 content-center justify-items-center gap-0.5 rounded-lg border border-gray-100 p-1 dark:border-white/5">
+    <div className={`grid grid-flow-col grid-rows-2 content-center justify-items-center gap-0.5 rounded-lg border border-gray-100 p-1 dark:border-white/5 ${className}`}>
       {children}
     </div>
   );
