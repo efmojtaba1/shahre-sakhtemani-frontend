@@ -132,6 +132,14 @@ export function AdminAttributeValuesPanel({
         <div className="flex shrink-0 items-center gap-2" dir="ltr">
           <button
             type="button"
+            onClick={goBack}
+            className={ADMIN_USER_SECONDARY_ACTION_CLASS}
+          >
+            <AdminBackIcon />
+            <span>{t("common.back")}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowCreate(true)}
             className={ADMIN_SECONDARY_ACTION_CLASS}
           >
@@ -140,14 +148,6 @@ export function AdminAttributeValuesPanel({
             <span className="hidden lg:inline">
               {t("admin.attributeValues.addValue")}
             </span>
-          </button>
-          <button
-            type="button"
-            onClick={goBack}
-            className={ADMIN_USER_SECONDARY_ACTION_CLASS}
-          >
-            <AdminBackIcon />
-            <span>{t("common.back")}</span>
           </button>
         </div>
       </div>
