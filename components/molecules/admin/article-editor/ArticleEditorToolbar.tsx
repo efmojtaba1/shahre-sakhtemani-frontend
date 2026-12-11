@@ -22,16 +22,11 @@ export function PercentField({
   const display = draft ?? (value ? String(value) : "");
   const shown = locale === "fa" ? toPersianDigits(display) : display;
   /**
-   * علامت درصد پیش از عدد نمایش داده می‌شود (فارسی «٪۴۰»، انگلیسی «%40»)؛ فقط عربی
-   * پس از عدد می‌ماند. هنگام تایپ علامت کنار نمی‌ماند تا تایپ راحت باشد.
+   * علامت درصد پیش از عدد نمایش داده می‌شود (فارسی/عربی «٪۴۰»، انگلیسی «%40»).
+   * هنگام تایپ علامت کنار نمی‌ماند تا تایپ راحت باشد.
    */
   const percentSign = locale === "en" ? "%" : "٪";
-  const withUnit =
-    draft === null && shown
-      ? locale === "ar"
-        ? `${shown}${percentSign}`
-        : `${percentSign}${shown}`
-      : shown;
+  const withUnit = draft === null && shown ? `${percentSign}${shown}` : shown;
   const step = (delta: number) => {
     // پیش‌نویس تایپ‌شده کنار برود تا عدد جدید همان لحظه در فیلد دیده شود
     setDraft(null);
