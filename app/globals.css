@@ -1843,41 +1843,57 @@ html.dark .admin-article-editor .tiptap td {
 }
 
 /* جدول: گوشه‌های کرو (دکمهٔ اختیاری نوار ابزار) */
-/* جدول گرد: چون border-collapse: collapse شعاع خانه ها را نادیده می گیرد، قاب گرد با ::after روی خود جدول
-   کشیده می شود. گوشه ها با clip-path بریده می شوند (نه overflow) تا قاب در RTL در لبه راست بریده نشود */
-:is(.blog-article-html, .admin-article-editor .tiptap) .tableWrapper:has(> table[data-radius]) {
-  /* ظرف اسکرول نباید قاب یک پیکسلی بیرون جدول را ببرد */
-  overflow: visible;
-}
+/* جدول گرد در مدل border-collapse: separate رسم می شود چون collapse شعاع گوشه را نادیده می گیرد؛
+   خط بیرونی از خود جدول می آید و خطوط داخلی از لبهٔ پایان هر خانه تا دوتایی نشوند */
 :is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] {
-  position: relative;
-  /* یک پیکسل بزرگ تر از قاب تا کمان قاب کامل بماند و پس زمینه گوشه ها هم بریده شود */
-  clip-path: inset(-1px round calc(0.75rem + 1px));
-}
-/* قاب یک پیکسل بیرون تر از جدول: دقیقا روی بوردر بیرونی خانه ها */
-:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius]::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
+  border-collapse: separate;
+  border-spacing: 0;
   border: 1px solid var(--color-border-default);
   border-radius: 0.75rem;
-  pointer-events: none;
+  /* پس زمینهٔ خانه های گوشه هم با شعاع گرد بریده شود */
+  overflow: hidden;
 }
-html.dark :is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius]::after {
+html.dark :is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] {
   border-color: rgb(255 255 255 / 0.15);
 }
-/* سمت هایی که از بوردر جدول حذف شده اند، از قاب گرد هم حذف شوند */
-:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="top"]::after {
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] th,
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] td {
+  border: 0;
+  border-inline-end: 1px solid var(--color-border-default);
+  border-block-end: 1px solid var(--color-border-default);
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] tr > *:last-child {
+  border-inline-end-width: 0;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius] tr:last-child > * {
+  border-block-end-width: 0;
+}
+/* سمت هایی که حذف شده اند: همان سمت جدول و شعاع گوشه هایش برداشته شود */
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="top"] {
   border-top-width: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
-:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="bottom"]::after {
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="bottom"] {
   border-bottom-width: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
-:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="right"]::after {
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="right"] {
   border-right-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
-:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="left"]::after {
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="left"] {
   border-left-width: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="vertical"] tr > * {
+  border-inline-end-width: 0 !important;
+}
+:is(.blog-article-html, .admin-article-editor .tiptap) table[data-radius][data-borders~="horizontal"] tr > * {
+  border-block-end-width: 0 !important;
 }
 /* جدول: حذف بوردر سمت‌های انتخاب‌شده - راست/چپ بر اساس جهت جدول */
 :is(.blog-article-html, .admin-article-editor .tiptap) table[data-borders~="top"] tr:first-child > * {
