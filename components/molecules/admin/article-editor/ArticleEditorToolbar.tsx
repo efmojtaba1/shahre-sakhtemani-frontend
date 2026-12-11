@@ -22,10 +22,16 @@ export function PercentField({
   const display = draft ?? (value ? String(value) : "");
   const shown = locale === "fa" ? toPersianDigits(display) : display;
   /**
-   * در فارسی علامت ٪ سمت چپ عدد می‌نشیند (متن RTL: اول عدد خوانده می‌شود، بعد درصد)
-   * و در انگلیسی سمت راست؛ هنگام تایپ علامت کنار نمی‌ماند تا تایپ راحت باشد.
+   * علامت درصد پیش از عدد نمایش داده می‌شود (فارسی «٪۴۰»، انگلیسی «%40»)؛ فقط عربی
+   * پس از عدد می‌ماند. هنگام تایپ علامت کنار نمی‌ماند تا تایپ راحت باشد.
    */
-  const withUnit = draft === null && shown ? (locale === "fa" ? `٪${shown}` : `${shown}٪`) : shown;
+  const percentSign = locale === "en" ? "%" : "٪";
+  const withUnit =
+    draft === null && shown
+      ? locale === "ar"
+        ? `${shown}${percentSign}`
+        : `${percentSign}${shown}`
+      : shown;
   const step = (delta: number) => {
     // پیش‌نویس تایپ‌شده کنار برود تا عدد جدید همان لحظه در فیلد دیده شود
     setDraft(null);
@@ -38,7 +44,7 @@ export function PercentField({
         inputMode="numeric"
         dir="ltr"
         aria-label={ariaLabel}
-        placeholder="٪"
+        placeholder={percentSign}
         className="h-6 w-full min-w-0 rounded border border-gray-200 bg-transparent pl-[14px] pr-[8px] text-center text-[11px] font-semibold leading-none text-zinc-600 dark:border-white/10 dark:text-gray-300"
         value={withUnit}
         onFocus={() => setDraft(display)}
