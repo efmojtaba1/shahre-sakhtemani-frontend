@@ -24,9 +24,14 @@ const emptyForm = { name: "", platform: "telegram" as MessagingPlatform, bot_tok
 type Notice = { type: "ok" | "err"; text: string } | null;
 
 /** ادمین — کانال‌های پیام‌رسان صندوق ورودی (/admin/inbox → تب کانال‌ها) */
-export function AdminMessagingChannelsPanel() {
+export function AdminMessagingChannelsPanel({
+  showForm,
+  setShowForm,
+}: {
+  showForm: boolean;
+  setShowForm: (v: boolean) => void;
+}) {
   const qc = useQueryClient();
-  const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [notice, setNotice] = useState<Notice>(null);
 
@@ -102,18 +107,11 @@ export function AdminMessagingChannelsPanel() {
   const channels = data?.data ?? [];
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-ink-muted">
           برای هر پیام‌رسان یک ربات بسازید، توکنش را اینجا ثبت کنید و وب‌هوک را روی پلتفرم فعال کنید.
         </p>
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="h-9 shrink-0 rounded-xl bg-brand px-4 text-xs font-bold text-white hover:bg-brand-dark"
-        >
-          {showForm ? "بستن" : "+ افزودن کانال"}
-        </button>
       </div>
 
       {notice && (
@@ -179,18 +177,19 @@ export function AdminMessagingChannelsPanel() {
         </form>
       )}
 
-      {isLoading ? (
-        <div className="h-24 animate-pulse rounded-2xl bg-surface-lavender/50" />
-      ) : error ? (
-        <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600">
-          {error instanceof Error ? error.message : "خطا در دریافت کانال‌ها"}
-        </p>
-      ) : channels.length === 0 ? (
-        <p className="rounded-2xl bg-white dark:bg-zinc-900 p-6 text-center text-xs text-ink-muted shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
-          هنوز کانالی ثبت نشده است.
-        </p>
-      ) : (
-        channels.map((c) => (
+      <div className="flex min-h-[240px] flex-1 flex-col overflow-y-auto rounded-2xl border border-border-subtle p-2 dark:border-white/10">
+        {isLoading ? (
+          <div className="h-24 animate-pulse rounded-2xl bg-surface-lavender/50" />
+        ) : error ? (
+          <p className="mx-1 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600">
+            {error instanceof Error ? error.message : "خطا در دریافت کانال‌ها"}
+          </p>
+        ) : channels.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center p-6">
+            <p className="text-center text-xs text-ink-muted">هنوز کانالی ثبت نشده است.</p>
+          </div>
+        ) : (
+          channels.map((c) => (
           <div key={c.id} className="rounded-2xl bg-white dark:bg-zinc-900 p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
             <div className="flex flex-wrap items-center gap-2">
               <span
@@ -256,6 +255,7 @@ export function AdminMessagingChannelsPanel() {
           </div>
         ))
       )}
+      </div>
     </div>
   );
 }
