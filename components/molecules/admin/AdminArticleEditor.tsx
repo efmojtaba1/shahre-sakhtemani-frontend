@@ -5,12 +5,10 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
-import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
-import Image from "@tiptap/extension-image";
 import Highlight from "@tiptap/extension-highlight";
 import { BackgroundColor, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import { Color } from "@tiptap/extension-color";
-import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
+import { Details, DetailsContent } from "@tiptap/extension-details";
 import { Emoji, emojis as emojiItems } from "@tiptap/extension-emoji";
 import TextAlign from "@tiptap/extension-text-align";
 import { NodeSelection, Selection } from "@tiptap/pm/state";
@@ -20,19 +18,15 @@ import { Icon } from "@/components/atoms/Icon";
 import { ScrollAreaScrollbarRail } from "@/components/atoms/ScrollAreaScrollbarRail";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { EditorIcon } from "./ArticleEditorIcons";
-import { attachCornerResize } from "./article-editor/resize";
 import {
   handleRowResizeMouseLeave,
   rowResizeMouseDown,
   rowResizeMouseMove,
   rtlColumnResizeMouseDown,
   rtlColumnResizeMouseMove,
-  setRowResizeCursor,
-  setRowResizeLine,
   tableBorderMouseDown,
   tableBorderMouseUp,
 } from "./article-editor/table-resize";
-import { applyMediaAlign, mediaAlignStyle, parseMediaAlign } from "./article-editor/media-align";
 import { ColorField } from "./article-editor/ColorField";
 import { VideoEmbed, toEmbedUrl } from "./article-editor/extensions/video";
 import {
@@ -64,281 +58,28 @@ import {
   TabIndent,
   TextDirection,
 } from "./article-editor/extensions/typography";
+import {
+  ColoredTable,
+  ColoredTableCell,
+  ColoredTableHeader,
+  HeightTableRow,
+} from "./article-editor/extensions/table-extensions";
+import { AccordionSummary } from "./article-editor/extensions/accordion-summary";
+import { ResizableImage } from "./article-editor/extensions/resizable-image";
+import { EMOJI_PICKER } from "./article-editor/emoji-picker";
 
 /**
  * عرض درصدی تصویر/ویدیو: هماندازهٔ خانهٔ دکمه‌اش، عدد با علامت درصد و مثلث‌های کوچک کم/زیاد
  * که کمی از لبه فاصله دارند. عدد کمی به سمت راست (دور از مثلث‌ها) و کمی درشت‌تر و بولد است.
  */
 
-/** خانهٔ جدول با رنگ پس‌زمینه/بوردر اختیاری (در بلاگ سانیتایز می‌شود) */
-const CELL_COLOR_ATTRIBUTES = {
-  backgroundColor: {
-    default: null,
-    parseHTML: (element: HTMLElement) => element.style.backgroundColor || null,
-  },
-  borderColor: {
-    default: null,
-    parseHTML: (element: HTMLElement) => element.style.borderColor || null,
-    // استایلش در رندر ترکیبی نوشته می‌شود؛ خودش نباید attribute جدا بسازد
-    renderHTML: () => ({}),
-  },
-};
-
-/** یک style ترکیبی از رنگ‌ها و ترازبندی — چند attribute جدا آخرین style را بازنویسی می‌کرد */
-function renderCellStyle(attributes: Record<string, unknown>) {
-  const styles: string[] = [];
-  if (attributes.backgroundColor) styles.push(`background-color: ${attributes.backgroundColor}`);
-  if (attributes.borderColor) styles.push(`border-color: ${attributes.borderColor}`);
-  if (attributes.textAlign) styles.push(`text-align: ${attributes.textAlign}`);
-  if (attributes.verticalAlign) styles.push(`vertical-align: ${attributes.verticalAlign}`);
-  // ترازبندی بالا/پایین: پدینگ همان سمت کم می‌شود تا ترازبندی به خوبی اعمال شود
-  if (attributes.verticalAlign === "top") styles.push("padding-top: 4px");
-  if (attributes.verticalAlign === "bottom") styles.push("padding-bottom: 4px");
-  return styles.length ? { style: styles.join("; ") } : {};
-}
-
-/** ترازبندی متن داخل خانهٔ جدول (افقی و عمودی) */
-const CELL_ALIGN_ATTRIBUTES = {
-  textAlign: {
-    default: null,
-    parseHTML: (element: HTMLElement) => element.style.textAlign || null,
-    renderHTML: () => ({}),
-  },
-  verticalAlign: {
-    default: null,
-    parseHTML: (element: HTMLElement) => element.style.verticalAlign || null,
-    renderHTML: () => ({}),
-  },
-};
-
-const ColoredTableCell = TableCell.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      ...CELL_COLOR_ATTRIBUTES,
-      ...CELL_ALIGN_ATTRIBUTES,
-      backgroundColor: {
-        ...CELL_COLOR_ATTRIBUTES.backgroundColor,
-        renderHTML: (attributes) => renderCellStyle(attributes),
-      },
-    };
-  },
-});
-
-const ColoredTableHeader = TableHeader.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      ...CELL_COLOR_ATTRIBUTES,
-      ...CELL_ALIGN_ATTRIBUTES,
-      backgroundColor: {
-        ...CELL_COLOR_ATTRIBUTES.backgroundColor,
-        renderHTML: (attributes) => renderCellStyle(attributes),
-      },
-    };
-  },
-});
-
-/** ردیف جدول با ارتفاع اختیاری (در بلاگ سانیتایز می‌شود) */
-const HeightTableRow = TableRow.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      rowHeight: {
-        default: null,
-        parseHTML: (element: HTMLElement) => element.style.height || null,
-        renderHTML: (attributes: Record<string, unknown>) => {
-          if (!attributes.rowHeight) return {};
-          const raw = String(attributes.rowHeight);
-          const px = raw.endsWith("rem") ? parseFloat(raw) * 16 : parseFloat(raw);
-          // ردیف کوتاه‌تر از محتوای طبیعی: کلاس فشرده تا ارتفاع تنظیم‌شده واقعاً اعمال شود
-          return { style: `height: ${raw}`, ...(px < 48 ? { class: "article-row-compact" } : {}) };
-        },
-      },
-    };
-  },
-});
-
-/** جدول با رنگ پس‌زمینهٔ اختیاری (در بلاگ سانیتایز می‌شود) */
-const ColoredTable = Table.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      // موقعیت جدول در صفحه: چپ/وسط/راست
-      tableAlign: {
-        default: null,
-        // موقعیت در رندر استایل جدول نوشته می‌شود؛ خودش نباید attribute جدا بسازد
-        renderHTML: () => ({}),
-        parseHTML: (element: HTMLElement) => {
-          const { marginLeft, marginRight } = element.style;
-          if (marginLeft === "auto" && marginRight === "auto") return "center";
-          if (marginLeft === "auto") return "right";
-          if (marginRight === "auto") return "left";
-          return null;
-        },
-      },
-      // گوشه‌های کرو و بوردرهای حذف‌شده: data attribute تا در بلاگ هم استایل بگیرند
-      borderRadius: {
-        default: null,
-        parseHTML: (element: HTMLElement) => element.getAttribute("data-radius"),
-        renderHTML: (attributes: Record<string, unknown>) =>
-          attributes.borderRadius ? { "data-radius": "1" } : {},
-      },
-      hiddenBorders: {
-        default: null,
-        parseHTML: (element: HTMLElement) => element.getAttribute("data-borders"),
-        renderHTML: (attributes: Record<string, unknown>) =>
-          attributes.hiddenBorders ? { "data-borders": attributes.hiddenBorders } : {},
-      },
-      // یک رندر برای همهٔ استایل‌ها (رنگ پس‌زمینه + موقعیت)
-      backgroundColor: {
-        default: null,
-        parseHTML: (element: HTMLElement) => element.style.backgroundColor || null,
-        renderHTML: (attributes: Record<string, unknown>) => {
-          const styles: string[] = [];
-          if (attributes.backgroundColor) {
-            styles.push(`background-color: ${attributes.backgroundColor}`);
-          }
-          if (attributes.tableAlign === "center") {
-            styles.push("margin-left: auto; margin-right: auto");
-          } else if (attributes.tableAlign === "right") {
-            styles.push("margin-left: auto; margin-right: 0");
-          } else if (attributes.tableAlign === "left") {
-            styles.push("margin-left: 0; margin-right: auto");
-          }
-          return styles.length ? { style: styles.join("; ") } : {};
-        },
-      },
-    };
-  },
-});
 
 /** آدرس ویدیو را به آدرس embed یوتیوب/آپارات تبدیل می‌کند */
 /** ایموجی‌های پرکاربرد برای انتخابگر (درج به‌صورت متن ساده) */
 /** اندازه‌های فونت ادیتور — مشترک بین لیست انتخاب و دکمه‌های A+/A− */
-const AccordionSummary = DetailsSummary.extend({
-  content: "inline*",
-  addKeyboardShortcuts() {
-    return {
-      // hardBreak در نود isolating به‌صورت پیش‌فرض کار نمی‌کند
-      "Shift-Enter": ({ editor }) => {
-        if (editor.state.selection.$from.parent.type.name !== "detailsSummary") return false;
-        return editor.commands.insertContent({ type: "hardBreak" });
-      },
-      Enter: ({ editor }) => {
-        const { $from } = editor.state.selection;
-        if ($from.parent.type.name !== "detailsSummary") return false;
-        for (let depth = $from.depth; depth > 0; depth -= 1) {
-          const details = $from.node(depth);
-          if (details.type.name !== "details") continue;
-          const detailsPos = $from.before(depth);
-          const contentPos = detailsPos + details.child(0).nodeSize + 2;
-          const dom = editor.view.nodeDOM(detailsPos);
-          if (dom instanceof HTMLElement) {
-            const toggle = dom.querySelector(":scope > button");
-            if (toggle instanceof HTMLElement && !dom.classList.contains("is-open")) {
-              toggle.click();
-            }
-          }
-          const { state } = editor;
-          editor
-            .chain()
-            .focus()
-            .setTextSelection(Selection.near(state.doc.resolve(contentPos), 1))
-            .run();
-          return true;
-        }
-        return false;
-      },
-    };
-  },
-});
-
-const EMOJI_PICKER = [
-  "😀", "😄", "😁", "😂", "🤣", "😊", "😍", "😎", "🤔", "😅", "🙂", "😉",
-  "🥰", "😢", "😭", "😡", "😱", "🤗", "😴", "🤩", "👍", "👎", "👌", "🙏",
-  "👏", "💪", "✌️", "🤝", "❤️", "🔥", "⭐", "✨", "✅", "❌", "⚠️", "❓",
-  "❗", "💡", "📌", "📎", "🔗", "📞", "📱", "✉️", "📅", "⏰", "💰", "🛒",
-  "📦", "🚚", "🏠", "🏗️", "🧱", "🪨", "🔧", "🛠️", "⚙️", "📐", "📏", "📊",
-  "📈", "🎯", "🚀", "💯", "🎉", "🎁", "☀️", "🌧️", "❄️", "🌱", "🌳", "🏭",
-  "⛽", "🪵", "🚿", "🔌",
-] as const;
 
 
-/** تصویر با عرض اختیاری (درصد)، ترازبندی/جهت اختیاری و دستهٔ کشیدن گوشه */
-const ResizableImage = Image.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      width: {
-        default: null,
-        parseHTML: (element) => element.getAttribute("width"),
-        renderHTML: (attributes) =>
-          attributes.width ? { width: attributes.width } : {},
-      },
-      textAlign: {
-        default: null,
-        parseHTML: (element) => parseMediaAlign(element as HTMLElement),
-        renderHTML: (attributes) =>
-          attributes.textAlign
-            ? { style: `display: block; ${mediaAlignStyle(attributes.textAlign)}` }
-            : {},
-      },
-      dir: {
-        default: null,
-        parseHTML: (element) => element.getAttribute("dir"),
-        renderHTML: (attributes) => (attributes.dir ? { dir: attributes.dir } : {}),
-      },
-    };
-  },
-  addNodeView() {
-    return ({ node, editor, getPos }) => {
-      let currentNode = node;
-      const wrap = document.createElement("div");
-      wrap.className = "image-resize-wrap";
-      const img = document.createElement("img");
-      wrap.append(img);
 
-      const applyAttrs = () => {
-        img.src = (currentNode.attrs.src as string | null) ?? "";
-        img.alt = (currentNode.attrs.alt as string | null) ?? "";
-        const title = currentNode.attrs.title as string | null;
-        if (title) img.title = title;
-        const width = (currentNode.attrs.width as string | null) ?? "";
-        const align = currentNode.attrs.textAlign as string | null;
-        wrap.style.width = width;
-        // ترازبندی فقط با کادر بلوکی معنا دارد؛ بدون عرض ثبت‌شده به اندازهٔ خود تصویر
-        wrap.style.display = align ? "block" : "";
-        if (align && !width) wrap.style.width = "fit-content";
-        applyMediaAlign(wrap, align);
-      };
-      applyAttrs();
-
-      attachCornerResize(
-        wrap,
-        editor,
-        () => (typeof getPos === "function" ? getPos() : undefined),
-        () => currentNode.attrs
-      );
-
-      return {
-        dom: wrap,
-        update(updatedNode) {
-          if (updatedNode.type !== node.type) return false;
-          currentNode = updatedNode;
-          applyAttrs();
-          return true;
-        },
-        selectNode() {
-          wrap.classList.add("is-selected");
-        },
-        deselectNode() {
-          wrap.classList.remove("is-selected");
-        },
-      };
-    };
-  },
-});
 
 
 interface AdminArticleEditorProps {
