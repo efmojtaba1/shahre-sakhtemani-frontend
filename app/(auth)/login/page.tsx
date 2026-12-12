@@ -8,6 +8,7 @@ import { markAuthed, toApiError } from "@/lib/api/client";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
 import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
+import { useIsMobileView } from "@/hooks/use-is-mobile-view";
 
 /** آیا کاربر خودش پردهٔ اثر انگشت را لغو کرده؟ (نشانه‌ای که webauthn.ts روی خطا می‌گذارد) */
 function isUserCancelled(e: unknown): boolean {
@@ -71,6 +72,7 @@ function FingerprintIcon({ size = 20 }: { size?: number }) {
 
 function LoginPageInner() {
   const router = useRouter();
+  const isMobileView = useIsMobileView();
   const passkey = usePasskey();
   const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8010/api";
   const [tab, setTab] = useState<"mobile" | "email">("mobile");
@@ -78,7 +80,7 @@ function LoginPageInner() {
   const [phone, setPhone] = useState("");
   /** شمارهٔ ذخیره‌شدهٔ همین دستگاه — مبنای ورود بیومتریک بدون تایپ شماره */
   const [savedPhone, setSavedPhone] = useState<string | null>(null);
-  /** فرم دستی شماره؛ وقتی شماره روی دستگاه هست پیش‌فرض پنهان می‌ماند */
+  /** صفحهٔ اثر انگشت رد شده و فرم عادی ورود نمایش داده شود */
   const [showPhoneForm, setShowPhoneForm] = useState(false);
   const [otpToken, setOtpToken] = useState(""); // token از login-mobile — برای verify-otp لازم است
   const [email, setEmail] = useState("");
@@ -234,10 +236,11 @@ function LoginPageInner() {
   };
 
   /**
-   * حالت همراه‌بانک: شماره روی همین دستگاه ذخیره شده و دستگاه passkey دارد
-   * → ورود بیومتریک اکشن اصلی است و فرم شماره پیش‌فرض پنهان می‌ماند.
+   * حالت همراه‌بانک: فقط در ویو موبایل، وقتی شماره روی همین دستگاه ذخیره شده
+   * و دستگاه passkey دارد → مستقیماً صفحهٔ ورود اثر انگشت، بدون فرم ورود.
    */
   const biometricOnly =
+    isMobileView &&
     step === "method" &&
     tab === "mobile" &&
     passkey.supported === true &&
@@ -291,7 +294,7 @@ function LoginPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [passkey.conditionalSupported]);
 
-  // صفحهٔ ورود اثر انگشت — وقتی شماره روی دستگاه ذخیره شده، فرم کامل نمایش داده نمی‌شود.
+  // صفحهٔ ورود اثر انگشت (فقط ویو موبایل) — وقتی شماره روی دستگاه ذخیره شده، فرم کامل نمایش داده نمی‌شود.
   // باز شدن خودکار پردهٔ اثر انگشت ممکن نیست: مرورگر WebAuthn را بدون لمس کاربر اجرا نمی‌کند،
   // پس همان صفحه با یک دکمهٔ بزرگ‌ نمایش داده می‌شود.
   if (biometricOnly) {
@@ -360,17 +363,15 @@ function LoginPageInner() {
           </div>
 
           {tab === "mobile" ? (
-            !biometricOnly && (
-              <Field
-                label="شماره موبایل"
-                placeholder="09171234567"
-                inputMode="numeric"
-                autoComplete="username webauthn"
-                dir="ltr"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            )
+            <Field
+              label="شماره موبایل"
+              placeholder="09171234567"
+              inputMode="numeric"
+              autoComplete="username webauthn"
+              dir="ltr"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
           ) : (
             <Field
               label="ایمیل"
@@ -396,34 +397,12 @@ function LoginPageInner() {
           {error && <p className="text-sm text-danger">{error}</p>}
 
           {tab === "mobile" ? (
-            biometricOnly ? (
-              <>
-                {/* ورود بیومتریک اکشن اصلی — شماره از دستگاه خوانده می‌شود */}
-                <PrimaryButton
-                  onClick={loginPasskey}
-                  disabled={passkey.authPhase !== "idle"}
-                >
-                  <span className="flex items-center justify-center gap-2">
-                    <FingerprintIcon />
-                    ورود بیومتریک
-                  </span>
-                </PrimaryButton>
-                <button
-                  type="button"
-                  onClick={() => setShowPhoneForm(true)}
-                  className="mx-auto block text-sm font-bold text-brand"
-                >
-                  ورود با شمارهٔ دیگر
-                </button>
-              </>
-            ) : (
-              <>
-                {/* ورود با موبایل = ورود با رمز یکبارمصرف */}
-                <PrimaryButton onClick={sendOtp} loading={busy} disabled={!phone}>
-                  ادامه
-                </PrimaryButton>
-              </>
-            )
+            <>
+              {/* ورود با موبایل = ورود با رمز یکبارمصرف */}
+              <PrimaryButton onClick={sendOtp} loading={busy} disabled={!phone}>
+                ادامه
+              </PrimaryButton>
+            </>
           ) : emailState === "new" ? (
             <>
               {/* ایمیل تازه‌است — مثل ثبت‌نام موبایل: مشخصات + کد تایید */}
@@ -466,7 +445,7 @@ function LoginPageInner() {
           {/* Passkey — فقط وقتی دستگاه پشتیبانی کند.
               لودینگ فقط وقتی نمایش داده می‌شود که بررسی وجود passkey هنوز کامل نشده باشد؛
               وقتی آماده است (prefetch در پس‌زمینه) کلیک مستقیم پردهٔ اثر انگشت را باز می‌کند بدون هیچ اسپینری. */}
-          {passkey.supported && !biometricOnly && (
+          {passkey.supported && (
             <GhostButton
               onClick={loginPasskey}
               loading={passkey.authPhase === "options" || passkey.authPhase === "verify"}
