@@ -2,6 +2,7 @@
 
 import { toast } from "react-toastify";
 import { Icon } from "@/components/atoms/Icon";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 import { clearPosDiscountPercent, switchPosDiscountType } from "@/lib/pos-discount";
 import { formatAmountInputValue, formatIntegerDigits } from "@/lib/i18n/format";
 import type { LocaleCode } from "@/types";
@@ -157,25 +158,30 @@ export function PosCartTable({
                     </div>
                   </td>
                   <td className="px-3 py-2.5 text-center align-middle">
-                    <select
+                    <SelectMenu
                       value={item.discountType}
-                      onChange={(e) => {
-                        const nextType = e.target.value as "amount" | "percent";
+                      ariaLabel="نوع تخفیف"
+                      className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-1.5 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                      options={[
+                        { value: "amount", label: t("admin.flashSale.typeFixed") },
+                        { value: "percent", label: t("admin.flashSale.typePercent") },
+                      ]}
+                      onChange={(nextType) => {
                         const rowTotal = item.unitPrice * item.qty;
                         // درصد اصلی در state (فیلد مخفی) نگه داشته می‌شود؛
                         // برگشت به درصدی همان درصد را برمی‌گرداند، بدون بازمحاسبه
-                        const next = switchPosDiscountType(item, nextType, rowTotal);
+                        const next = switchPosDiscountType(
+                          item,
+                          nextType as "amount" | "percent",
+                          rowTotal
+                        );
                         onUpdateItem(item.variationId, {
                           discountType: next.discountType,
                           discount: Math.max(0, Math.round(next.discount)),
                           discountPercent: next.discountPercent,
                         });
                       }}
-                      className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-1.5 text-center text-sm dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                    >
-                      <option value="amount">{t("admin.flashSale.typeFixed")}</option>
-                      <option value="percent">{t("admin.flashSale.typePercent")}</option>
-                    </select>
+                    />
                   </td>
                   <td className="px-3 py-2.5 text-center align-middle">
                     <input
