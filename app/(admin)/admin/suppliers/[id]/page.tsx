@@ -1,8 +1,18 @@
-import { redirect } from "next/navigation";
+import { AdminSupplierDetailPanel } from "@/components/organisms/admin/AdminSupplierDetailPanel";
 
-export const metadata = { title: "جزئیات فروشنده" };
+export const metadata = { title: "جزئیات همکار" };
 
-export default function Page({ params }: { params: Promise<{ id: string }> }) {
-  void params;
-  redirect("/admin/suppliers");
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+
+  return (
+    <AdminSupplierDetailPanel
+      supplierId={id}
+      backHref="/admin/suppliers"
+    />
+  );
 }
