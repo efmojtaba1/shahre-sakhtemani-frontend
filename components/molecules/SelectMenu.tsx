@@ -199,7 +199,7 @@ export function SelectMenu({
               ref={listRef}
               role="listbox"
               aria-label={ariaLabel}
-              className={`fixed z-[120] overflow-hidden rounded-xl border border-gray-100 bg-white py-1 shadow-xl dark:border-white/10 dark:bg-zinc-800 ${listClassName}`}
+              className={`fixed z-[120] overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-xl dark:border-white/15 dark:bg-zinc-800 ${listClassName}`}
               style={{ top: position.top, left: position.left, width: position.width }}
             >
               {options.map((option, index) => (
