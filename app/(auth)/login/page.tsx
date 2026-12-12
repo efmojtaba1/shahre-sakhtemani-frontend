@@ -260,6 +260,9 @@ function LoginPageInner() {
       return;
     }
     try {
+      // درخواست conditional (autofill) باید بسته و تسویه شود، وگرنه مرورگر
+      // درخواست مودال اثر انگشت را با «A request is already pending» رد می‌کند.
+      await stopConditional();
       await passkey.authenticate({ phone: identityPhone });
       done();
     } catch (e) {
@@ -273,12 +276,35 @@ function LoginPageInner() {
 
   // ── Conditional UI — شنود passkey autofill در فیلد شماره (بدون پنجرهٔ انتخاب) ──
   // وقتی کاربر پیشنهاد کیبورد را تپ کند همین‌جا resolve می‌شود و مستقیم اثر انگشت می‌آید.
+  // نکتهٔ مرورگر: تا وقتی این درخواست conditional باز است، هر get() مودال دیگر با
+  // «OperationError: A request is already pending» رد می‌شود؛ پس قبل از ورود با دکمه
+  // باید این درخواست abort و تسویه شود (stopConditional).
   const conditionalAbortRef = useRef<AbortController | null>(null);
+  const conditionalPromiseRef = useRef<Promise<unknown> | null>(null);
+
+  /** لغو درخواست conditional باز و صبر کوتاه تا تسویه‌شدن آن (مرورگر ممکن است فوری رد نکند) */
+  const stopConditional = async () => {
+    const controller = conditionalAbortRef.current;
+    const pending = conditionalPromiseRef.current;
+    if (!controller && !pending) return;
+    conditionalAbortRef.current = null;
+    conditionalPromiseRef.current = null;
+    controller?.abort();
+    if (pending) {
+      await Promise.race([
+        pending.catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 300)),
+      ]);
+    }
+  };
+
   useEffect(() => {
-    if (passkey.conditionalSupported !== true) return;
+    // در صفحهٔ اختصاصی اثر انگشت هیچ فیلدی نیست که autofill را نشان دهد؛
+    // درخواست conditional آنجا فقط مانع باز شدن پردهٔ مودال می‌شود.
+    if (passkey.conditionalSupported !== true || biometricOnly) return;
     const controller = new AbortController();
     conditionalAbortRef.current = controller;
-    passkey
+    const pending = passkey
       .startConditionalLogin(controller.signal)
       .then(() => {
         done();
@@ -286,13 +312,17 @@ function LoginPageInner() {
       .catch((e: unknown) => {
         const name = (e as { name?: string })?.name;
         if (name === "AbortError" || name === "NotAllowedError") return; // لغو عادی
+        // خطای واقعی (مثلاً چالش منقضی/سرور) — درخواست را ببند تا دکمهٔ ورود بیومتریک آزاد شود
+        controller.abort();
       });
+    conditionalPromiseRef.current = pending;
     return () => {
       controller.abort();
       conditionalAbortRef.current = null;
+      conditionalPromiseRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [passkey.conditionalSupported]);
+  }, [passkey.conditionalSupported, biometricOnly]);
 
   // صفحهٔ ورود اثر انگشت (فقط ویو موبایل) — وقتی شماره روی دستگاه ذخیره شده، فرم کامل نمایش داده نمی‌شود.
   // باز شدن خودکار پردهٔ اثر انگشت ممکن نیست: مرورگر WebAuthn را بدون لمس کاربر اجرا نمی‌کند،
@@ -308,6 +338,7 @@ function LoginPageInner() {
             <p className="text-lg font-bold text-ink">ورود بیومتریک</p>
             <p className="text-sm text-ink-secondary">با اثر انگشت یا چهره وارد شوید</p>
           </div>
+          {error && <p className="text-center text-sm text-danger">{error}</p>}
           <PrimaryButton
             onClick={loginPasskey}
             disabled={passkey.authPhase !== "idle"}
