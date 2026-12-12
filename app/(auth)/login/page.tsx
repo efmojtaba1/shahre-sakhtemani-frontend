@@ -43,6 +43,30 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * login-with-mobile → Enter-mobile-OTP (mobile login == OTP login)
  * login-with-email  → Enter-email-password
  */
+/** آیکون اثر انگشت — دکمهٔ ورود بیومتریک (اصلی و ghost) */
+function FingerprintIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className="inline-block align-middle"
+    >
+      <path d="M12 11c0 3.5-.5 6-2 8.5" />
+      <path d="M8.5 10.5a3.5 3.5 0 0 1 7 1c0 2.8-.4 5.5-1.6 8" />
+      <path d="M5.5 9a6.5 6.5 0 0 1 13 .8" />
+      <path d="M4.5 13.5c.4 2 .3 4-.5 6" />
+      <path d="M19.5 13c.3 1.6.4 3.2.2 5" />
+    </svg>
+  );
+}
+
 function LoginPageInner() {
   const router = useRouter();
   const passkey = usePasskey();
@@ -50,6 +74,10 @@ function LoginPageInner() {
   const [tab, setTab] = useState<"mobile" | "email">("mobile");
   const [step, setStep] = useState<Step>("method");
   const [phone, setPhone] = useState("");
+  /** شمارهٔ ذخیره‌شدهٔ همین دستگاه — مبنای ورود بیومتریک بدون تایپ شماره */
+  const [savedPhone, setSavedPhone] = useState<string | null>(null);
+  /** فرم دستی شماره؛ وقتی شماره روی دستگاه هست پیش‌فرض پنهان می‌ماند */
+  const [showPhoneForm, setShowPhoneForm] = useState(false);
   const [otpToken, setOtpToken] = useState(""); // token از login-mobile — برای verify-otp لازم است
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -126,8 +154,11 @@ function LoginPageInner() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const saved = localStorage.getItem("last_login_phone");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- پیش‌پر کردن شماره از localStorage فقط بعد از mount ممکن است (خواندن در رندر SSR/hydration را می‌شکند) — بخش عمدی جریان passkey
-    if (saved) setPhone(saved);
+    if (saved && isValidIranMobile(saved)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- پیش‌پر کردن شماره از localStorage فقط بعد از mount ممکن است (خواندن در رندر SSR/hydration را می‌شکند) — بخش عمدی جریان passkey
+      setPhone(saved);
+      setSavedPhone(saved);
+    }
   }, []);
   // prefetch گزینه‌های احراز در پس‌زمینه (بدون هیچ loading) تا کلیک، مستقیم پردهٔ اثر انگشت باز کند —
   // فقط شماره کامل ۱۱ رقمی، با ۴۰۰ms دیبانس تا هر keystroke درخواست نزند
@@ -200,6 +231,17 @@ function LoginPageInner() {
     }
   };
 
+  /**
+   * حالت همراه‌بانک: شماره روی همین دستگاه ذخیره شده و دستگاه passkey دارد
+   * → ورود بیومتریک اکشن اصلی است و فرم شماره پیش‌فرض پنهان می‌ماند.
+   */
+  const biometricOnly =
+    step === "method" &&
+    tab === "mobile" &&
+    passkey.supported === true &&
+    !!savedPhone &&
+    !showPhoneForm;
+
   // ورود با Passkey — با شماره: بک‌اند allowCredentials همان کاربر را می‌فرستد →
   // Chrome کلید همین دستگاه را مستقیم می‌شناسد و بدون پنجرهٔ «Use this passkey?» مستقیم اثر انگشت می‌آید.
   const passkeyPhone = () =>
@@ -219,6 +261,8 @@ function LoginPageInner() {
       // کاربر خودش پردهٔ اثر انگشت را لغو کرده — هیچ پیامی نمایش داده نشود
       if (isUserCancelled(e)) return;
       setError(friendlyPasskeyError(e) || passkey.error || "ورود بیومتریک ناموفق بود");
+      // مسیر جایگزین: فرم شماره را برگردان تا ورود با کد پیامکی ممکن بماند
+      if (biometricOnly) setShowPhoneForm(true);
     }
   };
 
@@ -279,15 +323,17 @@ function LoginPageInner() {
           </div>
 
           {tab === "mobile" ? (
-            <Field
-              label="شماره موبایل"
-              placeholder="09171234567"
-              inputMode="numeric"
-              autoComplete="username webauthn"
-              dir="ltr"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
+            !biometricOnly && (
+              <Field
+                label="شماره موبایل"
+                placeholder="09171234567"
+                inputMode="numeric"
+                autoComplete="username webauthn"
+                dir="ltr"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            )
           ) : (
             <Field
               label="ایمیل"
@@ -313,12 +359,34 @@ function LoginPageInner() {
           {error && <p className="text-sm text-danger">{error}</p>}
 
           {tab === "mobile" ? (
-            <>
-              {/* ورود با موبایل = ورود با رمز یکبارمصرف */}
-              <PrimaryButton onClick={sendOtp} loading={busy} disabled={!phone}>
-                ادامه
-              </PrimaryButton>
-            </>
+            biometricOnly ? (
+              <>
+                {/* ورود بیومتریک اکشن اصلی — شماره از دستگاه خوانده می‌شود */}
+                <PrimaryButton
+                  onClick={loginPasskey}
+                  disabled={passkey.authPhase !== "idle"}
+                >
+                  <span className="flex items-center justify-center gap-2">
+                    <FingerprintIcon />
+                    ورود بیومتریک
+                  </span>
+                </PrimaryButton>
+                <button
+                  type="button"
+                  onClick={() => setShowPhoneForm(true)}
+                  className="mx-auto block text-sm font-bold text-brand"
+                >
+                  ورود با شمارهٔ دیگر
+                </button>
+              </>
+            ) : (
+              <>
+                {/* ورود با موبایل = ورود با رمز یکبارمصرف */}
+                <PrimaryButton onClick={sendOtp} loading={busy} disabled={!phone}>
+                  ادامه
+                </PrimaryButton>
+              </>
+            )
           ) : emailState === "new" ? (
             <>
               {/* ایمیل تازه‌است — مثل ثبت‌نام موبایل: مشخصات + کد تایید */}
@@ -361,30 +429,13 @@ function LoginPageInner() {
           {/* Passkey — فقط وقتی دستگاه پشتیبانی کند.
               لودینگ فقط وقتی نمایش داده می‌شود که بررسی وجود passkey هنوز کامل نشده باشد؛
               وقتی آماده است (prefetch در پس‌زمینه) کلیک مستقیم پردهٔ اثر انگشت را باز می‌کند بدون هیچ اسپینری. */}
-          {passkey.supported && (
+          {passkey.supported && !biometricOnly && (
             <GhostButton
               onClick={loginPasskey}
               loading={passkey.authPhase === "options" || passkey.authPhase === "verify"}
               disabled={passkey.authPhase !== "idle"}
             >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                {/* اثر انگشت */}
-                <path d="M12 11c0 3.5-.5 6-2 8.5" />
-                <path d="M8.5 10.5a3.5 3.5 0 0 1 7 1c0 2.8-.4 5.5-1.6 8" />
-                <path d="M5.5 9a6.5 6.5 0 0 1 13 .8" />
-                <path d="M4.5 13.5c.4 2 .3 4-.5 6" />
-                <path d="M19.5 13c.3 1.6.4 3.2.2 5" />
-              </svg>
+              <FingerprintIcon />
               ورود بیومتریک
             </GhostButton>
           )}
