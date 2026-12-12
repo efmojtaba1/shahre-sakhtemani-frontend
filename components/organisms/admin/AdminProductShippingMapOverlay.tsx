@@ -6,6 +6,7 @@ import { withAuthHeader } from "@/lib/query/fetcher";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { getShippingMapZoneCenter } from "@/lib/admin-shipping-map-zone";
 import { loadScript, loadStylesheet } from "@/lib/load-external-script";
+import { applyDrawLocalLocale } from "@/lib/leaflet-draw-fa";
 import { decodeNeshanPolyline } from "@/lib/neshan-polyline";
 import type {
   NeshanDirectionResponse,
@@ -146,7 +147,7 @@ export function AdminProductShippingMapOverlay({
   initialZone,
   onConfirm,
 }: AdminProductShippingMapOverlayProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const mapHostRef = useRef<HTMLDivElement>(null);
   const [mapHost, setMapHost] = useState<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -285,6 +286,8 @@ export function AdminProductShippingMapOverlay({
         await loadScript(NESHAN_LEAFLET_JS, "neshan-leaflet-js-v108");
         await waitForLeaflet();
         await loadScript(LEAFLET_DRAW_JS, "leaflet-draw-js");
+        // متن‌های tooltip ابزار رسم leaflet-draw به زبان فعال
+        applyDrawLocalLocale(locale);
         if (cancelled || !(mapHost ?? mapHostRef.current)) return;
 
         const startCenter = initialZone
@@ -379,6 +382,7 @@ export function AdminProductShippingMapOverlay({
     mapHost,
     initialZone,
     t,
+    locale,
     drawSampleRoute,
     clearRouteLayer,
   ]);
