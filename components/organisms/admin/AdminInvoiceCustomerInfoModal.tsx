@@ -51,7 +51,7 @@ export function AdminInvoiceCustomerInfoModal({
 
   return (
     <div
-      className="fixed inset-0 z-[300] flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-[300] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

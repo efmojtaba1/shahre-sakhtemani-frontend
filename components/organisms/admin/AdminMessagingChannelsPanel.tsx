@@ -113,7 +113,7 @@ export function AdminMessagingChannelsPanel({
 
       {showForm && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px] print:hidden"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px] print:hidden"
           role="dialog"
           aria-modal="true"
           aria-labelledby="messaging-add-channel-title"

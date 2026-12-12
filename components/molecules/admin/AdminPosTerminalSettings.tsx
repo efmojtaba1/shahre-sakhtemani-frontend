@@ -71,7 +71,7 @@ export function AdminPosTerminalSettings() {
       </button>
       {open && (
         <div
-          className="fixed inset-0 z-[140] flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-[140] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]"
           onClick={() => setOpen(false)}
           role="dialog"
           aria-modal="true"

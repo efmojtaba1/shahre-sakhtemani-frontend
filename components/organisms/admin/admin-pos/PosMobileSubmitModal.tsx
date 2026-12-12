@@ -44,7 +44,7 @@ export function PosMobileSubmitModal({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40"
+      className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40 backdrop-blur-[1px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

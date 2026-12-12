@@ -26,7 +26,7 @@ export function PosCashRemainderModal({
   formatMoney,
 }: PosCashRemainderModalProps) {
   return (
-    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4">
+    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]">
       <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
         <div className="mb-4 text-center">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">

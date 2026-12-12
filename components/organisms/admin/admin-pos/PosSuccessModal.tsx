@@ -39,7 +39,7 @@ export function PosSuccessModal({
       role="dialog"
       aria-modal="true"
       tabIndex={-1}
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 outline-none"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 outline-none backdrop-blur-[1px]"
     >
       <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
         <div className="mb-4 text-center">

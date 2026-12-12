@@ -278,7 +278,7 @@ export function AdminBarcodeScanModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] flex flex-col bg-black/80"
+      className="fixed inset-0 z-[120] flex flex-col bg-black/80 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-label={t("admin.barcodeScanTitle")}

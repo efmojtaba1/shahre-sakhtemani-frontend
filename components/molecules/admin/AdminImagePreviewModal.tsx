@@ -51,7 +51,7 @@ export function AdminImagePreviewModal({
         type="button"
         aria-label="بستن پیش‌نمایش"
         onClick={onClose}
-        className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/70 backdrop-blur-[1px]"
       />
 
       {/* کانتینر تصویر — حداکثر ۹۲٪ عرض و ۸۵٪ ارتفاع صفحه */}

@@ -82,7 +82,7 @@ export function AdminRefundCreateModal({
     >
       <button
         type="button"
-        className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/55 backdrop-blur-[1px]"
         aria-label={t("common.close")}
         disabled={create.isPending}
         onClick={onClose}

@@ -83,7 +83,7 @@ export function WalletWithdrawModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="برداشت از کیف پول">
-      <button aria-label="بستن" className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
+      <button aria-label="بستن" className="absolute inset-0 bg-black/50 backdrop-blur-[1px]" onClick={onClose} />
 
       <div className="no-scrollbar relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:max-w-md sm:rounded-3xl dark:bg-zinc-900">
         <div className="mb-5 flex items-center justify-between">

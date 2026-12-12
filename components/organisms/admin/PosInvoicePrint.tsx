@@ -73,7 +73,7 @@ export function PosInvoicePrint({
   if (!order) {
     return (
       <div
-        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
+        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-[1px]"
         onClick={onClose}
         role="dialog"
         aria-modal="true"
@@ -127,7 +127,7 @@ export function PosInvoicePrint({
 
   return (
     <div
-      className="pos-invoice-print-root fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 print:static print:p-0 print:bg-white"
+      className="pos-invoice-print-root fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 print:static print:p-0 print:bg-white backdrop-blur-[1px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

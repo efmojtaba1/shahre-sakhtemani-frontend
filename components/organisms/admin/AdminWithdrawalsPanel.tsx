@@ -85,7 +85,7 @@ function WithdrawalActionModal({
         aria-label={t("common.close")}
         disabled={resolve.isPending}
         onClick={onClose}
-        className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/55 backdrop-blur-[1px]"
       />
       <div className="relative z-10 flex w-full max-w-md flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-xl dark:border-white/10 dark:bg-zinc-800">
         <h3 className="font-dana-demibold text-sm text-zinc-700 dark:text-white">
