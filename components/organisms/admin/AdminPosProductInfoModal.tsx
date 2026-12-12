@@ -17,10 +17,13 @@ import type { PosSearchProduct } from "@/types/pos";
 export function AdminPosProductInfoModal({
   product,
   highlightVariationId,
+  onPickPrice,
   onClose,
 }: {
   product: PosSearchProduct;
   highlightVariationId?: number;
+  /** کلیک روی یکی از قیمت‌های تاریخی (بالاترین/پایین‌ترین/آخرین) — درج در فیلد قیمت سبد */
+  onPickPrice?: (price: number) => void;
   onClose: () => void;
 }) {
   const { t, locale } = useLocale();
@@ -150,19 +153,33 @@ export function AdminPosProductInfoModal({
 
         {/* آمار تاریخی قیمت فروش واقعی — بیشترین/کمترین/آخرین؛ هر کارت رنگ خودش */}
         <div className="grid shrink-0 grid-cols-3 gap-2 border-b border-gray-100 p-3 dark:border-white/10">
-          {soldStats.map((stat) => (
-            <div
-              key={stat.label}
-              className={`rounded-xl p-2.5 text-center ${stat.cardClass}`}
-            >
-              <p className={`truncate text-[11px] font-dana ${stat.labelClass}`}>
-                {stat.label}
-              </p>
-              <p className="mt-1 text-sm font-dana-demibold text-zinc-800 dark:text-white">
-                {stat.value != null ? formatMoney(stat.value) : "—"}
-              </p>
-            </div>
-          ))}
+          {soldStats.map((stat) => {
+            const pickable = stat.value != null && Boolean(onPickPrice);
+            return (
+              <button
+                key={stat.label}
+                type="button"
+                disabled={!pickable}
+                onClick={() => {
+                  if (stat.value != null) onPickPrice?.(stat.value);
+                }}
+                className={`rounded-xl p-2.5 text-center ${stat.cardClass} ${
+                  pickable
+                    ? "cursor-pointer transition hover:ring-2 hover:ring-orange-300/60"
+                    : "cursor-default"
+                }`}
+              >
+                <span
+                  className={`block truncate text-[11px] font-dana ${stat.labelClass}`}
+                >
+                  {stat.label}
+                </span>
+                <span className="mt-1 block text-sm font-dana-demibold text-zinc-800 dark:text-white">
+                  {stat.value != null ? formatMoney(stat.value) : "—"}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {/* سطوح قیمت — هر تنوع با موجودی و قیمت‌ها */}
@@ -219,8 +236,9 @@ export function AdminPosProductInfoModal({
                         {product.unit_label ? ` ${product.unit_label}` : ""}
                       </span>
                       {variation.sku && (
-                        <span className="text-gray-400" dir="ltr">
-                          {t("admin.posProductModal.sku")}: {variation.sku}
+                        <span className="text-gray-400">
+                          {t("admin.posProductModal.sku")}:{" "}
+                          <span dir="ltr">{variation.sku}</span>
                         </span>
                       )}
                       {variation.credit_price !== null && (

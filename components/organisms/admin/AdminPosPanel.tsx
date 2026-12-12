@@ -2312,6 +2312,14 @@ export function AdminPosPanel() {
           product={infoProduct}
           highlightVariationId={infoProductState?.variationId}
           onClose={() => setInfoProductState(null)}
+          onPickPrice={(price) => {
+            const variationId = infoProductState?.variationId;
+            if (variationId == null) return;
+            // قیمت انتخابی مودال در فیلد قیمت همان ردیف سبد درج می‌شود
+            updateCartItem(variationId, { unitPrice: price });
+            setAmountDraft(`price:${variationId}`, undefined);
+            setInfoProductState(null);
+          }}
         />
       )}
 
