@@ -37,6 +37,8 @@ import {
 import { useAdminOrder } from "@/hooks/queries/use-admin-panel";
 import { adminExtrasApi } from "@/lib/api/admin";
 import { useAdminSupplier } from "@/hooks/queries/use-admin-suppliers";
+import { useShopSettingsGrouped } from "@/hooks/queries/use-shop-settings";
+import { flattenSettings } from "@/lib/store-location";
 import { adminOrderStatusSuccessMessage } from "@/lib/admin-order-status";
 import { numberToPersianWords } from "@/lib/persian-words";
 import {
@@ -642,7 +644,8 @@ export function AdminOrderDetailPanel({
                 onSupplierClick={(id) => setSupplierModalId(id)}
               />
             ) : (
-              <ShipmentSupplierTab supplierId={resolvedSupplierId} />
+              // تک‌تامین‌کننده (یا بدون مرسوله): مشخصات فروشگاه از تنظیمات کلی
+              <StoreInfoTab />
             ))}
 
           {activeTab === "adjustments" && (
@@ -1025,6 +1028,66 @@ function SupplierInfoModal({
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4">
           <ShipmentSupplierTab supplierId={supplierId} />
         </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * مشخصات فروشگاه برای تب «تامین‌کننده» فرم مشاهده سفارش.
+ * منبع داده تنظیمات کلی فروشگاه است (نام، تلفن، ایمیل و آدرس) - نه رکورد
+ * تامین‌کنندهٔ کالا؛ اطلاعات تامین‌کنندهٔ واقعی در جدول چندتامین‌کننده‌ای
+ * و مودال همان جدول دیده می‌شود.
+ */
+function StoreInfoTab() {
+  const { t, locale } = useLocale();
+  const { data: settings, isLoading } = useShopSettingsGrouped();
+
+  if (isLoading && !settings) {
+    return <AdminLoadingState />;
+  }
+
+  const flat = flattenSettings(settings);
+  const text = (key: string) =>
+    flat[key] === null || flat[key] === undefined ? "" : String(flat[key]);
+
+  return (
+    <div className={TAB_PANEL_CLASS}>
+      <div className="grid shrink-0 gap-2.5 sm:grid-cols-2">
+        <Input
+          label={t("admin.shopName")}
+          value={displayValue(text("site_name"))}
+          readOnly
+          className={READONLY_FIELD_CLASS}
+        />
+        <Input
+          label={t("admin.mobile")}
+          value={displayMobile(text("contact_phone"), locale)}
+          readOnly
+          dir="ltr"
+          contentCenter
+          className={READONLY_FIELD_CLASS}
+        />
+        <div className="sm:col-span-2">
+          <Input
+            label={t("admin.email")}
+            value={displayValue(text("site_email"))}
+            readOnly
+            dir="ltr"
+            className={READONLY_FIELD_CLASS}
+          />
+        </div>
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col space-y-1">
+        <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
+          {t("admin.address")}
+        </label>
+        <textarea
+          readOnly
+          value={displayValue(text("store_address"))}
+          className={SUPPLIER_TEXTAREA_CLASS}
+        />
       </div>
     </div>
   );
