@@ -133,3 +133,109 @@ export function filterTodayInvoices(
     return textFields || (normalizedPhoneQuery.length > 0 && phone.includes(normalizedPhoneQuery));
   });
 }
+
+export interface PaymentRowUpdateContext {
+  isPayoutMode: boolean;
+  overpayAmount: number;
+  paymentTarget: number;
+  autoRemainderPaymentIndex: number | null;
+  showMobileSubmitModal: boolean;
+}
+
+export interface PaymentRowUpdateResult {
+  rows: PaymentRow[];
+  /** در مودال موبایل ردیف نقدی تازه ساخته شد — نمایش پیام ناسازگاری (با throttle) */
+  pushedCashRow: boolean;
+}
+
+/**
+ * ویرایش یک ردیف پرداخت با حفظ تعادل مجموع:
+ * - ردیف‌های بعد از اول: مبلغ انتخابی سقف می‌خورد و مابه‌التفاوت روی ردیف اول می‌نشیند
+ * - در حالت پرداخت به مشتری، ویرایش ردیف اول ردیف متعادل‌کننده (last یا auto) را تنظیم می‌کند
+ * - در مودال موبایل، ویرایش ردیف اول ردیف نقدی را با مابه‌التفاوت به‌روز/درج/صفر می‌کند
+ */
+export function applyPaymentRowUpdate(
+  rows: PaymentRow[],
+  idx: number,
+  patch: Partial<PaymentRow>,
+  ctx: PaymentRowUpdateContext
+): PaymentRowUpdateResult {
+  const next = rows.map((row, i) => (i === idx ? { ...row, ...patch } : row));
+  let pushedCashRow = false;
+
+  if (idx > 0 && patch.amount !== undefined) {
+    const totalDue = ctx.isPayoutMode ? ctx.overpayAmount : ctx.paymentTarget;
+    const otherPayments = next.reduce(
+      (sum, row, i) => (i === 0 || i === idx ? sum : sum + row.amount),
+      0
+    );
+    const selectedAmount = Math.min(
+      Math.max(0, patch.amount),
+      Math.max(0, totalDue - otherPayments)
+    );
+    next[idx] = { ...next[idx], amount: selectedAmount };
+    next[0] = {
+      ...next[0],
+      amount: Math.max(0, totalDue - otherPayments - selectedAmount),
+    };
+  } else if (idx === 0 && ctx.isPayoutMode && patch.amount !== undefined && next.length > 1) {
+    const totalDue = ctx.overpayAmount;
+    const balancingIndex =
+      ctx.autoRemainderPaymentIndex !== null && ctx.autoRemainderPaymentIndex > 0
+        ? ctx.autoRemainderPaymentIndex
+        : next.length - 1;
+    const otherPayments = next.reduce(
+      (sum, row, i) => (i === 0 || i === balancingIndex ? sum : sum + row.amount),
+      0
+    );
+    const firstAmount = Math.min(
+      Math.max(0, patch.amount),
+      Math.max(0, totalDue - otherPayments)
+    );
+    next[0] = { ...next[0], amount: firstAmount };
+    next[balancingIndex] = {
+      ...next[balancingIndex],
+      amount: Math.max(0, totalDue - otherPayments - firstAmount),
+    };
+  }
+
+  // مودال ثبت موبایل: با ویرایش مبلغ ردیف اول، بلافاصله روش نقدی با
+  // مابه‌التفاوت درج/به‌روز می‌شود و اگر مبلغ به سقف رسید، ردیف نقدی صفر می‌شود
+  if (idx === 0 && ctx.showMobileSubmitModal && patch.amount !== undefined) {
+    const edited = Math.max(0, Math.round(patch.amount ?? 0));
+    const targetAmount = ctx.isPayoutMode ? ctx.overpayAmount : ctx.paymentTarget;
+    const remainder = Math.round(targetAmount - edited);
+    const cashIdx = next.findIndex((row, i) => i > 0 && row.method === "cash");
+    if (remainder > 0) {
+      if (cashIdx >= 0) {
+        next[cashIdx] = { ...next[cashIdx], amount: remainder };
+      } else {
+        next.push({ method: "cash", amount: remainder, reference: "" });
+        pushedCashRow = true;
+      }
+    } else if (cashIdx >= 0) {
+      next[cashIdx] = { ...next[cashIdx], amount: 0 };
+    }
+  }
+
+  return { rows: next, pushedCashRow };
+}
+
+/** ردیف پرداخت جدید با مبلغ باقی‌مانده تا هدف */
+export function appendPaymentRow(rows: PaymentRow[], targetAmount: number): PaymentRow[] {
+  const paid = rows.reduce((sum, row) => sum + (row.amount || 0), 0);
+  const remainder = Math.max(0, Math.round(targetAmount - paid));
+  return [...rows, { method: "cash", amount: remainder, reference: "" }];
+}
+
+/** حذف ردیف؛ مبلغ حذف‌شده به ردیف قبلی برمی‌گردد (آخرین ردیف حذف نمی‌شود) */
+export function removePaymentRowAt(rows: PaymentRow[], idx: number): PaymentRow[] {
+  if (rows.length <= 1) return rows;
+  const removed = rows[idx];
+  const next = rows.filter((_, i) => i !== idx);
+  const target = idx > 0 ? idx - 1 : 0;
+  if (removed && removed.amount > 0 && next[target]) {
+    next[target] = { ...next[target], amount: next[target].amount + removed.amount };
+  }
+  return next;
+}

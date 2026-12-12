@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  appendPaymentRow,
+  applyPaymentRowUpdate,
   computePosCartTotals,
   filterPosCustomerResults,
   filterPosSearchResults,
   filterTodayInvoices,
+  removePaymentRowAt,
 } from "@/components/organisms/admin/admin-pos/pos-selectors";
-import type { TodayInvoiceRow } from "@/components/organisms/admin/admin-pos/pos-types";
+import type { PaymentRow, TodayInvoiceRow } from "@/components/organisms/admin/admin-pos/pos-types";
 import type { PosCartItem, PosSearchProduct } from "@/types/pos";
 import type { PosCustomerSearchResult } from "@/hooks/queries/use-pos";
 
@@ -188,5 +191,143 @@ describe("filterTodayInvoices", () => {
 
   it("never matches a proforma by phone", () => {
     expect(filterTodayInvoices([proforma], "0912")).toEqual([]);
+  });
+});
+
+const row = (method: PaymentRow["method"], amount: number): PaymentRow => ({ method, amount, reference: "" });
+const ctx = (over: Partial<Parameters<typeof applyPaymentRowUpdate>[3]> = {}) => ({
+  isPayoutMode: false,
+  overpayAmount: 0,
+  paymentTarget: 1000,
+  autoRemainderPaymentIndex: null,
+  showMobileSubmitModal: false,
+  ...over,
+});
+
+describe("applyPaymentRowUpdate", () => {
+  it("rebalances the first row when a later row's amount changes", () => {
+    const { rows } = applyPaymentRowUpdate(
+      [row("pos", 1000), row("cash", 0)],
+      1,
+      { amount: 300 },
+      ctx()
+    );
+    expect(rows[1].amount).toBe(300);
+    expect(rows[0].amount).toBe(700);
+  });
+
+  it("clamps the edited amount to what is still due", () => {
+    const { rows } = applyPaymentRowUpdate(
+      [row("pos", 500), row("cash", 0), row("card_to_card", 400)],
+      1,
+      { amount: 5000 },
+      ctx()
+    );
+    // due = 1000 - 400 = 600
+    expect(rows[1].amount).toBe(600);
+    expect(rows[0].amount).toBe(0);
+  });
+
+  it("keeps the total unchanged for a non-amount patch", () => {
+    const { rows } = applyPaymentRowUpdate(
+      [row("pos", 250), row("cash", 750)],
+      0,
+      { method: "card_to_card" },
+      ctx()
+    );
+    expect(rows[0]).toEqual({ method: "card_to_card", amount: 250, reference: "" });
+    expect(rows[1].amount).toBe(750);
+  });
+
+  it("balances the last row in payout mode", () => {
+    const { rows } = applyPaymentRowUpdate(
+      [row("pos", 0), row("cash", 0), row("cash", 0)],
+      0,
+      { amount: 400 },
+      ctx({ isPayoutMode: true, overpayAmount: 1000 })
+    );
+    expect(rows[0].amount).toBe(400);
+    expect(rows[2].amount).toBe(600);
+  });
+
+  it("balances the auto remainder row in payout mode when present", () => {
+    const { rows } = applyPaymentRowUpdate(
+      [row("pos", 0), row("cash", 0), row("cash", 0)],
+      0,
+      { amount: 400 },
+      ctx({ isPayoutMode: true, overpayAmount: 1000, autoRemainderPaymentIndex: 1 })
+    );
+    expect(rows[1].amount).toBe(600);
+    expect(rows[2].amount).toBe(0);
+  });
+
+  it("creates a cash row in the mobile modal and reports it", () => {
+    const result = applyPaymentRowUpdate(
+      [row("pos", 0)],
+      0,
+      { amount: 400 },
+      ctx({ showMobileSubmitModal: true })
+    );
+    expect(result.pushedCashRow).toBe(true);
+    expect(result.rows[1]).toEqual(row("cash", 600));
+  });
+
+  it("updates an existing cash row without reporting a push", () => {
+    const result = applyPaymentRowUpdate(
+      [row("pos", 0), row("cash", 100)],
+      0,
+      { amount: 400 },
+      ctx({ showMobileSubmitModal: true })
+    );
+    expect(result.pushedCashRow).toBe(false);
+    expect(result.rows[1].amount).toBe(600);
+  });
+
+  it("zeroes the cash row when the edited amount reaches the target", () => {
+    const result = applyPaymentRowUpdate(
+      [row("pos", 0), row("cash", 600)],
+      0,
+      { amount: 1000 },
+      ctx({ showMobileSubmitModal: true })
+    );
+    expect(result.rows[1].amount).toBe(0);
+  });
+});
+
+describe("appendPaymentRow", () => {
+  it("adds the remainder as a new cash row", () => {
+    expect(appendPaymentRow([row("pos", 400)], 1000)).toEqual([
+      row("pos", 400),
+      row("cash", 600),
+    ]);
+  });
+
+  it("never adds a negative remainder", () => {
+    expect(appendPaymentRow([row("pos", 1500)], 1000)[1].amount).toBe(0);
+  });
+});
+
+describe("removePaymentRowAt", () => {
+  it("returns the removed amount to the previous row", () => {
+    expect(removePaymentRowAt([row("pos", 400), row("cash", 600)], 1)).toEqual([
+      row("pos", 1000),
+    ]);
+  });
+
+  it("merges into the new first row when removing row zero", () => {
+    expect(removePaymentRowAt([row("pos", 400), row("cash", 600)], 0)).toEqual([
+      row("cash", 1000),
+    ]);
+  });
+
+  it("does not merge a zero amount", () => {
+    expect(removePaymentRowAt([row("pos", 400), row("cash", 0)], 1)).toEqual([
+      row("pos", 400),
+    ]);
+  });
+
+  it("keeps the only row", () => {
+    const rows = [row("pos", 400)];
+    expect(removePaymentRowAt(rows, 0)).toBe(rows);
   });
 });

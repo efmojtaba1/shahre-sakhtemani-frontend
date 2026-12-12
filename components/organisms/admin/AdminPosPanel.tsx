@@ -82,10 +82,13 @@ import {
 } from "./admin-pos/PosFormSections";
 import { isValidIranMobile } from "@/lib/auth/validation";
 import {
+  appendPaymentRow,
+  applyPaymentRowUpdate,
   computePosCartTotals,
   filterPosCustomerResults,
   filterPosSearchResults,
   filterTodayInvoices,
+  removePaymentRowAt,
 } from "./admin-pos/pos-selectors";
 import { PosCustomerFormPanel } from "./admin-pos/PosCustomerFormPanel";
 
@@ -1189,101 +1192,34 @@ export function AdminPosPanel() {
   // ── مدیریت ردیف‌های پرداخت ──
   const lastRemainderToastRef = useRef(0);
   const updatePaymentRow = (idx: number, patch: Partial<PaymentRow>) => {
-    setPaymentRows((prev) => {
-      const next = prev.map((row, i) =>
-        i === idx ? { ...row, ...patch } : row
-      );
-      if (idx > 0 && patch.amount !== undefined) {
-        const totalDue = isPayoutMode ? overpayAmount : paymentTarget;
-        const otherPayments = next.reduce(
-          (sum, row, i) => (i === 0 || i === idx ? sum : sum + row.amount),
-          0
-        );
-        const selectedAmount = Math.min(
-          Math.max(0, patch.amount),
-          Math.max(0, totalDue - otherPayments)
-        );
-        next[idx] = { ...next[idx], amount: selectedAmount };
-        next[0] = {
-          ...next[0],
-          amount: Math.max(0, totalDue - otherPayments - selectedAmount),
-        };
-      } else if (idx === 0 && isPayoutMode && patch.amount !== undefined && next.length > 1) {
-        const totalDue = overpayAmount;
-        const balancingIndex =
-          autoRemainderPaymentIndex !== null && autoRemainderPaymentIndex > 0
-            ? autoRemainderPaymentIndex
-            : next.length - 1;
-        const otherPayments = next.reduce(
-          (sum, row, i) =>
-            i === 0 || i === balancingIndex ? sum : sum + row.amount,
-          0
-        );
-        const firstAmount = Math.min(
-          Math.max(0, patch.amount),
-          Math.max(0, totalDue - otherPayments)
-        );
-        next[0] = { ...next[0], amount: firstAmount };
-        next[balancingIndex] = {
-          ...next[balancingIndex],
-          amount: Math.max(0, totalDue - otherPayments - firstAmount),
-        };
-      }
-      // مودال ثبت موبایل: با ویرایش مبلغ ردیف اول، بلافاصله روش نقدی با
-      // مابه‌التفاوت درج/به‌روز می‌شود (مثل رفتار قبلی هنگام ثبت) و اگر مبلغ
-      // به سقف رسید، ردیف نقدی صفر می‌شود
-      if (idx === 0 && showMobileSubmitModal && patch.amount !== undefined) {
-        const edited = Math.max(0, Math.round(patch.amount ?? 0));
-        const targetAmount = isPayoutMode ? overpayAmount : paymentTarget;
-        const remainder = Math.round(targetAmount - edited);
-        const cashIdx = next.findIndex(
-          (row, i) => i > 0 && row.method === "cash"
-        );
-        if (remainder > 0) {
-          if (cashIdx >= 0) {
-            next[cashIdx] = { ...next[cashIdx], amount: remainder };
-          } else {
-            next.push({ method: "cash", amount: remainder, reference: "" });
-            const now = Date.now();
-            if (now - lastRemainderToastRef.current > 2000) {
-              lastRemainderToastRef.current = now;
-              toast.error(t("admin.posPaymentMismatch"));
-            }
-          }
-        } else if (cashIdx >= 0) {
-          next[cashIdx] = { ...next[cashIdx], amount: 0 };
-        }
-      }
-      return next;
+    const result = applyPaymentRowUpdate(paymentRows, idx, patch, {
+      isPayoutMode,
+      overpayAmount,
+      paymentTarget,
+      autoRemainderPaymentIndex,
+      showMobileSubmitModal,
     });
+    setPaymentRows(result.rows);
+    if (result.pushedCashRow) {
+      const now = Date.now();
+      if (now - lastRemainderToastRef.current > 2000) {
+        lastRemainderToastRef.current = now;
+        toast.error(t("admin.posPaymentMismatch"));
+      }
+    }
     if (patch.amount !== undefined) setPaymentAmountEdited(true);
   };
 
   // ── افزودن روش پرداخت جدید — مبلغ باقیمانده به‌طور خودکار در ردیف جدید ──
   const addPaymentRow = () => {
-    setPaymentRows((prev) => {
-      const paid = prev.reduce((sum, row) => sum + (row.amount || 0), 0);
-      const targetAmount = isPayoutMode ? overpayAmount : paymentTarget;
-      const remainder = Math.max(0, Math.round(targetAmount - paid));
-      return [...prev, { method: "cash", amount: remainder, reference: "" }];
-    });
+    setPaymentRows((prev) =>
+      appendPaymentRow(prev, isPayoutMode ? overpayAmount : paymentTarget)
+    );
   };
 
   // ── حذف روش پرداخت — مبلغ ردیف حذف‌شده به ردیف قبلی برمی‌گردد ──
   const removePaymentRow = (idx: number) => {
-    setPaymentRows((prev) => {
-      if (prev.length <= 1) return prev;
-      const removed = prev[idx];
-      const next = prev.filter((_, i) => i !== idx);
-      const target = idx > 0 ? idx - 1 : 0;
-      if (removed && removed.amount > 0 && next[target]) {
-        next[target] = {
-          ...next[target],
-          amount: next[target].amount + removed.amount,
-        };
-      }
-      return next;
-    });
+    setPaymentRows((prev) => removePaymentRowAt(prev, idx));
     setAutoRemainderPaymentIndex((current) => {
       if (current === idx) return null;
       return current !== null && current > idx ? current - 1 : current;
