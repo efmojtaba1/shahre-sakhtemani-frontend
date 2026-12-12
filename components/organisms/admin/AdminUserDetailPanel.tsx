@@ -140,8 +140,12 @@ export function AdminUserDetailPanel({
   const roleLabel = user.role_label?.trim() || adminUserRoleLabel(user.role, t);
   const isPartnerRole = user.role === "seller" || user.role === "supplier";
   // مدارک آپلودشده ممکن است برای نقش‌های دیگری مثل مدیر هم وجود داشته باشد.
+  // مدیر ارشد صاحب فروشگاه/سایت است؛ دکمه‌های مدارک در پایین فرم برای او
+  // نمایش داده نمی‌شوند (نه مدارک آپلودشده و نه خانه‌های غیرفعال مورد انتظار).
   const hasDocumentActions =
-    (user.documents?.length ?? 0) > 0 || !["user", "customer"].includes(user.role);
+    !isSuperAdminRecord &&
+    ((user.documents?.length ?? 0) > 0 ||
+      !["user", "customer"].includes(user.role));
   const postalCode = user.postal_code?.trim() ?? "";
   const postalCodeDigits = normalizeAmountDigits(postalCode).replace(/\D/g, "");
   // کد پستی ۱۰ رقمی به دو گروه ۵ رقمی با خط تیره (۱۲۳۴۵-۶۷۸۹۰) نمایش داده می‌شود
@@ -369,13 +373,15 @@ export function AdminUserDetailPanel({
           اسکرول. اگر داخل بدنهٔ اسکرول می‌ماندند، برای نقش‌هایی که فیلد بیشتری
           دارند از دید خارج می‌شدند؛ حالا همیشه چسبیده به پایین پنل دیده می‌شوند.
         */}
-        <div className="shrink-0" style={hasDocumentActions ? { paddingTop: 10 } : undefined}>
-        <AdminUserDocumentActions
-          userId={user.id}
-          documents={user.documents ?? []}
-          role={user.role}
-        />
-        </div>
+        {!isSuperAdminRecord && (
+          <div className="shrink-0" style={hasDocumentActions ? { paddingTop: 10 } : undefined}>
+            <AdminUserDocumentActions
+              userId={user.id}
+              documents={user.documents ?? []}
+              role={user.role}
+            />
+          </div>
+        )}
         </div>
       </div>
     </div>
