@@ -97,17 +97,8 @@ export function AdminShippingRoutesPanel() {
             {t("admin.shipping.subtitle")}
           </p>
         </div>
-        {/* دکمهٔ «افزودن» روبه‌روی عنوان، در گوشهٔ چپ هدر (چیدمان RTL) */}
+        {/* دکمهٔ «افزودن» روبه‌روی عنوان؛ بازگشت در گوشهٔ چپ و «روش ارسال جدید» سمت راست آن (چیدمان RTL) */}
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {returnTo && (
-            <button
-              type="button"
-              onClick={() => router.push(returnTo)}
-              className={ADMIN_SECONDARY_ACTION_CLASS}
-            >
-              {t("admin.shipping.backToProduct")}
-            </button>
-          )}
           {tab === "methods" && (
             <Link href={`/admin/shipping-routes/methods/new${backQuery}`} className={ACTION_LINK_CLASS}>
               <Icon name="plus" className="h-4 w-4 shrink-0" />
@@ -119,6 +110,15 @@ export function AdminShippingRoutesPanel() {
               <Icon name="plus" className="h-4 w-4 shrink-0" />
               <span>{t("admin.shipping.newRoute")}</span>
             </Link>
+          )}
+          {returnTo && (
+            <button
+              type="button"
+              onClick={() => router.push(returnTo)}
+              className={ADMIN_SECONDARY_ACTION_CLASS}
+            >
+              {t("admin.shipping.backToProduct")}
+            </button>
           )}
         </div>
       </div>
