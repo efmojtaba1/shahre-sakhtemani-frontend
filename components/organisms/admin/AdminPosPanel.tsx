@@ -47,7 +47,6 @@ import { useCreateProforma, fetchProformaDetail } from "@/hooks/queries/use-admi
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdminPosProductInfoModal } from "@/components/organisms/admin/AdminPosProductInfoModal";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
-import { numberToPersianWords } from "@/lib/persian-words";
 import { loadPosTerminalConfig, sendToTerminal } from "@/lib/pos-terminal";
 import type {
   PosCartItem,
@@ -91,6 +90,8 @@ import {
 import { PosCustomerFormPanel } from "./admin-pos/PosCustomerFormPanel";
 import { PosInvoicesModal } from "./admin-pos/PosInvoicesModal";
 import { PosRevisionHistoryModal } from "./admin-pos/PosRevisionHistoryModal";
+import { PosSuccessModal } from "./admin-pos/PosSuccessModal";
+import { PosCashRemainderModal } from "./admin-pos/PosCashRemainderModal";
 
 
 /**
@@ -2725,132 +2726,22 @@ export function AdminPosPanel() {
       )}
 
       {/* ───────── مودال موفقیت ───────── */}
-      {showSuccessModal && lastOrder && (
-        <div
-          ref={successModalRef}
-          role="dialog"
-          aria-modal="true"
-          tabIndex={-1}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 outline-none"
-        >
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
-            <div className="mb-4 text-center">
-              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
-                <svg
-                  className="h-7 w-7 text-green-600 dark:text-green-400"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-              </div>
-              <h3 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
-                {t(
-                  successWasEdit
-                    ? "admin.posEditSuccessMessage"
-                    : "admin.posSuccessMessage"
-                )}
-              </h3>
-              <p className="mt-1 text-sm text-gray-400">
-                {t("admin.posInvoice")}: {lastOrder.order_number}
-              </p>
-            </div>
-            <div className="mb-4 flex flex-col gap-1 rounded-2xl bg-gray-50 p-3 text-sm dark:bg-zinc-800/60">
-              {!successWasEdit && (
-                <div className="flex justify-between">
-                  <span className="text-gray-500 dark:text-gray-300">
-                    {t("admin.posFinal")}
-                  </span>
-                  <span className="font-dana-demibold">
-                    {formatMoney(lastOrder.final_amount)}
-                  </span>
-                </div>
-              )}
-              {successWasEdit && paidBeforeEdit !== null && (
-                <div className="flex justify-between">
-                  <span className="text-gray-500 dark:text-gray-300">
-                    {t("admin.posPaidBeforeEdit")}
-                  </span>
-                  <span className="font-dana-demibold">
-                    {formatMoney(paidBeforeEdit)}
-                  </span>
-                </div>
-              )}
-              {successWasEdit &&
-              lastOrder.due_amount > 0 ? (
-                <div className="flex justify-between">
-                  <span className="text-gray-500 dark:text-gray-300">
-                    {t("admin.posDueFromCustomer")}
-                  </span>
-                  <span className="font-dana-demibold text-amber-700 dark:text-amber-400">
-                    {formatMoney(lastOrder.due_amount)}
-                  </span>
-                </div>
-              ) : successWasEdit &&
-              paidBeforeEdit !== null &&
-              paidBeforeEdit > lastOrder.final_amount ? (
-                <div className="flex justify-between">
-                  <span className="text-gray-500 dark:text-gray-300">
-                    {t("admin.posOverpayment")}
-                  </span>
-                  <span className="font-dana-demibold text-red-600 dark:text-red-400">
-                    {formatMoney(paidBeforeEdit - lastOrder.final_amount)}
-                  </span>
-                </div>
-              ) : null}
-              <div className="flex justify-between">
-                <span className="text-gray-500 dark:text-gray-300">
-                  {t(
-                    successWasEdit
-                      ? "admin.posPaidAfterEdit"
-                      : "admin.posPaid"
-                  )}
-                </span>
-                <span className="font-dana-demibold text-green-600 dark:text-green-400">
-                  {formatMoney(lastOrder.paid_amount)}
-                </span>
-              </div>
-              {!successWasEdit && lastOrder.due_amount > 0 && (
-                <div className="flex justify-between">
-                  <span className="text-gray-500 dark:text-gray-300">
-                    {t("admin.posDue")}
-                  </span>
-                  <span className="font-dana-demibold text-amber-700 dark:text-amber-400">
-                    {formatMoney(lastOrder.due_amount)}
-                  </span>
-                </div>
-              )}
-            </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                className="flex-1 whitespace-nowrap"
-                onClick={() => handlePrint(lastOrder)}
-              >
-                {t("admin.posPrintInvoice")}
-              </Button>
-              <Button
-                variant="primary"
-                className="flex-1 whitespace-nowrap"
-                onClick={() => {
-                  setShowSuccessModal(false);
-                  setLastOrder(null);
-                  successModalOpenRef.current = false;
-                  setTimeout(() => focusCustomerNameInput(true), 0);
-                }}
-              >
-                {t("admin.posSuccessNewSale")}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <PosSuccessModal
+        open={showSuccessModal}
+        order={lastOrder}
+        wasEdit={successWasEdit}
+        paidBeforeEdit={paidBeforeEdit}
+        dialogRef={successModalRef}
+        onPrint={handlePrint}
+        onNewSale={() => {
+          setShowSuccessModal(false);
+          setLastOrder(null);
+          successModalOpenRef.current = false;
+          setTimeout(() => focusCustomerNameInput(true), 0);
+        }}
+        t={t}
+        formatMoney={formatMoney}
+      />
 
       {/* مدال پیش‌نمایش و چاپ فاکتور */}
       <PosInvoicePrint
@@ -2886,46 +2777,14 @@ export function AdminPosPanel() {
 
       {/* مودال دریافت وجه باقیمانده — بالاتر از مودال ثبت فروش (z-130 > z-120) */}
       {cashRemainderAmount !== null && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
-            <div className="mb-4 text-center">
-              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
-                <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-7 w-7 text-amber-700 dark:text-amber-400" />
-              </div>
-              <h3 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
-                {t("admin.posCashRemainderTitle")}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-gray-500 dark:text-gray-300">
-                {t("admin.posCashRemainderBody", {
-                  amount: formatMoney(cashRemainderAmount),
-                  words: numberToPersianWords(cashRemainderAmount) ?? "",
-                })}
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button
-                variant="outline"
-                className="flex-1 whitespace-nowrap"
-                onClick={() => setCashRemainderAmount(null)}
-              >
-                {t("common.cancel")}
-              </Button>
-              {remainderMethods.map((method) => (
-                <Button
-                  key={method}
-                  variant="primary"
-                  className="min-w-[7.5rem] flex-1 whitespace-nowrap"
-                  onClick={() => confirmCashRemainder(method)}
-                >
-                  {t(
-                    PAYMENT_METHODS.find((m) => m.value === method)?.labelKey ??
-                      "admin.posMethodCash"
-                  )}
-                </Button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <PosCashRemainderModal
+          amount={cashRemainderAmount}
+          methods={remainderMethods}
+          onCancel={() => setCashRemainderAmount(null)}
+          onConfirm={confirmCashRemainder}
+          t={t}
+          formatMoney={formatMoney}
+        />
       )}
     </div>
   );
