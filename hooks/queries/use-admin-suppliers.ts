@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
 import { queryKeys } from "@/lib/query/keys";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 import type { MockSupplierApplication } from "@/data/mock-panel-data";
@@ -230,11 +231,19 @@ export function useUpdateSupplierAccountActive() {
       );
       return data.data ? mapAdminSupplierRow(data.data) : null;
     },
-    onSuccess: (app) => {
-      if (!app) return;
-      patchSupplierInCache(qc, app.id, {
-        account_active: app.account_active,
+    onSuccess: (app, vars) => {
+      // پاسخ سرور مرجع است؛ اگر account_active برنگشت از مقدار درخواستی استفاده کن
+      patchSupplierInCache(qc, vars.id, {
+        account_active: app?.account_active ?? vars.active,
       });
+      void qc.invalidateQueries({ queryKey: queryKeys.admin.suppliers() });
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "تغییر وضعیت حساب همکار انجام نشد."
+      );
     },
   });
 }
