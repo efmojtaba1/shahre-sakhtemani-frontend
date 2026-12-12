@@ -174,16 +174,22 @@ export function AdminLocationFormPanel({
               onChange={(patch) => patchValues(patch)}
               defaultEditing={mode === "create"}
               nameError={nameError || undefined}
+              gridClassName={
+                kind === "province" ? "sm:grid-cols-[1fr_1fr_2fr]" : undefined
+              }
+              trailing={
+                kind === "province" ? (
+                  <Input
+                    label={t("admin.locationsPanel.phoneCode")}
+                    value={values.phone_code}
+                    dir="ltr"
+                    inputMode="numeric"
+                    fillHeight
+                    onChange={(e) => patchValues({ phone_code: e.target.value })}
+                  />
+                ) : null
+              }
             />
-            {kind === "province" ? (
-              <Input
-                label={t("admin.locationsPanel.phoneCode")}
-                value={values.phone_code}
-                dir="ltr"
-                inputMode="numeric"
-                onChange={(e) => patchValues({ phone_code: e.target.value })}
-              />
-            ) : null}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
                 label={t("admin.locationsPanel.latitude")}

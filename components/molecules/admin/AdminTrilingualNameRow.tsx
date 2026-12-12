@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { focusInlineEditInput } from "@/lib/admin-inline-edit";
 import {
@@ -21,6 +21,10 @@ interface AdminTrilingualNameRowProps {
   onChange: (patch: Partial<TrilingualNameValues>) => void;
   defaultEditing?: boolean;
   nameError?: string;
+  /** کلاس گرید ردیف — مثلاً ستون‌بندی سفارشی فرم استان */
+  gridClassName?: string;
+  /** عنصر اضافه در انتهای همین ردیف */
+  trailing?: ReactNode;
 }
 
 type NameFieldKey = keyof TrilingualNameValues;
@@ -127,6 +131,8 @@ export function AdminTrilingualNameRow({
   onChange,
   defaultEditing = false,
   nameError,
+  gridClassName,
+  trailing,
 }: AdminTrilingualNameRowProps) {
   const { t } = useLocale();
 
@@ -151,7 +157,7 @@ export function AdminTrilingualNameRow({
 
   return (
     <div className="shrink-0 space-y-2">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className={`grid grid-cols-1 gap-2 ${gridClassName ?? "sm:grid-cols-2"}`}>
         {columns.map((col) => (
           <NameFieldColumn
             key={col.key}
@@ -165,6 +171,7 @@ export function AdminTrilingualNameRow({
             onChange={(next) => onChange({ [col.key]: next })}
           />
         ))}
+        {trailing}
       </div>
       {nameError ? (
         <p className="text-xs font-dana text-red-500">{nameError}</p>
