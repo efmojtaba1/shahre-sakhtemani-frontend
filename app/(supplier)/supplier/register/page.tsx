@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { AxiosError } from "axios";
-import { api } from "@/lib/api/client";
+import { api, isAuthed } from "@/lib/api/client";
+import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
+import type { ProvinceCityValue } from "@/lib/iran-locations/types";
+import { supplierApi } from "@/lib/api/supplier";
 import { useImageUpload } from "@/lib/upload/prepare-image";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -25,7 +29,12 @@ export default function SupplierRegisterPage() {
   const [step, setStep] = useState<1 | 2>(1);
   const [shopName, setShopName] = useState("");
   const [brand, setBrand] = useState("");
-  const [city, setCity] = useState("تهران");
+  const [location, setLocation] = useState<ProvinceCityValue>({
+    provinceId: null,
+    provinceName: "",
+    cityName: "",
+    cityId: null,
+  });
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -34,9 +43,24 @@ export default function SupplierRegisterPage() {
   const docUpload = useImageUpload();
   const docFile = docUpload.file;
 
+  // وضعیت درخواست قبلی: اگر پرونده‌ای وجود دارد، فرم دوباره نشان داده نشود.
+  const { data: application } = useQuery<{
+    is_supplier?: boolean;
+    status_id?: number;
+    label?: string;
+    shop_name?: string;
+    admin_note?: string | null;
+    data?: { city_name?: string; address?: string; business_phone?: string };
+  }>({
+    queryKey: ["supplier-request-status"],
+    queryFn: () => supplierApi.documents.status(),
+    enabled: isAuthed(),
+    retry: false,
+  });
+
   const submit = async () => {
-    if (!shopName.trim() || !isValidIranMobile(phone) || !/^\d{10}$/.test(nationalId) || address.trim().length < 15 || !docFile) {
-      setError("نام فروشگاه، موبایل، کد ملی ۱۰ رقمی، آدرس (حداقل ۱۵ حرف) و مدارک الزامی است");
+    if (!shopName.trim() || !isValidIranMobile(phone) || !/^\d{10}$/.test(nationalId) || address.trim().length < 15 || !docFile || !location.cityId) {
+      setError("نام فروشگاه، استان/شهر، موبایل، کد ملی ۱۰ رقمی، آدرس (حداقل ۱۵ حرف) و مدارک الزامی است");
       return;
     }
     try {
@@ -44,6 +68,7 @@ export default function SupplierRegisterPage() {
       fd.append("national_id", nationalId);
       fd.append("business_phone", normalizeIranMobile(phone));
       fd.append("address", address);
+      fd.append("city_id", String(location.cityId));
       fd.append("fa[shop_name]", shopName);
       if (docFile) fd.append("document_file", docFile);
       await api.post("/user/supplier-request", fd, {
@@ -55,6 +80,52 @@ export default function SupplierRegisterPage() {
       setError(String(msg));
     }
   };
+
+  // پرونده موجود (در انتظار/رد/تایید) → نمایش وضعیت به‌جای فرم تکراری
+  if (application?.is_supplier) {
+    const approved = application.status_id === 1;
+    return (
+      <main className="min-h-dvh bg-surface-muted">
+        <SiteHeader />
+        <section className="mx-auto max-w-[760px] px-5 py-10">
+          <div className="space-y-4 rounded-3xl bg-white p-6 shadow-[0_2px_14px_rgba(48,48,66,0.06)] md:p-8">
+            <h1 className="text-lg font-bold text-ink">وضعیت درخواست همکاری</h1>
+            <div className="space-y-2 rounded-2xl bg-surface-muted p-4 text-sm leading-6 text-ink-secondary">
+              <p>
+                فروشگاه: <span className="font-bold text-ink">{application.shop_name ?? "—"}</span>
+              </p>
+              <p>
+                وضعیت: <span className="font-bold text-ink">{application.label ?? "در حال بررسی"}</span>
+              </p>
+              {application.data?.city_name && (
+                <p>
+                  شهر انبار: <span className="font-bold text-ink">{application.data.city_name}</span>
+                </p>
+              )}
+              {application.admin_note && (
+                <p className="rounded-xl bg-warning/10 p-3 text-warning">
+                  یادداشت کارشناس: {application.admin_note}
+                </p>
+              )}
+            </div>
+            {approved ? (
+              <PrimaryButton onClick={() => router.push("/supplier")} className="h-12 w-full">
+                ورود به پنل فروشنده
+              </PrimaryButton>
+            ) : (
+              <p className="text-xs leading-6 text-ink-muted">
+                پس از بررسی و تایید کارشناسان، پنل فروشنده برای شما فعال می‌شود.
+                در صورت نیاز به اصلاح مدارک، از همین صفحه اطلاع‌رسانی می‌شود.
+              </p>
+            )}
+            <PrimaryButton onClick={() => router.push("/")} className="h-12 w-full !bg-field !text-ink-secondary">
+              بازگشت به فروشگاه
+            </PrimaryButton>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-dvh bg-surface-muted">
@@ -125,14 +196,12 @@ export default function SupplierRegisterPage() {
                 <div className="space-y-4">
                   <Field label="نام فروشگاه / شرکت" value={shopName} onChange={(e) => setShopName(e.target.value)} />
                   <Field label="برند" placeholder="مثلاً سیمان تهران" value={brand} onChange={(e) => setBrand(e.target.value)} />
-                  <div>
-                    <label className="mb-2 block text-right text-sm text-ink-secondary">استان / شهر :</label>
-                    <select value={city} onChange={(e) => setCity(e.target.value)} className="h-12 w-full rounded-2xl bg-field px-4 text-sm text-ink outline-none">
-                      {["تهران", "بوشهر", "فارس", "اصفهان", "خوزستان"].map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
-                  </div>
+                  <ProvinceCityFields
+                    value={location}
+                    onChange={setLocation}
+                    cityAllowCustom={false}
+                    requiredStars
+                  />
                   {error && <p className="text-sm text-danger">{error}</p>}
                   <PrimaryButton onClick={() => setStep(2)} className="h-12 w-full">
                     مرحله بعد

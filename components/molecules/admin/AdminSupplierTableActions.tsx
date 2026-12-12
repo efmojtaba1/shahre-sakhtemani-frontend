@@ -35,7 +35,7 @@ const PARTNER_ACTIVATE_SHELL_CLASS = `${PARTNER_TOGGLE_SHELL_CLASS} border-emera
 export function AdminSupplierTableActions({
   supplierId,
   status,
-  detailHref = `/admin/users/suppliers/${supplierId}`,
+  detailHref = `/admin/suppliers/${supplierId}`,
   listKind = "pending-requests",
   accountActive = true,
   stopRowClick = false,

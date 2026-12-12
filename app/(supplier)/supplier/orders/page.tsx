@@ -5,7 +5,9 @@ import { PanelShell, PanelCard, PanelTable, StatusBadge, type PanelColumn } from
 import { EmptyState } from "@/components/ui/EmptyState";
 import { supplierApi, type SupplierOrder } from "@/lib/api/supplier";
 
-/** Supplier — سفارش‌های من (مرحله ۵): لیست + علامت‌گذاری ارسال‌شده. */
+type OrderRow = SupplierOrder & { id: number };
+
+/** Supplier — سفارش‌های من: لیست مرسوله‌ها + ثبت ارسال. */
 export default function SupplierOrdersPage() {
   const qc = useQueryClient();
 
@@ -19,42 +21,60 @@ export default function SupplierOrdersPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["supplier-orders"] }),
   });
 
-  const rows: SupplierOrder[] = Array.isArray(data?.data) ? (data!.data as SupplierOrder[]) : [];
+  // OrderShipmentResource هر ردیف یک مرسوله است؛ id جدول = shipment_id
+  const rows: OrderRow[] = (Array.isArray(data?.data?.data) ? data!.data!.data : []).map((o) => ({
+    ...o,
+    id: o.shipment_id,
+  }));
 
-  const columns: PanelColumn<SupplierOrder>[] = [
-    { key: "id", header: "#", render: (r) => <span className="num text-ink-muted">{r.id}</span> },
-    { key: "order_number", header: "شماره سفارش", render: (r) => <span className="num font-medium text-ink">{r.order_number ?? "—"}</span> },
-    { key: "total", header: "مبلغ", render: (r) => <span className="num">{r.total ? new Intl.NumberFormat("en-US").format(Number(r.total)) : "—"}</span> },
-    { key: "status", header: "وضعیت", render: (r) => <StatusBadge status={String(r.shipment?.status ?? r.status ?? "PENDING")} /> },
+  const columns: PanelColumn<OrderRow>[] = [
+    {
+      key: "order_number",
+      header: "شماره سفارش",
+      render: (r) => <span className="num font-medium text-ink">{r.order_number ?? "—"}</span>,
+    },
+    {
+      key: "customer",
+      header: "مشتری",
+      render: (r) => (
+        <div className="space-y-0.5">
+          <p className="text-ink">{r.customer?.name ?? "—"}</p>
+          {r.customer?.phone && <p className="num text-xs text-ink-muted">{r.customer.phone}</p>}
+        </div>
+      ),
+    },
+    {
+      key: "status",
+      header: "وضعیت",
+      render: (r) => <StatusBadge status={r.status?.label ?? "—"} />,
+    },
+    {
+      key: "tracking",
+      header: "کد رهگیری",
+      render: (r) => <span className="num text-xs text-ink-secondary">{r.tracking?.code ?? "—"}</span>,
+    },
     {
       key: "actions",
       header: "عملیات",
-      render: (r) =>
-        r.shipment?.id ? (
+      render: (r) => {
+        const label = r.status?.label ?? "";
+        const closed = label.includes("ارسال") || label.includes("تحویل") || label.includes("لغو");
+        if (closed) return <span className="text-xs text-ink-muted">—</span>;
+        return (
           <button
-            onClick={() => ship.mutate(r.shipment!.id!)}
+            onClick={() => ship.mutate(r.shipment_id)}
             disabled={ship.isPending}
             className="rounded-lg bg-success/10 px-3 py-1.5 text-xs font-bold text-success hover:bg-success/20 disabled:opacity-60"
           >
-            ارسال شد
+            ثبت ارسال
           </button>
-        ) : (
-          <span className="text-xs text-ink-muted">—</span>
-        ),
+        );
+      },
     },
   ];
 
   return (
-    <PanelShell
-      title="سفارش‌های من"
-      homeHref="/supplier"
-      nav={[
-        { href: "/supplier", label: "داشبورد", icon: "🏠" },
-        { href: "/supplier/products", label: "محصولات", icon: "🧱" },
-        { href: "/supplier/orders", label: "سفارش‌ها", icon: "📦" },
-        { href: "/supplier/settlements", label: "تسویه حساب‌ها", icon: "💰" },
-      ]}
-    >
+    <PanelShell title="سفارش‌های من" homeHref="/supplier">
       <PanelCard title="سفارش‌ها">
         {isLoading ? (
           <div className="space-y-2">
@@ -69,6 +89,7 @@ export default function SupplierOrdersPage() {
         ) : (
           <PanelTable columns={columns} data={rows} emptyMessage="سفارشی یافت نشد" />
         )}
+        {ship.isError && <p className="mt-3 text-xs text-danger">ثبت ارسال انجام نشد — دوباره تلاش کنید.</p>}
       </PanelCard>
     </PanelShell>
   );

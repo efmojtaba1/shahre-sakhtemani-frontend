@@ -109,7 +109,7 @@ export default function SupplierTicketsPage() {
     queryFn: () => supplierApi.tickets.list(),
   });
 
-  const rows = Array.isArray(data?.data) ? data!.data : [];
+  const rows = Array.isArray(data?.data?.data) ? data!.data!.data : [];
 
   return (
     <PanelShell title="تیکت‌های پشتیبانی" homeHref="/supplier" nav={NAV}>

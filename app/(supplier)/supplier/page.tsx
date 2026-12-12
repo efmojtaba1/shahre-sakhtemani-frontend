@@ -129,11 +129,11 @@ export default function SupplierPage() {
   });
 
   const orders: SupOrder[] = rowsOf<SupplierOrder>(ordersData).map((o) => ({
-    id: o.id,
-    product: String(o.order_number ?? `#${o.id}`),
-    qty: Number((o as Record<string, unknown>).items_count ?? 0),
-    total: Number(o.total ?? 0),
-    status: ORDER_STATUS_FA[String(o.status)] ?? String(o.status ?? "—"),
+    id: o.shipment_id,
+    product: String(o.order_number ?? `#${o.shipment_id}`),
+    qty: Number(o.items?.reduce((sum, it) => sum + Number(it.quantity ?? 0), 0) ?? 0),
+    total: Number(o.items?.reduce((sum, it) => sum + Number(it.total ?? 0), 0) ?? 0),
+    status: o.status?.label ?? ORDER_STATUS_FA[String(o.status?.value)] ?? "—",
     date: o.created_at
       ? new Date(String(o.created_at)).toLocaleDateString("fa-IR")
       : "—",

@@ -99,8 +99,8 @@ function splitSupplierDocuments(documents: SupplierDocument[]) {
  */
 export function AdminSupplierDetailPanel({
   supplierId,
-  backHref = "/admin/users/suppliers",
-  partnerView = backHref.includes("/admin/users/partners"),
+  backHref = "/admin/suppliers",
+  partnerView = backHref.includes("/admin/suppliers/partners"),
 }: AdminSupplierDetailPanelProps) {
   const router = useRouter();
   const { t, formatDate } = useLocale();

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PanelShell, PanelCard } from "@/components/panel/PanelKit";
 import { supplierApi } from "@/lib/api/supplier";
 import { userExtrasApi } from "@/lib/api/user-extras";
@@ -106,6 +106,65 @@ function DocumentsCard() {
   );
 }
 
+/** اطلاعات بانکی تسویه — بعد از اولین واریز قفل می‌شود */
+function BankCard() {
+  const qc = useQueryClient();
+  const [err, setErr] = useState<string | null>(null);
+  const { data } = useQuery({
+    queryKey: ["supplier-bank-details"],
+    queryFn: () => supplierApi.bankDetails.get(),
+    retry: false,
+  });
+  const save = useMutation({
+    mutationFn: (payload: {
+      bank_name: string;
+      bank_account_name: string;
+      bank_card_number: string;
+      bank_iban: string;
+    }) => supplierApi.bankDetails.save(payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["supplier-bank-details"] }),
+    onError: (e) => setErr(toApiError(e).message),
+  });
+  const inputClass =
+    "h-10 w-full rounded-xl bg-field px-3 text-sm text-ink outline-none dark:bg-zinc-800/95 dark:text-gray-200";
+
+  return (
+    <PanelCard title="اطلاعات بانکی تسویه">
+      {data?.is_locked ? (
+        <p className="text-xs leading-6 text-ink-muted">
+          به دلایل امنیتی، پس از اولین تسویه امکان تغییر اطلاعات بانکی نیست.
+          برای تغییر با پشتیبانی تماس بگیرید.
+        </p>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            setErr(null);
+            save.mutate({
+              bank_name: String(fd.get("bank_name") ?? "").trim(),
+              bank_account_name: String(fd.get("bank_account_name") ?? "").trim(),
+              bank_card_number: String(fd.get("bank_card_number") ?? "").replace(/\D/g, ""),
+              bank_iban: String(fd.get("bank_iban") ?? "").trim().toUpperCase(),
+            });
+          }}
+          className="space-y-2"
+        >
+          <input name="bank_name" defaultValue={data?.bank_name ?? ""} placeholder="نام بانک" className={inputClass} />
+          <input name="bank_account_name" defaultValue={data?.bank_account_name ?? ""} placeholder="نام صاحب حساب" className={inputClass} />
+          <input name="bank_card_number" defaultValue={data?.bank_card_number ?? ""} placeholder="شماره کارت (۱۶ رقم)" dir="ltr" inputMode="numeric" maxLength={16} className={`num ${inputClass}`} />
+          <input name="bank_iban" defaultValue={data?.bank_iban ?? ""} placeholder="شبا (IR + ۲۴ رقم)" dir="ltr" maxLength={26} className={`num ${inputClass}`} />
+          <button type="submit" disabled={save.isPending} className="rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-60">
+            {save.isPending ? "…" : "ذخیره اطلاعات بانکی"}
+          </button>
+          {save.isSuccess && <p className="text-xs text-success">اطلاعات بانکی ذخیره شد</p>}
+          {err && <p className="text-xs text-danger">{err}</p>}
+        </form>
+      )}
+    </PanelCard>
+  );
+}
+
 /** تنظیمات فروشنده — حالت تعطیلات، روش‌های ارسال، خروجی داده */
 export default function SupplierSettingsPage() {
   const vacation = useMutation({
@@ -185,6 +244,7 @@ export default function SupplierSettingsPage() {
           )}
         </PanelCard>
 
+        <BankCard />
         <DocumentsCard />
       </div>
     </PanelShell>

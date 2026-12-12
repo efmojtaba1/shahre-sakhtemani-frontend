@@ -20,19 +20,61 @@ export interface SupplierProduct {
 }
 
 export interface SupplierOrder {
-  id: number;
+  /** شناسه مرسوله — همان چیزی که PATCH /supplier/orders/{shipment}/ship می‌گیرد */
+  shipment_id: number;
   order_number?: string;
-  status?: string;
-  total?: number;
-  shipment?: { id: number; status?: string } | null;
-  [k: string]: unknown;
+  customer?: { name?: string; phone?: string };
+  address?: string;
+  status?: { value?: string; label?: string; color?: string };
+  tracking?: {
+    code?: string | null;
+    company?: string | null;
+    shipped_at?: string | null;
+  };
+  items?: {
+    id: number;
+    product_name?: string;
+    variant_info?: string;
+    quantity?: number;
+    price?: number;
+    total?: number;
+  }[];
+  created_at?: string;
 }
 
 export interface SupplierSettlement {
   id: number;
+  uuid: string;
   amount?: number;
   status?: string;
-  [k: string]: unknown;
+  status_label?: string;
+  status_color?: string;
+  bank_info?: { shaba?: string; name?: string } | null;
+  reference_id?: string | null;
+  admin_note?: string | null;
+  created_at?: string;
+  settled_at?: string | null;
+  human_date?: string;
+}
+
+export interface SupplierSettlementList {
+  data: SupplierSettlement[];
+  meta?: {
+    current_page?: number;
+    last_page?: number;
+    total?: number;
+    withdrawable_balance?: number;
+    pending_balance?: number;
+  };
+}
+
+export interface SupplierBankDetails {
+  bank_name?: string | null;
+  bank_account_name?: string | null;
+  bank_card_number?: string | null;
+  bank_iban?: string | null;
+  is_complete?: boolean;
+  is_locked?: boolean;
 }
 
 export interface SupplierShippingMethod {
@@ -89,11 +131,28 @@ export const supplierApi = {
   },
   orders: {
     list: () => api.get<Paginated<SupplierOrder>>("/supplier/orders"),
-    markShipped: (shipmentId: number) => api.patch(`/supplier/orders/${shipmentId}/ship`),
+    detail: (orderNumber: string) =>
+      api.get<SupplierOrder>(`/supplier/orders/${orderNumber}`).then((r) => r.data),
+    markShipped: (
+      shipmentId: number,
+      payload?: { tracking_number?: string; driver_name?: string; driver_phone?: string }
+    ) => api.patch(`/supplier/orders/${shipmentId}/ship`, payload ?? {}),
   },
   settlements: {
-    list: () => api.get<Paginated<SupplierSettlement>>("/supplier/settlements"),
-    request: (payload: { amount: number }) => api.post("/supplier/settlements/request", payload),
+    list: () => api.get<SupplierSettlementList>("/supplier/settlements"),
+    request: (payload: {
+      amount: number;
+      bank_info: { shaba: string; name: string };
+    }) => api.post("/supplier/settlements/request", payload),
+  },
+  bankDetails: {
+    get: () => api.get<SupplierBankDetails>("/supplier/bank-details").then((r) => r.data),
+    save: (payload: {
+      bank_name: string;
+      bank_account_name: string;
+      bank_card_number: string;
+      bank_iban: string;
+    }) => api.post("/supplier/bank-details", payload),
   },
   analytics: {
     summary: () => api.get("/supplier/analytics/summary").then((r) => r.data),

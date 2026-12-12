@@ -104,8 +104,8 @@ export function AdminSupplierApplicationsListPanel({
   const listStatusFilter = kind === "pending-requests" ? "pending" : "approved";
   const listBasePath =
     kind === "pending-requests"
-      ? "/admin/users/suppliers"
-      : "/admin/users/partners";
+      ? "/admin/suppliers"
+      : "/admin/suppliers/partners";
   const titleKey =
     kind === "pending-requests"
       ? "dashboard.nav.suppliers"

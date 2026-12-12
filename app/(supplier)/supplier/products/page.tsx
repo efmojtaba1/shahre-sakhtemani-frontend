@@ -69,7 +69,7 @@ export default function SupplierProductsPage() {
     onError: () => setErr("ثبت نشد — فیلدها را چک کنید"),
   });
 
-  const rows: SupplierProduct[] = Array.isArray(data?.data) ? (data!.data as SupplierProduct[]) : [];
+  const rows: SupplierProduct[] = Array.isArray(data?.data?.data) ? (data!.data!.data as SupplierProduct[]) : [];
 
   const columns: PanelColumn<SupplierProduct>[] = [
     { key: "id", header: "#", render: (r) => <span className="num text-ink-muted">{r.id}</span> },
