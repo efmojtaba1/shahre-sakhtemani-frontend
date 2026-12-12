@@ -175,7 +175,7 @@ export function AdminLocationFormPanel({
               defaultEditing={mode === "create"}
               nameError={nameError || undefined}
               gridClassName={
-                kind === "province" ? "sm:grid-cols-[1fr_1fr_2fr]" : undefined
+                kind === "province" ? "sm:grid-cols-[5fr_5fr_2fr]" : undefined
               }
               trailing={
                 kind === "province" ? (
