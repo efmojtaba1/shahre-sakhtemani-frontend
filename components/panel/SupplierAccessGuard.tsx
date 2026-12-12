@@ -30,7 +30,7 @@ export function SupplierAccessGuard({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const isRegisterPage = pathname === "/supplier/register";
 
-  const { data, isError } = useQuery<SupplierStatusResponse>({
+  const { data, isError, error } = useQuery<SupplierStatusResponse>({
     queryKey: ["supplier-guard-me"],
     queryFn: () => api.get("/user/supplier-request").then((r) => r.data),
     enabled: typeof window !== "undefined" && isAuthed() && !isRegisterPage,
@@ -49,13 +49,22 @@ export function SupplierAccessGuard({ children }: { children: React.ReactNode })
       return;
     }
     if (isError) {
+      // 401 = نشست منقضی/نامعتبر → ورود دوباره، نه فرم ثبت‌نام (آن برای کاربر بدون پرونده است).
+      const status = (error as { response?: { status?: number } } | null)?.response?.status;
+      if (status === 401) {
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem("login_redirect", window.location.pathname);
+        }
+        router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
+        return;
+      }
       router.replace("/supplier/register");
       return;
     }
     if (data && (data.is_supplier !== true || data.status_id !== SUPPLIER_APPROVED)) {
       router.replace("/supplier/register");
     }
-  }, [data, isError, isRegisterPage, pathname, router]);
+  }, [data, error, isError, isRegisterPage, pathname, router]);
 
   // صفحه درخواست همکاری عمومی است؛ فرم برای مهمان هم نمایش داده می‌شود.
   if (isRegisterPage) return <>{children}</>;

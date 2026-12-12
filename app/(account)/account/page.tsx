@@ -61,8 +61,9 @@ export default function AccountPage() {
 
   // ردیف پنل — ادمین: «پنل مدیریت» به /admin؛ سایر کاربران: «پنل فروش» به /supplier.
   // تا وقتی نقش نامعلوم است (پروفایل نیامده) ردیف اصلاً رندر نمی‌شود — اسکلتون جای آن می‌نشیند.
-  // خطای پروفایل = مثل قبل fallback به «پنل فروش» (پیش‌فرض امن برای کاربر عادی).
-  const roleKnown = profile !== undefined || profileError;
+  // خطای پروفایل (مثلاً 401 نشست منقضی) هم ردیف را نشان نمی‌دهد؛ قبلاً fallback به
+  // «پنل فروش» بود و کاربر با کلیک روی آن دوباره به صفحه لاگین پرت می‌شد.
+  const roleKnown = profile !== undefined && !profileError;
   const panelRow = isAdmin ? ADMIN_PANEL_ROW : SELLER_PANEL_ROW;
   const menu = roleKnown ? [...MENU, panelRow] : MENU;
 
