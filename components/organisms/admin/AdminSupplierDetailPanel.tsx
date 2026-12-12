@@ -1,7 +1,7 @@
 "use client";
 
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/atoms/Input";
@@ -27,13 +27,7 @@ import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDoc
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
 import { AdminSupplierRejectModal } from "@/components/molecules/admin/AdminSupplierRejectModal";
 import { mutationErrorMessage } from "@/lib/query/mutation-error";
-import {
-  ADMIN_SUPPLIER_IDENTITY_GRID_CLASS,
-  ADMIN_SUPPLIER_IDENTITY_HALF_CELL_CLASS,
-  ADMIN_SUPPLIER_IDENTITY_NAME_CELL_CLASS,
-  ADMIN_USER_CREATE_GRID_3_CLASS,
-  ADMIN_USER_SECONDARY_ACTION_CLASS,
-} from "@/lib/admin-user-panel-layout";
+import { ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
 
 interface AdminSupplierDetailPanelProps {
   supplierId: string;
@@ -63,20 +57,26 @@ function SupplierDetailHeader({
   backLabel,
   titleLabel,
   backHref,
+  action,
 }: {
   backLabel: string;
   titleLabel: string;
   backHref: string;
+  /** اکشن کنار دکمهٔ بازگشت — در RTL سمت راست آن قرار می‌گیرد */
+  action?: ReactNode;
 }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
         {titleLabel}
       </h1>
-      <Link href={backHref} className={SECONDARY_ACTION_CLASS}>
-        <AdminBackIcon />
-        <span>{backLabel}</span>
-      </Link>
+      <div className="flex shrink-0 items-center gap-2">
+        {action}
+        <Link href={backHref} className={SECONDARY_ACTION_CLASS}>
+          <AdminBackIcon />
+          <span>{backLabel}</span>
+        </Link>
+      </div>
     </div>
   );
 }
@@ -146,6 +146,40 @@ export function AdminSupplierDetailPanel({
   const { national, business } = splitSupplierDocuments(documents);
   const accountActive = isSupplierAccountActive(app);
 
+  /**
+   * دکمهٔ فعال/غیرفعال کردن حساب همکار — کنار دکمهٔ بازگشت در هدر صفحه
+   * (در RTL سمت راست آن)، نه در هدر پنل کنار بج وضعیت.
+   */
+  const accountAction =
+    app.status === "approved" ? (
+      <button
+        type="button"
+        disabled={updateAccount.isPending}
+        onClick={() =>
+          updateAccount.mutate(
+            {
+              id: app.id,
+              active: !accountActive,
+            },
+            {
+              onSuccess: () =>
+                toast.success(
+                  accountActive
+                    ? t("admin.supplierAccountAction.deactivateAccount")
+                    : t("admin.supplierAccountAction.activateAccount")
+                ),
+              onError: showActionError,
+            }
+          )
+        }
+        className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center hover:bg-orange-300/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`}
+      >
+        {accountActive
+          ? t("admin.supplierAccountAction.deactivateAccount")
+          : t("admin.supplierAccountAction.activateAccount")}
+      </button>
+    ) : undefined;
+
   return (
     <div className={PAGE_STACK_CLASS}>
       <div className="shrink-0">
@@ -153,6 +187,7 @@ export function AdminSupplierDetailPanel({
           backLabel={t("common.back")}
           titleLabel={pageTitle}
           backHref={backHref}
+          action={accountAction}
         />
       </div>
 
@@ -201,34 +236,6 @@ export function AdminSupplierDetailPanel({
                 </button>
               </div>
             )}
-            {app.status === "approved" && (
-              <button
-                type="button"
-                disabled={updateAccount.isPending}
-                onClick={() =>
-                  updateAccount.mutate(
-                    {
-                      id: app.id,
-                      active: !accountActive,
-                    },
-                    {
-                      onSuccess: () =>
-                        toast.success(
-                          accountActive
-                            ? t("admin.supplierAccountAction.deactivateAccount")
-                            : t("admin.supplierAccountAction.activateAccount")
-                        ),
-                      onError: showActionError,
-                    }
-                  )
-                }
-                className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center hover:bg-orange-300/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`}
-              >
-                {accountActive
-                  ? t("admin.supplierAccountAction.deactivateAccount")
-                  : t("admin.supplierAccountAction.activateAccount")}
-              </button>
-            )}
             <StatusBadge
               status={supplierApplicationDisplayStatus(app)}
               className={STATUS_BADGE_ACTION_SIZE_CLASS}
@@ -238,36 +245,9 @@ export function AdminSupplierDetailPanel({
 
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden">
           <div className="flex shrink-0 flex-col gap-2.5">
-            <div className={ADMIN_SUPPLIER_IDENTITY_GRID_CLASS}>
-              <div className={ADMIN_SUPPLIER_IDENTITY_NAME_CELL_CLASS}>
-                <Input
-                  label={t("checkout.fullName")}
-                  value={displayValue(app.full_name)}
-                  readOnly
-                  className={READONLY_FIELD_CLASS}
-                />
-              </div>
-              <div className={ADMIN_SUPPLIER_IDENTITY_HALF_CELL_CLASS}>
-                <Input
-                  label={t("admin.mobile")}
-                  value={displayValue(app.mobile)}
-                  readOnly
-                  dir="ltr"
-                  className={READONLY_FIELD_CLASS}
-                />
-              </div>
-              <div className={ADMIN_SUPPLIER_IDENTITY_HALF_CELL_CLASS}>
-                <Input
-                  label={t("admin.nationalId")}
-                  value={displayValue(app.national_id)}
-                  readOnly
-                  dir="ltr"
-                  className={READONLY_FIELD_CLASS}
-                />
-              </div>
-            </div>
-
-            <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
+            {/* ردیف اول هویت همکار: نام فروشگاه ۴ · زمینه همکاری ۳ · موبایل ۲ ·
+                کد ملی ۲ · تماس اضطراری ۲ — نام کامل بالای فرم نمایش داده می‌شود */}
+            <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4fr_3fr_2fr_2fr_2fr]">
               <Input
                 label={t("admin.shopName")}
                 value={displayValue(app.shop_name)}
@@ -281,15 +261,30 @@ export function AdminSupplierDetailPanel({
                 className={READONLY_FIELD_CLASS}
               />
               <Input
-                label={t("admin.email")}
-                value={displayValue(app.email)}
+                label={t("admin.mobile")}
+                value={displayValue(app.mobile)}
+                readOnly
+                dir="ltr"
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label={t("admin.nationalId")}
+                value={displayValue(app.national_id)}
+                readOnly
+                dir="ltr"
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label={t("admin.secondaryPhone")}
+                value={displayValue(app.secondary_phone)}
                 readOnly
                 dir="ltr"
                 className={READONLY_FIELD_CLASS}
               />
             </div>
 
-            <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
+            {/* ردیف دوم: استان ۳ · شهر ۳ · کد پستی ۲ · ایمیل ۴ */}
+            <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4fr]">
               <Input
                 label={t("address.province")}
                 value={displayValue(app.province)}
@@ -305,6 +300,13 @@ export function AdminSupplierDetailPanel({
               <Input
                 label={t("admin.postalCode")}
                 value={displayValue(app.postal_code)}
+                readOnly
+                dir="ltr"
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label={t("admin.email")}
+                value={displayValue(app.email)}
                 readOnly
                 dir="ltr"
                 className={READONLY_FIELD_CLASS}
@@ -327,10 +329,12 @@ export function AdminSupplierDetailPanel({
             <div className="grid gap-2 sm:grid-cols-2">
               <AdminSupplierDocumentActions
                 doc={national}
+                fallbackLabel={t("admin.uploadNationalCardShort")}
                 onView={setPreviewDoc}
               />
               <AdminSupplierDocumentActions
                 doc={business}
+                fallbackLabel={t("admin.uploadBusinessLicenseShort")}
                 onView={setPreviewDoc}
               />
             </div>

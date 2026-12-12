@@ -20,6 +20,9 @@ type AdminSupplierApiRow = {
   /** فروشگاه خودی پلتفرم — اطلاعاتش از تنظیمات کلی خوانده می‌شود */
   is_platform_store?: boolean | null;
   mobile?: string | null;
+  /** شماره تماس اضطراری کاربر پشت رکورد همکار */
+  secondary_phone?: string | null;
+  postal_code?: string | null;
   email?: string | null;
   address?: string | null;
   city?: string | null;
@@ -70,9 +73,11 @@ export function mapAdminSupplierRow(
     account_active: row.account_active ?? undefined,
     created_at: row.created_at ?? "",
     mobile: row.mobile ?? undefined,
+    secondary_phone: row.secondary_phone ?? undefined,
     email: row.email ?? row.user?.email ?? undefined,
     province: row.province ?? undefined,
     city: row.city ?? undefined,
+    postal_code: row.postal_code ?? undefined,
     address: row.address ?? undefined,
     cooperation_role: row.cooperation_role ?? undefined,
     // پیش‌نمایش مدرک نیاز به هدر احراز هویت دارد؛ فعلاً فقط وجود مدرک منتقل می‌شود.

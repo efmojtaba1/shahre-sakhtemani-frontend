@@ -545,6 +545,8 @@ export interface MockSupplierApplication {
   account_active?: boolean;
   created_at: string;
   mobile?: string;
+  /** شماره تماس اضطراری — از کاربر پشت رکورد همکار */
+  secondary_phone?: string;
   email?: string;
   province?: string;
   city?: string;

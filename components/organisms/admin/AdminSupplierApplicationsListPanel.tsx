@@ -77,7 +77,7 @@ export function AdminSupplierApplicationsListPanel({
   kind,
   showCreateButton: showCreateButtonProp,
 }: AdminSupplierApplicationsListPanelProps) {
-  const { t, locale, formatDateTime } = useLocale();
+  const { t, locale, formatDate, formatDateTime } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
   const [partnerAccountFilter, setPartnerAccountFilter] =
     useState<AdminPartnerAccountStatusFilter>("all");
@@ -240,7 +240,7 @@ export function AdminSupplierApplicationsListPanel({
         header: t("admin.name"),
         align: "start",
         className: isPendingList
-          ? "max-lg:w-[42%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap lg:w-[28.5%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap"
+          ? "max-lg:w-[42%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap lg:w-[26%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap"
           : "max-w-0 w-[30%] max-lg:w-[32%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-2 lg:w-[22%] lg:min-w-0 lg:max-w-none lg:overflow-hidden lg:whitespace-nowrap",
         render: (row) => (
           <Link
@@ -258,7 +258,7 @@ export function AdminSupplierApplicationsListPanel({
         header: t("admin.shopName"),
         align: "start",
         className: isPendingList
-          ? "hidden lg:table-cell lg:w-[28.5%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-3"
+          ? "hidden lg:table-cell lg:w-[22%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-3"
           : "hidden lg:table-cell lg:w-[22%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-2",
         render: (row) => (
           <span
@@ -276,10 +276,30 @@ export function AdminSupplierApplicationsListPanel({
       header: t("admin.activityField"),
       align: isPendingList ? "center" : "start",
       className: isPendingList
-        ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[12.33%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center`
+        ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center`
         : "max-lg:w-[22%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-center lg:w-[18%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap",
       render: (row) => activityCell(row),
     });
+
+    // تاریخ درخواست — فقط لیست درخواست‌های همکاری؛ روی موبایل جا نمی‌شود و
+    // مثل ستون نام فروشگاه فقط در دسکتاپ نمایش داده می‌شود.
+    if (isPendingList) {
+      base.push({
+        key: "requestDate",
+        header: t("admin.requestDate"),
+        align: "center",
+        className:
+          "hidden lg:table-cell lg:w-[13%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center",
+        render: (row) => (
+          <span
+            dir="ltr"
+            className="inline-block whitespace-nowrap tabular-nums"
+          >
+            {row.created_at ? formatDate(row.created_at) : "—"}
+          </span>
+        ),
+      });
+    }
 
     base.push(
       {
@@ -287,7 +307,7 @@ export function AdminSupplierApplicationsListPanel({
         header: t("admin.status"),
         align: "center",
         className: isPendingList
-          ? `${PENDING_MOBILE_TRIPLE_COL} max-lg:whitespace-nowrap lg:w-[16.33%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap`
+          ? `${PENDING_MOBILE_TRIPLE_COL} max-lg:whitespace-nowrap lg:w-[13%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap`
           : kind === "approved-partners"
             ? "max-lg:w-[14%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1.5 lg:w-[14%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap"
             : "max-lg:px-2 max-lg:whitespace-nowrap",
@@ -325,7 +345,7 @@ export function AdminSupplierApplicationsListPanel({
         header: t("common.actions"),
         align: "center",
         className: isPendingList
-          ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[14.33%] lg:min-w-0 lg:overflow-hidden`
+          ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[14%] lg:min-w-0 lg:overflow-hidden`
           : kind === "approved-partners"
             ? "max-lg:w-[26%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!ps-1.5 max-lg:!pe-2 lg:w-[26%] lg:min-w-[12rem] lg:overflow-hidden lg:whitespace-nowrap"
             : "max-lg:px-2 max-lg:overflow-hidden",
@@ -346,7 +366,7 @@ export function AdminSupplierApplicationsListPanel({
     );
 
     return base;
-  }, [kind, listBasePath, t]);
+  }, [kind, listBasePath, t, formatDate]);
 
   if (isLoading) {
     return (
