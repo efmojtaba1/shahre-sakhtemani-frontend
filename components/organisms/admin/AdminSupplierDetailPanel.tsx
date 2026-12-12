@@ -22,8 +22,11 @@ import {
   ADMIN_ACTION_DANGER,
   ADMIN_ACTION_SUCCESS,
 } from "@/lib/admin-action-button-styles";
+import { toast } from "react-toastify";
 import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDocumentPreviewModal";
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
+import { AdminSupplierRejectModal } from "@/components/molecules/admin/AdminSupplierRejectModal";
+import { mutationErrorMessage } from "@/lib/query/mutation-error";
 import {
   ADMIN_SUPPLIER_IDENTITY_GRID_CLASS,
   ADMIN_SUPPLIER_IDENTITY_HALF_CELL_CLASS,
@@ -112,6 +115,13 @@ export function AdminSupplierDetailPanel({
   const reject = useRejectSupplier();
   const updateAccount = useUpdateSupplierAccountActive();
   const [previewDoc, setPreviewDoc] = useState<SupplierDocument | null>(null);
+  const [rejectOpen, setRejectOpen] = useState(false);
+
+  // خطای mutation را به‌جای سکوت به کاربر نشان بده (پیام خود سرور)
+  const showActionError = (err: unknown) =>
+    toast.error(
+      mutationErrorMessage(err, t("common.error"), t("admin.requestTimeout"))
+    );
 
   if (isLoading) {
     return <AdminLoadingState />;
@@ -170,7 +180,11 @@ export function AdminSupplierDetailPanel({
                   disabled={approve.isPending}
                   onClick={() =>
                     approve.mutate(app.id, {
-                      onSuccess: () => router.push(backHref),
+                      onSuccess: () => {
+                        toast.success(t("admin.supplierApproveSuccess"));
+                        router.push(backHref);
+                      },
+                      onError: showActionError,
                     })
                   }
                   className={ADMIN_ACTION_SUCCESS}
@@ -180,11 +194,7 @@ export function AdminSupplierDetailPanel({
                 <button
                   type="button"
                   disabled={reject.isPending}
-                  onClick={() =>
-                    reject.mutate(app.id, {
-                      onSuccess: () => router.push(backHref),
-                    })
-                  }
+                  onClick={() => setRejectOpen(true)}
                   className={ADMIN_ACTION_DANGER}
                 >
                   {t("admin.rejectSupplierRequest")}
@@ -196,10 +206,21 @@ export function AdminSupplierDetailPanel({
                 type="button"
                 disabled={updateAccount.isPending}
                 onClick={() =>
-                  updateAccount.mutate({
-                    id: app.id,
-                    active: !accountActive,
-                  })
+                  updateAccount.mutate(
+                    {
+                      id: app.id,
+                      active: !accountActive,
+                    },
+                    {
+                      onSuccess: () =>
+                        toast.success(
+                          accountActive
+                            ? t("admin.supplierAccountAction.deactivateAccount")
+                            : t("admin.supplierAccountAction.activateAccount")
+                        ),
+                      onError: showActionError,
+                    }
+                  )
                 }
                 className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center hover:bg-orange-300/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`}
               >
@@ -320,6 +341,26 @@ export function AdminSupplierDetailPanel({
       <AdminDocumentPreviewModal
         doc={previewDoc}
         onClose={() => setPreviewDoc(null)}
+      />
+
+      <AdminSupplierRejectModal
+        open={rejectOpen}
+        supplierName={app.full_name}
+        isPending={reject.isPending}
+        onClose={() => setRejectOpen(false)}
+        onConfirm={(reason) =>
+          reject.mutate(
+            { id: app.id, reason },
+            {
+              onSuccess: () => {
+                setRejectOpen(false);
+                toast.success(t("admin.supplierRejectSuccess"));
+                router.push(backHref);
+              },
+              onError: showActionError,
+            }
+          )
+        }
       />
     </div>
   );

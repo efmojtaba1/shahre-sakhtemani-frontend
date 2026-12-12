@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
-import { queryFetch } from "@/lib/query/fetcher";
+import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 import type { MockSupplierApplication } from "@/data/mock-panel-data";
 
 /**
@@ -163,6 +163,7 @@ export function useCreateAdminSupplier() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
         }
       );
       return data.data ? mapAdminSupplierRow(data.data) : null;
@@ -177,7 +178,10 @@ export function useApproveSupplier() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      queryFetch(`/backend/admin/suppliers/${id}/approve`, { method: "POST" }),
+      queryFetch(`/backend/admin/suppliers/${id}/approve`, {
+        method: "POST",
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
     onSuccess: (_data, id) => {
       patchSupplierStatus(qc, id, "approved");
       void qc.invalidateQueries({ queryKey: queryKeys.admin.suppliers() });
@@ -185,12 +189,20 @@ export function useApproveSupplier() {
   });
 }
 
+export type RejectSupplierInput = { id: number; reason?: string };
+
 export function useRejectSupplier() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) =>
-      queryFetch(`/backend/admin/suppliers/${id}/reject`, { method: "POST" }),
-    onSuccess: (_data, id) => {
+    mutationFn: ({ id, reason }: RejectSupplierInput) =>
+      queryFetch(`/backend/admin/suppliers/${id}/reject`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // دلیل رد در admin_note ذخیره می‌شود (بک‌اند همان مسیر verify را صدا می‌زند)
+        body: JSON.stringify({ admin_note: reason ?? "" }),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
+    onSuccess: (_data, { id }) => {
       patchSupplierStatus(qc, id, "rejected");
       void qc.invalidateQueries({ queryKey: queryKeys.admin.suppliers() });
     },
@@ -213,6 +225,7 @@ export function useUpdateSupplierAccountActive() {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ active }),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
         }
       );
       return data.data ? mapAdminSupplierRow(data.data) : null;

@@ -1307,6 +1307,20 @@
     "reviewSupplierApplication": "بررسی درخواست همکاری",
     "viewPartnerInfo": "مشاهده اطلاعات همکاران",
     "supplierRequestDate": "تاریخ درخواست {date}",
+    "supplierRejectTitle": "رد درخواست همکاری",
+    "supplierRejectFor": "متقاضی",
+    "supplierRejectReasonLabel": "دلیل رد درخواست",
+    "supplierRejectReasonPlaceholder": "از لیست انتخاب کنید یا دلیل را بنویسید",
+    "supplierRejectReasonRequired": "دلیل رد را وارد کنید.",
+    "supplierRejectReasons": {
+      "documents": "مدارک ناقص یا ناخوانا است",
+      "identity": "اطلاعات هویتی با مدارک هم‌خوانی ندارد",
+      "contact": "شماره تماس یا آدرس نامعتبر است",
+      "license": "جواز کسب تایید نشد",
+      "duplicate": "درخواست تکراری است"
+    },
+    "supplierApproveSuccess": "درخواست همکاری تایید شد.",
+    "supplierRejectSuccess": "درخواست همکاری رد شد.",
     "documents": "مدارک",
     "downloadDoc": "دانلود",
     "documentPreview": {

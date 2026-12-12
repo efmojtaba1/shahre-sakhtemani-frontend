@@ -1307,6 +1307,20 @@
     "reviewSupplierApplication": "Review partnership request",
     "viewPartnerInfo": "View partner details",
     "supplierRequestDate": "Request date {date}",
+    "supplierRejectTitle": "Reject partnership request",
+    "supplierRejectFor": "Applicant",
+    "supplierRejectReasonLabel": "Reason for rejection",
+    "supplierRejectReasonPlaceholder": "Pick from the list or type a reason",
+    "supplierRejectReasonRequired": "Enter a rejection reason.",
+    "supplierRejectReasons": {
+      "documents": "Documents are incomplete or unreadable",
+      "identity": "Identity information does not match the documents",
+      "contact": "Phone number or address is invalid",
+      "license": "Business license was not verified",
+      "duplicate": "Duplicate request"
+    },
+    "supplierApproveSuccess": "Partnership request approved.",
+    "supplierRejectSuccess": "Partnership request rejected.",
     "documents": "Documents",
     "downloadDoc": "Download",
     "documentPreview": {
