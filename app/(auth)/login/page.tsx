@@ -28,6 +28,8 @@ function friendlyPasskeyError(e: unknown): string {
     return "ورود بیومتریک روی این دستگاه فعال نیست؛ اول با کد پیامکی وارد شو.";
   if (/security key|USB/i.test(raw))
     return "کلید عبوری روی این دستگاه پیدا نشد؛ با کد پیامکی وارد شو.";
+  if (/network error|failed to fetch/i.test(raw))
+    return "ارتباط با سرور برقرار نشد؛ اتصال اینترنت را بررسی و دوباره تلاش کنید.";
   if (/already registered|InvalidStateError/i.test(raw))
     return "این کلید از قبل فعال است؛ دوباره اقدام کنید.";
   return raw;
@@ -44,11 +46,11 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * login-with-email  → Enter-email-password
  */
 /** آیکون اثر انگشت — دکمهٔ ورود بیومتریک (اصلی و ghost) */
-function FingerprintIcon() {
+function FingerprintIcon({ size = 20 }: { size?: number }) {
   return (
     <svg
-      width="20"
-      height="20"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -288,6 +290,41 @@ function LoginPageInner() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [passkey.conditionalSupported]);
+
+  // صفحهٔ ورود اثر انگشت — وقتی شماره روی دستگاه ذخیره شده، فرم کامل نمایش داده نمی‌شود.
+  // باز شدن خودکار پردهٔ اثر انگشت ممکن نیست: مرورگر WebAuthn را بدون لمس کاربر اجرا نمی‌کند،
+  // پس همان صفحه با یک دکمهٔ بزرگ‌ نمایش داده می‌شود.
+  if (biometricOnly) {
+    return (
+      <AuthSheet title="شهر ساختمانی" onClose={() => router.push("/")}>
+        <div className="flex flex-col items-center gap-6 py-4">
+          <div className="flex size-24 items-center justify-center rounded-full bg-brand/10 text-brand">
+            <FingerprintIcon size={48} />
+          </div>
+          <div className="space-y-1 text-center">
+            <p className="text-lg font-bold text-ink">ورود بیومتریک</p>
+            <p className="text-sm text-ink-secondary">با اثر انگشت یا چهره وارد شوید</p>
+          </div>
+          <PrimaryButton
+            onClick={loginPasskey}
+            disabled={passkey.authPhase !== "idle"}
+          >
+            <span className="flex items-center justify-center gap-2">
+              <FingerprintIcon />
+              ورود بیومتریک
+            </span>
+          </PrimaryButton>
+          <button
+            type="button"
+            onClick={() => setShowPhoneForm(true)}
+            className="text-sm font-bold text-brand"
+          >
+            ورود با شمارهٔ دیگر
+          </button>
+        </div>
+      </AuthSheet>
+    );
+  }
 
   return (
     <AuthSheet
