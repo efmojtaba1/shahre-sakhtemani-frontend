@@ -71,6 +71,8 @@ import { PRODUCT_DESCRIPTION_TEXTAREA_CLASS, SHIPPING_TAB_CLASS, SCROLL_NO_BAR_C
 import { SubmitSummaryRow, TabNavButtons } from "./product-form/FormChrome";
 import { newVariantRow, VARIANT_ROW_CLASS, VARIANT_FIELD_CLASS, VARIANT_NARROW_FIELD_CLASS, VARIANT_ATTR_FIELD_CLASS, VARIANT_LABEL_NOWRAP_CLASS, VARIANT_TRASH_CELL_CLASS, VARIANT_NUMERIC_CENTER_CLASS, isVariantRowComplete, getVariantFieldErrors } from "./product-form/variant-utils";
 import { ProductImagesSection } from "./product-form/ProductImagesSection";
+import { buildCatalogPayload as buildCatalogPayloadFromState } from "./product-form/catalog-payload";
+import { addStep, parseStepsText, removeStep, serializeSteps } from "./product-form/order-steps";
 import { FORM_FIELD_LABEL_CLASS, LABEL_TO_FIELD_CLASS, PRODUCT_TAB_ACTIVE_CLASS, PRODUCT_TAB_IDLE_CLASS, PRODUCT_FORM_ID, ADMIN_PRODUCT_FORM_STACK_CLASS, FORM_PANEL_CLASS, TAB_CONTENT_CLASS, SPECS_TAB_CLASS } from "./product-form/form-classes";
 
 /**
@@ -333,36 +335,19 @@ export function AdminProductForm({
     restoredDraft?.creditSale ?? false
   );
 
-  const steps = useMemo(
-    () =>
-      stepsText
-        .split(/[،,\s]+/)
-        .map((s) => parseInt(s.replace(/[^0-9۰-۹]/g, "").replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))), 10))
-        .filter((n) => Number.isFinite(n) && n > 0)
-        .sort((a, b) => a - b)
-        .filter((n, i, arr) => arr.indexOf(n) === i),
-    [stepsText],
-  );
+  const steps = useMemo(() => parseStepsText(stepsText), [stepsText]);
 
   // افزودن یک مقدار قابل سفارش از طریق باکس جداگانه
   function handleAddStep() {
-    const raw = stepInput.replace(/[^0-9۰-۹]/g, "");
-    if (!raw) return;
-    const n = parseInt(
-      raw.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))),
-      10,
-    );
-    if (!Number.isFinite(n) || n <= 0) return;
-    const next = [...steps, n]
-      .sort((a, b) => a - b)
-      .filter((v, i, arr) => arr.indexOf(v) === i);
-    setStepsText(next.join("، "));
+    const next = addStep(steps, stepInput);
+    if (!next) return;
+    setStepsText(serializeSteps(next));
     setStepInput("");
   }
 
   // حذف یکی از مقادیر قابل سفارش
   function handleRemoveStep(value: number) {
-    setStepsText(steps.filter((s) => s !== value).join("، "));
+    setStepsText(serializeSteps(removeStep(steps, value)));
   }
 
   const [activeTab, setActiveTab] = useState(() => {
@@ -897,48 +882,24 @@ export function AdminProductForm({
     mainIdx: number,
     image_alts: string[] = []
   ) {
-    const primary = variants[0];
-    const main_image = image_urls[mainIdx] ?? image_urls[0] ?? null;
-    return {
-      name: name.trim(),
-      sku: primary?.sku.trim() ?? "",
-      price: Number(primary?.price) || 0,
-      stock: Number(primary?.stock) || 0,
-      category_id: categoryId ?? undefined,
-      type: saleType,
-      wholesale_steps: saleType === "wholesale" ? steps : [],
-      is_credit_sale: creditSale,
-      credit_price: null, // قیمت اعتباری اکنون به ازای هر تنوع ذخیره می‌شود
-      main_image,
-      // کلاس ارسال در ستون products.shipping_class ذخیره می‌شود (top-level)
-      shipping_class: shippingClass || null,
-      catalog_extra: {
-        name: name.trim(),
-        description: description.trim(),
-        category_id: categoryId!,
-        image_urls,
-        image_alts,
-        main_image_index: mainIdx,
-        fixed_attribute_values: fixedValues,
-        variants: variants.map((v) => ({
-          ...v,
-          price: Number(v.price) || 0,
-          credit_price:
-            creditSale && Number(v.credit_price ?? 0) > 0
-              ? Number(v.credit_price)
-              : null,
-          stock: Number(v.stock) || 0,
-        })),
-        shipping: {
-          // شناسه shipping_methods — همان چیزی که ShippingService::quote اجرا می‌کند
-          shipping_method_ids: shippingRuleIds,
-          packaging_type: packagingIds,
-          scope: shippingScope,
-          map_zone:
-            shippingScope === "map" ? shippingMapZone : null,
-        },
-      },
-    };
+    return buildCatalogPayloadFromState({
+      name,
+      description,
+      categoryId,
+      variants,
+      saleType,
+      steps,
+      creditSale,
+      shippingClass,
+      shippingRuleIds,
+      packagingIds,
+      shippingScope,
+      shippingMapZone,
+      fixedValues,
+      image_urls,
+      image_alts,
+      mainIdx,
+    });
   }
 
   function openMapPicker() {
