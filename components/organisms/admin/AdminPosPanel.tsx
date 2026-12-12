@@ -13,14 +13,12 @@ import { clearPosDiscountPercent, switchPosDiscountType } from "@/lib/pos-discou
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
-import { AdminUserCreatePanel } from "@/components/organisms/admin/AdminUserCreatePanel";
 import {
   fetchAdminUserProfile,
   type AdminUserProfile,
 } from "@/hooks/queries/use-admin-users";
 import {
   ADMIN_MOBILE_FIXED_VIEW_CLASS,
-  ADMIN_PANEL_FADE_OVERLAY_CLASS,
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
@@ -83,6 +81,13 @@ import {
   PosSummaryInner,
 } from "./admin-pos/PosFormSections";
 import { isValidIranMobile } from "@/lib/auth/validation";
+import {
+  computePosCartTotals,
+  filterPosCustomerResults,
+  filterPosSearchResults,
+  filterTodayInvoices,
+} from "./admin-pos/pos-selectors";
+import { PosCustomerFormPanel } from "./admin-pos/PosCustomerFormPanel";
 
 
 /**
@@ -405,16 +410,14 @@ export function AdminPosPanel() {
   const searchDebouncing = search.trim() !== debouncedSearch;
   const { data: searchResults = [], isFetching: searching } =
     usePosProductSearch(debouncedSearch);
-  const displayedSearchResults = useMemo(() => {
-    if (!search.trim()) return [];
-    if (!searching && !searchDebouncing) return searchResults;
-    const normalizedQuery = search.trim().toLowerCase();
-    return searchResults.filter((product) =>
-      [product.name, product.barcode, ...product.variations.map((v) => v.sku)]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(normalizedQuery))
-    );
-  }, [search, searchDebouncing, searchResults, searching]);
+  const displayedSearchResults = useMemo(
+    () =>
+      filterPosSearchResults(search, searchResults, {
+        searching,
+        debouncing: searchDebouncing,
+      }),
+    [search, searchDebouncing, searchResults, searching]
+  );
 
   // هر محصولی که در جستجو دیده شد کش می‌شود تا مودال اطلاعات بدون درخواست باز شود
   useEffect(() => {
@@ -464,39 +467,23 @@ export function AdminPosPanel() {
     debouncedCustomerQuery,
     customerSearchOpen && !walkInCustomer
   );
-  const displayedCustomerResults = useMemo(() => {
-    if (walkInCustomer) return [];
-    const query = customer.name
-      .trim()
-      .toLocaleLowerCase()
-      .replace(/ي/g, "ی")
-      .replace(/ك/g, "ک");
-    const results =
-      selectedCustomerId !== null &&
-      selectedCustomerResult?.id === selectedCustomerId &&
-      !customerSearchResults.some(
-        (candidate) => candidate.id === selectedCustomerId
-      )
-        ? [...customerSearchResults, selectedCustomerResult]
-        : customerSearchResults;
-    return results.filter((candidate) =>
-      [candidate.name, candidate.mobile, candidate.email]
-        .filter(Boolean)
-        .some((value) =>
-          value
-            .toLocaleLowerCase()
-            .replace(/ي/g, "ی")
-            .replace(/ك/g, "ک")
-            .includes(query)
-        )
-    );
-  }, [
-    customer.name,
-    customerSearchResults,
-    selectedCustomerId,
-    selectedCustomerResult,
-    walkInCustomer,
-  ]);
+  const displayedCustomerResults = useMemo(
+    () =>
+      filterPosCustomerResults({
+        walkInCustomer,
+        query: customer.name,
+        results: customerSearchResults,
+        selectedCustomerId,
+        selectedCustomer: selectedCustomerResult,
+      }),
+    [
+      customer.name,
+      customerSearchResults,
+      selectedCustomerId,
+      selectedCustomerResult,
+      walkInCustomer,
+    ]
+  );
   // تاریخ امروز به وقت تهران — بک‌اند created_at را با timezone Asia/Tehran ذخیره می‌کند
   // و whereDate روی همان تاریخ اعمال می‌شود؛ پس فیلتر «فاکتورهای امروز» باید همین
   // تاریخ باشد وگرنه فاکتورهای روزهای دیگر هم در مودال نمایش داده می‌شوند.
@@ -522,23 +509,10 @@ export function AdminPosPanel() {
   }, [recentOrders, proformaRows]);
 
   // ── فیلتر فاکتورها در مودال (شماره فاکتور / بارکد / نام مشتری / شماره موبایل) ──
-  const filteredInvoices = useMemo(() => {
-    const query = invoicesSearch.trim().toLocaleLowerCase();
-    const normalizedPhoneQuery = normalizeAmountDigits(invoicesSearch).replace(/\D/g, "");
-    if (!query) return todayInvoices;
-    return todayInvoices.filter((order) => {
-      const name =
-        order.kind === "proforma" ? order.buyer_name : order.sold_to?.name;
-      const textFields = [order.order_number, name]
-        .filter(Boolean)
-        .some((value) => String(value).toLocaleLowerCase().includes(query));
-      const phone =
-        order.kind === "proforma"
-          ? ""
-          : normalizeAmountDigits(order.sold_to?.phone ?? "").replace(/\D/g, "");
-      return textFields || (normalizedPhoneQuery.length > 0 && phone.includes(normalizedPhoneQuery));
-    });
-  }, [invoicesSearch, todayInvoices]);
+  const filteredInvoices = useMemo(
+    () => filterTodayInvoices(todayInvoices, invoicesSearch),
+    [invoicesSearch, todayInvoices]
+  );
 
   // ── شروع ویرایش یک فاکتور — در فرم فروش حضوری باز می‌شود ──
   const startEditInvoice = (order: PosOrder) => {
@@ -625,31 +599,10 @@ export function AdminPosPanel() {
   const { data: liveTaxRate } = usePosTaxRate();
 
   // ── محاسبات سبد ──
-  const cartTotals = useMemo(() => {
-    let subtotal = 0;
-    let discount = 0;
-    for (const item of cart) {
-      const gross = item.unitPrice * item.qty;
-      let rowDiscount = 0;
-      if (item.discount > 0) {
-        if (item.discountType === "percent") {
-          rowDiscount = (gross * Math.min(item.discount, 100)) / 100;
-        } else {
-          rowDiscount = Math.min(item.discount, gross);
-        }
-      }
-      subtotal += gross;
-      discount += rowDiscount;
-    }
-    const taxable = Math.max(subtotal - discount, 0);
-    const taxRate = liveTaxRate ?? 0; // با نرخ واقعی بک‌اند — نه صفر
-    const tax = Math.round((taxable * taxRate) / 100);
-    // دقیقاً مثل بک‌اند (PosOrderService): final = round(taxable + tax)
-    const final = Math.round(taxable + (taxable * taxRate) / 100);
-    const paid = paymentRows.reduce((sum, p) => sum + (p.amount || 0), 0);
-    const payable = Math.round(final / 1000) * 1000;
-    return { subtotal, discount, taxRate, tax, final, payable, paid, due: Math.max(payable - paid, 0) };
-  }, [cart, paymentRows, liveTaxRate]);
+  const cartTotals = useMemo(
+    () => computePosCartTotals(cart, paymentRows, liveTaxRate),
+    [cart, paymentRows, liveTaxRate]
+  );
 
   // ── رند کردن مبلغ قابل پرداخت به هزارگان (سه رقم آخر صفر) ──
   // پرداخت نقدی/کارتخوان با اسکناس و سکه‌ی زیر هزار انجام نمی‌شود؛
@@ -1876,48 +1829,35 @@ export function AdminPosPanel() {
   // ── فرم ایجاد/ویرایش مشتری ──
   if (showCreateCustomer) {
     return (
-      <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
-        <AdminUserCreatePanel
-          key={editingCustomerProfile ? `edit-${editingCustomerProfileUser?.id ?? "loading"}` : "create"}
-          initialValues={
-            editingCustomerProfile
-              ? undefined
-              : { name: customer.name, mobile: customer.phone }
+      <PosCustomerFormPanel
+        editing={editingCustomerProfile}
+        editingUser={editingCustomerProfileUser}
+        customer={customer}
+        t={t}
+        onBack={() => {
+          setShowCreateCustomer(false);
+          setEditingCustomerProfile(false);
+          setEditingCustomerProfileUser(null);
+          // بازگشت بدون ایجاد — فوکوس روی جستجوی محصول
+          setTimeout(() => searchInputRef.current?.focus(), 0);
+        }}
+        onCreated={(createdUser) => {
+          setShowCreateCustomer(false);
+          setEditingCustomerProfile(false);
+          setEditingCustomerProfileUser(null);
+          if (createdUser) {
+            setCustomer({
+              name: createdUser.name || customer.name,
+              phone: String(createdUser.phone ?? createdUser.mobile ?? customer.phone),
+              nationalCode: createdUser.national_code ?? customer.nationalCode,
+            });
+            setSelectedCustomerId(Number(createdUser.id));
+            setWalkInCustomer(false);
           }
-          editUser={editingCustomerProfile ? editingCustomerProfileUser ?? undefined : undefined}
-          focusMobileOnMount={!editingCustomerProfile}
-          submitLabel={
-            editingCustomerProfile
-              ? t("admin.posEditCustomerAndContinue")
-              : t("admin.posCreateCustomerAndContinue")
-          }
-          optionalCredentials
-          lockRole
-          onBack={() => {
-            setShowCreateCustomer(false);
-            setEditingCustomerProfile(false);
-            setEditingCustomerProfileUser(null);
-            // بازگشت بدون ایجاد — فوکوس روی جستجوی محصول
-            setTimeout(() => searchInputRef.current?.focus(), 0);
-          }}
-          onCreated={(createdUser) => {
-            setShowCreateCustomer(false);
-            setEditingCustomerProfile(false);
-            setEditingCustomerProfileUser(null);
-            if (createdUser) {
-              setCustomer({
-                name: createdUser.name || customer.name,
-                phone: String(createdUser.phone ?? createdUser.mobile ?? customer.phone),
-                nationalCode: createdUser.national_code ?? customer.nationalCode,
-              });
-              setSelectedCustomerId(Number(createdUser.id));
-              setWalkInCustomer(false);
-            }
-            // فوکوس فوری روی جستجوی محصول برای اسکن بارکد
-            setTimeout(() => searchInputRef.current?.focus(), 0);
-          }}
-        />
-      </div>
+          // فوکوس فوری روی جستجوی محصول برای اسکن بارکد
+          setTimeout(() => searchInputRef.current?.focus(), 0);
+        }}
+      />
     );
   }
 
