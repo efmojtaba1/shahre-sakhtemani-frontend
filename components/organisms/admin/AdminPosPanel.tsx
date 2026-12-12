@@ -21,7 +21,6 @@ import {
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import {
   formatAmountDigits,
-  formatIntegerDigits,
   normalizeAmountDigits,
 } from "@/lib/i18n/format";
 import {
@@ -62,7 +61,6 @@ import {
 } from "./admin-pos/pos-types";
 import {
   applyNumericDigitDisplay,
-  formatPhoneDisplay,
   normalizeCustomerSearchText,
 } from "./admin-pos/pos-format";
 import { PosPaymentsEditor } from "./admin-pos/PosPaymentsEditor";
@@ -90,6 +88,8 @@ import { PosMobileSubmitModal } from "./admin-pos/PosMobileSubmitModal";
 import { PosScanPanel } from "./admin-pos/PosScanPanel";
 import { PosSearchResults } from "./admin-pos/PosSearchResults";
 import { PosCartTable } from "./admin-pos/PosCartTable";
+import { PosCustomerPhoneField } from "./admin-pos/PosCustomerPhoneField";
+import { PosInvoicesTabButton } from "./admin-pos/PosInvoicesTabButton";
 
 
 /**
@@ -2097,50 +2097,17 @@ export function AdminPosPanel() {
             )}
           </div>
         </div>
-        {/* wrapper: کلاس col-span باید روی آیتم گرید بنشیند، نه روی input داخلی */}
-        <div className={`text-center ${issueInvoice ? "max-lg:col-span-2" : ""}`}>
-          <Input
-            id="pos-customer-phone-input"
-            label={t("admin.posCustomerPhone")}
-            dir="ltr"
-            inputMode="numeric"
-            contentCenter
-            enterAdvancesFocus={false}
-            readOnly={!phoneEditable}
-            className="text-center placeholder:whitespace-nowrap"
-            inputClassName="whitespace-nowrap placeholder:text-xs sm:placeholder:text-sm"
-            value={formatPhoneDisplay(customer.phone, locale, isMobileViewport)}
-            placeholder={
-              phoneEditable
-                ? isMobileViewport
-                  ? "ورود موبایل"
-                  : "موبایل را وارد کنید"
-                : locale === "fa"
-                  ? "—"
-                  : "-"
-            }
-            onChange={(event) => {
-              if (!phoneEditable) return;
-              const digits = normalizeAmountDigits(event.target.value)
-                .replace(/\D/g, "")
-                .slice(0, locale === "fa" ? 11 : 20);
-              const phone =
-                locale !== "fa" || digits.length === 0
-                  ? digits
-                  : digits[0] !== "0"
-                    ? ""
-                    : digits.length > 1 && digits[1] !== "9"
-                      ? "0"
-                      : digits;
-              setCustomer((current) => ({
-                ...current,
-                phone,
-              }));
-            }}
-            onBlur={handleCustomerPhoneBlur}
-            onKeyDown={handleCustomerPhoneKeyDown}
-          />
-        </div>
+        <PosCustomerPhoneField
+          customer={customer}
+          phoneEditable={phoneEditable}
+          issueInvoice={issueInvoice}
+          isMobileViewport={isMobileViewport}
+          locale={locale}
+          setCustomer={setCustomer}
+          onBlur={handleCustomerPhoneBlur}
+          onKeyDown={handleCustomerPhoneKeyDown}
+          t={t}
+        />
         {issueInvoice && (
           <div className="max-lg:hidden">
             {nationalCodeInput("pos-customer-national-code-input")}
@@ -2152,24 +2119,12 @@ export function AdminPosPanel() {
           </div>
         )}
         {/* تب فاکتورهای امروز — انتهای همان ردیف؛ در ویو موبایل نمایش داده نمی‌شود */}
-        <div className="flex h-[70px] flex-col gap-1.5 max-lg:hidden">
-          <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
-            {t("admin.posInvoicesTab")}
-          </span>
-          <button
-            type="button"
-            onClick={() => setShowInvoicesForm(true)}
-            className="flex min-h-0 flex-1 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana-demibold text-zinc-700 transition hover:border-orange-300/60 hover:bg-orange-50 dark:border-white/10 dark:bg-zinc-800 dark:text-white dark:hover:bg-orange-500/10"
-          >
-            <Icon name="document-text" className="h-4 w-4" />
-            مشاهده
-            {recentOrders.length > 0 && (
-              <span className="badge-center rounded-full bg-orange-100 px-2 py-0.5 text-[11px] text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
-                {formatIntegerDigits(recentOrders.length, locale)}
-              </span>
-            )}
-          </button>
-        </div>
+        <PosInvoicesTabButton
+          count={recentOrders.length}
+          locale={locale}
+          onOpen={() => setShowInvoicesForm(true)}
+          t={t}
+        />
       </div>
 
       {/* ── ناحیه میانی: جستجو + سبد — باقی‌مانده ارتفاع دیوایس؛ در موبایل خودش اسکرول می‌شود ── */}
