@@ -53,7 +53,6 @@ import type {
   PosCartItem,
   PosCreateSalePayload,
   PosOrder,
-  PosOrderRevision,
   PosPaymentMethod,
   PosSearchProduct,
 } from "@/types/pos";
@@ -76,7 +75,6 @@ import {
 import { PosPaymentsEditor } from "./admin-pos/PosPaymentsEditor";
 import {
   PosNationalCodeInput,
-  PosRevision,
   PosSaleTypeInner,
   PosSummaryInner,
 } from "./admin-pos/PosFormSections";
@@ -92,6 +90,7 @@ import {
 } from "./admin-pos/pos-selectors";
 import { PosCustomerFormPanel } from "./admin-pos/PosCustomerFormPanel";
 import { PosInvoicesModal } from "./admin-pos/PosInvoicesModal";
+import { PosRevisionHistoryModal } from "./admin-pos/PosRevisionHistoryModal";
 
 
 /**
@@ -1892,10 +1891,6 @@ export function AdminPosPanel() {
 
 
 
-  const renderRevision = (revision: PosOrderRevision) => (
-    <PosRevision revision={revision} locale={locale} t={t} formatMoney={formatMoney} />
-  );
-
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: سه فیلد خریدار + دکمه فاکتورهای امروز در انتهای همان ردیف ── */}
@@ -2878,59 +2873,16 @@ export function AdminPosPanel() {
         formatMoney={formatMoney}
       />
 
-      {revisionOrder && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="pos-revision-history-title"
-            className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-3xl bg-white shadow-2xl dark:bg-zinc-900"
-          >
-            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/10">
-              <h3
-                id="pos-revision-history-title"
-                className="font-dana-demibold text-lg text-zinc-800 dark:text-white"
-              >
-                {t("admin.posRevisionHistory")} — {revisionOrder.order_number}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setRevisionOrder(null)}
-                className="text-gray-400 transition hover:text-gray-600 dark:hover:text-gray-200"
-                aria-label={t("common.close")}
-              >
-                <svg
-                  className="h-5 w-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                >
-                  <path d="M18 6L6 18M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <div className="pos-invoices-scrollbar flex-1 space-y-3 overflow-y-auto p-5">
-              {isLoadingRevisions ? (
-                <p className="py-8 text-center text-sm text-gray-400">
-                  {t("admin.posRevisionLoading")}
-                </p>
-              ) : revisionsError ? (
-                <p role="alert" className="py-8 text-center text-sm text-red-500">
-                  {revisionsError.message}
-                </p>
-              ) : orderRevisions.length === 0 ? (
-                <p className="py-8 text-center text-sm text-gray-400">
-                  {t("admin.posRevisionEmpty")}
-                </p>
-              ) : (
-                orderRevisions.map(renderRevision)
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <PosRevisionHistoryModal
+        order={revisionOrder}
+        onClose={() => setRevisionOrder(null)}
+        revisions={orderRevisions}
+        isLoading={isLoadingRevisions}
+        error={revisionsError}
+        locale={locale}
+        t={t}
+        formatMoney={formatMoney}
+      />
 
       {/* مودال دریافت وجه باقیمانده — بالاتر از مودال ثبت فروش (z-130 > z-120) */}
       {cashRemainderAmount !== null && (
