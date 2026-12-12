@@ -5,12 +5,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
-import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { clearPosDiscountPercent, switchPosDiscountType } from "@/lib/pos-discount";
-import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import {
@@ -46,7 +44,6 @@ import {
 import { useCreateProforma, fetchProformaDetail } from "@/hooks/queries/use-admin-finance";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdminPosProductInfoModal } from "@/components/organisms/admin/AdminPosProductInfoModal";
-import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { loadPosTerminalConfig, sendToTerminal } from "@/lib/pos-terminal";
 import type {
   PosCartItem,
@@ -93,6 +90,8 @@ import { PosRevisionHistoryModal } from "./admin-pos/PosRevisionHistoryModal";
 import { PosSuccessModal } from "./admin-pos/PosSuccessModal";
 import { PosCashRemainderModal } from "./admin-pos/PosCashRemainderModal";
 import { PosMobileSubmitModal } from "./admin-pos/PosMobileSubmitModal";
+import { PosScanPanel } from "./admin-pos/PosScanPanel";
+import { PosSearchResults } from "./admin-pos/PosSearchResults";
 
 
 /**
@@ -2207,162 +2206,33 @@ export function AdminPosPanel() {
                   </span>
                 }
                 scanPanel={(close) => (
-                  <div className="flex min-h-0 flex-1 flex-col">
-                    <p className="shrink-0 px-4 pb-1.5 pt-2 text-center font-dana-demibold text-xs text-white/90">
-                      {t("admin.posScanCartTitle")}
-                    </p>
-                    {/* لیست زندهٔ اقلام — با هر اسکن همین‌جا دیده می‌شود (بج تعداد بالای صفحه است) */}
-                    <div className="min-h-0 flex-1 overflow-y-auto px-2">
-                      {cart.length === 0 ? (
-                        <p className="px-2 py-5 text-center text-xs font-dana text-gray-500">
-                          {t("admin.posScanCartEmpty")}
-                        </p>
-                      ) : (
-                        cart.map((item) => (
-                          <div
-                            key={item.variationId}
-                            className="flex items-center justify-between gap-3 border-b border-white/5 px-2 py-2 last:border-b-0"
-                          >
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-dana text-white">
-                                {item.name}
-                              </p>
-                              {item.variationName ? (
-                                <p className="truncate text-[11px] font-dana text-gray-400">
-                                  {item.variationName}
-                                </p>
-                              ) : null}
-                            </div>
-                            <div className="flex shrink-0 items-center gap-2">
-                              {/* استپر تعداد: دو مربع گرد اطراف تعداد — راست افزایش، چپ کاهش */}
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => changeScanCartQty(item.variationId, 1)}
-                                  aria-label="افزایش تعداد"
-                                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white transition-colors hover:bg-white/20 active:bg-white/25"
-                                >
-                                  <Icon name="plus" className="h-4 w-4" />
-                                </button>
-                                <span className="badge-center rounded-full bg-white/10 px-2.5 py-1 text-sm font-dana text-white">
-                                  {formatAmountDigits(item.qty, locale)}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => changeScanCartQty(item.variationId, -1)}
-                                  aria-label="کاهش تعداد"
-                                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white transition-colors hover:bg-white/20 active:bg-white/25"
-                                >
-                                  <Icon name="minus" className="h-4 w-4" />
-                                </button>
-                              </div>
-                              <span className="min-w-[5.5rem] text-end text-xs font-dana tabular-nums text-gray-200">
-                                {formatMoney(item.unitPrice * item.qty)}
-                              </span>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                    {/* جمع‌بندی + پایان اسکن */}
-                    <div className="shrink-0 space-y-1.5 border-t border-white/10 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2.5">
-                      <div className="flex justify-between text-xs font-dana text-gray-400">
-                        <span>جمع کل</span>
-                        <span>{formatMoney(cartTotals.subtotal)}</span>
-                      </div>
-                      {cartTotals.taxRate > 0 && cartTotals.tax > 0 && (
-                        <div className="flex justify-between text-xs font-dana text-gray-400">
-                          <span>
-                            {t("admin.posTax")} ({formatAmountDigits(cartTotals.taxRate, locale)}%)
-                          </span>
-                          <span>{formatMoney(cartTotals.tax)}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between font-dana-demibold text-sm text-white">
-                        <span>قابل پرداخت</span>
-                        <span>{formatMoney(cartTotals.payable)}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={close}
-                        className="w-full rounded-xl bg-orange-500 py-2.5 text-sm font-dana-demibold text-white transition-colors hover:bg-orange-600"
-                      >
-                        {t("admin.posScanFinish")}
-                      </button>
-                    </div>
-                  </div>
+                  <PosScanPanel
+                    cart={cart}
+                    cartTotals={cartTotals}
+                    onChangeQty={changeScanCartQty}
+                    onClose={close}
+                    locale={locale}
+                    t={t}
+                    formatMoney={formatMoney}
+                  />
                 )}
               />
           }
         />
-          {(displayedSearchResults.length > 0 || (searching && search.trim())) && (
-          <div
-            ref={searchResultsRef}
-            className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-2xl border border-gray-200 bg-white p-1 shadow-xl shadow-black/10 dark:border-white/15 dark:bg-zinc-900"
-            style={searchResultsHeight !== null ? { height: searchResultsHeight } : undefined}
-          >
-              {displayedSearchResults.length === 0 ? (
-                <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-300">
-                  {t("admin.posProductSearching")}
-                </p>
-              ) : (
-                <div
-                  ref={searchResultsViewportRef}
-                  className="flex min-h-0 h-full flex-col"
-                >
-                  <AdminListWithScrollbarRail
-                    contentKey={`${search}-${displayedSearchResults.map((product) => product.id).join(",")}`}
-                    snapRows={false}
-                    listRingClassName="rounded-xl border-0 bg-white dark:bg-zinc-900"
-                  >
-                    <div role="listbox" aria-label={t("admin.posSearchPlaceholder")} className="flex flex-col gap-2 p-1">
-                      {displayedSearchResults.map((product, index) => (
-                        <div
-                          key={product.id}
-                          role="option"
-                          aria-selected={index === activeProductIndex}
-                          onMouseEnter={() => setActiveProductIndex(index)}
-                          className={`flex items-center gap-3 rounded-xl border p-3 transition ${index === activeProductIndex ? "border-orange-300 bg-orange-50 dark:border-orange-300/50 dark:bg-orange-500/15" : "border-gray-200 bg-white hover:border-orange-200 dark:border-white/15 dark:bg-zinc-800"}`}
-                        >
-                          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gray-50 dark:bg-zinc-700">
-                            {product.main_image ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={uploadedDisplayUrl(product.main_image)} alt={product.name} className="h-full w-full object-cover" />
-                            ) : null}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate font-dana-medium text-sm text-zinc-700 dark:text-white">
-                              {product.name}
-                            </div>
-                            <div className="truncate text-xs text-gray-400">
-                              {product.category_name} • بارکد: {product.barcode ?? "—"}
-                            </div>
-                            {product.variations.length > 0 && (
-                              <div className="mt-1 flex flex-wrap gap-1">
-                                {product.variations.slice(0, 3).map((variation) => (
-                                  <span key={variation.id} className="badge-center rounded-md bg-gray-50 px-1.5 py-0.5 text-[11px] text-gray-500 dark:bg-zinc-700 dark:text-gray-300">
-                                    {variation.name || "پیش‌فرض"} • {formatMoney(variation.final_price)}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                          <Button variant="primary" className="shrink-0 px-3 py-2 text-xs" onClick={() => addToCart(product)}>
-                            افزودن
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  </AdminListWithScrollbarRail>
-                </div>
-              )}
-          </div>
-        )}
-        {!searching && search.trim() && searchResults.length === 0 && (
-          <div className="absolute inset-x-0 top-full z-40 mt-1 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-400 shadow-lg dark:border-white/10 dark:bg-zinc-900">
-            {t("admin.posNoResults")}
-          </div>
-        )}
+      <PosSearchResults
+        search={search}
+        searching={searching}
+        results={searchResults}
+        displayedResults={displayedSearchResults}
+        resultsRef={searchResultsRef}
+        viewportRef={searchResultsViewportRef}
+        height={searchResultsHeight}
+        activeIndex={activeProductIndex}
+        onActiveIndexChange={setActiveProductIndex}
+        onAddToCart={addToCart}
+        t={t}
+        formatMoney={formatMoney}
+      />
       </div>
 
       {/* ── سبد خرید ── */}
