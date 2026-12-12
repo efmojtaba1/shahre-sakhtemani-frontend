@@ -181,6 +181,12 @@ export function AdminProductShippingMapOverlay({
           destination: `${destination.lat},${destination.lng}`,
         });
         const res = await fetch(`/api/admin/neshan/direction?${params}`, { headers: withAuthHeader() });
+        // نشست httpOnly روی دامنهٔ API است و به Route Handler نمی‌رسد؛
+        // پیش‌نمایش مسیر را بی‌صدا رد کن تا خطای گارد ادمین نشان داده نشود
+        if (res.status === 401 || res.status === 403) {
+          setRouteSummary(null);
+          return;
+        }
         const json = (await res.json()) as {
           data?: NeshanDirectionResponse;
           error?: string;
