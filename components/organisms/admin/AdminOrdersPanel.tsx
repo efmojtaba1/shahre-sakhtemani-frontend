@@ -74,7 +74,6 @@ export function AdminOrdersPanel({
   const [channelFilter, setChannelFilter] = useState<
     "all" | "online" | "pickup"
   >("all");
-  const [exportError, setExportError] = useState("");
   const [labelError, setLabelError] = useState("");
   const [labelPrintPending, setLabelPrintPending] = useState(false);
   const [selectedOrderNumber, setSelectedOrderNumber] = useState<string | null>(
@@ -293,7 +292,6 @@ export function AdminOrdersPanel({
   }
 
   async function handleExportPdf() {
-    setExportError("");
     const stamp = new Date().toISOString().slice(0, 10);
     try {
       await downloadAdminTableListPdf(
@@ -305,7 +303,7 @@ export function AdminOrdersPanel({
       );
     } catch (err) {
       console.error(err);
-      setExportError(t("admin.exportProductsPdfError"));
+      toast.error(t("admin.exportProductsPdfError"));
     }
   }
 
@@ -536,9 +534,9 @@ export function AdminOrdersPanel({
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
             {t("admin.orders")}
           </h2>
-          {(exportError || labelError) && (
+          {labelError && (
             <p className="mt-1 text-xs font-dana text-red-500">
-              {exportError || labelError}
+              {labelError}
             </p>
           )}
         </div>

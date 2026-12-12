@@ -3,6 +3,7 @@
 import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { toast } from "react-toastify";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -82,7 +83,6 @@ export function AdminSupplierApplicationsListPanel({
     useState<AdminPartnerAccountStatusFilter>("all");
   const [roleFilter, setRoleFilter] = useState("all");
   const [showCreate, setShowCreate] = useState(false);
-  const [exportError, setExportError] = useState("");
   const { data: apps = [], isLoading, isFetching } = useAdminSuppliers();
   const { data: roles = [] } = useAdminRoles();
 
@@ -179,7 +179,6 @@ export function AdminSupplierApplicationsListPanel({
   const exportDisabled = filteredApps.length === 0;
 
   async function handleExportPdf() {
-    setExportError("");
     const stamp = new Date().toISOString().slice(0, 10);
     try {
       await downloadAdminTableListPdf(
@@ -191,7 +190,7 @@ export function AdminSupplierApplicationsListPanel({
       );
     } catch (err) {
       console.error(err);
-      setExportError(t("admin.exportProductsPdfError"));
+      toast.error(t("admin.exportProductsPdfError"));
     }
   }
 
@@ -373,9 +372,6 @@ export function AdminSupplierApplicationsListPanel({
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
             {t(titleKey)}
           </h2>
-          {isPartnersList && exportError && (
-            <p className="mt-1 text-xs font-dana text-red-500">{exportError}</p>
-          )}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {isPartnersList && (

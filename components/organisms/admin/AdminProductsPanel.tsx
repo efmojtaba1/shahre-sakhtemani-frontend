@@ -65,7 +65,6 @@ export function AdminProductsPanel() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<AdminProductStatusFilter>("all");
-  const [exportError, setExportError] = useState("");
   const { data: products = [], isLoading, isFetching } = useAdminProducts();
 
   const filteredProducts = useMemo(() => {
@@ -108,7 +107,6 @@ export function AdminProductsPanel() {
   );
 
   async function handleExportPdf() {
-    setExportError("");
     const stamp = new Date().toISOString().slice(0, 10);
     try {
       await downloadAdminProductsPdf(
@@ -124,7 +122,7 @@ export function AdminProductsPanel() {
       );
     } catch (err) {
       console.error(err);
-      setExportError(t("admin.exportProductsPdfError"));
+      toast.error(t("admin.exportProductsPdfError"));
     }
   }
 
@@ -267,9 +265,6 @@ export function AdminProductsPanel() {
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
             {t("dashboard.nav.products")}
           </h2>
-          {exportError && (
-            <p className="mt-1 text-xs font-dana text-red-500">{exportError}</p>
-          )}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <button

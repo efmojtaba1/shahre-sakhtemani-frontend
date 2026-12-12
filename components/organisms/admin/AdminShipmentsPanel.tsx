@@ -124,7 +124,6 @@ export function AdminShipmentsPanel({
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<AdminShipmentStatusFilter>("shipped");
-  const [exportError, setExportError] = useState("");
   const [selectedOrderNumber, setSelectedOrderNumber] = useState<string | null>(
     initialOrderNumber ?? null
   );
@@ -277,7 +276,6 @@ export function AdminShipmentsPanel({
   const exportDisabled = filteredShipments.length === 0;
 
   async function handleExportPdf() {
-    setExportError("");
     const stamp = new Date().toISOString().slice(0, 10);
     try {
       await downloadAdminTableListPdf(
@@ -289,7 +287,7 @@ export function AdminShipmentsPanel({
       );
     } catch (err) {
       console.error(err);
-      setExportError(t("admin.exportProductsPdfError"));
+      toast.error(t("admin.exportProductsPdfError"));
     }
   }
 
@@ -456,9 +454,6 @@ export function AdminShipmentsPanel({
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
             {t("admin.shipments")}
           </h2>
-          {exportError && (
-            <p className="mt-1 text-xs font-dana text-red-500">{exportError}</p>
-          )}
         </div>
         <AdminListExportActions
           disabled={exportDisabled}

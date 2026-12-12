@@ -106,19 +106,18 @@ export async function downloadAdminTableListPdf<T>(
 ): Promise<void> {
   const safeName = filename.endsWith(".pdf") ? filename : `${filename}.pdf`;
   const html = buildAdminTableListPreviewHtml({ rows, columns, labels, locale });
-  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
 
   const iframe = document.createElement("iframe");
   iframe.setAttribute("title", "pdf-export");
   iframe.style.cssText =
     "position:fixed;left:-10000px;top:0;width:1123px;height:900px;border:0;visibility:hidden";
-  iframe.src = url;
+  // srcdoc به‌جای blob: — CSP سایت (frame-src) بلوب را بلاک می‌کند و
+  // contentDocument تهی می‌شد؛ srcdoc سیاست والد را ارث می‌برد و باز می‌شود.
+  iframe.srcdoc = html;
 
   await new Promise<void>((resolve, reject) => {
     const cleanup = () => {
       iframe.remove();
-      URL.revokeObjectURL(url);
     };
 
     iframe.onerror = () => {

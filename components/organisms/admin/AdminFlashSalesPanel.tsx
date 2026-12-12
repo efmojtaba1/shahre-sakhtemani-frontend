@@ -137,7 +137,6 @@ export function AdminFlashSalesPanel() {
   const { formatMoney, unitLabel } = useCurrency();
   const [searchQuery, setSearchQuery] = useState("");
   const [listFilter, setListFilter] = useState<FlashSaleListFilter>("all");
-  const [exportError, setExportError] = useState("");
   const [formState, setFormState] = useState<{
     product: AdminProductRow;
     existingSale?: MockFlashSale;
@@ -235,7 +234,6 @@ export function AdminFlashSalesPanel() {
   const exportDisabled = filteredProducts.length === 0;
 
   async function handleExportPdf() {
-    setExportError("");
     const stamp = new Date().toISOString().slice(0, 10);
     try {
       await downloadAdminTableListPdf(
@@ -247,12 +245,11 @@ export function AdminFlashSalesPanel() {
       );
     } catch (err) {
       console.error(err);
-      setExportError(t("admin.exportProductsPdfError"));
+      toast.error(t("admin.exportProductsPdfError"));
     }
   }
 
   function handleExportExcel() {
-    setExportError("");
     const stamp = new Date().toISOString().slice(0, 10);
     try {
       downloadAdminTableListExcel(
@@ -263,12 +260,11 @@ export function AdminFlashSalesPanel() {
       );
     } catch (err) {
       console.error(err);
-      setExportError(t("common.error"));
+      toast.error(t("common.error"));
     }
   }
 
   function handlePrintList() {
-    setExportError("");
     try {
       openAdminTableListPrintPreview(
         filteredProducts,
@@ -278,7 +274,7 @@ export function AdminFlashSalesPanel() {
       );
     } catch (err) {
       console.error(err);
-      setExportError(t("common.error"));
+      toast.error(t("common.error"));
     }
   }
 
@@ -529,9 +525,6 @@ export function AdminFlashSalesPanel() {
           <p className="mt-1 hidden text-sm font-dana text-gray-500 lg:block">
             {t("admin.flashSale.selectProductHint")}
           </p>
-          {exportError && (
-            <p className="mt-1 text-xs font-dana text-red-500">{exportError}</p>
-          )}
         </div>
         <AdminListExportActions
           disabled={exportDisabled}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { toast } from "react-toastify";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -62,7 +63,6 @@ export function AdminUsersPanel() {
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
   const [editingUserId, setEditingUserId] = useState<number | null>(null);
   const [showCreate, setShowCreate] = useState(false);
-  const [exportError, setExportError] = useState("");
   const { data: roles = [] } = useAdminRoles();
   const { data: rawUsers = [], isLoading, isError, refetch } = useAdminCatalog<MockAdminUser>(
     queryKeys.admin.users(),
@@ -146,7 +146,6 @@ export function AdminUsersPanel() {
   const exportDisabled = filteredUsers.length === 0;
 
   async function handleExportPdf() {
-    setExportError("");
     const stamp = new Date().toISOString().slice(0, 10);
     try {
       await downloadAdminTableListPdf(
@@ -158,7 +157,7 @@ export function AdminUsersPanel() {
       );
     } catch (err) {
       console.error(err);
-      setExportError(t("admin.exportProductsPdfError"));
+      toast.error(t("admin.exportProductsPdfError"));
     }
   }
 
@@ -312,9 +311,6 @@ export function AdminUsersPanel() {
             <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
               {t("admin.users")}
             </h2>
-            {exportError && (
-              <p className="mt-1 text-xs font-dana text-red-500">{exportError}</p>
-            )}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <AdminListExportActions
