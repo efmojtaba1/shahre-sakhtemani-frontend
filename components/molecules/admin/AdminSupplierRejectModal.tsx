@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Input } from "@/components/atoms/Input";
+import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ADMIN_ACTION_DANGER } from "@/lib/admin-action-button-styles";
 import { ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
@@ -15,8 +15,8 @@ interface AdminSupplierRejectModalProps {
 }
 
 /**
- * پیشنهادهای دلیل رد درخواست همکاری.
- * با datalist هم از لیست بازشونده قابل انتخاب‌اند و هم قابل تایپ دستی.
+ * پیشنهادهای دلیل رد درخواست همکاری — همان لیست بازشوندهٔ نقش در فرم ایجاد
+ * کاربر (SearchableSelect): انتخاب از لیست یا تایپ دستی.
  */
 const REASON_OPTION_KEYS = [
   "documents",
@@ -25,8 +25,6 @@ const REASON_OPTION_KEYS = [
   "license",
   "duplicate",
 ] as const;
-
-const REASON_LIST_ID = "admin-supplier-reject-reasons";
 
 /**
  * مودال دلیل رد درخواست همکاری — قبل از ارسال reject باز می‌شود
@@ -111,34 +109,22 @@ export function AdminSupplierRejectModal({
             </p>
           )}
 
-          <Input
+          <SearchableSelect
             label={t("admin.supplierRejectReasonLabel")}
+            options={REASON_OPTION_KEYS.map((key) => ({
+              id: key,
+              name: t(`admin.supplierRejectReasons.${key}`),
+            }))}
             value={reason}
-            onChange={(e) => {
-              setReason(e.target.value);
+            onChange={(name) => {
+              setReason(name);
               if (error) setError("");
             }}
             placeholder={t("admin.supplierRejectReasonPlaceholder")}
-            list={REASON_LIST_ID}
-            maxLength={500}
+            allowCustom
             error={error || undefined}
-            autoFocus
-            enterAdvancesFocus={false}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                handleConfirm();
-              }
-            }}
+            inlineError
           />
-          <datalist id={REASON_LIST_ID}>
-            {REASON_OPTION_KEYS.map((key) => (
-              <option
-                key={key}
-                value={t(`admin.supplierRejectReasons.${key}`)}
-              />
-            ))}
-          </datalist>
 
           <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
             <button
