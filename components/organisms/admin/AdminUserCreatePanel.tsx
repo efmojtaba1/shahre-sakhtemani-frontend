@@ -339,7 +339,13 @@ function AdminUserCreatePanelForm({
   // (مثلاً «customer» در لیست نقشها در برابر «user» در رکورد کاربر)، بههمین
   // دلیل مقایسه با آن قابل اعتماد نیست. هر نقشی که نیاز به مدرک دارد دکمههای
   // آپلودش را نشان میدهد — هم هنگام ایجاد و هم هنگام ویرایش.
-  const showDocumentUploads = currentDocumentSlots.length > 0;
+  /**
+   * مدیر ارشد همان صاحب فروشگاه/وبسایت است: نقشش فقط نمایشی است (بدون
+   * چورون) و مدارک هویتی (کارت ملی/شناسنامه) از او خواسته نمیشود.
+   */
+  const isSuperAdminRole = role === "super_admin";
+  const showDocumentUploads =
+    !isSuperAdminRole && currentDocumentSlots.length > 0;
   const docButtons = !showDocumentUploads
     ? []
     : currentDocumentSlots.map((slot) => ({
@@ -811,7 +817,7 @@ function AdminUserCreatePanelForm({
               {/* نقش — لیست پایین‌افتادنی در هر دو حالت (ایجاد و ویرایش)؛
                   در ویرایش هم نقش‌های تعریف‌شده انتخاب‌شدنی است و با ذخیره
                   به بک‌اند می‌رود. رکورد مدیر ارشد قابل ویرایش نیست. */}
-              {lockRole ? (
+              {lockRole || isSuperAdminRole ? (
                 <Input
                   label={t("admin.role")}
                   value={adminUserRoleLabel(isEditing ? editUser?.role ?? role : "user", t)}
@@ -831,7 +837,6 @@ function AdminUserCreatePanelForm({
                     if (fieldErrors.shop_name) clearFieldError("shop_name");
                   }}
                   required={!isEditing}
-                  disabled={isEditing && role === "super_admin"}
                 />
               )}
               {/* ایمیل در ردیف اول کنار نقش — همان چیدمان ویرایش کاربر عادی.
