@@ -5,26 +5,92 @@ import { queryKeys } from "@/lib/query/keys";
 import { queryFetch } from "@/lib/query/fetcher";
 import type { MockSupplierApplication } from "@/data/mock-panel-data";
 
+/**
+ * شکل خام پاسخ SupplierResource از بک‌اند.
+ * بک‌اند status را آبجکت و فیلدهای همکاری را جدا برمی‌گرداند؛ این لایه آن را
+ * به شکل تایپ‌شده‌ای که کامپوننت‌های پنل انتظار دارند نگاشت می‌کند.
+ */
+type AdminSupplierApiRow = {
+  id: number;
+  user?: { id?: number; name?: string; email?: string } | null;
+  full_name?: string | null;
+  shop_name?: string | null;
+  national_id?: string | null;
+  /** فروشگاه خودی پلتفرم — اطلاعاتش از تنظیمات کلی خوانده می‌شود */
+  is_platform_store?: boolean | null;
+  mobile?: string | null;
+  email?: string | null;
+  address?: string | null;
+  city?: string | null;
+  province?: string | null;
+  city_id?: number | null;
+  status?: { id?: number; label?: string } | null;
+  status_key?: string | null;
+  account_active?: boolean | null;
+  cooperation_role?: string | null;
+  cooperation_role_id?: number | null;
+  admin_note?: string | null;
+  is_on_vacation?: boolean;
+  bank_details?: {
+    bank_name?: string | null;
+    bank_account_name?: string | null;
+    card_number?: string | null;
+    iban?: string | null;
+    is_complete?: boolean;
+  };
+  wallet?: {
+    total_balance?: number;
+    withdrawable_balance?: number;
+    pending_balance?: number;
+  } | null;
+  has_document?: boolean;
+  created_at?: string | null;
+};
+
+const STATUS_MAP: Record<string, MockSupplierApplication["status"]> = {
+  pending: "pending",
+  // «نیاز به اصلاح» هم منتظر اقدام است؛ در لیست درخواست‌ها نمایش داده می‌شود.
+  need_correction: "pending",
+  approved: "approved",
+  rejected: "rejected",
+};
+
+export function mapAdminSupplierRow(
+  row: AdminSupplierApiRow
+): MockSupplierApplication {
+  return {
+    id: row.id,
+    user_id: row.user?.id ?? undefined,
+    full_name: row.full_name ?? row.user?.name ?? row.shop_name ?? "—",
+    national_id: row.national_id ?? undefined,
+    shop_name: row.shop_name ?? "—",
+    is_platform_store: row.is_platform_store ?? false,
+    status: STATUS_MAP[row.status_key ?? ""] ?? "pending",
+    account_active: row.account_active ?? undefined,
+    created_at: row.created_at ?? "",
+    mobile: row.mobile ?? undefined,
+    email: row.email ?? row.user?.email ?? undefined,
+    province: row.province ?? undefined,
+    city: row.city ?? undefined,
+    address: row.address ?? undefined,
+    cooperation_role: row.cooperation_role ?? undefined,
+    // پیش‌نمایش مدرک نیاز به هدر احراز هویت دارد؛ فعلاً فقط وجود مدرک منتقل می‌شود.
+    documents: undefined,
+  };
+}
+
 async function fetchSuppliers(): Promise<MockSupplierApplication[]> {
-  try {
-    const data = await queryFetch<{ data: MockSupplierApplication[] }>(
-      "/backend/admin/suppliers"
-    );
-    return data.data ?? [];
-  } catch {
-    return [];
-  }
+  const data = await queryFetch<{ data: AdminSupplierApiRow[] }>(
+    "/backend/admin/suppliers"
+  );
+  return (data.data ?? []).map(mapAdminSupplierRow);
 }
 
 async function fetchSupplier(id: string): Promise<MockSupplierApplication | null> {
-  try {
-    const data = await queryFetch<{ data: MockSupplierApplication }>(
-      `/backend/admin/suppliers/${id}`
-    );
-    return data.data ?? null;
-  } catch {
-    return null;
-  }
+  const data = await queryFetch<{ data: AdminSupplierApiRow }>(
+    `/backend/admin/suppliers/${id}`
+  );
+  return data.data ? mapAdminSupplierRow(data.data) : null;
 }
 
 export function useAdminSuppliers() {
@@ -91,7 +157,7 @@ export function useCreateAdminSupplier() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateAdminSupplierBody) => {
-      const data = await queryFetch<{ data: MockSupplierApplication }>(
+      const data = await queryFetch<{ data: AdminSupplierApiRow }>(
         "/backend/admin/suppliers",
         {
           method: "POST",
@@ -99,7 +165,7 @@ export function useCreateAdminSupplier() {
           body: JSON.stringify(body),
         }
       );
-      return data.data;
+      return data.data ? mapAdminSupplierRow(data.data) : null;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.suppliers() });
@@ -141,7 +207,7 @@ export function useUpdateSupplierAccountActive() {
       id: number;
       active: boolean;
     }) => {
-      const data = await queryFetch<{ data: MockSupplierApplication }>(
+      const data = await queryFetch<{ data: AdminSupplierApiRow }>(
         `/backend/admin/suppliers/${id}/account-status`,
         {
           method: "PATCH",
@@ -149,7 +215,7 @@ export function useUpdateSupplierAccountActive() {
           body: JSON.stringify({ active }),
         }
       );
-      return data.data;
+      return data.data ? mapAdminSupplierRow(data.data) : null;
     },
     onSuccess: (app) => {
       if (!app) return;

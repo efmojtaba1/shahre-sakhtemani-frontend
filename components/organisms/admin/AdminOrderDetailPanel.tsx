@@ -1099,10 +1099,9 @@ function ShipmentSupplierTab({ supplierId }: { supplierId?: number | null }) {
   const { data: app, isLoading } = useAdminSupplier(id);
   const [previewDoc, setPreviewDoc] = useState<SupplierDocument | null>(null);
 
+  // بدون مرسوله یعنی فروش خود فروشگاه؛ اطلاعات از تنظیمات کلی
   if (!supplierId) {
-    return (
-      <p className="font-dana text-gray-500">{t("admin.supplierNotFound")}</p>
-    );
+    return <StoreInfoTab />;
   }
 
   if (isLoading) {
@@ -1113,6 +1112,11 @@ function ShipmentSupplierTab({ supplierId }: { supplierId?: number | null }) {
     return (
       <p className="font-dana text-gray-500">{t("admin.supplierNotFound")}</p>
     );
+  }
+
+  // فروشگاه خودی پلتفرم: همان اطلاعات «تنظیمات کلی»، نه رکورد Supplier
+  if (app.is_platform_store) {
+    return <StoreInfoTab />;
   }
 
   const documents = app.documents ?? [];

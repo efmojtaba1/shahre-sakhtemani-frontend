@@ -538,6 +538,8 @@ export interface MockSupplierApplication {
   full_name: string;
   national_id?: string;
   shop_name: string;
+  /** فروشگاه خودی پلتفرم — تب تامین‌کننده برای آن تنظیمات کلی را نشان می‌دهد */
+  is_platform_store?: boolean;
   status: "pending" | "approved" | "rejected";
   /** وضعیت حساب پس از تأیید — فقط برای status === approved */
   account_active?: boolean;

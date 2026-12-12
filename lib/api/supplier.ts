@@ -95,6 +95,15 @@ export interface SupplierLocation {
   city_name: string | null;
 }
 
+/** اطلاعات فروشگاه تامین‌کننده — همان چیزی که در تب تامین‌کنندهٔ سفارش ادمین دیده می‌شود */
+export interface SupplierStoreInfo {
+  shop_name: string | null;
+  business_phone: string | null;
+  address: string | null;
+  mobile: string | null;
+  email: string | null;
+}
+
 export interface SupplierShippingCatalog {
   data: SupplierShippingMethod[];
   warehouse_city_id: number | null;
@@ -178,6 +187,12 @@ export const supplierApi = {
   /** کاتالوگ خواندنی روش‌های ارسال + شهر انبار فعلی */
   shippingMethods: () =>
     api.get<SupplierShippingCatalog>("/supplier/shipping-methods").then((r) => r.data),
+  /** اطلاعات فروشگاه: نام، تلفن و آدرس ثبت‌شده توسط خود تامین‌کننده */
+  storeInfo: {
+    get: () => api.get<SupplierStoreInfo>("/supplier/store-info").then((r) => r.data),
+    save: (payload: { shop_name: string; business_phone?: string | null; address?: string | null }) =>
+      api.patch("/supplier/store-info", payload),
+  },
   location: {
     get: () => api.get<SupplierLocation>("/supplier/location").then((r) => r.data),
     save: (payload: {

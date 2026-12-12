@@ -165,6 +165,79 @@ function BankCard() {
   );
 }
 
+/** اطلاعات فروشگاه — همین اطلاعات در تب تامین‌کنندهٔ سفارش ادمین دیده می‌شود */
+function StoreInfoCard() {
+  const qc = useQueryClient();
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const { data } = useQuery({
+    queryKey: ["supplier-store-info"],
+    queryFn: () => supplierApi.storeInfo.get(),
+  });
+  const save = useMutation({
+    mutationFn: (payload: { shop_name: string; business_phone: string; address: string }) =>
+      supplierApi.storeInfo.save(payload),
+    onSuccess: () => {
+      setErr(null);
+      setMsg("اطلاعات فروشگاه ذخیره شد");
+      qc.invalidateQueries({ queryKey: ["supplier-store-info"] });
+    },
+    onError: (e) => {
+      setMsg(null);
+      setErr(toApiError(e).message);
+    },
+  });
+  const inputClass =
+    "h-10 w-full rounded-xl bg-field px-3 text-sm text-ink outline-none dark:bg-zinc-800/95 dark:text-gray-200";
+
+  return (
+    <PanelCard title="اطلاعات فروشگاه">
+      <p className="mb-3 text-xs leading-5 text-ink-muted">
+        این اطلاعات در فاکتورها و در پنل ادمین (تب مشخصات تامین‌کننده) نمایش داده می‌شود.
+      </p>
+      <form
+        key={data ? "loaded" : "loading"}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          setMsg(null);
+          save.mutate({
+            shop_name: String(fd.get("shop_name") ?? "").trim(),
+            business_phone: String(fd.get("business_phone") ?? "").trim(),
+            address: String(fd.get("address") ?? "").trim(),
+          });
+        }}
+        className="space-y-2"
+      >
+        <input name="shop_name" defaultValue={data?.shop_name ?? ""} placeholder="نام فروشگاه" className={inputClass} />
+        <input
+          name="business_phone"
+          defaultValue={data?.business_phone ?? ""}
+          placeholder="تلفن فروشگاه"
+          dir="ltr"
+          className={`num ${inputClass}`}
+        />
+        <textarea
+          name="address"
+          defaultValue={data?.address ?? ""}
+          placeholder="آدرس فروشگاه"
+          rows={3}
+          className="w-full rounded-xl bg-field px-3 py-2 text-sm text-ink outline-none dark:bg-zinc-800/95 dark:text-gray-200"
+        />
+        <button
+          type="submit"
+          disabled={save.isPending}
+          className="rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-60"
+        >
+          {save.isPending ? "…" : "ذخیره اطلاعات فروشگاه"}
+        </button>
+        {msg && <p className="text-xs text-success">{msg}</p>}
+        {err && <p className="text-xs text-danger">{err}</p>}
+      </form>
+    </PanelCard>
+  );
+}
+
 /** تنظیمات فروشنده — حالت تعطیلات، روش‌های ارسال، خروجی داده */
 export default function SupplierSettingsPage() {
   const vacation = useMutation({
@@ -244,6 +317,7 @@ export default function SupplierSettingsPage() {
           )}
         </PanelCard>
 
+        <StoreInfoCard />
         <BankCard />
         <DocumentsCard />
       </div>
