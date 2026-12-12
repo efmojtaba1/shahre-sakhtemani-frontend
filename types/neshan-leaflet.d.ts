@@ -17,6 +17,12 @@ declare namespace L {
     constructor(lat: number, lng: number);
   }
 
+  /** رویداد عمومی Leaflet — کلیک نقشه latlng دارد و لایه‌های draw شده layer */
+  interface LeafletEvent {
+    layer?: Layer;
+    latlng?: LatLng;
+  }
+
   type LayerTarget = Map | FeatureGroup;
 
   class Layer {
@@ -51,7 +57,7 @@ declare namespace L {
     addLayer(layer: Layer): this;
     addControl(control: Control): this;
     remove(): void;
-    on(type: string, fn: (e: { layer?: Layer }) => void): this;
+    on(type: string, fn: (e: LeafletEvent) => void): this;
     fitBounds(bounds: unknown, options?: Record<string, unknown>): this;
     setView(center: [number, number] | LatLng, zoom: number): this;
     getZoom(): number;
@@ -80,6 +86,7 @@ declare namespace L {
   function circle(latlng: LatLng, options?: CircleOptions): Circle;
   class CircleMarker extends Layer {
     constructor(latlng: LatLng, options?: CircleOptions);
+    setLatLng(latlng: LatLng): this;
   }
   function circleMarker(latlng: LatLng, options?: CircleOptions): CircleMarker;
   function latLngBounds(latlngs: LatLng[]): { pad: (n: number) => unknown };

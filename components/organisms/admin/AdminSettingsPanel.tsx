@@ -8,6 +8,7 @@ import { MoneyInput } from "@/components/atoms/MoneyInput";
 import { Button } from "@/components/atoms/Button";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { AdminStoreLocationSection } from "./AdminStoreLocationSection";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
   PAYMENT_PROVIDER_OPTIONS,
@@ -272,6 +273,7 @@ export function AdminSettingsPanel() {
                   setForm((p) => ({ ...p, working_hours: e.target.value }))
                 }
               />
+              <AdminStoreLocationSection />
             </div>
           )}
 

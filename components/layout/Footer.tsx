@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
+import { StoreLocationMap } from "@/components/organisms/shop/StoreLocationMap";
 
 /**
  * Footer per Home.png (exact):
  * 1) «در تماس باشیم» bar — messenger icons right, phone + address left (navy bg #34328f→)
- * 2) map card + 3 map buttons (مسیریابی با نشان / سفر با گوگل‌مپ / مسیریابی با بلاد)
+ * 2) نقشه موقعیت فروشگاه + دکمه‌های مسیریابی (دسکتاپ: مسیریابی روی نقشه، موبایل: بلد/نشان/گوگل‌مپ)
  * 3) دسترسی سریع — 3 columns of links
  * 4) trust logos row (4 white cards)
  * 5) copyright + طراحی و توسعه
@@ -93,37 +94,8 @@ export function Footer() {
           </div>
         </div>
 
-        {/* ── 2) map + buttons ── */}
-        <div className="mb-8 overflow-hidden rounded-2xl">
-          <div className="relative h-64 bg-[#e8ecef] md:h-72">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/footer/neshan.webp"
-              alt="نقشه دفتر فروش"
-              className="h-full w-full object-cover"
-              loading="lazy"
-            />
-          </div>
-          <div className="grid grid-cols-3 gap-2 bg-white p-2">
-            {[
-              ["/images/footer/neshan.webp", "مسیریابی با نشان"],
-              ["/images/footer/google_map.webp", "سفر با گوگل‌مپ"],
-              ["/images/footer/balad.webp", "مسیریابی با بلاد"],
-            ].map(([icon, label]) => (
-              <a
-                key={label}
-                href="https://maps.google.com/?q=تهران"
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-center gap-2 rounded-lg bg-surface-muted py-2.5 text-[11px] font-bold text-ink-secondary transition-colors hover:bg-field"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={icon} alt="" loading="lazy" className="size-5 rounded object-contain" />
-                {label}
-              </a>
-            ))}
-          </div>
-        </div>
+        {/* ── 2) نقشه موقعیت فروشگاه + مسیریابی ── */}
+        <StoreLocationMap />
 
         {/* ── 3) دسترسی سریع — 3 columns ── */}
         <div className="mb-8">

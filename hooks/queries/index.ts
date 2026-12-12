@@ -32,4 +32,5 @@ export {
 } from "./use-admin-panel";
 export { useAdminSettings, useUpdateAdminSettings } from "./use-admin-settings";
 export { useShopSettings } from "./use-shop-settings";
+export { useStoreLocation } from "./use-store-location";
 export { useAdminAttributeValues } from "./use-admin-attribute-values";
