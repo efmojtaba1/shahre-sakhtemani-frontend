@@ -4,7 +4,8 @@ import { useEffect, useMemo } from "react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { generateBarcodeSvg } from "@/lib/generate-barcode";
-import { formatIntegerDigits } from "@/lib/i18n/format";
+import { ensureDigitsForLocale, formatIntegerDigits } from "@/lib/i18n/format";
+import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import type { PosOrder } from "@/types/pos";
 
 interface Props {
@@ -110,6 +111,10 @@ export function PosInvoicePrint({
   }
 
   const items = order.items ?? [];
+  // اگر هیچ تخفیفی (ردیفی یا کلی) نبود، ستون و بخش تخفیف اصلاً نمایش داده نمی‌شود
+  const hasDiscount =
+    (order.total_discount_amount ?? 0) > 0 ||
+    items.some((it) => (it.discount_amount ?? 0) > 0);
   const payments = order.payments ?? [];
   const receivedPayments = payments.filter((payment) => payment.amount > 0);
   const refundedPayments = payments.filter((payment) => payment.amount < 0);
@@ -162,10 +167,13 @@ export function PosInvoicePrint({
             </div>
             <div>
               <span className="text-zinc-500 dark:text-zinc-400">تاریخ: </span>
-              <span>
-                {locale === "fa" && order.created_at_jalali
-                  ? order.created_at_jalali
-                  : order.created_at}
+              <span dir="ltr" className="inline-block">
+                {ensureDigitsForLocale(
+                  locale === "fa" && order.created_at_jalali
+                    ? order.created_at_jalali
+                    : order.created_at,
+                  locale
+                )}
               </span>
             </div>
             <div>
@@ -191,9 +199,17 @@ export function PosInvoicePrint({
               <div>
                 نام: {order.sold_to?.name ?? t("admin.posGuestCustomer")}
               </div>
-              <div>تلفن: {order.sold_to?.phone ?? "—"}</div>
+              <div>
+                تلفن:{" "}
+                {order.sold_to?.phone
+                  ? formatMobileForDisplay(order.sold_to.phone, locale)
+                  : "—"}
+              </div>
               {order.sold_to?.national_code ? (
-                <div>کد ملی: {order.sold_to.national_code}</div>
+                <div>
+                  کد ملی:{" "}
+                  {ensureDigitsForLocale(order.sold_to.national_code, locale)}
+                </div>
               ) : null}
             </div>
           </div>
@@ -204,10 +220,14 @@ export function PosInvoicePrint({
               <tr className="border-b border-zinc-300 dark:border-zinc-600">
                 <th className="py-1.5 text-start font-bold">کالا</th>
                 <th className="py-1.5 text-center font-bold">تعداد</th>
-                <th className="py-1.5 text-end font-bold">قیمت واحد</th>
-                <th className="py-1.5 text-end font-bold">تخفیف</th>
+                <th className="py-1.5 text-end font-bold">فی</th>
+                {hasDiscount ? (
+                  <th className="py-1.5 text-end font-bold">
+                    {t("admin.posDiscount")}
+                  </th>
+                ) : null}
                 <th className="py-1.5 text-end font-bold">
-                  {t("admin.posRowTotal")}
+                  {t("admin.posTotal")}
                 </th>
               </tr>
             </thead>
@@ -231,11 +251,13 @@ export function PosInvoicePrint({
                   <td className="py-1.5 text-end tabular-nums">
                     {formatMoneyNoUnit(it.unit_price)}
                   </td>
-                  <td className="py-1.5 text-end tabular-nums text-rose-600">
-                    {it.discount_amount
-                      ? formatMoneyNoUnit(it.discount_amount)
-                      : "—"}
-                  </td>
+                  {hasDiscount ? (
+                    <td className="py-1.5 text-end tabular-nums text-rose-600">
+                      {it.discount_amount
+                        ? formatMoneyNoUnit(it.discount_amount)
+                        : "—"}
+                    </td>
+                  ) : null}
                   <td className="py-1.5 text-end font-bold tabular-nums">
                     {formatMoneyNoUnit(it.total_price)}
                   </td>
@@ -252,16 +274,18 @@ export function PosInvoicePrint({
                 {formatMoney(order.total_items_amount)}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-zinc-500 dark:text-zinc-400">تخفیف</span>
-              <span
-                className={`tabular-nums ${order.total_discount_amount ? "text-rose-600" : ""}`}
-              >
-                {order.total_discount_amount
-                  ? formatMoney(order.total_discount_amount)
-                  : formatMoney(0)}
-              </span>
-            </div>
+            {hasDiscount ? (
+              <div className="flex justify-between">
+                <span className="text-zinc-500 dark:text-zinc-400">تخفیف</span>
+                <span
+                  className={`tabular-nums ${order.total_discount_amount ? "text-rose-600" : ""}`}
+                >
+                  {order.total_discount_amount
+                    ? formatMoney(order.total_discount_amount)
+                    : formatMoney(0)}
+                </span>
+              </div>
+            ) : null}
             <div className="flex justify-between">
               <span className="text-zinc-500 dark:text-zinc-400">
                 مالیات ({order.tax_rate ?? 0}٪)
