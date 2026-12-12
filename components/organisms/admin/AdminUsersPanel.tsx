@@ -196,9 +196,11 @@ export function AdminUsersPanel() {
       key: "email",
       header: t("admin.email"),
       align: "left" as const,
-      className: "hidden lg:table-cell",
+      // سقف عرض ستون: ایمیل بلند ستون را پهن نمی‌کند و ستون عملیات (دکمه‌ها)
+      // را از لبهٔ پنل بیرون نمی‌زند؛ متن هم تک‌خطی با «…» کوتاه می‌شود.
+      className: "hidden lg:table-cell max-w-[9rem]",
       render: (r: MockAdminUser) => (
-        <span dir="ltr" className="inline-block">
+        <span dir="ltr" className="block truncate" title={r.email}>
           {r.email}
         </span>
       ),
