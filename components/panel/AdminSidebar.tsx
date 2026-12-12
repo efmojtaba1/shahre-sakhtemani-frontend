@@ -10,6 +10,12 @@ import {
   isAdminNavActive,
   type NavItem,
 } from "@/config/admin-nav";
+import {
+  SUPPLIER_NAV_GROUPS,
+  SUPPLIER_STANDALONE_NAV,
+  findActiveSupplierGroupId,
+  isSupplierNavActive,
+} from "@/config/supplier-nav";
 import { useTheme } from "@/hooks/useTheme";
 import { api, clearAuth } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
@@ -50,7 +56,17 @@ function NavLink({
 
 function NavContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const activeGroupId = findActiveGroupId(pathname);
+  // پنل تامین‌کننده همان شل ادمین است اما ناوبری دامنه‌دار خودش را دارد؛
+  // هیچ لینک سراسری ادمین نباید در سایدبار فروشنده دیده شود.
+  const isSupplierArea = pathname.startsWith("/supplier");
+  const standaloneNav = isSupplierArea
+    ? SUPPLIER_STANDALONE_NAV
+    : ADMIN_STANDALONE_NAV;
+  const navGroups = isSupplierArea ? SUPPLIER_NAV_GROUPS : ADMIN_NAV_GROUPS;
+  const isNavActive = isSupplierArea ? isSupplierNavActive : isAdminNavActive;
+  const activeGroupId = isSupplierArea
+    ? findActiveSupplierGroupId(pathname)
+    : findActiveGroupId(pathname);
   // گروه فعال خودکار باز می‌ماند — همگام‌سازی در فاز رندر (جایگزین effect قبلی)
   const [openGroupId, setOpenGroupId] = useState<string | null>(activeGroupId);
   const [prevNavSync, setPrevNavSync] = useState({ pathname, activeGroupId });
@@ -85,16 +101,16 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
       ref={navRef}
       className="admin-sidebar-nav min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden overscroll-contain"
     >
-      {ADMIN_STANDALONE_NAV.map((item) => (
+      {standaloneNav.map((item) => (
         <NavLink
           key={item.href}
           item={item}
-          active={isAdminNavActive(pathname, item.href)}
+          active={isNavActive(pathname, item.href)}
           onNavigate={onNavigate}
         />
       ))}
 
-      {ADMIN_NAV_GROUPS.map((group) => {
+      {navGroups.map((group) => {
         const isOpen = openGroupId === group.id;
         const isActiveGroup = activeGroupId === group.id;
         return (
@@ -139,7 +155,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
                 <NavLink
                   key={item.href}
                   item={item}
-                  active={isAdminNavActive(pathname, item.href)}
+                  active={isNavActive(pathname, item.href)}
                   onNavigate={onNavigate}
                 />
               ))}
@@ -156,6 +172,8 @@ const SHELL =
 
 export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const brandHref = pathname.startsWith("/supplier") ? "/supplier" : "/admin";
   const { dark, toggle } = useTheme();
 
   return (
@@ -167,7 +185,7 @@ export function AdminSidebar({ title = "پنل مدیریت" }: { title?: string
         )}
       >
         <Link
-          href="/admin"
+          href={brandHref}
           className="mb-3 flex shrink-0 items-center gap-2 px-2"
         >
           <span aria-hidden className="text-xl">🏗️</span>

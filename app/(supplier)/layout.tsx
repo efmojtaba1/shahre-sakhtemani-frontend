@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SupplierAccessGuard } from "@/components/panel/SupplierAccessGuard";
 
 /** پنل تأمین‌کننده خصوصی است و نباید ایندکس شود */
 export const metadata: Metadata = {
@@ -6,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function SupplierLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <SupplierAccessGuard>{children}</SupplierAccessGuard>;
 }
