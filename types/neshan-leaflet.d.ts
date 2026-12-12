@@ -54,6 +54,7 @@ declare namespace L {
     on(type: string, fn: (e: { layer?: Layer }) => void): this;
     fitBounds(bounds: unknown, options?: Record<string, unknown>): this;
     setView(center: [number, number] | LatLng, zoom: number): this;
+    getZoom(): number;
   }
 
   namespace Control {
@@ -77,5 +78,9 @@ declare namespace L {
   ): Polygon;
   function polyline(latlngs: LatLng[], options?: PathOptions): Polyline;
   function circle(latlng: LatLng, options?: CircleOptions): Circle;
+  class CircleMarker extends Layer {
+    constructor(latlng: LatLng, options?: CircleOptions);
+  }
+  function circleMarker(latlng: LatLng, options?: CircleOptions): CircleMarker;
   function latLngBounds(latlngs: LatLng[]): { pad: (n: number) => unknown };
 }

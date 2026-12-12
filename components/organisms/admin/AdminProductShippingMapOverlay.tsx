@@ -25,6 +25,33 @@ const LEAFLET_DRAW_JS =
 const DEFAULT_CENTER = { lat: 35.6892, lng: 51.389 };
 const ZONE_COLOR = "#ea580c";
 const ROUTE_COLOR = "#2563eb";
+const LOCATION_COLOR = "#0ea5e9";
+
+/** آیکون موقعیت فعلی (SVG کاربر) */
+function CurrentLocationIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M0 0h24v24H0z" fill="none" />
+      <path
+        fill="currentColor"
+        d="M12 8.25a3.75 3.75 0 1 0 0 7.5a3.75 3.75 0 0 0 0-7.5"
+      />
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        d="M12 1.25a.75.75 0 0 1 .75.75v1.282a8.75 8.75 0 0 1 7.968 7.968H22a.75.75 0 0 1 0 1.5h-1.282a8.75 8.75 0 0 1-7.968 7.968V22a.75.75 0 0 1-1.5 0v-1.282a8.75 8.75 0 0 1-7.968-7.968H2a.75.75 0 0 1 0-1.5h1.282a8.75 8.75 0 0 1 7.968-7.968V2a.75.75 0 0 1 .75-.75M4.75 12a7.25 7.25 0 1 0 14.5 0a7.25 7.25 0 0 0-14.5 0"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
+}
 
 interface NeshanMapConfig {
   webKey: string;
@@ -125,11 +152,14 @@ export function AdminProductShippingMapOverlay({
   const mapRef = useRef<L.Map | null>(null);
   const drawnItemsRef = useRef<L.FeatureGroup | null>(null);
   const routeLayerRef = useRef<L.Polyline | null>(null);
+  const locationLayersRef = useRef<L.Layer[]>([]);
   const [mapConfig, setMapConfig] = useState<NeshanMapConfig | null>(null);
   const [configLoading, setConfigLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [zoneError, setZoneError] = useState<string | null>(null);
   const [routeSummary, setRouteSummary] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -334,9 +364,11 @@ export function AdminProductShippingMapOverlay({
     return () => {
       cancelled = true;
       clearRouteLayer();
+      locationLayersRef.current = [];
       mapRef.current?.remove();
       mapRef.current = null;
       drawnItemsRef.current = null;
+      setLocating(false);
       setReady(false);
     };
   }, [
@@ -371,6 +403,53 @@ export function AdminProductShippingMapOverlay({
     setZoneError(null);
   }
 
+  function handleLocate() {
+    if (!navigator.geolocation) {
+      setLocationError(t("admin.catalog.mapLocationUnsupported"));
+      return;
+    }
+    setLocating(true);
+    setLocationError(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocating(false);
+        const map = mapRef.current;
+        if (!map) return;
+        const latlng = L.latLng(
+          position.coords.latitude,
+          position.coords.longitude
+        );
+        locationLayersRef.current.forEach((layer) => layer.remove());
+        locationLayersRef.current = [
+          L.circle(latlng, {
+            radius: Math.max(position.coords.accuracy, 20),
+            color: LOCATION_COLOR,
+            weight: 1,
+            fillColor: LOCATION_COLOR,
+            fillOpacity: 0.1,
+          }).addTo(map),
+          L.circleMarker(latlng, {
+            radius: 7,
+            color: "#ffffff",
+            weight: 3,
+            fillColor: LOCATION_COLOR,
+            fillOpacity: 1,
+          }).addTo(map),
+        ];
+        map.setView(latlng, Math.max(map.getZoom(), 16));
+      },
+      (error) => {
+        setLocating(false);
+        setLocationError(
+          error.code === error.PERMISSION_DENIED
+            ? t("admin.catalog.mapLocationDenied")
+            : t("admin.catalog.mapLocationError")
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 }
+    );
+  }
+
   const serviceHint =
     mapConfig && !mapConfig.hasServiceKey
       ? t("admin.catalog.mapServiceKeyMissing")
@@ -394,6 +473,11 @@ export function AdminProductShippingMapOverlay({
           {routeSummary && (
             <p className="mt-1 text-xs font-dana text-blue-600 dark:text-blue-300">
               {routeSummary}
+            </p>
+          )}
+          {locationError && (
+            <p className="mt-1 text-xs font-dana text-red-500">
+              {locationError}
             </p>
           )}
           {serviceHint && (
@@ -431,13 +515,30 @@ export function AdminProductShippingMapOverlay({
           <AdminLoadingState />
         </p>
       ) : (
-        <div
-          ref={(node) => {
-            mapHostRef.current = node;
-            setMapHost(node);
-          }}
-          className="min-h-[280px] flex-1 w-full"
-        />
+        <div className="relative min-h-[280px] w-full flex-1">
+          <div
+            ref={(node) => {
+              mapHostRef.current = node;
+              setMapHost(node);
+            }}
+            className="absolute inset-0"
+          />
+          <button
+            type="button"
+            onClick={handleLocate}
+            disabled={!ready || locating}
+            title={
+              locating
+                ? t("admin.catalog.mapLocating")
+                : t("admin.catalog.mapLocateMe")
+            }
+            aria-label={t("admin.catalog.mapLocateMe")}
+            aria-busy={locating}
+            className="absolute right-3 top-3 z-[1000] flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-lg text-zinc-700 shadow-md transition hover:bg-orange-50 hover:text-orange-500 disabled:cursor-default disabled:opacity-50 dark:border-white/15 dark:bg-zinc-800 dark:text-gray-200 dark:hover:bg-zinc-700"
+          >
+            <CurrentLocationIcon className={locating ? "animate-pulse" : ""} />
+          </button>
+        </div>
       )}
 
       {zoneError && (
