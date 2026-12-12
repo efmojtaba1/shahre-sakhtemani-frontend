@@ -160,6 +160,7 @@ export function AdminProductShippingMapOverlay({
   const [routeSummary, setRouteSummary] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [locationAccuracy, setLocationAccuracy] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -369,6 +370,7 @@ export function AdminProductShippingMapOverlay({
       mapRef.current = null;
       drawnItemsRef.current = null;
       setLocating(false);
+      setLocationAccuracy(null);
       setReady(false);
     };
   }, [
@@ -410,11 +412,13 @@ export function AdminProductShippingMapOverlay({
     }
     setLocating(true);
     setLocationError(null);
+    setLocationAccuracy(null);
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLocating(false);
         const map = mapRef.current;
         if (!map) return;
+        const accuracy = Math.max(position.coords.accuracy, 0);
         const latlng = L.latLng(
           position.coords.latitude,
           position.coords.longitude
@@ -422,7 +426,7 @@ export function AdminProductShippingMapOverlay({
         locationLayersRef.current.forEach((layer) => layer.remove());
         locationLayersRef.current = [
           L.circle(latlng, {
-            radius: Math.max(position.coords.accuracy, 20),
+            radius: Math.max(accuracy, 20),
             color: LOCATION_COLOR,
             weight: 1,
             fillColor: LOCATION_COLOR,
@@ -436,7 +440,11 @@ export function AdminProductShippingMapOverlay({
             fillOpacity: 1,
           }).addTo(map),
         ];
-        map.setView(latlng, Math.max(map.getZoom(), 16));
+        setLocationAccuracy(accuracy);
+        // زوم بر اساس دقت: موقعیت تقریبی را نباید روی یک خیابان بزرگنمایی کرد
+        const zoom =
+          accuracy <= 100 ? 16 : accuracy <= 500 ? 14 : accuracy <= 2000 ? 12 : 10;
+        map.setView(latlng, zoom);
       },
       (error) => {
         setLocating(false);
@@ -446,7 +454,7 @@ export function AdminProductShippingMapOverlay({
             : t("admin.catalog.mapLocationError")
         );
       },
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 }
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 }
     );
   }
 
@@ -478,6 +486,23 @@ export function AdminProductShippingMapOverlay({
           {locationError && (
             <p className="mt-1 text-xs font-dana text-red-500">
               {locationError}
+            </p>
+          )}
+          {locationAccuracy !== null && !locationError && (
+            <p
+              className={`mt-1 text-xs font-dana ${
+                locationAccuracy > 500
+                  ? "text-amber-700 dark:text-amber-300"
+                  : "text-sky-600 dark:text-sky-300"
+              }`}
+            >
+              {locationAccuracy > 500
+                ? t("admin.catalog.mapLocationLowAccuracy", {
+                    m: Math.round(locationAccuracy),
+                  })
+                : t("admin.catalog.mapLocationAccuracy", {
+                    m: Math.round(locationAccuracy),
+                  })}
             </p>
           )}
           {serviceHint && (

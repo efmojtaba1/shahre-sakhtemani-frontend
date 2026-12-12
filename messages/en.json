@@ -1082,6 +1082,8 @@
       "mapLocationDenied": "Location permission was denied",
       "mapLocationError": "Could not get your location",
       "mapLocationUnsupported": "This browser does not support geolocation",
+      "mapLocationAccuracy": "Your location was placed (accuracy ~{m} m)",
+      "mapLocationLowAccuracy": "Approximate location (accuracy ~{m} m) — check your VPN or system location settings",
       "mapZoneCircleSummary": "Circle — {km} km radius",
       "mapZonePolygonSummary": "Polygon — {count} points",
       "mapZoneSet": "Map area saved",
