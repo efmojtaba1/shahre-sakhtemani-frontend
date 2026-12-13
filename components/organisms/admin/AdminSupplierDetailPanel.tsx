@@ -25,6 +25,7 @@ import {
 import { toast } from "react-toastify";
 import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDocumentPreviewModal";
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
+import { AdminSupplierEditPanel } from "@/components/organisms/admin/AdminSupplierEditPanel";
 import { AdminSupplierRejectModal } from "@/components/molecules/admin/AdminSupplierRejectModal";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { normalizeAmountDigits, toPersianDigits } from "@/lib/i18n/format";
@@ -118,12 +119,24 @@ export function AdminSupplierDetailPanel({
   const updateAccount = useUpdateSupplierAccountActive();
   const [previewDoc, setPreviewDoc] = useState<SupplierDocument | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
+  /** فرم ویرایش اطلاعات همکار (جایگزین همین صفحه می‌شود) */
+  const [editing, setEditing] = useState(false);
 
   // خطای mutation را به‌جای سکوت به کاربر نشان بده (پیام خود سرور)
   const showActionError = (err: unknown) =>
     toast.error(
       mutationErrorMessage(err, t("common.error"), t("admin.requestTimeout"))
     );
+
+  if (editing) {
+    return (
+      <AdminSupplierEditPanel
+        supplierId={Number(supplierId)}
+        onBack={() => setEditing(false)}
+        onSaved={() => setEditing(false)}
+      />
+    );
+  }
 
   if (isLoading) {
     return <AdminLoadingState />;
@@ -172,6 +185,16 @@ export function AdminSupplierDetailPanel({
    * دکمهٔ فعال/غیرفعال کردن حساب همکار — کنار دکمهٔ بازگشت در هدر صفحه
    * (در RTL سمت راست آن)، نه در هدر پنل کنار بج وضعیت.
    */
+  const editAction = partnerView ? (
+    <button
+      type="button"
+      onClick={() => setEditing(true)}
+      className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center hover:bg-orange-300/20`}
+    >
+      {t("common.edit")}
+    </button>
+  ) : undefined;
+
   const accountAction =
     app.status === "approved" ? (
       <button
@@ -209,7 +232,12 @@ export function AdminSupplierDetailPanel({
           backLabel={t("common.back")}
           titleLabel={pageTitle}
           backHref={backHref}
-          action={accountAction}
+          action={
+            <>
+              {accountAction}
+              {editAction}
+            </>
+          }
         />
       </div>
 
