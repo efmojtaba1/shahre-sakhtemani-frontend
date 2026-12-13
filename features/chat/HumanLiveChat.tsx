@@ -174,7 +174,16 @@ export function HumanLiveChat() {
     <>
       {/* آیکون یکتای پشتیبانی — منوی: چت هوشمند / چت زنده / تماس */}
       <button
-        onClick={() => setMenuOpen((v) => !v)}
+        onClick={() => {
+          // اگر پنل چت باز است، ضربدر باید خود پنل را ببندد؛
+          // قبلاً فقط منو toggle می‌شد و پنل باز می‌ماند.
+          if (open) {
+            setOpen(false);
+            setMenuOpen(false);
+            return;
+          }
+          setMenuOpen((v) => !v);
+        }}
         aria-label="پشتیبانی"
         className={cn(
           "fixed bottom-24 left-5 z-50 flex size-14 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-overlay)] transition-transform hover:scale-105 md:bottom-8",
