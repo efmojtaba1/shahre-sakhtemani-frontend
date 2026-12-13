@@ -2079,13 +2079,6 @@ export function AdminProductForm({
                     </span>
                   </button>
                 </div>
-                {shippingScope === "map" &&
-                  isValidShippingMapZone(shippingMapZone) && (
-                    <p className="shrink-0 text-sm font-dana text-emerald-600 dark:text-emerald-400">
-                      {t("admin.catalog.mapZoneSet")}:{" "}
-                      {formatShippingMapZoneSummary(shippingMapZone, t)}
-                    </p>
-                  )}
               </div>
               <TabNavButtons current={5} onGo={setActiveTab} locale={locale} />
             </div>
@@ -2322,6 +2315,9 @@ export function AdminProductForm({
               setShippingMapZone(zone);
               setShippingScope("map");
               setMapPickerOpen(false);
+              appToast.success(
+                `${t("admin.catalog.mapZoneSet")}: ${formatShippingMapZoneSummary(zone, t)}`
+              );
             }}
           />
         )}
