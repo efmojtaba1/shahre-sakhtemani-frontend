@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 export type AdminSupplierListKind = "pending-requests" | "approved-partners";
 import { useUpdateSupplierAccountActive } from "@/hooks/queries/use-admin-suppliers";
@@ -87,8 +88,13 @@ export function AdminSupplierTableActions({
               if (stopRowClick) e.stopPropagation();
               onEdit();
             }}
-            className={`${ADMIN_ACTION_NEUTRAL} ${buttonGrow} ${buttonMobileClass}`}
+            className={`${ADMIN_ACTION_NEUTRAL} ${buttonGrow} ${buttonMobileClass} gap-1`}
           >
+            {/* آیکون ویرایش مثل دکمهٔ ویرایش فرم کاربران */}
+            <Icon
+              name="pencil-square"
+              className="h-4 w-4 shrink-0 max-lg:h-3.5 max-lg:w-3.5"
+            />
             {t("common.edit")}
           </button>
         )}
