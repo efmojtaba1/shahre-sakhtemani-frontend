@@ -996,14 +996,13 @@ export function AdminPosPanel() {
   }, [customer.phone, walkInCustomer, selectedCustomerId]);
 
   // ── شناسایی مشتری ثبت‌شدهٔ سایت از روی شمارهٔ موبایل مشتری گذری ──
-  // اگر برای مشتری گذری نامی وارد شده باشد و شمارهٔ موبایل کاملِ واردشده متعلق به
-  // کاربر ثبت‌نام‌شدهٔ سایت باشد، با خروج از فیلد موبایل اطلاعات همان مشتری درج و
-  // توست موفقیت نمایش داده می‌شود (فوکوسِ کاربر جابه‌جا نمی‌شود).
+  // با خروج از فیلد موبایل، اگر شمارهٔ کاملِ واردشده متعلق به کاربر
+  // ثبت‌نام‌شدهٔ سایت باشد، اطلاعات همان مشتری درج و توست موفقیت نمایش داده
+  // می‌شود (فوکوسِ کاربر جابه‌جا نمی‌شود). مهم نیست فیلد نام خالی باشد یا
+  // برچسب «مشتری گذری» — شماره معتبر برچسب گذری را با نام واقعی جایگزین می‌کند.
   const handleCustomerPhoneBlur = () => {
     if (!walkInCustomer) return;
     if (createSale.isPending || updateSale.isPending || createProforma.isPending) return;
-    const name = customer.name.trim();
-    if (!name || name === guestCustomerLabel) return;
     const phone = customer.phone.trim();
     if (!isValidIranMobile(phone)) return;
     void queryClient
