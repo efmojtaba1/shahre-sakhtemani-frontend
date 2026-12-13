@@ -384,7 +384,7 @@ export function AdminUserDetailPanel({
               readOnly
               value={displayValue(user.street_address)}
               className={`${READONLY_TEXTAREA_CLASS} ${
-                hasDocumentActions ? "" : "min-h-14 flex-1 resize-none"
+                hasDocumentActions ? "" : "admin-user-detail-address min-h-14 flex-1 resize-none"
               }`}
             />
           </div>
