@@ -220,12 +220,12 @@ export function AdminSupplierDetailPanel({
           <h2 className="min-w-0 font-dana-demibold text-lg text-zinc-700 dark:text-white">
             {app.full_name}{" "}
             <span className="text-sm font-dana text-gray-500 dark:text-gray-400">
-              (
+              ({" "}
               {requestDateParts[0]}
               <span dir="ltr" className="inline-block tabular-nums">
                 {requestDate}
               </span>
-              {requestDateParts[1]})
+              {requestDateParts[1]}{" "})
             </span>
           </h2>
 

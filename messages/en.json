@@ -1310,7 +1310,7 @@
     },
     "reviewSupplierApplication": "Review partnership request",
     "viewPartnerInfo": "View partner details",
-    "supplierRequestDate": "Request date {date}",
+    "supplierRequestDate": "Request date: {date}",
     "requestDate": "Request date",
     "supplierRejectTitle": "Reject partnership request",
     "supplierRejectFor": "Applicant",

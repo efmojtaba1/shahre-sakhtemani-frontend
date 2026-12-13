@@ -1310,7 +1310,7 @@
     },
     "reviewSupplierApplication": "بررسی درخواست همکاری",
     "viewPartnerInfo": "مشاهده اطلاعات همکاران",
-    "supplierRequestDate": "تاریخ درخواست {date}",
+    "supplierRequestDate": "تاریخ درخواست: {date}",
     "requestDate": "تاریخ درخواست",
     "supplierRejectTitle": "رد درخواست همکاری",
     "supplierRejectFor": "متقاضی",

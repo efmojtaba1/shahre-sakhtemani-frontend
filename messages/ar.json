@@ -1177,7 +1177,7 @@
     },
     "reviewSupplierApplication": "مراجعة طلب الشراكة",
     "viewPartnerInfo": "عرض معلومات الشركاء",
-    "supplierRequestDate": "تاريخ الطلب {date}",
+    "supplierRequestDate": "تاريخ الطلب: {date}",
     "requestDate": "تاريخ الطلب",
     "supplierRejectTitle": "رفض طلب الشراكة",
     "supplierRejectFor": "مقدم الطلب",
