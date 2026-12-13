@@ -8,6 +8,7 @@ import { messagingApi, type MessagingMessage } from "@/lib/api/messaging";
 import { useRtlTextField } from "@/hooks/use-rtl-text-field";
 import { MessengerAvatar } from "@/components/molecules/admin/MessengerAvatar";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { toPersianDigits } from "@/lib/i18n/format";
 
 interface ChatUser {
@@ -304,9 +305,13 @@ export function AdminChatsPanel() {
                 className="messaging-thread no-scrollbar flex-1 space-y-1.5 overflow-y-auto p-4"
               >
                 {bubbles.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-ink-muted">
-                    {threadLoading ? "در حال بارگذاری…" : threadError ? "دریافت پیام‌ها ناموفق بود." : "این مکالمه پیامی ندارد."}
-                  </p>
+                  threadLoading ? (
+                    <AdminLoadingState variant="dots" className="h-full" />
+                  ) : (
+                    <p className="py-8 text-center text-xs text-ink-muted">
+                      {threadError ? "دریافت پیام‌ها ناموفق بود." : "این مکالمه پیامی ندارد."}
+                    </p>
+                  )
                 ) : (
                   bubbles.map((b) => (
                     <div key={b.key} className={`flex ${b.out ? "justify-end" : "justify-start"}`}>
