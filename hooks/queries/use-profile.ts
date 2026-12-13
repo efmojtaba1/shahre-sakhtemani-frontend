@@ -5,8 +5,13 @@ import { queryKeys } from "@/lib/query/keys";
 import { queryFetch } from "@/lib/query/fetcher";
 
 export interface UserProfile {
-  name: string;
-  last_name?: string;
+  /** نام کوچک — UserResource بک‌اند فیلد name ندارد و first_name/last_name می‌فرستد */
+  first_name?: string | null;
+  name?: string;
+  last_name?: string | null;
+  /** false = نام/نام‌خانوادگی ناقص → فرم تکمیل پروفایل */
+  profile_completed?: boolean;
+  permissions?: { can_edit_identity?: boolean };
   national_id?: string;
   email: string | null;
   mobile: string | null;
@@ -31,11 +36,12 @@ async function fetchProfile(): Promise<UserProfile> {
   return profile;
 }
 
-export function useProfile() {
+export function useProfile(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.user.profile(),
     queryFn: fetchProfile,
     staleTime: 60 * 1000,
+    enabled: options?.enabled,
   });
 }
 
@@ -80,6 +86,28 @@ export function useUpdateProfile() {
             : prev.postal_code,
         };
       });
+      qc.invalidateQueries({ queryKey: queryKeys.auth.me() });
+    },
+  });
+}
+
+/**
+ * تکمیل اجباری پروفایل (نام و نام‌خانوادگی) پس از ورود.
+ * ایمیل/موبایل از این مسیر تغییر نمی‌کنند؛ فقط نام‌ها.
+ */
+export function useCompleteProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { first_name: string; last_name: string }) => {
+      const res = await queryFetch<{ user?: UserProfile; message?: string }>(
+        "/backend/user/profile/complete",
+        { method: "POST", body: JSON.stringify(body) }
+      );
+      if (!res.user) throw new Error(res.message ?? "PROFILE_COMPLETE_FAILED");
+      return res.user;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.user.profile() });
       qc.invalidateQueries({ queryKey: queryKeys.auth.me() });
     },
   });

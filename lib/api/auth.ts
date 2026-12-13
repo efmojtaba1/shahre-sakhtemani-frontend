@@ -26,6 +26,11 @@ export interface AppUser {
   id: number;
   name: string;
   family?: string;
+  /** UserResource بک‌اند */
+  first_name?: string | null;
+  last_name?: string | null;
+  /** false = نام و نام‌خانوادگی ناقص → فرم تکمیل پروفایل اجباری */
+  profile_completed?: boolean;
   phone?: string;
   email?: string;
 }

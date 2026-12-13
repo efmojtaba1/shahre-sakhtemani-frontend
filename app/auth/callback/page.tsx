@@ -3,6 +3,8 @@
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { markAuthed } from "@/lib/api/client";
+import { resolveClientPostLoginPath } from "@/lib/auth/post-login-redirect-client";
+import { getQueryClient } from "@/lib/query/client";
 
 /**
  * بازگشت از OAuth گوگل.
@@ -22,18 +24,16 @@ function CallbackInner() {
       window.history.replaceState(null, "", window.location.pathname);
     }
     markAuthed();
+    getQueryClient().clear();
     const stored =
       typeof window !== "undefined"
         ? sessionStorage.getItem("login_redirect")
         : null;
-    const target =
-      stored && stored.startsWith("/") && !stored.startsWith("//")
-        ? stored
-        : "/";
     if (typeof window !== "undefined") {
       sessionStorage.removeItem("login_redirect");
     }
-    router.replace(target);
+    // اگر نام/نام‌خانوادگی ناقص باشد (مثلاً نام تک‌کلمه‌ای گوگل) اول فرم تکمیل
+    void resolveClientPostLoginPath(stored).then((target) => router.replace(target));
   }, [oauthError, router]);
 
   const error = oauthError

@@ -3,7 +3,10 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthSheet, Field, PrimaryButton, GhostButton, OtpInput, Countdown, TermsNote, GoogleIcon } from "@/components/auth/AuthKit";
-import { authApi } from "@/lib/api/auth";
+import { authApi, type AuthResult } from "@/lib/api/auth";
+import { resolvePostLoginPath } from "@/lib/auth/post-login-redirect";
+import { resolveClientPostLoginPath } from "@/lib/auth/post-login-redirect-client";
+import { getQueryClient } from "@/lib/query/client";
 import { markAuthed, toApiError } from "@/lib/api/client";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
@@ -136,8 +139,10 @@ function LoginPageInner() {
     }
     return "/";
   };
-  const done = () => {
+  const done = (res?: AuthResult) => {
     markAuthed();
+    // کش پروفایل/سفارش کاربر قبلی نباید به کاربر تازه‌وارد نشت کند
+    getQueryClient().clear();
     // شمارهٔ این دستگاه را برای ورود بعدی با passkey نگه دار (allowCredentials path → بدون پنجرهٔ انتخاب)
     if (typeof window !== "undefined" && phone.trim()) {
       try {
@@ -150,7 +155,13 @@ function LoginPageInner() {
     if (typeof window !== "undefined") {
       sessionStorage.removeItem("login_redirect");
     }
-    router.push(target);
+    // اگر نام/نام‌خانوادگی ناقص است، اول فرم تکمیل پروفایل (با حفظ مقصد).
+    // پاسخ passkey کاربر را ندارد → تصمیم با خواندن پروفایل گرفته می‌شود.
+    if (res?.user) {
+      router.push(resolvePostLoginPath(res.user, { requestedRedirect: target }));
+      return;
+    }
+    void resolveClientPostLoginPath(target).then((path) => router.push(path));
   };
 
   // شمارهٔ ذخیره‌شدهٔ همین دستگاه — پیش‌پر کردن فیلد تا ورود passkey بدون پنجرهٔ انتخاب باشد
@@ -181,8 +192,8 @@ function LoginPageInner() {
     setError(null);
     try {
       // real API: POST /auth/login-email (mobile is OTP-only)
-      await authApi.loginWithEmail({ email, password });
-      done();
+      const res = await authApi.loginWithEmail({ email, password });
+      done(res);
     } catch (e) {
       setError(toApiError(e).message);
     } finally {
@@ -226,8 +237,8 @@ function LoginPageInner() {
     setError(null);
     try {
       // real API: POST /auth/verify-otp — backend wants { token, code }
-      await authApi.verifyOtp({ token: otpToken, code: otp });
-      done();
+      const res = await authApi.verifyOtp({ token: otpToken, code: otp });
+      done(res);
     } catch (e) {
       setError(toApiError(e).message);
     } finally {

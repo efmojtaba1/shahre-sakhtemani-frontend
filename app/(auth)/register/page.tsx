@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AuthSheet, Field, PrimaryButton, GhostButton, OtpInput, Countdown, TermsNote, GoogleIcon } from "@/components/auth/AuthKit";
 import { authApi } from "@/lib/api/auth";
 import { markAuthed, toApiError } from "@/lib/api/client";
+import { getQueryClient } from "@/lib/query/client";
 import { usePasskey } from "@/features/auth/passkey/usePasskey";
 import { LOADER_RING_CLASS } from "@/lib/loading-indicator";
 import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
@@ -70,6 +71,8 @@ function RegisterPageInner() {
 
   const done = () => {
     markAuthed();
+    // کش پروفایل/سفارش کاربر قبلی نباید به کاربر تازه‌وارد نشت کند
+    getQueryClient().clear();
     sessionStorage.removeItem("city_pending_registration");
     // مقصد بعد از ثبت‌نام: ?redirect= از صفحه ورود (فقط مسیر داخلی)
     const red = params.get("redirect");

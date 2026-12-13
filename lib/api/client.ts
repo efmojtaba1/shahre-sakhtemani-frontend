@@ -1,4 +1,5 @@
 import axios, { AxiosError } from "axios";
+import { PROFILE_COMPLETION_PATH } from "@/lib/auth/post-login-redirect";
 
 /**
  * API client for the Laravel backend (ShahreSakhtemani).
@@ -59,6 +60,21 @@ api.interceptors.response.use(
   (error: AxiosError) => {
     if (error.response?.status === 401 && typeof window !== "undefined") {
       clearAuth();
+    }
+    // پروفایل ناقص: بک‌اند روی عملیات نیازمند هویت ۴۰۹ با code می‌فرستد →
+    // به فرم تکمیل با حفظ مقصد فعلی هدایت شود (به‌جای خطای خام در هر صفحه).
+    const incomplete =
+      error.response?.status === 409 &&
+      (error.response.data as { code?: string } | undefined)?.code === "profile_incomplete";
+    if (incomplete && typeof window !== "undefined") {
+      const here = window.location.pathname + window.location.search;
+      if (!window.location.pathname.startsWith(PROFILE_COMPLETION_PATH)) {
+        // اینترسپتور خارج از React است و به router دسترسی ندارد؛ ناوبری کامل عمدی است
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign(
+          `${PROFILE_COMPLETION_PATH}?redirect=${encodeURIComponent(here)}`,
+        );
+      }
     }
     return Promise.reject(error);
   },

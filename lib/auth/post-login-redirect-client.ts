@@ -2,39 +2,27 @@
 
 import { queryFetch } from "@/lib/query/fetcher";
 import {
-  isProfileIncomplete,
   resolvePostLoginPath,
+  type PostLoginIdentity,
 } from "@/lib/auth/post-login-redirect";
-import type { ProfileDto } from "@/types/profile";
 
-async function fetchProfileDto(): Promise<ProfileDto> {
-  const res = await queryFetch<{ data?: ProfileDto }>("/backend/user/profile");
-  if (!res.data) {
-    return {
-      name: "",
-      last_name: "",
-      national_id: "",
-      email: "",
-      mobile: "",
-      province: "",
-      city: "",
-      street_address: "",
-      postal_code: "",
-    };
-  }
-  return res.data;
-}
-
-/** تعیین مسیر پس از ورود موفق در کلاینت */
+/**
+ * تعیین مسیر پس از ورود موفق در کلاینت.
+ *
+ * برای مسیرهایی که پاسخ ورود کاربر را ندارند (مثل بازگشت گوگل) پروفایل را
+ * از API می‌خواند و اگر ناقص بود به فرم تکمیل با حفظ مقصد اولیه می‌فرستد.
+ */
 export async function resolveClientPostLoginPath(
-  requestedRedirect?: string | null,
-  isNewRegistration?: boolean
+  requestedRedirect?: string | null
 ): Promise<string> {
-  const profile = await fetchProfileDto();
-  return resolvePostLoginPath(profile, {
-    requestedRedirect,
-    isNewRegistration,
-  });
+  let identity: PostLoginIdentity | null = null;
+  try {
+    const res = await queryFetch<{ data?: PostLoginIdentity }>("/backend/user/profile");
+    identity = res.data ?? null;
+  } catch {
+    // خطای خواندن پروفایل نباید مسیر ورود را بشکند؛ مقصد اولیه یا خانه
+  }
+  return resolvePostLoginPath(identity, { requestedRedirect });
 }
 
-export { isProfileIncomplete };
+export { isProfileIncomplete, sanitizeRedirect } from "@/lib/auth/post-login-redirect";
