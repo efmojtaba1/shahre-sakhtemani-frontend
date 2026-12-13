@@ -26,8 +26,9 @@ const STATUS_STYLES: Record<string, string> = {
   customer_replied:
     "bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300",
   closed: "bg-gray-100 text-gray-600 dark:bg-zinc-700 dark:text-gray-300",
-  approved: "bg-emerald-100 text-emerald-800",
-  rejected: "bg-red-100 text-red-800",
+  // هم‌رنگ بج active (فعال) در حالت شب هم باشد
+  approved: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
+  rejected: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
   // وضعیت‌های درخواست صادرات
   new: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
   contacted:
