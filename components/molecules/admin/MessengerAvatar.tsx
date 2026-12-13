@@ -44,13 +44,11 @@ export function MessengerAvatar({ name, platform, size = 36 }: MessengerAvatarPr
         <span
           title={meta.label}
           aria-label={meta.label}
-          className={`absolute inline-flex items-center justify-center ${
-            meta.logo ? "" : "rounded-full ring-2 ring-white dark:ring-zinc-900"
-          }`}
+          className="absolute inline-flex items-center justify-center rounded-full ring-2 ring-white dark:ring-zinc-900"
           style={{
             width: badge,
             height: badge,
-            backgroundColor: meta.logo ? "transparent" : meta.color,
+            backgroundColor: meta.logo ? "#fff" : meta.color,
             insetInlineEnd: -Math.round(badge * 0.12),
             insetBlockEnd: -Math.round(badge * 0.12),
           }}
