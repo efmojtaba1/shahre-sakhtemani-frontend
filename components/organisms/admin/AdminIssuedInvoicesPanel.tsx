@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "react-toastify";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -23,8 +23,7 @@ import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import { AdminPrintIcon } from "@/components/atoms/icons/AdminPrintIcon";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
-import { normalizeAdminUser } from "@/lib/admin-user-status";
-import { queryFetch } from "@/lib/query/fetcher";
+import { findPosCustomerByPhone } from "@/hooks/queries/use-pos";
 import { useAdminOrders } from "@/hooks/queries/use-admin-panel";
 import {
   downloadInvoicePdf,
@@ -36,7 +35,7 @@ import {
   type OfficialInvoiceRow,
 } from "@/hooks/queries/use-admin-finance";
 import type { ProformaRow } from "@/types/admin-accounting";
-import type { MockAdminOrder, MockAdminUser } from "@/data/mock-panel-data";
+import type { MockAdminOrder } from "@/data/mock-panel-data";
 
 type IssuedKind = "official" | "normal" | "proforma";
 type IssuedKindFilter = "all" | IssuedKind;
@@ -110,12 +109,17 @@ function statusBadgeClass(status: string): string {
   return STATUS_BADGE_CLASS[status] ?? STATUS_BADGE_FALLBACK_CLASS;
 }
 
+/** ارقام خالص یک شمارهٔ تماس پس از نرمال‌سازی ارقام فارسی/عربی */
+function phoneDigits(value?: string | null): string {
+  return normalizeAmountDigits(value ?? "").replace(/\D/g, "");
+}
+
 /**
  * کلید تطبیق شمارهٔ تماس: ۱۰ رقم آخر (پس از حذف جداکننده‌ها).
  * ۰۹۱۲…، +۹۸۹۱۲… و ۰۰۹۸۹۱۲… همه یک کلید می‌دهند.
  */
 function phoneMatchKey(value?: string | null): string {
-  const digits = normalizeAmountDigits(value ?? "").replace(/\D/g, "");
+  const digits = phoneDigits(value);
   return digits.length >= 10 ? digits.slice(-10) : "";
 }
 
@@ -140,47 +144,6 @@ export function AdminIssuedInvoicesPanel() {
   const orders = useAdminOrders();
   const invoices = useInvoices();
   const proformas = useProformas();
-
-  /**
-   * فهرست کاربران فقط برای پیدا کردن نام صاحب شمارهٔ مشتری گذری.
-   * شماره‌ای که در این فهرست ثبت شده باشد، در ستون مشتری به‌جای شماره با
-   * نام و نام خانوادگی نمایش داده می‌شود. با سقف بالا گرفته می‌شود چون
-   * صفحه‌بندی پیش‌فرض ۱۵ نفر است و کش ۵ دقیقه‌ای دارد.
-   */
-  const { data: userDirectory } = useQuery({
-    queryKey: ["admin", "issued-invoices-user-directory"],
-    queryFn: async () => {
-      const res = await queryFetch<{ data?: unknown }>(
-        "/backend/admin/users?per_page=500"
-      );
-      const payload = res?.data as { data?: unknown } | unknown[] | undefined;
-      const list = Array.isArray(payload)
-        ? payload
-        : Array.isArray((payload as { data?: unknown })?.data)
-          ? (payload as { data: unknown[] }).data
-          : [];
-      // UserResource فیلد `phone` می‌فرستد نه `mobile` — نرمال‌سازی تا تطبیق
-      // شماره روی دادهٔ واقعی انجام شود
-      return (
-        list as Array<Partial<MockAdminUser> & { phone?: string }>
-      ).map((u) =>
-        normalizeAdminUser({ ...u, mobile: u.mobile || u.phone })
-      ) as MockAdminUser[];
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-
-  /** شمارهٔ تماس → نام و نام خانوادگی کاربر ثبت‌شده */
-  const customerNameByPhone = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const u of userDirectory ?? []) {
-      const key = phoneMatchKey(u.mobile);
-      const name = u.name?.trim();
-      // اگر name خودش فالبک شماره باشد (normalizeAdminUser) کنار گذاشته می‌شود
-      if (key && name && phoneMatchKey(name) !== key) map.set(key, name);
-    }
-    return map;
-  }, [userDirectory]);
 
   const cancelInvoice = useCancelInvoice();
   const proformaAction = useProformaAction();
@@ -330,6 +293,46 @@ export function AdminIssuedInvoicesPanel() {
     );
   }, [invoiceRows, proformaRows, orderRows]);
 
+  /** شماره‌های موبایل یکتای ستون مشتری — برای تبدیل به نام کاربر ثبت‌شده */
+  const customerPhoneKeys = useMemo(() => {
+    const set = new Set<string>();
+    for (const row of mergedRows) {
+      if (!isPhoneLike(row.customer)) continue;
+      const key = phoneMatchKey(row.customer);
+      if (key) set.add(key);
+    }
+    return [...set];
+  }, [mergedRows]);
+
+  /**
+   * جستجوی سبک هر شماره در فهرست مشتریان POS (`/admin/pos/customers?q=`).
+   *
+   * چرا این endpoint و نه لیست کاربران: لیست کاربران صفحه‌بندی دارد و فقط
+   * صفحهٔ اول (یا سقف درخواستی) را می‌دید؛ مشتری قدیمیِ خارج از آن صفحه پیدا
+   * نمی‌شد. این مسیر فقط ستون‌های لازم را می‌خواند و شماره را در کل جدول
+   * کاربران جستجو می‌کند؛ همان مسیری که خود صندوق فروش برای شناسایی مشتری
+   * استفاده می‌کند. نتیجه هر شماره کش می‌شود تا ردیف‌های تکراری درخواست دوباره نزنند.
+   */
+  const customerPhoneLookups = useQueries({
+    queries: customerPhoneKeys.map((phoneKey) => ({
+      queryKey: ["admin", "issued-invoices-customer", phoneKey],
+      queryFn: () => findPosCustomerByPhone(phoneKey),
+      staleTime: 5 * 60 * 1000,
+      gcTime: 30 * 60 * 1000,
+      retry: false,
+    })),
+  });
+
+  /** ۱۰ رقم آخر شماره → نام و نام خانوادگی صاحبش (اگر کاربر ثبت‌شده باشد) */
+  const customerNameByPhone = new Map<string, string>();
+  customerPhoneKeys.forEach((phoneKey, index) => {
+    const match = customerPhoneLookups[index]?.data;
+    const name = match?.name?.trim();
+    if (match && name && phoneMatchKey(name) !== phoneKey) {
+      customerNameByPhone.set(phoneKey, name);
+    }
+  });
+
   const filteredRows = useMemo(() => {
     const q = normalizeAdminSearchText(search);
     return mergedRows.filter((row) => {
@@ -387,22 +390,35 @@ export function AdminIssuedInvoicesPanel() {
     return statusLabelFor(row, t);
   }
 
-  /** تشخیص «نامی که در واقع شماره موبایل است» — فروش گذری با نام خالی */
+  /**
+   * تشخیص «مقداری که در واقع شمارهٔ تماس است» — فروش گذری با نام خالی.
+   * ارقام فارسی/عربی و جداکننده‌ها (+98، فاصله، خط تیره، پرانتز) نرمال می‌شوند.
+   */
   function isPhoneLike(value?: string | null): boolean {
-    return Boolean(value && /^\d{7,15}$/.test(value.replace(/[\s-]/g, "")));
+    if (!value) return false;
+    const normalized = normalizeAmountDigits(value).trim();
+    if (!/^[+\d\s()-]+$/.test(normalized)) return false; // حرف یعنی نام، نه شماره
+    const digits = normalized.replace(/\D/g, "");
+    return digits.length >= 7 && digits.length <= 15;
   }
 
   /**
-   * متن ستون مشتری: اگر مقدار در واقع شمارهٔ تماس است (فروش گذری بدون نام)،
-   * مثل فرم مشاهده اطلاعات کاربر گروه‌بندی (۴-۳-۴) و با ارقام زبان جاری
-   * نمایش داده می‌شود؛ نام واقعی دست‌نخورده می‌ماند.
+   * متن ستون مشتری:
+   * - اگر شمارهٔ تماس مال کاربر ثبت‌شده باشد → نام و نام خانوادگی
+   * - اگر شماره باشد ولی کاربری پیدا نشود → شمارهٔ گروه‌بندی‌شده (۴-۳-۴) با
+   *   ارقام زبان جاری، مثل فرم مشاهده اطلاعات کاربر
+   * - غیر شماره (نام واقعی) → دست‌نخورده
+   * `isPhone` برای قفل جهت LTR در نمایش شماره است؛ در متن RTL گروه‌های
+   * شماره جابه‌جا (برعکس) دیده می‌شوند.
    */
-  function customerLabel(value: string): string {
-    if (!isPhoneLike(value)) return value;
-    // اگر شماره مال کاربر ثبت‌شده در لیست مشتریان باشد، نامش نمایش داده می‌شود
+  function customerDisplay(value: string): { text: string; isPhone: boolean } {
+    if (!isPhoneLike(value)) return { text: value, isPhone: false };
     const registeredName = customerNameByPhone.get(phoneMatchKey(value));
-    if (registeredName) return registeredName;
-    return formatMobileForDisplay(value, locale);
+    if (registeredName) return { text: registeredName, isPhone: false };
+    return {
+      text: formatMobileForDisplay(phoneDigits(value), locale),
+      isPhone: true,
+    };
   }
 
   /** اطلاعات کاربر هر ردیف — از فیلدهای خریدار فاکتور/پیش‌فاکتور یا کاربر سفارش */
@@ -575,16 +591,23 @@ export function AdminIssuedInvoicesPanel() {
       align: "start" as const,
       className:
         "min-w-0 px-1 whitespace-nowrap max-lg:w-0 max-lg:max-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px]",
-      render: (r: IssuedInvoiceRow) => (
-        <button
-          type="button"
-          title={t("admin.invoiceCustomerInfoTitle")}
-          onClick={() => setCustomerInfo(customerInfoFor(r))}
-          className="inline-block max-w-full cursor-pointer truncate text-start transition hover:text-orange-400 max-lg:hidden lg:inline"
-        >
-          {customerLabel(r.customer)}
-        </button>
-      ),
+      render: (r: IssuedInvoiceRow) => {
+        const customer = customerDisplay(r.customer);
+        return (
+          <button
+            type="button"
+            title={t("admin.invoiceCustomerInfoTitle")}
+            onClick={() => setCustomerInfo(customerInfoFor(r))}
+            className="inline-block max-w-full cursor-pointer truncate text-start transition hover:text-orange-400 max-lg:hidden lg:inline"
+          >
+            {customer.isPhone ? (
+              <span dir="ltr">{customer.text}</span>
+            ) : (
+              customer.text
+            )}
+          </button>
+        );
+      },
     },
     {
       key: "amount",
