@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { toPersianDigits } from "@/lib/i18n/format";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS } from "@/lib/admin-panel-layout";
+import { PRODUCT_TAB_ACTIVE_CLASS } from "@/components/organisms/admin/product-form/form-classes";
 import { SupportLiveChatTab } from "./SupportLiveChatTab";
 import { SupportTicketsTab } from "./SupportTicketsTab";
 import { SupportContactTab } from "./SupportContactTab";
@@ -71,10 +72,10 @@ export function AdminSupportPanel({ initialTab = "chat" }: { initialTab?: string
                   role="tab"
                   aria-selected={active}
                   onClick={() => selectTab(t.id)}
-                  className={`relative flex min-h-10 min-w-0 flex-1 items-center justify-center rounded-xl border px-1.5 py-1.5 text-center text-[11px] font-bold leading-tight transition-colors sm:px-3 sm:text-xs ${
+                  className={`relative flex min-h-10 min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-center text-[11px] font-bold leading-tight transition-colors sm:px-3 sm:text-xs ${
                     active
-                      ? "border-orange-300 bg-orange-300 text-zinc-800 dark:border-orange-300/50 dark:bg-orange-300/20 dark:text-orange-200"
-                      : "border-gray-200 bg-transparent text-gray-500 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/20 dark:text-gray-400 dark:hover:text-orange-200"
+                      ? PRODUCT_TAB_ACTIVE_CLASS
+                      : "border border-gray-200 bg-transparent text-gray-500 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/20 dark:text-gray-400 dark:hover:text-orange-200"
                   }`}
                 >
                   {t.label}
