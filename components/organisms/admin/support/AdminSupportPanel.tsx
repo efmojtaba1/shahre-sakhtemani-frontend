@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/atoms/Icon";
 import { useRouter } from "next/navigation";
@@ -55,43 +55,54 @@ export function AdminSupportPanel({ initialTab = "chat" }: { initialTab?: string
     <div className={`flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border-subtle bg-white p-3 ${ADMIN_MOBILE_FIXED_VIEW_CLASS} lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:border-white/10 dark:bg-zinc-900`}>
       <div className="flex items-center gap-2">
         <div role="tablist" aria-label="بخش پشتیبانی" className="flex min-w-0 flex-1 items-stretch gap-1.5">
-          {TABS.map((t) => {
+          {TABS.map((t, idx) => {
             const active = tab === t.id;
             const count = counts[t.id];
             return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => selectTab(t.id)}
-                className={`relative flex min-h-10 min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-center text-[11px] font-bold leading-tight transition-colors sm:px-3 sm:text-xs ${
-                  active
-                    ? "bg-brand/10 text-brand dark:bg-white/10 dark:text-white"
-                    : "text-ink-muted hover:bg-surface-muted hover:text-ink dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
-                }`}
-              >
-                {t.label}
-                {count > 0 && (
-                  <span className="badge-center absolute -top-1.5 -end-1.5 min-w-4 rounded-full bg-brand px-1 text-[10px] font-bold leading-4 text-white ring-2 ring-white dark:ring-zinc-900">
-                    {locale === "fa" ? toPersianDigits(String(count)) : count}
-                  </span>
+              <Fragment key={t.id}>
+                {idx > 0 && (
+                  <span
+                    className="h-4 w-px shrink-0 self-center bg-gray-200 dark:bg-white/10"
+                    aria-hidden
+                  />
                 )}
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => selectTab(t.id)}
+                  className={`relative flex min-h-10 min-w-0 flex-1 items-center justify-center rounded-xl border px-1.5 py-1.5 text-center text-[11px] font-bold leading-tight transition-colors sm:px-3 sm:text-xs ${
+                    active
+                      ? "border-orange-300 bg-orange-300 text-zinc-800 dark:border-orange-300/50 dark:bg-orange-300/20 dark:text-orange-200"
+                      : "border-gray-200 bg-transparent text-gray-500 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/20 dark:text-gray-400 dark:hover:text-orange-200"
+                  }`}
+                >
+                  {t.label}
+                  {count > 0 && (
+                    <span
+                      className={`badge-center absolute -top-1.5 -end-1.5 min-w-4 rounded-full px-1 text-[10px] font-bold leading-4 ring-2 ${
+                        active
+                          ? "bg-zinc-800 text-white ring-orange-300 dark:bg-zinc-900 dark:ring-orange-300/50"
+                          : "bg-brand text-white ring-white dark:ring-zinc-900"
+                      }`}
+                    >
+                      {locale === "fa" ? toPersianDigits(String(count)) : count}
+                    </span>
+                  )}
+                </button>
+              </Fragment>
             );
           })}
         </div>
 
-        {tab === "chat" && (
-          <Link
-            href="/admin/inbox"
-            aria-label="تنظیمات اتصال پیام‌رسان‌ها"
-            title="تنظیمات اتصال پیام‌رسان‌ها"
-            className="flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
-          >
-            <Icon name="cog-6-tooth" className="h-5 w-5" />
-          </Link>
-        )}
+        <Link
+          href="/admin/inbox"
+          aria-label="تنظیمات اتصال پیام‌رسان‌ها"
+          title="تنظیمات اتصال پیام‌رسان‌ها"
+          className="flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
+        >
+          <Icon name="cog-6-tooth" className="h-5 w-5" />
+        </Link>
       </div>
 
       <div className="flex min-h-[50vh] flex-1 flex-col overflow-hidden rounded-2xl border border-border-subtle lg:min-h-0 dark:border-white/10">
