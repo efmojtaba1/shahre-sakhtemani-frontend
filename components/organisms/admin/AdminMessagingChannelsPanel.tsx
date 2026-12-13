@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { messagingApi, type MessagingChannel, type MessagingPlatform } from "@/lib/api/messaging";
+import { platformMeta } from "@/lib/messenger-platforms";
 import { appToast } from "@/lib/toast";
 
 /** پلتفرم‌های قابل اتصال و وضعیت هر آداپتور */
@@ -19,6 +21,44 @@ const PLATFORMS: { value: MessagingPlatform; label: string; note?: string }[] = 
 const PLATFORM_LABEL: Record<string, string> = Object.fromEntries(
   PLATFORMS.map((p) => [p.value, p.label]),
 );
+
+/** آیکون گرد پیام‌رسان — همان لوگوی رسمی پروژه (public/images/messengers) با حالت غیرفعال */
+function PlatformIcon({
+  platform,
+  active = true,
+  size = 36,
+}: {
+  platform: string;
+  active?: boolean;
+  size?: number;
+}) {
+  const meta = platformMeta(platform);
+  return (
+    <span
+      title={meta.label}
+      aria-label={meta.label}
+      className={`flex shrink-0 items-center justify-center rounded-full border border-border-subtle bg-white dark:border-white/10 dark:bg-zinc-800 ${
+        active ? "" : "opacity-50 grayscale"
+      }`}
+      style={{ width: size, height: size, padding: Math.round(size * 0.16) }}
+    >
+      {meta.logo ? (
+        <Image
+          src={meta.logo}
+          alt={meta.label}
+          width={size}
+          height={size}
+          unoptimized
+          className="h-full w-full object-contain"
+        />
+      ) : (
+        <span aria-hidden className="font-bold text-ink" style={{ fontSize: Math.round(size * 0.4), lineHeight: 1 }}>
+          {meta.glyph}
+        </span>
+      )}
+    </span>
+  );
+}
 
 const emptyForm = { name: "", platform: "telegram" as MessagingPlatform, bot_token: "" };
 
@@ -163,18 +203,24 @@ export function AdminMessagingChannelsPanel({
               </label>
               <label className="flex flex-col gap-1 text-[11px] text-ink-muted">
                 پیام‌رسان
-                <select
-                  value={form.platform}
-                  onChange={(e) => setForm((f) => ({ ...f, platform: e.target.value as MessagingPlatform }))}
-                  className="h-10 rounded-xl bg-field px-3 text-sm text-ink outline-none"
-                >
-                  {PLATFORMS.map((p) => (
-                    <option key={p.value} value={p.value}>
-                      {p.label}
-                      {p.note ? ` (${p.note})` : ""}
-                    </option>
-                  ))}
-                </select>
+                <span className="relative block">
+                  <select
+                    value={form.platform}
+                    onChange={(e) => setForm((f) => ({ ...f, platform: e.target.value as MessagingPlatform }))}
+                    className="h-10 w-full appearance-none rounded-xl bg-field pe-3 ps-11 text-sm text-ink outline-none"
+                  >
+                    {PLATFORMS.map((p) => (
+                      <option key={p.value} value={p.value}>
+                        {p.label}
+                        {p.note ? ` (${p.note})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  {/* آیکون پیام‌رسان انتخاب‌شده، داخل خود فیلد (گزینه‌های select مرورگر تصویر نمی‌پذیرند) */}
+                  <span className="pointer-events-none absolute inset-y-0 start-3 flex items-center">
+                    <PlatformIcon platform={form.platform} size={24} />
+                  </span>
+                </span>
               </label>
               <label className="flex flex-col gap-1 text-[11px] text-ink-muted sm:col-span-2">
                 توکن ربات (BotFather / Bot API)
@@ -217,11 +263,7 @@ export function AdminMessagingChannelsPanel({
           channels.map((c) => (
           <div key={c.id} className="rounded-2xl bg-white dark:bg-zinc-900 p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`badge-center flex h-9 w-9 shrink-0 rounded-full text-sm font-bold text-white ${c.is_active ? "bg-brand" : "bg-gray-400"}`}
-              >
-                {PLATFORM_LABEL[c.platform]?.[0] ?? "?"}
-              </span>
+              <PlatformIcon platform={c.platform} active={c.is_active} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-ink">{c.name}</p>
                 <p className="truncate text-[10px] text-ink-muted" dir="ltr">
