@@ -54,7 +54,7 @@ export function MessengerAvatar({ name, platform, size = 36, liftInitial = false
           style={{
             display: "inline-block",
             transform: liftInitial
-              ? "translateY(-0.28em)"
+              ? "translateY(-0.36em)"
               : meta
                 ? "translateY(-0.08em)"
                 : undefined,
