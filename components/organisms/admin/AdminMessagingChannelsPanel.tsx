@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { messagingApi, type MessagingChannel, type MessagingPlatform } from "@/lib/api/messaging";
+import { Icon } from "@/components/atoms/Icon";
 import { platformMeta } from "@/lib/messenger-platforms";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { appToast } from "@/lib/toast";
@@ -297,24 +298,32 @@ export function AdminMessagingChannelsPanel({
                 onClick={() => {
                   if (window.confirm("کانال و همه مکالمه‌های آن حذف شود؟")) remove.mutate(c.id);
                 }}
-                className="rounded-lg px-1.5 py-1 text-[10px] text-danger hover:underline"
+                aria-label="حذف کانال"
+                title="حذف کانال"
+                className="rounded-lg p-1.5 text-danger transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
               >
-                حذف
+                <Icon name="trash" className="h-4 w-4" />
               </button>
             </div>
 
             {c.webhook_url && (
               <div className="mt-3 flex items-center gap-2 rounded-xl bg-field px-3 py-2">
-                <code dir="ltr" className="min-w-0 flex-1 truncate text-left text-[10px] text-ink-secondary">
-                  {c.webhook_url}
-                </code>
+                {/* آیکون کپی — همان آیکون دکمهٔ کپی بلوک کد در ادیتور مقاله */}
                 <button
                   type="button"
                   onClick={() => copy(c.webhook_url as string)}
-                  className="shrink-0 text-[10px] font-bold text-brand hover:underline"
+                  aria-label="کپی آدرس وب‌هوک"
+                  title="کپی آدرس وب‌هوک"
+                  className="shrink-0 text-brand transition-opacity hover:opacity-70"
                 >
-                  کپی
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <rect x="9" y="9" width="13" height="13" rx="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
                 </button>
+                <code dir="ltr" className="min-w-0 flex-1 truncate text-left text-[10px] text-ink-secondary">
+                  {c.webhook_url}
+                </code>
               </div>
             )}
             {c.last_error && <p className="mt-2 text-[10px] text-danger">{c.last_error}</p>}
