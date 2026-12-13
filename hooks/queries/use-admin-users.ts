@@ -45,6 +45,8 @@ export type CreatedAdminUser = MockAdminUser & { phone?: string };
 export type AdminUserProfile = CreatedAdminUser & {
   province_id?: number | null;
   city_id?: number | null;
+  /** تاریخ عضویت شمسی آماده از بک‌اند (UserResource.created_at_jalali) */
+  created_at_jalali?: string | null;
   /** مدارک آپلودشده — برای دکمه‌های «مشاهده مدرک» در فرم مشاهده کاربر */
   documents?: AdminUserDocument[];
 };
@@ -60,6 +62,8 @@ type AdminUserApiResponse = Omit<Partial<MockAdminUser>, "email"> & {
   secondary_phone?: string | null;
   /** نام فروشگاه — فقط برای نقش‌های همکاری (از supplier_translations) */
   shop_name?: string | null;
+  /** تاریخ عضویت شمسی آماده — بک‌اند created_at خام را در UserResource نمی‌فرستد */
+  created_at_jalali?: string | null;
   documents?: AdminUserDocument[];
   address?: {
     province_id: number;
@@ -90,6 +94,7 @@ function normalizeAdminUserProfile(user: AdminUserApiResponse): AdminUserProfile
     // نام فروشگاه از رکورد تامین‌کننده می‌آید — فرم ویرایش نقش همکاری آن را
     // نشان می‌دهد و باید مقدار فعلی‌اش را داشته باشد.
     shop_name: user.shop_name ?? "",
+    created_at_jalali: user.created_at_jalali ?? null,
     documents: Array.isArray(user.documents) ? user.documents : [],
   };
 }

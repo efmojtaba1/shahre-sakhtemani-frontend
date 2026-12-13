@@ -141,9 +141,17 @@ export function AdminUserDetailPanel({
     );
   }
 
+  // UserResource تاریخ خام created_at را نمی‌فرستد و فقط created_at_jalali دارد؛
+  // اگر created_at خام نبود، همان تاریخ شمسی آماده (فقط بخش تاریخ) نمایش داده
+  // می‌شود تا فیلد تاریخ عضویت هیچ‌وقت خالی نماند.
+  const jalaliRegisteredDate = user.created_at_jalali?.trim().split(" ")[0] ?? "";
   const registeredDate = user.created_at
     ? formatDate(user.created_at)
-    : "—";
+    : jalaliRegisteredDate
+      ? locale === "fa"
+        ? toPersianDigits(jalaliRegisteredDate)
+        : jalaliRegisteredDate
+      : null;
   const registeredParts = t("admin.userRegisteredDate").split("{date}");
   const roleLabel = user.role_label?.trim() || adminUserRoleLabel(user.role, t);
   const isPartnerRole = user.role === "seller" || user.role === "supplier";
@@ -204,7 +212,7 @@ export function AdminUserDetailPanel({
           {/* نام + تاریخ عضویت داخل پرانتز — هم‌شکل فرم مشاهده اطلاعات همکار */}
           <h2 className="min-w-0 font-dana-demibold text-lg text-zinc-700 dark:text-white">
             {user.name}{" "}
-            {user.created_at && (
+            {registeredDate && (
               <span className="text-sm font-dana font-normal text-gray-500 dark:text-gray-400">
                 ({" "}
                 {registeredParts[0]}
