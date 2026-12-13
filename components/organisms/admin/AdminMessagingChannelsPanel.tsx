@@ -260,7 +260,7 @@ export function AdminMessagingChannelsPanel({
           </div>
         ) : (
           channels.map((c) => (
-          <div key={c.id} className="rounded-2xl bg-white dark:bg-zinc-900 p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
+          <div key={c.id} className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[var(--shadow-card)] dark:border-white/10 dark:bg-zinc-900">
             <div className="flex flex-wrap items-center gap-2">
               <PlatformIcon platform={c.platform} active={c.is_active} />
               <div className="min-w-0 flex-1">
