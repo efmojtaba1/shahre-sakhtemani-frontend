@@ -12,6 +12,9 @@ import {
   type AdminTicket,
 } from "./support-data";
 
+/** ترتیب دکمه‌های فیلتر اولویت (خواستهٔ کاربر: پایین، بالا، متوسط) */
+const PRIORITY_FILTERS = ["low", "high", "medium"] as const;
+
 /** تب تیکت‌ها — همان چیدمان چت زنده، بدون نشان پیام‌رسان */
 export function SupportTicketsTab() {
   const { t } = useLocale();
@@ -20,6 +23,8 @@ export function SupportTicketsTab() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [pinnedSel, setPinnedSel] = useState<SupportEntry | null>(null);
   const [text, setText] = useState("");
+  // هیچ اولویتی به‌صورت پیش‌فرض انتخاب نیست؛ هر دکمه مستقل انتخاب/لغو می‌شود
+  const [priorityFilters, setPriorityFilters] = useState<Set<string>>(new Set());
 
   const selected = entries.find((e) => e.key === selectedKey) ?? null;
   const sel = selected ?? (selectedKey ? pinnedSel : null);
@@ -27,6 +32,31 @@ export function SupportTicketsTab() {
     tickets.find((t) => t.id === sel?.id) ?? (pinnedSel ? (tickets.find((t) => t.id === pinnedSel.id) ?? null) : null);
 
   const thread = useTicketMessages(sel?.id ?? null);
+
+  const priorityById = useMemo(
+    () => new Map(tickets.map((t) => [t.id, t.priority])),
+    [tickets]
+  );
+  const filteredEntries = useMemo(
+    () =>
+      priorityFilters.size === 0
+        ? entries
+        : entries.filter(
+            (e) =>
+              e.id != null &&
+              priorityFilters.has(priorityById.get(e.id) ?? "medium")
+          ),
+    [entries, priorityFilters, priorityById]
+  );
+
+  const togglePriority = (priority: string) => {
+    setPriorityFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(priority)) next.delete(priority);
+      else next.add(priority);
+      return next;
+    });
+  };
 
   const bubbles = useMemo<SupportBubble[]>(
     () =>
@@ -48,6 +78,23 @@ export function SupportTicketsTab() {
         body: JSON.stringify({ body: text.trim() }),
       });
     },
+    // بج نخوانده به‌محض ارسال پاسخ محو شود: وضعیت تیکت در کش همان‌جا
+    // «پاسخ داده شده» می‌شود (پاسخ سرور هم همین وضعیت را برمی‌گرداند)؛
+    // بج تب هم از همین کش شمرده می‌شود و فوراً کم می‌شود.
+    onMutate: async () => {
+      const id = sel?.id;
+      if (!id) return;
+      await qc.cancelQueries({ queryKey: ["admin-support-tickets"] });
+      const prev = qc.getQueryData<AdminTicket[]>(["admin-support-tickets"]);
+      qc.setQueryData<AdminTicket[]>(["admin-support-tickets"], (old) =>
+        old?.map((t) => (t.id === id ? { ...t, status: "answered" } : t))
+      );
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      // اگر ارسال ناموفق بود، وضعیت قبلی برگردد
+      if (ctx?.prev) qc.setQueryData(["admin-support-tickets"], ctx.prev);
+    },
     onSuccess: () => {
       setText("");
       qc.invalidateQueries({ queryKey: ["admin-ticket-messages", sel?.id] });
@@ -64,9 +111,35 @@ export function SupportTicketsTab() {
 
   return (
     <SupportChatLayout
-      entries={entries}
+      entries={filteredEntries}
       entriesLoading={isLoading}
       emptyListText="تیکتی وجود ندارد."
+      listHeader={
+        <div
+          className="flex flex-wrap items-center gap-1.5 border-b border-border-subtle p-2 dark:border-white/10"
+          role="group"
+          aria-label={t("priority.ticketsPriorityFilter")}
+        >
+          {PRIORITY_FILTERS.map((priority) => {
+            const active = priorityFilters.has(priority);
+            return (
+              <button
+                key={priority}
+                type="button"
+                aria-pressed={active}
+                onClick={() => togglePriority(priority)}
+                className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  active
+                    ? "border-brand bg-brand text-white"
+                    : "border-gray-200 bg-transparent text-gray-500 hover:border-brand/50 hover:text-brand dark:border-white/20 dark:text-gray-400 dark:hover:text-orange-200"
+                }`}
+              >
+                {t(`priority.${priority}`)}
+              </button>
+            );
+          })}
+        </div>
+      }
       selectedKey={selectedKey}
       onSelect={(e) => {
         setSelectedKey(e.key);

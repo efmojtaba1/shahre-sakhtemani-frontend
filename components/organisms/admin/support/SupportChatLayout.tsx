@@ -101,6 +101,8 @@ interface SupportChatLayoutProps {
   entries: SupportEntry[];
   entriesLoading?: boolean;
   emptyListText?: string;
+  /** نوار فیلتر/ابزار بالای فهرست (اختیاری) */
+  listHeader?: ReactNode;
   selectedKey: string | null;
   onSelect: (entry: SupportEntry) => void;
   bubbles: SupportBubble[];
@@ -119,6 +121,7 @@ export function SupportChatLayout({
   entries,
   entriesLoading,
   emptyListText = "هنوز مکالمه‌ای وجود ندارد.",
+  listHeader,
   selectedKey,
   onSelect,
   bubbles,
@@ -152,6 +155,7 @@ export function SupportChatLayout({
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
       {/* ── فهرست ── */}
       <div className="flex min-h-0 w-full shrink-0 flex-col border-b border-border-subtle max-lg:h-[38%] lg:w-80 lg:border-b-0 lg:border-e dark:border-white/10">
+        {listHeader}
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {entriesLoading ? (
             <div className="space-y-2 p-2">
