@@ -30,7 +30,6 @@ interface MessengerAvatarProps {
 export function MessengerAvatar({ name, platform, size = 36 }: MessengerAvatarProps) {
   const meta = platform ? platformMeta(platform) : null;
   const badge = Math.max(14, Math.round(size * 0.42));
-  const inner = Math.round(badge * 0.9);
 
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
@@ -45,17 +44,19 @@ export function MessengerAvatar({ name, platform, size = 36 }: MessengerAvatarPr
         <span
           title={meta.label}
           aria-label={meta.label}
-          className="absolute inline-flex items-center justify-center rounded-full ring-2 ring-white dark:ring-zinc-900"
+          className={`absolute inline-flex items-center justify-center ${
+            meta.logo ? "" : "rounded-full ring-2 ring-white dark:ring-zinc-900"
+          }`}
           style={{
             width: badge,
             height: badge,
-            backgroundColor: meta.logo ? "#fff" : meta.color,
+            backgroundColor: meta.logo ? "transparent" : meta.color,
             insetInlineEnd: -Math.round(badge * 0.12),
             insetBlockEnd: -Math.round(badge * 0.12),
           }}
         >
           {meta.logo ? (
-            <Image src={meta.logo} alt={meta.label} width={inner} height={inner} unoptimized className="object-contain" />
+            <Image src={meta.logo} alt={meta.label} width={badge} height={badge} unoptimized className="h-full w-full object-contain" />
           ) : (
             <span aria-hidden className="font-bold text-white" style={{ fontSize: Math.round(badge * 0.5), lineHeight: 1 }}>
               {meta.glyph}
