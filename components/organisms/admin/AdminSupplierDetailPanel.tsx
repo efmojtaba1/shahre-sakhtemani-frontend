@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/atoms/Input";
+import { Icon } from "@/components/atoms/Icon";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -194,7 +195,8 @@ export function AdminSupplierDetailPanel({
       onClick={() => setEditing(true)}
       className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center hover:bg-orange-300/20`}
     >
-      {t("common.edit")}
+      <Icon name="pencil-square" className="h-4 w-4 shrink-0" />
+      <span>{t("common.edit")}</span>
     </button>
   ) : undefined;
 
