@@ -716,6 +716,8 @@
     "addUser": "Add user",
     "addSupplier": "Register partner",
     "createSupplierTitle": "Register partner",
+    "editSupplierTitle": "Edit partner",
+    "supplierUpdated": "Partner information updated.",
     "cooperationField": "Cooperation area",
     "activityField": "Activity area",
     "cooperationRoleRequired": "Select a cooperation area",

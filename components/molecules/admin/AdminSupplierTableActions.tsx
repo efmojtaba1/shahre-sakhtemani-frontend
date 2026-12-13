@@ -24,6 +24,8 @@ interface AdminSupplierTableActionsProps {
   compactMobile?: boolean;
   /** موبایل — چسباندن دکمه به لبه رینگ (justify-end) */
   mobileAlignEnd?: boolean;
+  /** ویرایش اطلاعات همکار — فقط لیست همکاران این اکشن را می‌دهد */
+  onEdit?: () => void;
 }
 
 const PARTNER_TOGGLE_SHELL_CLASS = `${ADMIN_USER_SECONDARY_ACTION_CLASS} inline-grid min-h-[38px] shrink-0 place-items-center disabled:cursor-not-allowed disabled:opacity-50`;
@@ -42,6 +44,7 @@ export function AdminSupplierTableActions({
   fillColumn = false,
   compactMobile = false,
   mobileAlignEnd = false,
+  onEdit,
 }: AdminSupplierTableActionsProps) {
   const { t } = useLocale();
   const updateAccount = useUpdateSupplierAccountActive();
@@ -77,6 +80,18 @@ export function AdminSupplierTableActions({
         >
           {t("common.view")}
         </Link>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={(e) => {
+              if (stopRowClick) e.stopPropagation();
+              onEdit();
+            }}
+            className={`${ADMIN_ACTION_NEUTRAL} ${buttonGrow} ${buttonMobileClass}`}
+          >
+            {t("common.edit")}
+          </button>
+        )}
         <button
           type="button"
           disabled={updateAccount.isPending}

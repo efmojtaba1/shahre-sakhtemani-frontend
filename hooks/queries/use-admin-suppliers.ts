@@ -28,6 +28,7 @@ type AdminSupplierApiRow = {
   city?: string | null;
   province?: string | null;
   city_id?: number | null;
+  province_id?: number | null;
   status?: { id?: number; label?: string } | null;
   status_key?: string | null;
   account_active?: boolean | null;
@@ -80,6 +81,9 @@ export function mapAdminSupplierRow(
     postal_code: row.postal_code ?? undefined,
     address: row.address ?? undefined,
     cooperation_role: row.cooperation_role ?? undefined,
+    cooperation_role_id: row.cooperation_role_id ?? undefined,
+    province_id: row.province_id ?? undefined,
+    city_id: row.city_id ?? undefined,
     // پیش‌نمایش مدرک نیاز به هدر احراز هویت دارد؛ فعلاً فقط وجود مدرک منتقل می‌شود.
     documents: undefined,
   };
@@ -250,6 +254,62 @@ export function useUpdateSupplierAccountActive() {
         error instanceof Error
           ? error.message
           : "تغییر وضعیت حساب همکار انجام نشد."
+      );
+    },
+  });
+}
+
+export type UpdateAdminSupplierBody = {
+  full_name: string;
+  national_id: string;
+  shop_name: string;
+  mobile: string;
+  secondary_phone?: string;
+  email?: string;
+  cooperation_role_id?: number;
+  province: string;
+  city: string;
+  postal_code?: string;
+  address: string;
+};
+
+/**
+ * ویرایش اطلاعات همکار از پنل ادمین.
+ * بک‌اند هم رکورد کاربر (هویت/تماس/آدرس) و هم رکورد تامین‌کننده
+ * (نام فروشگاه، کد ملی، شهر انبار، زمینه همکاری) را به‌روزرسانی می‌کند.
+ */
+export function useUpdateAdminSupplier() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      body,
+    }: {
+      id: number;
+      body: UpdateAdminSupplierBody;
+    }) => {
+      const data = await queryFetch<{ data: AdminSupplierApiRow }>(
+        `/backend/admin/suppliers/${id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return data.data ? mapAdminSupplierRow(data.data) : null;
+    },
+    onSuccess: (_data, vars) => {
+      void qc.invalidateQueries({ queryKey: queryKeys.admin.suppliers() });
+      void qc.invalidateQueries({
+        queryKey: queryKeys.admin.supplier(String(vars.id)),
+      });
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "ویرایش اطلاعات همکار انجام نشد."
       );
     },
   });

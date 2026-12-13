@@ -715,6 +715,8 @@
     "addUser": "ایجاد کاربر",
     "addSupplier": "ثبت همکار",
     "createSupplierTitle": "ثبت همکار",
+    "editSupplierTitle": "ویرایش همکار",
+    "supplierUpdated": "اطلاعات همکار به‌روزرسانی شد.",
     "cooperationField": "زمینه همکاری",
     "activityField": "زمینه فعالیت",
     "cooperationRoleRequired": "زمینه همکاری را انتخاب کنید",

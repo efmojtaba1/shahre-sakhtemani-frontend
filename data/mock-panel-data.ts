@@ -555,6 +555,11 @@ export interface MockSupplierApplication {
   address?: string;
   /** زمینه همکاری — برچسب نقش انتخاب‌شده */
   cooperation_role?: string;
+  /** شناسه نقش زمینه همکاری (برای پیش‌پر کردن فرم ویرایش) */
+  cooperation_role_id?: number;
+  /** شناسه استان/شهر انبار (برای پیش‌پر کردن فرم ویرایش) */
+  province_id?: number;
+  city_id?: number;
   documents?: { label: string; url: string }[];
 }
 

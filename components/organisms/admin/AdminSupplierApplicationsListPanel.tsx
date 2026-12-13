@@ -8,6 +8,7 @@ import { Icon } from "@/components/atoms/Icon";
 import { AdminListExportActions } from "@/components/molecules/admin/AdminListExportActions";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminSupplierCreatePanel } from "@/components/organisms/admin/AdminSupplierCreatePanel";
+import { AdminSupplierEditPanel } from "@/components/organisms/admin/AdminSupplierEditPanel";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
@@ -83,6 +84,8 @@ export function AdminSupplierApplicationsListPanel({
     useState<AdminPartnerAccountStatusFilter>("all");
   const [roleFilter, setRoleFilter] = useState("all");
   const [showCreate, setShowCreate] = useState(false);
+  /** شناسهٔ همکاری که فرم ویرایشش باز است */
+  const [editingSupplierId, setEditingSupplierId] = useState<number | null>(null);
   const { data: apps = [], isLoading, isFetching } = useAdminSuppliers();
   const { data: roles = [] } = useAdminRoles();
 
@@ -277,7 +280,7 @@ export function AdminSupplierApplicationsListPanel({
       align: isPendingList ? "center" : "start",
       className: isPendingList
         ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center`
-        : "max-lg:w-[22%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-center lg:w-[18%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap",
+        : "max-lg:w-[22%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-center lg:w-[16%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap",
       render: (row) => activityCell(row),
     });
 
@@ -347,7 +350,7 @@ export function AdminSupplierApplicationsListPanel({
         className: isPendingList
           ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[14%] lg:min-w-0 lg:overflow-hidden`
           : kind === "approved-partners"
-            ? "max-lg:w-[26%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!ps-1.5 max-lg:!pe-2 lg:w-[26%] lg:min-w-[12rem] lg:overflow-hidden lg:whitespace-nowrap"
+            ? "max-lg:w-[26%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!ps-1.5 max-lg:!pe-2 lg:w-[28%] lg:min-w-[14rem] lg:overflow-hidden lg:whitespace-nowrap"
             : "max-lg:px-2 max-lg:overflow-hidden",
         render: (row) => (
           <AdminSupplierTableActions
@@ -360,6 +363,11 @@ export function AdminSupplierApplicationsListPanel({
             fillColumn={kind === "approved-partners"}
             compactMobile={kind === "approved-partners" || isPendingList}
             mobileAlignEnd={false}
+            onEdit={
+              kind === "approved-partners"
+                ? () => setEditingSupplierId(row.id)
+                : undefined
+            }
           />
         ),
       }
@@ -380,6 +388,18 @@ export function AdminSupplierApplicationsListPanel({
         <AdminSupplierCreatePanel
           onBack={() => setShowCreate(false)}
           onCreated={() => setShowCreate(false)}
+        />
+      </div>
+    );
+  }
+
+  if (editingSupplierId !== null) {
+    return (
+      <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
+        <AdminSupplierEditPanel
+          supplierId={editingSupplierId}
+          onBack={() => setEditingSupplierId(null)}
+          onSaved={() => setEditingSupplierId(null)}
         />
       </div>
     );

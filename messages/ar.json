@@ -708,6 +708,8 @@
     "addUser": "إضافة مستخدم",
     "addSupplier": "تسجيل شريك",
     "createSupplierTitle": "تسجيل شريك",
+    "editSupplierTitle": "تعديل الشريك",
+    "supplierUpdated": "تم تحديث معلومات الشريك.",
     "activityField": "مجال النشاط",
     "createUserTitle": "إنشاء مستخدم",
     "clearUserCreateForm": "مسح النموذج",

@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { toast } from "react-toastify";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -9,8 +10,11 @@ import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   useCreateAdminSupplier,
+  useUpdateAdminSupplier,
   type CreateAdminSupplierBody,
+  type UpdateAdminSupplierBody,
 } from "@/hooks/queries/use-admin-suppliers";
+import type { MockSupplierApplication } from "@/data/mock-panel-data";
 import { useAdminRoles } from "@/hooks/queries/use-admin-roles";
 import {
   inlineErrorInputClass,
@@ -67,6 +71,8 @@ type SupplierCreateFieldErrors = Partial<
 interface AdminSupplierCreatePanelProps {
   onBack: () => void;
   onCreated: () => void;
+  /** حالت ویرایش — رکورد موجود فرم را پیش‌پر می‌کند و به‌جای POST، PATCH می‌زند */
+  editSupplier?: MockSupplierApplication;
 }
 
 function useDocumentFile() {
@@ -88,24 +94,40 @@ function useDocumentFile() {
 export function AdminSupplierCreatePanel({
   onBack,
   onCreated,
+  editSupplier,
 }: AdminSupplierCreatePanelProps) {
   const { t, dir: localeDir, locale } = useLocale();
   const create = useCreateAdminSupplier();
+  const update = useUpdateAdminSupplier();
+  const isEditing = Boolean(editSupplier);
   const { data: roles = [] } = useAdminRoles();
 
-  const [fullName, setFullName] = useState("");
-  const [nationalId, setNationalId] = useState("");
-  const [shopName, setShopName] = useState("");
+  const [fullName, setFullName] = useState(editSupplier?.full_name ?? "");
+  const [nationalId, setNationalId] = useState(editSupplier?.national_id ?? "");
+  const [shopName, setShopName] = useState(editSupplier?.shop_name ?? "");
   const [cooperationRoleId, setCooperationRoleId] = useState<number | null>(
-    null
+    editSupplier?.cooperation_role_id ?? null
   );
-  const [mobile, setMobile] = useState("");
+  const [mobile, setMobile] = useState(editSupplier?.mobile ?? "");
   /** شماره تماس اضطراری — اختیاری */
-  const [secondaryPhone, setSecondaryPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [location, setLocation] = useState<ProvinceCityValue>(EMPTY_LOCATION);
-  const [postalCode, setPostalCode] = useState("");
-  const [streetAddress, setStreetAddress] = useState("");
+  const [secondaryPhone, setSecondaryPhone] = useState(
+    editSupplier?.secondary_phone ?? ""
+  );
+  const [email, setEmail] = useState(editSupplier?.email ?? "");
+  const [location, setLocation] = useState<ProvinceCityValue>(() =>
+    editSupplier
+      ? {
+          provinceId: editSupplier.province_id ?? null,
+          provinceName: editSupplier.province ?? "",
+          cityName: editSupplier.city ?? "",
+          cityId: editSupplier.city_id ?? null,
+        }
+      : EMPTY_LOCATION
+  );
+  const [postalCode, setPostalCode] = useState(editSupplier?.postal_code ?? "");
+  const [streetAddress, setStreetAddress] = useState(
+    editSupplier?.address ?? editSupplier?.street_address ?? ""
+  );
   const [fieldErrors, setFieldErrors] = useState<SupplierCreateFieldErrors>(
     {}
   );
@@ -157,7 +179,8 @@ export function AdminSupplierCreatePanel({
     } else if (!isValidIranMobile(mobile)) {
       errors.mobile = t("admin.posIranianMobileInvalid");
     }
-    if (!email.trim()) {
+    // ایمیل در ویرایش اجباری نیست (رکوردهای قدیمی ممکن است ایمیل نداشته باشند)
+    if (!isEditing && !email.trim()) {
       errors.email = t("admin.validation.emailRequired");
     }
     if (!location.provinceName.trim()) {
@@ -169,11 +192,14 @@ export function AdminSupplierCreatePanel({
     if (!streetAddress.trim()) {
       errors.address = t("checkout.validation.addressRequired");
     }
-    if (!national.file) {
-      errors.national_doc = t("admin.validation.nationalDocRequired");
-    }
-    if (!business.file) {
-      errors.business_doc = t("admin.validation.businessDocRequired");
+    // مدارک فقط در ایجاد الزامی‌اند؛ در ویرایش از فرم مشاهدهٔ مدارک مدیریت می‌شوند
+    if (!isEditing) {
+      if (!national.file) {
+        errors.national_doc = t("admin.validation.nationalDocRequired");
+      }
+      if (!business.file) {
+        errors.business_doc = t("admin.validation.businessDocRequired");
+      }
     }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -189,30 +215,48 @@ export function AdminSupplierCreatePanel({
     setSubmitError(null);
     if (!validateForm()) return;
 
-    const body: CreateAdminSupplierBody = {
-      full_name: fullName.trim(),
-      national_id: nationalId.trim(),
-      shop_name: shopName.trim(),
-      mobile: normalizeIranMobile(mobile),
-      secondary_phone: secondaryPhone.trim() || undefined,
-      email: email.trim(),
-      cooperation_role_id: cooperationRoleId!,
-      cooperation_role_label: selectedCooperationRole!.name,
-      province: location.provinceName.trim(),
-      city: location.cityName.trim(),
-      // شناسهٔ شهر برای مبدا انبار؛ نام شهر تنها برای محاسبهٔ ارسال کافی نیست
-      city_id: location.cityId ?? undefined,
-      postal_code: postalCode.trim() || undefined,
-      address: streetAddress.trim(),
-      documents: [
-        { label: NATIONAL_DOC_LABEL, url: national.url! },
-        { label: BUSINESS_DOC_LABEL, url: business.url! },
-      ],
-    };
-
     try {
-      await create.mutateAsync(body);
-      onCreated();
+      if (editSupplier) {
+        const body: UpdateAdminSupplierBody = {
+          full_name: fullName.trim(),
+          national_id: nationalId.trim(),
+          shop_name: shopName.trim(),
+          mobile: normalizeIranMobile(mobile),
+          secondary_phone: secondaryPhone.trim() || undefined,
+          email: email.trim() || undefined,
+          cooperation_role_id: cooperationRoleId ?? undefined,
+          province: location.provinceName.trim(),
+          city: location.cityName.trim(),
+          postal_code: postalCode.trim() || undefined,
+          address: streetAddress.trim(),
+        };
+        await update.mutateAsync({ id: editSupplier.id, body });
+        toast.success(t("admin.supplierUpdated"));
+        onCreated();
+      } else {
+        const body: CreateAdminSupplierBody = {
+          full_name: fullName.trim(),
+          national_id: nationalId.trim(),
+          shop_name: shopName.trim(),
+          mobile: normalizeIranMobile(mobile),
+          secondary_phone: secondaryPhone.trim() || undefined,
+          email: email.trim(),
+          cooperation_role_id: cooperationRoleId!,
+          cooperation_role_label: selectedCooperationRole!.name,
+          province: location.provinceName.trim(),
+          city: location.cityName.trim(),
+          // شناسهٔ شهر برای مبدا انبار؛ نام شهر تنها برای محاسبهٔ ارسال کافی نیست
+          city_id: location.cityId ?? undefined,
+          postal_code: postalCode.trim() || undefined,
+          address: streetAddress.trim(),
+          documents: [
+            { label: NATIONAL_DOC_LABEL, url: national.url! },
+            { label: BUSINESS_DOC_LABEL, url: business.url! },
+          ],
+        };
+        await create.mutateAsync(body);
+        onCreated();
+      }
     } catch (err) {
       // پیام خطای بک‌اند (مثل «شهر انتخابی پیدا نشد») باید به کاربر برسد؛
       // پیش‌تر هر خطا به «خطای عمومی» تبدیل می‌شد و علت واقعی پنهان می‌ماند.
@@ -244,7 +288,7 @@ export function AdminSupplierCreatePanel({
     >
       <div className="flex shrink-0 items-center justify-between gap-3">
         <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
-          {t("admin.createSupplierTitle")}
+          {isEditing ? t("admin.editSupplierTitle") : t("admin.createSupplierTitle")}
         </h1>
         <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
           <AdminBackIcon />
@@ -409,6 +453,8 @@ export function AdminSupplierCreatePanel({
             </div>
           </div>
 
+          {/* مدارک فقط در ایجاد؛ در ویرایش از فرم مشاهدهٔ مدارک مدیریت می‌شوند */}
+          {!isEditing && (
           <div className="grid shrink-0 gap-2 sm:grid-cols-2">
             <input
               ref={nationalInputRef}
@@ -462,13 +508,21 @@ export function AdminSupplierCreatePanel({
             </button>
           </div>
 
+          )}
+
           <div className="shrink-0">
             <button
               type="submit"
-              disabled={create.isPending}
+              disabled={isEditing ? update.isPending : create.isPending}
               className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
             >
-              {create.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : t("admin.addSupplier")}
+              {(isEditing ? update.isPending : create.isPending) ? (
+                <AdminLoadingState variant="dots" className="min-h-6" />
+              ) : isEditing ? (
+                t("common.save")
+              ) : (
+                t("admin.addSupplier")
+              )}
             </button>
           </div>
         </div>
