@@ -594,16 +594,6 @@ export function AdminSupplierCreatePanel({
                   </button>
                 ))}
               </div>
-              {Object.keys(docErrors).length > 0 && (
-                <p className="text-sm font-dana text-red-500 dark:text-red-400">
-                  {t("admin.validation.documentsRequired", {
-                    names: documentSlots
-                      .filter((slot) => docErrors[slot.type])
-                      .map((slot) => slot.shortLabel)
-                      .join("، "),
-                  })}
-                </p>
-              )}
             </div>
           )}
 
