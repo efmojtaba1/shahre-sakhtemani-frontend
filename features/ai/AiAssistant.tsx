@@ -24,11 +24,16 @@ export function AiAssistant() {
   const hidden = isSupportHiddenOn(pathname);
   const [open, setOpen] = useState(false);
 
-  // باز شدن از منوی پشتیبانی (لانچر مستقل حذف شد)
+  // باز/بسته شدن از منوی پشتیبانی و دکمهٔ شناور (مثل چت زنده)
   useEffect(() => {
     const onOpen = () => setOpen(true);
+    const onClose = () => setOpen(false);
     window.addEventListener("city:open-ai-chat", onOpen);
-    return () => window.removeEventListener("city:open-ai-chat", onOpen);
+    window.addEventListener("city:close-ai-chat", onClose);
+    return () => {
+      window.removeEventListener("city:open-ai-chat", onOpen);
+      window.removeEventListener("city:close-ai-chat", onClose);
+    };
   }, []);
 
   // اطلاع‌رسانی وضعیت باز/بسته به ویجت پشتیبانی → دکمه شناور پشت باکس چت نماند
@@ -91,8 +96,8 @@ export function AiAssistant() {
       {/* chat panel */}
       <div
         className={cn(
-          "fixed bottom-24 left-5 z-50 flex w-[92vw] max-w-sm flex-col overflow-hidden rounded-3xl bg-white shadow-2xl transition-all duration-300",
-          open ? "visible h-[520px] max-h-[75dvh] opacity-100" : "invisible h-0 opacity-0",
+          "fixed bottom-[10.5rem] left-5 z-50 flex w-[92vw] max-w-sm flex-col overflow-hidden rounded-3xl bg-white shadow-2xl transition-all duration-300 md:bottom-[6.5rem]",
+          open ? "visible h-[520px] max-h-[calc(100dvh-12rem)] opacity-100 md:max-h-[75dvh]" : "invisible h-0 opacity-0",
         )}
       >
         {/* header */}
@@ -102,15 +107,6 @@ export function AiAssistant() {
             <p className="text-sm font-bold">دستیار هوشمند ساختمان</p>
             <p className="text-[10px] opacity-80">پاسخ فوری به سوالات مصالح و ساخت‌وساز</p>
           </div>
-          <button
-            onClick={() => setOpen(false)}
-            aria-label="بستن چت هوشمند"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/30"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
         </div>
 
         {/* messages */}

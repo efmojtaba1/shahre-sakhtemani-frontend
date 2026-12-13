@@ -175,8 +175,11 @@ export function HumanLiveChat() {
       {/* آیکون یکتای پشتیبانی — منوی: چت هوشمند / چت زنده / تماس */}
       <button
         onClick={() => {
-          // اگر پنل چت باز است، ضربدر باید خود پنل را ببندد؛
-          // قبلاً فقط منو toggle می‌شد و پنل باز می‌ماند.
+          // شبیه چت زنده: ضربدر شناور همان پنلِ باز را می‌بندد.
+          if (aiChatOpen) {
+            window.dispatchEvent(new Event("city:close-ai-chat"));
+            return;
+          }
           if (open) {
             setOpen(false);
             setMenuOpen(false);
@@ -184,13 +187,10 @@ export function HumanLiveChat() {
           }
           setMenuOpen((v) => !v);
         }}
-        aria-label="پشتیبانی"
-        className={cn(
-          "fixed bottom-24 left-5 z-50 flex size-14 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-overlay)] transition-transform hover:scale-105 md:bottom-8",
-          aiChatOpen && "hidden",
-        )}
+        aria-label={aiChatOpen ? "بستن چت هوشمند" : "پشتیبانی"}
+        className="fixed bottom-24 left-5 z-50 flex size-14 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-overlay)] transition-transform hover:scale-105 md:bottom-8"
       >
-        {open || menuOpen ? (
+        {open || menuOpen || aiChatOpen ? (
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>
