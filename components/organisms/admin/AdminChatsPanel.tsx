@@ -249,7 +249,7 @@ export function AdminChatsPanel() {
                 ))}
               </div>
             ) : entries.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-ink-muted">
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-ink-muted dark:text-zinc-400">
                 <span className="text-3xl">📭</span>
                 <p className="text-xs">هنوز مکالمه‌ای وجود ندارد.</p>
               </div>
@@ -265,17 +265,19 @@ export function AdminChatsPanel() {
                       setStickBottom(true); // مکالمهٔ تازه از انتها باز شود
                     }}
                     className={`mb-1 flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-start transition-colors ${
-                      selectedKey === e.key ? "bg-field" : "hover:bg-surface-muted"
+                      selectedKey === e.key
+                        ? "bg-field dark:bg-white/10"
+                        : "hover:bg-surface-muted dark:hover:bg-white/5"
                     }`}
                   >
                     <MessengerAvatar name={e.name} platform={e.platform} size={36} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
-                        <span className="truncate text-xs font-bold text-ink">{e.name}</span>
-                        <span className="num shrink-0 text-[10px] text-ink-faint">{timeOf(e.at)}</span>
+                        <span className="truncate text-xs font-bold text-ink dark:text-zinc-100">{e.name}</span>
+                        <span className="num shrink-0 text-[10px] text-ink-faint dark:text-zinc-500">{timeOf(e.at)}</span>
                       </span>
                       <span className="mt-0.5 flex items-center justify-between gap-2">
-                        <span className="truncate text-[11px] text-ink-muted">{e.last ?? "—"}</span>
+                        <span className="truncate text-[11px] text-ink-muted dark:text-zinc-400">{e.last ?? "—"}</span>
                         {e.unread > 0 && (
                           <span className="badge-center min-w-4 rounded-full bg-brand px-1 text-[10px] font-bold text-white">
                             {locale === "fa" ? toPersianDigits(String(e.unread)) : e.unread}
@@ -293,7 +295,7 @@ export function AdminChatsPanel() {
         {/* ── پنجره مکالمه ── */}
         <div className="relative flex min-h-[50vh] flex-1 flex-col lg:min-h-0">
           {sel == null ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 text-ink-muted">
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 text-ink-muted dark:text-zinc-400">
               <span className="text-4xl">💬</span>
               <p className="text-xs">یک مکالمه را از فهرست انتخاب کنید</p>
             </div>
@@ -308,7 +310,7 @@ export function AdminChatsPanel() {
                   threadLoading ? (
                     <AdminLoadingState className="h-full" />
                   ) : (
-                    <p className="py-8 text-center text-xs text-ink-muted">
+                    <p className="py-8 text-center text-xs text-ink-muted dark:text-zinc-400">
                       {threadError ? "دریافت پیام‌ها ناموفق بود." : "این مکالمه پیامی ندارد."}
                     </p>
                   )
