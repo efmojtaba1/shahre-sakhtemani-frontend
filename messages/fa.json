@@ -750,6 +750,7 @@
     "validation": {
       "nameRequired": "نام الزامی است",
       "mobileRequired": "شماره موبایل الزامی است",
+      "mobileInvalid": "شماره موبایل وارد شده معتبر نیست",
       "emailRequired": "ایمیل الزامی است",
       "shopNameRequired": "نام فروشگاه الزامی است",
       "provinceRequired": "استان را انتخاب کنید",

@@ -751,6 +751,7 @@
     "validation": {
       "nameRequired": "Name is required",
       "mobileRequired": "Mobile number is required",
+      "mobileInvalid": "The entered mobile number is not valid",
       "emailRequired": "Email is required",
       "shopNameRequired": "Shop name is required",
       "provinceRequired": "Select a province",

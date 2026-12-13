@@ -526,13 +526,18 @@ function AdminUserCreatePanelForm({
 
   function validateForm(): boolean {
     const errors: UserCreateFieldErrors = {};
+    // شمارهٔ موبایلِ نامعتبر پیام تست (Toast) می‌گیرد، نه متن زیر فیلد: متن قبلی
+    // («باید با ۰۹ شروع شود و ۱۱ رقم باشد») برای شمارهٔ ۱۱ رقمیِ ردشده (مثل
+    // ارقام تکراری) گمراه‌کننده بود. ثبت با این حال متوقف می‌ماند.
+    let mobileInvalid = false;
     if (!name.trim()) {
       errors.name = t("checkout.validation.fullNameRequired");
     }
     if (!mobile.trim()) {
       errors.mobile = t("checkout.validation.mobileRequired");
     } else if (!isValidIranMobile(mobile)) {
-      errors.mobile = t("admin.posIranianMobileInvalid");
+      toast.error(t("admin.validation.mobileInvalid"));
+      mobileInvalid = true;
     }
     // شماره تماس دوم اختیاری — اگر وارد شد باید شماره معتبر باشد (ثابت با کد شهر یا موبایل)
     if (secondaryPhone.trim() && !/^0\d{7,10}$/.test(secondaryPhone.trim())) {
@@ -576,7 +581,7 @@ function AdminUserCreatePanelForm({
     if (!isEditing && isPartnerRole && !shopName.trim()) {
       errors.shop_name = t("admin.validation.shopNameRequired");
     }
-    if (Object.keys(errors).length > 0) {
+    if (mobileInvalid || Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return false;
     }

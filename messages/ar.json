@@ -716,6 +716,7 @@
     "validation": {
       "nameRequired": "الاسم مطلوب",
       "mobileRequired": "رقم الجوال مطلوب",
+      "mobileInvalid": "رقم الجوال المدخل غير صالح",
       "emailRequired": "البريد الإلكتروني مطلوب",
       "shopNameRequired": "اسم المتجر مطلوب",
       "provinceRequired": "يرجى اختيار المحافظة",
