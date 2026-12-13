@@ -362,7 +362,10 @@
   "priority": {
     "low": "Low",
     "medium": "Medium",
-    "high": "High"
+    "high": "High",
+    "highLabel": "High priority",
+    "mediumLabel": "Medium priority",
+    "lowLabel": "Low priority"
   },
   "locationType": {
     "country": "Country",

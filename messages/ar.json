@@ -362,7 +362,10 @@
   "priority": {
     "low": "منخفض",
     "medium": "متوسط",
-    "high": "عالي"
+    "high": "عالي",
+    "highLabel": "أولوية عالية",
+    "mediumLabel": "أولوية متوسطة",
+    "lowLabel": "أولوية منخفضة"
   },
   "locationType": {
     "country": "دولة",

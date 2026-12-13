@@ -12,8 +12,8 @@ import {
   type AdminTicket,
 } from "./support-data";
 
-/** ترتیب دکمه‌های فیلتر اولویت (خواستهٔ کاربر: پایین، بالا، متوسط) */
-const PRIORITY_FILTERS = ["low", "high", "medium"] as const;
+/** ترتیب دکمه‌های فیلتر اولویت (خواستهٔ کاربر: بالا، متوسط، پایین) */
+const PRIORITY_FILTERS = ["high", "medium", "low"] as const;
 
 /** تب تیکت‌ها — همان چیدمان چت زنده، بدون نشان پیام‌رسان */
 export function SupportTicketsTab() {
@@ -116,7 +116,7 @@ export function SupportTicketsTab() {
       emptyListText="تیکتی وجود ندارد."
       listHeader={
         <div
-          className="flex flex-wrap items-center gap-1.5 border-b border-border-subtle p-2 dark:border-white/10"
+          className="flex h-10 shrink-0 items-center gap-1.5 border-b border-border-subtle px-2 dark:border-white/10"
           role="group"
           aria-label={t("priority.ticketsPriorityFilter")}
         >
@@ -128,13 +128,16 @@ export function SupportTicketsTab() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => togglePriority(priority)}
-                className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                className={`inline-flex h-7 min-w-0 cursor-pointer items-center justify-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full border px-2.5 text-[11px] font-medium transition-colors lg:flex-1 lg:justify-center ${
                   active
                     ? "border-brand bg-brand text-white"
                     : "border-gray-200 bg-transparent text-gray-500 hover:border-brand/50 hover:text-brand dark:border-white/20 dark:text-gray-400 dark:hover:text-orange-200"
                 }`}
               >
-                {t(`priority.${priority}`)}
+                <span className="lg:hidden">{t(`priority.${priority}`)}</span>
+                <span className="hidden lg:inline">
+                  {t(`priority.${priority}Label`)}
+                </span>
               </button>
             );
           })}
@@ -151,8 +154,8 @@ export function SupportTicketsTab() {
       emptyThreadText={t("tickets.noMessages")}
       threadHeader={
         ticket ? (
-          <div className="border-b border-border-subtle px-4 py-2.5 dark:border-white/10">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex h-10 shrink-0 items-center border-b border-border-subtle px-4 dark:border-white/10">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink dark:text-zinc-100">
                 {ticket.subject}
               </span>
