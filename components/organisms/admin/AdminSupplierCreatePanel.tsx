@@ -119,7 +119,8 @@ export function AdminSupplierCreatePanel({
   const cooperationRoleOptions = useMemo(
     () =>
       roles
-        .filter((r) => r.name !== "admin")
+        // نقش سیستمی مدیر ارشد در فهرست همکاری نمی‌آید (صاحب سایت است، نه همکار)
+        .filter((r) => r.name !== "admin" && r.name !== "super_admin")
         .map((r) => ({ id: r.id, name: r.label })),
     [roles]
   );
