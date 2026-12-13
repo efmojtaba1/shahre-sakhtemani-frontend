@@ -175,7 +175,7 @@ export function SupportChatLayout({
       <div className="flex min-h-0 w-full shrink-0 flex-col border-b border-border-subtle max-lg:h-[38%] lg:w-80 lg:border-b-0 lg:border-e dark:border-white/10">
         {listHeader}
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
-          {entriesLoading ? (
+          {entriesLoading && entries.length === 0 ? (
             <div className="space-y-2 p-2">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="h-14 animate-pulse rounded-xl bg-surface-lavender/50" />

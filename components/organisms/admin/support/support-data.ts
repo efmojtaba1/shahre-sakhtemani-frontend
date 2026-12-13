@@ -104,12 +104,15 @@ export function useChatEntries() {
     queryFn: async () =>
       (await queryFetch<{ data: SiteConversation[] }>("/backend/admin/chats"))
         .data ?? [],
+    // در طول رفرش دوره‌ای دادهٔ قبلی حفظ شود تا لیست خالی/فلش نشود
+    placeholderData: (prev) => prev,
     refetchInterval: 30_000,
   });
 
   const msgQ = useQuery({
     queryKey: ["messaging-conversations"],
     queryFn: () => messagingApi.conversations({ per_page: 100 }),
+    placeholderData: (prev) => prev,
     refetchInterval: 15_000,
   });
 
@@ -142,13 +145,17 @@ export function useChatEntries() {
         unread: c.unread,
       });
     }
-    return list.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+    // ترتیب پایدار: با timestamps مساوی، ردیف‌ها بین رفرش‌ها جابه‌جا نشوند
+    return list.sort(
+      (a, b) => (b.at ?? "").localeCompare(a.at ?? "") || a.key.localeCompare(b.key)
+    );
   }, [siteQ.data, msgQ.data]);
 
   return {
     entries,
     unread: entries.reduce((sum, e) => sum + (e.unread ?? 0), 0),
-    isLoading: siteQ.isPending || msgQ.isPending,
+    // اسکلتون فقط وقتی هیچ داده‌ای نیست؛ در رفرش دوره‌ای فهرست جایگزین نشود
+    isLoading: (siteQ.isPending || msgQ.isPending) && !siteQ.data && !msgQ.data,
   };
 }
 
