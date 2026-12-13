@@ -15,6 +15,9 @@ interface ChatMsg {
   sender_role: "user" | "admin";
   body: string;
   created_at: string;
+  attachment_path?: string | null;
+  attachment_name?: string | null;
+  attachment_mime?: string | null;
 }
 
 const STORE_PHONE = "09198808798";
@@ -22,7 +25,13 @@ const STORE_PHONE = "09198808798";
 /** مقایسهٔ سبک دو فهرست پیام — برای جلوگیری از رندر/اسکرول بی‌مورد در پول */
 const sameMsgs = (a: ChatMsg[], b: ChatMsg[]) =>
   a.length === b.length &&
-  a.every((m, i) => m.id === b[i].id && m.body === b[i].body && m.sender_role === b[i].sender_role);
+  a.every(
+    (m, i) =>
+      m.id === b[i].id &&
+      m.body === b[i].body &&
+      m.sender_role === b[i].sender_role &&
+      m.attachment_path === b[i].attachment_path
+  );
 
 export function HumanLiveChat() {
   const pathname = usePathname();
@@ -92,8 +101,11 @@ export function HumanLiveChat() {
               const incoming: ChatMsg = {
                 id: Date.now(),
                 sender_role: payload.sender_role === "admin" ? "admin" : "user",
-                body: payload.body,
+                body: payload.body ?? "",
                 created_at: payload.created_at,
+                attachment_path: payload.attachment_path ?? null,
+                attachment_name: payload.attachment_name ?? null,
+                attachment_mime: payload.attachment_mime ?? null,
               };
               setMsgs((prev) => [...prev, incoming]);
             });
@@ -292,6 +304,33 @@ export function HumanLiveChat() {
                       m.sender_role === "user" ? "rounded-br-md bg-brand text-white" : "rounded-bl-md bg-white text-ink shadow-sm",
                     )}
                   >
+                    {m.attachment_path && (
+                      <div className="mb-1">
+                        {(m.attachment_mime ?? "").startsWith("image/") ? (
+                          <a
+                            href={`/uploads/${m.attachment_path}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={`/uploads/${m.attachment_path}`}
+                              alt={m.attachment_name ?? "پیوست"}
+                              className="max-h-44 max-w-full rounded-lg"
+                            />
+                          </a>
+                        ) : (
+                          <a
+                            href={`/uploads/${m.attachment_path}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline"
+                          >
+                            📎 {m.attachment_name ?? "دانلود پیوست"}
+                          </a>
+                        )}
+                      </div>
+                    )}
                     {m.body}
                   </div>
                 </div>

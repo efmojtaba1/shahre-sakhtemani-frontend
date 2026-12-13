@@ -67,7 +67,14 @@ export function getEcho(): Echo<"reverb"> | null {
 /** گوش دادن به پیام‌های جدید — unsubscribe را برمی‌گرداند */
 export function listenChat(
   userId: number,
-  handler: (payload: { body: string; sender_role: string; created_at: string }) => void,
+  handler: (payload: {
+    body: string;
+    sender_role: string;
+    created_at: string;
+    attachment_path?: string | null;
+    attachment_name?: string | null;
+    attachment_mime?: string | null;
+  }) => void,
 ): (() => void) | null {
   const e = getEcho();
   if (!e) return null;
