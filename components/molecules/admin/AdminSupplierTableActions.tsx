@@ -34,6 +34,14 @@ const PARTNER_DEACTIVATE_SHELL_CLASS = `${PARTNER_TOGGLE_SHELL_CLASS} hover:bg-o
 
 const PARTNER_ACTIVATE_SHELL_CLASS = `${PARTNER_TOGGLE_SHELL_CLASS} border-emerald-300/55 text-emerald-700 hover:border-emerald-400/65 hover:bg-emerald-300/15 hover:text-emerald-800 disabled:hover:bg-transparent dark:border-emerald-500/40 dark:text-emerald-300 dark:hover:border-emerald-400/50 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-200`;
 
+/**
+ * کلاس دکمهٔ فعال/غیرفعال حساب همکار — مشترک لیست همکاران و فرم مشاهدهٔ
+ * اطلاعات همکار تا دکمه در هر دو جا یک‌شکل باشد.
+ */
+export function partnerAccountToggleClass(accountActive: boolean): string {
+  return accountActive ? PARTNER_DEACTIVATE_SHELL_CLASS : PARTNER_ACTIVATE_SHELL_CLASS;
+}
+
 export function AdminSupplierTableActions({
   supplierId,
   status,

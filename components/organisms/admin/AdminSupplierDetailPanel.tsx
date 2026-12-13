@@ -27,6 +27,7 @@ import { toast } from "react-toastify";
 import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDocumentPreviewModal";
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
 import { AdminSupplierEditPanel } from "@/components/organisms/admin/AdminSupplierEditPanel";
+import { partnerAccountToggleClass } from "@/components/molecules/admin/AdminSupplierTableActions";
 import { AdminSupplierRejectModal } from "@/components/molecules/admin/AdminSupplierRejectModal";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { normalizeAmountDigits, toPersianDigits } from "@/lib/i18n/format";
@@ -77,7 +78,7 @@ function SupplierDetailHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex flex-wrap items-center justify-between gap-4">
       <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
         {titleLabel}
       </h1>
@@ -229,11 +230,11 @@ export function AdminSupplierDetailPanel({
             }
           )
         }
-        className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center hover:bg-orange-300/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`}
+        className={partnerAccountToggleClass(accountActive)}
       >
         {accountActive
-          ? t("admin.supplierAccountAction.deactivateAccount")
-          : t("admin.supplierAccountAction.activateAccount")}
+          ? t("admin.userAction.deactivate")
+          : t("admin.userAction.activate")}
       </button>
     ) : undefined;
 

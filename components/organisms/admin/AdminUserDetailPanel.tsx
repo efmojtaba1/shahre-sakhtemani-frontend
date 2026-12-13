@@ -182,11 +182,19 @@ export function AdminUserDetailPanel({
 
   return (
     <div className={ADMIN_USER_FORM_FILL_CLASS}>
-      <div className="flex shrink-0 items-center justify-between gap-4">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-4">
         <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
           {t("admin.userProfileTitle")}
         </h1>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {/* فعال/غیرفعال کردن حساب — بالای فرم، هم‌شکل دکمه‌های لیست کاربران */}
+          <AdminUserTableActions
+            userId={user.id}
+            accountStatus={user.account_status}
+            role={user.role}
+            variant="detail"
+            onError={setStatusError}
+          />
           {canEditThisUser && (
             <button
               type="button"
@@ -226,13 +234,6 @@ export function AdminUserDetailPanel({
 
           {/* در RTL آخرین آیتم این ردیف چپ‌ترین است: بج وضعیت در گوشهٔ چپ فرم */}
           <div className="flex shrink-0 flex-wrap items-center gap-3">
-            <AdminUserTableActions
-              userId={user.id}
-              accountStatus={user.account_status}
-              role={user.role}
-              variant="detail"
-              onError={setStatusError}
-            />
             <StatusBadge
               status={user.account_status}
               className={STATUS_BADGE_ACTION_SIZE_CLASS}
