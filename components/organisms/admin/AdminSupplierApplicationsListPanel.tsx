@@ -86,7 +86,7 @@ export function AdminSupplierApplicationsListPanel({
   const [showCreate, setShowCreate] = useState(false);
   /** شناسهٔ همکاری که فرم ویرایشش باز است */
   const [editingSupplierId, setEditingSupplierId] = useState<number | null>(null);
-  const { data: apps = [], isLoading, isFetching } = useAdminSuppliers();
+  const { data: apps = [], isLoading } = useAdminSuppliers();
   const { data: roles = [] } = useAdminRoles();
 
   /**
@@ -437,7 +437,9 @@ export function AdminSupplierApplicationsListPanel({
           )}
         </div>
       </div>
-      <div className="shrink-0 space-y-2">
+      {/* مثل فرم کاربران: فقط نوار جستجو، بدون خط «در حال بروزرسانی» — با تغییر
+          وضعیت همکار هیچ چیزی ظاهر/ناپدید نمی‌شود و لیست جابجا نمی‌شود */}
+      <div className="shrink-0">
         <AdminPanelSearchBar
           value={searchQuery}
           onChange={setSearchQuery}
@@ -470,17 +472,6 @@ export function AdminSupplierApplicationsListPanel({
             ) : undefined
           }
         />
-        {/*
-          مثل بقیهٔ لیست‌های پنل: فضای خط «در حال بروزرسانی» همیشه رزرو است و
-          فقط متن پنهان/پیدا می‌شود؛ وگرنه ظاهر و ناپدید شدنش لیست زیرش را
-          بالا/پایین می‌برد.
-        */}
-        <p
-          aria-live="polite"
-          className={`text-sm font-dana text-gray-500 ${isFetching ? "" : "invisible"}`}
-        >
-          {t("common.updating")}
-        </p>
       </div>
       <AdminListWithScrollbarRail
         contentKey={`${kind}-${searchQuery}-${partnerAccountFilter}-${filteredApps.length}`}
