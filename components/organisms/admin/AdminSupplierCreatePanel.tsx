@@ -28,9 +28,9 @@ import { digitsOnly } from "@/lib/digits-only";
 import type { ProvinceCityValue } from "@/lib/iran-locations/types";
 import {
   ADMIN_USER_CREATE_ACTION_BUTTON_CLASS,
-  ADMIN_USER_CREATE_ADDRESS_CLASS,
-  ADMIN_USER_CREATE_BODY_CLASS,
   ADMIN_USER_CREATE_INNER_CLASS,
+  ADMIN_USER_CREATE_USER_ADDRESS_CLASS,
+  ADMIN_USER_CREATE_USER_BODY_CLASS,
   ADMIN_USER_FORM_FILL_CLASS,
   ADMIN_USER_PANEL_CLASS,
   ADMIN_USER_SECONDARY_ACTION_CLASS,
@@ -228,6 +228,14 @@ export function AdminSupplierCreatePanel({
     setSubmitError(null);
     if (!validateForm()) return;
 
+    // مدارک انتخاب‌شده در هر دو حالت ایجاد و ویرایش ارسال می‌شوند
+    const selectedDocuments = documentSlots
+      .filter((slot) => documents[slot.type])
+      .map((slot) => ({
+        label: adminUserDocumentSlotLabel(slot),
+        url: URL.createObjectURL(documents[slot.type]!),
+      }));
+
     try {
       if (editSupplier) {
         const body: UpdateAdminSupplierBody = {
@@ -242,6 +250,7 @@ export function AdminSupplierCreatePanel({
           city: location.cityName.trim(),
           postal_code: postalCode.trim() || undefined,
           address: streetAddress.trim(),
+          documents: selectedDocuments.length > 0 ? selectedDocuments : undefined,
         };
         await update.mutateAsync({ id: editSupplier.id, body });
         toast.success(t("admin.supplierUpdated"));
@@ -262,12 +271,7 @@ export function AdminSupplierCreatePanel({
           city_id: location.cityId ?? undefined,
           postal_code: postalCode.trim() || undefined,
           address: streetAddress.trim(),
-          documents: documentSlots
-            .filter((slot) => documents[slot.type])
-            .map((slot) => ({
-              label: adminUserDocumentSlotLabel(slot),
-              url: URL.createObjectURL(documents[slot.type]!),
-            })),
+          documents: selectedDocuments,
         };
         await create.mutateAsync(body);
         onCreated();
@@ -317,7 +321,7 @@ export function AdminSupplierCreatePanel({
             <p className="shrink-0 text-sm font-dana text-red-500">{submitError}</p>
           )}
 
-          <div className={ADMIN_USER_CREATE_BODY_CLASS}>
+          <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
             {/* ردیف اول: هر فیلد ۳fr — نام کامل، موبایل، کد ملی و در انتها تماس اضطراری */}
             <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[3fr_3fr_3fr_3fr]">
               <Input
@@ -462,7 +466,7 @@ export function AdminSupplierCreatePanel({
                   addressInvalid ? fieldErrors.address : undefined
                 }
                 aria-invalid={addressInvalid || undefined}
-                className={`${ADMIN_USER_CREATE_ADDRESS_CLASS} ${
+                className={`${ADMIN_USER_CREATE_USER_ADDRESS_CLASS} ${
                   addressInvalid
                     ? `border-red-500 placeholder:text-red-500 dark:placeholder:text-red-400 ${inlineErrorInputClass(localeDir)}`
                     : ""
@@ -471,8 +475,8 @@ export function AdminSupplierCreatePanel({
             </div>
           </div>
 
-          {/* مدارک فقط در ایجاد؛ در ویرایش از فرم مشاهدهٔ مدارک مدیریت می‌شوند */}
-          {!isEditing && documentSlots.length > 0 && (
+          {/* دکمه‌های مدرک در ویرایش هم مثل فرم کاربر دیده می‌شوند؛ الزامشان فقط در ایجاد است */}
+          {documentSlots.length > 0 && (
             <div className="shrink-0 space-y-1">
               {/* ورودی فایل مخفی برای هر نوع مدرک */}
               {documentSlots.map((slot) => (

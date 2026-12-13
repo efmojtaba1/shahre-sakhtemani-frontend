@@ -271,6 +271,7 @@ export type UpdateAdminSupplierBody = {
   city: string;
   postal_code?: string;
   address: string;
+  documents?: { label: string; url: string }[];
 };
 
 /**
