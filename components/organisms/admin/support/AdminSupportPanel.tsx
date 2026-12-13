@@ -55,7 +55,7 @@ export function AdminSupportPanel({ initialTab = "chat" }: { initialTab?: string
   return (
     <div className={`flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border-subtle bg-white p-3 ${ADMIN_MOBILE_FIXED_VIEW_CLASS} lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:border-white/10 dark:bg-zinc-900`}>
       <div className="flex items-center gap-2">
-        <div role="tablist" aria-label="بخش پشتیبانی" className="flex min-w-0 flex-1 items-stretch gap-1.5">
+        <div role="tablist" aria-label="بخش پشتیبانی" className="flex min-w-0 flex-1 items-stretch gap-2.5">
           {TABS.map((t, idx) => {
             const active = tab === t.id;
             const count = counts[t.id];
