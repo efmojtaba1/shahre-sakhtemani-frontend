@@ -129,12 +129,15 @@ export function AdminSupplierDetailPanel({
     );
 
   if (editing) {
+    // همان قاب کلی فرم مشاهده (بوردر/پس‌زمینه/پدینگ دسکتاپ) دور فرم ویرایش هم باشد
     return (
-      <AdminSupplierEditPanel
-        supplierId={Number(supplierId)}
-        onBack={() => setEditing(false)}
-        onSaved={() => setEditing(false)}
-      />
+      <div className={PAGE_STACK_CLASS}>
+        <AdminSupplierEditPanel
+          supplierId={Number(supplierId)}
+          onBack={() => setEditing(false)}
+          onSaved={() => setEditing(false)}
+        />
+      </div>
     );
   }
 
