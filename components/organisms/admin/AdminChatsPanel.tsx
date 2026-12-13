@@ -275,7 +275,7 @@ export function AdminChatsPanel() {
             </div>
           ) : (
             <>
-              <div ref={listRef} className="messaging-thread flex-1 space-y-1.5 overflow-y-auto p-4">
+              <div ref={listRef} className="messaging-thread no-scrollbar flex-1 space-y-1.5 overflow-y-auto p-4">
                 {bubbles.length === 0 ? (
                   <p className="py-8 text-center text-xs text-ink-muted">این مکالمه پیامی ندارد.</p>
                 ) : (
