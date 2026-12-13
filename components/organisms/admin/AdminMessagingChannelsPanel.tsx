@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { messagingApi, type MessagingChannel, type MessagingPlatform } from "@/lib/api/messaging";
 import { platformMeta } from "@/lib/messenger-platforms";
+import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { appToast } from "@/lib/toast";
 
 /** پلتفرم‌های قابل اتصال و وضعیت هر آداپتور */
@@ -201,27 +202,25 @@ export function AdminMessagingChannelsPanel({
                   className="h-10 rounded-xl bg-field px-3 text-sm text-ink outline-none"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-[11px] text-ink-muted">
-                پیام‌رسان
-                <span className="relative block">
-                  <select
-                    value={form.platform}
-                    onChange={(e) => setForm((f) => ({ ...f, platform: e.target.value as MessagingPlatform }))}
-                    className="h-10 w-full appearance-none rounded-xl bg-field pe-3 ps-11 text-sm text-ink outline-none"
-                  >
-                    {PLATFORMS.map((p) => (
-                      <option key={p.value} value={p.value}>
-                        {p.label}
-                        {p.note ? ` (${p.note})` : ""}
-                      </option>
-                    ))}
-                  </select>
-                  {/* آیکون پیام‌رسان انتخاب‌شده، داخل خود فیلد (گزینه‌های select مرورگر تصویر نمی‌پذیرند) */}
-                  <span className="pointer-events-none absolute inset-y-0 start-3 flex items-center">
-                    <PlatformIcon platform={form.platform} size={24} />
-                  </span>
-                </span>
-              </label>
+              <SearchableSelect
+                label="پیام‌رسان"
+                placeholder="انتخاب پیام‌رسان"
+                searchPlaceholder="جستجوی پیام‌رسان"
+                options={PLATFORMS.map((p) => ({
+                  id: p.value,
+                  name: p.label,
+                  searchText: p.note,
+                  icon: <PlatformIcon platform={p.value} size={20} />,
+                }))}
+                value={PLATFORMS.find((p) => p.value === form.platform)?.label ?? form.platform}
+                selectedId={form.platform}
+                onChange={(_name, id) => {
+                  if (typeof id === "string") {
+                    setForm((f) => ({ ...f, platform: id as MessagingPlatform }));
+                  }
+                }}
+                allowCustom={false}
+              />
               <label className="flex flex-col gap-1 text-[11px] text-ink-muted sm:col-span-2">
                 توکن ربات (BotFather / Bot API)
                 <input

@@ -32,6 +32,8 @@ export interface SearchableSelectOption {
   name: string;
   /** متن اضافه برای جستجو (مثلاً نام استان) — در فیلتر لحاظ می‌شود، نمایش داده نمی‌شود */
   searchText?: string;
+  /** آیکون اختیاری کنار نام گزینه (هم در لیست و هم در فیلد انتخاب‌شده) */
+  icon?: React.ReactNode;
 }
 
 interface SearchableSelectProps {
@@ -294,6 +296,9 @@ export function SearchableSelect({
     setOpen(false);
   }
 
+  const selectedOption = options.find(
+    (o) => normalizeOptionName(o.name) === normalizeOptionName(value)
+  );
   const isEmpty =
     menuVariant === "panel" ? !value.trim() : !query.trim();
   /**
@@ -392,7 +397,14 @@ export function SearchableSelect({
           onClick={() => selectOption(opt)}
           onMouseEnter={() => setHighlight(idx)}
         >
-          {opt.name}
+          <span className="flex min-w-0 items-center gap-2">
+            {opt.icon && (
+              <span aria-hidden className="flex shrink-0 items-center">
+                {opt.icon}
+              </span>
+            )}
+            <span className="min-w-0 truncate">{opt.name}</span>
+          </span>
         </li>
       ))
     );
@@ -429,7 +441,10 @@ export function SearchableSelect({
           }`}
         >
           {value ? (
-            <span className="line-clamp-2">{value}</span>
+            <span className="flex items-center gap-2">
+              {selectedOption?.icon}
+              <span className="line-clamp-2">{value}</span>
+            </span>
           ) : (
             <span
               className={
@@ -512,6 +527,8 @@ export function SearchableSelect({
             }}
             onKeyDown={onKeyDown}
             className={`${fieldClassName ?? FIELD_CLASS} ${rtlClass} ${
+              selectedOption?.icon ? "ps-10" : ""
+            } ${
               !searchable ? "cursor-pointer caret-transparent pe-10" : ""
             } ${
               showInvalid
@@ -523,6 +540,14 @@ export function SearchableSelect({
                 : ""
             }`}
           />
+          {selectedOption?.icon && (
+            <span
+              className="pointer-events-none absolute inset-y-0 start-3 flex items-center"
+              aria-hidden
+            >
+              {selectedOption.icon}
+            </span>
+          )}
           <span
             className="absolute inset-y-0 end-3 flex items-center cursor-pointer text-gray-400 dark:text-gray-500"
             aria-hidden
