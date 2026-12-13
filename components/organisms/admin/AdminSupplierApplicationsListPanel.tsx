@@ -470,9 +470,16 @@ export function AdminSupplierApplicationsListPanel({
             ) : undefined
           }
         />
-        {isFetching && (
-          <p className="text-sm font-dana text-gray-500">{t("common.updating")}</p>
-        )}
+        {/*
+          فضای خط «در حال بروزرسانی» همیشه رزرو است و فقط متن پنهان/پیدا
+          می‌شود؛ وگرنه ظاهر و ناپدید شدنش لیست زیرش را بالا/پایین می‌برد.
+        */}
+        <p
+          aria-live="polite"
+          className={`text-sm font-dana text-gray-500 ${isFetching ? "" : "invisible"}`}
+        >
+          {t("common.updating")}
+        </p>
       </div>
       <AdminListWithScrollbarRail
         contentKey={`${kind}-${searchQuery}-${partnerAccountFilter}-${filteredApps.length}`}
