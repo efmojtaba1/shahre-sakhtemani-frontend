@@ -22,11 +22,11 @@ const PLATFORM_LABEL: Record<string, string> = Object.fromEntries(
   PLATFORMS.map((p) => [p.value, p.label]),
 );
 
-/** آیکون گرد پیام‌رسان — همان لوگوی رسمی پروژه (public/images/messengers) با حالت غیرفعال */
+/** آیکون پیام‌رسان — همان لوگوی رسمی پروژه (public/images/messengers) بدون قاب/بک‌گراند */
 function PlatformIcon({
   platform,
   active = true,
-  size = 36,
+  size = 32,
 }: {
   platform: string;
   active?: boolean;
@@ -37,10 +37,10 @@ function PlatformIcon({
     <span
       title={meta.label}
       aria-label={meta.label}
-      className={`flex shrink-0 items-center justify-center rounded-full border border-border-subtle bg-white dark:border-white/10 dark:bg-zinc-800 ${
+      className={`flex shrink-0 items-center justify-center ${
         active ? "" : "opacity-50 grayscale"
       }`}
-      style={{ width: size, height: size, padding: Math.round(size * 0.16) }}
+      style={{ width: size, height: size }}
     >
       {meta.logo ? (
         <Image
