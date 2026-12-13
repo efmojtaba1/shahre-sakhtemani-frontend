@@ -7,7 +7,6 @@ import { queryFetch } from "@/lib/query/fetcher";
 import { messagingApi, type MessagingMessage } from "@/lib/api/messaging";
 import { useRtlTextField } from "@/hooks/use-rtl-text-field";
 import { MessengerAvatar } from "@/components/molecules/admin/MessengerAvatar";
-import { platformMeta } from "@/lib/messenger-platforms";
 
 interface ChatUser {
   id: number;
@@ -236,7 +235,6 @@ export function AdminChatsPanel() {
               </div>
             ) : (
               entries.map((e) => {
-                const p = platformMeta(e.platform);
                 return (
                   <button
                     key={e.key}
@@ -259,12 +257,6 @@ export function AdminChatsPanel() {
                             {e.unread}
                           </span>
                         )}
-                      </span>
-                      <span
-                        className="mt-1 inline-block rounded px-1 text-[9px]"
-                        style={{ color: p.color, backgroundColor: p.bg }}
-                      >
-                        {p.label}
                       </span>
                     </span>
                   </button>

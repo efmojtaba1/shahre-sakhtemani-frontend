@@ -29,8 +29,8 @@ interface MessengerAvatarProps {
  */
 export function MessengerAvatar({ name, platform, size = 36 }: MessengerAvatarProps) {
   const meta = platform ? platformMeta(platform) : null;
-  const badge = Math.max(12, Math.round(size * 0.38));
-  const inner = Math.round(badge * 0.62);
+  const badge = Math.max(14, Math.round(size * 0.42));
+  const inner = Math.round(badge * 0.9);
 
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
