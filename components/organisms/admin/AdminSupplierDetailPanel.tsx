@@ -22,12 +22,12 @@ import {
 import {
   ADMIN_ACTION_DANGER,
   ADMIN_ACTION_SUCCESS,
+  adminActionClassForTargetStatus,
 } from "@/lib/admin-action-button-styles";
 import { toast } from "react-toastify";
 import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDocumentPreviewModal";
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
 import { AdminSupplierEditPanel } from "@/components/organisms/admin/AdminSupplierEditPanel";
-import { partnerAccountToggleClass } from "@/components/molecules/admin/AdminSupplierTableActions";
 import { AdminSupplierRejectModal } from "@/components/molecules/admin/AdminSupplierRejectModal";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { normalizeAmountDigits, toPersianDigits } from "@/lib/i18n/format";
@@ -230,7 +230,7 @@ export function AdminSupplierDetailPanel({
             }
           )
         }
-        className={partnerAccountToggleClass(accountActive)}
+        className={adminActionClassForTargetStatus(accountActive ? "inactive" : "active")}
       >
         {accountActive
           ? t("admin.userAction.deactivate")
