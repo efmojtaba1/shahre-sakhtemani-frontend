@@ -270,7 +270,7 @@ export function AdminMessagingChannelsPanel({
                   <p className="min-w-0 truncate text-sm font-bold text-ink dark:text-white">{c.name}</p>
                 </div>
                 <p className="truncate text-[10px] text-ink-muted dark:text-zinc-400" dir="ltr">
-                  {PLATFORM_LABEL[c.platform] ?? c.platform} · {c.conversations_count ?? 0} conversation · {c.api_base ?? "—"}
+                  {PLATFORM_LABEL[c.platform] ?? c.platform} · {c.conversations_count ?? 0} مکالمه
                 </p>
               </div>
               <button
