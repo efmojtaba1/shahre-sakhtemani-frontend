@@ -247,7 +247,7 @@ export function AdminMessagingChannelsPanel({
         </div>
       )}
 
-      <div className="flex min-h-[240px] flex-1 flex-col overflow-y-auto rounded-2xl border border-border-subtle p-2 dark:border-white/10">
+      <div className="flex min-h-[240px] flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border-subtle p-2 dark:border-white/10">
         {isLoading ? (
           <div className="h-24 animate-pulse rounded-2xl bg-surface-lavender/50" />
         ) : error ? (
@@ -264,8 +264,8 @@ export function AdminMessagingChannelsPanel({
             <div className="flex flex-wrap items-center gap-2">
               <PlatformIcon platform={c.platform} active={c.is_active} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-ink">{c.name}</p>
-                <p className="truncate text-[10px] text-ink-muted" dir="ltr">
+                <p className="truncate text-sm font-bold text-ink dark:text-white">{c.name}</p>
+                <p className="truncate text-[10px] text-ink-muted dark:text-zinc-400" dir="ltr">
                   {PLATFORM_LABEL[c.platform] ?? c.platform} · {c.conversations_count ?? 0} conversation · {c.api_base ?? "—"}
                 </p>
               </div>
