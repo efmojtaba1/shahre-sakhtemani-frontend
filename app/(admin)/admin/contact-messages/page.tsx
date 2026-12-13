@@ -1,5 +1,5 @@
-import { AdminContactMessagesPanel } from "@/components/organisms/admin/AdminContactMessagesPanel";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <AdminContactMessagesPanel />;
+  redirect("/admin/support?tab=contact");
 }

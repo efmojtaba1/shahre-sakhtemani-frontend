@@ -3,7 +3,7 @@
  * همه صفحات موجود؛ هیچ لینکی حذف نشده.
  */
 
-export type NavItem = { href: string; label: string; icon: string };
+export type NavItem = { href: string; label: string; icon: string; iconId?: string };
 export type NavGroup = { id: string; label: string; icon: string; items: NavItem[] };
 
 export const ADMIN_STANDALONE_NAV: NavItem[] = [
@@ -68,9 +68,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/reviews", label: "دیدگاه‌ها", icon: "⭐" },
       { href: "/admin/inquiries", label: "استعلام‌ها", icon: "📋" },
       { href: "/admin/export-requests", label: "درخواست‌های صادرات", icon: "🚢" },
-      { href: "/admin/tickets", label: "تیکت‌ها", icon: "💬" },
-      { href: "/admin/chats", label: "چت زنده", icon: "🗨" },
-      { href: "/admin/contact-messages", label: "پیام‌های تماس", icon: "✉️" },
+      { href: "/admin/support", label: "پشتیبانی", icon: "", iconId: "customer-support" },
       { href: "/admin/discount-codes", label: "کدهای تخفیف", icon: "🎟" },
     ],
   },

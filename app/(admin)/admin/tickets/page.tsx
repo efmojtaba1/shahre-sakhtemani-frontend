@@ -1,5 +1,5 @@
-import { AdminTicketsPanel } from "@/components/organisms/admin/AdminTicketsPanel";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <AdminTicketsPanel />;
+  redirect("/admin/support?tab=tickets");
 }

@@ -1,5 +1,5 @@
-import { AdminChatsPanel } from "@/components/organisms/admin/AdminChatsPanel";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <AdminChatsPanel />;
+  redirect("/admin/support?tab=chat");
 }

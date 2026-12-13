@@ -16,6 +16,7 @@ import {
   findActiveSupplierGroupId,
   isSupplierNavActive,
 } from "@/config/supplier-nav";
+import { CustomerSupportIcon } from "@/components/atoms/icons/CustomerSupportIcon";
 import { useTheme } from "@/hooks/useTheme";
 import { api, clearAuth } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
@@ -45,7 +46,13 @@ function NavLink({
           : "text-ink-secondary hover:bg-surface-muted hover:text-ink dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white",
       )}
     >
-      <span aria-hidden className="w-5 shrink-0 text-center">{item.icon}</span>
+      <span aria-hidden className="flex w-5 shrink-0 items-center justify-center">
+        {item.iconId === "customer-support" ? (
+          <CustomerSupportIcon className="h-5 w-5" />
+        ) : (
+          item.icon
+        )}
+      </span>
       {/* برچسب هرگز بریده نمی‌شود؛ اگر از عرض ستون بیشتر بود در دو خط کامل می‌آید */}
       <span className="min-w-0 flex-1 whitespace-normal break-words text-start leading-snug">
         {item.label}
