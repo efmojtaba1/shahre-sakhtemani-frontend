@@ -71,14 +71,15 @@ export function AdminSupportPanel({ initialTab = "chat" }: { initialTab?: string
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  title={t.label}
                   onClick={() => selectTab(t.id)}
-                  className={`relative flex min-h-10 min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-center text-[11px] font-bold leading-tight transition-colors sm:px-3 sm:text-xs ${
+                  className={`relative flex h-7 min-w-0 flex-1 items-center justify-center rounded-xl px-2 text-center text-xs font-dana-medium transition-colors lg:h-8 lg:text-sm ${
                     active
                       ? PRODUCT_TAB_ACTIVE_CLASS
                       : "border border-gray-200 bg-transparent text-gray-500 hover:border-orange-300/50 hover:text-orange-300 dark:border-white/20 dark:text-gray-400 dark:hover:text-orange-200"
                   }`}
                 >
-                  {t.label}
+                  <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{t.label}</span>
                   {count > 0 && (
                     <span
                       className={`badge-center absolute -top-1.5 -end-1.5 min-w-4 rounded-full px-1 text-[10px] font-bold leading-4 ring-2 ${
