@@ -13,7 +13,8 @@ function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "؟";
   if (parts.length === 1) return parts[0].slice(0, 2);
-  return (parts[0][0] ?? "") + (parts[1][0] ?? "");
+  // حرف اول نام و نام خانوادگی با فاصلهٔ نشکن جدا می‌شود تا در آواتار کوچک نشکند
+  return `${parts[0][0] ?? ""}\u00A0\u00A0${parts[1][0] ?? ""}`;
 }
 
 interface MessengerAvatarProps {
@@ -35,8 +36,13 @@ export function MessengerAvatar({ name, platform, size = 36 }: MessengerAvatarPr
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
       <span
         aria-hidden
-        className="badge-center h-full w-full rounded-full font-bold text-white"
-        style={{ backgroundColor: avatarColor(name || "?"), fontSize: Math.round(size * 0.34) }}
+        className="badge-center flex h-full w-full items-center justify-center rounded-full font-bold leading-none text-white"
+        style={{
+          backgroundColor: avatarColor(name || "?"),
+          fontSize: Math.round(size * 0.34),
+          // با نشان پیام‌رسان، حروف کمی پایین‌تر می‌نشینند تا وسط دایره دیده شوند
+          transform: meta ? "translateY(0.1em)" : undefined,
+        }}
       >
         {initials(name)}
       </span>
