@@ -146,35 +146,50 @@ export function AdminMessagingChannelsPanel({
 
   const channels = data?.data ?? [];
   const listRef = useRef<HTMLDivElement | null>(null);
+  const listContentKey = `${
+    isLoading
+      ? "loading"
+      : channels.map((c) => `${c.id}:${c.is_active ? 1 : 0}:${c.webhook_url ? 1 : 0}`).join("|")
+  }`;
 
   /**
-   * ارتفاع هر کارت را یک‌سوم ارتفاع فیلد می‌کند تا دقیقاً ۳ کارت کامل دیده شود
-   * (مثل snap ردیف‌های جدول). کمتر از ارتفاع طبیعی محتوا نمی‌شود چون
-   * min-height در فلکس از محتوا می‌آید؛ پس در فضای خیلی کم، کارت‌ها فشرده نمی‌شوند.
+   * ارتفاع کارت‌ها همان روش snap ردیف‌های لیست‌ها (مثلاً لیست برند): به‌جای
+   * یک‌سومِ ثابت، تعداد صحیح کارتی که در فیلد جا می‌شود شمرده و ارتفاع بین
+   * همان‌ها پخش می‌شود؛ کش بیشتر از ۱۵٪ (مانیتور بزرگ/تمام‌صفحه) انجام نمی‌شود
+   * و کارت‌ها هرگز از ارتفاع طبیعی محتوا کوچک‌تر نمی‌شوند.
    */
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;
     const apply = () => {
-      if (channels.length < 3) {
-        el.style.removeProperty("--channel-card-height");
-        return;
-      }
+      const prev = el.style.getPropertyValue("--channel-card-height");
+      // اندازه‌گیری ارتفاع طبیعی: ارتفاع اعمالی قبلی موقتاً برداشته می‌شود
+      // (هم‌فریم است و پرش دیده نمی‌شود)
+      el.style.removeProperty("--channel-card-height");
+      const set = (next?: string) => {
+        if (next) el.style.setProperty("--channel-card-height", next);
+        // ریل اسکرول تغییر ارتفاع محتوا را نمی‌بیند؛ resize اعلام می‌کند تا هم‌گام شود
+        if (prev !== (next ?? "")) window.dispatchEvent(new Event("resize"));
+      };
+      const cards = Array.from(el.querySelectorAll<HTMLElement>("[data-channel-card]"));
+      if (cards.length === 0) return set();
       const style = getComputedStyle(el);
       const pad = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
       const gap = parseFloat(style.rowGap) || 0;
-      const slot = Math.floor((el.clientHeight - pad - gap * 2) / 3);
-      const next = `${Math.max(slot, 0)}px`;
-      if (el.style.getPropertyValue("--channel-card-height") === next) return;
-      el.style.setProperty("--channel-card-height", next);
-      // ریل اسکرول تغییر ارتفاع محتوا را نمی‌بیند؛ یک resize اعلام می‌کند تا هم‌گام شود
-      window.dispatchEvent(new Event("resize"));
+      const available = el.clientHeight - pad;
+      const natural = Math.max(...cards.map((c) => c.offsetHeight));
+      if (available <= 0 || natural <= 0) return set();
+      const fit = Math.floor((available + gap) / (natural + gap));
+      const count = Math.max(1, Math.min(cards.length, fit));
+      const slot = Math.floor((available - gap * (count - 1)) / count);
+      if (slot < natural || slot > natural * 1.15) return set();
+      set(`${slot}px`);
     };
     apply();
     const observer = new ResizeObserver(apply);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [channels.length]);
+  }, [listContentKey]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -282,7 +297,7 @@ export function AdminMessagingChannelsPanel({
       {/* فهرست کانال‌ها با ریل اسکرول حاشیه‌دار (مثل فیلد توضیحات محصول):
           اسکرول‌بار داخلی فقط زیر lg دیده می‌شود و در دسکتاپ ریل بیرونی کار اسکرول را می‌کند */}
       <ScrollAreaScrollbarRail
-        contentKey={`${isLoading ? "loading" : channels.map((c) => `${c.id}:${c.is_active ? 1 : 0}:${c.webhook_url ? 1 : 0}`).join("|")}`}
+        contentKey={listContentKey}
         className="min-h-0 flex-1"
       >
         {(scrollRef) => (
@@ -307,6 +322,7 @@ export function AdminMessagingChannelsPanel({
           channels.map((c) => (
           <div
             key={c.id}
+            data-channel-card
             style={{ height: "var(--channel-card-height, auto)" }}
             className="flex shrink-0 flex-col justify-center rounded-2xl border border-border-subtle bg-white p-4 shadow-[var(--shadow-card)] dark:border-white/10 dark:bg-zinc-900"
           >
