@@ -49,7 +49,14 @@ const PANEL_CLASS =
 const DIVIDER_CLASS = "border-gray-100 dark:border-white/10";
 const READONLY_FIELD_CLASS =
   "cursor-default !bg-transparent focus:ring-0 dark:!bg-transparent";
-const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} w-full min-h-0 flex-1 resize-none overflow-y-auto rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
+/**
+ * آدرس در فرم مشاهده — حداکثر به اندازهٔ سه خط (سه اینتر).
+ *
+ * قبلاً `flex-1` بود و روی مانیتور بزرگ/تمام‌صفحه تا پایین پنل کش می‌آمد؛
+ * حالا ارتفاعش با rows=3 (از خود textarea) قفل است و متن بیشتر داخل
+ * همان کادر اسکرول می‌شود.
+ */
+const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} w-full shrink-0 resize-none overflow-y-auto rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
 
 const SECONDARY_ACTION_CLASS =
   "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-orange-300/40 px-3 py-2 text-sm font-dana text-orange-300 transition-all hover:border-orange-300/55 hover:text-orange-400 dark:border-orange-300/25 dark:text-orange-200 dark:hover:text-orange-100";
@@ -385,12 +392,13 @@ export function AdminSupplierDetailPanel({
             </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-hidden">
+          <div className="flex shrink-0 flex-col gap-1 overflow-hidden">
             <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
               {t("admin.address")}
             </label>
             <textarea
               readOnly
+              rows={3}
               value={displayValue(app.street_address ?? app.address)}
               className={READONLY_TEXTAREA_CLASS}
             />
