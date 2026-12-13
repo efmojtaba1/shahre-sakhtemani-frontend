@@ -42,10 +42,12 @@ export const ADMIN_USER_CREATE_BODY_CLASS =
  * ردیف‌های فشرده، مجموع ارتفاع محتوا برای همهٔ نقش‌ها (مشتری، مدیر، فروشنده با
  * ۳ دکمهٔ مدرک، پیک با ۴ دکمه) داخل همین ارتفاع جا می‌شود و دکمهٔ ثبت کامل
  * دیده می‌شود. `overflow-y-auto` به‌عنوان تور ایمنی می‌ماند تا در پنجرهٔ بسیار
- * کوتاه، محتوا به‌جای بریده‌شدن اسکرول شود.
+ * کوتاه، محتوا به‌جای بریده‌شدن اسکرول شود؛ `no-scrollbar` نوار اسکرول را پنهان
+ * می‌کند (اسکرول با چرخ ماوس/لمس کار می‌کند) تا فرم در هیچ ارتفاعی نوار نشان
+ * ندهد.
  */
 export const ADMIN_USER_CREATE_USER_BODY_CLASS =
-  "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto";
+  "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto no-scrollbar";
 
 /** حاشیه/رینگ فوکوس هماهنگ با سایر فیلدهای boxed ادمین */
 export const ADMIN_USER_CREATE_FIELD_BORDER_CLASS =
