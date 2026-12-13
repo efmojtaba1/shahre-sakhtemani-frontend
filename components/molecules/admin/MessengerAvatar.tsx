@@ -12,9 +12,14 @@ function avatarColor(seed: string): string {
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "؟";
-  if (parts.length === 1) return parts[0].slice(0, 2);
-  // حرف اول نام و نام خانوادگی با فاصلهٔ نشکن جدا می‌شود تا در آواتار کوچک نشکند
-  return `${parts[0][0] ?? ""}\u00A0\u00A0${parts[1][0] ?? ""}`;
+  // بخش‌های عددی/نمادی (مثل «#3» در «کاربر #3») حرف اول به حساب نمی‌آیند
+  const words = parts.filter((part) => /\p{L}/u.test(part));
+  const source = words.length > 0 ? words : parts;
+  // حرف اول دو کلمهٔ اول؛ اگر نام یک کلمه بود، دو حرف اول همان کلمه
+  const twoWords = source.slice(0, 2).map((part) => Array.from(part)[0] ?? "").join("");
+  const letters = twoWords.length >= 2 ? twoWords : Array.from(source[0] ?? "").slice(0, 2).join("");
+  // فاصلهٔ نشکن تا در آواتار کوچک نشکند (Array.from برای ایموجی/سوروگیت)
+  return Array.from(letters).join("\u00A0");
 }
 
 interface MessengerAvatarProps {
@@ -40,8 +45,8 @@ export function MessengerAvatar({ name, platform, size = 36 }: MessengerAvatarPr
         style={{
           backgroundColor: avatarColor(name || "?"),
           fontSize: Math.round(size * 0.34),
-          // با نشان پیام‌رسان، حروف کمی پایین‌تر می‌نشینند تا وسط دایره دیده شوند
-          transform: meta ? "translateY(0.1em)" : undefined,
+          // با نشان پیام‌رسان، حروف کمی بالاتر می‌نشینند تا زیر لوگو نیفتند
+          transform: meta ? "translateY(-0.08em)" : undefined,
         }}
       >
         {initials(name)}
