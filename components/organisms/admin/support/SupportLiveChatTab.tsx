@@ -147,6 +147,7 @@ export function SupportLiveChatTab() {
     <SupportChatLayout
       entries={entries}
       entriesLoading={isLoading}
+      liftAvatarInitial
       selectedKey={selectedKey}
       onSelect={(e) => {
         setSelectedKey(e.key);

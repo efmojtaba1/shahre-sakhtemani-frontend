@@ -27,13 +27,15 @@ interface MessengerAvatarProps {
   /** شناسه پیام‌رسان؛ null یعنی کاربر سایت (بدون نشان) */
   platform?: string | null;
   size?: number;
+  /** حروف را کمی بالاتر ببر تا نشان پیام‌رسان رویشان نیفتد (چت زنده) */
+  liftInitial?: boolean;
 }
 
 /**
  * آواتار گرد مشتری با نشان کوچک پیام‌رسان روی لبه پایین.
  * مکان نشان با ویژگی‌های منطقی (inline-end) است تا در RTL/LTR خودکار آینه شود.
  */
-export function MessengerAvatar({ name, platform, size = 36 }: MessengerAvatarProps) {
+export function MessengerAvatar({ name, platform, size = 36, liftInitial = false }: MessengerAvatarProps) {
   const meta = platform ? platformMeta(platform) : null;
   const badge = Math.max(14, Math.round(size * 0.42));
 
@@ -45,8 +47,12 @@ export function MessengerAvatar({ name, platform, size = 36 }: MessengerAvatarPr
         style={{
           backgroundColor: avatarColor(name || "?"),
           fontSize: Math.round(size * 0.34),
-          // با نشان پیام‌رسان، حروف کمی بالاتر می‌نشینند تا زیر لوگو نیفتند
-          transform: meta ? "translateY(-0.08em)" : undefined,
+          // با نشان پیام‌رسان (و در چت زنده)، حروف کمی بالاتر می‌نشینند تا زیر لوگو نیفتند
+          transform: liftInitial
+            ? "translateY(-0.12em)"
+            : meta
+              ? "translateY(-0.08em)"
+              : undefined,
         }}
       >
         {initials(name)}

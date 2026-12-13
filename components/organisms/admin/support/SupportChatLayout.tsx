@@ -118,6 +118,8 @@ interface SupportChatLayoutProps {
   emptyListText?: string;
   /** نوار فیلتر/ابزار بالای فهرست (اختیاری) */
   listHeader?: ReactNode;
+  /** حروف آواتار کمی بالاتر (فقط چت زنده — نشان پیام‌رسان روی حروف نیفتد) */
+  liftAvatarInitial?: boolean;
   selectedKey: string | null;
   onSelect: (entry: SupportEntry) => void;
   bubbles: SupportBubble[];
@@ -137,6 +139,7 @@ export function SupportChatLayout({
   entriesLoading,
   emptyListText = "هنوز مکالمه‌ای وجود ندارد.",
   listHeader,
+  liftAvatarInitial = false,
   selectedKey,
   onSelect,
   bubbles,
@@ -198,7 +201,7 @@ export function SupportChatLayout({
                     : "hover:bg-surface-muted dark:hover:bg-white/5"
                 }`}
               >
-                <MessengerAvatar name={e.name} platform={e.platform} size={36} />
+                <MessengerAvatar name={e.name} platform={e.platform} size={36} liftInitial={liftAvatarInitial} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-xs font-bold text-ink dark:text-zinc-100">
