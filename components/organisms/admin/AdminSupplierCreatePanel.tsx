@@ -35,7 +35,11 @@ import {
   ADMIN_USER_PANEL_CLASS,
   ADMIN_USER_SECONDARY_ACTION_CLASS,
 } from "@/lib/admin-user-panel-layout";
-import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
+import {
+  isValidIranMobile,
+  isValidIranNationalCode,
+  normalizeIranMobile,
+} from "@/lib/auth/validation";
 import { applyGroupedPhoneDisplay } from "@/lib/phone-input-display";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
@@ -75,6 +79,9 @@ type SupplierCreateFieldKey =
 type SupplierCreateFieldErrors = Partial<
   Record<SupplierCreateFieldKey, string>
 >;
+
+/** خطای API با نگاشت فیلدها (مثل فرم ایجاد کاربر) */
+type ApiError = Error & { status?: number; errors?: Record<string, string[]> };
 
 interface AdminSupplierCreatePanelProps {
   onBack: () => void;
@@ -129,6 +136,7 @@ export function AdminSupplierCreatePanel({
   const [documents, setDocuments] = useState<Record<string, File>>({});
   const [docErrors, setDocErrors] = useState<Record<string, boolean>>({});
   const docInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const formRef = useRef<HTMLFormElement>(null);
 
   const cooperationRoleOptions = useMemo(
     () =>
@@ -178,6 +186,8 @@ export function AdminSupplierCreatePanel({
     }
     if (!nationalId.trim()) {
       errors.national_id = t("admin.validation.nationalIdRequired");
+    } else if (!isValidIranNationalCode(nationalId.trim())) {
+      errors.national_id = t("admin.validation.nationalIdInvalid");
     }
     if (!shopName.trim()) {
       errors.shop_name = t("admin.validation.shopNameRequired");
@@ -277,14 +287,47 @@ export function AdminSupplierCreatePanel({
         onCreated();
       }
     } catch (err) {
+      const apiError = err as ApiError;
+      const rawErrors = apiError.errors ?? {};
+      // تکراری بودن موبایل / کد ملی / ایمیل مثل فرم ایجاد کاربر: Toast و بعد
+      // فوکوس روی فیلد مربوطه تا اصلاحش سریع باشد.
+      const mobileDuplicate = Boolean(rawErrors.mobile || rawErrors.phone);
+      const nationalRawError = rawErrors.national_id?.[0] ?? "";
+      const nationalDuplicate =
+        nationalRawError.includes("قبلاً ثبت") ||
+        /already (been )?taken/i.test(nationalRawError);
+      const emailDuplicate = Boolean(rawErrors.email);
+      if (mobileDuplicate || nationalDuplicate || emailDuplicate) {
+        const messages: string[] = [];
+        if (mobileDuplicate) messages.push(t("admin.userCreateMobileDuplicate"));
+        if (nationalDuplicate) messages.push(t("admin.validation.nationalIdDuplicate"));
+        if (emailDuplicate) messages.push(t("admin.userCreateEmailDuplicateForOther"));
+        setFieldErrors({});
+        toast.error(
+          messages.length > 1 ? (
+            <div className="flex flex-col gap-1">
+              {messages.map((message) => (
+                <span key={message}>{message}</span>
+              ))}
+            </div>
+          ) : messages[0]
+        );
+        const selector = mobileDuplicate
+          ? '[data-field="mobile"]'
+          : nationalDuplicate
+            ? '[data-field="national_id"]'
+            : '[data-field="email"]';
+        requestAnimationFrame(() => {
+          const target = formRef.current?.querySelector<HTMLInputElement>(selector);
+          target?.focus();
+          target?.select();
+        });
+        return;
+      }
       // پیام خطای بک‌اند (مثل «شهر انتخابی پیدا نشد») باید به کاربر برسد؛
       // پیش‌تر هر خطا به «خطای عمومی» تبدیل می‌شد و علت واقعی پنهان می‌ماند.
       const message = err instanceof Error ? err.message : "";
-      setSubmitError(
-        message.includes("invalid_supplier_input")
-          ? t("admin.supplierCreateValidation")
-          : message || t("common.error")
-      );
+      setSubmitError(message || t("common.error"));
     }
   }
 
@@ -301,6 +344,7 @@ export function AdminSupplierCreatePanel({
 
   return (
     <form
+      ref={formRef}
       onSubmit={handleSubmit}
       noValidate
       className={ADMIN_USER_FORM_FILL_CLASS}
@@ -333,6 +377,7 @@ export function AdminSupplierCreatePanel({
                 onChange={(e) => setFullName(e.target.value)}
               />
               <Input
+                data-field="mobile"
                 label={t("admin.mobile")}
                 value={formatMobileForDisplay(mobile, locale)}
                 dir="ltr"
@@ -351,6 +396,7 @@ export function AdminSupplierCreatePanel({
                 }}
               />
               <Input
+                data-field="national_id"
                 label={t("admin.nationalId")}
                 value={ensureDigitsForLocale(nationalId, locale)}
                 dir="ltr"
@@ -410,6 +456,7 @@ export function AdminSupplierCreatePanel({
                 required
               />
               <Input
+                data-field="email"
                 label={t("admin.email")}
                 value={email}
                 dir="ltr"
