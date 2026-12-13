@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryFetch } from "@/lib/query/fetcher";
@@ -75,6 +75,8 @@ export function AdminChatsPanel() {
   const qc = useQueryClient();
   const { locale } = useLocale();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  /** آخرین مکالمهٔ انتخاب‌شده — اگر در یک دور پول موقتاً از فهرست غایب شود، پنجرهٔ چت خالی/فلش نشود */
+  const [pinnedSel, setPinnedSel] = useState<Entry | null>(null);
   const [text, setText] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -123,7 +125,7 @@ export function AdminChatsPanel() {
   }, [siteQ.data, msgQ.data]);
 
   const selected = entries.find((e) => e.key === selectedKey) ?? null;
-  const sel = selected;
+  const sel = selected ?? (selectedKey ? pinnedSel : null);
 
   // ── رشته پیام‌ها از منبع انتخاب‌شده ──
   const siteThread = useQuery({
@@ -139,6 +141,9 @@ export function AdminChatsPanel() {
     enabled: sel?.source === "messaging",
     refetchInterval: 10_000,
   });
+
+  const threadLoading = sel?.source === "site" ? siteThread.isPending : msgThread.isPending;
+  const threadError = sel?.source === "site" ? siteThread.isError : msgThread.isError;
 
   const bubbles = useMemo<BubbleItem[]>(() => {
     if (!sel) return [];
@@ -162,11 +167,22 @@ export function AdminChatsPanel() {
     }));
   }, [sel, siteThread.data, msgThread.data]);
 
-  // اسکرول خودکار به آخرین پیام
+  // ── اسکرول: باز کردن مکالمه فوری به آخر، پیام تازه فقط وقتی کاربر پایین است و نرم ──
+  // (پرش فوری به انتها در هر پیام جدید همان «فلش/رفرش» بود که دیده می‌شد)
+  const [stickBottom, setStickBottom] = useState(true);
+  const onThreadScroll = useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    setStickBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
+  }, []);
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [bubbles.length, selectedKey]);
+  }, [selectedKey]);
+  useEffect(() => {
+    const el = listRef.current;
+    if (el && stickBottom) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [bubbles.length, stickBottom]);
 
   const {
     ref: textareaRef,
@@ -225,7 +241,7 @@ export function AdminChatsPanel() {
         {/* ── فهرست یکپارچه مکالمه‌ها ── */}
         <div className="flex w-full shrink-0 flex-col border-b border-border-subtle lg:w-80 lg:border-b-0 lg:border-e dark:border-white/10">
           <div className="max-h-[65vh] flex-1 overflow-y-auto p-2 lg:max-h-none lg:min-h-0">
-            {siteQ.isLoading || msgQ.isLoading ? (
+            {(siteQ.isPending || msgQ.isPending) && !siteQ.data && !msgQ.data ? (
               <div className="space-y-2 p-2">
                 {[0, 1, 2, 3].map((i) => (
                   <div key={i} className="h-14 animate-pulse rounded-xl bg-surface-lavender/50" />
@@ -242,7 +258,11 @@ export function AdminChatsPanel() {
                   <button
                     key={e.key}
                     type="button"
-                    onClick={() => setSelectedKey(e.key)}
+                    onClick={() => {
+                      setSelectedKey(e.key);
+                      setPinnedSel(e);
+                      setStickBottom(true); // مکالمهٔ تازه از انتها باز شود
+                    }}
                     className={`mb-1 flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-start transition-colors ${
                       selectedKey === e.key ? "bg-field" : "hover:bg-surface-muted"
                     }`}
@@ -270,7 +290,7 @@ export function AdminChatsPanel() {
         </div>
 
         {/* ── پنجره مکالمه ── */}
-        <div className="flex min-h-[50vh] flex-1 flex-col lg:min-h-0">
+        <div className="relative flex min-h-[50vh] flex-1 flex-col lg:min-h-0">
           {sel == null ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 text-ink-muted">
               <span className="text-4xl">💬</span>
@@ -278,9 +298,15 @@ export function AdminChatsPanel() {
             </div>
           ) : (
             <>
-              <div ref={listRef} className="messaging-thread no-scrollbar flex-1 space-y-1.5 overflow-y-auto p-4">
+              <div
+                ref={listRef}
+                onScroll={onThreadScroll}
+                className="messaging-thread no-scrollbar flex-1 space-y-1.5 overflow-y-auto p-4"
+              >
                 {bubbles.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-ink-muted">این مکالمه پیامی ندارد.</p>
+                  <p className="py-8 text-center text-xs text-ink-muted">
+                    {threadLoading ? "در حال بارگذاری…" : threadError ? "دریافت پیام‌ها ناموفق بود." : "این مکالمه پیامی ندارد."}
+                  </p>
                 ) : (
                   bubbles.map((b) => (
                     <div key={b.key} className={`flex ${b.out ? "justify-end" : "justify-start"}`}>
@@ -309,6 +335,19 @@ export function AdminChatsPanel() {
                   ))
                 )}
               </div>
+
+              {!stickBottom && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = listRef.current;
+                    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+                  }}
+                  className="absolute bottom-20 left-1/2 z-10 -translate-x-1/2 rounded-full bg-brand px-3 py-1.5 text-[11px] font-bold text-white shadow-lg"
+                >
+                  آخرین پیام‌ها ↓
+                </button>
+              )}
 
               <div className="border-t border-border-subtle p-2.5 dark:border-white/10">
                 <div className="flex items-end gap-2">

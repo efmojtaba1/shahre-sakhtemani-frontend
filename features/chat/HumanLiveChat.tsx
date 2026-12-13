@@ -19,6 +19,11 @@ interface ChatMsg {
 
 const STORE_PHONE = "09198808798";
 
+/** مقایسهٔ سبک دو فهرست پیام — برای جلوگیری از رندر/اسکرول بی‌مورد در پول */
+const sameMsgs = (a: ChatMsg[], b: ChatMsg[]) =>
+  a.length === b.length &&
+  a.every((m, i) => m.id === b[i].id && m.body === b[i].body && m.sender_role === b[i].sender_role);
+
 export function HumanLiveChat() {
   const pathname = usePathname();
   const hidden = isSupportHiddenOn(pathname);
@@ -40,7 +45,7 @@ export function HumanLiveChat() {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const msgsRef = useRef<HTMLDivElement>(null);
   const [authed, setAuthed] = useState(false);
 
   // همگام‌سازی وضعیت لاگین با تغییر open — adjust-state-during-render (بجای setState همگام در effect)
@@ -117,7 +122,9 @@ export function HumanLiveChat() {
     const poll = setInterval(() => {
       fetchHistory().then((res) => {
         if (res === null) return;
-        setMsgs(res.messages);
+        // فقط اگر پیام تازه‌ای هست state عوض شود؛ وگرنه هر ۸ ثانیه یک رندر و
+        // اسکرول بی‌مورد (فلش) رخ می‌دهد
+        setMsgs((prev) => (sameMsgs(prev, res.messages) ? prev : res.messages));
         markRead(res.messages);
       });
     }, 8000); // fallback when Reverb down
@@ -145,9 +152,11 @@ export function HumanLiveChat() {
     }
   };
 
+  // اسکرول نرم فقط داخل خود پنل (scrollIntoView می‌توانست کل صفحه را بکشد)
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [msgs, open]);
+    const el = msgsRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [msgs.length, open]);
 
   // در صفحات احراز هویت: بستن هر پنل باز و مخفی کردن کامل ویجت — adjust-state-during-render (بجای setState همگام در effect)
   const [prevHidden, setPrevHidden] = useState(hidden);
@@ -260,7 +269,7 @@ export function HumanLiveChat() {
           </div>
 
           {/* messages */}
-          <div className="flex-1 space-y-3 overflow-y-auto bg-surface-muted p-4">
+          <div ref={msgsRef} className="flex-1 space-y-3 overflow-y-auto bg-surface-muted p-4">
             {!authed ? (
               <p className="pt-16 text-center text-sm text-ink-secondary">برای گفتگو ابتدا <a href="/login" className="font-bold text-brand">وارد شوید</a></p>
             ) : msgs.length === 0 ? (
@@ -279,7 +288,6 @@ export function HumanLiveChat() {
                 </div>
               ))
             )}
-            <div ref={bottomRef} />
           </div>
 
           {/* input */}
