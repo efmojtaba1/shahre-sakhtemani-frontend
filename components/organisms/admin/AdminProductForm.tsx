@@ -2354,8 +2354,13 @@ export function AdminProductForm({
               setShippingMapZone(zone);
               setShippingScope("map");
               setMapPickerOpen(false);
+              // دو خطی: خط اول تأیید ثبت محدوده، خط دوم خلاصهٔ خود محدوده
               appToast.success(
-                `${t("admin.catalog.mapZoneSet")}: ${formatShippingMapZoneSummary(zone, t)}`
+                <>
+                  {t("admin.catalog.mapZoneSet")}
+                  <br />
+                  {formatShippingMapZoneSummary(zone, t)}
+                </>
               );
             }}
           />
