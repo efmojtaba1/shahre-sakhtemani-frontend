@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { messagingApi, type MessagingChannel, type MessagingPlatform } from "@/lib/api/messaging";
@@ -145,6 +145,36 @@ export function AdminMessagingChannelsPanel({
   };
 
   const channels = data?.data ?? [];
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  /**
+   * ارتفاع هر کارت را یک‌سوم ارتفاع فیلد می‌کند تا دقیقاً ۳ کارت کامل دیده شود
+   * (مثل snap ردیف‌های جدول). کمتر از ارتفاع طبیعی محتوا نمی‌شود چون
+   * min-height در فلکس از محتوا می‌آید؛ پس در فضای خیلی کم، کارت‌ها فشرده نمی‌شوند.
+   */
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const apply = () => {
+      if (channels.length < 3) {
+        el.style.removeProperty("--channel-card-height");
+        return;
+      }
+      const style = getComputedStyle(el);
+      const pad = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      const gap = parseFloat(style.rowGap) || 0;
+      const slot = Math.floor((el.clientHeight - pad - gap * 2) / 3);
+      const next = `${Math.max(slot, 0)}px`;
+      if (el.style.getPropertyValue("--channel-card-height") === next) return;
+      el.style.setProperty("--channel-card-height", next);
+      // ریل اسکرول تغییر ارتفاع محتوا را نمی‌بیند؛ یک resize اعلام می‌کند تا هم‌گام شود
+      window.dispatchEvent(new Event("resize"));
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [channels.length]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -255,8 +285,14 @@ export function AdminMessagingChannelsPanel({
         contentKey={`${isLoading ? "loading" : channels.map((c) => `${c.id}:${c.is_active ? 1 : 0}:${c.webhook_url ? 1 : 0}`).join("|")}`}
         className="min-h-0 flex-1"
       >
-        {(listRef) => (
-      <div ref={listRef} className="admin-inset-scrollbar flex min-h-[240px] flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border-subtle p-2 dark:border-white/10">
+        {(scrollRef) => (
+      <div
+        ref={(node) => {
+          scrollRef.current = node;
+          listRef.current = node;
+        }}
+        className="admin-inset-scrollbar flex min-h-[240px] flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border-subtle p-2 dark:border-white/10"
+      >
         {isLoading ? (
           <div className="h-24 animate-pulse rounded-2xl bg-surface-lavender/50" />
         ) : error ? (
@@ -269,7 +305,11 @@ export function AdminMessagingChannelsPanel({
           </div>
         ) : (
           channels.map((c) => (
-          <div key={c.id} className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[var(--shadow-card)] dark:border-white/10 dark:bg-zinc-900">
+          <div
+            key={c.id}
+            style={{ height: "var(--channel-card-height, auto)" }}
+            className="flex shrink-0 flex-col justify-center rounded-2xl border border-border-subtle bg-white p-4 shadow-[var(--shadow-card)] dark:border-white/10 dark:bg-zinc-900"
+          >
             <div className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 flex-1">
                 {/* آیکون و نام در یک خط تا مرکزشان هم‌تراز باشد (قبلاً آیکون وسط بلوک دوخطی می‌نشست و نام بالاتر دیده می‌شد) */}
@@ -341,7 +381,7 @@ export function AdminMessagingChannelsPanel({
           </div>
         ))
       )}
-      </div>
+        </div>
         )}
       </ScrollAreaScrollbarRail>
     </div>
