@@ -403,7 +403,9 @@ export function AdminSupplierApplicationsListPanel({
               printAriaLabel={t("admin.printPartnersList")}
             />
           )}
-          {showCreateButton && kind === "pending-requests" && (
+          {/* ثبت همکار در هر دو لیست (درخواست‌ها و همکاران) — دکمهٔ ایجاد در
+              لیست همکاران هم مثل لیست کاربران لازم است. */}
+          {showCreateButton && (
             <button
               type="button"
               onClick={() => setShowCreate(true)}
