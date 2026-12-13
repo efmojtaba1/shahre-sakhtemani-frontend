@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   ADMIN_MOBILE_FIXED_VIEW_CLASS,
@@ -10,7 +11,8 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
-import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
+import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
 import { normalizeAmountDigits } from "@/lib/i18n/format";
 import { phoneDisplayValue } from "@/lib/phone-input-display";
@@ -20,18 +22,31 @@ import {
   type AdminExportRequest,
 } from "@/hooks/queries/use-admin-shop-features";
 
-const NOWRAP = "whitespace-nowrap";
 const ACTION_BTN_CLASS = `${ADMIN_PRINT_ICON_BTN_CLASS} h-8 w-8 rounded-lg hover:bg-orange-300/15 hover:text-orange-400 dark:hover:bg-orange-300/15`;
 
-type StatusFilter = "all" | "new" | "contacted" | "contracted" | "done" | "rejected";
-const STATUS_FILTERS: StatusFilter[] = ["all", "new", "contacted", "contracted", "done", "rejected"];
-const STATUS_LABEL: Record<string, { fa: string; cls: string }> = {
-  new: { fa: "جدید", cls: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" },
-  contacted: { fa: "تماس گرفته شد", cls: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" },
-  contracted: { fa: "قرارداد شد", cls: "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300" },
-  done: { fa: "تکمیل شد", cls: "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300" },
-  rejected: { fa: "رد شد", cls: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300" },
-};
+const TRUNCATE_ONE_LINE = "block max-w-full truncate whitespace-nowrap";
+
+type StatusFilter =
+  | "all"
+  | "new"
+  | "contacted"
+  | "contracted"
+  | "done"
+  | "rejected";
+
+/**
+ * ترتیب چیپ‌ها = ترتیب نمایش. در RTL اولین آیتم راست‌ترین است، پس «همه» اول
+ * می‌آید تا اولین دکمهٔ نوار جستجو باشد.
+ */
+const STATUS_FILTERS: StatusFilter[] = [
+  "all",
+  "new",
+  "contacted",
+  "contracted",
+  "done",
+  "rejected",
+];
+
 const FILTER_LABEL: Record<StatusFilter, string> = {
   all: "همه",
   new: "جدید",
@@ -40,20 +55,48 @@ const FILTER_LABEL: Record<StatusFilter, string> = {
   done: "تکمیل شد",
   rejected: "رد شد",
 };
-const SALE_TYPE_LABEL: Record<string, string> = { wholesale: "عمده", retail: "خرده" };
 
-function StatusBadge({ status }: { status: string | null }) {
-  const st = STATUS_LABEL[status ?? "new"] ?? STATUS_LABEL.new;
-  return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold ${st.cls}`}>
-      {st.fa}
-    </span>
-  );
+const SALE_TYPE_LABEL: Record<string, string> = {
+  wholesale: "عمده",
+  retail: "خرده",
+};
+
+/**
+ * عرض ستون‌ها با درصد ثابت + `table-fixed` روی جدول (هم‌الگوی لیست محصولات):
+ *
+ * - موبایل: شرکت ۴۰٪ · کالا ۳۵٪ · وضعیت ۲۵٪ — بقیه پنهان؛ ردیف برای ویرایش
+ *   کلیک‌شدنی است تا در موبایل هم شود (ستون عملیات زیر `lg` پنهان است).
+ * - `lg`: شرکت ۲۵ · کالا ۲۱ · مقصد ۱۵ · تلفن ۱۲ · نوع فروش ۹ · وضعیت ۱۱ · عملیات ۷ = ۱۰۰
+ * - `xl`: با اضافه‌شدن تاریخ: ۲۲ · ۱۹ · ۱۳ · ۱۱ · ۸ · ۱۰ · ۱۰ · ۷ = ۱۰۰
+ *
+ * مجموع هر بریک‌پوینت دقیقاً ۱۰۰٪ است تا `table-fixed` فضای اضافه را بین
+ * ستون‌ها پخش نکند و ستون آخر از قاب بیرون نزند.
+ */
+const COL_COMPANY =
+  "max-lg:w-[40%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:px-2 lg:w-[25%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:!ps-4 xl:w-[22%]";
+const COL_PRODUCT =
+  "max-lg:w-[35%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:px-2 lg:w-[21%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap xl:w-[19%]";
+const COL_DEST =
+  "hidden lg:table-cell lg:w-[15%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap xl:w-[13%]";
+const COL_PHONE =
+  "hidden lg:table-cell lg:w-[12%] lg:whitespace-nowrap xl:w-[11%]";
+const COL_SALE =
+  "hidden lg:table-cell lg:w-[9%] lg:whitespace-nowrap xl:w-[8%]";
+const COL_STATUS =
+  "max-lg:w-[25%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:px-2 lg:w-[11%] lg:whitespace-nowrap xl:w-[10%]";
+const COL_DATE = "hidden xl:table-cell xl:w-[10%] xl:whitespace-nowrap";
+const COL_ACTIONS = "hidden lg:table-cell lg:w-[7%] lg:!px-1";
+
+function statusKey(status: string | null): StatusFilter {
+  return status && status in FILTER_LABEL && status !== "all"
+    ? (status as StatusFilter)
+    : "new";
 }
 
 export default function AdminExportRequestsPanel() {
-  const { formatDateTime, locale } = useLocale();
-  const { data: rows = [], isLoading, isError, refetch } = useAdminExportRequests();
+  const { t, formatDateTime, locale } = useLocale();
+  const { data: rows = [], isLoading, isError, refetch } =
+    useAdminExportRequests();
   const update = useUpdateAdminExportRequest();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -67,17 +110,30 @@ export default function AdminExportRequestsPanel() {
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return rows.filter((r) => {
-      if (statusFilter !== "all" && (r.status ?? "new") !== statusFilter) return false;
+      if (statusFilter !== "all" && statusKey(r.status) !== statusFilter)
+        return false;
       if (!q) return true;
-      return [r.company, r.phone, r.product, r.country, r.customs_port, r.description]
+      return [
+        r.company,
+        r.phone,
+        r.product,
+        r.country,
+        r.customs_port,
+        r.description,
+      ]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q));
     });
   }, [rows, searchQuery, statusFilter]);
 
+  const emptyMessage =
+    rows.length === 0
+      ? "هنوز درخواست صادراتی ثبت نشده است"
+      : "درخواستی مطابق جستجو یا فیلتر یافت نشد";
+
   function startEdit(row: AdminExportRequest) {
     setEditing(row);
-    setEditStatus(row.status ?? "new");
+    setEditStatus(statusKey(row.status));
     setEditNote(row.admin_note ?? "");
     setEditError("");
   }
@@ -86,7 +142,11 @@ export default function AdminExportRequestsPanel() {
     if (!editing) return;
     setEditError("");
     try {
-      await update.mutateAsync({ id: editing.id, status: editStatus, admin_note: editNote.trim() || undefined });
+      await update.mutateAsync({
+        id: editing.id,
+        status: editStatus,
+        admin_note: editNote.trim() || undefined,
+      });
       setEditing(null);
     } catch (err) {
       setEditError(err instanceof Error ? err.message : "خطا در ذخیره");
@@ -95,19 +155,15 @@ export default function AdminExportRequestsPanel() {
 
   const columns = [
     {
-      key: "id",
-      header: "#",
-      align: "center" as const,
-      className: `w-[5%] max-lg:px-2 ${NOWRAP}`,
-      render: (r: AdminExportRequest) => <span className="num text-ink-muted">{r.id}</span>,
-    },
-    {
       key: "company",
       header: "شرکت / مشتری",
       align: "start" as const,
-      className: `w-[16%] max-lg:px-2 ${NOWRAP}`,
+      className: COL_COMPANY,
       render: (r: AdminExportRequest) => (
-        <span className="block truncate" title={r.company ?? ""}>
+        <span
+          title={r.company ?? ""}
+          className={`text-zinc-700 dark:text-white ${TRUNCATE_ONE_LINE}`}
+        >
           {r.company || "—"}
         </span>
       ),
@@ -116,11 +172,19 @@ export default function AdminExportRequestsPanel() {
       key: "product",
       header: "کالا",
       align: "start" as const,
-      className: `w-[18%] max-lg:px-2 ${NOWRAP}`,
+      className: COL_PRODUCT,
       render: (r: AdminExportRequest) => (
-        <span className="block truncate text-orange-300" title={r.product ?? ""}>
+        <span
+          title={r.product ?? ""}
+          className={`text-orange-300 ${TRUNCATE_ONE_LINE}`}
+        >
           {r.product || "—"}
-          {r.tonnage ? <span className="text-ink-muted"> ({r.tonnage})</span> : null}
+          {r.tonnage ? (
+            <span className="text-gray-500 dark:text-gray-400">
+              {" "}
+              ({r.tonnage})
+            </span>
+          ) : null}
         </span>
       ),
     },
@@ -128,46 +192,64 @@ export default function AdminExportRequestsPanel() {
       key: "dest",
       header: "مقصد",
       align: "start" as const,
-      className: `hidden w-[14%] lg:table-cell ${NOWRAP}`,
-      render: (r: AdminExportRequest) => (
-        <span className="block truncate">
-          {[r.country, r.customs_port].filter(Boolean).join(" / ") || "—"}
-        </span>
-      ),
+      className: COL_DEST,
+      render: (r: AdminExportRequest) => {
+        const dest = [r.country, r.customs_port].filter(Boolean).join(" / ");
+        return (
+          <span title={dest} className={TRUNCATE_ONE_LINE}>
+            {dest || "—"}
+          </span>
+        );
+      },
     },
     {
       key: "phone",
       header: "تلفن",
       align: "center" as const,
-      className: `hidden w-[12%] !px-2 md:table-cell ${NOWRAP}`,
-      render: (r: AdminExportRequest) => (
-        <span dir="ltr" className="num inline-block whitespace-nowrap">
-          {r.phone ? phoneDisplayValue(normalizeAmountDigits(r.phone), locale) : "—"}
-        </span>
-      ),
+      className: COL_PHONE,
+      render: (r: AdminExportRequest) =>
+        r.phone ? (
+          <span dir="ltr" className="inline-block whitespace-nowrap tabular-nums">
+            {phoneDisplayValue(normalizeAmountDigits(r.phone), locale)}
+          </span>
+        ) : (
+          "—"
+        ),
     },
     {
       key: "sale_type",
       header: "نوع فروش",
       align: "center" as const,
-      className: `hidden w-[8%] lg:table-cell ${NOWRAP}`,
-      render: (r: AdminExportRequest) => SALE_TYPE_LABEL[r.sale_type ?? ""] ?? "—",
+      className: COL_SALE,
+      render: (r: AdminExportRequest) =>
+        SALE_TYPE_LABEL[r.sale_type ?? ""] ?? "—",
     },
     {
       key: "status",
       header: "وضعیت",
       align: "center" as const,
-      className: `w-[11%] max-lg:px-2 ${NOWRAP}`,
-      render: (r: AdminExportRequest) => <StatusBadge status={r.status} />,
+      className: COL_STATUS,
+      render: (r: AdminExportRequest) => {
+        const status = statusKey(r.status);
+        return (
+          <span className="mx-auto inline-flex max-w-full justify-center">
+            <StatusBadge
+              status={status}
+              label={FILTER_LABEL[status]}
+              className="whitespace-nowrap max-lg:max-w-full max-lg:truncate max-lg:px-1.5 max-lg:py-0.5 max-lg:text-[10px]"
+            />
+          </span>
+        );
+      },
     },
     {
       key: "created",
       header: "تاریخ",
       align: "center" as const,
-      className: `hidden w-[8%] xl:table-cell ${NOWRAP}`,
+      className: COL_DATE,
       render: (r: AdminExportRequest) =>
         r.created_at ? (
-          <span className="num text-xs text-ink-muted">
+          <span className="text-xs text-gray-500 dark:text-gray-400">
             {formatDateTime ? formatDateTime(r.created_at) : r.created_at}
           </span>
         ) : (
@@ -178,9 +260,12 @@ export default function AdminExportRequestsPanel() {
       key: "actions",
       header: "عملیات",
       align: "center" as const,
-      className: `w-[7%] !px-1 max-lg:!px-1 ${NOWRAP}`,
+      className: COL_ACTIONS,
       render: (r: AdminExportRequest) => (
-        <div className="flex items-center justify-center gap-1">
+        <div
+          className="flex items-center justify-center gap-1"
+          onClick={(e) => e.stopPropagation()}
+        >
           <button
             type="button"
             onClick={() => startEdit(r)}
@@ -188,73 +273,87 @@ export default function AdminExportRequestsPanel() {
             title="ویرایش وضعیت"
             aria-label="ویرایش وضعیت"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
-            </svg>
+            <Icon name="pencil-square" className="h-4 w-4" />
           </button>
-          <a
-            href={`tel:${normalizeAmountDigits(r.phone ?? "")}`}
-            className={ACTION_BTN_CLASS}
-            title="تماس با مشتری"
-            aria-label="تماس با مشتری"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z" />
-            </svg>
-          </a>
+          {r.phone ? (
+            <a
+              href={`tel:${normalizeAmountDigits(r.phone)}`}
+              className={ACTION_BTN_CLASS}
+              title="تماس با مشتری"
+              aria-label="تماس با مشتری"
+            >
+              <Icon name="phone" className="h-4 w-4" />
+            </a>
+          ) : null}
         </div>
       ),
     },
   ];
 
-  return (
-    <PanelLoadState
-      fill
-      isLoading={isLoading}
-      isError={isError}
-      hasData={rows.length > 0}
-      onRetry={() => refetch()}
-      errorMessageKey="common.error"
-    >
-      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
-            درخواست‌های صادرات
-          </h2>
-        </div>
-        <div className="shrink-0">
-          <AdminPanelSearchBar
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="جستجوی شرکت / کالا / مقصد / تلفن..."
-            trailing={
-              <AdminPanelSearchStatusFilters
-                filters={STATUS_FILTERS}
-                value={statusFilter}
-                onChange={setStatusFilter}
-                getLabel={(f) => FILTER_LABEL[f]}
-                ariaLabel="فیلتر وضعیت"
-              />
-            }
-          />
-        </div>
-        <AdminListWithScrollbarRail
-          snapOnMobile
-          scrollableX
-          contentKey={`export-requests-${filtered.length}`}
+  if (isLoading) {
+    return <AdminPanelLoading />;
+  }
+
+  if (isError) {
+    return (
+      <div className="space-y-3">
+        <p className="font-dana text-red-500">{t("common.error")}</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="text-sm font-dana text-orange-300 hover:underline"
         >
-          <DataTable
-            columns={columns}
-            data={filtered}
-            emptyMessage="درخواست صادراتی ثبت نشده است"
-            wrapperClassName="rounded-none border-0"
-            scrollable={false}
-            stickyHeader
-            tableClassName="min-w-0 w-full table-fixed lg:min-w-[52rem]"
-          />
-        </AdminListWithScrollbarRail>
+          {t("common.retry")}
+        </button>
       </div>
+    );
+  }
+
+  return (
+    <div
+      className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}
+    >
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+          درخواست‌های صادرات
+        </h2>
+      </div>
+
+      <div className="shrink-0">
+        <AdminPanelSearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="جستجوی شرکت / کالا / مقصد / تلفن..."
+          placeholderMobile="جستجوی شرکت / کالا..."
+          trailing={
+            <AdminPanelSearchStatusFilters
+              filters={STATUS_FILTERS}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              getLabel={(f) => FILTER_LABEL[f]}
+              ariaLabel="فیلتر وضعیت"
+            />
+          }
+        />
+      </div>
+
+      <AdminListWithScrollbarRail
+        snapOnMobile
+        contentKey={`export-requests-${statusFilter}-${searchQuery}-${filtered.length}`}
+      >
+        <DataTable
+          columns={columns}
+          data={filtered}
+          onRowClick={startEdit}
+          emptyMessage={emptyMessage}
+          wrapperClassName="rounded-none border-0"
+          scrollable={false}
+          stickyHeader
+          keepHeaderWhenEmpty
+          fillHeightWhenEmpty
+          tableClassName="min-w-0 w-full table-fixed"
+        />
+      </AdminListWithScrollbarRail>
 
       {editing ? (
         <div
@@ -273,7 +372,9 @@ export default function AdminExportRequestsPanel() {
             </h2>
             <div className="space-y-4">
               <label className="block space-y-1.5">
-                <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">وضعیت</span>
+                <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">
+                  وضعیت
+                </span>
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value)}
@@ -297,7 +398,9 @@ export default function AdminExportRequestsPanel() {
                   className="w-full rounded-xl border border-gray-200 bg-white p-3 text-sm text-zinc-700 outline-none dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                 />
               </label>
-              {editError ? <p className="text-sm font-dana text-red-500">{editError}</p> : null}
+              {editError ? (
+                <p className="text-sm font-dana text-red-500">{editError}</p>
+              ) : null}
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
@@ -319,6 +422,6 @@ export default function AdminExportRequestsPanel() {
           </div>
         </div>
       ) : null}
-    </PanelLoadState>
+    </div>
   );
 }
