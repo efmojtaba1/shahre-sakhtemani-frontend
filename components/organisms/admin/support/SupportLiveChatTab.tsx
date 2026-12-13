@@ -120,6 +120,29 @@ export function SupportLiveChatTab() {
     send.mutate();
   };
 
+  /**
+   * با باز کردن یک گفتگو، بج نخواندهٔ همان کاربر فوراً محو می‌شود (مثل
+   * پیام‌رسان‌ها)؛ سرور هم هنگام باز شدن گفتگو آن را صفر می‌کند و
+   * invalidateهای بالا فقط برای هم‌گامی دوباره داده می‌گیرند.
+   */
+  const clearUnread = (e: SupportEntry) => {
+    if (e.id == null) return;
+    if (e.source === "site") {
+      qc.setQueryData<SiteConversation[]>(["admin-chats"], (old) =>
+        old?.map((c) => (c.user_id === e.id ? { ...c, unread: 0 } : c))
+      );
+    } else if (e.source === "messaging") {
+      qc.setQueryData<ConversationsPage>(["messaging-conversations"], (old) =>
+        old
+          ? {
+              ...old,
+              data: old.data.map((c) => (c.id === e.id ? { ...c, unread_count: 0 } : c)),
+            }
+          : old
+      );
+    }
+  };
+
   return (
     <SupportChatLayout
       entries={entries}
@@ -128,6 +151,7 @@ export function SupportLiveChatTab() {
       onSelect={(e) => {
         setSelectedKey(e.key);
         setPinnedSel(e);
+        clearUnread(e);
       }}
       bubbles={bubbles}
       threadLoading={threadLoading}
