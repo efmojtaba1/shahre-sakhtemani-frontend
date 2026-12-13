@@ -737,7 +737,7 @@
     },
     "backToUsersList": "العودة إلى قائمة المستخدمين",
     "userNotFound": "المستخدم غير موجود",
-    "userRegisteredDate": "تاريخ التسجيل {date}",
+    "userRegisteredDate": "تاريخ التسجيل: {date}",
     "postalCode": "الرمز البريدي",
     "roleSupplier": "مورد",
     "roleSeller": "بائع",

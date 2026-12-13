@@ -44,6 +44,14 @@ const READONLY_FIELD_CLASS =
  */
 const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} h-14 w-full shrink-0 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
 
+/**
+ * اندازهٔ بج وضعیت — دقیقاً همان بج فرم مشاهده اطلاعات همکار
+ * (AdminSupplierDetailPanel.STATUS_BADGE_ACTION_SIZE_CLASS) تا در دو فرم
+ * هم‌اندازه دیده شود.
+ */
+const STATUS_BADGE_ACTION_SIZE_CLASS =
+  "!rounded-xl !px-3 !py-2 !text-sm !leading-none";
+
 
 function displayValue(value?: string) {
   return value?.trim() ? value : "—";
@@ -193,20 +201,22 @@ export function AdminUserDetailPanel({
         <div
           className={`mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b pb-3 ${ADMIN_USER_DIVIDER_CLASS}`}
         >
-          <h2 className="flex min-w-0 flex-wrap items-center gap-3 font-dana-demibold text-lg text-zinc-700 dark:text-white">
-            <span>{user.name}</span>
-            <StatusBadge status={user.account_status} />
+          {/* نام + تاریخ عضویت داخل پرانتز — هم‌شکل فرم مشاهده اطلاعات همکار */}
+          <h2 className="min-w-0 font-dana-demibold text-lg text-zinc-700 dark:text-white">
+            {user.name}{" "}
             {user.created_at && (
               <span className="text-sm font-dana font-normal text-gray-500 dark:text-gray-400">
+                ({" "}
                 {registeredParts[0]}
                 <span dir="ltr" className="inline-block tabular-nums">
                   {registeredDate}
                 </span>
-                {registeredParts[1]}
+                {registeredParts[1]}{" "})
               </span>
             )}
           </h2>
 
+          {/* در RTL آخرین آیتم این ردیف چپ‌ترین است: بج وضعیت در گوشهٔ چپ فرم */}
           <div className="flex shrink-0 flex-wrap items-center gap-3">
             <AdminUserTableActions
               userId={user.id}
@@ -214,6 +224,10 @@ export function AdminUserDetailPanel({
               role={user.role}
               variant="detail"
               onError={setStatusError}
+            />
+            <StatusBadge
+              status={user.account_status}
+              className={STATUS_BADGE_ACTION_SIZE_CLASS}
             />
           </div>
         </div>

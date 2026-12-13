@@ -772,7 +772,7 @@
     },
     "backToUsersList": "Back to users list",
     "userNotFound": "User not found",
-    "userRegisteredDate": "Member since {date}",
+    "userRegisteredDate": "Member since: {date}",
     "postalCode": "Postal code",
     "roleSupplier": "Supplier",
     "roleSeller": "Seller",

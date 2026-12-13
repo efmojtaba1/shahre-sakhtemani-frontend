@@ -771,7 +771,7 @@
     },
     "backToUsersList": "بازگشت به لیست کاربران",
     "userNotFound": "کاربر یافت نشد",
-    "userRegisteredDate": "تاریخ عضویت {date}",
+    "userRegisteredDate": "تاریخ عضویت: {date}",
     "postalCode": "کد پستی",
     "roleSupplier": "تأمین‌کننده",
     "roleSeller": "فروشنده",
