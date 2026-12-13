@@ -47,15 +47,21 @@ export function MessengerAvatar({ name, platform, size = 36, liftInitial = false
         style={{
           backgroundColor: avatarColor(name || "?"),
           fontSize: Math.round(size * 0.34),
-          // با نشان پیام‌رسان (و در چت زنده)، حروف کمی بالاتر می‌نشینند تا زیر لوگو نیفتند
-          transform: liftInitial
-            ? "translateY(-0.12em)"
-            : meta
-              ? "translateY(-0.08em)"
-              : undefined,
         }}
       >
-        {initials(name)}
+        {/* جابه‌جایی فقط روی حروف است، نه کل دایرهٔ آواتار؛ تا نشان پیام‌رسان رویشان نیفتد */}
+        <span
+          style={{
+            display: "inline-block",
+            transform: liftInitial
+              ? "translateY(-0.28em)"
+              : meta
+                ? "translateY(-0.08em)"
+                : undefined,
+          }}
+        >
+          {initials(name)}
+        </span>
       </span>
       {meta && (
         <span
