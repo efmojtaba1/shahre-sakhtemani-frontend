@@ -827,7 +827,10 @@ function AdminUserCreatePanelForm({
                   label={t("admin.role")}
                   value={adminUserRoleLabel(isEditing ? editUser?.role ?? role : "user", t)}
                   readOnly
-                  className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
+                  disabled={isSuperAdminRole}
+                  className={`${ADMIN_USER_CREATE_FIELD_BORDER_CLASS} ${
+                    isSuperAdminRole ? "cursor-not-allowed opacity-60" : ""
+                  }`}
                 />
               ) : (
                 <SearchableSelect
