@@ -19,7 +19,7 @@ export type SupportTab = "chat" | "tickets" | "contact";
 
 const TABS: { id: SupportTab; label: string }[] = [
   { id: "chat", label: "چت زنده" },
-  { id: "tickets", label: "تیکت‌ها" },
+  { id: "tickets", label: "تیکت‌های پشتیبانی" },
   { id: "contact", label: "پیام‌های تماس" },
 ];
 
@@ -52,8 +52,8 @@ export function AdminSupportPanel({ initialTab = "chat" }: { initialTab?: string
 
   return (
     <div className="flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border-subtle bg-white p-3 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:border-white/10 dark:bg-zinc-900">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="بخش پشتیبانی" className="flex flex-wrap items-center gap-1.5">
+      <div className="flex items-center gap-2">
+        <div role="tablist" aria-label="بخش پشتیبانی" className="flex min-w-0 flex-1 items-stretch gap-1.5">
           {TABS.map((t) => {
             const active = tab === t.id;
             const count = counts[t.id];
@@ -64,7 +64,7 @@ export function AdminSupportPanel({ initialTab = "chat" }: { initialTab?: string
                 role="tab"
                 aria-selected={active}
                 onClick={() => selectTab(t.id)}
-                className={`relative rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`relative flex min-h-9 min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-center text-[11px] font-bold leading-tight transition-colors sm:px-3 sm:text-xs ${
                   active
                     ? "bg-brand/10 text-brand dark:bg-white/10 dark:text-white"
                     : "text-ink-muted hover:bg-surface-muted hover:text-ink dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
@@ -86,7 +86,7 @@ export function AdminSupportPanel({ initialTab = "chat" }: { initialTab?: string
             href="/admin/inbox"
             aria-label="تنظیمات اتصال پیام‌رسان‌ها"
             title="تنظیمات اتصال پیام‌رسان‌ها"
-            className="flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
+            className="flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-orange-500 dark:hover:bg-white/10 dark:hover:text-orange-300"
           >
             <Icon name="cog-6-tooth" className="h-5 w-5" />
           </Link>
