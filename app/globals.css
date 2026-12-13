@@ -786,6 +786,27 @@ html.dark .admin-inset-scrollbar::-webkit-scrollbar-thumb:hover {
 }
 
 /*
+ * باکس‌هایی که ریل اختصاصی ندارند ولی در دسکتاپ هم به اسکرول‌بار درون‌باکس نیاز دارند
+ * (مثل فهرست کانال‌های تنظیمات اتصال پیام‌رسان‌ها): همان استایل inset را برمی‌گرداند.
+ */
+@media (min-width: 1024px) {
+    .admin-inset-scrollbar-always {
+        scrollbar-width: thin;
+        scrollbar-color: #f4f4f5 transparent;
+    }
+
+    .admin-inset-scrollbar-always::-webkit-scrollbar {
+        display: block;
+        width: 13px;
+        background: transparent;
+    }
+
+    html.dark .admin-inset-scrollbar-always {
+        scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+    }
+}
+
+/*
  * گالری «سایر تصاویر» در فرم مقاله/محصول — تضمین دیده‌شدن کامل ۶ تصویر اول:
  *
  * مشکل: تامبنیل‌ها aspect-square با عرض = یک‌سوم عرض باکس بودند. روی

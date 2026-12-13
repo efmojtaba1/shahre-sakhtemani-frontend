@@ -248,7 +248,7 @@ export function AdminMessagingChannelsPanel({
         </div>
       )}
 
-      <div className="flex min-h-[240px] flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border-subtle p-2 dark:border-white/10">
+      <div className="admin-inset-scrollbar admin-inset-scrollbar-always flex min-h-[240px] flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border-subtle p-2 dark:border-white/10">
         {isLoading ? (
           <div className="h-24 animate-pulse rounded-2xl bg-surface-lavender/50" />
         ) : error ? (
