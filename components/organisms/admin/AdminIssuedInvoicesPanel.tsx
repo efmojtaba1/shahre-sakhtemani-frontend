@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { formatTimeByLocale } from "@/lib/i18n/format";
+import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { AdminInvoiceCustomerInfoModal, type InvoiceCustomerInfo } from "@/components/organisms/admin/AdminInvoiceCustomerInfoModal";
 import { AdminProformaPrint } from "@/components/organisms/admin/AdminProformaPrint";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
@@ -338,6 +339,15 @@ export function AdminIssuedInvoicesPanel() {
     return Boolean(value && /^\d{7,15}$/.test(value.replace(/[\s-]/g, "")));
   }
 
+  /**
+   * متن ستون مشتری: اگر مقدار در واقع شمارهٔ تماس است (فروش گذری بدون نام)،
+   * مثل فرم مشاهده اطلاعات کاربر گروه‌بندی (۴-۳-۴) و با ارقام زبان جاری
+   * نمایش داده می‌شود؛ نام واقعی دست‌نخورده می‌ماند.
+   */
+  function customerLabel(value: string): string {
+    return isPhoneLike(value) ? formatMobileForDisplay(value, locale) : value;
+  }
+
   /** اطلاعات کاربر هر ردیف — از فیلدهای خریدار فاکتور/پیش‌فاکتور یا کاربر سفارش */
   function customerInfoFor(row: IssuedInvoiceRow): InvoiceCustomerInfo {
     // اگر «نام» در واقع شماره موبایل ذخیره شده، به فیلد موبایل منتقل می‌شود
@@ -515,7 +525,7 @@ export function AdminIssuedInvoicesPanel() {
           onClick={() => setCustomerInfo(customerInfoFor(r))}
           className="inline-block max-w-full cursor-pointer truncate text-start transition hover:text-orange-400 max-lg:hidden lg:inline"
         >
-          {r.customer}
+          {customerLabel(r.customer)}
         </button>
       ),
     },
