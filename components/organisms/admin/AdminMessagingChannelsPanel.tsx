@@ -7,6 +7,7 @@ import { messagingApi, type MessagingChannel, type MessagingPlatform } from "@/l
 import { Icon } from "@/components/atoms/Icon";
 import { platformMeta } from "@/lib/messenger-platforms";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
+import { ScrollAreaScrollbarRail } from "@/components/atoms/ScrollAreaScrollbarRail";
 import { appToast } from "@/lib/toast";
 
 /** پلتفرم‌های قابل اتصال و وضعیت هر آداپتور */
@@ -248,7 +249,14 @@ export function AdminMessagingChannelsPanel({
         </div>
       )}
 
-      <div className="admin-inset-scrollbar admin-inset-scrollbar-always flex min-h-[240px] flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border-subtle p-2 dark:border-white/10">
+      {/* فهرست کانال‌ها با ریل اسکرول حاشیه‌دار (مثل فیلد توضیحات محصول):
+          اسکرول‌بار داخلی فقط زیر lg دیده می‌شود و در دسکتاپ ریل بیرونی کار اسکرول را می‌کند */}
+      <ScrollAreaScrollbarRail
+        contentKey={`${isLoading ? "loading" : channels.map((c) => `${c.id}:${c.is_active ? 1 : 0}:${c.webhook_url ? 1 : 0}`).join("|")}`}
+        className="min-h-0 flex-1"
+      >
+        {(listRef) => (
+      <div ref={listRef} className="admin-inset-scrollbar flex min-h-[240px] flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border-subtle p-2 dark:border-white/10">
         {isLoading ? (
           <div className="h-24 animate-pulse rounded-2xl bg-surface-lavender/50" />
         ) : error ? (
@@ -334,6 +342,8 @@ export function AdminMessagingChannelsPanel({
         ))
       )}
       </div>
+        )}
+      </ScrollAreaScrollbarRail>
     </div>
   );
 }
