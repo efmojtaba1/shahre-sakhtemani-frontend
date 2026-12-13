@@ -49,17 +49,13 @@ export function MessengerAvatar({ name, platform, size = 36 }: MessengerAvatarPr
           style={{
             width: badge,
             height: badge,
-            backgroundColor: meta.color,
+            backgroundColor: meta.logo ? "#fff" : meta.color,
             insetInlineEnd: -Math.round(badge * 0.12),
             insetBlockEnd: -Math.round(badge * 0.12),
           }}
         >
           {meta.logo ? (
-            <Image src={meta.logo} alt={meta.label} width={inner} height={inner} className="object-contain" />
-          ) : meta.path ? (
-            <svg viewBox="0 0 24 24" width={inner} height={inner} fill="#fff" aria-hidden>
-              <path d={meta.path} />
-            </svg>
+            <Image src={meta.logo} alt={meta.label} width={inner} height={inner} unoptimized className="object-contain" />
           ) : (
             <span aria-hidden className="font-bold text-white" style={{ fontSize: Math.round(badge * 0.5), lineHeight: 1 }}>
               {meta.glyph}
