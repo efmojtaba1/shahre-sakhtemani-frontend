@@ -6,6 +6,7 @@ import { Icon } from "@/components/atoms/Icon";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { toPersianDigits } from "@/lib/i18n/format";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS } from "@/lib/admin-panel-layout";
 import { SupportLiveChatTab } from "./SupportLiveChatTab";
 import { SupportTicketsTab } from "./SupportTicketsTab";
 import { SupportContactTab } from "./SupportContactTab";
@@ -51,7 +52,7 @@ export function AdminSupportPanel({ initialTab = "chat" }: { initialTab?: string
   };
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border-subtle bg-white p-3 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:border-white/10 dark:bg-zinc-900">
+    <div className={`flex min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border-subtle bg-white p-3 ${ADMIN_MOBILE_FIXED_VIEW_CLASS} lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)] dark:border-white/10 dark:bg-zinc-900`}>
       <div className="flex items-center gap-2">
         <div role="tablist" aria-label="بخش پشتیبانی" className="flex min-w-0 flex-1 items-stretch gap-1.5">
           {TABS.map((t) => {
@@ -64,7 +65,7 @@ export function AdminSupportPanel({ initialTab = "chat" }: { initialTab?: string
                 role="tab"
                 aria-selected={active}
                 onClick={() => selectTab(t.id)}
-                className={`relative flex min-h-9 min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-center text-[11px] font-bold leading-tight transition-colors sm:px-3 sm:text-xs ${
+                className={`relative flex min-h-10 min-w-0 flex-1 items-center justify-center rounded-xl px-1.5 py-1.5 text-center text-[11px] font-bold leading-tight transition-colors sm:px-3 sm:text-xs ${
                   active
                     ? "bg-brand/10 text-brand dark:bg-white/10 dark:text-white"
                     : "text-ink-muted hover:bg-surface-muted hover:text-ink dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"

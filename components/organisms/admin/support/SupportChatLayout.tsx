@@ -149,10 +149,10 @@ export function SupportChatLayout({
   }, [bubbles.length, stickBottom]);
 
   return (
-    <div className="flex min-h-[50vh] flex-1 flex-col overflow-hidden lg:min-h-0 lg:flex-row">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
       {/* ── فهرست ── */}
-      <div className="flex w-full shrink-0 flex-col border-b border-border-subtle lg:w-80 lg:border-b-0 lg:border-e dark:border-white/10">
-        <div className="max-h-[65vh] flex-1 overflow-y-auto p-2 lg:max-h-none lg:min-h-0">
+      <div className="flex min-h-0 w-full shrink-0 flex-col border-b border-border-subtle max-lg:h-[38%] lg:w-80 lg:border-b-0 lg:border-e dark:border-white/10">
+        <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {entriesLoading ? (
             <div className="space-y-2 p-2">
               {[0, 1, 2, 3].map((i) => (
@@ -207,7 +207,7 @@ export function SupportChatLayout({
       </div>
 
       {/* ── پنجرهٔ گفتگو ── */}
-      <div className="relative flex min-h-[50vh] flex-1 flex-col lg:min-h-0">
+      <div className="relative flex min-h-0 flex-1 flex-col">
         {selectedKey == null ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 text-ink-muted dark:text-zinc-400">
             <span className="text-4xl">💬</span>
