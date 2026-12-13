@@ -28,6 +28,21 @@ export interface SupportBubble {
   error?: string | null;
 }
 
+/** آیکون «پیام خوانده‌شده» — جای خالی پنجرهٔ گفتگو وقتی هنوز کاربری انتخاب نشده */
+function MessageSeenIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        <path
+          strokeWidth="1.5"
+          d="M12 3.25c4.85 0 8.75 3.5 8.75 7.85s-3.9 7.85-8.75 7.85c-1.1 0-2.15-.18-3.1-.5L4.6 20c-.6.2-1.15-.4-.9-.95l1.2-2.9c-1-1.4-1.65-3.15-1.65-5.05c0-4.35 3.9-7.85 8.75-7.85"
+        />
+        <path strokeWidth="2" d="M8 11.1h.01m3.99 0h.01m3.99 0h.01" />
+      </g>
+    </svg>
+  );
+}
+
 const timeOf = (iso?: string | null) =>
   iso
     ? new Date(iso).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })
@@ -214,7 +229,7 @@ export function SupportChatLayout({
       <div className="relative flex min-h-0 flex-1 flex-col">
         {selectedKey == null ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 text-ink-muted dark:text-zinc-400">
-            <span className="text-4xl">💬</span>
+            <MessageSeenIcon className="h-10 w-10" />
             <p className="text-xs">یک مورد را از فهرست انتخاب کنید</p>
           </div>
         ) : (
