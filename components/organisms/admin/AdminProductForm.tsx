@@ -90,6 +90,17 @@ import { FORM_FIELD_LABEL_CLASS, LABEL_TO_FIELD_CLASS, PRODUCT_TAB_ACTIVE_CLASS,
  * پیش‌نویس فقط پس از ثبت موفق محصول پاک می‌شود.
  * کلید برای حالت ایجاد (new) و هر محصول ویرایشی جدا است.
  */
+/** آیکون دیسکت دکمه‌های ذخیرهٔ فرم محصول (currentColor → هم‌رنگ متن دکمه) */
+function SaveIcon({ className = "h-4 w-4 shrink-0" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden>
+      <path d="M0 0h48v48H0z" fill="none" />
+      <path fill="currentColor" d="M4.75 39V9c0-2.39 1.86-4.25 4.25-4.25h24c.331 0 .65.132.884.366l9 9c.234.235.366.553.366.884v24c0 2.39-1.86 4.25-4.25 4.25H9c-2.39 0-4.25-1.86-4.25-4.25m2.5 0c0 1.01.74 1.75 1.75 1.75h30c1.01 0 1.75-.74 1.75-1.75V15.518L32.482 7.25H9c-1.01 0-1.75.74-1.75 1.75z" />
+      <path fill="currentColor" d="M32.75 42V29.25h-17.5V42a1.25 1.25 0 1 1-2.5 0V28c0-.69.56-1.25 1.25-1.25h20c.69 0 1.25.56 1.25 1.25v14a1.25 1.25 0 1 1-2.5 0m-19-36a1.25 1.25 0 1 1 2.5 0v6.75h12.5V6a1.25 1.25 0 1 1 2.5 0v8c0 .69-.56 1.25-1.25 1.25H15c-.69 0-1.25-.56-1.25-1.25z" />
+    </svg>
+  );
+}
+
 /** بازگشت به لیست یا بستن نقشه و ادامه ثبت محصول */
 export function AdminProductSecondaryNavAction({
   mapPickerOpen,
@@ -177,7 +188,7 @@ export function AdminProductSecondaryNavAction({
           <AdminLoadingState variant="dots" className="min-h-6" />
         ) : (
           <>
-            <Icon name="package-check" className="h-4 w-4 shrink-0" />
+            <SaveIcon />
             <span>
               {isEdit ? t("common.save") : t("admin.catalog.createProduct")}
             </span>
@@ -2334,11 +2345,14 @@ export function AdminProductForm({
                   disabled={isSaving || !readiness?.ready}
                   className={`${SUBMIT_PRODUCT_BUTTON_CLASS} w-full justify-center`}
                 >
-                  {isSaving
-                    ? <AdminLoadingState variant="dots" className="min-h-6" />
-                    : isEdit
-                      ? t("common.save")
-                      : t("admin.catalog.createProduct")}
+                  {isSaving ? (
+                    <AdminLoadingState variant="dots" className="min-h-6" />
+                  ) : (
+                    <>
+                      <SaveIcon />
+                      <span>{isEdit ? t("common.save") : t("admin.catalog.createProduct")}</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
