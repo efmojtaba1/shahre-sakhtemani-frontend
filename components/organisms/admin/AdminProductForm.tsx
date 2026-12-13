@@ -2323,7 +2323,8 @@ export function AdminProductForm({
                           : isValidShippingMapZone(shippingMapZone)
                             ? formatShippingMapZoneSummary(
                                 shippingMapZone,
-                                t
+                                t,
+                                locale
                               )
                             : t("admin.catalog.scopeMap")
                       }
@@ -2373,7 +2374,7 @@ export function AdminProductForm({
                 <>
                   {t("admin.catalog.mapZoneSet")}
                   <br />
-                  {formatShippingMapZoneSummary(zone, t)}
+                  {formatShippingMapZoneSummary(zone, t, locale)}
                 </>
               );
             }}
