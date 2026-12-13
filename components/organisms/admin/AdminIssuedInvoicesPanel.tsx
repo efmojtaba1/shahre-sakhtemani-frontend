@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "react-toastify";
+import { useQuery } from "@tanstack/react-query";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -14,7 +15,7 @@ import { Icon } from "@/components/atoms/Icon";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
-import { formatTimeByLocale } from "@/lib/i18n/format";
+import { formatTimeByLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { AdminInvoiceCustomerInfoModal, type InvoiceCustomerInfo } from "@/components/organisms/admin/AdminInvoiceCustomerInfoModal";
 import { AdminProformaPrint } from "@/components/organisms/admin/AdminProformaPrint";
@@ -22,6 +23,8 @@ import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import { AdminPrintIcon } from "@/components/atoms/icons/AdminPrintIcon";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
+import { normalizeAdminUser } from "@/lib/admin-user-status";
+import { queryFetch } from "@/lib/query/fetcher";
 import { useAdminOrders } from "@/hooks/queries/use-admin-panel";
 import {
   downloadInvoicePdf,
@@ -33,7 +36,7 @@ import {
   type OfficialInvoiceRow,
 } from "@/hooks/queries/use-admin-finance";
 import type { ProformaRow } from "@/types/admin-accounting";
-import type { MockAdminOrder } from "@/data/mock-panel-data";
+import type { MockAdminOrder, MockAdminUser } from "@/data/mock-panel-data";
 
 type IssuedKind = "official" | "normal" | "proforma";
 type IssuedKindFilter = "all" | IssuedKind;
@@ -107,6 +110,15 @@ function statusBadgeClass(status: string): string {
   return STATUS_BADGE_CLASS[status] ?? STATUS_BADGE_FALLBACK_CLASS;
 }
 
+/**
+ * کلید تطبیق شمارهٔ تماس: ۱۰ رقم آخر (پس از حذف جداکننده‌ها).
+ * ۰۹۱۲…، +۹۸۹۱۲… و ۰۰۹۸۹۱۲… همه یک کلید می‌دهند.
+ */
+function phoneMatchKey(value?: string | null): string {
+  const digits = normalizeAmountDigits(value ?? "").replace(/\D/g, "");
+  return digits.length >= 10 ? digits.slice(-10) : "";
+}
+
 /** پیش‌فاکتور فقط در وضعیت پیش‌نویس/ارسال‌شده قابل تبدیل است */
 function proformaCanConvert(status: string): boolean {
   return status === "draft" || status === "sent";
@@ -128,6 +140,47 @@ export function AdminIssuedInvoicesPanel() {
   const orders = useAdminOrders();
   const invoices = useInvoices();
   const proformas = useProformas();
+
+  /**
+   * فهرست کاربران فقط برای پیدا کردن نام صاحب شمارهٔ مشتری گذری.
+   * شماره‌ای که در این فهرست ثبت شده باشد، در ستون مشتری به‌جای شماره با
+   * نام و نام خانوادگی نمایش داده می‌شود. با سقف بالا گرفته می‌شود چون
+   * صفحه‌بندی پیش‌فرض ۱۵ نفر است و کش ۵ دقیقه‌ای دارد.
+   */
+  const { data: userDirectory } = useQuery({
+    queryKey: ["admin", "issued-invoices-user-directory"],
+    queryFn: async () => {
+      const res = await queryFetch<{ data?: unknown }>(
+        "/backend/admin/users?per_page=500"
+      );
+      const payload = res?.data as { data?: unknown } | unknown[] | undefined;
+      const list = Array.isArray(payload)
+        ? payload
+        : Array.isArray((payload as { data?: unknown })?.data)
+          ? (payload as { data: unknown[] }).data
+          : [];
+      // UserResource فیلد `phone` می‌فرستد نه `mobile` — نرمال‌سازی تا تطبیق
+      // شماره روی دادهٔ واقعی انجام شود
+      return (
+        list as Array<Partial<MockAdminUser> & { phone?: string }>
+      ).map((u) =>
+        normalizeAdminUser({ ...u, mobile: u.mobile || u.phone })
+      ) as MockAdminUser[];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  /** شمارهٔ تماس → نام و نام خانوادگی کاربر ثبت‌شده */
+  const customerNameByPhone = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const u of userDirectory ?? []) {
+      const key = phoneMatchKey(u.mobile);
+      const name = u.name?.trim();
+      // اگر name خودش فالبک شماره باشد (normalizeAdminUser) کنار گذاشته می‌شود
+      if (key && name && phoneMatchKey(name) !== key) map.set(key, name);
+    }
+    return map;
+  }, [userDirectory]);
 
   const cancelInvoice = useCancelInvoice();
   const proformaAction = useProformaAction();
@@ -345,7 +398,11 @@ export function AdminIssuedInvoicesPanel() {
    * نمایش داده می‌شود؛ نام واقعی دست‌نخورده می‌ماند.
    */
   function customerLabel(value: string): string {
-    return isPhoneLike(value) ? formatMobileForDisplay(value, locale) : value;
+    if (!isPhoneLike(value)) return value;
+    // اگر شماره مال کاربر ثبت‌شده در لیست مشتریان باشد، نامش نمایش داده می‌شود
+    const registeredName = customerNameByPhone.get(phoneMatchKey(value));
+    if (registeredName) return registeredName;
+    return formatMobileForDisplay(value, locale);
   }
 
   /** اطلاعات کاربر هر ردیف — از فیلدهای خریدار فاکتور/پیش‌فاکتور یا کاربر سفارش */
