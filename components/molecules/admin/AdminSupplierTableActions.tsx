@@ -28,7 +28,7 @@ interface AdminSupplierTableActionsProps {
   onEdit?: () => void;
 }
 
-const PARTNER_TOGGLE_SHELL_CLASS = `${ADMIN_USER_SECONDARY_ACTION_CLASS} inline-grid min-h-[38px] shrink-0 place-items-center disabled:cursor-not-allowed disabled:opacity-50`;
+const PARTNER_TOGGLE_SHELL_CLASS = `${ADMIN_USER_SECONDARY_ACTION_CLASS} inline-grid min-h-[38px] shrink-0 place-items-center disabled:cursor-not-allowed`;
 
 const PARTNER_DEACTIVATE_SHELL_CLASS = `${PARTNER_TOGGLE_SHELL_CLASS} hover:bg-orange-300/20 disabled:hover:bg-transparent`;
 

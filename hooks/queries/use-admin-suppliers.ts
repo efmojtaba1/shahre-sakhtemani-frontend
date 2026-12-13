@@ -242,14 +242,40 @@ export function useUpdateSupplierAccountActive() {
       );
       return data.data ? mapAdminSupplierRow(data.data) : null;
     },
+    /**
+     * تغییر وضعیت بدون لودینگ: کش قبل از پاسخ سرور پچ می‌شود تا بج وضعیت
+     * همان لحظه عوض شود. اسنپ‌شات برای بازگردانی در خطا نگه داشته می‌شود.
+     * بعد از موفقیت refetch نمی‌زنیم تا «در حال بروزرسانی» ظاهر نشود؛ پاسخ
+     * سرور خودش مقدار نهایی account_active را پچ می‌کند.
+     */
+    onMutate: async ({ id, active }) => {
+      await qc.cancelQueries({ queryKey: queryKeys.admin.suppliers() });
+      const prevList = qc.getQueryData<MockSupplierApplication[]>(
+        queryKeys.admin.suppliers()
+      );
+      const prevOne = qc.getQueryData<MockSupplierApplication | null>(
+        queryKeys.admin.supplier(String(id))
+      );
+      patchSupplierInCache(qc, id, { account_active: active });
+      return { prevList, prevOne };
+    },
     onSuccess: (app, vars) => {
       // پاسخ سرور مرجع است؛ اگر account_active برنگشت از مقدار درخواستی استفاده کن
       patchSupplierInCache(qc, vars.id, {
         account_active: app?.account_active ?? vars.active,
       });
-      void qc.invalidateQueries({ queryKey: queryKeys.admin.suppliers() });
     },
-    onError: (error) => {
+    onError: (error, vars, ctx) => {
+      // بازگردانی به وضعیت قبل از کلیک
+      if (ctx?.prevList !== undefined) {
+        qc.setQueryData(queryKeys.admin.suppliers(), ctx.prevList);
+      }
+      if (ctx?.prevOne !== undefined) {
+        qc.setQueryData(
+          queryKeys.admin.supplier(String(vars.id)),
+          ctx.prevOne
+        );
+      }
       toast.error(
         error instanceof Error
           ? error.message
