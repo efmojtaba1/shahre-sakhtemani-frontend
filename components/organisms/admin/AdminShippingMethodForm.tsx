@@ -285,7 +285,7 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
                   {t("admin.shipping.statusLabel")}
                 </span>
                 <div
-                  className="flex items-center gap-1.5"
+                  className="grid grid-cols-2 items-center gap-1.5"
                   role="group"
                   aria-labelledby="shipping-method-status-label"
                 >
@@ -293,7 +293,7 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
                     type="button"
                     aria-pressed={value.is_active}
                     onClick={() => setField("is_active", true)}
-                    className={`${FIELD_CONTROL_HEIGHT_CLASS} flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
+                    className={`${FIELD_CONTROL_HEIGHT_CLASS} min-w-0 cursor-pointer overflow-hidden rounded-xl border text-sm font-dana whitespace-nowrap transition-colors ${
                       value.is_active
                         ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
                         : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"
@@ -305,7 +305,7 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
                     type="button"
                     aria-pressed={!value.is_active}
                     onClick={() => setField("is_active", false)}
-                    className={`${FIELD_CONTROL_HEIGHT_CLASS} flex-1 cursor-pointer rounded-xl border text-sm font-dana transition-colors ${
+                    className={`${FIELD_CONTROL_HEIGHT_CLASS} min-w-0 cursor-pointer overflow-hidden rounded-xl border text-sm font-dana whitespace-nowrap transition-colors ${
                       !value.is_active
                         ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
                         : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"

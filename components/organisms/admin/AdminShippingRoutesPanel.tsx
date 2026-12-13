@@ -170,6 +170,12 @@ export function AdminShippingRoutesPanel() {
 /** فهرست روش‌های ارسال — جستجو روی عنوان هر سه زبان و کد */
 function ShippingMethodsList({ search, backQuery }: { search: string; backQuery: string }) {
   const { t, locale } = useLocale();
+  // بلندترین متن دکمهٔ تغییر وضعیت: با تغییر وضعیت متن دکمه عوض می‌شود ولی عرضش
+  // نباید تغییر کند؛ این متن فقط برای رزرو عرض به دکمه داده می‌شود
+  const toggleActionReserveLabel =
+    t("admin.shipping.activateAction").length >= t("admin.shipping.deactivateAction").length
+      ? t("admin.shipping.activateAction")
+      : t("admin.shipping.deactivateAction");
   const router = useRouter();
   const { data, isLoading, isError, refetch } = useAdminShippingMethods();
   const methods = useMemo(() => data?.methods ?? [], [data]);
@@ -316,6 +322,7 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
                   ? t("admin.shipping.deactivateAction")
                   : t("admin.shipping.activateAction"),
                 variant: method.is_active ? "warning" : "success",
+                reserveLabel: toggleActionReserveLabel,
                 disabled: togglingId === method.id,
                 onClick: () => void handleToggleActive(method),
               },

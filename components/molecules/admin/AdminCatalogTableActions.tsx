@@ -33,6 +33,8 @@ export interface AdminCatalogExtraAction {
   variant?: AdminCatalogExtraActionVariant;
   /** غیرفعال حین ارسال درخواست */
   disabled?: boolean;
+  /** متن بلندترِ حالت دیگر — فقط برای رزرو عرض، تا با تغییر وضعیت عرض دکمه تغییر نکند */
+  reserveLabel?: string;
 }
 
 interface AdminCatalogTableActionsProps {
@@ -176,7 +178,18 @@ export function AdminCatalogTableActions({
               : ""
           }`}
         >
-          {action.label}
+          {action.reserveLabel ? (
+            // هر دو متن روی هم می‌نشینند؛ بلندترش عرض را ثابت نگه می‌دارد و
+            // متن واقعی روی آن دیده می‌شود (تغییر وضعیت = بدون تغییر عرض)
+            <span className="grid">
+              <span className="invisible col-start-1 row-start-1" aria-hidden="true">
+                {action.reserveLabel}
+              </span>
+              <span className="col-start-1 row-start-1">{action.label}</span>
+            </span>
+          ) : (
+            action.label
+          )}
         </button>
       ))}
       <button
