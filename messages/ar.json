@@ -732,6 +732,7 @@
       "cooperationRequired": "يرجى اختيار مجال التعاون",
       "nationalDocRequired": "يرجى رفع صورة الهوية",
       "businessDocRequired": "يرجى رفع رخصة العمل",
+      "documentsRequired": "يرجى رفع هذه المستندات: {names}",
       "citySelectFromList": "يرجى اختيار المدينة من القائمة"
     },
     "backToUsersList": "العودة إلى قائمة المستخدمين",

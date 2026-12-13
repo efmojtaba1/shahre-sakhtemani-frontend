@@ -2,7 +2,7 @@
 
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { toast } from "react-toastify";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Input } from "@/components/atoms/Input";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
@@ -16,6 +16,10 @@ import {
 } from "@/hooks/queries/use-admin-suppliers";
 import type { MockSupplierApplication } from "@/data/mock-panel-data";
 import { useAdminRoles } from "@/hooks/queries/use-admin-roles";
+import {
+  adminUserDocumentSlots,
+  adminUserDocumentSlotLabel,
+} from "@/lib/admin-user-document-slots";
 import {
   inlineErrorInputClass,
   inlineErrorTextClass,
@@ -36,8 +40,14 @@ import { applyGroupedPhoneDisplay } from "@/lib/phone-input-display";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 
-const NATIONAL_DOC_LABEL = "کارت ملی";
-const BUSINESS_DOC_LABEL = "مجوز کسب‌وکار";
+/** نقش‌هایی که در فهرست «زمینه همکاری» نمی‌آیند: مدیر ارشد/مدیر/مشتری خودِ سایت‌اند نه همکار */
+const NON_PARTNER_ROLE_SLUGS = new Set([
+  "super_admin",
+  "admin",
+  "manager",
+  "user",
+  "customer",
+]);
 
 /** موبایل، کد ملی، کد پستی — فقط رقم، متن وسط‌چین */
 const NUMERIC_CENTER_INPUT_CLASS =
@@ -60,9 +70,7 @@ type SupplierCreateFieldKey =
   | "email"
   | "province"
   | "city"
-  | "address"
-  | "national_doc"
-  | "business_doc";
+  | "address";
 
 type SupplierCreateFieldErrors = Partial<
   Record<SupplierCreateFieldKey, string>
@@ -73,22 +81,6 @@ interface AdminSupplierCreatePanelProps {
   onCreated: () => void;
   /** حالت ویرایش — رکورد موجود فرم را پیش‌پر می‌کند و به‌جای POST، PATCH می‌زند */
   editSupplier?: MockSupplierApplication;
-}
-
-function useDocumentFile() {
-  const [file, setFile] = useState<File | null>(null);
-  const url = useMemo(
-    () => (file ? URL.createObjectURL(file) : ""),
-    [file]
-  );
-
-  useEffect(() => {
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [url]);
-
-  return { file, setFile, url };
 }
 
 export function AdminSupplierCreatePanel({
@@ -133,22 +125,41 @@ export function AdminSupplierCreatePanel({
   );
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const national = useDocumentFile();
-  const business = useDocumentFile();
-  const nationalInputRef = useRef<HTMLInputElement>(null);
-  const businessInputRef = useRef<HTMLInputElement>(null);
+  /** مدارک انتخاب‌شده به تفکیک نوع (کلید = type در DocumentType) */
+  const [documents, setDocuments] = useState<Record<string, File>>({});
+  const [docErrors, setDocErrors] = useState<Record<string, boolean>>({});
+  const docInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const cooperationRoleOptions = useMemo(
     () =>
       roles
-        // نقش سیستمی مدیر ارشد در فهرست همکاری نمی‌آید (صاحب سایت است، نه همکار)
-        .filter((r) => r.name !== "admin" && r.name !== "super_admin")
-        .map((r) => ({ id: r.id, name: r.label })),
+        // مدیر ارشد/مدیر/مشتری صاحب سایت یا مشتری‌اند، نه همکار
+        .filter(
+          (r) => !NON_PARTNER_ROLE_SLUGS.has((r.name ?? "").trim().toLowerCase())
+        )
+        .map((r) => ({ id: r.id, name: r.label, slug: r.name })),
     [roles]
   );
 
   const selectedCooperationRole = cooperationRoleOptions.find(
     (o) => o.id === cooperationRoleId
+  );
+
+  /**
+   * مدارک لازم به تفکیک نقش همکاری — همان منبع مشترک فرم ایجاد کاربر
+   * (`adminUserDocumentSlots`): پیک ۴ مدرک، تامین‌کننده ۳، فروشنده ۲ و ...
+   * با تغییر نقش، دکمه‌های آپلود هم عوض می‌شوند.
+   */
+  const documentSlots = useMemo(
+    () =>
+      selectedCooperationRole
+        ? adminUserDocumentSlots(
+            selectedCooperationRole.slug ?? "",
+            t,
+            selectedCooperationRole.name
+          )
+        : [],
+    [selectedCooperationRole, t]
   );
 
   function clearFieldError(key: SupplierCreateFieldKey) {
@@ -193,15 +204,17 @@ export function AdminSupplierCreatePanel({
       errors.address = t("checkout.validation.addressRequired");
     }
     // مدارک فقط در ایجاد الزامی‌اند؛ در ویرایش از فرم مشاهدهٔ مدارک مدیریت می‌شوند
+    const nextDocErrors: Record<string, boolean> = {};
     if (!isEditing) {
-      if (!national.file) {
-        errors.national_doc = t("admin.validation.nationalDocRequired");
-      }
-      if (!business.file) {
-        errors.business_doc = t("admin.validation.businessDocRequired");
+      for (const slot of documentSlots) {
+        if (!documents[slot.type]) nextDocErrors[slot.type] = true;
       }
     }
-    if (Object.keys(errors).length > 0) {
+    setDocErrors(nextDocErrors);
+    if (
+      Object.keys(errors).length > 0 ||
+      Object.keys(nextDocErrors).length > 0
+    ) {
       setFieldErrors(errors);
       setSubmitError(null);
       return false;
@@ -249,10 +262,12 @@ export function AdminSupplierCreatePanel({
           city_id: location.cityId ?? undefined,
           postal_code: postalCode.trim() || undefined,
           address: streetAddress.trim(),
-          documents: [
-            { label: NATIONAL_DOC_LABEL, url: national.url! },
-            { label: BUSINESS_DOC_LABEL, url: business.url! },
-          ],
+          documents: documentSlots
+            .filter((slot) => documents[slot.type])
+            .map((slot) => ({
+              label: adminUserDocumentSlotLabel(slot),
+              url: URL.createObjectURL(documents[slot.type]!),
+            })),
         };
         await create.mutateAsync(body);
         onCreated();
@@ -382,9 +397,12 @@ export function AdminSupplierCreatePanel({
                 error={fieldErrors.cooperation}
                 inlineError
                 onErrorDismiss={() => clearFieldError("cooperation")}
-                onChange={(_n, id) =>
-                  setCooperationRoleId(id != null ? Number(id) : null)
-                }
+                onChange={(_n, id) => {
+                  setCooperationRoleId(id != null ? Number(id) : null);
+                  // مدارک نقش قبلی نباید در نقش جدید بمانند
+                  setDocuments({});
+                  setDocErrors({});
+                }}
                 required
               />
               <Input
@@ -454,60 +472,88 @@ export function AdminSupplierCreatePanel({
           </div>
 
           {/* مدارک فقط در ایجاد؛ در ویرایش از فرم مشاهدهٔ مدارک مدیریت می‌شوند */}
-          {!isEditing && (
-          <div className="grid shrink-0 gap-2 sm:grid-cols-2">
-            <input
-              ref={nationalInputRef}
-              type="file"
-              accept="image/*,.pdf"
-              className="sr-only"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                national.setFile(f ?? null);
-                if (f) clearFieldError("national_doc");
-              }}
-            />
-            <input
-              ref={businessInputRef}
-              type="file"
-              accept="image/*,.pdf"
-              className="sr-only"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                business.setFile(f ?? null);
-                if (f) clearFieldError("business_doc");
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => nationalInputRef.current?.click()}
-              className={docButtonClass(
-                Boolean(fieldErrors.national_doc),
-                Boolean(national.file)
+          {!isEditing && documentSlots.length > 0 && (
+            <div className="shrink-0 space-y-1">
+              {/* ورودی فایل مخفی برای هر نوع مدرک */}
+              {documentSlots.map((slot) => (
+                <input
+                  key={`input-${slot.type}`}
+                  ref={(el) => {
+                    docInputRefs.current[slot.type] = el;
+                  }}
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    e.currentTarget.value = "";
+                    setDocuments((prev) => {
+                      const next = { ...prev };
+                      if (f) next[slot.type] = f;
+                      else delete next[slot.type];
+                      return next;
+                    });
+                    if (f) {
+                      setDocErrors((prev) => {
+                        if (!prev[slot.type]) return prev;
+                        const next = { ...prev };
+                        delete next[slot.type];
+                        return next;
+                      });
+                    }
+                  }}
+                />
+              ))}
+              <div
+                className="grid shrink-0 items-stretch gap-2"
+                style={{
+                  gridTemplateColumns: `repeat(${documentSlots.length}, minmax(0, 1fr))`,
+                }}
+              >
+                {documentSlots.map((slot) => (
+                  <button
+                    key={slot.type}
+                    type="button"
+                    onClick={() => docInputRefs.current[slot.type]?.click()}
+                    className={docButtonClass(
+                      Boolean(docErrors[slot.type]),
+                      Boolean(documents[slot.type])
+                    )}
+                  >
+                    {/* موبایل: برچسب کوتاه تا دکمه‌ها در یک ردیف بمانند */}
+                    {documents[slot.type] ? (
+                      <>
+                        <span className="max-lg:hidden">
+                          {t("admin.documentSelected", {
+                            name: documents[slot.type]!.name,
+                          })}
+                        </span>
+                        <span className="hidden max-lg:inline">
+                          {t("admin.documentSelectedShort")}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="max-lg:hidden">{slot.label}</span>
+                        <span className="hidden max-lg:inline">
+                          {slot.shortLabel}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                ))}
+              </div>
+              {Object.keys(docErrors).length > 0 && (
+                <p className="text-sm font-dana text-red-500 dark:text-red-400">
+                  {t("admin.validation.documentsRequired", {
+                    names: documentSlots
+                      .filter((slot) => docErrors[slot.type])
+                      .map((slot) => slot.shortLabel)
+                      .join("، "),
+                  })}
+                </p>
               )}
-            >
-              {fieldErrors.national_doc && !national.file
-                ? fieldErrors.national_doc
-                : national.file
-                  ? t("admin.documentSelected", { name: national.file.name })
-                  : t("admin.uploadNationalCard")}
-            </button>
-            <button
-              type="button"
-              onClick={() => businessInputRef.current?.click()}
-              className={docButtonClass(
-                Boolean(fieldErrors.business_doc),
-                Boolean(business.file)
-              )}
-            >
-              {fieldErrors.business_doc && !business.file
-                ? fieldErrors.business_doc
-                : business.file
-                  ? t("admin.documentSelected", { name: business.file.name })
-                  : t("admin.uploadBusinessLicense")}
-            </button>
-          </div>
-
+            </div>
           )}
 
           <div className="shrink-0">
