@@ -7,6 +7,8 @@ import { queryFetch } from "@/lib/query/fetcher";
 import { messagingApi, type MessagingMessage } from "@/lib/api/messaging";
 import { useRtlTextField } from "@/hooks/use-rtl-text-field";
 import { MessengerAvatar } from "@/components/molecules/admin/MessengerAvatar";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { toPersianDigits } from "@/lib/i18n/format";
 
 interface ChatUser {
   id: number;
@@ -71,6 +73,7 @@ const timeOf = (iso?: string | null) =>
  */
 export function AdminChatsPanel() {
   const qc = useQueryClient();
+  const { locale } = useLocale();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [text, setText] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
@@ -254,7 +257,7 @@ export function AdminChatsPanel() {
                         <span className="truncate text-[11px] text-ink-muted">{e.last ?? "—"}</span>
                         {e.unread > 0 && (
                           <span className="badge-center min-w-4 rounded-full bg-brand px-1 text-[10px] font-bold text-white">
-                            {e.unread}
+                            {locale === "fa" ? toPersianDigits(String(e.unread)) : e.unread}
                           </span>
                         )}
                       </span>
