@@ -12,6 +12,10 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 export function AdminProductCreatePanel() {
   const { t } = useLocale();
   const [mapPickerOpen, setMapPickerOpen] = useState(false);
+  const [saveState, setSaveState] = useState<{
+    disabled: boolean;
+    pending: boolean;
+  }>({ disabled: true, pending: false });
 
   return (
     <div className={ADMIN_PRODUCT_PAGE_STACK_CLASS}>
@@ -22,6 +26,8 @@ export function AdminProductCreatePanel() {
         <AdminProductSecondaryNavAction
           mapPickerOpen={mapPickerOpen}
           onCloseMapPicker={() => setMapPickerOpen(false)}
+          saveDisabled={saveState.disabled}
+          savePending={saveState.pending}
         />
       </div>
 
@@ -29,6 +35,7 @@ export function AdminProductCreatePanel() {
         mode="create"
         mapPickerOpen={mapPickerOpen}
         onMapPickerOpenChange={setMapPickerOpen}
+        onSaveStateChange={setSaveState}
       />
     </div>
   );

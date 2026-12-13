@@ -49,6 +49,7 @@ import { appToast } from "@/lib/toast";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import { queryKeys } from "@/lib/query/keys";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
 import { flattenCategoryOptions } from "@/lib/admin-category-tree";
 import type { MockAttributeValueRow } from "@/data/mock-panel-data";
 import type { Category } from "@/types/models";
@@ -98,6 +99,8 @@ export function AdminProductSecondaryNavAction({
   onTogglePublish,
   togglePending,
   isEdit = false,
+  saveDisabled = false,
+  savePending = false,
 }: {
   mapPickerOpen: boolean;
   onCloseMapPicker: () => void;
@@ -107,6 +110,10 @@ export function AdminProductSecondaryNavAction({
   togglePending?: boolean;
   /** فرم ویرایش محصول؟ — لیبل «ادامه» بر اساس حالت ثبت/ویرایش */
   isEdit?: boolean;
+  /** دکمهٔ ذخیرهٔ هدر غیرفعال باشد (در حال ذخیره یا فرم آماده نیست) */
+  saveDisabled?: boolean;
+  /** در حال ذخیره — نمایش دات لودینگ */
+  savePending?: boolean;
 }) {
   const { t } = useLocale();
   const isPublished = productStatus === "active";
@@ -160,6 +167,23 @@ export function AdminProductSecondaryNavAction({
               : t("admin.publishProduct")}
         </button>
       )}
+      <button
+        type="submit"
+        form={PRODUCT_FORM_ID}
+        disabled={saveDisabled}
+        className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center hover:bg-orange-300/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`}
+      >
+        {savePending ? (
+          <AdminLoadingState variant="dots" className="min-h-6" />
+        ) : (
+          <>
+            <Icon name="package-check" className="h-4 w-4 shrink-0" />
+            <span>
+              {isEdit ? t("common.save") : t("admin.catalog.createProduct")}
+            </span>
+          </>
+        )}
+      </button>
       <Link href="/admin/products" className={ADMIN_SECONDARY_ACTION_CLASS}>
         <span className="max-lg:hidden">
           <AdminBackIcon />
@@ -188,6 +212,8 @@ interface AdminProductFormProps {
   /** وضعیت باز بودن انتخابگر نقشه (کنترل از والد برای دکمه بالای صفحه) */
   mapPickerOpen?: boolean;
   onMapPickerOpenChange?: (open: boolean) => void;
+  /** گزارش وضعیت دکمهٔ ذخیرهٔ هدر (غیرفعال/در حال ذخیره) به پنل والد */
+  onSaveStateChange?: (state: { disabled: boolean; pending: boolean }) => void;
 }
 
 export function AdminProductForm({
@@ -196,6 +222,7 @@ export function AdminProductForm({
   product: productProp,
   mapPickerOpen: mapPickerOpenProp,
   onMapPickerOpenChange,
+  onSaveStateChange,
 }: AdminProductFormProps) {
   const isEdit = mode === "edit";
   const isMobileView = useIsMobileView();
@@ -969,8 +996,11 @@ export function AdminProductForm({
     setMapPickerOpen(false);
   }
 
+  const submitInFlightRef = useRef(false);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitInFlightRef.current) return;
     if (!readiness?.ready) {
       appToast.error(t("admin.catalog.completeSetupFirst"));
       return;
@@ -1003,6 +1033,7 @@ export function AdminProductForm({
       return;
     }
 
+    submitInFlightRef.current = true;
     try {
       setImageUploading(true);
       const { urls: image_urls, alts: image_alts } =
@@ -1038,6 +1069,7 @@ export function AdminProductForm({
     } catch (err) {
       appToast.error(err instanceof Error ? err.message : t("common.error"));
     } finally {
+      submitInFlightRef.current = false;
       setImageUploading(false);
     }
   }
@@ -1210,6 +1242,13 @@ export function AdminProductForm({
   const imageCount = galleryImages.length;
   const isSaving =
     imageUploading || (isEdit ? update.isPending : create.isPending);
+
+  useEffect(() => {
+    onSaveStateChange?.({
+      disabled: isSaving || !readiness?.ready,
+      pending: isSaving,
+    });
+  }, [isSaving, readiness?.ready, onSaveStateChange]);
 
   if (isEdit && productLoading && !product) {
     return <AdminLoadingState className="flex-1" />;

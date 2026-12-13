@@ -19,6 +19,10 @@ interface AdminProductEditPanelProps {
 export function AdminProductEditPanel({ productId }: AdminProductEditPanelProps) {
   const { t } = useLocale();
   const [mapPickerOpen, setMapPickerOpen] = useState(false);
+  const [saveState, setSaveState] = useState<{
+    disabled: boolean;
+    pending: boolean;
+  }>({ disabled: true, pending: false });
   const { data: product, isLoading } = useAdminProduct(productId);
   const toggle = useToggleAdminProductStatus();
 
@@ -54,6 +58,8 @@ export function AdminProductEditPanel({ productId }: AdminProductEditPanelProps)
           onTogglePublish={() => toggle.mutate(product.id)}
           togglePending={toggle.isPending}
           isEdit
+          saveDisabled={saveState.disabled}
+          savePending={saveState.pending}
         />
       </div>
 
@@ -62,6 +68,7 @@ export function AdminProductEditPanel({ productId }: AdminProductEditPanelProps)
         productId={productId}
         mapPickerOpen={mapPickerOpen}
         onMapPickerOpenChange={setMapPickerOpen}
+        onSaveStateChange={setSaveState}
       />
     </div>
   );
