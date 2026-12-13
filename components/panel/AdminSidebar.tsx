@@ -286,13 +286,24 @@ export function AdminMobileNav({ title = "پنل مدیریت" }: { title?: stri
               </button>
             </div>
             <NavContent onNavigate={() => setOpen(false)} />
-            <button
-              type="button"
-              onClick={toggle}
-              className="mt-3 flex shrink-0 items-center gap-2 border-t border-border-subtle px-3 pt-3 text-xs text-ink-secondary transition-colors dark:border-white/10 dark:text-zinc-300"
-            >
-              <span aria-hidden>{dark ? "☀️" : "🌙"}</span> {dark ? "تم روشن" : "تم دارک"}
-            </button>
+            {/* theme switch + بازگشت به سایت — مثل فوتر سایدبار دسکتاپ */}
+            <div className="mt-3 flex shrink-0 items-center justify-between gap-2 border-t border-border-subtle pt-3 dark:border-white/10">
+              <button
+                type="button"
+                onClick={toggle}
+                className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white"
+              >
+                <span aria-hidden>{dark ? "☀️" : "🌙"}</span>
+                {dark ? "تم روشن" : "تم دارک"}
+              </button>
+              <Link
+                href="/"
+                onClick={() => setOpen(false)}
+                className="rounded-xl px-3 py-2 text-xs text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+              >
+                بازگشت به سایت
+              </Link>
+            </div>
           </div>
         </div>
       )}
