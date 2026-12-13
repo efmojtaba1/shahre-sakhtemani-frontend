@@ -22,7 +22,7 @@ export type SupportTab = "chat" | "tickets" | "contact";
 const TABS: { id: SupportTab; label: string }[] = [
   { id: "chat", label: "چت زنده" },
   { id: "tickets", label: "تیکت‌های پشتیبانی" },
-  { id: "contact", label: "پیام‌های تماس" },
+  { id: "contact", label: "پیام‌های بخش تماس با ما" },
 ];
 
 const isSupportTab = (value?: string): value is SupportTab =>
