@@ -263,9 +263,12 @@ export function AdminMessagingChannelsPanel({
           channels.map((c) => (
           <div key={c.id} className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[var(--shadow-card)] dark:border-white/10 dark:bg-zinc-900">
             <div className="flex flex-wrap items-center gap-2">
-              <PlatformIcon platform={c.platform} active={c.is_active} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-ink dark:text-white">{c.name}</p>
+                {/* آیکون و نام در یک خط تا مرکزشان هم‌تراز باشد (قبلاً آیکون وسط بلوک دوخطی می‌نشست و نام بالاتر دیده می‌شد) */}
+                <div className="flex items-center gap-2">
+                  <PlatformIcon platform={c.platform} active={c.is_active} />
+                  <p className="min-w-0 truncate text-sm font-bold text-ink dark:text-white">{c.name}</p>
+                </div>
                 <p className="truncate text-[10px] text-ink-muted dark:text-zinc-400" dir="ltr">
                   {PLATFORM_LABEL[c.platform] ?? c.platform} · {c.conversations_count ?? 0} conversation · {c.api_base ?? "—"}
                 </p>
