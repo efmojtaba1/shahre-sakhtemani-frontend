@@ -201,7 +201,7 @@ export function HumanLiveChat() {
 
       {/* منوی پشتیبانی: چت هوشمند / چت زنده / تماس */}
       {menuOpen && !open && (
-        <div className="fixed bottom-[10.5rem] left-5 z-50 w-60 overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-overlay)] md:bottom-[4.5rem]">
+        <div className="fixed bottom-[10.5rem] left-5 z-50 w-60 overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-overlay)] md:bottom-[6.5rem]">
           <button
             onClick={() => {
               setMenuOpen(false);
@@ -261,7 +261,7 @@ export function HumanLiveChat() {
 
       {/* panel */}
       {open && (
-        <div className="fixed bottom-[10.5rem] left-5 z-50 flex h-[28rem] w-[22rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-3xl bg-white shadow-[var(--shadow-overlay)] md:bottom-[4.5rem]">
+        <div className="fixed bottom-[10.5rem] left-5 z-50 flex h-[28rem] w-[22rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-3xl bg-white shadow-[var(--shadow-overlay)] md:bottom-[6.5rem]">
           {/* header */}
           <div className="bg-gradient-to-l from-header-from to-header-to px-5 py-4 text-white">
             <p className="text-sm font-bold">پشتیبانی شهر ساختمانی</p>
