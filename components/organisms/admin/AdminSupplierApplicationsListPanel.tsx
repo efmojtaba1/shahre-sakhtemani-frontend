@@ -16,6 +16,7 @@ import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanel
 import { AdminSupplierTableActions } from "@/components/molecules/admin/AdminSupplierTableActions";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { useAdminSuppliers } from "@/hooks/queries/use-admin-suppliers";
 import { useAdminRoles } from "@/hooks/queries/use-admin-roles";
 import {
@@ -243,8 +244,8 @@ export function AdminSupplierApplicationsListPanel({
         header: t("admin.name"),
         align: "start",
         className: isPendingList
-          ? "max-lg:w-[42%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap lg:w-[26%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap"
-          : "max-w-0 w-[30%] max-lg:w-[32%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-2 lg:w-[22%] lg:min-w-0 lg:max-w-none lg:overflow-hidden lg:whitespace-nowrap",
+          ? "max-lg:w-[42%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap lg:w-[23%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap"
+          : "max-w-0 w-[30%] max-lg:w-[32%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-2 lg:w-[20%] lg:min-w-0 lg:max-w-none lg:overflow-hidden lg:whitespace-nowrap",
         render: (row) => (
           <Link
             href={`${listBasePath}/${row.id}`}
@@ -261,14 +262,27 @@ export function AdminSupplierApplicationsListPanel({
         header: t("admin.shopName"),
         align: "start",
         className: isPendingList
-          ? "hidden lg:table-cell lg:w-[22%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-3"
-          : "hidden lg:table-cell lg:w-[22%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-2",
+          ? "hidden lg:table-cell lg:w-[17%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-3"
+          : "hidden lg:table-cell lg:w-[17%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-2",
         render: (row) => (
           <span
             className="block min-w-0 truncate whitespace-nowrap"
             title={row.shop_name}
           >
             {row.shop_name}
+          </span>
+        ),
+      },
+      {
+        key: "mobile",
+        header: t("admin.mobile"),
+        align: "center",
+        // شماره موبایل فقط در دسکتاپ؛ تک‌خطی با ارقام هم‌عرض
+        className:
+          "hidden lg:table-cell lg:w-[13%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center",
+        render: (row) => (
+          <span dir="ltr" className="inline-block whitespace-nowrap tabular-nums">
+            {row.mobile ? formatMobileForDisplay(row.mobile, locale) : "—"}
           </span>
         ),
       },
@@ -279,8 +293,8 @@ export function AdminSupplierApplicationsListPanel({
       header: t("admin.activityField"),
       align: isPendingList ? "center" : "start",
       className: isPendingList
-        ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center`
-        : "max-lg:w-[22%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-center lg:w-[16%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap",
+        ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[10%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center`
+        : "max-lg:w-[22%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-center lg:w-[13%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap",
       render: (row) => activityCell(row),
     });
 
@@ -292,7 +306,7 @@ export function AdminSupplierApplicationsListPanel({
         header: t("admin.requestDate"),
         align: "center",
         className:
-          "hidden lg:table-cell lg:w-[13%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center",
+          "hidden lg:table-cell lg:w-[11%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center",
         render: (row) => (
           <span
             dir="ltr"
@@ -310,9 +324,9 @@ export function AdminSupplierApplicationsListPanel({
         header: t("admin.status"),
         align: "center",
         className: isPendingList
-          ? `${PENDING_MOBILE_TRIPLE_COL} max-lg:whitespace-nowrap lg:w-[13%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap`
+          ? `${PENDING_MOBILE_TRIPLE_COL} max-lg:whitespace-nowrap lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap`
           : kind === "approved-partners"
-            ? "max-lg:w-[14%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1.5 lg:w-[14%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap"
+            ? "max-lg:w-[14%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1.5 lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap"
             : "max-lg:px-2 max-lg:whitespace-nowrap",
         render: (row) => {
           const displayStatus = supplierApplicationDisplayStatus(row);
@@ -350,7 +364,7 @@ export function AdminSupplierApplicationsListPanel({
         className: isPendingList
           ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[14%] lg:min-w-0 lg:overflow-hidden`
           : kind === "approved-partners"
-            ? "max-lg:w-[26%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!ps-1.5 max-lg:!pe-2 lg:w-[28%] lg:min-w-[14rem] lg:overflow-hidden lg:whitespace-nowrap"
+            ? "max-lg:w-[26%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!ps-1.5 max-lg:!pe-2 lg:w-[25%] lg:min-w-[14rem] lg:overflow-hidden lg:whitespace-nowrap"
             : "max-lg:px-2 max-lg:overflow-hidden",
         render: (row) => (
           <AdminSupplierTableActions
@@ -374,7 +388,7 @@ export function AdminSupplierApplicationsListPanel({
     );
 
     return base;
-  }, [kind, listBasePath, t, formatDate]);
+  }, [kind, listBasePath, t, formatDate, locale]);
 
   if (isLoading) {
     return (

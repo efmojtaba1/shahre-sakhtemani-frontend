@@ -13,6 +13,7 @@ import { AdminUserDetailPanel } from "@/components/organisms/admin/AdminUserDeta
 import { AdminUserEditPanel } from "@/components/organisms/admin/AdminUserEditPanel";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import { useAdminRoles } from "@/hooks/queries/use-admin-roles";
 import { queryKeys } from "@/lib/query/keys";
@@ -193,15 +194,13 @@ export function AdminUsersPanel() {
       ),
     },
     {
-      key: "email",
-      header: t("admin.email"),
+      key: "mobile",
+      header: t("admin.mobile"),
       align: "left" as const,
-      // سقف عرض ستون: ایمیل بلند ستون را پهن نمی‌کند و ستون عملیات (دکمه‌ها)
-      // را از لبهٔ پنل بیرون نمی‌زند؛ متن هم تک‌خطی با «…» کوتاه می‌شود.
-      className: "hidden lg:table-cell max-w-[9rem]",
+      className: "hidden whitespace-nowrap lg:table-cell",
       render: (r: MockAdminUser) => (
-        <span dir="ltr" className="block truncate" title={r.email}>
-          {r.email}
+        <span dir="ltr" className="tabular-nums">
+          {r.mobile ? formatMobileForDisplay(r.mobile, locale) : "—"}
         </span>
       ),
     },
