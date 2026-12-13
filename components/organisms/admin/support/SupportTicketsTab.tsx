@@ -5,11 +5,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryFetch } from "@/lib/query/fetcher";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { useAdminSuppliers } from "@/hooks/queries/use-admin-suppliers";
-import { appToast } from "@/lib/toast";
 import { SupportChatLayout, type SupportBubble, type SupportEntry } from "./SupportChatLayout";
 import {
-  ticketUserName,
   useSupportTickets,
   useTicketMessages,
   type AdminTicket,
@@ -23,7 +20,6 @@ export function SupportTicketsTab() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [pinnedSel, setPinnedSel] = useState<SupportEntry | null>(null);
   const [text, setText] = useState("");
-  const [supplierId, setSupplierId] = useState("");
 
   const selected = entries.find((e) => e.key === selectedKey) ?? null;
   const sel = selected ?? (selectedKey ? pinnedSel : null);
@@ -31,7 +27,6 @@ export function SupportTicketsTab() {
     tickets.find((t) => t.id === sel?.id) ?? (pinnedSel ? (tickets.find((t) => t.id === pinnedSel.id) ?? null) : null);
 
   const thread = useTicketMessages(sel?.id ?? null);
-  const { data: suppliers = [] } = useAdminSuppliers();
 
   const bubbles = useMemo<SupportBubble[]>(
     () =>
@@ -58,23 +53,6 @@ export function SupportTicketsTab() {
       qc.invalidateQueries({ queryKey: ["admin-ticket-messages", sel?.id] });
       qc.invalidateQueries({ queryKey: ["admin-support-tickets"] });
     },
-  });
-
-  const assign = useMutation({
-    mutationFn: async () => {
-      if (!sel?.id || !supplierId) return;
-      await queryFetch(`/backend/admin/tickets/${sel.id}/assign`, {
-        method: "POST",
-        body: JSON.stringify({ supplier_id: Number(supplierId) }),
-      });
-    },
-    onSuccess: () => {
-      setSupplierId("");
-      appToast.success("تیکت به تامین‌کننده ارجاع شد.");
-      qc.invalidateQueries({ queryKey: ["admin-support-tickets"] });
-    },
-    onError: (err) =>
-      appToast.error(err instanceof Error ? err.message : "خطا در ارجاع تیکت"),
   });
 
   const priorityKey =
@@ -109,36 +87,6 @@ export function SupportTicketsTab() {
               <span className="text-[11px] text-ink-muted dark:text-zinc-400">
                 {t(priorityKey)}
               </span>
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-ink-muted dark:text-zinc-400">
-              <span>
-                {t("tickets.sender")}: {ticketUserName(ticket)}
-              </span>
-              {ticket.status !== "closed" && (
-                <span className="ms-auto flex items-center gap-1">
-                  <select
-                    value={supplierId}
-                    onChange={(e) => setSupplierId(e.target.value)}
-                    className="h-7 max-w-40 rounded-lg bg-field px-2 text-[11px] text-ink outline-none"
-                    aria-label="ارجاع به تامین‌کننده"
-                  >
-                    <option value="">ارجاع به تامین‌کننده…</option>
-                    {suppliers.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.shop_name || s.full_name}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => assign.mutate()}
-                    disabled={!supplierId || assign.isPending}
-                    className="h-7 rounded-lg bg-field px-2 text-[11px] font-bold text-ink hover:bg-surface-muted disabled:opacity-50"
-                  >
-                    ارجاع
-                  </button>
-                </span>
-              )}
             </div>
           </div>
         ) : null
