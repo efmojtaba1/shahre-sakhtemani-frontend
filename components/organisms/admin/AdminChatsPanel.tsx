@@ -306,7 +306,7 @@ export function AdminChatsPanel() {
               >
                 {bubbles.length === 0 ? (
                   threadLoading ? (
-                    <AdminLoadingState variant="dots" className="h-full" />
+                    <AdminLoadingState className="h-full" />
                   ) : (
                     <p className="py-8 text-center text-xs text-ink-muted">
                       {threadError ? "دریافت پیام‌ها ناموفق بود." : "این مکالمه پیامی ندارد."}
