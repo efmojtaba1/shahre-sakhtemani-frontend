@@ -1391,7 +1391,7 @@
     "posCustomerNotFoundHint": "No customer found — click or press Enter to create",
     "posCustomerSearching": "Searching customers...",
     "posCustomerNoResults": "No matching customers found",
-    "posPhoneMatchedCustomer": "This number belongs to registered customer {name} — their details were filled in",
+    "posPhoneMatchedCustomer": "Matched {name}",
     "posProductSearching": "Searching products...",
     "posCustomerPhone": "شماره تماس",
     "posIranianMobileInvalid": "The mobile number must start with 09 and contain 11 digits",
