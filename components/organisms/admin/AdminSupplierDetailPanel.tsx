@@ -194,8 +194,7 @@ export function AdminSupplierDetailPanel({
       : displayValue(nationalCode);
 
   /**
-   * دکمهٔ فعال/غیرفعال کردن حساب همکار — کنار دکمهٔ بازگشت در هدر صفحه
-   * (در RTL سمت راست آن)، نه در هدر پنل کنار بج وضعیت.
+   * دکمهٔ فعال/غیرفعال کردن حساب همکار — در فوتر پایین فرم، نه در هدر.
    */
   const editAction = partnerView ? (
     <button
@@ -245,12 +244,6 @@ export function AdminSupplierDetailPanel({
           backLabel={t("common.back")}
           titleLabel={pageTitle}
           backHref={backHref}
-          action={
-            <>
-              {accountAction}
-              {editAction}
-            </>
-          }
         />
       </div>
 
@@ -271,34 +264,6 @@ export function AdminSupplierDetailPanel({
           </h2>
 
           <div className="flex shrink-0 flex-wrap items-center gap-4">
-            {app.status === "pending" && (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={approve.isPending}
-                  onClick={() =>
-                    approve.mutate(app.id, {
-                      onSuccess: () => {
-                        toast.success(t("admin.supplierApproveSuccess"));
-                        router.push(backHref);
-                      },
-                      onError: showActionError,
-                    })
-                  }
-                  className={ADMIN_ACTION_SUCCESS}
-                >
-                  {t("common.approve")}
-                </button>
-                <button
-                  type="button"
-                  disabled={reject.isPending}
-                  onClick={() => setRejectOpen(true)}
-                  className={ADMIN_ACTION_DANGER}
-                >
-                  {t("admin.rejectSupplierRequest")}
-                </button>
-              </div>
-            )}
             <StatusBadge
               status={supplierApplicationDisplayStatus(app)}
               className={STATUS_BADGE_ACTION_SIZE_CLASS}
@@ -420,6 +385,42 @@ export function AdminSupplierDetailPanel({
             </div>
           </div>
         </div>
+
+        {/* اکشن‌ها در پایین فرم — تایید/رد درخواست یا ویرایش/فعال‌غیرفعال حساب همکار */}
+        {(app.status === "pending" || accountAction || editAction) && (
+          <div className={`mt-3 flex shrink-0 flex-wrap items-center gap-2 border-t pt-3 ${DIVIDER_CLASS}`}>
+            {app.status === "pending" && (
+              <>
+                <button
+                  type="button"
+                  disabled={approve.isPending}
+                  onClick={() =>
+                    approve.mutate(app.id, {
+                      onSuccess: () => {
+                        toast.success(t("admin.supplierApproveSuccess"));
+                        router.push(backHref);
+                      },
+                      onError: showActionError,
+                    })
+                  }
+                  className={ADMIN_ACTION_SUCCESS}
+                >
+                  {t("common.approve")}
+                </button>
+                <button
+                  type="button"
+                  disabled={reject.isPending}
+                  onClick={() => setRejectOpen(true)}
+                  className={ADMIN_ACTION_DANGER}
+                >
+                  {t("admin.rejectSupplierRequest")}
+                </button>
+              </>
+            )}
+            {accountAction}
+            {editAction}
+          </div>
+        )}
       </div>
 
       <AdminDocumentPreviewModal
