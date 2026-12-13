@@ -147,6 +147,8 @@ export type CreateAdminSupplierBody = {
   national_id: string;
   shop_name: string;
   mobile: string;
+  /** شماره تماس اضطراری (اختیاری) */
+  secondary_phone?: string;
   email: string;
   cooperation_role_id: number;
   cooperation_role_label: string;

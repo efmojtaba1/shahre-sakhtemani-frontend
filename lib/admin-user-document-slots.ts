@@ -24,14 +24,30 @@ export function adminUserDocumentSlots(
   roleLabel?: string
 ): AdminUserDocumentSlot[] {
   const slug = role.trim().toLowerCase().replace(/[\s-]+/g, "_");
-  const isPartner = slug === "seller" || slug === "supplier";
-  if (isPartner) {
+  // تامین‌کننده صاحب کسب‌وکار است → مجوز کسب + مدارک هویتی.
+  if (slug === "supplier") {
     return [
       {
         type: "business_license",
         label: t("admin.uploadBusinessLicense"),
         shortLabel: t("admin.uploadBusinessLicenseShort"),
       },
+      {
+        type: "national_card_front",
+        label: t("admin.uploadNationalCard"),
+        shortLabel: t("admin.uploadNationalCardShort"),
+      },
+      {
+        type: "birth_certificate",
+        label: t("admin.uploadBirthCertificate"),
+        shortLabel: t("admin.uploadBirthCertificateShort"),
+      },
+    ];
+  }
+  // فروشنده از حساب خودش محصولات ما را می‌فروشد (کارمند فروش)، نه صاحب
+  // کسب‌وکار مستقل → مجوز کسب نمی‌خواهد؛ فقط کارت ملی و شناسنامه.
+  if (slug === "seller") {
+    return [
       {
         type: "national_card_front",
         label: t("admin.uploadNationalCard"),

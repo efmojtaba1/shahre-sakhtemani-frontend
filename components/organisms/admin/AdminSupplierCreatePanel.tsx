@@ -22,16 +22,15 @@ import {
   ADMIN_USER_CREATE_ACTION_BUTTON_CLASS,
   ADMIN_USER_CREATE_ADDRESS_CLASS,
   ADMIN_USER_CREATE_BODY_CLASS,
-  ADMIN_SUPPLIER_IDENTITY_GRID_CLASS,
-  ADMIN_SUPPLIER_IDENTITY_HALF_CELL_CLASS,
-  ADMIN_SUPPLIER_IDENTITY_NAME_CELL_CLASS,
-  ADMIN_USER_CREATE_GRID_3_CLASS,
   ADMIN_USER_CREATE_INNER_CLASS,
   ADMIN_USER_FORM_FILL_CLASS,
   ADMIN_USER_PANEL_CLASS,
   ADMIN_USER_SECONDARY_ACTION_CLASS,
 } from "@/lib/admin-user-panel-layout";
 import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
+import { applyGroupedPhoneDisplay } from "@/lib/phone-input-display";
+import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
+import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 
 const NATIONAL_DOC_LABEL = "کارت ملی";
 const BUSINESS_DOC_LABEL = "مجوز کسب‌وکار";
@@ -53,6 +52,7 @@ type SupplierCreateFieldKey =
   | "shop_name"
   | "cooperation"
   | "mobile"
+  | "secondary_phone"
   | "email"
   | "province"
   | "city"
@@ -89,7 +89,7 @@ export function AdminSupplierCreatePanel({
   onBack,
   onCreated,
 }: AdminSupplierCreatePanelProps) {
-  const { t, dir: localeDir } = useLocale();
+  const { t, dir: localeDir, locale } = useLocale();
   const create = useCreateAdminSupplier();
   const { data: roles = [] } = useAdminRoles();
 
@@ -100,6 +100,8 @@ export function AdminSupplierCreatePanel({
     null
   );
   const [mobile, setMobile] = useState("");
+  /** شماره تماس اضطراری — اختیاری */
+  const [secondaryPhone, setSecondaryPhone] = useState("");
   const [email, setEmail] = useState("");
   const [location, setLocation] = useState<ProvinceCityValue>(EMPTY_LOCATION);
   const [postalCode, setPostalCode] = useState("");
@@ -191,6 +193,7 @@ export function AdminSupplierCreatePanel({
       national_id: nationalId.trim(),
       shop_name: shopName.trim(),
       mobile: normalizeIranMobile(mobile),
+      secondary_phone: secondaryPhone.trim() || undefined,
       email: email.trim(),
       cooperation_role_id: cooperationRoleId!,
       cooperation_role_label: selectedCooperationRole!.name,
@@ -255,49 +258,69 @@ export function AdminSupplierCreatePanel({
           )}
 
           <div className={ADMIN_USER_CREATE_BODY_CLASS}>
-            <div className={ADMIN_SUPPLIER_IDENTITY_GRID_CLASS}>
-              <div className={ADMIN_SUPPLIER_IDENTITY_NAME_CELL_CLASS}>
-                <Input
-                  label={t("checkout.fullName")}
-                  value={fullName}
-                  error={fieldErrors.full_name}
-                  inlineError
-                  onErrorDismiss={() => clearFieldError("full_name")}
-                  onChange={(e) => setFullName(e.target.value)}
-                />
-              </div>
-              <div className={ADMIN_SUPPLIER_IDENTITY_HALF_CELL_CLASS}>
-                <Input
-                  label={t("admin.mobile")}
-                  value={mobile}
-                  dir="ltr"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  autoComplete="tel"
-                  className={NUMERIC_CENTER_INPUT_CLASS}
-                  error={fieldErrors.mobile}
-                  inlineError
-                  onErrorDismiss={() => clearFieldError("mobile")}
-                  onChange={(e) => setMobile(digitsOnly(e.target.value))}
-                />
-              </div>
-              <div className={ADMIN_SUPPLIER_IDENTITY_HALF_CELL_CLASS}>
-                <Input
-                  label={t("admin.nationalId")}
-                  value={nationalId}
-                  dir="ltr"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  className={NUMERIC_CENTER_INPUT_CLASS}
-                  error={fieldErrors.national_id}
-                  inlineError
-                  onErrorDismiss={() => clearFieldError("national_id")}
-                  onChange={(e) => setNationalId(digitsOnly(e.target.value))}
-                />
-              </div>
+            {/* ردیف اول: هر فیلد ۳fr — نام کامل، موبایل، کد ملی و در انتها تماس اضطراری */}
+            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[3fr_3fr_3fr_3fr]">
+              <Input
+                label={t("checkout.fullName")}
+                value={fullName}
+                error={fieldErrors.full_name}
+                inlineError
+                onErrorDismiss={() => clearFieldError("full_name")}
+                onChange={(e) => setFullName(e.target.value)}
+              />
+              <Input
+                label={t("admin.mobile")}
+                value={formatMobileForDisplay(mobile, locale)}
+                dir="ltr"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="tel"
+                contentCenter={locale === "fa"}
+                inputClassName={locale === "fa" ? "text-center" : ""}
+                error={fieldErrors.mobile}
+                inlineError
+                onErrorDismiss={() => clearFieldError("mobile")}
+                onChange={(e) => {
+                  // نمایش گروه‌بندی‌شده ۴-۳-۴ با ارقام بومی؛ state فقط رقم خالص
+                  const { digits } = applyGroupedPhoneDisplay(e.currentTarget, locale);
+                  setMobile(digits.slice(0, 11));
+                }}
+              />
+              <Input
+                label={t("admin.nationalId")}
+                value={ensureDigitsForLocale(nationalId, locale)}
+                dir="ltr"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                contentCenter={locale === "fa"}
+                inputClassName={locale === "fa" ? "text-center" : ""}
+                error={fieldErrors.national_id}
+                inlineError
+                onErrorDismiss={() => clearFieldError("national_id")}
+                onChange={(e) =>
+                  setNationalId(
+                    digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 10)
+                  )
+                }
+              />
+              <Input
+                label={t("admin.secondaryPhone")}
+                value={formatMobileForDisplay(secondaryPhone, locale)}
+                dir="ltr"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="tel"
+                contentCenter={locale === "fa"}
+                inputClassName={locale === "fa" ? "text-center" : ""}
+                onChange={(e) => {
+                  const { digits } = applyGroupedPhoneDisplay(e.currentTarget, locale);
+                  setSecondaryPhone(digits.slice(0, 11));
+                }}
+              />
             </div>
 
-            <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
+            {/* ردیف دوم: هر فیلد ۳fr */}
+            <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-3 lg:grid-cols-[3fr_3fr_3fr]">
               <Input
                 label={t("admin.shopName")}
                 value={shopName}
@@ -308,7 +331,6 @@ export function AdminSupplierCreatePanel({
               />
               <SearchableSelect
                 label={t("admin.cooperationField")}
-                menuVariant="panel"
                 options={cooperationRoleOptions}
                 value={selectedCooperationRole?.name ?? ""}
                 selectedId={cooperationRoleId}
@@ -335,7 +357,7 @@ export function AdminSupplierCreatePanel({
             <ProvinceCityFields
               value={location}
               onChange={setLocation}
-              className="shrink-0"
+              className="shrink-0 gap-2"
               provinceError={fieldErrors.province}
               cityError={fieldErrors.city}
               inlineErrors
@@ -344,13 +366,17 @@ export function AdminSupplierCreatePanel({
               trailingField={
                 <Input
                   label={t("admin.postalCode")}
-                  value={postalCode}
+                  value={ensureDigitsForLocale(postalCode, locale)}
                   dir="ltr"
                   inputMode="numeric"
                   pattern="[0-9]*"
                   autoComplete="postal-code"
                   className={NUMERIC_CENTER_INPUT_CLASS}
-                  onChange={(e) => setPostalCode(digitsOnly(e.target.value))}
+                  onChange={(e) =>
+                    setPostalCode(
+                      digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 10)
+                    )
+                  }
                 />
               }
             />
