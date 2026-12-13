@@ -405,19 +405,21 @@ export function AdminSupplierDetailPanel({
             />
           </div>
 
-          <div className="shrink-0">
-            <div className="grid gap-2 sm:grid-cols-2">
-              <AdminSupplierDocumentActions
-                doc={national}
-                fallbackLabel={t("admin.uploadNationalCardShort")}
-                onView={setPreviewDoc}
-              />
-              <AdminSupplierDocumentActions
-                doc={business}
-                fallbackLabel={t("admin.uploadBusinessLicenseShort")}
-                onView={setPreviewDoc}
-              />
-            </div>
+        </div>
+
+        {/* مدارک (آپلود/مشاهده) در پایین فرم */}
+        <div className={`mt-3 shrink-0 border-t pt-3 ${DIVIDER_CLASS}`}>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <AdminSupplierDocumentActions
+              doc={national}
+              fallbackLabel={t("admin.uploadNationalCardShort")}
+              onView={setPreviewDoc}
+            />
+            <AdminSupplierDocumentActions
+              doc={business}
+              fallbackLabel={t("admin.uploadBusinessLicenseShort")}
+              onView={setPreviewDoc}
+            />
           </div>
         </div>
       </div>
