@@ -26,6 +26,8 @@ import { toast } from "react-toastify";
 import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDocumentPreviewModal";
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
 import { AdminSupplierRejectModal } from "@/components/molecules/admin/AdminSupplierRejectModal";
+import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
+import { normalizeAmountDigits, toPersianDigits } from "@/lib/i18n/format";
 import { mutationErrorMessage } from "@/lib/query/mutation-error";
 import { ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
 
@@ -106,7 +108,7 @@ export function AdminSupplierDetailPanel({
   partnerView = backHref.includes("/admin/suppliers/partners"),
 }: AdminSupplierDetailPanelProps) {
   const router = useRouter();
-  const { t, formatDate } = useLocale();
+  const { t, formatDate, locale } = useLocale();
   const pageTitle = partnerView
     ? t("admin.viewPartnerInfo")
     : t("admin.reviewSupplierApplication");
@@ -145,6 +147,26 @@ export function AdminSupplierDetailPanel({
   const documents = app.documents ?? [];
   const { national, business } = splitSupplierDocuments(documents);
   const accountActive = isSupplierAccountActive(app);
+
+  /**
+   * نمایش اعداد مثل فرم مشاهده کاربر: در زبان فارسی ارقام فارسی می‌شوند،
+   * کد ملی و کد پستی وسط‌چین و کد پستی به دو گروه ۵ رقمی تقسیم می‌شود.
+   */
+  const postalCode = app.postal_code?.trim() ?? "";
+  const postalCodeDigits = normalizeAmountDigits(postalCode).replace(/\D/g, "");
+  const groupedPostalCode = /^\d{10}$/.test(postalCodeDigits)
+    ? `${postalCodeDigits.slice(0, 5)}-${postalCodeDigits.slice(5)}`
+    : "";
+  const displayedPostalCode =
+    locale === "fa" && groupedPostalCode
+      ? toPersianDigits(groupedPostalCode)
+      : groupedPostalCode || displayValue(postalCode);
+  const nationalCode = app.national_id?.trim() ?? "";
+  const nationalCodeDigits = normalizeAmountDigits(nationalCode).replace(/\D/g, "");
+  const displayedNationalCode =
+    locale === "fa" && /^\d{10}$/.test(nationalCodeDigits)
+      ? toPersianDigits(nationalCodeDigits)
+      : displayValue(nationalCode);
 
   /**
    * دکمهٔ فعال/غیرفعال کردن حساب همکار — کنار دکمهٔ بازگشت در هدر صفحه
@@ -262,24 +284,38 @@ export function AdminSupplierDetailPanel({
               />
               <Input
                 label={t("admin.mobile")}
-                value={displayValue(app.mobile)}
+                value={
+                  app.mobile?.trim()
+                    ? formatMobileForDisplay(app.mobile, locale)
+                    : "—"
+                }
                 readOnly
                 dir="ltr"
-                className={READONLY_FIELD_CLASS}
+                contentCenter={locale === "fa"}
+                className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+                inputClassName={locale === "fa" ? "text-center" : ""}
               />
               <Input
                 label={t("admin.nationalId")}
-                value={displayValue(app.national_id)}
+                value={displayedNationalCode}
                 readOnly
                 dir="ltr"
-                className={READONLY_FIELD_CLASS}
+                contentCenter={locale === "fa"}
+                className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+                inputClassName={locale === "fa" ? "text-center" : ""}
               />
               <Input
                 label={t("admin.secondaryPhone")}
-                value={displayValue(app.secondary_phone)}
+                value={
+                  app.secondary_phone?.trim()
+                    ? formatMobileForDisplay(app.secondary_phone, locale)
+                    : "—"
+                }
                 readOnly
                 dir="ltr"
-                className={READONLY_FIELD_CLASS}
+                contentCenter={locale === "fa"}
+                className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+                inputClassName={locale === "fa" ? "text-center" : ""}
               />
             </div>
 
@@ -299,10 +335,12 @@ export function AdminSupplierDetailPanel({
               />
               <Input
                 label={t("admin.postalCode")}
-                value={displayValue(app.postal_code)}
+                value={displayedPostalCode}
                 readOnly
                 dir="ltr"
-                className={READONLY_FIELD_CLASS}
+                contentCenter={locale === "fa"}
+                className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+                inputClassName={locale === "fa" ? "text-center" : ""}
               />
               <Input
                 label={t("admin.email")}
