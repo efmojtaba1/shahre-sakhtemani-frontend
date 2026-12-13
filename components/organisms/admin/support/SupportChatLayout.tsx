@@ -19,13 +19,26 @@ export interface SupportEntry {
   id?: number;
 }
 
+/** متادیتای پیوست پیام (فایل روی سرور، مسیر نسبی در دیتابیس) */
+export interface SupportAttachmentMeta {
+  path?: string | null;
+  url?: string | null;
+  name?: string | null;
+  mime?: string | null;
+  type?: string | null;
+}
+
 export interface SupportBubble {
   key: string;
+  /** شناسه پیام در سرور — بدون آن ویرایش/حذف ممکن نیست */
+  id?: number;
   out: boolean;
   body: string;
   at?: string | null;
   status?: string;
   error?: string | null;
+  edited?: boolean;
+  attachment?: SupportAttachmentMeta | null;
 }
 
 /** آیکون «پیام خوانده‌شده» — جای خالی پنجرهٔ گفتگو وقتی هنوز کاربری انتخاب نشده */
@@ -43,10 +56,45 @@ function MessageSeenIcon({ className = "" }: { className?: string }) {
   );
 }
 
+/** آیکون گیره کاغذ (پیوست) */
+function AttachIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden>
+      <path
+        fill="currentColor"
+        d="M38.937 9.487c-3.664-3.901-9.833-3.987-13.604-.189L6.137 28.63a1.25 1.25 0 0 1-1.774-1.761L23.559 7.537c4.768-4.802 12.567-4.694 17.2.239c4.434 4.72 4.303 12.114-.296 16.674L22.97 41.802a7.59 7.59 0 0 1-9.741.798c-3.885-2.762-4.293-8.379-.847-11.672l15.255-14.582a1.25 1.25 0 0 1 1.728 1.807L14.108 32.735a5.09 5.09 0 1 0 7.1 7.292l17.495-17.352a9.457 9.457 0 0 0 .234-13.188"
+      />
+    </svg>
+  );
+}
+
+/** آیکون ایموجی */
+function EmojiIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} aria-hidden>
+      <g fill="currentColor">
+        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
+        <path d="M4.285 9.567a.5.5 0 0 1 .683.183A3.5 3.5 0 0 0 8 11.5a3.5 3.5 0 0 0 3.032-1.75a.5.5 0 1 1 .866.5A4.5 4.5 0 0 1 8 12.5a4.5 4.5 0 0 1-3.898-2.25a.5.5 0 0 1 .183-.683M7 6.5C7 7.328 6.552 8 6 8s-1-.672-1-1.5S5.448 5 6 5s1 .672 1 1.5m4 0c0 .828-.448 1.5-1 1.5s-1-.672-1-1.5S9.448 5 10 5s1 .672 1 1.5" />
+      </g>
+    </svg>
+  );
+}
+
+/** ایموجی‌های پرکاربرد پنل */
+const EMOJIS = [
+  "😀", "😄", "😁", "😊", "🙂", "😉", "😍", "😘", "😎", "🤔",
+  "😐", "😢", "😡", "👍", "👎", "👌", "🙏", "👏", "💪", "❤️",
+  "🔥", "✅", "❌", "⚠️", "📌", "📎", "📷", "🎉", "🎁", "💰",
+  "📦", "🚚", "⏰", "📅", "📞", "✉️", "💬", "🛠", "⭐", "🚀",
+];
+
 const timeOf = (iso?: string | null) =>
   iso
     ? new Date(iso).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })
     : "";
+
+const attachmentUrl = (a?: SupportAttachmentMeta | null) =>
+  a?.url ?? (a?.path ? `/uploads/${a.path}` : null);
 
 interface SupportComposerProps {
   value: string;
@@ -55,6 +103,14 @@ interface SupportComposerProps {
   pending?: boolean;
   error?: string | null;
   placeholder?: string;
+  /** پیوست آماده ارسال */
+  attachment?: SupportAttachmentMeta | null;
+  uploading?: boolean;
+  onPickFile?: (file: File) => void;
+  onRemoveAttachment?: () => void;
+  /** حالت ویرایش پیام انتخاب‌شده */
+  editing?: boolean;
+  onCancelEdit?: () => void;
 }
 
 /** ورودی پاسخ — همان ظاهر چت زنده (RTL هوشمند + Enter برای ارسال) */
@@ -65,6 +121,12 @@ function SupportComposer({
   pending,
   error,
   placeholder = "پاسخ خود را بنویسید…",
+  attachment,
+  uploading,
+  onPickFile,
+  onRemoveAttachment,
+  editing,
+  onCancelEdit,
 }: SupportComposerProps) {
   const {
     ref: textareaRef,
@@ -74,37 +136,145 @@ function SupportComposer({
     wrapOnChange,
     wrapOnFocus,
   } = useRtlTextField<HTMLTextAreaElement>("rtl", "rtl", value);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+
+  const insertEmoji = (emoji: string) => {
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? value.length;
+    onChange(value.slice(0, start) + emoji + value.slice(end));
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(start + emoji.length, start + emoji.length);
+    });
+  };
+
+  const hasAttach = Boolean(onPickFile);
 
   return (
     <div className="border-t border-border-subtle p-2.5 dark:border-white/10">
+      {editing && (
+        <div className="mb-1.5 flex items-center justify-between gap-2 rounded-lg bg-orange-50 px-2.5 py-1 text-[11px] text-orange-700 dark:bg-orange-500/10 dark:text-orange-300">
+          <span>در حال ویرایش پیام</span>
+          {onCancelEdit && (
+            <button type="button" onClick={onCancelEdit} className="cursor-pointer font-bold">
+              لغو ✕
+            </button>
+          )}
+        </div>
+      )}
+      {attachment && (
+        <div className="mb-1.5 flex items-center justify-between gap-2 rounded-lg bg-field px-2.5 py-1 text-[11px] text-ink-secondary dark:bg-white/10 dark:text-zinc-300">
+          <span className="flex min-w-0 items-center gap-1">
+            📎 <span className="truncate">{attachment.name ?? "پیوست"}</span>
+          </span>
+          {onRemoveAttachment && (
+            <button type="button" onClick={onRemoveAttachment} aria-label="حذف پیوست" className="shrink-0 cursor-pointer text-ink-muted hover:text-danger">
+              ✕
+            </button>
+          )}
+        </div>
+      )}
       <div className="flex items-end gap-2">
-        <textarea
-          ref={textareaRef}
-          dir={textareaDir}
-          rows={1}
-          value={value}
-          placeholder={placeholder}
-          onChange={wrapOnChange((e) => onChange(e.target.value))}
-          onFocus={wrapOnFocus()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              onSubmit();
-            }
-          }}
-          className={`max-h-28 min-h-10 flex-1 resize-none rounded-xl bg-field px-3 py-2.5 text-sm text-ink outline-none ${rtlClass}`}
-          {...rtlListenerProps}
-        />
+        <div className="relative min-w-0 flex-1">
+          <textarea
+            ref={textareaRef}
+            dir={textareaDir}
+            rows={1}
+            value={value}
+            placeholder={placeholder}
+            onChange={wrapOnChange((e) => onChange(e.target.value))}
+            onFocus={wrapOnFocus()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                onSubmit();
+              }
+            }}
+            className={`max-h-28 min-h-10 w-full resize-none rounded-xl bg-field px-3 py-2.5 text-sm text-ink outline-none ${hasAttach ? "pb-9" : ""} ${rtlClass}`}
+            {...rtlListenerProps}
+          />
+          {hasAttach && (
+            <div className="absolute bottom-1.5 left-2 flex items-center gap-1">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.7z,.txt,.csv,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) onPickFile?.(file);
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={uploading || pending}
+                aria-label="پیوست فایل"
+                title="پیوست عکس، ویدیو یا فایل"
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-black/5 hover:text-brand disabled:opacity-50 dark:hover:bg-white/10"
+              >
+                {uploading ? (
+                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                ) : (
+                  <AttachIcon className="h-4 w-4" />
+                )}
+              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setEmojiOpen((v) => !v)}
+                  aria-label="درج ایموجی"
+                  title="ایموجی"
+                  aria-expanded={emojiOpen}
+                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-black/5 hover:text-brand dark:hover:bg-white/10"
+                >
+                  <EmojiIcon className="h-4 w-4" />
+                </button>
+                {emojiOpen && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="بستن ایموجی"
+                      className="fixed inset-0 z-10 cursor-default"
+                      onClick={() => setEmojiOpen(false)}
+                    />
+                    <div className="absolute bottom-full left-0 z-20 mb-1 grid w-52 grid-cols-8 gap-0.5 rounded-xl border border-border-subtle bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-zinc-800">
+                      {EMOJIS.map((emoji) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => insertEmoji(emoji)}
+                          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-sm hover:bg-field dark:hover:bg-white/10"
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
         <button
           type="button"
           onClick={onSubmit}
-          disabled={!value.trim() || pending}
-          aria-label="ارسال"
+          disabled={(!value.trim() && !attachment) || pending || uploading}
+          aria-label={editing ? "ذخیره ویرایش" : "ارسال"}
           className="badge-center flex h-10 w-10 shrink-0 rounded-full bg-brand text-white hover:bg-brand-dark disabled:opacity-50"
         >
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden>
-            <path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z" />
-          </svg>
+          {editing ? (
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
+              <path d="m5 13 4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden>
+              <path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z" />
+            </svg>
+          )}
         </button>
       </div>
       {error && <p className="mt-1.5 px-1 text-[11px] text-danger">{error}</p>}
@@ -128,6 +298,10 @@ interface SupportChatLayoutProps {
   emptyThreadText?: string;
   threadHeader?: ReactNode;
   composer: SupportComposerProps;
+  /** ویرایش پیام (فقط پیام‌هایی که id دارند) */
+  onEditBubble?: (bubble: SupportBubble) => void;
+  /** حذف پیام (فقط پیام‌هایی که id دارند) */
+  onDeleteBubble?: (bubble: SupportBubble) => void;
 }
 
 /**
@@ -148,10 +322,14 @@ export function SupportChatLayout({
   emptyThreadText = "این مکالمه پیامی ندارد.",
   threadHeader,
   composer,
+  onEditBubble,
+  onDeleteBubble,
 }: SupportChatLayoutProps) {
   const { locale } = useLocale();
   const listRef = useRef<HTMLDivElement>(null);
   const [stickBottom, setStickBottom] = useState(true);
+  const [menuKey, setMenuKey] = useState<string | null>(null);
+  const [confirmKey, setConfirmKey] = useState<string | null>(null);
 
   const onThreadScroll = useCallback(() => {
     const el = listRef.current;
@@ -194,6 +372,7 @@ export function SupportChatLayout({
                 onClick={() => {
                   onSelect(e);
                   setStickBottom(true);
+                  setMenuKey(null);
                 }}
                 className={`mb-1 flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-start transition-colors ${
                   selectedKey === e.key
@@ -252,35 +431,131 @@ export function SupportChatLayout({
                   </p>
                 )
               ) : (
-                bubbles.map((b) => (
-                  <div key={b.key} className={`flex ${b.out ? "justify-end" : "justify-start"}`}>
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-6 shadow-sm sm:max-w-[70%] ${
-                        b.out
-                          ? `rounded-tl-sm ${
-                              b.status === "failed"
-                                ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300"
-                                : "bg-brand text-white"
-                            }`
-                          : "rounded-tr-sm bg-white text-ink-secondary dark:bg-zinc-800 dark:text-zinc-200"
-                      }`}
-                    >
-                      <p className="whitespace-pre-line break-words">{b.body}</p>
-                      <span
-                        className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
-                          b.out && b.status !== "failed" ? "text-white/70" : "text-ink-faint"
+                bubbles.map((b) => {
+                  const url = attachmentUrl(b.attachment);
+                  const canAct = b.id != null && (onEditBubble != null || onDeleteBubble != null);
+                  return (
+                    <div key={b.key} className={`flex ${b.out ? "justify-end" : "justify-start"}`}>
+                      <div
+                        className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-6 shadow-sm sm:max-w-[70%] ${
+                          b.out
+                            ? `rounded-tl-sm ${
+                                b.status === "failed"
+                                  ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300"
+                                  : "bg-brand text-white"
+                              }`
+                            : "rounded-tr-sm bg-white text-ink-secondary dark:bg-zinc-800 dark:text-zinc-200"
                         }`}
                       >
-                        <span className="num">{timeOf(b.at)}</span>
-                        {b.out && b.status && (
-                          <span title={b.error ?? undefined}>
-                            {b.status === "sent" ? "✓✓" : b.status === "failed" ? "⚠" : "🕓"}
-                          </span>
+                        {b.attachment && url && (
+                          <div className="mb-1">
+                            {(b.attachment.mime ?? "").startsWith("image/") ? (
+                              <a href={url} target="_blank" rel="noreferrer">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={url}
+                                  alt={b.attachment.name ?? "پیوست"}
+                                  className="max-h-44 max-w-full rounded-lg"
+                                />
+                              </a>
+                            ) : (
+                              <a
+                                href={url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex items-center gap-1 rounded-lg bg-black/10 px-2 py-1 text-[11px] underline"
+                              >
+                                📎 {b.attachment.name ?? "دانلود پیوست"}
+                              </a>
+                            )}
+                          </div>
                         )}
-                      </span>
+                        {b.body && <p className="whitespace-pre-line break-words">{b.body}</p>}
+                        <span
+                          className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
+                            b.out && b.status !== "failed" ? "text-white/70" : "text-ink-faint"
+                          }`}
+                        >
+                          {b.edited && <span>ویرایش‌شده</span>}
+                          <span className="num">{timeOf(b.at)}</span>
+                          {b.out && b.status && (
+                            <span title={b.error ?? undefined}>
+                              {b.status === "sent" ? "✓✓" : b.status === "failed" ? "⚠" : "🕓"}
+                            </span>
+                          )}
+                        </span>
+
+                        {canAct && (
+                          <div
+                            className={`mt-1 flex items-center gap-2 border-t pt-1 text-[10px] ${
+                              b.out
+                                ? "border-white/25 text-white/80"
+                                : "border-black/10 text-ink-muted dark:border-white/10 dark:text-zinc-400"
+                            }`}
+                          >
+                            {menuKey === b.key ? (
+                              confirmKey === b.key ? (
+                                <>
+                                  <span>حذف شود؟</span>
+                                  <button
+                                    type="button"
+                                    className="cursor-pointer font-bold text-red-500"
+                                    onClick={() => {
+                                      onDeleteBubble?.(b);
+                                      setConfirmKey(null);
+                                      setMenuKey(null);
+                                    }}
+                                  >
+                                    بله، حذف
+                                  </button>
+                                  <button type="button" className="cursor-pointer" onClick={() => setConfirmKey(null)}>
+                                    لغو
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  {onEditBubble && (
+                                    <button
+                                      type="button"
+                                      className="cursor-pointer font-bold"
+                                      onClick={() => {
+                                        setMenuKey(null);
+                                        onEditBubble(b);
+                                      }}
+                                    >
+                                      ویرایش
+                                    </button>
+                                  )}
+                                  {onDeleteBubble && (
+                                    <button
+                                      type="button"
+                                      className="cursor-pointer font-bold text-red-400"
+                                      onClick={() => setConfirmKey(b.key)}
+                                    >
+                                      حذف
+                                    </button>
+                                  )}
+                                  <button type="button" className="cursor-pointer" onClick={() => setMenuKey(null)}>
+                                    بستن
+                                  </button>
+                                </>
+                              )
+                            ) : (
+                              <button
+                                type="button"
+                                className="cursor-pointer"
+                                onClick={() => setMenuKey(b.key)}
+                                aria-label="گزینه‌های پیام"
+                              >
+                                ⋮ گزینه‌ها
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 

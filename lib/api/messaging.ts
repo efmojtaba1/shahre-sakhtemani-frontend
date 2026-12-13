@@ -117,8 +117,24 @@ export const messagingApi = {
   thread: (id: number) =>
     queryFetch<ConversationThread>(`/backend/admin/messaging/conversations/${id}`),
 
-  reply: (id: number, body: string) =>
-    post<{ data: MessagingMessage }>(`/backend/admin/messaging/conversations/${id}/reply`, { body }),
+  reply: (
+    id: number,
+    body: string,
+    attachment?: { path: string; name?: string | null; mime?: string | null } | null,
+  ) =>
+    post<{ data: MessagingMessage }>(`/backend/admin/messaging/conversations/${id}/reply`, {
+      body,
+      ...(attachment ? { attachment } : {}),
+    }),
+
+  /** ویرایش متن پیام فقط در رکورد پنل (پیام ارسال‌شده به پلتفرم تغییر نمی‌کند) */
+  updateMessage: (messageId: number, body: string) =>
+    patch<{ data: MessagingMessage }>(`/backend/admin/messaging/messages/${messageId}`, { body }),
+
+  deleteMessage: (messageId: number) =>
+    queryFetch<{ message: string }>(`/backend/admin/messaging/messages/${messageId}`, {
+      method: "DELETE",
+    }),
 
   updateConversation: (id: number, payload: { status?: "open" | "closed"; assigned_user_id?: number | null }) =>
     patch<{ data: MessagingConversation }>(`/backend/admin/messaging/conversations/${id}`, payload),

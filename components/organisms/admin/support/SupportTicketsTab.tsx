@@ -5,8 +5,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryFetch } from "@/lib/query/fetcher";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { SupportChatLayout, type SupportBubble, type SupportEntry } from "./SupportChatLayout";
 import {
+  SupportChatLayout,
+  type SupportAttachmentMeta,
+  type SupportBubble,
+  type SupportEntry,
+} from "./SupportChatLayout";
+import {
+  uploadSupportAttachment,
   useSupportTickets,
   useTicketMessages,
   type AdminTicket,
@@ -23,6 +29,10 @@ export function SupportTicketsTab() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [pinnedSel, setPinnedSel] = useState<SupportEntry | null>(null);
   const [text, setText] = useState("");
+  // پیوست آماده ارسال و پیام در حال ویرایش
+  const [attachment, setAttachment] = useState<SupportAttachmentMeta | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [editing, setEditing] = useState<SupportBubble | null>(null);
   // هیچ اولویتی به‌صورت پیش‌فرض انتخاب نیست؛ هر دکمه مستقل انتخاب/لغو می‌شود
   const [priorityFilters, setPriorityFilters] = useState<Set<string>>(new Set());
 
@@ -62,10 +72,15 @@ export function SupportTicketsTab() {
     () =>
       (thread.data?.data ?? []).map((m) => ({
         key: `t-${m.id}`,
+        id: m.id,
         out: m.is_staff,
         body: m.body,
         at: m.created_at,
         status: m.is_staff ? "sent" : undefined,
+        edited: Boolean(m.edited_at),
+        attachment: m.attachment_path
+          ? { path: m.attachment_path, name: m.attachment_name, mime: m.attachment_mime }
+          : null,
       })),
     [thread.data]
   );
@@ -75,7 +90,7 @@ export function SupportTicketsTab() {
       if (!sel?.id) return;
       await queryFetch(`/backend/admin/tickets/${sel.id}/messages`, {
         method: "POST",
-        body: JSON.stringify({ body: text.trim() }),
+        body: JSON.stringify({ body: text.trim(), ...(attachment ? { attachment } : {}) }),
       });
     },
     // بج نخوانده به‌محض ارسال پاسخ محو شود: وضعیت تیکت در کش همان‌جا
@@ -97,10 +112,52 @@ export function SupportTicketsTab() {
     },
     onSuccess: () => {
       setText("");
+      setAttachment(null);
       qc.invalidateQueries({ queryKey: ["admin-ticket-messages", sel?.id] });
       qc.invalidateQueries({ queryKey: ["admin-support-tickets"] });
     },
   });
+
+  /** ویرایش متن پیام تیکت (هم پیام کاربر و هم پاسخ پشتیبانی) */
+  const saveEdit = useMutation({
+    mutationFn: async () => {
+      if (!editing?.id) return;
+      await queryFetch(`/backend/admin/tickets/messages/${editing.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ body: text.trim() }),
+      });
+    },
+    onSuccess: () => {
+      setText("");
+      setEditing(null);
+      qc.invalidateQueries({ queryKey: ["admin-ticket-messages", sel?.id] });
+    },
+  });
+
+  const removeMessage = useMutation({
+    mutationFn: async (bubble: SupportBubble) => {
+      if (!bubble.id) return;
+      await queryFetch(`/backend/admin/tickets/messages/${bubble.id}`, { method: "DELETE" });
+    },
+    onSuccess: () => {
+      if (editing) {
+        setEditing(null);
+        setText("");
+      }
+      qc.invalidateQueries({ queryKey: ["admin-ticket-messages", sel?.id] });
+    },
+  });
+
+  const pickFile = async (file: File) => {
+    setUploading(true);
+    try {
+      setAttachment(await uploadSupportAttachment(file));
+    } catch (err) {
+      window.alert((err as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const priorityKey =
     ticket?.priority === "high"
@@ -171,13 +228,34 @@ export function SupportTicketsTab() {
         value: text,
         onChange: setText,
         onSubmit: () => {
-          if (!text.trim() || send.isPending) return;
+          if (editing) {
+            if (text.trim() && !saveEdit.isPending) saveEdit.mutate();
+            return;
+          }
+          if ((!text.trim() && !attachment) || send.isPending || uploading) return;
           send.mutate();
         },
-        pending: send.isPending,
-        error: send.isError ? (send.error as Error).message : null,
-        placeholder: "پاسخ به تیکت…",
+        pending: send.isPending || saveEdit.isPending,
+        error: (send.error ?? saveEdit.error ?? removeMessage.error)
+          ? ((send.error ?? saveEdit.error ?? removeMessage.error) as Error).message
+          : null,
+        placeholder: editing ? "متن پیام را ویرایش کنید…" : "پاسخ به تیکت…",
+        attachment,
+        uploading,
+        onPickFile: editing ? undefined : pickFile,
+        onRemoveAttachment: () => setAttachment(null),
+        editing: editing != null,
+        onCancelEdit: () => {
+          setEditing(null);
+          setText("");
+        },
       }}
+      onEditBubble={(b) => {
+        setEditing(b);
+        setText(b.body);
+        setAttachment(null);
+      }}
+      onDeleteBubble={(b) => removeMessage.mutate(b)}
     />
   );
 }

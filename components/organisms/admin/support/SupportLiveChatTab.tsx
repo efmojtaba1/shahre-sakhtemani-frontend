@@ -8,14 +8,27 @@ import {
   type ConversationsPage,
   type MessagingMessage,
 } from "@/lib/api/messaging";
-import { SupportChatLayout, type SupportBubble, type SupportEntry } from "./SupportChatLayout";
-import { useChatEntries, type SiteConversation } from "./support-data";
+import {
+  SupportChatLayout,
+  type SupportAttachmentMeta,
+  type SupportBubble,
+  type SupportEntry,
+} from "./SupportChatLayout";
+import {
+  uploadSupportAttachment,
+  useChatEntries,
+  type SiteConversation,
+} from "./support-data";
 
 interface ChatMsg {
   id: number;
   body: string;
   sender_role: "user" | "admin" | string;
   created_at?: string;
+  attachment_path?: string | null;
+  attachment_name?: string | null;
+  attachment_mime?: string | null;
+  edited_at?: string | null;
 }
 
 interface SiteThread {
@@ -29,6 +42,10 @@ export function SupportLiveChatTab() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [pinnedSel, setPinnedSel] = useState<SupportEntry | null>(null);
   const [text, setText] = useState("");
+  // پیوست آماده ارسال و پیام در حال ویرایش
+  const [attachment, setAttachment] = useState<SupportAttachmentMeta | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [editing, setEditing] = useState<SupportBubble | null>(null);
 
   const selected = entries.find((e) => e.key === selectedKey) ?? null;
   const sel = selected ?? (selectedKey ? pinnedSel : null);
@@ -59,21 +76,39 @@ export function SupportLiveChatTab() {
     if (sel.source === "site") {
       return (siteThread.data?.data ?? []).map((m) => ({
         key: `s-${m.id}`,
+        id: m.id,
         out: m.sender_role === "admin",
         body: m.body,
         at: m.created_at,
         status: m.sender_role === "admin" ? "sent" : undefined,
+        edited: Boolean(m.edited_at),
+        attachment: m.attachment_path
+          ? { path: m.attachment_path, name: m.attachment_name, mime: m.attachment_mime }
+          : null,
       }));
     }
     const msgs: MessagingMessage[] = msgThread.data?.data.messages ?? [];
-    return msgs.map((m) => ({
-      key: `m-${m.id}`,
-      out: m.direction === "outgoing",
-      body: m.body ?? `[${m.type}]`,
-      at: m.created_at,
-      status: m.status,
-      error: m.error,
-    }));
+    return msgs.map((m) => {
+      const first = (m.attachments ?? [])[0] as Record<string, unknown> | undefined;
+      return {
+        key: `m-${m.id}`,
+        id: m.id,
+        out: m.direction === "outgoing",
+        body: m.body ?? (m.attachments?.length ? "" : `[${m.type}]`),
+        at: m.created_at,
+        status: m.status,
+        error: m.error,
+        attachment: first
+          ? {
+              path: (first.path as string) ?? null,
+              url: (first.url as string) ?? null,
+              name: (first.name as string) ?? null,
+              mime: (first.mime as string) ?? null,
+              type: (first.type as string) ?? null,
+            }
+          : null,
+      };
+    });
   }, [sel, siteThread.data, msgThread.data]);
 
   // باز کردن مکالمه در سرور «خوانده» می‌شود؛ بج تب/ردیف فقط اگر واقعاً نخوانده مانده باشد رفرش شود
@@ -93,6 +128,13 @@ export function SupportLiveChatTab() {
     }
   }, [msgThread.data, sel, qc]);
 
+  const refreshThreads = () => {
+    qc.invalidateQueries({ queryKey: ["admin-chat"] });
+    qc.invalidateQueries({ queryKey: ["messaging-thread"] });
+    qc.invalidateQueries({ queryKey: ["admin-chats"] });
+    qc.invalidateQueries({ queryKey: ["messaging-conversations"] });
+  };
+
   const send = useMutation({
     mutationFn: async () => {
       if (!sel) return;
@@ -100,23 +142,76 @@ export function SupportLiveChatTab() {
       if (sel.source === "site") {
         await queryFetch(`/backend/admin/chats/${sel.id}`, {
           method: "POST",
-          body: JSON.stringify({ body }),
+          body: JSON.stringify({ body, ...(attachment ? { attachment } : {}) }),
         });
       } else {
-        await messagingApi.reply(sel.id ?? 0, body);
+        await messagingApi.reply(
+          sel.id ?? 0,
+          body,
+          attachment?.path
+            ? { path: attachment.path, name: attachment.name, mime: attachment.mime }
+            : null
+        );
       }
     },
     onSuccess: () => {
       setText("");
-      qc.invalidateQueries({ queryKey: ["admin-chat"] });
-      qc.invalidateQueries({ queryKey: ["messaging-thread"] });
-      qc.invalidateQueries({ queryKey: ["admin-chats"] });
-      qc.invalidateQueries({ queryKey: ["messaging-conversations"] });
+      setAttachment(null);
+      refreshThreads();
     },
   });
 
+  /** ذخیره ویرایش متن پیام (هم پیام کاربر و هم پاسخ ادمین) */
+  const saveEdit = useMutation({
+    mutationFn: async () => {
+      if (!editing?.id) return;
+      const body = text.trim();
+      if (editing.key.startsWith("m-")) await messagingApi.updateMessage(editing.id, body);
+      else
+        await queryFetch(`/backend/admin/chats/messages/${editing.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ body }),
+        });
+    },
+    onSuccess: () => {
+      setText("");
+      setEditing(null);
+      refreshThreads();
+    },
+  });
+
+  const removeMessage = useMutation({
+    mutationFn: async (bubble: SupportBubble) => {
+      if (!bubble.id) return;
+      if (bubble.key.startsWith("m-")) await messagingApi.deleteMessage(bubble.id);
+      else
+        await queryFetch(`/backend/admin/chats/messages/${bubble.id}`, {
+          method: "DELETE",
+        });
+    },
+    onSuccess: () => {
+      if (editing) {
+        setEditing(null);
+        setText("");
+      }
+      refreshThreads();
+    },
+  });
+
+  const pickFile = async (file: File) => {
+    setUploading(true);
+    try {
+      setAttachment(await uploadSupportAttachment(file));
+    } catch (err) {
+      window.alert((err as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const submit = () => {
-    if (!text.trim() || !sel || send.isPending) return;
+    if (!sel || send.isPending || uploading) return;
+    if (!text.trim() && !attachment) return;
     send.mutate();
   };
 
@@ -143,6 +238,8 @@ export function SupportLiveChatTab() {
     }
   };
 
+  const actionError = (send.error ?? saveEdit.error ?? removeMessage.error) as Error | null;
+
   return (
     <SupportChatLayout
       entries={entries}
@@ -160,10 +257,25 @@ export function SupportLiveChatTab() {
       composer={{
         value: text,
         onChange: setText,
-        onSubmit: submit,
-        pending: send.isPending,
-        error: send.isError ? (send.error as Error).message : null,
+        onSubmit: () => (editing ? saveEdit.mutate() : submit()),
+        pending: send.isPending || saveEdit.isPending,
+        error: actionError ? actionError.message : null,
+        attachment,
+        uploading,
+        onPickFile: editing ? undefined : pickFile,
+        onRemoveAttachment: () => setAttachment(null),
+        editing: editing != null,
+        onCancelEdit: () => {
+          setEditing(null);
+          setText("");
+        },
       }}
+      onEditBubble={(b) => {
+        setEditing(b);
+        setText(b.body);
+        setAttachment(null);
+      }}
+      onDeleteBubble={(b) => removeMessage.mutate(b)}
     />
   );
 }

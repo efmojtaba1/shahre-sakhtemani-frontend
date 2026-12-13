@@ -2,9 +2,28 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { queryFetch } from "@/lib/query/fetcher";
+import { queryFetch, withAuthFormHeader } from "@/lib/query/fetcher";
 import { messagingApi } from "@/lib/api/messaging";
-import type { SupportEntry } from "./SupportChatLayout";
+import type { SupportAttachmentMeta, SupportEntry } from "./SupportChatLayout";
+
+/**
+ * آپلود پیوست پیام پشتیبانی (عکس، ویدیو یا فایل) و برگرداندن مسیر ذخیره‌شده.
+ * همان endpoint برای هر سه تب مشترک است.
+ */
+export async function uploadSupportAttachment(file: File): Promise<SupportAttachmentMeta> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await queryFetch<{ data: SupportAttachmentMeta }>(
+    "/backend/admin/support/attachments",
+    {
+      method: "POST",
+      body: form,
+      headers: withAuthFormHeader(),
+      timeoutMs: 120_000,
+    }
+  );
+  return res.data;
+}
 
 export interface ChatUser {
   id: number;
@@ -48,6 +67,10 @@ export interface ContactMsg {
   subject: string;
   message: string;
   reply_message?: string | null;
+  reply_attachment_path?: string | null;
+  reply_attachment_name?: string | null;
+  reply_attachment_mime?: string | null;
+  reply_edited_at?: string | null;
   replied_at?: string | null;
   status: number;
   created_at?: string;
@@ -58,6 +81,10 @@ export interface TicketMessage {
   body: string;
   is_staff: boolean;
   created_at?: string;
+  attachment_path?: string | null;
+  attachment_name?: string | null;
+  attachment_mime?: string | null;
+  edited_at?: string | null;
 }
 
 interface Paginated<T> {

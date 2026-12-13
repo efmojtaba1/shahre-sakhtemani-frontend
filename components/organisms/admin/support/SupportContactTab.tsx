@@ -3,8 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryFetch } from "@/lib/query/fetcher";
-import { SupportChatLayout, type SupportBubble, type SupportEntry } from "./SupportChatLayout";
 import {
+  SupportChatLayout,
+  type SupportAttachmentMeta,
+  type SupportBubble,
+  type SupportEntry,
+} from "./SupportChatLayout";
+import {
+  uploadSupportAttachment,
   useContactMessage,
   useSupportContactMessages,
   type ContactMsg,
@@ -19,6 +25,12 @@ export function SupportContactTab() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [pinnedSel, setPinnedSel] = useState<SupportEntry | null>(null);
   const [reply, setReply] = useState("");
+  // پیوست آماده ارسال و پیام در حال ویرایش (پیام کاربر یا پاسخ ادمین)
+  const [attachment, setAttachment] = useState<SupportAttachmentMeta | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [editing, setEditing] = useState<{ bubble: SupportBubble; target: "reply" | "message" } | null>(
+    null
+  );
 
   const selected = entries.find((e) => e.key === selectedKey) ?? null;
   const sel = selected ?? (selectedKey ? pinnedSel : null);
@@ -37,15 +49,24 @@ export function SupportContactTab() {
     const d = detail.data;
     if (!d) return [];
     const list: SupportBubble[] = [
-      { key: `c-${d.id}`, out: false, body: d.message, at: d.created_at },
+      { key: `c-${d.id}`, id: d.id, out: false, body: d.message, at: d.created_at },
     ];
-    if (d.reply_message) {
+    if (d.reply_message || d.reply_attachment_path) {
       list.push({
         key: `c-${d.id}-reply`,
+        id: d.id,
         out: true,
-        body: d.reply_message,
+        body: d.reply_message ?? "",
         at: d.replied_at,
         status: "sent",
+        edited: Boolean(d.reply_edited_at),
+        attachment: d.reply_attachment_path
+          ? {
+              path: d.reply_attachment_path,
+              name: d.reply_attachment_name,
+              mime: d.reply_attachment_mime,
+            }
+          : null,
       });
     }
     return list;
@@ -56,15 +77,74 @@ export function SupportContactTab() {
       if (!sel?.id) return;
       await queryFetch(`/backend/admin/contact-messages/${sel.id}/reply`, {
         method: "POST",
-        body: JSON.stringify({ reply_message: reply.trim() }),
+        body: JSON.stringify({
+          reply_message: reply.trim(),
+          ...(attachment ? { reply_attachment: attachment } : {}),
+        }),
       });
     },
     onSuccess: () => {
       setReply("");
+      setAttachment(null);
       qc.invalidateQueries({ queryKey: ["admin-contact-message", sel?.id] });
       qc.invalidateQueries({ queryKey: ["admin-contact-messages"] });
     },
   });
+
+  /** ویرایش متن پیام کاربر یا پاسخ ادمین */
+  const saveEdit = useMutation({
+    mutationFn: async () => {
+      if (!editing) return;
+      const { bubble, target } = editing;
+      if (target === "reply") {
+        await queryFetch(`/backend/admin/contact-messages/${bubble.id}/reply`, {
+          method: "PATCH",
+          body: JSON.stringify({ reply_message: reply.trim() }),
+        });
+      } else {
+        await queryFetch(`/backend/admin/contact-messages/${bubble.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ message: reply.trim() }),
+        });
+      }
+    },
+    onSuccess: () => {
+      setReply("");
+      setEditing(null);
+      qc.invalidateQueries({ queryKey: ["admin-contact-message", sel?.id] });
+      qc.invalidateQueries({ queryKey: ["admin-contact-messages"] });
+    },
+  });
+
+  const removeMessage = useMutation({
+    mutationFn: async (bubble: SupportBubble) => {
+      if (!bubble.id) return;
+      const isReply = bubble.key.endsWith("-reply");
+      await queryFetch(
+        `/backend/admin/contact-messages/${bubble.id}${isReply ? "/reply" : ""}`,
+        { method: "DELETE" }
+      );
+    },
+    onSuccess: () => {
+      if (editing) {
+        setEditing(null);
+        setReply("");
+      }
+      qc.invalidateQueries({ queryKey: ["admin-contact-message", sel?.id] });
+      qc.invalidateQueries({ queryKey: ["admin-contact-messages"] });
+    },
+  });
+
+  const pickFile = async (file: File) => {
+    setUploading(true);
+    try {
+      setAttachment(await uploadSupportAttachment(file));
+    } catch (err) {
+      window.alert((err as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <SupportChatLayout
@@ -98,13 +178,38 @@ export function SupportContactTab() {
         value: reply,
         onChange: setReply,
         onSubmit: () => {
-          if (!reply.trim() || send.isPending) return;
+          if (editing) {
+            if (reply.trim() && !saveEdit.isPending) saveEdit.mutate();
+            return;
+          }
+          if ((!reply.trim() && !attachment) || send.isPending || uploading) return;
           send.mutate();
         },
-        pending: send.isPending,
-        error: send.isError ? (send.error as Error).message : null,
-        placeholder: "پاسخ به این پیام…",
+        pending: send.isPending || saveEdit.isPending,
+        error: (send.error ?? saveEdit.error ?? removeMessage.error)
+          ? ((send.error ?? saveEdit.error ?? removeMessage.error) as Error).message
+          : null,
+        placeholder: editing
+          ? editing.target === "reply"
+            ? "متن پاسخ را ویرایش کنید…"
+            : "متن پیام کاربر را ویرایش کنید…"
+          : "پاسخ به این پیام…",
+        attachment,
+        uploading,
+        onPickFile: editing ? undefined : pickFile,
+        onRemoveAttachment: () => setAttachment(null),
+        editing: editing != null,
+        onCancelEdit: () => {
+          setEditing(null);
+          setReply("");
+        },
       }}
+      onEditBubble={(b) => {
+        setEditing({ bubble: b, target: b.key.endsWith("-reply") ? "reply" : "message" });
+        setReply(b.body);
+        setAttachment(null);
+      }}
+      onDeleteBubble={(b) => removeMessage.mutate(b)}
     />
   );
 }
