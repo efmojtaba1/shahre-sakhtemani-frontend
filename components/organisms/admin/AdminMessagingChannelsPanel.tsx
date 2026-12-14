@@ -187,16 +187,18 @@ export function AdminMessagingChannelsPanel({
       const fullRowCount = Math.max(1, Math.floor((bodyHeight + gap) / (natural + gap)));
       let visibleRowCount = Math.min(cards.length, fullRowCount);
 
-      // سقف ارتفاع کارت و سقف بیرون‌زدگی قابل‌تحمل: ۵٪ ارتفاع طبیعی کارت.
-      // اگر کارت بعدی حداکثر این‌قدر بیرون بزند، به‌جای بریده‌شدنش همان
-      // بیرون‌زدگی بین همهٔ کارت‌ها تقسیم می‌شود (هر کارت ذره‌ای کوتاه‌تر،
-      // داخل پدینگ گم می‌شود) تا تعداد کارت‌های فرم کامل دیده شود.
+      // سقف ارتفاع کارت: ۵٪ ارتفاع طبیعی
       const MAX_CARD_RATIO = 0.05;
+      // سقف بیرون‌زدگی قابل‌تحمل: ۱۰٪ ارتفاع یک کارت. اگر کارت بعدی حداکثر
+      // این‌قدر بیرون بزند، به‌جای بریده‌شدنش همان بیرون‌زدگی بین همهٔ کارت‌ها
+      // تقسیم می‌شود (هر کارت ذره‌ای کوتاه‌تر، داخل پدینگ گم می‌شود) تا تعداد
+      // کارت‌های فرم کامل دیده شود.
+      const MAX_OVERFLOW_RATIO = 0.1;
       if (visibleRowCount < cards.length) {
         const nextCount = visibleRowCount + 1;
         const needed = nextCount * natural + (nextCount - 1) * gap;
         const overflow = needed - bodyHeight;
-        if (overflow > 0 && overflow <= natural * MAX_CARD_RATIO) {
+        if (overflow > 0 && overflow <= natural * MAX_OVERFLOW_RATIO) {
           visibleRowCount = nextCount;
         }
       }
