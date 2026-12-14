@@ -86,7 +86,11 @@ export async function queryFetch<T>(
       // کوکی httpOnly نشست همراه درخواست (حتی cross-origin) برود
       credentials: fetchInit.credentials ?? "include",
       signal: controller.signal,
-      headers: withAuthHeader(fetchInit.headers),
+      // با FormData نباید Content-Type بگذاریم؛ مرورگر باید خودش multipart + boundary بسازد
+      headers:
+        typeof FormData !== "undefined" && fetchInit.body instanceof FormData
+          ? { ...withAuthFormHeader(), ...((fetchInit.headers as Record<string, string>) ?? {}) }
+          : withAuthHeader(fetchInit.headers),
     });
 
     const data = await res.json().catch(() => ({}));
