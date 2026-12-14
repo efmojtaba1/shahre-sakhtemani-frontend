@@ -204,7 +204,11 @@ export function AdminMessagingChannelsPanel({
         }
       }
 
-      const snapped = (bodyHeight - gap * (visibleRowCount - 1)) / visibleRowCount;
+      // سقف ارتفاع کارت: پر کردن فضای خالی نباید کارت را بیش از ۱۰٪ از ارتفاع
+      // طبیعی‌اش بزرگ کند (مثلاً وقتی فقط یک کارت در فیلد بلند جا می‌شود).
+      const MAX_CARD_RATIO = 1.1;
+      const fill = (bodyHeight - gap * (visibleRowCount - 1)) / visibleRowCount;
+      const snapped = Math.min(fill, natural * MAX_CARD_RATIO);
 
       // همهٔ کارت‌ها جا می‌شوند: ارتفاع طبیعی حفظ می‌شود (کشیدن کارت بلند بدقواره است)
       if (!needsScroll) return set();
