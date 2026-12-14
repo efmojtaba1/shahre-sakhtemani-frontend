@@ -282,7 +282,7 @@ function SupportComposer({
                 onSubmit();
               }
             }}
-            className={`max-h-28 min-h-10 w-full resize-none bg-transparent px-3 py-2.5 text-sm leading-5 text-ink outline-none ${hasAttach ? "pe-[72px]" : ""} ${rtlClass}`}
+            className={`block max-h-28 min-h-10 w-full resize-none bg-transparent px-3 py-2.5 text-sm leading-5 text-ink outline-none ${hasAttach ? "pe-[72px]" : ""} ${rtlClass}`}
             {...rtlListenerProps}
           />
           {hasAttach && (
