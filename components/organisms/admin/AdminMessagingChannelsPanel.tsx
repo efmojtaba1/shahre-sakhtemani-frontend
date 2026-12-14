@@ -364,7 +364,7 @@ export function AdminMessagingChannelsPanel({
               <button
                 type="button"
                 onClick={() => toggle.mutate(c)}
-                className="rounded-lg bg-field px-2.5 py-1 text-[10px] font-bold text-ink-muted hover:bg-gray-100 hover:text-ink disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white"
+                className="min-w-[3.5rem] rounded-lg bg-field px-2.5 py-1 text-center text-[10px] font-bold text-ink-muted hover:bg-gray-100 hover:text-ink disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 {c.is_active ? "فعال" : "غیرفعال"}
               </button>
