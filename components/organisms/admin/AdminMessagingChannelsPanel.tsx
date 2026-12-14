@@ -189,7 +189,18 @@ export function AdminMessagingChannelsPanel({
       const totalContentHeight = natural * cards.length + gap * (cards.length - 1);
       const needsScroll = totalContentHeight > bodyHeight + 0.5;
       const fullRowCount = Math.max(1, Math.floor((bodyHeight + gap) / (natural + gap)));
-      const visibleRowCount = Math.min(cards.length, fullRowCount);
+      let visibleRowCount = Math.min(cards.length, fullRowCount);
+
+      // اگر کارت بعدی فقط ذره‌ای بیرون می‌زند، به‌جای بریده‌شدنش چند پیکسل از
+      // ارتفاع کارت‌ها کم می‌شود تا همه کامل دیده شوند؛ این کاهش ناچیز (بین
+      // پدینگ) حس نمی‌شود ولی بیرون‌زدگی لبه را از بین می‌برد.
+      const SHRINK_TOLERANCE_PX = 6;
+      if (visibleRowCount < cards.length) {
+        const nextCount = visibleRowCount + 1;
+        const needed = nextCount * natural + (nextCount - 1) * gap;
+        if (needed - bodyHeight <= SHRINK_TOLERANCE_PX) visibleRowCount = nextCount;
+      }
+
       const snapped = (bodyHeight - gap * (visibleRowCount - 1)) / visibleRowCount;
 
       // همهٔ کارت‌ها جا می‌شوند: ارتفاع طبیعی حفظ می‌شود (کشیدن کارت بلند بدقواره است)
