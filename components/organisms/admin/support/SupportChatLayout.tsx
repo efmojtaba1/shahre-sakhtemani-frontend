@@ -419,10 +419,50 @@ export function SupportChatLayout({
   const { locale } = useLocale();
   const listRef = useRef<HTMLDivElement>(null);
   const [stickBottom, setStickBottom] = useState(true);
-  const [menuKey, setMenuKey] = useState<string | null>(null);
+  // منوی پیام (راست‌کلیک / لمس طولانی) با مختصات کلیک
+  const [menu, setMenu] = useState<{ key: string; bubble: SupportBubble; x: number; y: number } | null>(null);
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
+  const pressTimer = useRef<number | null>(null);
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
+
+  const cancelPress = useCallback(() => {
+    if (pressTimer.current != null) {
+      window.clearTimeout(pressTimer.current);
+      pressTimer.current = null;
+    }
+    pressStart.current = null;
+  }, []);
+
+  const openMenu = useCallback((bubble: SupportBubble, x: number, y: number) => {
+    // انتخاب متن ناشی از لمس طولانی پاک شود
+    window.getSelection()?.removeAllRanges();
+    // منو داخل کادر دید بماند
+    setMenu({
+      key: bubble.key,
+      bubble,
+      x: Math.min(x, Math.max(8, window.innerWidth - 190)),
+      y: Math.min(y, Math.max(8, window.innerHeight - 140)),
+    });
+    setConfirmKey(null);
+  }, []);
+
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenu(null);
+        setConfirmKey(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menu]);
+
+  useEffect(() => cancelPress, [cancelPress]);
 
   const onThreadScroll = useCallback(() => {
+    setMenu(null);
+    setConfirmKey(null);
     const el = listRef.current;
     if (!el) return;
     setStickBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
@@ -463,7 +503,7 @@ export function SupportChatLayout({
                 onClick={() => {
                   onSelect(e);
                   setStickBottom(true);
-                  setMenuKey(null);
+                  setMenu(null);
                 }}
                 className={`mb-1 flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-start transition-colors ${
                   selectedKey === e.key
@@ -524,9 +564,36 @@ export function SupportChatLayout({
               ) : (
                 bubbles.map((b) => {
                   const url = attachmentUrl(b.attachment);
-                  const canAct = b.id != null && (onEditBubble != null || onDeleteBubble != null);
+                  // فقط پیام خود فرستنده قابل ویرایش/حذف است، نه پیام دریافتی
+                  const canAct =
+                    b.out && b.id != null && (onEditBubble != null || onDeleteBubble != null);
                   return (
-                    <div key={b.key} className={`flex ${b.out ? "justify-end" : "justify-start"}`}>
+                    <div
+                      key={b.key}
+                      className={`flex [-webkit-touch-callout:none] ${b.out ? "justify-end" : "justify-start"}`}
+                      onContextMenu={(e) => {
+                        if (!canAct) return;
+                        e.preventDefault();
+                        cancelPress();
+                        openMenu(b, e.clientX, e.clientY);
+                      }}
+                      onPointerDown={(e) => {
+                        if (!canAct || e.button !== 0) return;
+                        cancelPress();
+                        pressStart.current = { x: e.clientX, y: e.clientY };
+                        pressTimer.current = window.setTimeout(() => {
+                          pressTimer.current = null;
+                          if (pressStart.current) openMenu(b, pressStart.current.x, pressStart.current.y);
+                        }, 500);
+                      }}
+                      onPointerMove={(e) => {
+                        const s = pressStart.current;
+                        if (s && (Math.abs(e.clientX - s.x) > 10 || Math.abs(e.clientY - s.y) > 10)) cancelPress();
+                      }}
+                      onPointerUp={cancelPress}
+                      onPointerLeave={cancelPress}
+                      onPointerCancel={cancelPress}
+                    >
                       <div
                         className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-6 shadow-sm sm:max-w-[70%] ${
                           b.out
@@ -584,73 +651,6 @@ export function SupportChatLayout({
                           )}
                         </span>
 
-                        {canAct && (
-                          <div
-                            className={`mt-1 flex items-center gap-2 border-t pt-1 text-[10px] ${
-                              b.out
-                                ? "border-white/25 text-white/80"
-                                : "border-black/10 text-ink-muted dark:border-white/10 dark:text-zinc-400"
-                            }`}
-                          >
-                            {menuKey === b.key ? (
-                              confirmKey === b.key ? (
-                                <>
-                                  <span>حذف شود؟</span>
-                                  <button
-                                    type="button"
-                                    className="cursor-pointer font-bold text-red-500"
-                                    onClick={() => {
-                                      onDeleteBubble?.(b);
-                                      setConfirmKey(null);
-                                      setMenuKey(null);
-                                    }}
-                                  >
-                                    بله، حذف
-                                  </button>
-                                  <button type="button" className="cursor-pointer" onClick={() => setConfirmKey(null)}>
-                                    لغو
-                                  </button>
-                                </>
-                              ) : (
-                                <>
-                                  {onEditBubble && (
-                                    <button
-                                      type="button"
-                                      className="cursor-pointer font-bold"
-                                      onClick={() => {
-                                        setMenuKey(null);
-                                        onEditBubble(b);
-                                      }}
-                                    >
-                                      ویرایش
-                                    </button>
-                                  )}
-                                  {onDeleteBubble && (
-                                    <button
-                                      type="button"
-                                      className="cursor-pointer font-bold text-red-400"
-                                      onClick={() => setConfirmKey(b.key)}
-                                    >
-                                      حذف
-                                    </button>
-                                  )}
-                                  <button type="button" className="cursor-pointer" onClick={() => setMenuKey(null)}>
-                                    بستن
-                                  </button>
-                                </>
-                              )
-                            ) : (
-                              <button
-                                type="button"
-                                className="cursor-pointer"
-                                onClick={() => setMenuKey(b.key)}
-                                aria-label="گزینه‌های پیام"
-                              >
-                                ⋮ گزینه‌ها
-                              </button>
-                            )}
-                          </div>
-                        )}
                       </div>
                     </div>
                   );
@@ -675,6 +675,81 @@ export function SupportChatLayout({
           </>
         )}
       </div>
+
+      {/* منوی پیام — راست‌کلیک یا لمس طولانی */}
+      {menu && (
+        <>
+          <div
+            className="fixed inset-0 z-40"
+            onClick={() => {
+              setMenu(null);
+              setConfirmKey(null);
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setMenu(null);
+            }}
+          />
+          <div
+            role="menu"
+            dir="rtl"
+            className="fixed z-50 min-w-[170px] overflow-hidden rounded-xl border border-border-subtle bg-white py-1 text-xs shadow-xl dark:border-white/10 dark:bg-zinc-800 dark:text-zinc-100"
+            style={{ top: menu.y, left: menu.x }}
+          >
+            {confirmKey === menu.key ? (
+              <div className="px-3 py-2">
+                <p className="mb-2 text-ink-secondary dark:text-zinc-300">این پیام حذف شود؟</p>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    className="cursor-pointer font-bold text-red-500"
+                    onClick={() => {
+                      onDeleteBubble?.(menu.bubble);
+                      setMenu(null);
+                      setConfirmKey(null);
+                    }}
+                  >
+                    بله، حذف
+                  </button>
+                  <button
+                    type="button"
+                    className="cursor-pointer text-ink-muted"
+                    onClick={() => setConfirmKey(null)}
+                  >
+                    لغو
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {onEditBubble && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="block w-full cursor-pointer px-3 py-2 text-right hover:bg-black/5 dark:hover:bg-white/10"
+                    onClick={() => {
+                      onEditBubble(menu.bubble);
+                      setMenu(null);
+                    }}
+                  >
+                    ویرایش
+                  </button>
+                )}
+                {onDeleteBubble && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="block w-full cursor-pointer px-3 py-2 text-right text-red-500 hover:bg-black/5 dark:hover:bg-white/10"
+                    onClick={() => setConfirmKey(menu.key)}
+                  >
+                    حذف
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
