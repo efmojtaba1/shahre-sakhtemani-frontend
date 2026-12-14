@@ -548,14 +548,16 @@ export function SearchableSelect({
               {selectedOption.icon}
             </span>
           )}
-          <span
-            className="absolute inset-y-0 end-3 flex items-center cursor-pointer text-gray-400 dark:text-gray-500"
-            aria-hidden
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setOpen((v) => !v)}
-          >
-            <Icon name="chevron-down-mini" className="h-4 w-4 shrink-0" />
-          </span>
+          {!disabled && (
+            <span
+              className="absolute inset-y-0 end-3 flex items-center cursor-pointer text-gray-400 dark:text-gray-500"
+              aria-hidden
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setOpen((v) => !v)}
+            >
+              <Icon name="chevron-down-mini" className="h-4 w-4 shrink-0" />
+            </span>
+          )}
         </div>
       )}
 
