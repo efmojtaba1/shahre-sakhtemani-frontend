@@ -517,7 +517,7 @@ export function SupportChatLayout({
                     <span className="truncate text-xs font-bold text-ink dark:text-zinc-100">
                       {e.name}
                     </span>
-                    <span className="num shrink-0 text-[10px] text-ink-faint dark:text-zinc-500">
+                    <span className="shrink-0 text-[11px] font-medium text-ink-secondary dark:text-zinc-400">
                       {timeOf(e.at)}
                     </span>
                   </span>
@@ -631,11 +631,11 @@ export function SupportChatLayout({
                         {b.body && <p className="whitespace-pre-line break-words">{b.body}</p>}
                         <span
                           className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
-                            b.out && b.status !== "failed" ? "text-white/70" : "text-ink-faint"
+                            b.out && b.status !== "failed" ? "text-white/85" : "text-ink-muted"
                           }`}
                         >
                           {b.edited && <span>ویرایش‌شده</span>}
-                          <span className="num">{timeOf(b.at)}</span>
+                          <span className="text-[11px] font-medium">{timeOf(b.at)}</span>
                           {b.out && b.status && (
                             <span title={b.error ?? undefined} className="flex items-center">
                               {b.status === "read" ? (
