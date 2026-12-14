@@ -225,6 +225,20 @@ export function SupportTicketsTab() {
           </div>
         ) : null
       }
+      pendingBubble={
+        attachment
+          ? {
+              key: "pending",
+              out: true,
+              body: "",
+              attachment,
+              uploading,
+              progress: uploadProgress,
+              status: uploading ? undefined : "sent",
+            }
+          : null
+      }
+      onCancelPending={() => setAttachment(null)}
       composer={{
         value: text,
         onChange: setText,
@@ -241,11 +255,9 @@ export function SupportTicketsTab() {
           ? ((send.error ?? saveEdit.error ?? removeMessage.error) as Error).message
           : null,
         placeholder: editing ? "متن پیام را ویرایش کنید…" : "پاسخ به تیکت…",
-        attachment,
         uploading,
-        uploadProgress,
+        hasAttachment: attachment != null,
         onPickFile: editing ? undefined : pickFile,
-        onRemoveAttachment: () => setAttachment(null),
         editing: editing != null,
         onCancelEdit: () => {
           setEditing(null);

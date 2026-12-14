@@ -40,6 +40,10 @@ export interface SupportBubble {
   error?: string | null;
   edited?: boolean;
   attachment?: SupportAttachmentMeta | null;
+  /** پیوست در حال آپلود (حباب موقت) */
+  uploading?: boolean;
+  /** درصد آپلود پیوست */
+  progress?: number | null;
 }
 
 /** آیکون «پیام خوانده‌شده» — جای خالی پنجرهٔ گفتگو وقتی هنوز کاربری انتخاب نشده */
@@ -99,6 +103,30 @@ const API_ORIGIN = (
   process.env.NEXT_PUBLIC_API_DIRECT_URL ?? "https://api.shahrsakhtemani.ir/api"
 ).replace(/\/api\/?$/, "");
 
+/** لودینگ دایره‌ای با درصد (برای آپلود پیوست) */
+function CircleProgress({ value, className }: { value: number; className?: string }) {
+  const r = 15;
+  const c = 2 * Math.PI * r;
+  const pct = Math.min(100, Math.max(0, value));
+  return (
+    <svg viewBox="0 0 36 36" className={className} aria-label={`${Math.round(pct)}%`}>
+      <circle cx="18" cy="18" r={r} fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="3" />
+      <circle
+        cx="18"
+        cy="18"
+        r={r}
+        fill="none"
+        stroke="#fff"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={c - (c * pct) / 100}
+        transform="rotate(-90 18 18)"
+      />
+    </svg>
+  );
+}
+
 /** آیکون تیک ارسال (checkmark) */
 function SentCheckIcon({ className }: { className?: string }) {
   return (
@@ -133,13 +161,10 @@ interface SupportComposerProps {
   pending?: boolean;
   error?: string | null;
   placeholder?: string;
-  /** پیوست آماده ارسال */
-  attachment?: SupportAttachmentMeta | null;
   uploading?: boolean;
-  /** درصد آپلود پیوست (۰ تا ۱۰۰) */
-  uploadProgress?: number | null;
+  /** پیوستی برای ارسال آماده است (برای فعال ماندن دکمه ارسال) */
+  hasAttachment?: boolean;
   onPickFile?: (file: File) => void;
-  onRemoveAttachment?: () => void;
   /** حالت ویرایش پیام انتخاب‌شده */
   editing?: boolean;
   onCancelEdit?: () => void;
@@ -153,11 +178,9 @@ function SupportComposer({
   pending,
   error,
   placeholder = "پاسخ خود را بنویسید…",
-  attachment,
   uploading,
-  uploadProgress,
+  hasAttachment,
   onPickFile,
-  onRemoveAttachment,
   editing,
   onCancelEdit,
 }: SupportComposerProps) {
@@ -231,80 +254,6 @@ function SupportComposer({
     <div className="border-t border-border-subtle p-2.5 dark:border-white/10">
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1 overflow-hidden rounded-xl bg-field dark:bg-white/10">
-          {attachment && (
-            <div className="flex items-center gap-2 px-2 pt-2">
-              <div className="relative shrink-0">
-                {(() => {
-                  const url = attachmentUrl(attachment);
-                  const mime = attachment.mime ?? "";
-                  if (url && mime.startsWith("image/")) {
-                    return (
-                      <a href={url} target="_blank" rel="noreferrer" className="block">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={url}
-                          alt={attachment.name ?? "پیوست"}
-                          className="h-16 w-16 rounded-lg object-cover"
-                        />
-                      </a>
-                    );
-                  }
-                  if (url && mime.startsWith("video/")) {
-                    return (
-                      <video
-                        src={url}
-                        muted
-                        playsInline
-                        preload="metadata"
-                        className="h-16 w-16 rounded-lg object-cover"
-                      />
-                    );
-                  }
-                  return (
-                    <span className="flex h-16 w-16 items-center justify-center rounded-lg bg-black/5 text-2xl dark:bg-white/10">
-                      📎
-                    </span>
-                  );
-                })()}
-                {uploading ? (
-                  <span
-                    className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-lg bg-black/55"
-                    aria-label="در حال آپلود"
-                  >
-                    <span className="text-[10px] font-bold text-white">
-                      {Math.round(uploadProgress ?? 0)}%
-                    </span>
-                    <span className="absolute inset-x-1 bottom-1 h-1 overflow-hidden rounded-full bg-white/30">
-                      <span
-                        className="block h-full rounded-full bg-white transition-[width] duration-150"
-                        style={{ width: `${Math.min(100, Math.max(0, uploadProgress ?? 0))}%` }}
-                      />
-                    </span>
-                  </span>
-                ) : (
-                  <span
-                    title="آپلود شد"
-                    className="absolute -bottom-1 -left-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] text-white shadow"
-                  >
-                    <SentCheckIcon />
-                  </span>
-                )}
-              </div>
-              <span className="min-w-0 flex-1 truncate text-[11px] text-ink-secondary dark:text-zinc-300">
-                {attachment.name ?? "پیوست"}
-              </span>
-              {onRemoveAttachment && (
-                <button
-                  type="button"
-                  onClick={onRemoveAttachment}
-                  aria-label="حذف پیوست"
-                  className="shrink-0 cursor-pointer px-1 text-ink-muted hover:text-danger"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-          )}
           <div className="relative">
           <textarea
             ref={textareaRef}
@@ -397,7 +346,7 @@ function SupportComposer({
         <button
           type="button"
           onClick={onSubmit}
-          disabled={(!value.trim() && !attachment) || pending || uploading}
+          disabled={(!value.trim() && !hasAttachment) || pending || uploading}
           aria-label={editing ? "ذخیره ویرایش" : "ارسال"}
           className="badge-center flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand leading-none text-white hover:bg-brand-dark disabled:opacity-50"
         >
@@ -437,6 +386,10 @@ interface SupportChatLayoutProps {
   onEditBubble?: (bubble: SupportBubble) => void;
   /** حذف پیام (فقط پیام‌هایی که id دارند) */
   onDeleteBubble?: (bubble: SupportBubble) => void;
+  /** حباب موقت پیوست انتخاب‌شده (تا قبل از ارسال) در انتهای گفتگو */
+  pendingBubble?: SupportBubble | null;
+  /** حذف پیوست انتخاب‌شده */
+  onCancelPending?: () => void;
 }
 
 /**
@@ -459,6 +412,8 @@ export function SupportChatLayout({
   composer,
   onEditBubble,
   onDeleteBubble,
+  pendingBubble,
+  onCancelPending,
 }: SupportChatLayoutProps) {
   const { locale } = useLocale();
   const listRef = useRef<HTMLDivElement>(null);
@@ -520,7 +475,7 @@ export function SupportChatLayout({
   useEffect(() => {
     const el = listRef.current;
     if (el && stickBottom) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [bubbles.length, stickBottom]);
+  }, [bubbles.length, pendingBubble?.key, pendingBubble?.uploading, stickBottom]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
@@ -561,7 +516,7 @@ export function SupportChatLayout({
                     <span className="truncate text-xs font-bold text-ink dark:text-zinc-100">
                       {e.name}
                     </span>
-                    <span className="shrink-0 text-[11px] font-medium text-ink-secondary dark:text-zinc-400">
+                    <span className="shrink-0 font-sans text-[11px] font-medium text-ink-secondary dark:text-zinc-400">
                       {timeOf(e.at)}
                     </span>
                   </span>
@@ -679,7 +634,7 @@ export function SupportChatLayout({
                           }`}
                         >
                           {b.edited && <span>ویرایش‌شده</span>}
-                          <span className="text-[11px] font-medium">{timeOf(b.at)}</span>
+                          <span className="font-sans text-[11px] font-medium">{timeOf(b.at)}</span>
                           {b.out && b.status && (
                             <span title={b.error ?? undefined} className="flex items-center">
                               {b.status === "read" ? (
@@ -699,6 +654,67 @@ export function SupportChatLayout({
                     </div>
                   );
                 })
+              )}
+
+              {pendingBubble && (
+                <div className="flex justify-end">
+                  <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-brand px-3 py-2 text-sm leading-6 text-white shadow-sm sm:max-w-[70%]">
+                    {pendingBubble.attachment && (() => {
+                      const a = pendingBubble.attachment;
+                      const url = attachmentUrl(a);
+                      const mime = a.mime ?? "";
+                      return (
+                        <div className="relative mb-1 inline-block">
+                          {url && mime.startsWith("image/") ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={url}
+                              alt={a.name ?? "پیوست"}
+                              className="max-h-44 max-w-full rounded-lg"
+                            />
+                          ) : url && mime.startsWith("video/") ? (
+                            <video
+                              src={url}
+                              muted
+                              playsInline
+                              preload="metadata"
+                              className="max-h-44 max-w-full rounded-lg"
+                            />
+                          ) : (
+                            <span className="flex items-center gap-1 rounded-lg bg-black/15 px-2 py-1 text-[11px]">
+                              📎 {a.name ?? "پیوست"}
+                            </span>
+                          )}
+                          {pendingBubble.uploading && (
+                            <span
+                              className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/45"
+                              aria-label="در حال آپلود"
+                            >
+                              <CircleProgress
+                                value={pendingBubble.progress ?? 0}
+                                className="h-10 w-10"
+                              />
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
+                    <span className="flex items-center justify-end gap-1.5 text-[11px] font-medium text-white/85">
+                      <span>{pendingBubble.uploading ? "در حال آپلود…" : "آماده ارسال"}</span>
+                      {!pendingBubble.uploading && <SentCheckIcon className="h-3.5 w-3.5" />}
+                      {!pendingBubble.uploading && onCancelPending && (
+                        <button
+                          type="button"
+                          onClick={onCancelPending}
+                          aria-label="حذف پیوست"
+                          className="cursor-pointer text-white/80 hover:text-white"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                </div>
               )}
             </div>
 

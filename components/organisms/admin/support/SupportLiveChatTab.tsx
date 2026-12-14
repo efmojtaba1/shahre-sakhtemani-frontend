@@ -258,17 +258,29 @@ export function SupportLiveChatTab() {
       bubbles={bubbles}
       threadLoading={threadLoading}
       threadError={threadError}
+      pendingBubble={
+        attachment
+          ? {
+              key: "pending",
+              out: true,
+              body: "",
+              attachment,
+              uploading,
+              progress: uploadProgress,
+              status: uploading ? undefined : "sent",
+            }
+          : null
+      }
+      onCancelPending={() => setAttachment(null)}
       composer={{
         value: text,
         onChange: setText,
         onSubmit: () => (editing ? saveEdit.mutate() : submit()),
         pending: send.isPending || saveEdit.isPending,
         error: actionError ? actionError.message : null,
-        attachment,
         uploading,
-        uploadProgress,
+        hasAttachment: attachment != null,
         onPickFile: editing ? undefined : pickFile,
-        onRemoveAttachment: () => setAttachment(null),
         editing: editing != null,
         onCancelEdit: () => {
           setEditing(null);

@@ -175,6 +175,20 @@ export function SupportContactTab() {
           </div>
         ) : null
       }
+      pendingBubble={
+        attachment
+          ? {
+              key: "pending",
+              out: true,
+              body: "",
+              attachment,
+              uploading,
+              progress: uploadProgress,
+              status: uploading ? undefined : "sent",
+            }
+          : null
+      }
+      onCancelPending={() => setAttachment(null)}
       composer={{
         value: reply,
         onChange: setReply,
@@ -195,11 +209,9 @@ export function SupportContactTab() {
             ? "متن پاسخ را ویرایش کنید…"
             : "متن پیام کاربر را ویرایش کنید…"
           : "پاسخ به این پیام…",
-        attachment,
         uploading,
-        uploadProgress,
+        hasAttachment: attachment != null,
         onPickFile: editing ? undefined : pickFile,
-        onRemoveAttachment: () => setAttachment(null),
         editing: editing != null,
         onCancelEdit: () => {
           setEditing(null);
