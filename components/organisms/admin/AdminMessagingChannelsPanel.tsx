@@ -301,7 +301,7 @@ export function AdminMessagingChannelsPanel({
               }}
               className="grid min-h-0 flex-1 gap-3 overflow-y-auto px-5 py-4 sm:grid-cols-2"
             >
-              <label className="flex flex-col gap-1.5 text-[11px] text-ink-muted">
+              <label className="flex flex-col gap-1.5 text-sm font-dana-medium text-zinc-700 dark:text-white">
                 نام کانال
                 <input
                   value={form.name}
@@ -310,44 +310,29 @@ export function AdminMessagingChannelsPanel({
                   className="h-10 rounded-xl bg-field px-3 text-sm text-ink outline-none"
                 />
               </label>
-              {/* پلتفرم پس از ساخت ثابت است (API ویرایش فقط نام/توکن را می‌پذیرد)؛
-                  در حالت ویرایش به‌جای dropdown غیرفعالِ بازنشدنی، همان مقدار را
-                  با استایل یکسان با بقیه فیلدها نشان می‌دهیم */}
-              {editing ? (
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[11px] text-ink-muted">پیام‌رسان</span>
-                  <div className="flex h-10 items-center gap-2 rounded-xl bg-field px-3 text-sm text-ink">
-                    <PlatformIcon platform={form.platform} size={20} />
-                    <span className="min-w-0 truncate">
-                      {PLATFORMS.find((p) => p.value === form.platform)?.label ?? form.platform}
-                    </span>
-                    <span className="mr-auto shrink-0 text-[10px] text-ink-faint">قابل تغییر نیست</span>
-                  </div>
-                </div>
-              ) : (
-                <SearchableSelect
-                  label="پیام‌رسان"
-                  placeholder="انتخاب پیام‌رسان"
-                  searchPlaceholder="جستجوی پیام‌رسان"
-                  options={PLATFORMS.map((p) => ({
-                    id: p.value,
-                    name: p.label,
-                    searchText: p.note,
-                    icon: <PlatformIcon platform={p.value} size={20} />,
-                  }))}
-                  value={PLATFORMS.find((p) => p.value === form.platform)?.label ?? form.platform}
-                  selectedId={form.platform}
-                  onChange={(_name, id) => {
-                    if (typeof id === "string") {
-                      setForm((f) => ({ ...f, platform: id as MessagingPlatform }));
-                    }
-                  }}
-                  allowCustom={false}
-                  labelClassName="block text-[11px] text-ink-muted"
-                  fieldClassName="w-full cursor-pointer rounded-xl bg-field px-3 text-sm text-ink outline-none h-10"
-                />
-              )}
-              <label className="flex flex-col gap-1.5 text-[11px] text-ink-muted sm:col-span-2">
+              {/* پلتفرم پس از ساخت ثابت است (API ویرایش فقط نام/توکن را می‌پذیرد) */}
+              <SearchableSelect
+                label="پیام‌رسان"
+                placeholder="انتخاب پیام‌رسان"
+                searchPlaceholder="جستجوی پیام‌رسان"
+                options={PLATFORMS.map((p) => ({
+                  id: p.value,
+                  name: p.label,
+                  searchText: p.note,
+                  icon: <PlatformIcon platform={p.value} size={20} />,
+                }))}
+                value={PLATFORMS.find((p) => p.value === form.platform)?.label ?? form.platform}
+                selectedId={form.platform}
+                onChange={(_name, id) => {
+                  if (typeof id === "string") {
+                    setForm((f) => ({ ...f, platform: id as MessagingPlatform }));
+                  }
+                }}
+                allowCustom={false}
+                disabled={editing != null}
+                fieldClassName="w-full cursor-pointer rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 px-4 text-sm font-dana text-zinc-700 dark:text-white outline-none h-10"
+              />
+              <label className="flex flex-col gap-1.5 text-sm font-dana-medium text-zinc-700 dark:text-white sm:col-span-2">
                 {editing ? "توکن جدید ربات (خالی = بدون تغییر)" : "توکن ربات (BotFather / Bot API)"}
                 <input
                   type="password"
@@ -369,7 +354,6 @@ export function AdminMessagingChannelsPanel({
                 >
                   {editing ? (update.isPending ? "…" : "ذخیره تغییرات") : create.isPending ? "…" : "ذخیره کانال"}
                 </button>
-                <span className="text-[10px] text-ink-faint">توکن رمزنگاری‌شده ذخیره می‌شود و در پاسخ API برگردانده نمی‌شود.</span>
               </div>
             </form>
           </div>
