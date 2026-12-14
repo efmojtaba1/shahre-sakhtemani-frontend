@@ -12,7 +12,7 @@ import {
   type SupportEntry,
 } from "./SupportChatLayout";
 import {
-  uploadSupportAttachment,
+  uploadSupportFile,
   useSupportTickets,
   useTicketMessages,
   type AdminTicket,
@@ -32,6 +32,7 @@ export function SupportTicketsTab() {
   // پیوست آماده ارسال و پیام در حال ویرایش
   const [attachment, setAttachment] = useState<SupportAttachmentMeta | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [editing, setEditing] = useState<SupportBubble | null>(null);
   // هیچ اولویتی به‌صورت پیش‌فرض انتخاب نیست؛ هر دکمه مستقل انتخاب/لغو می‌شود
   const [priorityFilters, setPriorityFilters] = useState<Set<string>>(new Set());
@@ -151,7 +152,7 @@ export function SupportTicketsTab() {
   const pickFile = async (file: File) => {
     setUploading(true);
     try {
-      setAttachment(await uploadSupportAttachment(file));
+      await uploadSupportFile(file, setAttachment, setUploadProgress);
     } catch (err) {
       window.alert((err as Error).message);
     } finally {
@@ -242,6 +243,7 @@ export function SupportTicketsTab() {
         placeholder: editing ? "متن پیام را ویرایش کنید…" : "پاسخ به تیکت…",
         attachment,
         uploading,
+        uploadProgress,
         onPickFile: editing ? undefined : pickFile,
         onRemoveAttachment: () => setAttachment(null),
         editing: editing != null,

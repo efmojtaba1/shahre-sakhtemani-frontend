@@ -10,7 +10,7 @@ import {
   type SupportEntry,
 } from "./SupportChatLayout";
 import {
-  uploadSupportAttachment,
+  uploadSupportFile,
   useContactMessage,
   useSupportContactMessages,
   type ContactMsg,
@@ -28,6 +28,7 @@ export function SupportContactTab() {
   // پیوست آماده ارسال و پیام در حال ویرایش (پیام کاربر یا پاسخ ادمین)
   const [attachment, setAttachment] = useState<SupportAttachmentMeta | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [editing, setEditing] = useState<{ bubble: SupportBubble; target: "reply" | "message" } | null>(
     null
   );
@@ -138,7 +139,7 @@ export function SupportContactTab() {
   const pickFile = async (file: File) => {
     setUploading(true);
     try {
-      setAttachment(await uploadSupportAttachment(file));
+      await uploadSupportFile(file, setAttachment, setUploadProgress);
     } catch (err) {
       window.alert((err as Error).message);
     } finally {
@@ -196,6 +197,7 @@ export function SupportContactTab() {
           : "پاسخ به این پیام…",
         attachment,
         uploading,
+        uploadProgress,
         onPickFile: editing ? undefined : pickFile,
         onRemoveAttachment: () => setAttachment(null),
         editing: editing != null,

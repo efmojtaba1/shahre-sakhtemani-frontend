@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { queryFetch, withAuthFormHeader } from "@/lib/query/fetcher";
+import { formatErrorMessage } from "@/lib/format-error-message";
+import { backendUrlFor, queryFetch } from "@/lib/query/fetcher";
 import { messagingApi } from "@/lib/api/messaging";
 import type { SupportAttachmentMeta, SupportEntry } from "./SupportChatLayout";
 
@@ -10,19 +11,60 @@ import type { SupportAttachmentMeta, SupportEntry } from "./SupportChatLayout";
  * آپلود پیوست پیام پشتیبانی (عکس، ویدیو یا فایل) و برگرداندن مسیر ذخیره‌شده.
  * همان endpoint برای هر سه تب مشترک است.
  */
-export async function uploadSupportAttachment(file: File): Promise<SupportAttachmentMeta> {
-  const form = new FormData();
-  form.append("file", file);
-  const res = await queryFetch<{ data: SupportAttachmentMeta }>(
-    "/backend/admin/support/attachments",
-    {
-      method: "POST",
-      body: form,
-      headers: withAuthFormHeader(),
-      timeoutMs: 120_000,
-    }
-  );
-  return res.data;
+export function uploadSupportAttachment(
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<SupportAttachmentMeta> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append("file", file);
+    const xhr = new XMLHttpRequest();
+    // توکن در کوکی httpOnly است؛ با withCredentials مرورگر خودش می‌فرستد
+    xhr.open("POST", backendUrlFor("/backend/admin/support/attachments"));
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.timeout = 120_000;
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      let payload: { data?: SupportAttachmentMeta; message?: string } = {};
+      try {
+        payload = JSON.parse(xhr.responseText || "{}");
+      } catch {
+        // پاسخ غیر JSON (مثلاً صفحه خطای سرور)
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && payload.data) resolve(payload.data);
+      else reject(new Error(formatErrorMessage(payload.message ?? "خطا در آپلود پیوست")));
+    };
+    xhr.onerror = () => reject(new Error("خطا در ارتباط با سرور"));
+    xhr.ontimeout = () => reject(new Error("زمان آپلود پیوست تمام شد"));
+    xhr.send(form);
+  });
+}
+
+/**
+ * آپلود پیوست با پیش‌نمایش فوری فایل محلی و درصد پیشرفت.
+ * پیش‌نمایش تا پایان آپلود با object URL نمایش داده می‌شود و بعد با
+ * متادیتای سرور جایگزین می‌شود.
+ */
+export async function uploadSupportFile(
+  file: File,
+  setAttachment: (attachment: SupportAttachmentMeta | null) => void,
+  setProgress: (percent: number | null) => void
+): Promise<void> {
+  const localUrl = URL.createObjectURL(file);
+  setAttachment({ path: null, url: localUrl, name: file.name, mime: file.type });
+  setProgress(0);
+  try {
+    setAttachment(await uploadSupportAttachment(file, setProgress));
+  } catch (err) {
+    setAttachment(null);
+    throw err;
+  } finally {
+    URL.revokeObjectURL(localUrl);
+    setProgress(null);
+  }
 }
 
 export interface ChatUser {

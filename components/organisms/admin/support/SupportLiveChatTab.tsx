@@ -15,7 +15,7 @@ import {
   type SupportEntry,
 } from "./SupportChatLayout";
 import {
-  uploadSupportAttachment,
+  uploadSupportFile,
   useChatEntries,
   type SiteConversation,
 } from "./support-data";
@@ -29,6 +29,8 @@ interface ChatMsg {
   attachment_name?: string | null;
   attachment_mime?: string | null;
   edited_at?: string | null;
+  /** زمان خوانده شدن پیام توسط کاربر — مبنای تیک دوم */
+  read_at?: string | null;
 }
 
 interface SiteThread {
@@ -45,6 +47,7 @@ export function SupportLiveChatTab() {
   // پیوست آماده ارسال و پیام در حال ویرایش
   const [attachment, setAttachment] = useState<SupportAttachmentMeta | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [editing, setEditing] = useState<SupportBubble | null>(null);
 
   const selected = entries.find((e) => e.key === selectedKey) ?? null;
@@ -80,7 +83,8 @@ export function SupportLiveChatTab() {
         out: m.sender_role === "admin",
         body: m.body,
         at: m.created_at,
-        status: m.sender_role === "admin" ? "sent" : undefined,
+        // پاسخ ادمین: یک تیک بعد از ارسال، دو تیک بعد از خواندن توسط کاربر
+        status: m.sender_role === "admin" ? (m.read_at ? "read" : "sent") : undefined,
         edited: Boolean(m.edited_at),
         attachment: m.attachment_path
           ? { path: m.attachment_path, name: m.attachment_name, mime: m.attachment_mime }
@@ -96,7 +100,7 @@ export function SupportLiveChatTab() {
         out: m.direction === "outgoing",
         body: m.body ?? (m.attachments?.length ? "" : `[${m.type}]`),
         at: m.created_at,
-        status: m.status,
+        status: m.status === "sent" ? "sent" : m.status,
         error: m.error,
         attachment: first
           ? {
@@ -201,7 +205,7 @@ export function SupportLiveChatTab() {
   const pickFile = async (file: File) => {
     setUploading(true);
     try {
-      setAttachment(await uploadSupportAttachment(file));
+      await uploadSupportFile(file, setAttachment, setUploadProgress);
     } catch (err) {
       window.alert((err as Error).message);
     } finally {
@@ -262,6 +266,7 @@ export function SupportLiveChatTab() {
         error: actionError ? actionError.message : null,
         attachment,
         uploading,
+        uploadProgress,
         onPickFile: editing ? undefined : pickFile,
         onRemoveAttachment: () => setAttachment(null),
         editing: editing != null,

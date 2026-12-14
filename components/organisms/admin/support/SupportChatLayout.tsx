@@ -93,8 +93,37 @@ const timeOf = (iso?: string | null) =>
     ? new Date(iso).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })
     : "";
 
+/** فایل‌ها روی دامنه API ذخیره می‌شوند؛ مسیر نسبی باید به همان دامنه بچسبد */
+const API_ORIGIN = (
+  process.env.NEXT_PUBLIC_API_DIRECT_URL ?? "https://api.shahrsakhtemani.ir/api"
+).replace(/\/api\/?$/, "");
+
+/** آیکون تیک ارسال (checkmark) */
+function SentCheckIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 56 56" width="1em" height="1em" aria-hidden className={className}>
+      <path
+        fill="currentColor"
+        d="M23.078 48.027c1.008 0 1.805-.445 2.367-1.312L47.594 11.84c.422-.68.61-1.195.61-1.735c0-1.289-.868-2.132-2.157-2.132c-.914 0-1.453.304-2.016 1.195L22.984 42.707L12.062 28.41c-.585-.82-1.148-1.148-2.015-1.148c-1.313 0-2.25.914-2.25 2.203c0 .539.234 1.148.68 1.71L20.64 46.669c.726.914 1.43 1.36 2.437 1.36"
+      />
+    </svg>
+  );
+}
+
+/** آیکون تیک خوانده‌شدن (checkmark-done) */
+function ReadCheckIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 56 56" width="1em" height="1em" aria-hidden className={className}>
+      <path
+        fill="currentColor"
+        d="M4.5 27.289c.81 0 1.353.286 1.899.99l.117.159l10.922 14.296l1.13-1.802l2.775 3.534l-1.445 2.276c-.525.81-1.254 1.251-2.168 1.307l-.199.006c-.94 0-1.616-.388-2.292-1.183l-.145-.177L2.93 31.203c-.446-.562-.68-1.172-.68-1.71c0-1.29.938-2.204 2.25-2.204M51.5 8c1.289 0 2.156.844 2.156 2.133c0 .479-.148.94-.477 1.513l-.132.221l-22.149 34.875c-.562.867-1.359 1.313-2.367 1.313c-.94 0-1.616-.388-2.292-1.183l-.145-.177L13.93 31.203c-.446-.562-.68-1.172-.68-1.71c0-1.29.938-2.204 2.25-2.204c.81 0 1.353.286 1.899.99l.117.159l10.922 14.296L49.484 9.195C50.047 8.305 50.586 8 51.5 8m-11 0c1.289 0 2.156.844 2.156 2.133c0 .479-.148.94-.477 1.513l-.132.221l-14.613 23.009l-2.781-3.641l13.831-22.04c.525-.831 1.03-1.152 1.838-1.19z"
+      />
+    </svg>
+  );
+}
+
 const attachmentUrl = (a?: SupportAttachmentMeta | null) =>
-  a?.url ?? (a?.path ? `/uploads/${a.path}` : null);
+  a?.url ?? (a?.path ? `${API_ORIGIN}/uploads/${a.path}` : null);
 
 interface SupportComposerProps {
   value: string;
@@ -106,6 +135,8 @@ interface SupportComposerProps {
   /** پیوست آماده ارسال */
   attachment?: SupportAttachmentMeta | null;
   uploading?: boolean;
+  /** درصد آپلود پیوست (۰ تا ۱۰۰) */
+  uploadProgress?: number | null;
   onPickFile?: (file: File) => void;
   onRemoveAttachment?: () => void;
   /** حالت ویرایش پیام انتخاب‌شده */
@@ -123,6 +154,7 @@ function SupportComposer({
   placeholder = "پاسخ خود را بنویسید…",
   attachment,
   uploading,
+  uploadProgress,
   onPickFile,
   onRemoveAttachment,
   editing,
@@ -164,20 +196,83 @@ function SupportComposer({
           )}
         </div>
       )}
-      {attachment && (
-        <div className="mb-1.5 flex items-center justify-between gap-2 rounded-lg bg-field px-2.5 py-1 text-[11px] text-ink-secondary dark:bg-white/10 dark:text-zinc-300">
-          <span className="flex min-w-0 items-center gap-1">
-            📎 <span className="truncate">{attachment.name ?? "پیوست"}</span>
-          </span>
-          {onRemoveAttachment && (
-            <button type="button" onClick={onRemoveAttachment} aria-label="حذف پیوست" className="shrink-0 cursor-pointer text-ink-muted hover:text-danger">
-              ✕
-            </button>
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1 overflow-hidden rounded-xl bg-field">
+          {attachment && (
+            <div className="flex items-center gap-2 px-2 pt-2">
+              <div className="relative shrink-0">
+                {(() => {
+                  const url = attachmentUrl(attachment);
+                  const mime = attachment.mime ?? "";
+                  if (url && mime.startsWith("image/")) {
+                    return (
+                      <a href={url} target="_blank" rel="noreferrer" className="block">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={url}
+                          alt={attachment.name ?? "پیوست"}
+                          className="h-16 w-16 rounded-lg object-cover"
+                        />
+                      </a>
+                    );
+                  }
+                  if (url && mime.startsWith("video/")) {
+                    return (
+                      <video
+                        src={url}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="h-16 w-16 rounded-lg object-cover"
+                      />
+                    );
+                  }
+                  return (
+                    <span className="flex h-16 w-16 items-center justify-center rounded-lg bg-black/5 text-2xl dark:bg-white/10">
+                      📎
+                    </span>
+                  );
+                })()}
+                {uploading ? (
+                  <span
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-lg bg-black/55"
+                    aria-label="در حال آپلود"
+                  >
+                    <span className="text-[10px] font-bold text-white">
+                      {Math.round(uploadProgress ?? 0)}%
+                    </span>
+                    <span className="absolute inset-x-1 bottom-1 h-1 overflow-hidden rounded-full bg-white/30">
+                      <span
+                        className="block h-full rounded-full bg-white transition-[width] duration-150"
+                        style={{ width: `${Math.min(100, Math.max(0, uploadProgress ?? 0))}%` }}
+                      />
+                    </span>
+                  </span>
+                ) : (
+                  <span
+                    title="آپلود شد"
+                    className="absolute -bottom-1 -left-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] text-white shadow"
+                  >
+                    <SentCheckIcon />
+                  </span>
+                )}
+              </div>
+              <span className="min-w-0 flex-1 truncate text-[11px] text-ink-secondary dark:text-zinc-300">
+                {attachment.name ?? "پیوست"}
+              </span>
+              {onRemoveAttachment && (
+                <button
+                  type="button"
+                  onClick={onRemoveAttachment}
+                  aria-label="حذف پیوست"
+                  className="shrink-0 cursor-pointer px-1 text-ink-muted hover:text-danger"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
           )}
-        </div>
-      )}
-      <div className="flex items-end gap-2">
-        <div className="relative min-w-0 flex-1">
+          <div className="relative">
           <textarea
             ref={textareaRef}
             dir={textareaDir}
@@ -192,7 +287,7 @@ function SupportComposer({
                 onSubmit();
               }
             }}
-            className={`max-h-28 min-h-10 w-full resize-none rounded-xl bg-field px-3 py-2.5 text-sm text-ink outline-none ${hasAttach ? "pe-[72px]" : ""} ${rtlClass}`}
+            className={`max-h-28 min-h-10 w-full resize-none bg-transparent px-3 py-2.5 text-sm leading-5 text-ink outline-none ${hasAttach ? "pe-[72px]" : ""} ${rtlClass}`}
             {...rtlListenerProps}
           />
           {hasAttach && (
@@ -258,13 +353,14 @@ function SupportComposer({
               </div>
             </div>
           )}
+          </div>
         </div>
         <button
           type="button"
           onClick={onSubmit}
           disabled={(!value.trim() && !attachment) || pending || uploading}
           aria-label={editing ? "ذخیره ویرایش" : "ارسال"}
-          className="badge-center flex h-10 w-10 shrink-0 rounded-full bg-brand text-white hover:bg-brand-dark disabled:opacity-50"
+          className="badge-center flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand leading-none text-white hover:bg-brand-dark disabled:opacity-50"
         >
           {editing ? (
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
@@ -479,8 +575,16 @@ export function SupportChatLayout({
                           {b.edited && <span>ویرایش‌شده</span>}
                           <span className="num">{timeOf(b.at)}</span>
                           {b.out && b.status && (
-                            <span title={b.error ?? undefined}>
-                              {b.status === "sent" ? "✓✓" : b.status === "failed" ? "⚠" : "🕓"}
+                            <span title={b.error ?? undefined} className="flex items-center">
+                              {b.status === "read" ? (
+                                <ReadCheckIcon className="h-3.5 w-3.5" />
+                              ) : b.status === "sent" || b.status === "delivered" ? (
+                                <SentCheckIcon className="h-3.5 w-3.5" />
+                              ) : b.status === "failed" ? (
+                                "⚠"
+                              ) : (
+                                "🕓"
+                              )}
                             </span>
                           )}
                         </span>
