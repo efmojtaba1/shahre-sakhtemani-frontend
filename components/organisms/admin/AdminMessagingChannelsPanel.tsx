@@ -192,9 +192,9 @@ export function AdminMessagingChannelsPanel({
       let visibleRowCount = Math.min(cards.length, fullRowCount);
 
       // اگر کارت بعدی فقط ذره‌ای بیرون می‌زند، به‌جای بریده‌شدنش ارتفاع کارت‌ها
-      // کمی کم می‌شود تا همه کامل دیده شوند. سقف این کاهش ۵٪ ارتفاع هر کارت
+      // کمی کم می‌شود تا همه کامل دیده شوند. سقف این کاهش ۱۰٪ ارتفاع هر کارت
       // است که بین همهٔ کارت‌ها پخش می‌شود (داخل پدینگ گم می‌شود و حس نمی‌شود).
-      const MAX_SHRINK_RATIO = 0.05;
+      const MAX_SHRINK_RATIO = 0.1;
       if (visibleRowCount < cards.length) {
         const nextCount = visibleRowCount + 1;
         const needed = nextCount * natural + (nextCount - 1) * gap;
