@@ -57,7 +57,13 @@ export async function uploadSupportFile(
   setAttachment({ path: null, url: localUrl, name: file.name, mime: file.type });
   setProgress(0);
   try {
-    setAttachment(await uploadSupportAttachment(file, setProgress));
+    const uploaded = await uploadSupportAttachment(file, setProgress);
+    // سرور قدیمی ممکن است mime/name برنگرداند؛ از خود فایل استفاده می‌شود تا پیش‌نمایش رسانه از دست نرود
+    setAttachment({
+      ...uploaded,
+      name: uploaded.name || file.name,
+      mime: uploaded.mime || file.type || "application/octet-stream",
+    });
   } catch (err) {
     setAttachment(null);
     throw err;

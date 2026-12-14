@@ -169,6 +169,19 @@ function ReadCheckIcon({ className }: { className?: string }) {
   );
 }
 
+/** نوع رسانه از mime یا پسوند نام فایل (سرور قدیمی ممکن است mime ندهد) */
+const mediaKind = (mime?: string | null, name?: string | null): "image" | "video" | "audio" | "file" => {
+  const m = (mime ?? "").toLowerCase();
+  if (m.startsWith("image/")) return "image";
+  if (m.startsWith("video/")) return "video";
+  if (m.startsWith("audio/")) return "audio";
+  const ext = (name ?? "").split(".").pop()?.toLowerCase() ?? "";
+  if (["png", "jpg", "jpeg", "gif", "webp", "avif", "svg"].includes(ext)) return "image";
+  if (["mp4", "webm", "mov", "m4v", "ogv"].includes(ext)) return "video";
+  if (["mp3", "ogg", "wav", "m4a"].includes(ext)) return "audio";
+  return "file";
+};
+
 const attachmentUrl = (a?: SupportAttachmentMeta | null) =>
   // فایل‌های ذخیره‌شده همیشه از دامنه API سرو می‌شوند؛ url سرور (APP_URL) ممکن است
   // http یا اشتباه باشد و در صفحه https بلاک شود. برای پیش‌نمایش محلی path ندارد.
@@ -495,10 +508,9 @@ export function SupportChatLayout({
 
   // داده‌های حباب موقت پیوست (بدون IIFE تا قواعد hooks رعایت شود)
   const pendingUrl = attachmentUrl(pendingBubble?.attachment);
-  const pendingMime = pendingBubble?.attachment?.mime ?? "";
+  const pendingKind = mediaKind(pendingBubble?.attachment?.mime, pendingBubble?.attachment?.name);
   const pendingIsMedia =
-    Boolean(pendingUrl) &&
-    (pendingMime.startsWith("image/") || pendingMime.startsWith("video/"));
+    Boolean(pendingUrl) && (pendingKind === "image" || pendingKind === "video");
   const canActPending = onCancelPending != null;
 
   return (
@@ -588,8 +600,9 @@ export function SupportChatLayout({
                 bubbles.map((b) => {
                   const url = attachmentUrl(b.attachment);
                   const mime = b.attachment?.mime ?? "";
-                  const isMedia = Boolean(url) && (mime.startsWith("image/") || mime.startsWith("video/"));
-                                    // عکس/ویدیو بدون متن: فقط خود رسانه، بدون قاب و پس‌زمینه
+                  const kind = mediaKind(mime, b.attachment?.name);
+                  const isMedia = Boolean(url) && (kind === "image" || kind === "video");
+                  // عکس/ویدیو بدون متن: فقط خود رسانه، بدون قاب و پس‌زمینه
                   const mediaOnly = isMedia && !b.body;
                   // فقط پیام خود فرستنده قابل ویرایش/حذف است، نه پیام دریافتی
                   const canAct =
@@ -623,13 +636,13 @@ export function SupportChatLayout({
                     >
                       {mediaOnly ? (
                         <div className="relative max-w-[85%] overflow-hidden rounded-2xl sm:max-w-[70%]">
-                          {mime.startsWith("image/") ? (
+                          {kind === "image" ? (
                             <a href={url!} target="_blank" rel="noreferrer">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={url!}
                                 alt={b.attachment?.name ?? "پیوست"}
-                                className="max-h-64 max-w-full object-cover"
+                                className="max-h-48 max-w-full object-cover"
                               />
                             </a>
                           ) : (
@@ -638,7 +651,7 @@ export function SupportChatLayout({
                               controls
                               playsInline
                               preload="metadata"
-                              className="max-h-64 max-w-full"
+                              className="max-h-48 max-w-full"
                             />
                           )}
                           <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white">
@@ -662,12 +675,22 @@ export function SupportChatLayout({
                           <div className="mb-1">
                             {isMedia ? (
                               <a href={url} target="_blank" rel="noreferrer">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                  src={url}
-                                  alt={b.attachment.name ?? "پیوست"}
-                                  className="max-h-44 max-w-full rounded-lg"
-                                />
+                                {kind === "video" ? (
+                                  <video
+                                    src={url}
+                                    controls
+                                    playsInline
+                                    preload="metadata"
+                                    className="max-h-40 max-w-full rounded-lg"
+                                  />
+                                ) : (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={url}
+                                    alt={b.attachment.name ?? "پیوست"}
+                                    className="max-h-40 max-w-full rounded-lg"
+                                  />
+                                )}
                               </a>
                             ) : (
                               <a
@@ -726,12 +749,12 @@ export function SupportChatLayout({
                   >
                     {pendingIsMedia ? (
                       <div className="relative max-w-[85%] overflow-hidden rounded-2xl sm:max-w-[70%]">
-                        {pendingMime.startsWith("image/") ? (
+                        {pendingKind === "image" ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={pendingUrl!}
                             alt={pendingBubble.attachment?.name ?? "پیوست"}
-                            className="max-h-64 max-w-full object-cover"
+                            className="max-h-48 max-w-full object-cover"
                           />
                         ) : (
                           <video
@@ -739,7 +762,7 @@ export function SupportChatLayout({
                             muted
                             playsInline
                             preload="metadata"
-                            className="max-h-64 max-w-full"
+                            className="max-h-48 max-w-full"
                           />
                         )}
                         {pendingBubble.uploading ? (
