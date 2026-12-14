@@ -364,7 +364,7 @@ export function AdminMessagingChannelsPanel({
               <button
                 type="button"
                 onClick={() => toggle.mutate(c)}
-                className={`rounded-lg px-2.5 py-1 text-[10px] font-bold ${c.is_active ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-zinc-300"}`}
+                className="rounded-lg bg-field px-2.5 py-1 text-[10px] font-bold text-ink-muted hover:bg-gray-100 hover:text-ink disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 {c.is_active ? "فعال" : "غیرفعال"}
               </button>
@@ -380,7 +380,7 @@ export function AdminMessagingChannelsPanel({
                 type="button"
                 onClick={() => verify.mutate(c.id)}
                 disabled={verify.isPending}
-                className="rounded-lg bg-field px-2.5 py-1 text-[10px] text-ink-muted hover:text-ink disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:text-white"
+                className="rounded-lg bg-field px-2.5 py-1 text-[10px] text-ink-muted hover:bg-gray-100 hover:text-ink disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 تست اتصال
               </button>
