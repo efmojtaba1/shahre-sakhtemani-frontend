@@ -108,6 +108,10 @@ export function HumanLiveChat() {
                 attachment_mime: payload.attachment_mime ?? null,
               };
               setMsgs((prev) => [...prev, incoming]);
+              if (incoming.sender_role === "admin") {
+                readAdminCount += 1;
+                api.post("/user/chat/read").catch(() => {});
+              }
             });
           } catch {
             /* echo unavailable → polling */
@@ -116,11 +120,13 @@ export function HumanLiveChat() {
         .catch(() => {});
     };
 
-    let readSent = false;
+    // هر پیام تازهٔ ادمین که دیده شود خوانده علامت می‌خورد؛ نه فقط اولین بار.
+    // (پنل ادمین با read_at تیک دوم را نشان می‌دهد)
+    let readAdminCount = 0;
     const markRead = (messages: ChatMsg[]) => {
-      if (readSent || !messages.some((m) => m.sender_role === "admin")) return;
-      readSent = true;
-      // خوانده‌شدن پیام‌های ادمین (شمارندهٔ «پیام جدید» در پنل ادمین صفر می‌شود)
+      const count = messages.filter((m) => m.sender_role === "admin").length;
+      if (count <= readAdminCount) return;
+      readAdminCount = count;
       api.post("/user/chat/read").catch(() => {});
     };
 
