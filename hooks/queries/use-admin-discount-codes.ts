@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
-import { queryFetch, withAuthHeader } from "@/lib/query/fetcher";
+import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 import { splitDiscountCodeDateTime } from "@/lib/discount-code-datetime";
 import type {
   DiscountCodeTypeDto,
@@ -78,25 +78,21 @@ export function useCreateDiscountCode() {
       ends_at: string;
       is_active?: boolean;
     }) => {
-      const res = await fetch("/backend/admin/discount-codes", {
-        method: "POST",
-        headers: withAuthHeader(),
-        body: JSON.stringify({
-          code: body.code,
-          type: body.type === "percent" ? "percentage" : "fixed",
-          value: body.value,
-          min_purchase_amount: body.min_order_amount,
-          start_date: splitDiscountCodeDateTime(body.starts_at).date,
-          end_date: splitDiscountCodeDateTime(body.ends_at).date,
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        data?: MockDiscountCode;
-        error?: string;
-      };
-      if (!res.ok) {
-        throw new Error(data.error ?? "server_error");
-      }
+      const data = await queryFetch<{ data?: MockDiscountCode }>(
+        "/backend/admin/discount-codes",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            code: body.code,
+            type: body.type === "percent" ? "percentage" : "fixed",
+            value: body.value,
+            min_purchase_amount: body.min_order_amount,
+            start_date: splitDiscountCodeDateTime(body.starts_at).date,
+            end_date: splitDiscountCodeDateTime(body.ends_at).date,
+          }),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
       return data.data as MockDiscountCode;
     },
     onSuccess: () => {
@@ -122,34 +118,30 @@ export function useUpdateDiscountCode() {
       ends_at?: string;
       is_active?: boolean;
     }) => {
-      const res = await fetch(`/backend/admin/discount-codes/${id}`, {
-        method: "PUT",
-        headers: withAuthHeader(),
-        body: JSON.stringify({
-          ...(body.code != null ? { code: body.code } : {}),
-          ...(body.type != null
-            ? { type: body.type === "percent" ? "percentage" : "fixed" }
-            : {}),
-          ...(body.value != null ? { value: body.value } : {}),
-          ...(body.min_order_amount != null
-            ? { min_purchase_amount: body.min_order_amount }
-            : {}),
-          ...(body.starts_at != null
-            ? { start_date: splitDiscountCodeDateTime(body.starts_at).date }
-            : {}),
-          ...(body.ends_at != null
-            ? { end_date: splitDiscountCodeDateTime(body.ends_at).date }
-            : {}),
-          ...(body.is_active != null ? { is_active: body.is_active } : {}),
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        data?: MockDiscountCode;
-        error?: string;
-      };
-      if (!res.ok) {
-        throw new Error(data.error ?? "server_error");
-      }
+      const data = await queryFetch<{ data?: MockDiscountCode }>(
+        `/backend/admin/discount-codes/${id}`,
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            ...(body.code != null ? { code: body.code } : {}),
+            ...(body.type != null
+              ? { type: body.type === "percent" ? "percentage" : "fixed" }
+              : {}),
+            ...(body.value != null ? { value: body.value } : {}),
+            ...(body.min_order_amount != null
+              ? { min_purchase_amount: body.min_order_amount }
+              : {}),
+            ...(body.starts_at != null
+              ? { start_date: splitDiscountCodeDateTime(body.starts_at).date }
+              : {}),
+            ...(body.ends_at != null
+              ? { end_date: splitDiscountCodeDateTime(body.ends_at).date }
+              : {}),
+            ...(body.is_active != null ? { is_active: body.is_active } : {}),
+          }),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
       return data.data as MockDiscountCode;
     },
     onSuccess: () => {

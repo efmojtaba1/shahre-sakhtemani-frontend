@@ -120,10 +120,11 @@ export async function downloadAccountingExport(
   to?: string
 ): Promise<void> {
   // queryFetch همیشه JSON می‌خواند؛ برای CSV باید fetch خام بزنیم
-  const { withAuthHeader } = await import("@/lib/query/fetcher");
+  const { backendUrlFor, withAuthHeader } = await import("@/lib/query/fetcher");
+  // مسیر مستقیم API + کوکی نشست؛ fetch نسبی /backend درخواست را بی‌احراز هویت می‌فرستد
   const res = await fetch(
-    `/backend/admin/accounting/export${qs({ report, ...periodParams(from, to) })}`,
-    { headers: withAuthHeader() }
+    backendUrlFor(`/backend/admin/accounting/export${qs({ report, ...periodParams(from, to) })}`),
+    { headers: withAuthHeader(), credentials: "include" }
   );
   if (!res.ok) throw new Error("خطا در دریافت خروجی CSV");
   const blob = await res.blob();
@@ -139,10 +140,10 @@ export async function downloadAccountingExport(
 
 /** دانلود خروجی اظهارنامه مالیات — فاز ۵ */
 export async function downloadTaxExport(from?: string, to?: string): Promise<void> {
-  const { withAuthHeader } = await import("@/lib/query/fetcher");
+  const { backendUrlFor, withAuthHeader } = await import("@/lib/query/fetcher");
   const res = await fetch(
-    `/backend/admin/tax/export${qs(periodParams(from, to))}`,
-    { headers: withAuthHeader() }
+    backendUrlFor(`/backend/admin/tax/export${qs(periodParams(from, to))}`),
+    { headers: withAuthHeader(), credentials: "include" }
   );
   if (!res.ok) throw new Error("خطا در دریافت خروجی اظهارنامه");
   const blob = await res.blob();

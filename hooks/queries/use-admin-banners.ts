@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
-import { ADMIN_WRITE_TIMEOUT_MS, queryFetch, withAuthFormHeader } from "@/lib/query/fetcher";
+import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 import type { Banner, BannerType } from "@/types/models";
 
 /** زبان‌های فرم بنر — هم‌راستا با config/translatable بک‌اند */
@@ -47,19 +47,6 @@ export function bannerToFormTranslations(banner: Banner): BannerTranslationsForm
     };
   }
   return out;
-}
-
-async function readError(res: Response, fallback: string): Promise<string> {
-  try {
-    const data = (await res.json()) as {
-      message?: string;
-      errors?: Record<string, string[]>;
-    };
-    const validation = Object.values(data.errors ?? {}).flat().find(Boolean);
-    return validation ?? data.message ?? fallback;
-  } catch {
-    return fallback;
-  }
 }
 
 function buildBannerFormData(values: AdminBannerFormValues): FormData {
@@ -107,16 +94,14 @@ export function useAdminBanner(id: number) {
 export function useCreateAdminBanner() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (values: AdminBannerFormValues) => {
-      // FormData: Content-Type را مرورگر با boundary می‌سازد (queryFetch ندهد)
-      const res = await fetch("/backend/admin/banners", {
+    mutationFn: async (values: AdminBannerFormValues) =>
+      // queryFetch: مسیر مستقیم API + کوکی نشست (credentials include)؛
+      // برای FormData هم Content-Type را مرورگر با boundary می‌سازد.
+      queryFetch<{ data: Banner }>("/backend/admin/banners", {
         method: "POST",
-        headers: withAuthFormHeader(),
         body: buildBannerFormData(values),
-      });
-      if (!res.ok) throw new Error(await readError(res, "خطا در ایجاد بنر"));
-      return (await res.json()) as { data: Banner };
-    },
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.banners() });
       qc.invalidateQueries({ queryKey: queryKeys.shop.banners() });
@@ -131,13 +116,13 @@ export function useUpdateAdminBanner(id: number) {
       const fd = buildBannerFormData(values);
       // PHP بدنه multipart را برای PUT پارس نمی‌کند — method spoofing
       fd.append("_method", "PUT");
-      const res = await fetch(`/backend/admin/banners/${id}`, {
+      // queryFetch: مسیر مستقیم API + کوکی نشست؛ نه fetch نسبی /backend
+      // (کوکی httpOnly روی دامنهٔ API است و در درخواست هم‌مبدأ www نمی‌آید → 401)
+      return queryFetch<{ data: Banner }>(`/backend/admin/banners/${id}`, {
         method: "POST",
-        headers: withAuthFormHeader(),
         body: fd,
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
       });
-      if (!res.ok) throw new Error(await readError(res, "خطا در به‌روزرسانی بنر"));
-      return (await res.json()) as { data: Banner };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.banners() });

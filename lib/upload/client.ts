@@ -1,4 +1,5 @@
 import type { ImageCategory, OutputImageFormat } from "@/config/upload";
+import { backendUrlFor } from "@/lib/query/fetcher";
 import { UPLOAD_ERROR_MESSAGES } from "@/lib/upload/errors";
 import type {
   ImageDeleteResponse,
@@ -32,9 +33,9 @@ export async function uploadImage(
   formData.append("originalWidth", String(params.originalWidth ?? 0));
 
   try {
-    // بک‌اند لاراول از طریق پروکسی next.config — کوکی httpOnly نشست
-    // با credentials خودکار همراه می‌شود
-    const res = await fetch("/backend/admin/uploads", {
+    // مسیر مستقیم API (api.shahrsakhtemani.ir) + credentials include:
+    // کوکی httpOnly نشست روی دامنهٔ API است و در درخواست هم‌مبدأ www نمی‌آید (401).
+    const res = await fetch(backendUrlFor("/backend/admin/uploads"), {
       method: "POST",
       body: formData,
       credentials: "include",
