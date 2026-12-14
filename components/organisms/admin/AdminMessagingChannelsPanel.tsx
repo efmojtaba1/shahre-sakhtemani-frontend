@@ -21,10 +21,6 @@ const PLATFORMS: { value: MessagingPlatform; label: string; note?: string }[] = 
   { value: "whatsapp", label: "واتساپ", note: "آداپتور در فاز بعد" },
 ];
 
-const PLATFORM_LABEL: Record<string, string> = Object.fromEntries(
-  PLATFORMS.map((p) => [p.value, p.label]),
-);
-
 /** آیکون پیام‌رسان — همان لوگوی رسمی پروژه (public/images/messengers) بدون قاب/بک‌گراند */
 function PlatformIcon({
   platform,
@@ -362,9 +358,6 @@ export function AdminMessagingChannelsPanel({
                   <PlatformIcon platform={c.platform} active={c.is_active} />
                   <p className="min-w-0 truncate text-sm font-bold text-ink dark:text-white">{c.name}</p>
                 </div>
-                <p className="truncate text-[10px] text-ink-muted dark:text-zinc-400" dir="ltr">
-                  {PLATFORM_LABEL[c.platform] ?? c.platform} · {c.conversations_count ?? 0} مکالمه
-                </p>
               </div>
               <button
                 type="button"
