@@ -186,16 +186,6 @@ function SupportComposer({
 
   return (
     <div className="border-t border-border-subtle p-2.5 dark:border-white/10">
-      {editing && (
-        <div className="mb-1.5 flex items-center justify-between gap-2 rounded-lg bg-orange-50 px-2.5 py-1 text-[11px] text-orange-700 dark:bg-orange-500/10 dark:text-orange-300">
-          <span>در حال ویرایش پیام</span>
-          {onCancelEdit && (
-            <button type="button" onClick={onCancelEdit} className="cursor-pointer font-bold">
-              لغو ✕
-            </button>
-          )}
-        </div>
-      )}
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1 overflow-hidden rounded-xl bg-field">
           {attachment && (
@@ -282,6 +272,11 @@ function SupportComposer({
             onChange={wrapOnChange((e) => onChange(e.target.value))}
             onFocus={wrapOnFocus()}
             onKeyDown={(e) => {
+              if (e.key === "Escape" && editing && onCancelEdit) {
+                e.preventDefault();
+                onCancelEdit();
+                return;
+              }
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 onSubmit();
