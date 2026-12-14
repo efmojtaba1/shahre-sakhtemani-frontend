@@ -153,10 +153,13 @@ export function AdminMessagingChannelsPanel({
   }`;
 
   /**
-   * ارتفاع کارت‌ها همان روش snap ردیف‌های لیست‌ها (مثلاً لیست برند): به‌جای
-   * یک‌سومِ ثابت، تعداد صحیح کارتی که در فیلد جا می‌شود شمرده و ارتفاع بین
-   * همان‌ها پخش می‌شود؛ کش بیشتر از ۱۵٪ (مانیتور بزرگ/تمام‌صفحه) انجام نمی‌شود
-   * و کارت‌ها هرگز از ارتفاع طبیعی محتوا کوچک‌تر نمی‌شوند.
+   * ارتفاع کارت‌ها دقیقاً همان الگوریتم snap ردیف‌های لیست
+   * (AdminListWithScrollbarRail) است که در فرم برند، ویژگی و… استفاده می‌شود:
+   * تعداد صحیح کارتی که در فیلد جا می‌شود شمرده می‌شود و ارتفاع موجود بدون
+   * باقی‌مانده بین همان‌ها پخش می‌شود؛ در نتیجه لبهٔ پایینی آخرین کارت به اندازهٔ
+   * پدینگ فیلد از بوردر پایین فاصله دارد و کارت بعدی نیمه‌بریده در لبه دیده
+   * نمی‌شود. کش بیش از ۱۵٪ فقط وقتی اعمال می‌شود که اسکرولی لازم نباشد
+   * (مانیتور بزرگ/تمام‌صفحه).
    */
   useEffect(() => {
     const el = listRef.current;
@@ -176,14 +179,19 @@ export function AdminMessagingChannelsPanel({
       const style = getComputedStyle(el);
       const pad = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
       const gap = parseFloat(style.rowGap) || 0;
-      const available = el.clientHeight - pad;
+      const bodyHeight = el.clientHeight - pad;
       const natural = Math.max(...cards.map((c) => c.offsetHeight));
-      if (available <= 0 || natural <= 0) return set();
-      const fit = Math.floor((available + gap) / (natural + gap));
-      const count = Math.max(1, Math.min(cards.length, fit));
-      const slot = Math.floor((available - gap * (count - 1)) / count);
-      if (slot < natural || slot > natural * 1.15) return set();
-      set(`${slot}px`);
+      if (bodyHeight <= 0 || natural <= 0) return set();
+
+      const totalContentHeight = natural * cards.length + gap * (cards.length - 1);
+      const needsScroll = totalContentHeight > bodyHeight + 0.5;
+      const fullRowCount = Math.max(1, Math.floor((bodyHeight + gap) / (natural + gap)));
+      const visibleRowCount = Math.min(cards.length, fullRowCount);
+      const snapped = (bodyHeight - gap * (visibleRowCount - 1)) / visibleRowCount;
+
+      // کارت‌ها کم‌اند و کشیدن برای پر کردن بدنه بیش از ۱۵٪ بزرگ‌شان می‌کند
+      if (!needsScroll && snapped > natural * 1.15) return set();
+      set(`${Math.round(snapped * 100) / 100}px`);
     };
     apply();
     const observer = new ResizeObserver(apply);
