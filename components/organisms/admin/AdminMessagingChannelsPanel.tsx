@@ -178,9 +178,12 @@ export function AdminMessagingChannelsPanel({
       if (cards.length === 0) return set();
       const style = getComputedStyle(el);
       const pad = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      const border = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
       const gap = parseFloat(style.rowGap) || 0;
-      const bodyHeight = el.clientHeight - pad;
-      const natural = Math.max(...cards.map((c) => c.offsetHeight));
+      // اندازه‌گیری کسری (getBoundingClientRect) نه گرد شده؛ با offsetHeight/clientHeight
+      // خطای گِرد کردن باعث می‌شد کارت آخر یک پیکسل بیرون بزند و بریده شود.
+      const bodyHeight = el.getBoundingClientRect().height - border - pad;
+      const natural = Math.max(...cards.map((c) => c.getBoundingClientRect().height));
       if (bodyHeight <= 0 || natural <= 0) return set();
 
       const totalContentHeight = natural * cards.length + gap * (cards.length - 1);
@@ -191,7 +194,8 @@ export function AdminMessagingChannelsPanel({
 
       // همهٔ کارت‌ها جا می‌شوند: ارتفاع طبیعی حفظ می‌شود (کشیدن کارت بلند بدقواره است)
       if (!needsScroll) return set();
-      set(`${Math.round(snapped * 100) / 100}px`);
+      // floor نه round: ارتفاع اعمالی هرگز از فضای موجود بیشتر نشود
+      set(`${Math.floor(snapped * 100) / 100}px`);
     };
     apply();
     const observer = new ResizeObserver(apply);
