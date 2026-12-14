@@ -103,6 +103,24 @@ const API_ORIGIN = (
   process.env.NEXT_PUBLIC_API_DIRECT_URL ?? "https://api.shahrsakhtemani.ir/api"
 ).replace(/\/api\/?$/, "");
 
+/** آیکون وضعیت پیام: یک تیک ارسال، دو تیک خوانده‌شدن */
+function StatusTick({ status, error }: { status?: string; error?: string | null }) {
+  if (!status) return null;
+  return (
+    <span title={error ?? undefined} className="flex items-center">
+      {status === "read" ? (
+        <ReadCheckIcon className="h-3.5 w-3.5" />
+      ) : status === "sent" || status === "delivered" ? (
+        <SentCheckIcon className="h-3.5 w-3.5" />
+      ) : status === "failed" ? (
+        "⚠"
+      ) : (
+        "🕓"
+      )}
+    </span>
+  );
+}
+
 /** لودینگ دایره‌ای با درصد (برای آپلود پیوست) */
 function CircleProgress({ value, className }: { value: number; className?: string }) {
   const r = 15;
@@ -152,7 +170,9 @@ function ReadCheckIcon({ className }: { className?: string }) {
 }
 
 const attachmentUrl = (a?: SupportAttachmentMeta | null) =>
-  a?.url ?? (a?.path ? `${API_ORIGIN}/uploads/${a.path}` : null);
+  // فایل‌های ذخیره‌شده همیشه از دامنه API سرو می‌شوند؛ url سرور (APP_URL) ممکن است
+  // http یا اشتباه باشد و در صفحه https بلاک شود. برای پیش‌نمایش محلی path ندارد.
+  a?.path ? `${API_ORIGIN}/uploads/${a.path}` : (a?.url ?? null);
 
 interface SupportComposerProps {
   value: string;
@@ -420,7 +440,6 @@ export function SupportChatLayout({
   const [stickBottom, setStickBottom] = useState(true);
   // منوی پیام (راست‌کلیک / لمس طولانی) با مختصات کلیک
   const [menu, setMenu] = useState<{ key: string; bubble: SupportBubble; x: number; y: number } | null>(null);
-  const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const pressTimer = useRef<number | null>(null);
   const pressStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -442,7 +461,6 @@ export function SupportChatLayout({
       x: Math.min(x, Math.max(8, window.innerWidth - 190)),
       y: Math.min(y, Math.max(8, window.innerHeight - 140)),
     });
-    setConfirmKey(null);
   }, []);
 
   useEffect(() => {
@@ -450,8 +468,7 @@ export function SupportChatLayout({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setMenu(null);
-        setConfirmKey(null);
-      }
+          }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -461,7 +478,6 @@ export function SupportChatLayout({
 
   const onThreadScroll = useCallback(() => {
     setMenu(null);
-    setConfirmKey(null);
     const el = listRef.current;
     if (!el) return;
     setStickBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
@@ -476,6 +492,14 @@ export function SupportChatLayout({
     const el = listRef.current;
     if (el && stickBottom) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [bubbles.length, pendingBubble?.key, pendingBubble?.uploading, stickBottom]);
+
+  // داده‌های حباب موقت پیوست (بدون IIFE تا قواعد hooks رعایت شود)
+  const pendingUrl = attachmentUrl(pendingBubble?.attachment);
+  const pendingMime = pendingBubble?.attachment?.mime ?? "";
+  const pendingIsMedia =
+    Boolean(pendingUrl) &&
+    (pendingMime.startsWith("image/") || pendingMime.startsWith("video/"));
+  const canActPending = onCancelPending != null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
@@ -563,6 +587,10 @@ export function SupportChatLayout({
               ) : (
                 bubbles.map((b) => {
                   const url = attachmentUrl(b.attachment);
+                  const mime = b.attachment?.mime ?? "";
+                  const isMedia = Boolean(url) && (mime.startsWith("image/") || mime.startsWith("video/"));
+                                    // عکس/ویدیو بدون متن: فقط خود رسانه، بدون قاب و پس‌زمینه
+                  const mediaOnly = isMedia && !b.body;
                   // فقط پیام خود فرستنده قابل ویرایش/حذف است، نه پیام دریافتی
                   const canAct =
                     b.out && b.id != null && (onEditBubble != null || onDeleteBubble != null);
@@ -593,6 +621,32 @@ export function SupportChatLayout({
                       onPointerLeave={cancelPress}
                       onPointerCancel={cancelPress}
                     >
+                      {mediaOnly ? (
+                        <div className="relative max-w-[85%] overflow-hidden rounded-2xl sm:max-w-[70%]">
+                          {mime.startsWith("image/") ? (
+                            <a href={url!} target="_blank" rel="noreferrer">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={url!}
+                                alt={b.attachment?.name ?? "پیوست"}
+                                className="max-h-64 max-w-full object-cover"
+                              />
+                            </a>
+                          ) : (
+                            <video
+                              src={url!}
+                              controls
+                              playsInline
+                              preload="metadata"
+                              className="max-h-64 max-w-full"
+                            />
+                          )}
+                          <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white">
+                            <span className="font-sans">{timeOf(b.at)}</span>
+                            {b.out && <StatusTick status={b.status} error={b.error} />}
+                          </span>
+                        </div>
+                      ) : (
                       <div
                         className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-6 shadow-sm sm:max-w-[70%] ${
                           b.out
@@ -606,7 +660,7 @@ export function SupportChatLayout({
                       >
                         {b.attachment && url && (
                           <div className="mb-1">
-                            {(b.attachment.mime ?? "").startsWith("image/") ? (
+                            {isMedia ? (
                               <a href={url} target="_blank" rel="noreferrer">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
@@ -635,87 +689,91 @@ export function SupportChatLayout({
                         >
                           {b.edited && <span>ویرایش‌شده</span>}
                           <span className="font-sans text-[11px] font-medium">{timeOf(b.at)}</span>
-                          {b.out && b.status && (
-                            <span title={b.error ?? undefined} className="flex items-center">
-                              {b.status === "read" ? (
-                                <ReadCheckIcon className="h-3.5 w-3.5" />
-                              ) : b.status === "sent" || b.status === "delivered" ? (
-                                <SentCheckIcon className="h-3.5 w-3.5" />
-                              ) : b.status === "failed" ? (
-                                "⚠"
-                              ) : (
-                                "🕓"
-                              )}
-                            </span>
-                          )}
+                          {b.out && <StatusTick status={b.status} error={b.error} />}
                         </span>
-
                       </div>
+                      )}
                     </div>
                   );
                 })
               )}
 
               {pendingBubble && (
-                <div className="flex justify-end">
-                  <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-brand px-3 py-2 text-sm leading-6 text-white shadow-sm sm:max-w-[70%]">
-                    {pendingBubble.attachment && (() => {
-                      const a = pendingBubble.attachment;
-                      const url = attachmentUrl(a);
-                      const mime = a.mime ?? "";
-                      return (
-                        <div className="relative mb-1 inline-block">
-                          {url && mime.startsWith("image/") ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={url}
-                              alt={a.name ?? "پیوست"}
-                              className="max-h-44 max-w-full rounded-lg"
+                  <div
+                    className="flex justify-end [-webkit-touch-callout:none]"
+                    onContextMenu={(e) => {
+                      if (!canActPending) return;
+                      e.preventDefault();
+                      cancelPress();
+                      openMenu(pendingBubble, e.clientX, e.clientY);
+                    }}
+                    onPointerDown={(e) => {
+                      if (!canActPending || e.button !== 0) return;
+                      cancelPress();
+                      pressStart.current = { x: e.clientX, y: e.clientY };
+                      pressTimer.current = window.setTimeout(() => {
+                        pressTimer.current = null;
+                        if (pressStart.current) openMenu(pendingBubble, pressStart.current.x, pressStart.current.y);
+                      }, 500);
+                    }}
+                    onPointerMove={(e) => {
+                      const s = pressStart.current;
+                      if (s && (Math.abs(e.clientX - s.x) > 10 || Math.abs(e.clientY - s.y) > 10)) cancelPress();
+                    }}
+                    onPointerUp={cancelPress}
+                    onPointerLeave={cancelPress}
+                    onPointerCancel={cancelPress}
+                  >
+                    {pendingIsMedia ? (
+                      <div className="relative max-w-[85%] overflow-hidden rounded-2xl sm:max-w-[70%]">
+                        {pendingMime.startsWith("image/") ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={pendingUrl!}
+                            alt={pendingBubble.attachment?.name ?? "پیوست"}
+                            className="max-h-64 max-w-full object-cover"
+                          />
+                        ) : (
+                          <video
+                            src={pendingUrl!}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="max-h-64 max-w-full"
+                          />
+                        )}
+                        {pendingBubble.uploading ? (
+                          <span
+                            className="absolute inset-0 flex items-center justify-center bg-black/45"
+                            aria-label="در حال آپلود"
+                          >
+                            <CircleProgress
+                              value={pendingBubble.progress ?? 0}
+                              className="h-10 w-10"
                             />
-                          ) : url && mime.startsWith("video/") ? (
-                            <video
-                              src={url}
-                              muted
-                              playsInline
-                              preload="metadata"
-                              className="max-h-44 max-w-full rounded-lg"
-                            />
-                          ) : (
-                            <span className="flex items-center gap-1 rounded-lg bg-black/15 px-2 py-1 text-[11px]">
-                              📎 {a.name ?? "پیوست"}
-                            </span>
-                          )}
-                          {pendingBubble.uploading && (
-                            <span
-                              className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/45"
-                              aria-label="در حال آپلود"
-                            >
-                              <CircleProgress
-                                value={pendingBubble.progress ?? 0}
-                                className="h-10 w-10"
-                              />
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })()}
-                    <span className="flex items-center justify-end gap-1.5 text-[11px] font-medium text-white/85">
-                      <span>{pendingBubble.uploading ? "در حال آپلود…" : "آماده ارسال"}</span>
-                      {!pendingBubble.uploading && <SentCheckIcon className="h-3.5 w-3.5" />}
-                      {!pendingBubble.uploading && onCancelPending && (
-                        <button
-                          type="button"
-                          onClick={onCancelPending}
-                          aria-label="حذف پیوست"
-                          className="cursor-pointer text-white/80 hover:text-white"
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </span>
+                          </span>
+                        ) : (
+                          <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white">
+                            <SentCheckIcon className="h-3.5 w-3.5" />
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex max-w-[85%] items-center gap-2 rounded-2xl rounded-tl-sm bg-brand px-3 py-2 text-[11px] text-white sm:max-w-[70%]">
+                        <span className="truncate">📎 {pendingBubble.attachment?.name ?? "پیوست"}</span>
+                        {pendingBubble.uploading ? (
+                          <CircleProgress
+                            value={pendingBubble.progress ?? 0}
+                            className="h-5 w-5 shrink-0"
+                          />
+                        ) : (
+                          <SentCheckIcon className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                      </div>
+                    )}
                   </div>
-                </div>
               )}
+
             </div>
 
             {!stickBottom && (
@@ -743,7 +801,6 @@ export function SupportChatLayout({
             className="fixed inset-0 z-40"
             onClick={() => {
               setMenu(null);
-              setConfirmKey(null);
             }}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -756,56 +813,33 @@ export function SupportChatLayout({
             className="fixed z-50 min-w-[170px] overflow-hidden rounded-xl border border-border-subtle bg-white py-1 text-xs shadow-xl dark:border-white/10 dark:bg-zinc-800 dark:text-zinc-100"
             style={{ top: menu.y, left: menu.x }}
           >
-            {confirmKey === menu.key ? (
-              <div className="px-3 py-2">
-                <p className="mb-2 text-ink-secondary dark:text-zinc-300">این پیام حذف شود؟</p>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    className="cursor-pointer font-bold text-red-500"
-                    onClick={() => {
-                      onDeleteBubble?.(menu.bubble);
-                      setMenu(null);
-                      setConfirmKey(null);
-                    }}
-                  >
-                    بله، حذف
-                  </button>
-                  <button
-                    type="button"
-                    className="cursor-pointer text-ink-muted"
-                    onClick={() => setConfirmKey(null)}
-                  >
-                    لغو
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                {onEditBubble && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="block w-full cursor-pointer px-3 py-2 text-right hover:bg-black/5 dark:hover:bg-white/10"
-                    onClick={() => {
-                      onEditBubble(menu.bubble);
-                      setMenu(null);
-                    }}
-                  >
-                    ویرایش
-                  </button>
-                )}
-                {onDeleteBubble && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="block w-full cursor-pointer px-3 py-2 text-right text-red-500 hover:bg-black/5 dark:hover:bg-white/10"
-                    onClick={() => setConfirmKey(menu.key)}
-                  >
-                    حذف
-                  </button>
-                )}
-              </>
+            {menu.bubble.key !== "pending" && onEditBubble && (
+              <button
+                type="button"
+                role="menuitem"
+                className="block w-full cursor-pointer px-3 py-2 text-right hover:bg-black/5 dark:hover:bg-white/10"
+                onClick={() => {
+                  onEditBubble(menu.bubble);
+                  setMenu(null);
+                }}
+              >
+                ویرایش
+              </button>
+            )}
+            {(menu.bubble.key === "pending" ? onCancelPending : onDeleteBubble) && (
+              <button
+                type="button"
+                role="menuitem"
+                className="block w-full cursor-pointer px-3 py-2 text-right text-red-500 hover:bg-black/5 dark:hover:bg-white/10"
+                onClick={() => {
+                  // بدون پیغام تایید: حذف فوری پیام یا پیوست
+                  if (menu.bubble.key === "pending") onCancelPending?.();
+                  else onDeleteBubble?.(menu.bubble);
+                  setMenu(null);
+                }}
+              >
+                حذف
+              </button>
             )}
           </div>
         </>
