@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { MessengerAvatar } from "@/components/molecules/admin/MessengerAvatar";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useRtlTextField } from "@/hooks/use-rtl-text-field";
@@ -170,6 +171,48 @@ function SupportComposer({
   } = useRtlTextField<HTMLTextAreaElement>("rtl", "rtl", value);
   const fileRef = useRef<HTMLInputElement>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const emojiBtnRef = useRef<HTMLButtonElement>(null);
+  const emojiPanelRef = useRef<HTMLDivElement>(null);
+  const [emojiRect, setEmojiRect] = useState<{ bottom: number; left: number } | null>(null);
+
+  // پنل ایموجی در پورتال و با position:fixed رندر می‌شود؛ چون فیلد پیام
+  // overflow-hidden دارد، پنل absolute داخلش بریده می‌شد و زیر المان‌های صفحه
+  // می‌افتاد. مختصات از خود دکمه گرفته می‌شود و چون کامپوزر پایین صفحه است،
+  // پنل رو به بالا باز می‌شود.
+  const updateEmojiRect = useCallback(() => {
+    const btn = emojiBtnRef.current;
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    const PANEL_WIDTH = 208; // w-52
+    setEmojiRect({
+      bottom: window.innerHeight - r.top + 6,
+      left: Math.max(8, Math.min(r.left, window.innerWidth - PANEL_WIDTH - 8)),
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!emojiOpen) return;
+    updateEmojiRect();
+    window.addEventListener("resize", updateEmojiRect);
+    window.addEventListener("scroll", updateEmojiRect, true);
+    return () => {
+      window.removeEventListener("resize", updateEmojiRect);
+      window.removeEventListener("scroll", updateEmojiRect, true);
+    };
+  }, [emojiOpen, updateEmojiRect]);
+
+  // بستن با کلیک بیرون؛ پنل در پورتال است، پس هم دکمه و هم خود پنل چک می‌شوند.
+  useEffect(() => {
+    if (!emojiOpen) return;
+    function onDocMouseDown(e: MouseEvent) {
+      const target = e.target as Node;
+      if (emojiBtnRef.current?.contains(target)) return;
+      if (emojiPanelRef.current?.contains(target)) return;
+      setEmojiOpen(false);
+    }
+    document.addEventListener("mousedown", onDocMouseDown);
+    return () => document.removeEventListener("mousedown", onDocMouseDown);
+  }, [emojiOpen]);
 
   const insertEmoji = (emoji: string) => {
     const el = textareaRef.current;
@@ -187,7 +230,7 @@ function SupportComposer({
   return (
     <div className="border-t border-border-subtle p-2.5 dark:border-white/10">
       <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1 overflow-hidden rounded-xl bg-field">
+        <div className="min-w-0 flex-1 overflow-hidden rounded-xl bg-field dark:bg-white/10">
           {attachment && (
             <div className="flex items-center gap-2 px-2 pt-2">
               <div className="relative shrink-0">
@@ -282,7 +325,7 @@ function SupportComposer({
                 onSubmit();
               }
             }}
-            className={`block max-h-28 min-h-10 w-full resize-none bg-transparent px-3 py-2.5 text-sm leading-5 text-ink outline-none ${hasAttach ? "pe-[72px]" : ""} ${rtlClass}`}
+            className={`block max-h-28 min-h-10 w-full resize-none bg-transparent px-3 py-2.5 text-sm leading-5 text-ink outline-none dark:text-zinc-100 ${hasAttach ? "pe-[72px]" : ""} ${rtlClass}`}
             {...rtlListenerProps}
           />
           {hasAttach && (
@@ -314,6 +357,7 @@ function SupportComposer({
               </button>
               <div className="relative">
                 <button
+                  ref={emojiBtnRef}
                   type="button"
                   onClick={() => setEmojiOpen((v) => !v)}
                   aria-label="درج ایموجی"
@@ -323,15 +367,15 @@ function SupportComposer({
                 >
                   <EmojiIcon className="h-4 w-4" />
                 </button>
-                {emojiOpen && (
-                  <>
-                    <button
-                      type="button"
-                      aria-label="بستن ایموجی"
-                      className="fixed inset-0 z-10 cursor-default"
-                      onClick={() => setEmojiOpen(false)}
-                    />
-                    <div className="absolute bottom-full left-0 z-20 mb-1 grid w-52 grid-cols-8 gap-0.5 rounded-xl border border-border-subtle bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-zinc-800">
+                {emojiOpen &&
+                  emojiRect &&
+                  typeof document !== "undefined" &&
+                  createPortal(
+                    <div
+                      ref={emojiPanelRef}
+                      style={{ bottom: emojiRect.bottom, left: emojiRect.left }}
+                      className="fixed z-[200] grid w-52 grid-cols-8 gap-0.5 rounded-xl border border-border-subtle bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-zinc-800"
+                    >
                       {EMOJIS.map((emoji) => (
                         <button
                           key={emoji}
@@ -342,9 +386,9 @@ function SupportComposer({
                           {emoji}
                         </button>
                       ))}
-                    </div>
-                  </>
-                )}
+                    </div>,
+                    document.body
+                  )}
               </div>
             </div>
           )}
