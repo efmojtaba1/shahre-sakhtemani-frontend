@@ -71,6 +71,21 @@ export function AdminMessagingChannelsPanel({
 }) {
   const qc = useQueryClient();
   const [form, setForm] = useState(emptyForm);
+  // کانالی که در حال ویرایش است؛ null یعنی فرم در حالت افزودن است
+  const [editing, setEditing] = useState<MessagingChannel | null>(null);
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditing(null);
+    setForm(emptyForm);
+  };
+
+  const openEdit = (c: MessagingChannel) => {
+    setEditing(c);
+    // توکن از API برنمی‌گردد؛ خالی می‌ماند و اگر پر شود جایگزین می‌شود
+    setForm({ name: c.name, platform: c.platform, bot_token: "" });
+    setShowForm(true);
+  };
 
   const onErr = (e: unknown) =>
     appToast.error(e instanceof Error ? e.message : "خطای غیرمنتظره");
@@ -93,9 +108,23 @@ export function AdminMessagingChannelsPanel({
         bot_token: form.bot_token.trim(),
       }),
     onSuccess: () => {
-      setForm(emptyForm);
-      setShowForm(false);
+      closeForm();
       appToast.success("کانال ساخته شد. حالا «ثبت وب‌هوک» را بزنید تا پیام‌ها به این پنل برسند.");
+      invalidate();
+    },
+    onError: onErr,
+  });
+
+  const update = useMutation({
+    mutationFn: () =>
+      messagingApi.updateChannel(editing!.id, {
+        name: form.name.trim(),
+        // توکن خالی یعنی بدون تغییر
+        ...(form.bot_token.trim() ? { bot_token: form.bot_token.trim() } : {}),
+      }),
+    onSuccess: () => {
+      closeForm();
+      appToast.success("کانال ویرایش شد.");
       invalidate();
     },
     onError: onErr,
@@ -239,11 +268,11 @@ export function AdminMessagingChannelsPanel({
                 id="messaging-add-channel-title"
                 className="font-dana-demibold text-lg text-zinc-800 dark:text-white"
               >
-                افزودن کانال
+                {editing ? "ویرایش کانال" : "افزودن کانال"}
               </h3>
               <button
                 type="button"
-                onClick={() => setShowForm(false)}
+                onClick={closeForm}
                 className="text-gray-400 transition hover:text-gray-600 dark:hover:text-gray-200"
                 aria-label="بستن"
               >
@@ -262,7 +291,12 @@ export function AdminMessagingChannelsPanel({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!form.name.trim() || !form.bot_token.trim() || create.isPending) return;
+                if (!form.name.trim()) return;
+                if (editing) {
+                  if (!update.isPending) update.mutate();
+                  return;
+                }
+                if (!form.bot_token.trim() || create.isPending) return;
                 create.mutate();
               }}
               className="grid min-h-0 flex-1 gap-3 overflow-y-auto px-5 py-4 sm:grid-cols-2"
@@ -294,14 +328,15 @@ export function AdminMessagingChannelsPanel({
                   }
                 }}
                 allowCustom={false}
+                disabled={editing != null}
               />
               <label className="flex flex-col gap-1 text-[11px] text-ink-muted sm:col-span-2">
-                توکن ربات (BotFather / Bot API)
+                {editing ? "توکن جدید ربات (خالی = بدون تغییر)" : "توکن ربات (BotFather / Bot API)"}
                 <input
                   type="password"
                   value={form.bot_token}
                   onChange={(e) => setForm((f) => ({ ...f, bot_token: e.target.value }))}
-                  placeholder="123456789:AA..."
+                  placeholder={editing ? "برای تغییر توکن، مقدار جدید را وارد کنید" : "123456789:AA..."}
                   dir="ltr"
                   className="h-10 rounded-xl bg-field px-3 text-left text-sm text-ink outline-none"
                 />
@@ -309,10 +344,13 @@ export function AdminMessagingChannelsPanel({
               <div className="flex items-center gap-2 sm:col-span-2">
                 <button
                   type="submit"
-                  disabled={create.isPending || !form.name.trim() || !form.bot_token.trim()}
+                  disabled={
+                    !form.name.trim() ||
+                    (editing ? update.isPending : create.isPending || !form.bot_token.trim())
+                  }
                   className="h-10 rounded-xl bg-brand px-6 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-50"
                 >
-                  {create.isPending ? "…" : "ذخیره کانال"}
+                  {editing ? (update.isPending ? "…" : "ذخیره تغییرات") : create.isPending ? "…" : "ذخیره کانال"}
                 </button>
                 <span className="text-[10px] text-ink-faint">توکن رمزنگاری‌شده ذخیره می‌شود و در پاسخ API برگردانده نمی‌شود.</span>
               </div>
@@ -383,6 +421,15 @@ export function AdminMessagingChannelsPanel({
                 className="rounded-lg bg-field px-2.5 py-1 text-[10px] text-ink-muted hover:bg-gray-100 hover:text-ink disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 تست اتصال
+              </button>
+              <button
+                type="button"
+                onClick={() => openEdit(c)}
+                aria-label="ویرایش کانال"
+                title="ویرایش کانال"
+                className="rounded-lg p-1.5 text-ink-muted transition-colors hover:bg-gray-100 hover:text-ink dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                <Icon name="pencil-square" className="h-4 w-4" />
               </button>
               <button
                 type="button"
