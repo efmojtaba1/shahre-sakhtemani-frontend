@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { formatErrorMessage } from "@/lib/format-error-message";
+import { appToast } from "@/lib/toast";
 import { backendUrlFor, queryFetch } from "@/lib/query/fetcher";
 import { messagingApi } from "@/lib/api/messaging";
 import type { SupportAttachmentMeta, SupportEntry } from "./SupportChatLayout";
@@ -73,6 +74,16 @@ export async function uploadSupportFile(
   }
 }
 
+/** خطای عملیات پشتیبانی را به‌صورت toast نشان می‌دهد (نه متن زیر فرم) */
+export function toastSupportError(error: unknown, fallback = "عملیات ناموفق بود") {
+  appToast.error(error instanceof Error && error.message ? error.message : fallback);
+}
+
+/** پیام موفقیت عملیات پشتیبانی */
+export function toastSupportSuccess(message: string) {
+  appToast.success(message);
+}
+
 /**
  * چرخه عمر «پیوست آماده ارسال» در فرم پاسخ پشتیبانی:
  * - انتخاب فایل جدید وقتی پیوست قبلی هنوز ارسال نشده، بی‌صدا آن را دور نمی‌ریزد
@@ -116,7 +127,7 @@ export function useSupportAttachment() {
         if (current()) {
           // پیوست قبلی از دست نرود؛ فقط آپلود ناموفق جدید دور ریخته می‌شود
           setAttachment(previous);
-          window.alert((err as Error).message);
+          toastSupportError(err, "آپلود پیوست انجام نشد");
         }
       } finally {
         if (current()) setUploading(false);

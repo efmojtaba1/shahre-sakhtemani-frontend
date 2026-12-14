@@ -11,6 +11,8 @@ import {
   type SupportEntry,
 } from "./SupportChatLayout";
 import {
+  toastSupportError,
+  toastSupportSuccess,
   useSupportAttachment,
   useSupportTickets,
   useTicketMessages,
@@ -110,15 +112,17 @@ export function SupportTicketsTab() {
       );
       return { prev };
     },
-    onError: (_e, _v, ctx) => {
+    onError: (e, _v, ctx) => {
       // اگر ارسال ناموفق بود، وضعیت قبلی برگردد
       if (ctx?.prev) qc.setQueryData(["admin-support-tickets"], ctx.prev);
+      toastSupportError(e, "ارسال پیام ناموفق بود");
     },
     onSuccess: () => {
       setText("");
       clearAttachment();
       qc.invalidateQueries({ queryKey: ["admin-ticket-messages", sel?.id] });
       qc.invalidateQueries({ queryKey: ["admin-support-tickets"] });
+      toastSupportSuccess("پیام ارسال شد.");
     },
   });
 
@@ -135,7 +139,9 @@ export function SupportTicketsTab() {
       setText("");
       setEditing(null);
       qc.invalidateQueries({ queryKey: ["admin-ticket-messages", sel?.id] });
+      toastSupportSuccess("ویرایش پیام ذخیره شد.");
     },
+    onError: (e) => toastSupportError(e, "ویرایش پیام ناموفق بود"),
   });
 
   const removeMessage = useMutation({
@@ -149,7 +155,9 @@ export function SupportTicketsTab() {
         setText("");
       }
       qc.invalidateQueries({ queryKey: ["admin-ticket-messages", sel?.id] });
+      toastSupportSuccess("پیام حذف شد.");
     },
+    onError: (e) => toastSupportError(e, "حذف پیام ناموفق بود"),
   });
 
   const priorityKey =
@@ -232,7 +240,6 @@ export function SupportTicketsTab() {
               progress: uploadProgress,
               // تا وقتی پیام واقعاً ارسال نشده، تیک «ارسال‌شده» نشان داده نمی‌شود
               status: uploading ? undefined : send.isError ? "failed" : "ready",
-              error: send.isError ? ((send.error as Error)?.message ?? null) : null,
             }
           : null
       }
@@ -249,9 +256,6 @@ export function SupportTicketsTab() {
           send.mutate();
         },
         pending: send.isPending || saveEdit.isPending,
-        error: (send.error ?? saveEdit.error ?? removeMessage.error)
-          ? ((send.error ?? saveEdit.error ?? removeMessage.error) as Error).message
-          : null,
         placeholder: editing ? "متن پیام را ویرایش کنید…" : "پاسخ به تیکت…",
         uploading,
         hasAttachment: attachment != null,

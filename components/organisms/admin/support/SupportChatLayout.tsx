@@ -7,6 +7,7 @@ import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadSta
 import { useRtlTextField } from "@/hooks/use-rtl-text-field";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { toPersianDigits } from "@/lib/i18n/format";
+import { appToast } from "@/lib/toast";
 
 export interface SupportEntry {
   key: string;
@@ -453,6 +454,11 @@ export function SupportChatLayout({
   const [menu, setMenu] = useState<{ key: string; bubble: SupportBubble; x: number; y: number } | null>(null);
   const pressTimer = useRef<number | null>(null);
   const pressStart = useRef<{ x: number; y: number } | null>(null);
+
+  // خطای دریافت گفتگو یک‌بار به‌صورت toast اعلام شود (متن حالت خالی هم می‌ماند)
+  useEffect(() => {
+    if (threadError) appToast.error("دریافت پیام‌ها ناموفق بود.");
+  }, [threadError]);
 
   const cancelPress = useCallback(() => {
     if (pressTimer.current != null) {

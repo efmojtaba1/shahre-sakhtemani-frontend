@@ -9,6 +9,8 @@ import {
   type SupportEntry,
 } from "./SupportChatLayout";
 import {
+  toastSupportError,
+  toastSupportSuccess,
   useContactMessage,
   useSupportAttachment,
   useSupportContactMessages,
@@ -92,7 +94,9 @@ export function SupportContactTab() {
       clearAttachment();
       qc.invalidateQueries({ queryKey: ["admin-contact-message", sel?.id] });
       qc.invalidateQueries({ queryKey: ["admin-contact-messages"] });
+      toastSupportSuccess("پاسخ ارسال شد.");
     },
+    onError: (e) => toastSupportError(e, "ارسال پیام ناموفق بود"),
   });
 
   /** ویرایش متن پیام کاربر یا پاسخ ادمین */
@@ -117,7 +121,9 @@ export function SupportContactTab() {
       setEditing(null);
       qc.invalidateQueries({ queryKey: ["admin-contact-message", sel?.id] });
       qc.invalidateQueries({ queryKey: ["admin-contact-messages"] });
+      toastSupportSuccess("ویرایش پیام ذخیره شد.");
     },
+    onError: (e) => toastSupportError(e, "ویرایش پیام ناموفق بود"),
   });
 
   const removeMessage = useMutation({
@@ -136,7 +142,9 @@ export function SupportContactTab() {
       }
       qc.invalidateQueries({ queryKey: ["admin-contact-message", sel?.id] });
       qc.invalidateQueries({ queryKey: ["admin-contact-messages"] });
+      toastSupportSuccess("پیام حذف شد.");
     },
+    onError: (e) => toastSupportError(e, "حذف پیام ناموفق بود"),
   });
 
   return (
@@ -182,7 +190,6 @@ export function SupportContactTab() {
               progress: uploadProgress,
               // تا وقتی پیام واقعاً ارسال نشده، تیک «ارسال‌شده» نشان داده نمی‌شود
               status: uploading ? undefined : send.isError ? "failed" : "ready",
-              error: send.isError ? ((send.error as Error)?.message ?? null) : null,
             }
           : null
       }
@@ -199,9 +206,6 @@ export function SupportContactTab() {
           send.mutate();
         },
         pending: send.isPending || saveEdit.isPending,
-        error: (send.error ?? saveEdit.error ?? removeMessage.error)
-          ? ((send.error ?? saveEdit.error ?? removeMessage.error) as Error).message
-          : null,
         placeholder: editing
           ? editing.target === "reply"
             ? "متن پاسخ را ویرایش کنید…"

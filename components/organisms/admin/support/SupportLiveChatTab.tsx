@@ -14,6 +14,8 @@ import {
   type SupportEntry,
 } from "./SupportChatLayout";
 import {
+  toastSupportError,
+  toastSupportSuccess,
   useChatEntries,
   useSupportAttachment,
   type SiteConversation,
@@ -174,7 +176,9 @@ export function SupportLiveChatTab() {
       setText("");
       clearAttachment();
       refreshThreads();
+      toastSupportSuccess("پیام ارسال شد.");
     },
+    onError: (e) => toastSupportError(e, "ارسال پیام ناموفق بود"),
   });
 
   /** ذخیره ویرایش متن پیام (هم پیام کاربر و هم پاسخ ادمین) */
@@ -193,7 +197,9 @@ export function SupportLiveChatTab() {
       setText("");
       setEditing(null);
       refreshThreads();
+      toastSupportSuccess("ویرایش پیام ذخیره شد.");
     },
+    onError: (e) => toastSupportError(e, "ویرایش پیام ناموفق بود"),
   });
 
   const removeMessage = useMutation({
@@ -211,7 +217,9 @@ export function SupportLiveChatTab() {
         setText("");
       }
       refreshThreads();
+      toastSupportSuccess("پیام حذف شد.");
     },
+    onError: (e) => toastSupportError(e, "حذف پیام ناموفق بود"),
   });
 
   const submit = () => {
@@ -243,8 +251,6 @@ export function SupportLiveChatTab() {
     }
   };
 
-  const actionError = (send.error ?? saveEdit.error ?? removeMessage.error) as Error | null;
-
   return (
     <SupportChatLayout
       entries={entries}
@@ -274,7 +280,6 @@ export function SupportLiveChatTab() {
               progress: uploadProgress,
               // تا وقتی پیام واقعاً ارسال نشده، تیک «ارسال‌شده» نشان داده نمی‌شود
               status: uploading ? undefined : send.isError ? "failed" : "ready",
-              error: send.isError ? ((send.error as Error)?.message ?? null) : null,
             }
           : null
       }
@@ -284,7 +289,6 @@ export function SupportLiveChatTab() {
         onChange: setText,
         onSubmit: () => (editing ? saveEdit.mutate() : submit()),
         pending: send.isPending || saveEdit.isPending,
-        error: actionError ? actionError.message : null,
         uploading,
         hasAttachment: attachment != null,
         onPickFile: editing ? undefined : pickFile,
