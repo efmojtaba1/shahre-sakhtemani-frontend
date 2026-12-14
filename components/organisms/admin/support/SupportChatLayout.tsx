@@ -98,11 +98,6 @@ const timeOf = (iso?: string | null) =>
     ? new Date(iso).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })
     : "";
 
-/** فایل‌ها روی دامنه API ذخیره می‌شوند؛ مسیر نسبی باید به همان دامنه بچسبد */
-const API_ORIGIN = (
-  process.env.NEXT_PUBLIC_API_DIRECT_URL ?? "https://api.shahrsakhtemani.ir/api"
-).replace(/\/api\/?$/, "");
-
 /** آیکون وضعیت پیام: یک تیک ارسال، دو تیک خوانده‌شدن */
 function StatusTick({ status, error }: { status?: string; error?: string | null }) {
   if (!status) return null;
@@ -183,9 +178,10 @@ const mediaKind = (mime?: string | null, name?: string | null): "image" | "video
 };
 
 const attachmentUrl = (a?: SupportAttachmentMeta | null) =>
-  // فایل‌های ذخیره‌شده همیشه از دامنه API سرو می‌شوند؛ url سرور (APP_URL) ممکن است
-  // http یا اشتباه باشد و در صفحه https بلاک شود. برای پیش‌نمایش محلی path ندارد.
-  a?.path ? `${API_ORIGIN}/uploads/${a.path}` : (a?.url ?? null);
+  // فایل‌های ذخیره‌شده از مسیر هم‌مبدأ /uploads سرو می‌شوند (پروکسی next.config به
+  // route عمومی API)؛ url سرور (APP_URL) ممکن است http یا اشتباه باشد و در صفحه
+  // https بلاک شود. برای پیش‌نمایش محلی path ندارد و blob url استفاده می‌شود.
+  a?.path ? `/uploads/${a.path}` : (a?.url ?? null);
 
 interface SupportComposerProps {
   value: string;
