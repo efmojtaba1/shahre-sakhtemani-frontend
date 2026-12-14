@@ -191,24 +191,23 @@ export function AdminMessagingChannelsPanel({
       const fullRowCount = Math.max(1, Math.floor((bodyHeight + gap) / (natural + gap)));
       let visibleRowCount = Math.min(cards.length, fullRowCount);
 
-      // اگر کارت بعدی فقط ذره‌ای بیرون می‌زند، به‌جای بریده‌شدنش ارتفاع کارت‌ها
-      // کمی کم می‌شود تا همه کامل دیده شوند. سقف این کاهش ۱۰٪ ارتفاع هر کارت
-      // است که بین همهٔ کارت‌ها پخش می‌شود (داخل پدینگ گم می‌شود و حس نمی‌شود).
-      const MAX_SHRINK_RATIO = 0.1;
+      // سقف ارتفاع کارت و سقف بیرون‌زدگی قابل‌تحمل: ۵٪ ارتفاع طبیعی کارت.
+      // اگر کارت بعدی حداکثر این‌قدر بیرون بزند، به‌جای بریده‌شدنش همان
+      // بیرون‌زدگی بین همهٔ کارت‌ها تقسیم می‌شود (هر کارت ذره‌ای کوتاه‌تر،
+      // داخل پدینگ گم می‌شود) تا تعداد کارت‌های فرم کامل دیده شود.
+      const MAX_CARD_RATIO = 0.05;
       if (visibleRowCount < cards.length) {
         const nextCount = visibleRowCount + 1;
         const needed = nextCount * natural + (nextCount - 1) * gap;
         const overflow = needed - bodyHeight;
-        if (overflow > 0 && overflow <= nextCount * natural * MAX_SHRINK_RATIO) {
+        if (overflow > 0 && overflow <= natural * MAX_CARD_RATIO) {
           visibleRowCount = nextCount;
         }
       }
 
-      // سقف ارتفاع کارت: پر کردن فضای خالی نباید کارت را بیش از ۵٪ از ارتفاع
-      // طبیعی‌اش بزرگ کند (مثلاً وقتی فقط یک کارت در فیلد بلند جا می‌شود).
-      const MAX_CARD_RATIO = 1.05;
+      // ماکزیمم ارتفاع کارت: حداکثر ۵٪ بیشتر از ارتفاع طبیعی
       const fill = (bodyHeight - gap * (visibleRowCount - 1)) / visibleRowCount;
-      const snapped = Math.min(fill, natural * MAX_CARD_RATIO);
+      const snapped = Math.min(fill, natural * (1 + MAX_CARD_RATIO));
 
       // همهٔ کارت‌ها جا می‌شوند: ارتفاع طبیعی حفظ می‌شود (کشیدن کارت بلند بدقواره است)
       if (!needsScroll) return set();
