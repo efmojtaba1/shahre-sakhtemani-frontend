@@ -204,9 +204,9 @@ export function AdminMessagingChannelsPanel({
         }
       }
 
-      // سقف ارتفاع کارت: پر کردن فضای خالی نباید کارت را بیش از ۱۰٪ از ارتفاع
+      // سقف ارتفاع کارت: پر کردن فضای خالی نباید کارت را بیش از ۵٪ از ارتفاع
       // طبیعی‌اش بزرگ کند (مثلاً وقتی فقط یک کارت در فیلد بلند جا می‌شود).
-      const MAX_CARD_RATIO = 1.1;
+      const MAX_CARD_RATIO = 1.05;
       const fill = (bodyHeight - gap * (visibleRowCount - 1)) / visibleRowCount;
       const snapped = Math.min(fill, natural * MAX_CARD_RATIO);
 
