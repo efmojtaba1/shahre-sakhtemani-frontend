@@ -10,6 +10,7 @@ import {
   useUpdateAdminBanner,
   type AdminBannerFormValues,
 } from "@/hooks/queries/use-admin-banners";
+import { mutationErrorMessage } from "@/lib/query/mutation-error";
 import { appToast } from "@/lib/toast";
 
 /** فرم ویرایش بنر موجود */
@@ -28,7 +29,15 @@ export function AdminBannerEditPanel() {
         appToast.success("بنر با موفقیت ذخیره شد.");
         router.push("/admin/banners");
       },
-      onError: (e) => setServerError(e.message),
+      onError: (e) => {
+        const message = mutationErrorMessage(
+          e,
+          "خطا در ذخیره بنر",
+          "درخواست ذخیره بنر طول کشید؛ دوباره تلاش کنید"
+        );
+        setServerError(message);
+        appToast.error(message);
+      },
     });
   };
 

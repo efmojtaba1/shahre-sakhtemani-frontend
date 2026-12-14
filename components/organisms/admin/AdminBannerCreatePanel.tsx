@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AdminBannerForm } from "@/components/organisms/admin/AdminBannerForm";
 import { ADMIN_PRODUCT_PAGE_STACK_CLASS } from "@/components/organisms/admin/product-form/form-classes";
 import { useCreateAdminBanner, type AdminBannerFormValues } from "@/hooks/queries/use-admin-banners";
+import { mutationErrorMessage } from "@/lib/query/mutation-error";
 import { appToast } from "@/lib/toast";
 
 /** فرم ایجاد بنر جدید */
@@ -20,7 +21,15 @@ export function AdminBannerCreatePanel() {
         appToast.success("بنر با موفقیت ایجاد شد.");
         router.push("/admin/banners");
       },
-      onError: (e) => setServerError(e.message),
+      onError: (e) => {
+        const message = mutationErrorMessage(
+          e,
+          "خطا در ایجاد بنر",
+          "درخواست ایجاد بنر طول کشید؛ دوباره تلاش کنید"
+        );
+        setServerError(message);
+        appToast.error(message);
+      },
     });
   };
 
