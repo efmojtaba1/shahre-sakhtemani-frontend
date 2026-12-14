@@ -158,8 +158,8 @@ export function AdminMessagingChannelsPanel({
    * تعداد صحیح کارتی که در فیلد جا می‌شود شمرده می‌شود و ارتفاع موجود بدون
    * باقی‌مانده بین همان‌ها پخش می‌شود؛ در نتیجه لبهٔ پایینی آخرین کارت به اندازهٔ
    * پدینگ فیلد از بوردر پایین فاصله دارد و کارت بعدی نیمه‌بریده در لبه دیده
-   * نمی‌شود. کش بیش از ۱۵٪ فقط وقتی اعمال می‌شود که اسکرولی لازم نباشد
-   * (مانیتور بزرگ/تمام‌صفحه).
+   * نمی‌شود. برخلاف جدول‌ها، وقتی همهٔ کارت‌ها جا می‌شوند کشیده نمی‌شوند؛ کارت
+   * بلند است و پر کردن فضای خالی با کشیدنش بزرگ و بدقواره دیده می‌شود.
    */
   useEffect(() => {
     const el = listRef.current;
@@ -189,8 +189,8 @@ export function AdminMessagingChannelsPanel({
       const visibleRowCount = Math.min(cards.length, fullRowCount);
       const snapped = (bodyHeight - gap * (visibleRowCount - 1)) / visibleRowCount;
 
-      // کارت‌ها کم‌اند و کشیدن برای پر کردن بدنه بیش از ۱۵٪ بزرگ‌شان می‌کند
-      if (!needsScroll && snapped > natural * 1.15) return set();
+      // همهٔ کارت‌ها جا می‌شوند: ارتفاع طبیعی حفظ می‌شود (کشیدن کارت بلند بدقواره است)
+      if (!needsScroll) return set();
       set(`${Math.round(snapped * 100) / 100}px`);
     };
     apply();
