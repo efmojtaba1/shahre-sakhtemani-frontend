@@ -191,14 +191,17 @@ export function AdminMessagingChannelsPanel({
       const fullRowCount = Math.max(1, Math.floor((bodyHeight + gap) / (natural + gap)));
       let visibleRowCount = Math.min(cards.length, fullRowCount);
 
-      // اگر کارت بعدی فقط ذره‌ای بیرون می‌زند، به‌جای بریده‌شدنش چند پیکسل از
-      // ارتفاع کارت‌ها کم می‌شود تا همه کامل دیده شوند؛ این کاهش ناچیز (بین
-      // پدینگ) حس نمی‌شود ولی بیرون‌زدگی لبه را از بین می‌برد.
-      const SHRINK_TOLERANCE_PX = 6;
+      // اگر کارت بعدی فقط ذره‌ای بیرون می‌زند، به‌جای بریده‌شدنش ارتفاع کارت‌ها
+      // کمی کم می‌شود تا همه کامل دیده شوند. سقف این کاهش ۵٪ ارتفاع هر کارت
+      // است که بین همهٔ کارت‌ها پخش می‌شود (داخل پدینگ گم می‌شود و حس نمی‌شود).
+      const MAX_SHRINK_RATIO = 0.05;
       if (visibleRowCount < cards.length) {
         const nextCount = visibleRowCount + 1;
         const needed = nextCount * natural + (nextCount - 1) * gap;
-        if (needed - bodyHeight <= SHRINK_TOLERANCE_PX) visibleRowCount = nextCount;
+        const overflow = needed - bodyHeight;
+        if (overflow > 0 && overflow <= nextCount * natural * MAX_SHRINK_RATIO) {
+          visibleRowCount = nextCount;
+        }
       }
 
       const snapped = (bodyHeight - gap * (visibleRowCount - 1)) / visibleRowCount;
