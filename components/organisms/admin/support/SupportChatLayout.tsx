@@ -192,11 +192,11 @@ function SupportComposer({
                 onSubmit();
               }
             }}
-            className={`max-h-28 min-h-10 w-full resize-none rounded-xl bg-field px-3 py-2.5 text-sm text-ink outline-none ${hasAttach ? "pb-9" : ""} ${rtlClass}`}
+            className={`max-h-28 min-h-10 w-full resize-none rounded-xl bg-field px-3 py-2.5 text-sm text-ink outline-none ${hasAttach ? "pe-[72px]" : ""} ${rtlClass}`}
             {...rtlListenerProps}
           />
           {hasAttach && (
-            <div className="absolute bottom-1.5 left-2 flex items-center gap-1">
+            <div className="absolute top-1/2 left-2 flex -translate-y-1/2 items-center gap-1">
               <input
                 ref={fileRef}
                 type="file"
