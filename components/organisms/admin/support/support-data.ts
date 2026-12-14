@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { formatErrorMessage } from "@/lib/format-error-message";
 import { backendUrlFor, queryFetch } from "@/lib/query/fetcher";
@@ -71,6 +71,61 @@ export async function uploadSupportFile(
     URL.revokeObjectURL(localUrl);
     setProgress(null);
   }
+}
+
+/**
+ * چرخه عمر «پیوست آماده ارسال» در فرم پاسخ پشتیبانی:
+ * - انتخاب فایل جدید وقتی پیوست قبلی هنوز ارسال نشده، بی‌صدا آن را دور نمی‌ریزد
+ *   (تأیید می‌گیرد) و اگر آپلود جدید شکست بخورد، پیوست قبلی برمی‌گردد.
+ * - با عوض شدن گفتگو (clear) نتیجه آپلودِ در جریان دیگر روی گفتگوی تازه نمی‌نشیند.
+ */
+export function useSupportAttachment() {
+  const [attachment, setAttachment] = useState<SupportAttachmentMeta | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  // شناسه نسل آپلود: هر بار clear یا آپلود تازه زیاد می‌شود و نتیجه‌های کهنه نادیده می‌مانند
+  const generation = useRef(0);
+
+  const clear = useCallback(() => {
+    generation.current += 1;
+    setAttachment(null);
+    setProgress(null);
+    setUploading(false);
+  }, []);
+
+  const pick = useCallback(
+    async (file: File) => {
+      if (attachment && !window.confirm("یک پیوست هنوز ارسال نشده است؛ جایگزین شود؟")) {
+        return;
+      }
+      const previous = attachment;
+      const mine = ++generation.current;
+      const current = () => mine === generation.current;
+      setUploading(true);
+      try {
+        await uploadSupportFile(
+          file,
+          (next) => {
+            if (current()) setAttachment(next);
+          },
+          (percent) => {
+            if (current()) setProgress(percent);
+          }
+        );
+      } catch (err) {
+        if (current()) {
+          // پیوست قبلی از دست نرود؛ فقط آپلود ناموفق جدید دور ریخته می‌شود
+          setAttachment(previous);
+          window.alert((err as Error).message);
+        }
+      } finally {
+        if (current()) setUploading(false);
+      }
+    },
+    [attachment]
+  );
+
+  return { attachment, uploading, progress, pick, clear };
 }
 
 export interface ChatUser {

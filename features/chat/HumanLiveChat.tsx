@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { api, isAuthed } from "@/lib/api/client";
+import { API_BASE_URL, api, isAuthed } from "@/lib/api/client";
 import { isSupportHiddenOn } from "@/lib/supportVisibility";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +21,16 @@ interface ChatMsg {
 }
 
 const STORE_PHONE = "09198808798";
+
+/** همان انواع فایلی که سرور پشتیبانی می‌پذیرد (هم‌خوان با accept در پنل ادمین) */
+const FILE_ACCEPT =
+  "image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.7z,.txt,.csv,.json";
+
+interface PendingAttachment {
+  path: string;
+  name: string;
+  mime: string;
+}
 
 /** مقایسهٔ سبک دو فهرست پیام — برای جلوگیری از رندر/اسکرول بی‌مورد در پول */
 const sameMsgs = (a: ChatMsg[], b: ChatMsg[]) =>
@@ -54,6 +64,11 @@ export function HumanLiveChat() {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // فایل انتخاب‌شده تا لحظه ارسال؛ بعد از ارسال پاک می‌شود تا به پیام بعدی نچسبد
+  const [attachment, setAttachment] = useState<PendingAttachment | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const msgsRef = useRef<HTMLDivElement>(null);
   const [authed, setAuthed] = useState(false);
 
@@ -154,15 +169,79 @@ export function HumanLiveChat() {
     };
   }, [open, authed, fetchHistory]);
 
+  /** آپلود فایل با XHR تا درصد پیشرفت هم نمایش داده شود */
+  const pickFile = (file: File) => {
+    setError(null);
+    setUploading(true);
+    setProgress(0);
+    const form = new FormData();
+    form.append("file", file);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE_URL}/user/chat/attachments`);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.timeout = 120_000;
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) setProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      try {
+        const payload = JSON.parse(xhr.responseText || "{}") as {
+          data?: PendingAttachment;
+          message?: string;
+        };
+        if (xhr.status >= 200 && xhr.status < 300 && payload.data) {
+          setAttachment({
+            path: payload.data.path,
+            name: payload.data.name || file.name,
+            mime: payload.data.mime || file.type || "application/octet-stream",
+          });
+        } else {
+          setError(payload.message ?? "آپلود فایل انجام نشد");
+        }
+      } catch {
+        setError("آپلود فایل انجام نشد");
+      } finally {
+        setUploading(false);
+        setProgress(null);
+      }
+    };
+    xhr.onerror = () => {
+      setError("خطا در ارتباط با سرور");
+      setUploading(false);
+      setProgress(null);
+    };
+    xhr.ontimeout = () => {
+      setError("زمان آپلود فایل تمام شد");
+      setUploading(false);
+      setProgress(null);
+    };
+    xhr.send(form);
+  };
+
   const send = async () => {
-    if (!text.trim()) return;
+    const body = text.trim();
+    if ((!body && !attachment) || uploading) return;
     setSending(true);
     setError(null);
     try {
-      const res = await api.post("/user/chat", { body: text.trim() });
-      const saved: ChatMsg = res.data?.data ?? { id: Date.now(), sender_role: "user" as const, body: text, created_at: new Date().toISOString() };
+      const res = await api.post("/user/chat", {
+        body,
+        ...(attachment ? { attachment } : {}),
+      });
+      const saved: ChatMsg = res.data?.data ?? {
+        id: Date.now(),
+        sender_role: "user" as const,
+        body,
+        created_at: new Date().toISOString(),
+        attachment_path: attachment?.path ?? null,
+        attachment_name: attachment?.name ?? null,
+        attachment_mime: attachment?.mime ?? null,
+      };
       setMsgs((prev) => [...prev, saved]);
       setText("");
+      // پیوست ارسال‌شده نباید با پیام بعدی دوباره برود (مثل کپشن ناخواسته روی عکس قبلی)
+      setAttachment(null);
     } catch {
       setError("ارسال نشد — دوباره تلاش کنید");
     } finally {
@@ -346,7 +425,45 @@ export function HumanLiveChat() {
 
           {/* input */}
           {authed && (
-            <div className="flex gap-2 border-t border-border-subtle p-3">
+            <div className="border-t border-border-subtle p-3">
+              {attachment && (
+                <div className="mb-2 flex items-center gap-2 rounded-xl bg-field px-3 py-1.5 text-xs text-ink">
+                  <span className="truncate">📎 {attachment.name}</span>
+                  <button
+                    onClick={() => setAttachment(null)}
+                    aria-label="حذف پیوست"
+                    className="ml-auto text-ink-faint hover:text-danger"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+              <div className="flex gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={FILE_ACCEPT}
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = ""; // انتخاب دوباره همان فایل هم رویداد بدهد
+                  if (file) pickFile(file);
+                }}
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading || sending}
+                aria-label="پیوست فایل"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-field text-ink-secondary disabled:opacity-50"
+              >
+                {uploading ? (
+                  <span className="text-[10px]">{progress ?? 0}٪</span>
+                ) : (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
+                  </svg>
+                )}
+              </button>
               <input
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -356,7 +473,7 @@ export function HumanLiveChat() {
               />
               <button
                 onClick={send}
-                disabled={sending || !text.trim()}
+                disabled={sending || uploading || (!text.trim() && !attachment)}
                 aria-label="ارسال"
                 className="flex size-11 items-center justify-center rounded-full bg-brand text-white disabled:opacity-50"
               >
@@ -364,6 +481,7 @@ export function HumanLiveChat() {
                   <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
                 </svg>
               </button>
+              </div>
             </div>
           )}
           {error && <p className="px-4 pb-2 text-xs text-danger">{error}</p>}

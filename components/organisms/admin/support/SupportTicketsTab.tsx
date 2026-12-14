@@ -7,12 +7,11 @@ import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   SupportChatLayout,
-  type SupportAttachmentMeta,
   type SupportBubble,
   type SupportEntry,
 } from "./SupportChatLayout";
 import {
-  uploadSupportFile,
+  useSupportAttachment,
   useSupportTickets,
   useTicketMessages,
   type AdminTicket,
@@ -30,9 +29,13 @@ export function SupportTicketsTab() {
   const [pinnedSel, setPinnedSel] = useState<SupportEntry | null>(null);
   const [text, setText] = useState("");
   // پیوست آماده ارسال و پیام در حال ویرایش
-  const [attachment, setAttachment] = useState<SupportAttachmentMeta | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const {
+    attachment,
+    uploading,
+    progress: uploadProgress,
+    pick: pickFile,
+    clear: clearAttachment,
+  } = useSupportAttachment();
   const [editing, setEditing] = useState<SupportBubble | null>(null);
   // هیچ اولویتی به‌صورت پیش‌فرض انتخاب نیست؛ هر دکمه مستقل انتخاب/لغو می‌شود
   const [priorityFilters, setPriorityFilters] = useState<Set<string>>(new Set());
@@ -113,7 +116,7 @@ export function SupportTicketsTab() {
     },
     onSuccess: () => {
       setText("");
-      setAttachment(null);
+      clearAttachment();
       qc.invalidateQueries({ queryKey: ["admin-ticket-messages", sel?.id] });
       qc.invalidateQueries({ queryKey: ["admin-support-tickets"] });
     },
@@ -148,17 +151,6 @@ export function SupportTicketsTab() {
       qc.invalidateQueries({ queryKey: ["admin-ticket-messages", sel?.id] });
     },
   });
-
-  const pickFile = async (file: File) => {
-    setUploading(true);
-    try {
-      await uploadSupportFile(file, setAttachment, setUploadProgress);
-    } catch (err) {
-      window.alert((err as Error).message);
-    } finally {
-      setUploading(false);
-    }
-  };
 
   const priorityKey =
     ticket?.priority === "high"
@@ -205,6 +197,10 @@ export function SupportTicketsTab() {
       onSelect={(e) => {
         setSelectedKey(e.key);
         setPinnedSel(e);
+        // پیوست/ویرایشِ گفتگوی قبلی به گفتگوی تازه نچسبد و آپلود در جریان هم بی‌اثر شود
+        clearAttachment();
+        setText("");
+        setEditing(null);
       }}
       bubbles={bubbles}
       threadLoading={thread.isPending}
@@ -234,11 +230,13 @@ export function SupportTicketsTab() {
               attachment,
               uploading,
               progress: uploadProgress,
-              status: uploading ? undefined : "sent",
+              // تا وقتی پیام واقعاً ارسال نشده، تیک «ارسال‌شده» نشان داده نمی‌شود
+              status: uploading ? undefined : send.isError ? "failed" : "ready",
+              error: send.isError ? ((send.error as Error)?.message ?? null) : null,
             }
           : null
       }
-      onCancelPending={() => setAttachment(null)}
+      onCancelPending={() => clearAttachment()}
       composer={{
         value: text,
         onChange: setText,
@@ -267,7 +265,7 @@ export function SupportTicketsTab() {
       onEditBubble={(b) => {
         setEditing(b);
         setText(b.body);
-        setAttachment(null);
+        clearAttachment();
       }}
       onDeleteBubble={(b) => removeMessage.mutate(b)}
     />

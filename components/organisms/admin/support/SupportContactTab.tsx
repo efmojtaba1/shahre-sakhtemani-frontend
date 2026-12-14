@@ -5,13 +5,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryFetch } from "@/lib/query/fetcher";
 import {
   SupportChatLayout,
-  type SupportAttachmentMeta,
   type SupportBubble,
   type SupportEntry,
 } from "./SupportChatLayout";
 import {
-  uploadSupportFile,
   useContactMessage,
+  useSupportAttachment,
   useSupportContactMessages,
   type ContactMsg,
 } from "./support-data";
@@ -26,9 +25,13 @@ export function SupportContactTab() {
   const [pinnedSel, setPinnedSel] = useState<SupportEntry | null>(null);
   const [reply, setReply] = useState("");
   // پیوست آماده ارسال و پیام در حال ویرایش (پیام کاربر یا پاسخ ادمین)
-  const [attachment, setAttachment] = useState<SupportAttachmentMeta | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const {
+    attachment,
+    uploading,
+    progress: uploadProgress,
+    pick: pickFile,
+    clear: clearAttachment,
+  } = useSupportAttachment();
   const [editing, setEditing] = useState<{ bubble: SupportBubble; target: "reply" | "message" } | null>(
     null
   );
@@ -86,7 +89,7 @@ export function SupportContactTab() {
     },
     onSuccess: () => {
       setReply("");
-      setAttachment(null);
+      clearAttachment();
       qc.invalidateQueries({ queryKey: ["admin-contact-message", sel?.id] });
       qc.invalidateQueries({ queryKey: ["admin-contact-messages"] });
     },
@@ -136,17 +139,6 @@ export function SupportContactTab() {
     },
   });
 
-  const pickFile = async (file: File) => {
-    setUploading(true);
-    try {
-      await uploadSupportFile(file, setAttachment, setUploadProgress);
-    } catch (err) {
-      window.alert((err as Error).message);
-    } finally {
-      setUploading(false);
-    }
-  };
-
   return (
     <SupportChatLayout
       entries={entries}
@@ -156,6 +148,10 @@ export function SupportContactTab() {
       onSelect={(e) => {
         setSelectedKey(e.key);
         setPinnedSel(e);
+        // پیوست/ویرایشِ گفتگوی قبلی به گفتگوی تازه نچسبد و آپلود در جریان هم بی‌اثر شود
+        clearAttachment();
+        setReply("");
+        setEditing(null);
       }}
       bubbles={bubbles}
       threadLoading={detail.isPending}
@@ -184,11 +180,13 @@ export function SupportContactTab() {
               attachment,
               uploading,
               progress: uploadProgress,
-              status: uploading ? undefined : "sent",
+              // تا وقتی پیام واقعاً ارسال نشده، تیک «ارسال‌شده» نشان داده نمی‌شود
+              status: uploading ? undefined : send.isError ? "failed" : "ready",
+              error: send.isError ? ((send.error as Error)?.message ?? null) : null,
             }
           : null
       }
-      onCancelPending={() => setAttachment(null)}
+      onCancelPending={() => clearAttachment()}
       composer={{
         value: reply,
         onChange: setReply,
@@ -221,7 +219,7 @@ export function SupportContactTab() {
       onEditBubble={(b) => {
         setEditing({ bubble: b, target: b.key.endsWith("-reply") ? "reply" : "message" });
         setReply(b.body);
-        setAttachment(null);
+        clearAttachment();
       }}
       onDeleteBubble={(b) => removeMessage.mutate(b)}
     />

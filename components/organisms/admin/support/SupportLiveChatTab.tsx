@@ -10,13 +10,12 @@ import {
 } from "@/lib/api/messaging";
 import {
   SupportChatLayout,
-  type SupportAttachmentMeta,
   type SupportBubble,
   type SupportEntry,
 } from "./SupportChatLayout";
 import {
-  uploadSupportFile,
   useChatEntries,
+  useSupportAttachment,
   type SiteConversation,
 } from "./support-data";
 
@@ -45,9 +44,13 @@ export function SupportLiveChatTab() {
   const [pinnedSel, setPinnedSel] = useState<SupportEntry | null>(null);
   const [text, setText] = useState("");
   // پیوست آماده ارسال و پیام در حال ویرایش
-  const [attachment, setAttachment] = useState<SupportAttachmentMeta | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const {
+    attachment,
+    uploading,
+    progress: uploadProgress,
+    pick: pickFile,
+    clear: clearAttachment,
+  } = useSupportAttachment();
   const [editing, setEditing] = useState<SupportBubble | null>(null);
 
   const selected = entries.find((e) => e.key === selectedKey) ?? null;
@@ -93,7 +96,8 @@ export function SupportLiveChatTab() {
     }
     const msgs: MessagingMessage[] = msgThread.data?.data.messages ?? [];
     return msgs.map((m) => {
-      const first = (m.attachments ?? [])[0] as Record<string, unknown> | undefined;
+      const all = (m.attachments ?? []) as Record<string, unknown>[];
+      const first = all[0];
       return {
         key: `m-${m.id}`,
         id: m.id,
@@ -111,6 +115,14 @@ export function SupportLiveChatTab() {
               type: (first.type as string) ?? null,
             }
           : null,
+        // بقیه پیوست‌ها هم نمایش داده شوند، نه فقط اولی
+        attachments: all.slice(1).map((a) => ({
+          path: (a.path as string) ?? null,
+          url: (a.url as string) ?? null,
+          name: (a.name as string) ?? null,
+          mime: (a.mime as string) ?? null,
+          type: (a.type as string) ?? null,
+        })),
       };
     });
   }, [sel, siteThread.data, msgThread.data]);
@@ -160,7 +172,7 @@ export function SupportLiveChatTab() {
     },
     onSuccess: () => {
       setText("");
-      setAttachment(null);
+      clearAttachment();
       refreshThreads();
     },
   });
@@ -201,17 +213,6 @@ export function SupportLiveChatTab() {
       refreshThreads();
     },
   });
-
-  const pickFile = async (file: File) => {
-    setUploading(true);
-    try {
-      await uploadSupportFile(file, setAttachment, setUploadProgress);
-    } catch (err) {
-      window.alert((err as Error).message);
-    } finally {
-      setUploading(false);
-    }
-  };
 
   const submit = () => {
     if (!sel || send.isPending || uploading) return;
@@ -254,6 +255,10 @@ export function SupportLiveChatTab() {
         setSelectedKey(e.key);
         setPinnedSel(e);
         clearUnread(e);
+        // پیوست/ویرایشِ گفتگوی قبلی به گفتگوی تازه نچسبد و آپلود در جریان هم بی‌اثر شود
+        clearAttachment();
+        setText("");
+        setEditing(null);
       }}
       bubbles={bubbles}
       threadLoading={threadLoading}
@@ -267,11 +272,13 @@ export function SupportLiveChatTab() {
               attachment,
               uploading,
               progress: uploadProgress,
-              status: uploading ? undefined : "sent",
+              // تا وقتی پیام واقعاً ارسال نشده، تیک «ارسال‌شده» نشان داده نمی‌شود
+              status: uploading ? undefined : send.isError ? "failed" : "ready",
+              error: send.isError ? ((send.error as Error)?.message ?? null) : null,
             }
           : null
       }
-      onCancelPending={() => setAttachment(null)}
+      onCancelPending={() => clearAttachment()}
       composer={{
         value: text,
         onChange: setText,
@@ -290,7 +297,7 @@ export function SupportLiveChatTab() {
       onEditBubble={(b) => {
         setEditing(b);
         setText(b.body);
-        setAttachment(null);
+        clearAttachment();
       }}
       onDeleteBubble={(b) => removeMessage.mutate(b)}
     />

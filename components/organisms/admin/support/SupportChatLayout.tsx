@@ -40,6 +40,8 @@ export interface SupportBubble {
   error?: string | null;
   edited?: boolean;
   attachment?: SupportAttachmentMeta | null;
+  /** پیوست‌های اضافی همان پیام (پیام‌رسان‌ها می‌توانند چند فایل بفرستند) */
+  attachments?: SupportAttachmentMeta[] | null;
   /** پیوست در حال آپلود (حباب موقت) */
   uploading?: boolean;
   /** درصد آپلود پیوست */
@@ -598,8 +600,10 @@ export function SupportChatLayout({
                   const mime = b.attachment?.mime ?? "";
                   const kind = mediaKind(mime, b.attachment?.name);
                   const isMedia = Boolean(url) && (kind === "image" || kind === "video");
+                  // پیوست‌های دوم به بعد؛ اولی همان attachment اصلی است
+                  const extraAttachments = b.attachments ?? [];
                   // عکس/ویدیو بدون متن: فقط خود رسانه، بدون قاب و پس‌زمینه
-                  const mediaOnly = isMedia && !b.body;
+                  const mediaOnly = isMedia && !b.body && extraAttachments.length === 0;
                   // فقط پیام خود فرستنده قابل ویرایش/حذف است، نه پیام دریافتی
                   const canAct =
                     b.out && b.id != null && (onEditBubble != null || onDeleteBubble != null);
@@ -700,6 +704,36 @@ export function SupportChatLayout({
                             )}
                           </div>
                         )}
+                        {extraAttachments.map((a, i) => {
+                          const extraUrl = attachmentUrl(a);
+                          if (!extraUrl) return null;
+                          const extraIsMedia =
+                            mediaKind(a.mime, a.name) === "image" ||
+                            mediaKind(a.mime, a.name) === "video";
+                          return (
+                            <div key={`${b.key}-extra-${i}`} className="mb-1">
+                              {extraIsMedia ? (
+                                <a href={extraUrl} target="_blank" rel="noreferrer">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={extraUrl}
+                                    alt={a.name ?? "پیوست"}
+                                    className="max-h-40 max-w-full rounded-lg"
+                                  />
+                                </a>
+                              ) : (
+                                <a
+                                  href={extraUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="flex items-center gap-1 rounded-lg bg-black/10 px-2 py-1 text-[11px] underline"
+                                >
+                                  📎 {a.name ?? "دانلود پیوست"}
+                                </a>
+                              )}
+                            </div>
+                          );
+                        })}
                         {b.body && <p className="whitespace-pre-line break-words">{b.body}</p>}
                         <span
                           className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
@@ -772,13 +806,21 @@ export function SupportChatLayout({
                             />
                           </span>
                         ) : (
-                          <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white">
-                            <SentCheckIcon className="h-3.5 w-3.5" />
+                          <span
+                            className={`absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-white ${
+                              pendingBubble.status === "failed" ? "bg-red-600/90" : "bg-black/45"
+                            }`}
+                          >
+                            {pendingBubble.status === "failed" ? "⚠ ارسال نشد" : "آماده ارسال"}
                           </span>
                         )}
                       </div>
                     ) : (
-                      <div className="flex max-w-[85%] items-center gap-2 rounded-2xl rounded-tl-sm bg-brand px-3 py-2 text-[11px] text-white sm:max-w-[70%]">
+                      <div
+                        className={`flex max-w-[85%] items-center gap-2 rounded-2xl rounded-tl-sm px-3 py-2 text-[11px] text-white sm:max-w-[70%] ${
+                          pendingBubble.status === "failed" ? "bg-red-600" : "bg-brand"
+                        }`}
+                      >
                         <span className="truncate">📎 {pendingBubble.attachment?.name ?? "پیوست"}</span>
                         {pendingBubble.uploading ? (
                           <CircleProgress
@@ -786,7 +828,9 @@ export function SupportChatLayout({
                             className="h-5 w-5 shrink-0"
                           />
                         ) : (
-                          <SentCheckIcon className="h-3.5 w-3.5 shrink-0" />
+                          <span className="shrink-0 text-[10px] text-white/85">
+                            {pendingBubble.status === "failed" ? "ارسال نشد" : "آماده ارسال"}
+                          </span>
                         )}
                       </div>
                     )}
