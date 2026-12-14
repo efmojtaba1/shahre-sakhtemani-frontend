@@ -364,7 +364,7 @@ export function AdminMessagingChannelsPanel({
                 type="button"
                 onClick={() => verify.mutate(c.id)}
                 disabled={verify.isPending}
-                className="rounded-lg bg-field px-2.5 py-1 text-[10px] text-ink-muted hover:text-ink disabled:opacity-50"
+                className="rounded-lg bg-field px-2.5 py-1 text-[10px] text-ink-muted hover:text-ink disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:text-white"
               >
                 تست اتصال
               </button>
@@ -382,7 +382,7 @@ export function AdminMessagingChannelsPanel({
             </div>
 
             {c.webhook_url && (
-              <div className="mt-3 flex items-center gap-2 rounded-xl bg-field px-3 py-2">
+              <div className="mt-3 flex items-center gap-2 rounded-xl bg-field px-3 py-2 dark:bg-zinc-800">
                 {/* آیکون کپی — همان آیکون دکمهٔ کپی بلوک کد در ادیتور مقاله */}
                 <button
                   type="button"
@@ -396,7 +396,7 @@ export function AdminMessagingChannelsPanel({
                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
                   </svg>
                 </button>
-                <code dir="ltr" className="min-w-0 flex-1 truncate text-left text-[10px] text-ink-secondary">
+                <code dir="ltr" className="min-w-0 flex-1 truncate text-left text-[10px] text-ink-secondary dark:text-zinc-300">
                   {c.webhook_url}
                 </code>
               </div>
