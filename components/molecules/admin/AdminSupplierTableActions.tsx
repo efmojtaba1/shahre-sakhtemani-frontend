@@ -45,8 +45,6 @@ export function AdminSupplierTableActions({
   const isPartnersListDesktopCenter =
     fillColumn && listKind === "approved-partners";
   /* ترتیب و استایل دکمه‌ها مثل ستون عملیات فرم کاربران: ویرایش · مشاهده · عملیات وضعیت */
-  // همان چیدمان ستون عملیات فرم کاربران: دکمه‌ها ستون را پر می‌کنند تا فاصله‌شان
-  // از لبه‌های ستون دقیقاً برابر فرم کاربران باشد
   const buttonGrow =
     fillColumn && compactMobile
       ? "lg:admin-action-btn--grow max-lg:admin-action-btn--shrink"
@@ -54,8 +52,9 @@ export function AdminSupplierTableActions({
   const buttonMobileClass = compactMobile
     ? "max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight"
     : "";
+  // دو سر ردیف روی لبه‌های محتوا بنشیند تا فاصله افقی از بوردر ستون مثل فرم کاربران باشد
   const rowClass = isPartnersListDesktopCenter
-    ? adminTableActionsRowClass(true, true, true, 3)
+    ? "flex w-full min-w-0 flex-nowrap items-center justify-between gap-1.5 max-lg:justify-center max-lg:gap-1"
     : mobileAlignEnd && compactMobile
       ? "flex w-full flex-wrap items-center justify-center gap-2 max-lg:justify-end max-lg:gap-1.5"
       : adminTableActionsRowClass(fillColumn, compactMobile);
