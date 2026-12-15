@@ -126,7 +126,7 @@ function buildLocationTableColumns<T extends IranCity | IranProvince>(options: {
     {
       key: "en_name",
       header: t("admin.locationsPanel.enName"),
-      align: "center" as const,
+      align: "left" as const,
       className: width("en_name"),
       render: (r: T) => {
         const text = formatOptionalCell(
@@ -137,7 +137,7 @@ function buildLocationTableColumns<T extends IranCity | IranProvince>(options: {
           <span
             dir="ltr"
             title={title}
-            className="block max-w-full truncate text-center"
+            className="block max-w-full truncate text-left"
           >
             {text}
           </span>
@@ -241,7 +241,7 @@ export function AdminLocationsPanel() {
         nameColumn: {
           key: "name",
           header: t("admin.locationsPanel.province"),
-          align: "center",
+          align: "start",
           className: locationTableColumnClass("name", {
             lon: provinces.some((r) => r.lon != null && r.lon !== ""),
             lat: provinces.some((r) => r.lat != null && r.lat !== ""),
@@ -256,7 +256,7 @@ export function AdminLocationsPanel() {
                 e.stopPropagation();
                 openCities(r);
               }}
-              className={`mx-auto max-lg:block max-lg:w-full cursor-pointer text-center font-dana text-orange-300 transition-colors hover:text-orange-200 hover:underline ${LOCATION_DESKTOP_NAME_TEXT_CLASS}`}
+              className={`max-lg:block max-lg:w-full cursor-pointer text-start font-dana text-orange-300 transition-colors hover:text-orange-200 hover:underline ${LOCATION_DESKTOP_NAME_TEXT_CLASS}`}
             >
               {r.name}
             </button>
@@ -279,7 +279,7 @@ export function AdminLocationsPanel() {
         nameColumn: {
           key: "name",
           header: t("admin.locationName"),
-          align: "center",
+          align: "start",
           className: locationTableColumnClass("name", {
             lon: cities.some((r) => r.lon != null && r.lon !== ""),
             lat: cities.some((r) => r.lat != null && r.lat !== ""),
@@ -294,7 +294,7 @@ export function AdminLocationsPanel() {
                 e.stopPropagation();
                 setFormOverlay({ mode: "edit", kind: "city", item: r });
               }}
-              className={`mx-auto max-lg:block max-lg:w-full cursor-pointer text-center font-dana text-orange-300 transition-colors hover:text-orange-200 hover:underline ${LOCATION_DESKTOP_NAME_TEXT_CLASS}`}
+              className={`max-lg:block max-lg:w-full cursor-pointer text-start font-dana text-orange-300 transition-colors hover:text-orange-200 hover:underline ${LOCATION_DESKTOP_NAME_TEXT_CLASS}`}
             >
               {r.name}
             </button>
