@@ -37,6 +37,7 @@ import {
 } from "@/lib/i18n/format";
 import { useAdminOrder } from "@/hooks/queries/use-admin-panel";
 import { adminExtrasApi } from "@/lib/api/admin";
+import { toApiError } from "@/lib/api/client";
 import { useAdminSupplier } from "@/hooks/queries/use-admin-suppliers";
 import { useShopSettingsGrouped } from "@/hooks/queries/use-shop-settings";
 import { flattenSettings } from "@/lib/store-location";
@@ -809,9 +810,28 @@ const SHIPMENT_STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: "canceled", label: "لغو شده" },
 ];
 
+/**
+ * انتقال‌های مجاز وضعیت مرسوله — آینهٔ ShipmentStatus::allowedTransitions در
+ * بک‌اند. مدل Shipment هر انتقال خارج از این فهرست را با DomainException رد
+ * می‌کند؛ اگر همهٔ وضعیت‌ها پیشنهاد شوند، انتخاب یک وضعیت نامجاز خطا می‌دهد.
+ */
+const SHIPMENT_STATUS_TRANSITIONS: Record<string, string[]> = {
+  pending: ["preparing", "packed", "canceled"],
+  preparing: ["packed", "shipped", "canceled"],
+  packed: ["shipped", "canceled"],
+  shipped: ["in_transit", "delivered"],
+  in_transit: ["out_for_delivery", "failed_delivery", "lost", "returned", "delivered"],
+  out_for_delivery: ["delivered", "failed_delivery"],
+  failed_delivery: ["out_for_delivery", "returned"],
+  returned: ["pending"],
+  delivered: [],
+  lost: [],
+  canceled: [],
+};
+
 /** فیلد وضعیت — همان استایل فیلد شهر/استان در فرم کاربر، فقط بدون پس‌زمینه */
 const STATUS_FIELD_CLASS =
-  "w-full min-w-0 cursor-pointer focus:cursor-text rounded-xl border border-gray-200 dark:border-white/20 bg-transparent px-4 py-2 text-xs font-dana text-zinc-700 dark:text-white placeholder:text-gray-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 outline-none transition-all";
+  "h-9 min-h-9 w-full min-w-0 cursor-pointer focus:cursor-text rounded-xl border border-gray-200 dark:border-white/20 bg-transparent px-4 py-2 text-xs font-dana text-zinc-700 dark:text-white placeholder:text-gray-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 outline-none transition-all";
 
 /** تغییر وضعیت یک مرسوله از جدول وضعیت ارسال — انتخاب از لیست جستجوپذیر،
  * بدون دکمهٔ ثبت (همان رفتار انتخاب شهر در فرم ویرایش کاربر) */
@@ -824,11 +844,15 @@ function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; cur
       toast.success("وضعیت مرسوله به‌روزرسانی شد");
       qc.invalidateQueries({ queryKey: ["admin"] });
     },
-    onError: () => toast.error("تغییر وضعیت مرسوله انجام نشد"),
+    onError: (error) => toast.error(toApiError(error).message),
   });
 
   const currentLabel =
     SHIPMENT_STATUS_OPTIONS.find((o) => o.value === current)?.label ?? current;
+  // فقط وضعیت فعلی و انتقال‌های مجاز از آن
+  const allowed = [current, ...(SHIPMENT_STATUS_TRANSITIONS[current] ?? [])];
+  const options = SHIPMENT_STATUS_OPTIONS.filter((o) => allowed.includes(o.value));
+  const locked = options.length <= 1;
 
   return (
     <div className="w-full max-w-full min-w-0 lg:w-[9rem]">
@@ -837,14 +861,14 @@ function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; cur
         label="وضعیت مرسوله"
         placeholder="وضعیت مرسوله"
         searchPlaceholder="جستجوی وضعیت"
-        options={SHIPMENT_STATUS_OPTIONS.map((o) => ({ id: o.value, name: o.label }))}
+        options={options.map((o) => ({ id: o.value, name: o.label }))}
         value={currentLabel}
         selectedId={current}
         onChange={(_name, id) => {
           if (typeof id === "string" && id !== current) update.mutate(id);
         }}
         allowCustom={false}
-        disabled={update.isPending}
+        disabled={update.isPending || locked}
         fieldClassName={STATUS_FIELD_CLASS}
       />
     </div>
@@ -951,7 +975,7 @@ function SupplierShipmentsStatusTable({
             <button
               type="button"
               onClick={() => setItemsRow(row)}
-              className={`${ADMIN_ACTION_NEUTRAL} max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px]`}
+              className={`${ADMIN_ACTION_NEUTRAL} h-9 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px]`}
             >
               {t("admin.supplierShipmentItems")}
             </button>
