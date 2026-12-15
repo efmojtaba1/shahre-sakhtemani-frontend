@@ -40,6 +40,10 @@ const SALE_TYPE_LABEL: Record<SaleTypeFilter, string> = {
   retail: "خرده",
 };
 
+type StatusFilter = "all" | "new" | "contacted" | "done";
+
+const STATUS_FILTERS: StatusFilter[] = ["all", "new", "contacted", "done"];
+
 /** بج نوع فروش — هم‌سبک با بج وضعیت */
 const SALE_TYPE_BADGE: Record<string, { fa: string; cls: string }> = {
   wholesale: {
@@ -84,6 +88,7 @@ export default function AdminInquiriesPanel() {
   const { formatDateTime, locale } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
   const [saleTypeFilter, setSaleTypeFilter] = useState<SaleTypeFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
   const update = useUpdateAdminInquiry();
   const [editing, setEditing] = useState<AdminInquiry | null>(null);
@@ -128,12 +133,13 @@ export default function AdminInquiriesPanel() {
     const q = searchQuery.trim().toLowerCase();
     return inquiries.filter((r) => {
       if (saleTypeFilter !== "all" && r.sale_type !== saleTypeFilter) return false;
+      if (statusFilter !== "all" && (r.status ?? "new") !== statusFilter) return false;
       if (!q) return true;
       return [r.name, r.phone, r.product, r.sale_type, r.spec]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q));
     });
-  }, [inquiries, searchQuery, saleTypeFilter]);
+  }, [inquiries, searchQuery, saleTypeFilter, statusFilter]);
 
   const columns = [
     {
@@ -302,13 +308,26 @@ export default function AdminInquiriesPanel() {
             onChange={setSearchQuery}
             placeholder="جستجوی محصول ، مشتری ، تلفن ..."
             trailing={
-              <AdminPanelSearchStatusFilters
-                filters={SALE_TYPE_FILTERS}
-                value={saleTypeFilter}
-                onChange={setSaleTypeFilter}
-                getLabel={(f) => SALE_TYPE_LABEL[f]}
-                ariaLabel="فیلتر نوع فروش"
-              />
+              <>
+                <AdminPanelSearchStatusFilters
+                  filters={SALE_TYPE_FILTERS}
+                  value={saleTypeFilter}
+                  onChange={setSaleTypeFilter}
+                  getLabel={(f) => SALE_TYPE_LABEL[f]}
+                  ariaLabel="فیلتر نوع فروش"
+                />
+                {/* فیلتر وضعیت به‌صورت منوی پایین‌افتادنی، مثل فرم سفارشات */}
+                <AdminPanelSearchStatusFilters
+                  filters={STATUS_FILTERS}
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  getLabel={(f) =>
+                    f === "all" ? "همه وضعیت ها" : (STATUS_LABEL[f]?.fa ?? f)
+                  }
+                  ariaLabel="فیلتر وضعیت استعلام"
+                  variant="dropdown"
+                />
+              </>
             }
           />
         </div>
