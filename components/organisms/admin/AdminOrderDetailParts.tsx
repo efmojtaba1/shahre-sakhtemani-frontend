@@ -75,10 +75,13 @@ const SHIPMENT_STATUS_TRANSITIONS: Record<string, string[]> = {
   out_for_delivery: ["delivered", "failed_delivery"],
   failed_delivery: ["out_for_delivery", "returned"],
   returned: ["pending"],
-  delivered: [],
+  delivered: ["returned"],
   lost: [],
   canceled: [],
 };
+
+/** وضعیت‌هایی که مرسوله‌شان قابل ارسال دوباره است (کالا گم شده یا برگشته) */
+const RESHIPPABLE_STATUSES = new Set(["lost", "returned"]);
 
 /** فیلد وضعیت — همان استایل فیلد شهر/استان در فرم کاربر، فقط بدون پس‌زمینه */
 const STATUS_FIELD_CLASS =
@@ -86,6 +89,29 @@ const STATUS_FIELD_CLASS =
 
 /** تغییر وضعیت یک مرسوله از جدول وضعیت ارسال — انتخاب از لیست جستجوپذیر،
  * بدون دکمهٔ ثبت (همان رفتار انتخاب شهر در فرم ویرایش کاربر) */
+function ShipmentReshipAction({ shipmentId }: { shipmentId: number }) {
+  const qc = useQueryClient();
+  const reship = useMutation({
+    mutationFn: () => adminExtrasApi.shipments.reship(shipmentId),
+    onSuccess: () => {
+      toast.success("مرسولهٔ جایگزین ساخته شد");
+      qc.invalidateQueries({ queryKey: ["admin"] });
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  });
+
+  return (
+    <button
+      type="button"
+      disabled={reship.isPending}
+      onClick={() => reship.mutate()}
+      className={`${ADMIN_ACTION_NEUTRAL} h-9 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px]`}
+    >
+      {reship.isPending ? "..." : "ارسال دوباره"}
+    </button>
+  );
+}
+
 function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; current: string }) {
   const qc = useQueryClient();
   const update = useMutation({
@@ -249,6 +275,9 @@ export function SupplierShipmentsStatusTable({
                 shipmentId={row.shipment_id}
                 current={row.status}
               />
+            ) : null}
+            {row.shipment_id && RESHIPPABLE_STATUSES.has(row.status) ? (
+              <ShipmentReshipAction shipmentId={row.shipment_id} />
             ) : null}
           </div>
         ),

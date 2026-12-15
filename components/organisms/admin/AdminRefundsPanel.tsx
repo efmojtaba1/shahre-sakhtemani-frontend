@@ -231,6 +231,7 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
                 : "text-xs font-bold text-emerald-600"
           }
         >
+          {r.kind === "exchange" ? "تعویض — " : ""}
           {REFUND_STATUS_LABELS[r.status] ?? r.status}
         </span>
       ),
@@ -300,7 +301,11 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
               }}
               className="rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white disabled:opacity-60"
             >
-              {approve.isPending ? "..." : "تایید و استرداد"}
+              {approve.isPending
+                ? "..."
+                : r.kind === "exchange"
+                  ? "تایید تعویض"
+                  : "تایید و استرداد"}
             </button>
             <button
               type="button"

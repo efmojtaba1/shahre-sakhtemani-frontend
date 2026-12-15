@@ -489,6 +489,7 @@ export interface RefundRow {
   refund_number?: string;
   order_id: number;
   shipment_id?: number | null;
+  kind?: string;
   amount: number;
   reason: string | null;
   admin_note?: string | null;

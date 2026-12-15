@@ -110,6 +110,9 @@ export const adminExtrasApi = {
     list: () => api.get("/admin/shipments").then((r) => r.data),
     update: (id: number, payload: Record<string, unknown>) =>
       api.post(`/admin/shipments/${id}/status`, payload).then((r) => r.data),
+    /** ارسال دوبارهٔ مرسولهٔ گم/مرجوع — مرسولهٔ جایگزین می‌سازد */
+    reship: (id: number) =>
+      api.post(`/admin/shipments/${id}/reship`).then((r) => r.data),
   },
   attributes: {
     list: () => api.get("/admin/attributes").then((r) => r.data),

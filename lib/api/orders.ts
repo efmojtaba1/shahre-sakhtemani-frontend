@@ -54,6 +54,7 @@ export const userApi = {
     orderNumber: string | number,
     payload: {
       shipment_id?: number;
+      kind?: "refund" | "exchange";
       reason?: string;
       items: { order_item_id: number; quantity: number }[];
     },

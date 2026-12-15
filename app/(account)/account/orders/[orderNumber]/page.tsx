@@ -50,6 +50,7 @@ interface OrderShipment {
 interface ReturnRequest {
   id: number;
   refund_number?: string;
+  kind?: string;
   status: string;
   amount?: number;
   reason?: string | null;
@@ -292,6 +293,7 @@ function ReturnRequestBox({
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [quantities, setQuantities] = useState<Record<number, number>>({});
+  const [kind, setKind] = useState<"refund" | "exchange">("refund");
   const [reason, setReason] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
@@ -314,6 +316,7 @@ function ReturnRequestBox({
     try {
       await userApi.requestReturn(orderNumber, {
         shipment_id: shipment.id,
+        kind,
         reason: reason || undefined,
         items: payload,
       });
@@ -348,6 +351,27 @@ function ReturnRequestBox({
 
       {open && (
         <div className="mt-3 flex flex-col gap-2">
+          <div className="flex gap-2">
+            {(
+              [
+                ["refund", "استرداد وجه"],
+                ["exchange", "تعویض کالا"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setKind(value)}
+                className={
+                  kind === value
+                    ? "h-9 rounded-xl bg-brand px-4 text-xs font-bold text-white"
+                    : "h-9 rounded-xl border border-border-subtle px-4 text-xs font-bold text-ink-secondary hover:bg-surface-muted"
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           {items.length === 0 && <p className="text-xs text-ink-faint">قلمی برای مرجوعی یافت نشد.</p>}
           {items.map((it) => (
             <label
@@ -407,6 +431,7 @@ function ReturnRequestsList({ requests }: { requests: ReturnRequest[] }) {
                 <span className={status.className}>{status.label}</span>
               </div>
               <p className="mt-1 text-ink-muted">
+                {r.kind === "exchange" ? "تعویض کالا" : "استرداد وجه"} —
                 {(r.items ?? [])
                   .map((i) => `${i.product_name ?? ""} ×${i.quantity}`)
                   .join("، ") || "—"}
