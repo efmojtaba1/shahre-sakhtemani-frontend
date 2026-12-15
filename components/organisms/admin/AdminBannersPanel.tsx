@@ -21,6 +21,7 @@ import {
 } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { BANNER_TYPE_OPTIONS, bannerTypeLabel } from "@/lib/banner-types";
+import { ensureDigitsForLocale } from "@/lib/i18n/format";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { appToast } from "@/lib/toast";
 import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
@@ -41,7 +42,7 @@ const FILTER_SELECT_CLASS =
   "h-8 max-lg:max-w-[7.5rem] shrink-0 cursor-pointer rounded-lg border border-gray-200 bg-white px-2 text-xs font-dana text-zinc-600 outline-none transition hover:border-orange-300/50 focus:border-orange-300 dark:border-white/15 dark:bg-zinc-800 dark:text-gray-300";
 
 export function AdminBannersPanel() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const { data: banners = [], isLoading } = useAdminBanners();
   const toggle = useToggleAdminBanner();
@@ -108,21 +109,14 @@ export function AdminBannersPanel() {
       key: "title",
       header: t("admin.title"),
       render: (r: Banner) => (
-        <div className="min-w-0">
-          <p className="truncate font-dana-medium text-zinc-700 dark:text-white">{r.title ?? "—"}</p>
-          {r.button_link && (
-            <p className="dir-ltr max-w-[12rem] truncate text-[11px] text-gray-400" dir="ltr">
-              {r.button_link}
-            </p>
-          )}
-        </div>
+        <p className="min-w-0 truncate font-dana-medium text-zinc-700 dark:text-white">{r.title ?? "—"}</p>
       ),
     },
     {
       key: "type",
       header: "نوع بنر",
       render: (r: Banner) => (
-        <span className="whitespace-nowrap rounded-lg bg-field px-2 py-1 text-[11px] text-zinc-600 dark:text-gray-300">
+        <span className="whitespace-nowrap rounded-lg bg-field px-2 py-1 text-[11px] text-zinc-600 dark:bg-zinc-800 dark:text-gray-300">
           {bannerTypeLabel(r.type)}
         </span>
       ),
@@ -131,7 +125,7 @@ export function AdminBannersPanel() {
       key: "priority",
       header: "اولویت",
       align: "center" as const,
-      render: (r: Banner) => <span className="num text-sm">{r.priority}</span>,
+      render: (r: Banner) => <span className="num text-sm">{ensureDigitsForLocale(String(r.priority), locale)}</span>,
     },
     {
       key: "active",
@@ -155,6 +149,8 @@ export function AdminBannersPanel() {
     {
       key: "actions",
       header: t("common.actions"),
+      align: "center" as const,
+      className: "lg:px-5",
       render: (r: Banner) => (
         <AdminCatalogTableActions
           isEditing={false}
