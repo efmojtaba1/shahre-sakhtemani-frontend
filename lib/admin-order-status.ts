@@ -1,6 +1,7 @@
 import {
   ADMIN_ACTION_DANGER,
   ADMIN_ACTION_NEUTRAL,
+  ADMIN_ACTION_SUCCESS,
 } from "@/lib/admin-action-button-styles";
 import type { OrderStatus } from "@/types/models";
 
@@ -21,6 +22,12 @@ export function isAdminAllowedOrderStatusTransition(
   if (next === "shipped") {
     return current === "processing";
   }
+  if (next === "delivered") {
+    return current === "shipped";
+  }
+  if (next === "completed") {
+    return current === "delivered";
+  }
   return false;
 }
 
@@ -40,6 +47,13 @@ export function availableOrderStatusActions(
       return ["canceled"];
     case "processing":
       return ["shipped", "canceled"];
+    case "shipped":
+      // مسیر عادی خودکار است (تحویل همهٔ مرسوله‌ها)؛ این دکمه فقط برای
+      // بستن دستی سفارش گیرافتاده است
+      return ["delivered"];
+    case "delivered":
+      // پایان قطعی سفارش (تایمر امانی هم خودکار انجامش می‌دهد)
+      return ["completed"];
     default:
       return [];
   }
@@ -67,6 +81,9 @@ export function adminOrderActionClassForTargetStatus(
       return ADMIN_ACTION_NEUTRAL;
     case "canceled":
       return ADMIN_ACTION_DANGER;
+    case "delivered":
+    case "completed":
+      return ADMIN_ACTION_SUCCESS;
     default:
       return ADMIN_ACTION_NEUTRAL;
   }
