@@ -175,8 +175,8 @@ function buildLocationTableColumns<T extends IranCity | IranProvince>(options: {
     align: "center" as const,
     className: width("actions"),
     render: (r: T) => (
-      // دسکتاپ: دکمه‌ها به لبهٔ انتهایی جدول می‌چسبند تا پدینگ ۲۰px ستون عملیات
-      // همان فاصلهٔ دیده‌شده تا بوردر باشد (مرکزچین باعث فاصلهٔ بیشتر می‌شد).
+      // دسکتاپ: دکمه‌ها با عرض خودشان (بدون کشش) به لبهٔ انتهایی جدول می‌چسبند تا
+      // پدینگ ۲۰px ستون عملیات همان فاصلهٔ دیده‌شده تا بوردر باشد؛ عنوان هدر وسط‌چین می‌ماند.
       <div className="flex w-full items-center justify-center lg:justify-end">
         <AdminCatalogTableActions
           isEditing={false}

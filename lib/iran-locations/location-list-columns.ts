@@ -52,7 +52,7 @@ export const LOCATION_DESKTOP_HIDDEN_COLUMN_CLASS =
  * (کلاس‌ها استاتیک‌اند چون Tailwind کلاس ساخته‌شده در زمان اجرا را کامپایل نمی‌کند.)
  */
 export const LOCATION_TABLE_ACTIONS_CELL_CLASS =
-  "w-[7rem] shrink-0 whitespace-nowrap px-2 text-center lg:w-[10rem] lg:min-w-[10rem] lg:max-w-[10rem] lg:text-end";
+  "w-[7rem] shrink-0 whitespace-nowrap px-2 text-center lg:w-[10rem] lg:min-w-[10rem] lg:max-w-[10rem]";
 
 /**
  * عرض ستون نام/نام انگلیسی بر اساس تعداد ستون‌های مختصات دیده‌شده.
