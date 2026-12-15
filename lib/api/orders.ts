@@ -49,6 +49,19 @@ export const userApi = {
   confirmDelivery: (id: number) =>
     api.post(`/user/orders/confirm-delivery/${id}`).then((r) => r.data),
 
+  /** درخواست مرجوعی اقلام یک مرسوله — تا تایید پشتیبانی بدون اثر مالی */
+  requestReturn: (
+    orderNumber: string | number,
+    payload: {
+      shipment_id?: number;
+      reason?: string;
+      items: { order_item_id: number; quantity: number }[];
+    },
+  ) =>
+    api
+      .post(`/user/orders/${orderNumber}/return-requests`, payload)
+      .then((r) => r.data),
+
   walletTransactions: () =>
     api.get("/user/wallet/transactions").then((r) => r.data),
   walletWithdrawals: () =>
@@ -65,6 +78,10 @@ export const userApi = {
   profile: () => api.get("/user/profile").then((r) => r.data),
   updateProfile: (data: Record<string, string | undefined>) =>
     api.post("/user/profile/update", data).then((r) => r.data),
-  changePassword: (data: { current_password: string; password: string }) =>
-    api.post("/user/change-password", data).then((r) => r.data),
+  /** بک‌اند: new_password + new_password_confirmation (قانون confirmed)؛ current_password فقط اگر کاربر رمز دارد */
+  changePassword: (data: {
+    current_password?: string;
+    new_password: string;
+    new_password_confirmation: string;
+  }) => api.post("/user/change-password", data).then((r) => r.data),
 };

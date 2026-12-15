@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { userApi } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/design-tokens";
 import Link from "next/link";
@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
  */
 interface OrderShipmentItem {
   id?: number;
+  status?: string;
   product_id?: number;
   product_name?: string;
   quantity?: number;
@@ -31,6 +32,7 @@ interface OrderShipmentItem {
 interface OrderShipment {
   id: number;
   supplier_name?: string;
+  status?: string;
   status_label?: string;
   logistics?: {
     tracking_code?: string | null;
@@ -45,6 +47,17 @@ interface OrderShipment {
   items?: OrderShipmentItem[];
 }
 
+interface ReturnRequest {
+  id: number;
+  refund_number?: string;
+  status: string;
+  amount?: number;
+  reason?: string | null;
+  admin_note?: string | null;
+  created_at?: string | null;
+  items?: { order_item_id: number; product_name?: string | null; quantity: number }[];
+}
+
 interface OrderDetail {
   id: number;
   order_number?: string;
@@ -53,6 +66,7 @@ interface OrderDetail {
   created_at?: string;
   barcode?: string | null;
   shipments?: OrderShipment[];
+  return_requests?: ReturnRequest[];
   [key: string]: unknown;
 }
 
@@ -87,6 +101,7 @@ export default function OrderDetailPage() {
   const statusIndex = isAbnormal ? -1 : Math.max(0, STATUS_STEP[status] ?? 0);
 
   const shipments = order?.shipments ?? [];
+  const returnRequests = order?.return_requests ?? [];
   const items = shipments
     .flatMap((s) => s.items ?? [])
     .map((it, index) => ({ ...it, id: index }));
@@ -212,6 +227,21 @@ export default function OrderDetailPage() {
       {/* items */}
       <PanelTable columns={columns} data={items} emptyMessage="قلمی ثبت نشده" />
 
+      {/* درخواست مرجوعی برای هر مرسولهٔ تحویل‌شده */}
+      {order?.order_number &&
+        shipments
+          .filter((s) => s.status === "delivered")
+          .map((s) => (
+            <ReturnRequestBox
+              key={s.id}
+              orderNumber={order!.order_number as string}
+              shipment={s}
+            />
+          ))}
+
+      {/* وضعیت درخواست‌های مرجوعی ثبت‌شده */}
+      {returnRequests.length > 0 && <ReturnRequestsList requests={returnRequests} />}
+
       {/* ثبت دیدگاه — فقط سفارش تحویل/تکمیل‌شده (doc 432) */}
       {(status === "delivered" || status === "completed") && reviewableItem && order ? (
         <ReviewBox orderId={order.id} productId={Number(reviewableItem.product_id)} />
@@ -238,6 +268,156 @@ export default function OrderDetailPage() {
         🚚 ارسال و پیگیری سفارش — راهنمای کامل
       </Link>
     </AccountShell>
+  );
+}
+
+/** برچسب وضعیت درخواست مرجوعی (هم‌نام با RefundService بک‌اند) */
+const RETURN_STATUS: Record<string, { label: string; className: string }> = {
+  requested: { label: "در انتظار بررسی", className: "text-warning" },
+  processed: { label: "تایید و استرداد شد", className: "text-success" },
+  rejected: { label: "رد شد", className: "text-danger" },
+};
+
+/**
+ * درخواست مرجوعی اقلام یک مرسولهٔ تحویل‌شده.
+ * تا تایید پشتیبانی هیچ اثر مالی ندارد؛ ادمین آن را در پنل تایید یا رد می‌کند.
+ */
+function ReturnRequestBox({
+  orderNumber,
+  shipment,
+}: {
+  orderNumber: string;
+  shipment: OrderShipment;
+}) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [quantities, setQuantities] = useState<Record<number, number>>({});
+  const [reason, setReason] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [error, setError] = useState("");
+
+  const items = (shipment.items ?? []).filter(
+    (it): it is OrderShipmentItem & { id: number } => typeof it.id === "number"
+  );
+
+  const submit = async () => {
+    const payload = Object.entries(quantities)
+      .filter(([, qty]) => qty > 0)
+      .map(([id, qty]) => ({ order_item_id: Number(id), quantity: qty }));
+    if (payload.length === 0) {
+      setError("حداقل یک قلم با تعداد مثبت انتخاب کنید.");
+      return;
+    }
+
+    setState("sending");
+    setError("");
+    try {
+      await userApi.requestReturn(orderNumber, {
+        shipment_id: shipment.id,
+        reason: reason || undefined,
+        items: payload,
+      });
+      setState("done");
+      setOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["order", orderNumber] });
+    } catch (e) {
+      setState("error");
+      setError(e instanceof Error ? e.message : "ثبت درخواست مرجوعی انجام نشد.");
+    }
+  };
+
+  return (
+    <div className="my-4 rounded-2xl bg-white p-5 shadow-sm">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-bold text-ink">
+          مرجوعی مرسوله {shipment.supplier_name ?? ""}
+        </h3>
+        <button
+          onClick={() => setOpen((v) => !v)}
+          className="h-9 rounded-xl border border-border-subtle px-4 text-xs font-bold text-ink-secondary hover:bg-surface-muted"
+        >
+          {open ? "بستن" : "درخواست مرجوعی"}
+        </button>
+      </div>
+
+      {state === "done" && (
+        <p className="mt-3 rounded-xl bg-success/10 px-4 py-3 text-sm text-success">
+          ✓ درخواست شما ثبت شد و پس از بررسی پشتیبانی نتیجه اعلام می‌شود.
+        </p>
+      )}
+
+      {open && (
+        <div className="mt-3 flex flex-col gap-2">
+          {items.length === 0 && <p className="text-xs text-ink-faint">قلمی برای مرجوعی یافت نشد.</p>}
+          {items.map((it) => (
+            <label
+              key={it.id}
+              className="flex items-center justify-between gap-2 rounded-xl bg-field px-3 py-2 text-xs"
+            >
+              <span className="text-ink-secondary">
+                {it.product_name} <span className="text-ink-faint">(خرید: {it.quantity})</span>
+              </span>
+              <input
+                type="number"
+                min={0}
+                max={it.quantity}
+                value={quantities[it.id] ?? 0}
+                onChange={(e) =>
+                  setQuantities((prev) => ({
+                    ...prev,
+                    [it.id]: Math.min(Number(e.target.value) || 0, it.quantity ?? 0),
+                  }))
+                }
+                className="w-20 rounded-lg border border-border-subtle bg-white px-2 py-1 text-center"
+              />
+            </label>
+          ))}
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="علت مرجوعی (اختیاری)"
+            className="h-10 rounded-xl bg-field px-3 text-sm outline-none"
+          />
+          {error && <p className="text-xs text-danger">{error}</p>}
+          <button
+            onClick={submit}
+            disabled={state === "sending" || items.length === 0}
+            className="h-10 self-start rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-60"
+          >
+            {state === "sending" ? "..." : "ثبت درخواست"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** فهرست درخواست‌های مرجوعی سفارش با وضعیت بررسی */
+function ReturnRequestsList({ requests }: { requests: ReturnRequest[] }) {
+  return (
+    <div className="my-4 rounded-2xl bg-white p-5 shadow-sm">
+      <h3 className="mb-3 text-sm font-bold text-ink">درخواست‌های مرجوعی</h3>
+      <ul className="flex flex-col gap-2">
+        {requests.map((r) => {
+          const status = RETURN_STATUS[r.status] ?? { label: r.status, className: "text-ink-muted" };
+          return (
+            <li key={r.id} className="rounded-xl bg-field px-3 py-2 text-xs">
+              <div className="flex items-center justify-between font-bold">
+                <span className="num">#{r.refund_number ?? r.id}</span>
+                <span className={status.className}>{status.label}</span>
+              </div>
+              <p className="mt-1 text-ink-muted">
+                {(r.items ?? [])
+                  .map((i) => `${i.product_name ?? ""} ×${i.quantity}`)
+                  .join("، ") || "—"}
+              </p>
+              {r.reason && <p className="text-ink-faint">علت: {r.reason}</p>}
+              {r.admin_note && <p className="text-ink-faint">پاسخ پشتیبانی: {r.admin_note}</p>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

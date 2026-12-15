@@ -12,9 +12,11 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { formatIntegerDigits, normalizeNumberSeparators } from "@/lib/i18n/format";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
+  useApproveRefund,
   useCreateRefund,
   useOrderItemsForRefund,
   useRefunds,
+  useRejectRefund,
   type RefundRow,
 } from "@/hooks/queries/use-admin-finance";
 
@@ -175,10 +177,21 @@ export function AdminRefundCreateModal({
  * لیست مرجوعی‌های سفارش — در تب اصلاحیه‌های فرم مشاهدهٔ سفارش، زیر لیست اصلاحیه‌ها.
  * ثبت مرجوعی از مودال AdminRefundCreateModal (دکمهٔ «ثبت مرجوعی» هدر) انجام می‌شود.
  */
+const REFUND_STATUS_LABELS: Record<string, string> = {
+  requested: "در انتظار بررسی",
+  processed: "تایید و استرداد شد",
+  rejected: "رد شد",
+};
+
 export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
   const { formatDateTime, locale } = useLocale();
   const { formatMoney } = useCurrency();
   const { data: refunds = [], isLoading } = useRefunds(orderNumber);
+  const approve = useApproveRefund(orderNumber);
+  const reject = useRejectRefund(orderNumber);
+  const [rejectingId, setRejectingId] = useState<number | null>(null);
+  const [rejectNote, setRejectNote] = useState("");
+  const [actionError, setActionError] = useState("");
 
   const columns = [
     {
@@ -206,6 +219,104 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
     },
     { key: "reason", header: "علت", render: (r: RefundRow) => r.reason ?? "—" },
     {
+      key: "status",
+      header: "وضعیت",
+      render: (r: RefundRow) => (
+        <span
+          className={
+            r.status === "requested"
+              ? "text-xs font-bold text-amber-500"
+              : r.status === "rejected"
+                ? "text-xs font-bold text-red-500"
+                : "text-xs font-bold text-emerald-600"
+          }
+        >
+          {REFUND_STATUS_LABELS[r.status] ?? r.status}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "عملیات",
+      render: (r: RefundRow) => {
+        if (r.status !== "requested") {
+          return <span className="text-xs text-zinc-400">—</span>;
+        }
+        if (rejectingId === r.id) {
+          return (
+            <div className="flex flex-col gap-1">
+              <input
+                type="text"
+                value={rejectNote}
+                onChange={(e) => setRejectNote(e.target.value)}
+                placeholder="دلیل رد (اختیاری)"
+                className="w-36 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+              />
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  disabled={reject.isPending}
+                  onClick={() => {
+                    setActionError("");
+                    reject.mutate(
+                      { refundId: r.id, adminNote: rejectNote },
+                      {
+                        onSuccess: () => {
+                          setRejectingId(null);
+                          setRejectNote("");
+                        },
+                        onError: (e: Error) => setActionError(e.message),
+                      }
+                    );
+                  }}
+                  className="rounded-lg bg-red-500 px-2 py-1 text-xs font-bold text-white disabled:opacity-60"
+                >
+                  تایید رد
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRejectingId(null);
+                    setRejectNote("");
+                  }}
+                  className="rounded-lg border border-gray-200 px-2 py-1 text-xs dark:border-zinc-600 dark:text-white"
+                >
+                  انصراف
+                </button>
+              </div>
+            </div>
+          );
+        }
+        return (
+          <div className="flex flex-col gap-1">
+            <button
+              type="button"
+              disabled={approve.isPending}
+              onClick={() => {
+                setActionError("");
+                approve.mutate(r.id, {
+                  onError: (e: Error) => setActionError(e.message),
+                });
+              }}
+              className="rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white disabled:opacity-60"
+            >
+              {approve.isPending ? "..." : "تایید و استرداد"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRejectingId(r.id);
+                setRejectNote("");
+              }}
+              className="rounded-lg border border-red-300 px-2 py-1 text-xs font-bold text-red-500"
+            >
+              رد
+            </button>
+          </div>
+        );
+      },
+    },
+    {
       key: "date",
       header: "زمان",
       render: (r: RefundRow) => formatDateTime(r.created_at),
@@ -214,6 +325,7 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
 
   return (
     <div className={`admin-order-adjustment-ui flex min-h-0 flex-1 flex-col gap-3 ${ADMIN_FINANCE_UI_CLASS}`}>
+      {actionError && <p className="text-xs font-dana text-red-500">{actionError}</p>}
       {isLoading ? (
         <AdminLoadingState className="flex-1" />
       ) : (

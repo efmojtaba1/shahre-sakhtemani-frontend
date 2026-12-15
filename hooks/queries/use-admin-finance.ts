@@ -488,11 +488,19 @@ export interface RefundRow {
   id: number;
   refund_number?: string;
   order_id: number;
+  shipment_id?: number | null;
   amount: number;
   reason: string | null;
+  admin_note?: string | null;
   status: string;
   created_at: string;
-  items?: { id: number; order_item_id: number; quantity: number; amount: number }[];
+  items?: {
+    id: number;
+    order_item_id: number;
+    quantity: number;
+    amount: number;
+    order_item?: { id: number; product_name?: string | null } | null;
+  }[];
 }
 
 export function useRefunds(orderNumber: string) {
@@ -528,6 +536,46 @@ export function useCreateRefund(orderNumber: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin", "refunds", orderNumber] });
+    },
+  });
+}
+
+/** تایید درخواست مرجوعی مشتری — مرجوعی کامل (انبار، وجه، سند) اجرا می‌شود */
+export function useApproveRefund(orderNumber: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (refundId: number) => {
+      const res = await queryFetch<{ data: RefundRow }>(
+        `/backend/admin/refunds/${refundId}/approve`,
+        { method: "POST", body: JSON.stringify({}), timeoutMs: ADMIN_WRITE_TIMEOUT_MS }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "refunds", orderNumber] });
+      qc.invalidateQueries({ queryKey: ["admin", "order", orderNumber] });
+    },
+  });
+}
+
+/** رد درخواست مرجوعی مشتری (بدون اثر مالی) */
+export function useRejectRefund(orderNumber: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { refundId: number; adminNote?: string }) => {
+      const res = await queryFetch<{ data: RefundRow }>(
+        `/backend/admin/refunds/${vars.refundId}/reject`,
+        {
+          method: "POST",
+          body: JSON.stringify({ admin_note: vars.adminNote || undefined }),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "refunds", orderNumber] });
+      qc.invalidateQueries({ queryKey: ["admin", "order", orderNumber] });
     },
   });
 }
