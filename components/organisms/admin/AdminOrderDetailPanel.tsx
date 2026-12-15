@@ -809,6 +809,10 @@ const SHIPMENT_STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: "canceled", label: "لغو شده" },
 ];
 
+/** فیلد وضعیت — همان استایل فیلد شهر/استان در فرم کاربر، فقط بدون پس‌زمینه */
+const STATUS_FIELD_CLASS =
+  "w-full min-w-0 cursor-pointer focus:cursor-text rounded-xl border border-gray-200 dark:border-white/20 bg-transparent px-4 py-2 text-xs font-dana text-zinc-700 dark:text-white placeholder:text-gray-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 outline-none transition-all";
+
 /** تغییر وضعیت یک مرسوله از جدول وضعیت ارسال — انتخاب از لیست جستجوپذیر،
  * بدون دکمهٔ ثبت (همان رفتار انتخاب شهر در فرم ویرایش کاربر) */
 function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; current: string }) {
@@ -827,7 +831,7 @@ function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; cur
     SHIPMENT_STATUS_OPTIONS.find((o) => o.value === current)?.label ?? current;
 
   return (
-    <div className="w-[8.5rem] max-w-full min-w-0">
+    <div className="w-full max-w-full min-w-0 lg:w-[9rem]">
       <SearchableSelect
         hideLabel
         label="وضعیت مرسوله"
@@ -841,7 +845,7 @@ function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; cur
         }}
         allowCustom={false}
         disabled={update.isPending}
-        fieldClassName="h-8 min-h-8 w-full rounded-lg border border-gray-200 bg-white px-2 pe-7 text-[11px] font-dana text-zinc-600 outline-none transition-all focus:border-orange-300 dark:border-white/15 dark:bg-zinc-800 dark:text-gray-300"
+        fieldClassName={STATUS_FIELD_CLASS}
       />
     </div>
   );
@@ -867,7 +871,7 @@ function SupplierShipmentsStatusTable({
         header: t("admin.supplierShipmentColSupplier"),
         align: "start" as const,
         className:
-          "max-lg:w-[20%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[17%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) => (
           <button
             type="button"
@@ -883,7 +887,7 @@ function SupplierShipmentsStatusTable({
         header: t("admin.supplierShipmentColStatus"),
         align: "center" as const,
         className:
-          "max-lg:w-[16%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[13%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) => {
           const label = t(`status.${row.status}`);
           return (
@@ -902,13 +906,14 @@ function SupplierShipmentsStatusTable({
         key: "tracking_code",
         header: t("admin.trackingCode"),
         align: "center" as const,
+        // کد رهگیری پستی بلند است — این ستون باید کل کد را نشان دهد
         className:
-          "max-lg:w-[16%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[25%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs lg:min-w-[10rem]",
         render: (row: AdminSupplierShipmentStatus) =>
           row.tracking_code ? (
             <span
               dir="ltr"
-              className="block min-w-0 truncate tabular-nums max-lg:text-xs"
+              className="block min-w-0 tabular-nums max-lg:break-all max-lg:text-[10px] lg:whitespace-nowrap"
             >
               {ensureDigitsForLocale(row.tracking_code ?? "", locale)}
             </span>
@@ -921,7 +926,7 @@ function SupplierShipmentsStatusTable({
         header: moneyColumnHeader("پرداختی", unitLabel, false),
         align: "center" as const,
         className:
-          "max-lg:w-[18%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs max-lg:whitespace-nowrap",
+          "max-lg:w-[14%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs max-lg:whitespace-nowrap",
         render: (row: AdminSupplierShipmentStatus) => {
           // جمع پرداختی اقلام همین تامین‌کننده (فی × تعداد)
           const paid = (row.items ?? []).reduce(
@@ -940,9 +945,9 @@ function SupplierShipmentsStatusTable({
         header: t("common.actions"),
         align: "center" as const,
         className:
-          "max-lg:w-[30%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[31%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) => (
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
+          <div className="flex flex-col items-stretch gap-1.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-center">
             <button
               type="button"
               onClick={() => setItemsRow(row)}
