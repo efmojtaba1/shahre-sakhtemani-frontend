@@ -1301,7 +1301,11 @@
       "mailPassword": "رمز عبور",
       "mailFromAddress": "ایمیل فرستنده",
       "mailFromName": "نام فرستنده",
-      "mailSave": "ثبت پروایدر"
+      "mailSave": "ثبت پروایدر",
+      "mailTest": "تست",
+      "mailTesting": "در حال ارسال...",
+      "mailTestSent": "ایمیل تست ارسال شد.",
+      "mailTestFailed": "ارسال ایمیل تست ناموفق بود؛ تنظیمات اتصال را بررسی کنید."
     },
     "productEdit": {
       "saved": "ذخیره شد.",

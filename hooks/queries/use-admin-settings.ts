@@ -276,3 +276,14 @@ export function useDeleteMailProvider() {
     },
   });
 }
+
+export function useTestMailProvider() {
+  return useMutation({
+    mutationFn: ({ id, to }: { id: number; to: string }) =>
+      queryFetch<{ message?: string }>(`/backend/admin/mail-configs/${id}/test`, {
+        method: "POST",
+        body: JSON.stringify({ to }),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
+  });
+}

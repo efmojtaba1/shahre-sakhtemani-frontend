@@ -21,6 +21,7 @@ import {
   useDeleteMailProvider,
   useNotificationSettings,
   useSetDefaultMailProvider,
+  useTestMailProvider,
   useTestCacheStore,
   useUpdateAdminSettings,
   useUpdateCacheStore,
@@ -102,6 +103,7 @@ export function AdminSettingsPanel() {
   const updateSms = useUpdateSmsGateway();
   const createMail = useCreateMailProvider();
   const setDefaultMail = useSetDefaultMailProvider();
+  const testMail = useTestMailProvider();
   const deleteMail = useDeleteMailProvider();
   const [smsGateway, setSmsGateway] = useState({ active: "log", backup: "log" });
   const [prevSmsGateway, setPrevSmsGateway] = useState<{
@@ -459,26 +461,46 @@ export function AdminSettingsPanel() {
                         {c.host}:{c.port} · {c.from_address}
                       </span>
                     </div>
-                    {!c.is_default && (
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          disabled={setDefaultMail.isPending}
-                          onClick={() => setDefaultMail.mutate(c.id)}
-                        >
-                          {t("admin.settingsPanel.mailSetDefault")}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          disabled={deleteMail.isPending}
-                          onClick={() => deleteMail.mutate(c.id)}
-                        >
-                          {t("admin.settingsPanel.mailDelete")}
-                        </Button>
-                      </div>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={testMail.isPending}
+                        onClick={() => {
+                          const to = form.support_email || c.from_address;
+                          testMail
+                            .mutateAsync({ id: c.id, to })
+                            .then(() => setMessage(t("admin.settingsPanel.mailTestSent")))
+                            .catch(() =>
+                              setMessage(t("admin.settingsPanel.mailTestFailed"))
+                            );
+                        }}
+                      >
+                        {testMail.isPending
+                          ? t("admin.settingsPanel.mailTesting")
+                          : t("admin.settingsPanel.mailTest")}
+                      </Button>
+                      {!c.is_default && (
+                        <>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            disabled={setDefaultMail.isPending}
+                            onClick={() => setDefaultMail.mutate(c.id)}
+                          >
+                            {t("admin.settingsPanel.mailSetDefault")}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            disabled={deleteMail.isPending}
+                            onClick={() => deleteMail.mutate(c.id)}
+                          >
+                            {t("admin.settingsPanel.mailDelete")}
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 ))}
                 {showMailForm && (

@@ -1301,7 +1301,11 @@
       "mailPassword": "Password",
       "mailFromAddress": "From address",
       "mailFromName": "From name",
-      "mailSave": "Register provider"
+      "mailSave": "Register provider",
+      "mailTest": "Test",
+      "mailTesting": "Sending...",
+      "mailTestSent": "Test email sent.",
+      "mailTestFailed": "Test email failed; check the connection settings."
     },
     "productEdit": {
       "saved": "Saved.",

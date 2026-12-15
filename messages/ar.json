@@ -1053,7 +1053,11 @@
       "mailPassword": "كلمة المرور",
       "mailFromAddress": "بريد المرسل",
       "mailFromName": "اسم المرسل",
-      "mailSave": "تسجيل المزوّد"
+      "mailSave": "تسجيل المزوّد",
+      "mailTest": "اختبار",
+      "mailTesting": "جارٍ الإرسال...",
+      "mailTestSent": "تم إرسال بريد الاختبار.",
+      "mailTestFailed": "فشل إرسال بريد الاختبار؛ تحقق من إعدادات الاتصال."
     },
     "productEdit": {
       "saved": "تم الحفظ.",
