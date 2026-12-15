@@ -333,7 +333,7 @@ export function AdminFlashSalesPanel() {
         render: (row: AdminProductRow) => {
           const sale = resolveFlashSaleForProduct(flashSales, row.name);
           if (!sale) {
-            return <span className="text-sm font-dana text-gray-400">—</span>;
+            return <span className="flex min-h-8 items-center justify-center text-sm font-dana text-gray-400">—</span>;
           }
           const amount = computeFlashSalePrice(
             row.price,
@@ -367,7 +367,7 @@ export function AdminFlashSalesPanel() {
         render: (row: AdminProductRow) => {
           const sale = resolveFlashSaleForProduct(flashSales, row.name);
           if (!sale) {
-            return <span className="text-sm font-dana text-gray-400">—</span>;
+            return <span className="flex min-h-8 items-center justify-center text-sm font-dana text-gray-400">—</span>;
           }
           const busy = updateSale.isPending && updateSale.variables?.id === sale.id;
           const onError = (e: unknown) =>
