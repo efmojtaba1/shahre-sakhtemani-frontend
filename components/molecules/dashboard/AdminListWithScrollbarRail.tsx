@@ -11,7 +11,6 @@ import {
 const LIST_RING_CLASS =
   "flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10";
 
-const ROW_SNAP_TOLERANCE_PX = 0.5;
 
 function clearRowSnap(scroller: HTMLDivElement) {
   scroller.classList.remove("admin-list-rows-snapped");
@@ -91,26 +90,19 @@ function snapTableRowHeights(
   const naturalRowHeight = naturalRowHeightCache.current;
   if (viewportHeight <= 0 || naturalRowHeight <= 0) return;
 
-  const totalContentHeight = headerHeight + naturalRowHeight * rowCount;
-  const needsScroll = totalContentHeight > viewportHeight + ROW_SNAP_TOLERANCE_PX;
-
   const bodyHeight = viewportHeight - headerHeight;
   if (bodyHeight <= 0) return;
 
-  // تعداد ردیف‌های قابل‌مشاهده: وقتی ردیف‌ها از ظرفیت viewport کمتر هستند،
-  // از تعداد واقعی استفاده می‌شود تا لبهٔ پایینی آخرین ردیف با لبهٔ پایینی
-  // جدول مماس شود (فضای خالیِ پایین بین همهٔ ردیف‌ها تقسیم می‌شود).
   const fullRowCount = Math.max(1, Math.floor(bodyHeight / naturalRowHeight));
   const visibleRowCount = Math.min(rowCount, fullRowCount);
-  const snappedRowHeight = bodyHeight / visibleRowCount;
-
-  // اگر ردیف‌ها آن‌قدر کم باشند که کشیدن برای پر کردن viewport باعث
-  // بزرگ شدن بیش از حدِ آن‌ها می‌شود، snap اعمال نمی‌شود.
-  if (!needsScroll && snappedRowHeight > naturalRowHeight * 1.15) {
-    if (isSnapped) clearRowSnap(scroller);
-    naturalRowHeightCache.current = measureNaturalRowHeight(tbody, rowSelector);
-    return;
-  }
+  // ارتفاع ردیف هرگز از ارتفاع طبیعی بیشتر نشود: پر کردن viewport با تعداد
+  // ردیفِ کم، ارتفاع ردیف را در فرم‌های مختلف متفاوت می‌کرد (مثلاً ۸۲px در
+  // فروش ویژه با ۴ ردیف در برابر ۶۸px در فرمی با ۵ ردیف). حالا همهٔ لیست‌ها
+  // ارتفاع ردیف یکسان دارند و فضای خالیِ پایین لیست‌های کوتاه باقی می‌ماند.
+  const snappedRowHeight = Math.min(
+    bodyHeight / visibleRowCount,
+    naturalRowHeight
+  );
 
   const rowHeightValue = `${snappedRowHeight}px`;
   const headerHeightValue = `${headerHeight}px`;
