@@ -18,7 +18,6 @@ import {
   AdminRefundCreateModal,
   AdminRefundsPanel,
 } from "@/components/organisms/admin/AdminRefundsPanel";
-import { AdminShipmentItemsModal } from "@/components/molecules/admin/AdminShipmentItemsModal";
 import { AdminSupplierDocumentActions } from "@/components/molecules/admin/AdminSupplierDocumentActions";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -225,8 +224,14 @@ export function AdminOrderDetailPanel({
   const { data: order, isLoading } = useAdminOrder(orderNumber);
   const tabs = getTabs(variant);
   const [activeTab, setActiveTab] = useState<AdminOrderDetailTabId>("customer");
-  /** تامین‌کننده‌ای که فرم مشخصاتش جای جدول در همان تب باز شده است */
-  const [supplierViewId, setSupplierViewId] = useState<number | null>(null);
+  /**
+   * نمایش درجای یک تامین‌کننده جای جدول: مشخصاتش یا اقلام سفارشش.
+   * بازگشت با همان دکمهٔ بازگشت هدر انجام می‌شود (یک مرحله به لیست).
+   */
+  const [supplierView, setSupplierView] = useState<{
+    supplierId: number;
+    kind: "info" | "items";
+  } | null>(null);
   /** مودال ثبت اصلاحیهٔ جدید — از دکمهٔ هدر در تب اصلاحیه‌ها */
   const [adjustmentModalOpen, setAdjustmentModalOpen] = useState(false);
   const [refundModalOpen, setRefundModalOpen] = useState(false);
@@ -245,8 +250,20 @@ export function AdminOrderDetailPanel({
     pathname.startsWith("/admin/orders/") ||
     pathname.startsWith("/admin/shipments/");
 
+  /** دکمهٔ بازگشت هدر: اول بستن فرم تامین‌کننده، بعد رفتار قبلی خودش */
+  function handleBack() {
+    if (supplierView) {
+      setSupplierView(null);
+      return;
+    }
+    onBack();
+  }
+
   const changeTab = useCallback(
     (tab: AdminOrderDetailTabId) => {
+      // با تغییر تب، نمای درجای تامین‌کننده بسته می‌شود تا دکمهٔ بازگشت هدر
+      // دوباره رفتار عادی خودش را داشته باشد
+      setSupplierView(null);
       setActiveTab(tab);
       if (!shouldSyncTabUrl) return;
       const url =
@@ -255,7 +272,9 @@ export function AdminOrderDetailPanel({
           : pathname;
       router.replace(url, { scroll: false });
     },
-    [pathname, router, shouldSyncTabUrl]
+    // setSupplierView (setter پایدار) هم داخل callback صدا زده می‌شود؛
+    // لحاظ‌کردنش در وابستگی‌ها، شرط react-hooks/preserve-manual-memoization را راضی می‌کند
+    [pathname, router, shouldSyncTabUrl, setSupplierView]
   );
 
   // تب اولیه/نرمال‌سازی حین رندر (جایگزین useEffect) — ناوبری URL در effect جدا می‌ماند
@@ -313,6 +332,34 @@ export function AdminOrderDetailPanel({
         id: index,
       })),
     [order?.items]
+  );
+
+  // اقلام همان تامین‌کننده در نمای «اقلام سفارش» — از مرسوله‌های او
+  const supplierItemRows = useMemo(() => {
+    if (supplierView?.kind !== "items") return [];
+    const shipments = order?.supplier_shipments ?? [];
+    const supplierName =
+      shipments.find((s) => s.supplier_id === supplierView.supplierId)
+        ?.supplier_name ?? "";
+    return shipments
+      .filter((s) => s.supplier_id === supplierView.supplierId)
+      .flatMap((s) => s.items ?? [])
+      .map((item, index) => ({
+        id: index,
+        name: item.name,
+        supplier_name: supplierName,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+      }));
+  }, [order?.supplier_shipments, supplierView]);
+
+  const supplierItemsTotal = useMemo(
+    () =>
+      supplierItemRows.reduce(
+        (sum, item) => sum + item.unit_price * item.quantity,
+        0
+      ),
+    [supplierItemRows]
   );
 
   // مبلغ نهایی به حروف فارسی — فقط در زبان فارسی
@@ -521,7 +568,7 @@ export function AdminOrderDetailPanel({
               }
             />
           )}
-          <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
+          <button type="button" onClick={handleBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
             <AdminBackIcon />
             <span>{t(backLabelKey)}</span>
           </button>
@@ -639,33 +686,53 @@ export function AdminOrderDetailPanel({
 
           {activeTab === "supplier" &&
             ((order.supplier_shipments?.length ?? 0) > 1 ? (
-              supplierViewId != null ? (
-                // مشخصات همان تامین‌کننده — جای جدول در همان تب (مثل حالت
-                // تک‌تامین‌کننده) با دکمهٔ بازگشت به لیست
-                <div className="flex min-h-0 flex-1 flex-col gap-2">
-                  <div className="flex shrink-0 items-center justify-between gap-2">
-                    <p className="min-w-0 truncate text-sm font-dana-medium text-zinc-700 dark:text-white">
-                      {(order.supplier_shipments ?? []).find(
-                        (s) => s.supplier_id === supplierViewId
-                      )?.supplier_name ?? ""}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setSupplierViewId(null)}
-                      className={ADMIN_SECONDARY_ACTION_CLASS}
-                    >
-                      <AdminBackIcon />
-                      <span>{t("common.back")}</span>
-                    </button>
+              supplierView ? (
+                supplierView.kind === "items" ? (
+                  // اقلام سفارش همان تامین‌کننده — همان چیدمان تب «جزئیات سفارش»
+                  <div className={TAB_PANEL_CLASS}>
+                    <div className="flex min-h-0 flex-1 flex-col">
+                      <AdminListWithScrollbarRail
+                        contentKey={`supplier-items-${supplierItemRows.length}`}
+                      >
+                        <DataTable
+                          columns={orderItemColumns}
+                          data={supplierItemRows}
+                          emptyMessage={t("common.noData")}
+                          align="start"
+                          scrollable={false}
+                          stickyHeader
+                          compact
+                          tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-0"
+                          wrapperClassName="rounded-none border-0"
+                        />
+                      </AdminListWithScrollbarRail>
+                    </div>
+
+                    <div className="shrink-0 rounded-xl border border-gray-100 p-3 dark:border-white/10">
+                      <div className="flex items-center justify-between text-sm font-dana-demibold text-zinc-800 dark:text-white">
+                        <span>{t("admin.orderItemsTotal")}</span>
+                        <span className="text-orange-400 dark:text-orange-300">
+                          {formatMoney(supplierItemsTotal)}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <ShipmentSupplierTab supplierId={supplierViewId} />
-                </div>
+                ) : (
+                  // مشخصات همان تامین‌کننده — جای جدول در همان تب (مثل حالت
+                  // تک‌تامین‌کننده)؛ بازگشت با دکمهٔ هدر
+                  <ShipmentSupplierTab supplierId={supplierView.supplierId} />
+                )
               ) : (
-                // سفارش چند تامین‌کننده‌ای — جدول وضعیت ارسال؛ کلیک روی نام
-                // تامین‌کننده فرم مشخصات او را در همان تب باز می‌کند
+                // سفارش چند تامین‌کننده‌ای — جدول وضعیت ارسال؛ کلیک روی ردیف
+                // یا نام تامین‌کننده مشخصات او را در همان تب باز می‌کند
                 <SupplierShipmentsStatusTable
                   rows={order.supplier_shipments ?? []}
-                  onSupplierClick={(id) => setSupplierViewId(id)}
+                  onSupplierClick={(id) =>
+                    setSupplierView({ supplierId: id, kind: "info" })
+                  }
+                  onItemsClick={(id) =>
+                    setSupplierView({ supplierId: id, kind: "items" })
+                  }
                 />
               )
             ) : (
@@ -878,15 +945,14 @@ function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; cur
 function SupplierShipmentsStatusTable({
   rows,
   onSupplierClick,
+  onItemsClick,
 }: {
   rows: AdminSupplierShipmentStatus[];
   onSupplierClick: (supplierId: number) => void;
+  onItemsClick: (supplierId: number) => void;
 }) {
   const { t, locale } = useLocale();
   const { convert, formatMoneyNoUnit, unitLabel } = useCurrency();
-  const [itemsRow, setItemsRow] = useState<AdminSupplierShipmentStatus | null>(
-    null
-  );
 
   const columns = useMemo(
     () => [
@@ -971,10 +1037,14 @@ function SupplierShipmentsStatusTable({
         className:
           "max-lg:w-[31%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) => (
-          <div className="flex flex-col items-stretch gap-1.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-center">
+          // کلیک روی دکمه‌ها یا فیلد وضعیت نباید ردیف را هم باز کند
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="flex flex-col items-stretch gap-1.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-center"
+          >
             <button
               type="button"
-              onClick={() => setItemsRow(row)}
+              onClick={() => onItemsClick(row.supplier_id)}
               className={`${ADMIN_ACTION_NEUTRAL} h-9 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px]`}
             >
               {t("admin.supplierShipmentItems")}
@@ -990,7 +1060,7 @@ function SupplierShipmentsStatusTable({
         ),
       },
     ],
-    [t, locale, onSupplierClick, convert, formatMoneyNoUnit, unitLabel]
+    [t, locale, onSupplierClick, onItemsClick, convert, formatMoneyNoUnit, unitLabel]
   );
 
   return (
@@ -1006,16 +1076,9 @@ function SupplierShipmentsStatusTable({
           compact
           tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-0"
           wrapperClassName="rounded-none border-0"
+          onRowClick={(row) => onSupplierClick(row.supplier_id)}
         />
       </AdminListWithScrollbarRail>
-
-      <AdminShipmentItemsModal
-        open={itemsRow != null}
-        title={itemsRow?.supplier_name ?? ""}
-        subtitle={itemsRow?.tracking_code ?? null}
-        items={itemsRow?.items ?? []}
-        onClose={() => setItemsRow(null)}
-      />
     </div>
   );
 }
