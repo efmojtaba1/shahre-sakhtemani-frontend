@@ -64,6 +64,7 @@ interface OrderDetail {
   order_number?: string;
   status?: string;
   status_label?: string;
+  can_cancel?: boolean;
   created_at?: string;
   barcode?: string | null;
   shipments?: OrderShipment[];
@@ -100,6 +101,25 @@ export default function OrderDetailPage() {
   const status = order?.status ?? "";
   const isAbnormal = ABNORMAL_STATUSES.has(status);
   const statusIndex = isAbnormal ? -1 : Math.max(0, STATUS_STEP[status] ?? 0);
+
+  const qc = useQueryClient();
+  const [canceling, setCanceling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+
+  /** لغو سفارش تا قبل از ارسال — سرور وضعیت را دوباره بررسی می‌کند */
+  const cancelOrder = async () => {
+    if (!window.confirm("سفارش لغو شود؟ این کار قابل بازگشت نیست.")) return;
+    setCancelError("");
+    setCanceling(true);
+    try {
+      await userApi.cancelOrder(params.orderNumber);
+      await qc.invalidateQueries({ queryKey: ["order", params.orderNumber] });
+    } catch (e) {
+      setCancelError((e as Error).message);
+    } finally {
+      setCanceling(false);
+    }
+  };
 
   const shipments = order?.shipments ?? [];
   const returnRequests = order?.return_requests ?? [];
@@ -249,7 +269,17 @@ export default function OrderDetailPage() {
       ) : null}
 
       {/* actions */}
+      {cancelError && <p className="mt-3 text-sm font-bold text-danger">{cancelError}</p>}
       <div className="mt-4 flex flex-wrap gap-3">
+        {order?.can_cancel && (
+          <button
+            onClick={cancelOrder}
+            disabled={canceling}
+            className="h-11 rounded-xl border border-danger/40 bg-white px-5 text-sm font-bold text-danger hover:bg-danger/5 disabled:opacity-60"
+          >
+            {canceling ? "..." : "لغو سفارش"}
+          </button>
+        )}
         <button
           onClick={() => window.print()}
           className="h-11 rounded-xl border border-border-subtle bg-white px-5 text-sm font-bold text-ink-secondary hover:bg-surface-muted"

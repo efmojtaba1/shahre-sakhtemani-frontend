@@ -494,6 +494,12 @@ export interface RefundRow {
   reason: string | null;
   admin_note?: string | null;
   status: string;
+  /** none | pending (واریز دستی لازم) | paid */
+  payout_status?: string;
+  payout_reference?: string | null;
+  payout_paid_at?: string | null;
+  order?: { id: number; order_number: string } | null;
+  user?: { id: number; first_name?: string | null; last_name?: string | null; phone?: string | null } | null;
   created_at: string;
   items?: {
     id: number;
@@ -601,6 +607,80 @@ export function useOrderItemsForRefund(orderNumber: string) {
     },
     enabled: !!orderNumber,
     staleTime: 60 * 1000,
+  });
+}
+
+/**
+ * صف سراسری درخواست‌های مرجوعی/تعویض در انتظار بررسی.
+ * پیش‌تر endpoint ساخته شده بود ولی هیچ‌جای UI آن را نمی‌خواند و درخواست‌ها
+ * فقط با باز کردن تک‌تک سفارش‌ها دیده می‌شدند.
+ */
+export function usePendingRefunds() {
+  return useQuery({
+    queryKey: ["admin", "refunds", "pending"],
+    queryFn: async () => {
+      const res = await queryFetch<{ data: RefundRow[] }>("/backend/admin/refunds/pending");
+      return res.data ?? [];
+    },
+    staleTime: 30 * 1000,
+  });
+}
+
+export function useApprovePendingRefund() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (refundId: number) => {
+      const res = await queryFetch<{ data: RefundRow }>(
+        `/backend/admin/refunds/${refundId}/approve`,
+        { method: "POST", body: JSON.stringify({}), timeoutMs: ADMIN_WRITE_TIMEOUT_MS }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "refunds"] });
+    },
+  });
+}
+
+export function useRejectPendingRefund() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { refundId: number; adminNote?: string }) => {
+      const res = await queryFetch<{ data: RefundRow }>(
+        `/backend/admin/refunds/${vars.refundId}/reject`,
+        {
+          method: "POST",
+          body: JSON.stringify({ admin_note: vars.adminNote || undefined }),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "refunds"] });
+    },
+  });
+}
+
+/** ثبت واریز دستی مبلغ مرجوعی درگاهی (زرین‌پال/زیبال برگشت خودکار ندارند) */
+export function useRecordRefundPayout(orderNumber: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { refundId: number; reference?: string }) => {
+      const res = await queryFetch<{ data: RefundRow }>(
+        `/backend/admin/refunds/${vars.refundId}/payout`,
+        {
+          method: "POST",
+          body: JSON.stringify({ reference: vars.reference || undefined }),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "refunds", orderNumber] });
+      qc.invalidateQueries({ queryKey: ["admin", "refunds", "pending"] });
+    },
   });
 }
 

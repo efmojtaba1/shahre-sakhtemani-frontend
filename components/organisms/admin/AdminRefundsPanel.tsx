@@ -15,6 +15,7 @@ import {
   useApproveRefund,
   useCreateRefund,
   useOrderItemsForRefund,
+  useRecordRefundPayout,
   useRefunds,
   useRejectRefund,
   type RefundRow,
@@ -192,6 +193,9 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
   const [rejectingId, setRejectingId] = useState<number | null>(null);
   const [rejectNote, setRejectNote] = useState("");
   const [actionError, setActionError] = useState("");
+  const payout = useRecordRefundPayout(orderNumber);
+  const [payingId, setPayingId] = useState<number | null>(null);
+  const [payoutReference, setPayoutReference] = useState("");
 
   const columns = [
     {
@@ -233,6 +237,14 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
         >
           {r.kind === "exchange" ? "تعویض — " : ""}
           {REFUND_STATUS_LABELS[r.status] ?? r.status}
+          {r.payout_status === "pending" && (
+            <span className="block text-[11px] font-normal text-amber-500">در انتظار واریز به مشتری</span>
+          )}
+          {r.payout_status === "paid" && (
+            <span className="block text-[11px] font-normal text-emerald-600">
+              واریز شد{r.payout_reference ? ` (${r.payout_reference})` : ""}
+            </span>
+          )}
         </span>
       ),
     },
@@ -240,6 +252,44 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
       key: "actions",
       header: "عملیات",
       render: (r: RefundRow) => {
+        // مرجوعی درگاهی: برگشت خودکار ممکن نیست و ادمین باید واریز را ثبت کند
+        if (r.status === "processed" && r.payout_status === "pending") {
+          return (
+            <div className="flex flex-col gap-1">
+              <input
+                type="text"
+                value={payingId === r.id ? payoutReference : ""}
+                onChange={(e) => {
+                  setPayingId(r.id);
+                  setPayoutReference(e.target.value);
+                }}
+                placeholder="شماره پیگیری واریز"
+                className="w-36 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+              />
+              <button
+                type="button"
+                disabled={payout.isPending}
+                onClick={() => {
+                  setActionError("");
+                  payout.mutate(
+                    { refundId: r.id, reference: payoutReference },
+                    {
+                      onSuccess: () => {
+                        setPayingId(null);
+                        setPayoutReference("");
+                      },
+                      onError: (e: Error) => setActionError(e.message),
+                    }
+                  );
+                }}
+                className="rounded-lg bg-amber-500 px-2 py-1 text-xs font-bold text-white disabled:opacity-60"
+              >
+                {payout.isPending ? "..." : "ثبت واریز"}
+              </button>
+            </div>
+          );
+        }
+
         if (r.status !== "requested") {
           return <span className="text-xs text-zinc-400">—</span>;
         }

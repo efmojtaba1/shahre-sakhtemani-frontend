@@ -49,6 +49,10 @@ export const userApi = {
   confirmDelivery: (id: number) =>
     api.post(`/user/orders/confirm-delivery/${id}`).then((r) => r.data),
 
+  /** لغو سفارش توسط مشتری — فقط تا قبل از ارسال (سرور هم دوباره چک می‌کند) */
+  cancelOrder: (orderNumber: string | number) =>
+    api.post(`/user/orders/${orderNumber}/cancel`).then((r) => r.data),
+
   /** درخواست مرجوعی اقلام یک مرسوله — تا تایید پشتیبانی بدون اثر مالی */
   requestReturn: (
     orderNumber: string | number,
