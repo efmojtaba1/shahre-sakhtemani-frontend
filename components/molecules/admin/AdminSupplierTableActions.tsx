@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminToggleLabel } from "@/components/molecules/admin/AdminToggleLabel";
 import Link from "next/link";
 import { useLocale } from "@/components/providers/LocaleProvider";
 export type AdminSupplierListKind = "pending-requests" | "approved-partners";
@@ -101,9 +102,11 @@ export function AdminSupplierTableActions({
             accountActive ? "inactive" : "active"
           )} ${buttonGrow} ${buttonMobileClass}`}
         >
-          {accountActive
-            ? t("admin.userAction.deactivate")
-            : t("admin.userAction.activate")}
+          <AdminToggleLabel
+            active={accountActive}
+            activeLabel={t("admin.userAction.deactivate")}
+            inactiveLabel={t("admin.userAction.activate")}
+          />
         </button>
       </div>
     );

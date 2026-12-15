@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminToggleLabel } from "@/components/molecules/admin/AdminToggleLabel";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -232,9 +233,11 @@ export function AdminSupplierDetailPanel({
         }
         className={adminActionClassForTargetStatus(accountActive ? "inactive" : "active")}
       >
-        {accountActive
-          ? t("admin.userAction.deactivate")
-          : t("admin.userAction.activate")}
+        <AdminToggleLabel
+          active={accountActive}
+          activeLabel={t("admin.userAction.deactivate")}
+          inactiveLabel={t("admin.userAction.activate")}
+        />
       </button>
     ) : undefined;
 
