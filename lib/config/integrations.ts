@@ -3,7 +3,13 @@ export const PAYMENT_PROVIDER_OPTIONS = ["mock", "zarinpal"] as const;
 export type PaymentProviderOption = (typeof PAYMENT_PROVIDER_OPTIONS)[number];
 
 /** سامانه‌های پیامکی قابل انتخاب */
-export const SMS_PROVIDER_OPTIONS = ["mock", "kavenegar"] as const;
+export const SMS_PROVIDER_OPTIONS = [
+  "log",
+  "kavenegar",
+  "ippanel",
+  "ghasedak",
+  "smsir",
+] as const;
 export type SmsProviderOption = (typeof SMS_PROVIDER_OPTIONS)[number];
 
 export function isPaymentProviderOption(

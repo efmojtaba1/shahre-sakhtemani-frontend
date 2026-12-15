@@ -25,8 +25,8 @@ import type { SiteSettingsDto } from "@/types/site-settings";
  *   working_hours    ↔ working_hours    (ترجمه‌پذیر)
  *   active_payment_provider ↔ gateway_zarinpal_active
  *
- * min_order_amount / default_locale / active_sms_provider در بک‌اند CITY
- * کلید تنظیماتی ندارند و ذخیره نمی‌شوند.
+ * min_order_amount / default_locale در بک‌اند CITY کلید تنظیماتی ندارند و ذخیره نمی‌شوند.
+ * درگاه پیامک از مسیر جداگانه notification-settings مدیریت می‌شود.
  */
 const LABEL_TO_CURRENCY_CODE = Object.fromEntries(
   STORE_CURRENCY_CODES.map((code) => [CURRENCY_UNIT_FA[code], code])
@@ -57,7 +57,6 @@ function groupedToDto(grouped: GroupedSettings | undefined): SiteSettingsDto {
     working_hours: text("working_hours"),
     active_payment_provider:
       text("gateway_zarinpal_active") === "1" ? "zarinpal" : "mock",
-    active_sms_provider: "mock",
   };
 }
 
@@ -121,6 +120,159 @@ export function useUpdateAdminSettings() {
       if (code) {
         document.cookie = `${CURRENCY_COOKIE}=${code};path=/;max-age=31536000`;
       }
+    },
+  });
+}
+
+/** تنظیمات و تست store کش (file / redis / database) از پنل ادمین */
+export interface CacheSettingsDto {
+  store: string;
+  configured: string | null;
+  stores: string[];
+}
+
+export interface CacheTestResult {
+  ok: boolean;
+  store: string;
+  latency_ms: number | null;
+  message?: string;
+}
+
+export function useAdminCacheSettings() {
+  return useQuery({
+    queryKey: queryKeys.admin.cacheSettings(),
+    queryFn: () =>
+      queryFetch<{ data: CacheSettingsDto }>("/backend/admin/cache-settings").then(
+        (r) => r.data
+      ),
+    staleTime: 30 * 1000,
+  });
+}
+
+export function useTestCacheStore() {
+  return useMutation({
+    mutationFn: (store: string) =>
+      queryFetch<{ data: CacheTestResult }>("/backend/admin/cache-settings/test", {
+        method: "POST",
+        body: JSON.stringify({ store }),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }).then((r) => r.data),
+  });
+}
+
+export function useUpdateCacheStore() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (store: string) =>
+      queryFetch<{ message?: string }>("/backend/admin/cache-settings", {
+        method: "PATCH",
+        body: JSON.stringify({ store }),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.cacheSettings() });
+    },
+  });
+}
+
+/** تنظیمات درگاه پیامک و پروایدرهای ایمیل (بک‌اند: notification-settings) */
+export interface MailProviderDto {
+  id: number;
+  provider_name: string;
+  transport: string | null;
+  host: string;
+  port: number;
+  encryption: string | null;
+  username: string;
+  from_address: string;
+  from_name: string;
+  is_default: boolean;
+}
+
+export interface NotificationSettingsDto {
+  active_sms_gateway: string;
+  backup_sms_gateway: string;
+  sms_providers: string[];
+  mail_providers: string[];
+  mail_configs: MailProviderDto[];
+}
+
+export interface MailProviderInput {
+  provider_name: string;
+  host: string;
+  port: number;
+  encryption: string;
+  username: string;
+  password: string;
+  from_address: string;
+  from_name: string;
+}
+
+export function useNotificationSettings() {
+  return useQuery({
+    queryKey: queryKeys.admin.notificationSettings(),
+    queryFn: () =>
+      queryFetch<{ data: NotificationSettingsDto }>(
+        "/backend/admin/notification-settings"
+      ).then((r) => r.data),
+    staleTime: 30 * 1000,
+  });
+}
+
+export function useUpdateSmsGateway() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { active_sms_gateway: string; backup_sms_gateway: string }) =>
+      queryFetch<{ message?: string }>("/backend/admin/notification-settings/sms", {
+        method: "PATCH",
+        body: JSON.stringify(body),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.notificationSettings() });
+    },
+  });
+}
+
+export function useCreateMailProvider() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: MailProviderInput) =>
+      queryFetch<{ message?: string }>("/backend/admin/mail-configs", {
+        method: "POST",
+        body: JSON.stringify(body),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.notificationSettings() });
+    },
+  });
+}
+
+export function useSetDefaultMailProvider() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      queryFetch<{ message?: string }>(`/backend/admin/mail-configs/${id}/default`, {
+        method: "POST",
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.notificationSettings() });
+    },
+  });
+}
+
+export function useDeleteMailProvider() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      queryFetch<{ message?: string }>(`/backend/admin/mail-configs/${id}`, {
+        method: "DELETE",
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.notificationSettings() });
     },
   });
 }

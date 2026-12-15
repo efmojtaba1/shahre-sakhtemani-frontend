@@ -15,8 +15,18 @@ import {
   SMS_PROVIDER_OPTIONS,
 } from "@/lib/config/integrations";
 import {
+  useAdminCacheSettings,
   useAdminSettings,
+  useCreateMailProvider,
+  useDeleteMailProvider,
+  useNotificationSettings,
+  useSetDefaultMailProvider,
+  useTestCacheStore,
   useUpdateAdminSettings,
+  useUpdateCacheStore,
+  useUpdateSmsGateway,
+  type CacheTestResult,
+  type MailProviderInput,
 } from "@/hooks/queries/use-admin-settings";
 import {
   STORE_CURRENCY_CODES,
@@ -71,9 +81,59 @@ export function AdminSettingsPanel() {
     store_address: "",
     working_hours: "",
     active_payment_provider: "mock",
-    active_sms_provider: "mock",
   });
   const [message, setMessage] = useState("");
+
+  // تنظیم store کش: مقدار از API خوانده و با الگوی «همگام‌سازی هنگام رندر» ست می‌شود
+  const { data: cacheSettings } = useAdminCacheSettings();
+  const testCache = useTestCacheStore();
+  const updateCache = useUpdateCacheStore();
+  const [cacheStore, setCacheStore] = useState("");
+  const [cacheResult, setCacheResult] = useState<CacheTestResult | null>(null);
+  const [prevCacheStore, setPrevCacheStore] = useState<string | null>(null);
+  if (cacheSettings && cacheSettings.store !== prevCacheStore) {
+    setPrevCacheStore(cacheSettings.store);
+    setCacheStore(cacheSettings.store);
+    setCacheResult(null);
+  }
+
+  // درگاه پیامک و پروایدرهای ایمیل (مقادیر واقعی از notification-settings)
+  const { data: notificationSettings } = useNotificationSettings();
+  const updateSms = useUpdateSmsGateway();
+  const createMail = useCreateMailProvider();
+  const setDefaultMail = useSetDefaultMailProvider();
+  const deleteMail = useDeleteMailProvider();
+  const [smsGateway, setSmsGateway] = useState({ active: "log", backup: "log" });
+  const [prevSmsGateway, setPrevSmsGateway] = useState<{
+    active: string;
+    backup: string;
+  } | null>(null);
+  if (
+    notificationSettings &&
+    (notificationSettings.active_sms_gateway !== prevSmsGateway?.active ||
+      notificationSettings.backup_sms_gateway !== prevSmsGateway?.backup)
+  ) {
+    setPrevSmsGateway({
+      active: notificationSettings.active_sms_gateway,
+      backup: notificationSettings.backup_sms_gateway,
+    });
+    setSmsGateway({
+      active: notificationSettings.active_sms_gateway,
+      backup: notificationSettings.backup_sms_gateway,
+    });
+  }
+  const emptyMailForm: MailProviderInput = {
+    provider_name: "smtp",
+    host: "",
+    port: 587,
+    encryption: "tls",
+    username: "",
+    password: "",
+    from_address: "",
+    from_name: "",
+  };
+  const [showMailForm, setShowMailForm] = useState(false);
+  const [mailForm, setMailForm] = useState<MailProviderInput>(emptyMailForm);
 
   const currencyOptions = useMemo(
     () =>
@@ -95,11 +155,13 @@ export function AdminSettingsPanel() {
 
   const smsOptions = useMemo(
     () =>
-      SMS_PROVIDER_OPTIONS.map((id) => ({
-        id,
-        name: t(`admin.settingsPanel.smsProviders.${id}`),
-      })),
-    [t]
+      (notificationSettings?.sms_providers ?? SMS_PROVIDER_OPTIONS).map(
+        (id) => ({
+          id,
+          name: t(`admin.settingsPanel.smsProviders.${id}`),
+        })
+      ),
+    [t, notificationSettings]
   );
 
   // همگام‌سازی فرم با تنظیمات دریافتی — الگوی «تنظیم state هنگام رندر»
@@ -123,7 +185,6 @@ export function AdminSettingsPanel() {
       store_address: settings.store_address ?? "",
       working_hours: settings.working_hours ?? "",
       active_payment_provider: settings.active_payment_provider ?? "mock",
-      active_sms_provider: settings.active_sms_provider ?? "mock",
     });
   }
 
@@ -298,23 +359,335 @@ export function AdminSettingsPanel() {
                 }
                 required
               />
-              <SearchableSelect
-                label={t("admin.settingsPanel.activeSmsProvider")}
-                menuVariant="panel"
-                options={smsOptions}
-                value={
-                  smsOptions.find((o) => o.id === form.active_sms_provider)
-                    ?.name ?? ""
-                }
-                selectedId={form.active_sms_provider}
-                onChange={(_name, id) =>
-                  setForm((p) => ({
-                    ...p,
-                    active_sms_provider: id === "kavenegar" ? "kavenegar" : "mock",
-                  }))
-                }
-                required
-              />
+              <section className="flex flex-col gap-3 rounded-2xl border border-gray-100 p-3 dark:border-white/10">
+                <h3 className="text-sm font-morabba-medium text-zinc-700 dark:text-white">
+                  {t("admin.settingsPanel.smsGateway")}
+                </h3>
+                <SearchableSelect
+                  label={t("admin.settingsPanel.smsGatewayPrimary")}
+                  menuVariant="panel"
+                  options={smsOptions}
+                  value={
+                    smsOptions.find((o) => o.id === smsGateway.active)?.name ??
+                    ""
+                  }
+                  selectedId={smsGateway.active}
+                  onChange={(_name, id) =>
+                    setSmsGateway((p) => ({
+                      ...p,
+                      active: id != null ? String(id) : "log",
+                    }))
+                  }
+                  required
+                />
+                <SearchableSelect
+                  label={t("admin.settingsPanel.smsGatewayBackup")}
+                  menuVariant="panel"
+                  options={smsOptions}
+                  value={
+                    smsOptions.find((o) => o.id === smsGateway.backup)?.name ??
+                    ""
+                  }
+                  selectedId={smsGateway.backup}
+                  onChange={(_name, id) =>
+                    setSmsGateway((p) => ({
+                      ...p,
+                      backup: id != null ? String(id) : "log",
+                    }))
+                  }
+                  required
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={updateSms.isPending}
+                    onClick={() => {
+                      updateSms
+                        .mutateAsync({
+                          active_sms_gateway: smsGateway.active,
+                          backup_sms_gateway: smsGateway.backup,
+                        })
+                        .then(() => setMessage(t("common.saved")))
+                        .catch((err) =>
+                          setMessage(
+                            err instanceof Error ? err.message : t("common.error")
+                          )
+                        );
+                    }}
+                  >
+                    {updateSms.isPending
+                      ? t("admin.saving")
+                      : t("admin.settingsPanel.smsGatewaySave")}
+                  </Button>
+                </div>
+              </section>
+
+              <section className="flex flex-col gap-3 rounded-2xl border border-gray-100 p-3 dark:border-white/10">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-morabba-medium text-zinc-700 dark:text-white">
+                    {t("admin.settingsPanel.mailProviders")}
+                  </h3>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setShowMailForm((v) => !v)}
+                  >
+                    {t("admin.settingsPanel.mailAdd")}
+                  </Button>
+                </div>
+                {(notificationSettings?.mail_configs ?? []).length === 0 && (
+                  <p className="text-xs leading-5 text-gray-500 dark:text-gray-400">
+                    {t("admin.settingsPanel.mailEmpty")}
+                  </p>
+                )}
+                {(notificationSettings?.mail_configs ?? []).map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 px-3 py-2 dark:border-white/10"
+                  >
+                    <div className="flex flex-col text-xs">
+                      <span className="font-morabba-medium text-zinc-700 dark:text-white">
+                        {c.provider_name}
+                        {c.is_default && (
+                          <span className="ms-1 text-emerald-600">
+                            ({t("admin.settingsPanel.mailDefault")})
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-gray-500" dir="ltr">
+                        {c.host}:{c.port} · {c.from_address}
+                      </span>
+                    </div>
+                    {!c.is_default && (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled={setDefaultMail.isPending}
+                          onClick={() => setDefaultMail.mutate(c.id)}
+                        >
+                          {t("admin.settingsPanel.mailSetDefault")}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled={deleteMail.isPending}
+                          onClick={() => deleteMail.mutate(c.id)}
+                        >
+                          {t("admin.settingsPanel.mailDelete")}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {showMailForm && (
+                  <div className="flex flex-col gap-3">
+                    <SearchableSelect
+                      label={t("admin.settingsPanel.mailProvider")}
+                      menuVariant="panel"
+                      options={(notificationSettings?.mail_providers ?? ["smtp"]).map(
+                        (id) => ({
+                          id,
+                          name: t(`admin.settingsPanel.mailProviderNames.${id}`),
+                        })
+                      )}
+                      value={
+                        (notificationSettings?.mail_providers ?? ["smtp"]).includes(
+                          mailForm.provider_name
+                        )
+                          ? t(
+                              `admin.settingsPanel.mailProviderNames.${mailForm.provider_name}`
+                            )
+                          : ""
+                      }
+                      selectedId={mailForm.provider_name}
+                      onChange={(_name, id) =>
+                        setMailForm((p) => ({
+                          ...p,
+                          provider_name: id != null ? String(id) : "smtp",
+                        }))
+                      }
+                      required
+                    />
+                    <Input
+                      label={t("admin.settingsPanel.mailHost")}
+                      value={mailForm.host}
+                      onChange={(e) =>
+                        setMailForm((p) => ({ ...p, host: e.target.value }))
+                      }
+                      required
+                    />
+                    <Input
+                      label={t("admin.settingsPanel.mailPort")}
+                      type="number"
+                      value={String(mailForm.port)}
+                      onChange={(e) =>
+                        setMailForm((p) => ({
+                          ...p,
+                          port: Number(e.target.value) || 0,
+                        }))
+                      }
+                      required
+                    />
+                    <SearchableSelect
+                      label={t("admin.settingsPanel.mailEncryption")}
+                      menuVariant="panel"
+                      options={["tls", "ssl", "none"].map((id) => ({
+                        id,
+                        name: id,
+                      }))}
+                      value={mailForm.encryption}
+                      selectedId={mailForm.encryption}
+                      onChange={(_name, id) =>
+                        setMailForm((p) => ({
+                          ...p,
+                          encryption: id != null ? String(id) : "tls",
+                        }))
+                      }
+                    />
+                    <Input
+                      label={t("admin.settingsPanel.mailUsername")}
+                      value={mailForm.username}
+                      onChange={(e) =>
+                        setMailForm((p) => ({ ...p, username: e.target.value }))
+                      }
+                      required
+                    />
+                    <Input
+                      label={t("admin.settingsPanel.mailPassword")}
+                      type="password"
+                      value={mailForm.password}
+                      onChange={(e) =>
+                        setMailForm((p) => ({ ...p, password: e.target.value }))
+                      }
+                      required
+                    />
+                    <Input
+                      label={t("admin.settingsPanel.mailFromAddress")}
+                      type="email"
+                      value={mailForm.from_address}
+                      onChange={(e) =>
+                        setMailForm((p) => ({
+                          ...p,
+                          from_address: e.target.value,
+                        }))
+                      }
+                      required
+                    />
+                    <Input
+                      label={t("admin.settingsPanel.mailFromName")}
+                      value={mailForm.from_name}
+                      onChange={(e) =>
+                        setMailForm((p) => ({ ...p, from_name: e.target.value }))
+                      }
+                      required
+                    />
+                    <Button
+                      type="button"
+                      disabled={createMail.isPending}
+                      onClick={() => {
+                        createMail
+                          .mutateAsync(mailForm)
+                          .then(() => {
+                            setShowMailForm(false);
+                            setMailForm(emptyMailForm);
+                            setMessage(t("common.saved"));
+                          })
+                          .catch((err) =>
+                            setMessage(
+                              err instanceof Error
+                                ? err.message
+                                : t("common.error")
+                            )
+                          );
+                      }}
+                    >
+                      {createMail.isPending
+                        ? t("admin.saving")
+                        : t("admin.settingsPanel.mailSave")}
+                    </Button>
+                  </div>
+                )}
+              </section>
+
+              <section className="mt-2 flex flex-col gap-3 rounded-2xl border border-gray-100 p-3 dark:border-white/10">
+                <h3 className="text-sm font-morabba-medium text-zinc-700 dark:text-white">
+                  {t("admin.settingsPanel.cacheStore")}
+                </h3>
+                <p className="text-xs leading-5 text-gray-500 dark:text-gray-400">
+                  {t("admin.settingsPanel.cacheStoreHint")}
+                </p>
+                <SearchableSelect
+                  label={t("admin.settingsPanel.cacheStoreLabel")}
+                  menuVariant="panel"
+                  options={(cacheSettings?.stores ?? ["file"]).map((id) => ({
+                    id,
+                    name: t(`admin.settingsPanel.cacheStores.${id}`),
+                  }))}
+                  value={
+                    (cacheSettings?.stores ?? []).includes(cacheStore)
+                      ? t(`admin.settingsPanel.cacheStores.${cacheStore}`)
+                      : ""
+                  }
+                  selectedId={cacheStore}
+                  onChange={(_name, id) =>
+                    setCacheStore(id != null ? String(id) : "file")
+                  }
+                  required
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={testCache.isPending || !cacheStore}
+                    onClick={() => {
+                      setCacheResult(null);
+                      testCache
+                        .mutateAsync(cacheStore)
+                        .then(setCacheResult)
+                        .catch(() => setCacheResult(null));
+                    }}
+                  >
+                    {testCache.isPending
+                      ? t("admin.settingsPanel.cacheTesting")
+                      : t("admin.settingsPanel.cacheTest")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={updateCache.isPending || !cacheStore}
+                    onClick={() => {
+                      updateCache
+                        .mutateAsync(cacheStore)
+                        .then(() => setMessage(t("common.saved")))
+                        .catch((err) =>
+                          setMessage(
+                            err instanceof Error ? err.message : t("common.error")
+                          )
+                        );
+                    }}
+                  >
+                    {updateCache.isPending
+                      ? t("admin.saving")
+                      : t("admin.settingsPanel.cacheSave")}
+                  </Button>
+                </div>
+                {cacheResult && (
+                  <p
+                    className={`text-xs leading-5 ${
+                      cacheResult.ok ? "text-emerald-600" : "text-red-500"
+                    }`}
+                  >
+                    {cacheResult.ok
+                      ? t("admin.settingsPanel.cacheOk", {
+                          latency: String(cacheResult.latency_ms ?? "-"),
+                        })
+                      : (cacheResult.message ??
+                        t("admin.settingsPanel.cacheFail"))}
+                  </p>
+                )}
+              </section>
             </div>
           )}
         </div>

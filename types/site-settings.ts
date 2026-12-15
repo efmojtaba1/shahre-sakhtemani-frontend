@@ -1,7 +1,4 @@
-import type {
-  PaymentProviderOption,
-  SmsProviderOption,
-} from "@/lib/config/integrations";
+import type { PaymentProviderOption } from "@/lib/config/integrations";
 
 /** تنظیمات سایت که از API لاراول می‌آید */
 export interface SiteSettingsDto {
@@ -17,5 +14,4 @@ export interface SiteSettingsDto {
   store_address: string;
   working_hours: string;
   active_payment_provider: PaymentProviderOption;
-  active_sms_provider: SmsProviderOption;
 }
