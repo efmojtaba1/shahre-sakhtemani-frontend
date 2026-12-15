@@ -14,6 +14,8 @@ import type { LocaleCode } from "@/types";
 import {
   formatMessage,
   getDictionary,
+  isDictionaryLoaded,
+  loadDictionary,
   translateKey,
   type Dictionary,
 } from "@/lib/i18n/dictionaries";
@@ -51,6 +53,19 @@ export function LocaleProvider({
   lockLocale = false,
 }: LocaleProviderProps) {
   const [locale, setLocaleState] = useState<LocaleCode>(initialLocale);
+  // بارگذاری تنبل دیکشنری زبان غیرفارسی؛ با تغییر نسخه، value دوباره ساخته می‌شود
+  const [dictionaryVersion, setDictionaryVersion] = useState(0);
+
+  useEffect(() => {
+    if (isDictionaryLoaded(locale)) return;
+    let cancelled = false;
+    loadDictionary(locale).then(() => {
+      if (!cancelled) setDictionaryVersion((v) => v + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
 
   useEffect(() => {
     if (lockLocale) return; // پنل ادمین همیشه فارسی/RTL
@@ -84,7 +99,7 @@ export function LocaleProvider({
       formatDate: (value) => formatDateByLocale(value, locale),
       formatDateTime: (value) => formatDateTimeByLocale(value, locale),
     };
-  }, [locale, setLocale]);
+  }, [locale, setLocale, dictionaryVersion]); // eslint-disable-line react-hooks/exhaustive-deps -- dictionaryVersion فقط برای بازسازی بعد از بارگذاری تنبل دیکشنری
 
   return (
     <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
