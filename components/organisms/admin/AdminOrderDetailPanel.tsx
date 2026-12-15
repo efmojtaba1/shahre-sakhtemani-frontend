@@ -736,8 +736,9 @@ export function AdminOrderDetailPanel({
                 />
               )
             ) : (
-              // تک‌تامین‌کننده (یا بدون مرسوله): مشخصات فروشگاه از تنظیمات کلی
-              <StoreInfoTab />
+              // تک‌تامین‌کننده: همان فرم مشخصات تامین‌کننده با دکمه‌های مدارک در
+              // پایین (برای فروشگاه خودی یا بدون مرسوله، StoreInfoTab جایگزین می‌شود)
+              <ShipmentSupplierTab supplierId={resolvedSupplierId} />
             ))}
 
           {activeTab === "adjustments" && (
@@ -1103,7 +1104,8 @@ function StoreInfoTab() {
 
   return (
     <div className={TAB_PANEL_CLASS}>
-      <div className="grid shrink-0 gap-2.5 sm:grid-cols-2">
+      {/* ردیف اول: نام فروشگاه ۶fr · موبایل ۲fr · ایمیل ۴fr */}
+      <div className="grid shrink-0 gap-2.5 sm:grid-cols-[6fr_2fr_4fr]">
         <Input
           label={t("admin.shopName")}
           value={displayValue(text("site_name"))}
@@ -1118,15 +1120,13 @@ function StoreInfoTab() {
           contentCenter
           className={READONLY_FIELD_CLASS}
         />
-        <div className="sm:col-span-2">
-          <Input
-            label={t("admin.email")}
-            value={displayValue(text("site_email"))}
-            readOnly
-            dir="ltr"
-            className={READONLY_FIELD_CLASS}
-          />
-        </div>
+        <Input
+          label={t("admin.email")}
+          value={displayValue(text("site_email"))}
+          readOnly
+          dir="ltr"
+          className={READONLY_FIELD_CLASS}
+        />
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col space-y-1">
@@ -1174,7 +1174,8 @@ function ShipmentSupplierTab({ supplierId }: { supplierId?: number | null }) {
 
   return (
     <div className={TAB_PANEL_CLASS}>
-      <div className="grid shrink-0 gap-2.5 sm:grid-cols-2">
+      {/* ردیف اول: نام فروشگاه ۶fr · موبایل ۲fr · ایمیل ۴fr */}
+      <div className="grid shrink-0 gap-2.5 sm:grid-cols-[6fr_2fr_4fr]">
         <Input
           label={t("admin.shopName")}
           value={displayValue(app.shop_name)}
@@ -1189,15 +1190,13 @@ function ShipmentSupplierTab({ supplierId }: { supplierId?: number | null }) {
           contentCenter
           className={READONLY_FIELD_CLASS}
         />
-        <div className="sm:col-span-2">
-          <Input
-            label={t("admin.email")}
-            value={displayValue(app.email)}
-            readOnly
-            dir="ltr"
-            className={READONLY_FIELD_CLASS}
-          />
-        </div>
+        <Input
+          label={t("admin.email")}
+          value={displayValue(app.email)}
+          readOnly
+          dir="ltr"
+          className={READONLY_FIELD_CLASS}
+        />
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col space-y-1">
