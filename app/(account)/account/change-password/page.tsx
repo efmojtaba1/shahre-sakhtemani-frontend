@@ -28,7 +28,11 @@ export default function ChangePasswordPage() {
 
   const mutation = useMutation({
     mutationFn: (d: Form) =>
-      userApi.changePassword({ current_password: d.current, password: d.next }),
+      userApi.changePassword({
+        current_password: d.current,
+        new_password: d.next,
+        new_password_confirmation: d.confirm,
+      }),
     onSuccess: () => form.reset(),
   });
 
