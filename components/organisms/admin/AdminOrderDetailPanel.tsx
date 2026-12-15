@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { Input } from "@/components/atoms/Input";
+import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminDocumentPreviewModal } from "@/components/molecules/admin/AdminDocumentPreviewModal";
 import { AdminOrderStatusActions } from "@/components/molecules/admin/AdminOrderStatusActions";
@@ -223,8 +224,8 @@ export function AdminOrderDetailPanel({
   const { data: order, isLoading } = useAdminOrder(orderNumber);
   const tabs = getTabs(variant);
   const [activeTab, setActiveTab] = useState<AdminOrderDetailTabId>("customer");
-  /** تامین‌کننده‌ای که فرم مشخصاتش به‌صورت مودال باز شده است */
-  const [supplierModalId, setSupplierModalId] = useState<number | null>(null);
+  /** تامین‌کننده‌ای که فرم مشخصاتش جای جدول در همان تب باز شده است */
+  const [supplierViewId, setSupplierViewId] = useState<number | null>(null);
   /** مودال ثبت اصلاحیهٔ جدید — از دکمهٔ هدر در تب اصلاحیه‌ها */
   const [adjustmentModalOpen, setAdjustmentModalOpen] = useState(false);
   const [refundModalOpen, setRefundModalOpen] = useState(false);
@@ -637,12 +638,35 @@ export function AdminOrderDetailPanel({
 
           {activeTab === "supplier" &&
             ((order.supplier_shipments?.length ?? 0) > 1 ? (
-              // سفارش چند تامین‌کننده‌ای — جدول وضعیت ارسال؛ مشخصات هر
-              // تامین‌کننده و اقلامش با کلیک از همین جدول به‌صورت مودال باز می‌شود
-              <SupplierShipmentsStatusTable
-                rows={order.supplier_shipments ?? []}
-                onSupplierClick={(id) => setSupplierModalId(id)}
-              />
+              supplierViewId != null ? (
+                // مشخصات همان تامین‌کننده — جای جدول در همان تب (مثل حالت
+                // تک‌تامین‌کننده) با دکمهٔ بازگشت به لیست
+                <div className="flex min-h-0 flex-1 flex-col gap-2">
+                  <div className="flex shrink-0 items-center justify-between gap-2">
+                    <p className="min-w-0 truncate text-sm font-dana-medium text-zinc-700 dark:text-white">
+                      {(order.supplier_shipments ?? []).find(
+                        (s) => s.supplier_id === supplierViewId
+                      )?.supplier_name ?? ""}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSupplierViewId(null)}
+                      className={ADMIN_SECONDARY_ACTION_CLASS}
+                    >
+                      <AdminBackIcon />
+                      <span>{t("common.back")}</span>
+                    </button>
+                  </div>
+                  <ShipmentSupplierTab supplierId={supplierViewId} />
+                </div>
+              ) : (
+                // سفارش چند تامین‌کننده‌ای — جدول وضعیت ارسال؛ کلیک روی نام
+                // تامین‌کننده فرم مشخصات او را در همان تب باز می‌کند
+                <SupplierShipmentsStatusTable
+                  rows={order.supplier_shipments ?? []}
+                  onSupplierClick={(id) => setSupplierViewId(id)}
+                />
+              )
             ) : (
               // تک‌تامین‌کننده (یا بدون مرسوله): مشخصات فروشگاه از تنظیمات کلی
               <StoreInfoTab />
@@ -753,12 +777,6 @@ export function AdminOrderDetailPanel({
         </div>
       </div>
 
-      {/* مودال مشخصات تامین‌کننده — از جدول وضعیت ارسال باز می‌شود */}
-      <SupplierInfoModal
-        supplierId={supplierModalId}
-        onClose={() => setSupplierModalId(null)}
-      />
-
       {/* مودال ثبت اصلاحیهٔ جدید — از دکمهٔ هدر در تب اصلاحیه‌ها */}
       <AdminAdjustmentNoteCreateModal
         orderNumber={orderNumber}
@@ -791,12 +809,13 @@ const SHIPMENT_STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: "canceled", label: "لغو شده" },
 ];
 
-/** تغییر وضعیت یک مرسوله از جدول وضعیت ارسال */
+/** تغییر وضعیت یک مرسوله از جدول وضعیت ارسال — انتخاب از لیست جستجوپذیر،
+ * بدون دکمهٔ ثبت (همان رفتار انتخاب شهر در فرم ویرایش کاربر) */
 function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; current: string }) {
   const qc = useQueryClient();
-  const [status, setStatus] = useState(current);
   const update = useMutation({
-    mutationFn: () => adminExtrasApi.shipments.update(shipmentId, { status }),
+    mutationFn: (status: string) =>
+      adminExtrasApi.shipments.update(shipmentId, { status }),
     onSuccess: () => {
       toast.success("وضعیت مرسوله به‌روزرسانی شد");
       qc.invalidateQueries({ queryKey: ["admin"] });
@@ -804,29 +823,27 @@ function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; cur
     onError: () => toast.error("تغییر وضعیت مرسوله انجام نشد"),
   });
 
+  const currentLabel =
+    SHIPMENT_STATUS_OPTIONS.find((o) => o.value === current)?.label ?? current;
+
   return (
-    <span className="flex items-center gap-1">
-      <select
-        value={status}
-        onChange={(e) => setStatus(e.target.value)}
-        aria-label="وضعیت مرسوله"
-        className="h-8 max-w-28 rounded-lg border border-gray-200 bg-white px-1 text-[10px] text-zinc-600 outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-gray-300"
-      >
-        {SHIPMENT_STATUS_OPTIONS.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <button
-        type="button"
-        onClick={() => update.mutate()}
-        disabled={update.isPending || status === current}
-        className="inline-flex min-h-[32px] items-center justify-center rounded-lg border border-orange-200 bg-orange-50 px-2 text-[10px] font-dana-medium text-orange-600 transition-colors hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-orange-300/20 dark:bg-orange-400/10 dark:text-orange-300"
-      >
-        {update.isPending ? "…" : "ثبت"}
-      </button>
-    </span>
+    <div className="w-[8.5rem] max-w-full min-w-0">
+      <SearchableSelect
+        hideLabel
+        label="وضعیت مرسوله"
+        placeholder="وضعیت مرسوله"
+        searchPlaceholder="جستجوی وضعیت"
+        options={SHIPMENT_STATUS_OPTIONS.map((o) => ({ id: o.value, name: o.label }))}
+        value={currentLabel}
+        selectedId={current}
+        onChange={(_name, id) => {
+          if (typeof id === "string" && id !== current) update.mutate(id);
+        }}
+        allowCustom={false}
+        disabled={update.isPending}
+        fieldClassName="h-8 min-h-8 w-full rounded-lg border border-gray-200 bg-white px-2 pe-7 text-[11px] font-dana text-zinc-600 outline-none transition-all focus:border-orange-300 dark:border-white/15 dark:bg-zinc-800 dark:text-gray-300"
+      />
+    </div>
   );
 }
 
@@ -838,6 +855,7 @@ function SupplierShipmentsStatusTable({
   onSupplierClick: (supplierId: number) => void;
 }) {
   const { t, locale } = useLocale();
+  const { convert, formatMoneyNoUnit, unitLabel } = useCurrency();
   const [itemsRow, setItemsRow] = useState<AdminSupplierShipmentStatus | null>(
     null
   );
@@ -849,7 +867,7 @@ function SupplierShipmentsStatusTable({
         header: t("admin.supplierShipmentColSupplier"),
         align: "start" as const,
         className:
-          "max-lg:w-[26%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[20%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) => (
           <button
             type="button"
@@ -865,7 +883,7 @@ function SupplierShipmentsStatusTable({
         header: t("admin.supplierShipmentColStatus"),
         align: "center" as const,
         className:
-          "max-lg:w-[26%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[16%] max-lg:min-w-0 max-lg:px-0.5 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) => {
           const label = t(`status.${row.status}`);
           return (
@@ -885,7 +903,7 @@ function SupplierShipmentsStatusTable({
         header: t("admin.trackingCode"),
         align: "center" as const,
         className:
-          "max-lg:w-[24%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[16%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) =>
           row.tracking_code ? (
             <span
@@ -899,30 +917,38 @@ function SupplierShipmentsStatusTable({
           ),
       },
       {
+        key: "paid",
+        header: moneyColumnHeader("پرداختی", unitLabel, false),
+        align: "center" as const,
+        className:
+          "max-lg:w-[18%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs max-lg:whitespace-nowrap",
+        render: (row: AdminSupplierShipmentStatus) => {
+          // جمع پرداختی اقلام همین تامین‌کننده (فی × تعداد)
+          const paid = (row.items ?? []).reduce(
+            (sum, item) => sum + item.unit_price * item.quantity,
+            0
+          );
+          return (
+            <span className="inline-block whitespace-nowrap tabular-nums max-lg:text-xs">
+              {formatMoneyNoUnit(convert(paid))}
+            </span>
+          );
+        },
+      },
+      {
         key: "actions",
         header: t("common.actions"),
         align: "center" as const,
         className:
-          "max-lg:w-[34%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[30%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
         render: (row: AdminSupplierShipmentStatus) => (
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             <button
               type="button"
-              onClick={() => onSupplierClick(row.supplier_id)}
-              aria-label={t("admin.supplierShipmentViewProfile")}
-              title={t("admin.supplierShipmentViewProfile")}
-              className="inline-flex min-h-[32px] cursor-pointer items-center justify-center rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 text-xs font-dana-medium text-zinc-600 transition-colors hover:border-orange-300/55 hover:text-orange-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:text-orange-300 max-lg:text-[10px]"
-            >
-              {t("admin.supplierShipmentViewProfile")}
-            </button>
-            <button
-              type="button"
               onClick={() => setItemsRow(row)}
-              aria-label={t("admin.supplierShipmentViewItems")}
-              title={t("admin.supplierShipmentViewItems")}
-              className="inline-flex min-h-[32px] cursor-pointer items-center justify-center rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 text-xs font-dana-medium text-zinc-600 transition-colors hover:border-orange-300/55 hover:text-orange-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:text-orange-300 max-lg:text-[10px]"
+              className={`${ADMIN_ACTION_NEUTRAL} max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px]`}
             >
-              {t("admin.supplierShipmentViewItems")}
+              {t("admin.supplierShipmentItems")}
             </button>
             {row.shipment_id ? (
               <ShipmentStatusAction
@@ -935,25 +961,24 @@ function SupplierShipmentsStatusTable({
         ),
       },
     ],
-    [t, locale, onSupplierClick]
+    [t, locale, onSupplierClick, convert, formatMoneyNoUnit, unitLabel]
   );
 
   return (
-    <div className="flex shrink-0 flex-col gap-2">
-      <p className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-        {t("admin.supplierShipmentsStatus")}
-      </p>
-      <DataTable
-        columns={columns}
-        data={rows.map((row, index) => ({ ...row, id: index }))}
-        emptyMessage={t("common.noData")}
-        align="start"
-        scrollable={false}
-        stickyHeader
-        compact
-        tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-0"
-        wrapperClassName="rounded-xl border border-gray-100 dark:border-white/10"
-      />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <AdminListWithScrollbarRail contentKey={`supplier-shipments-${rows.length}`}>
+        <DataTable
+          columns={columns}
+          data={rows.map((row, index) => ({ ...row, id: index }))}
+          emptyMessage={t("common.noData")}
+          align="start"
+          scrollable={false}
+          stickyHeader
+          compact
+          tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-0"
+          wrapperClassName="rounded-none border-0"
+        />
+      </AdminListWithScrollbarRail>
 
       <AdminShipmentItemsModal
         open={itemsRow != null}
@@ -962,73 +987,6 @@ function SupplierShipmentsStatusTable({
         items={itemsRow?.items ?? []}
         onClose={() => setItemsRow(null)}
       />
-    </div>
-  );
-}
-
-/**
- * مودال مشخصات تامین‌کننده — همان فرم تب تامین‌کننده، داخل مودال.
- * از جدول وضعیت ارسال (کلیک روی نام یا دکمهٔ مشخصات) باز می‌شود.
- */
-function SupplierInfoModal({
-  supplierId,
-  onClose,
-}: {
-  supplierId: number | null;
-  onClose: () => void;
-}) {
-  const { t } = useLocale();
-
-  useEffect(() => {
-    if (supplierId == null) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKeyDown);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = prev;
-    };
-  }, [supplierId, onClose]);
-
-  if (supplierId == null) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="admin-supplier-info-title"
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/55 backdrop-blur-[1px]"
-        aria-label={t("common.close")}
-        onClick={onClose}
-      />
-      <div className="relative z-10 flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl dark:border-white/10 dark:bg-zinc-800">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 dark:border-white/10">
-          <h3
-            id="admin-supplier-info-title"
-            className="font-dana-demibold text-sm text-zinc-700 dark:text-white"
-          >
-            {t("admin.supplierShipmentViewProfile")}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className={ADMIN_SECONDARY_ACTION_CLASS}
-          >
-            <AdminBackIcon />
-            <span>{t("common.close")}</span>
-          </button>
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4">
-          <ShipmentSupplierTab supplierId={supplierId} />
-        </div>
-      </div>
     </div>
   );
 }
