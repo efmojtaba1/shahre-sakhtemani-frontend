@@ -57,6 +57,15 @@ interface AdminOrdersPanelProps {
   initialTab?: AdminOrderDetailTabId;
 }
 
+/**
+ * ارتفاع ثابت ردیف‌های لیست سفارش‌ها در دسکتاپ.
+ * ستون «چاپ لیبل» فقط در فیلتر «در حال پردازش» رندر می‌شود و دکمهٔ آن
+ * (py-2 + آیکون h-5 = 36px با پدینگ py-3.5 سلول = 64px) ردیف را از بقیهٔ
+ * فیلترها بلندتر می‌کرد؛ این حداقل ارتفاع همان ارتفاع را در همهٔ فیلترها
+ * حفظ می‌کند تا ردیف‌ها با تغییر فیلتر جابه‌جا نشوند.
+ */
+const ORDER_ROW_MIN_HEIGHT_CLASS = "lg:[&_tbody_td]:h-16";
+
 export function AdminOrdersPanel({
   initialOrderNumber,
   initialTab,
@@ -637,7 +646,7 @@ export function AdminOrdersPanel({
           wrapperClassName="rounded-none border-0"
           scrollable={false}
           stickyHeader
-          tableClassName="min-w-0 w-full max-lg:table-fixed lg:min-w-[32rem]"
+          tableClassName={`min-w-0 w-full max-lg:table-fixed lg:min-w-[32rem] ${ORDER_ROW_MIN_HEIGHT_CLASS}`}
           onRowClick={(row) => openDetail(row.order_number)}
         />
       </AdminListWithScrollbarRail>
