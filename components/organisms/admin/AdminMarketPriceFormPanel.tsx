@@ -23,6 +23,7 @@ import {
   type AdminMarketPriceProductOption,
   type AdminMarketPriceRow,
 } from "@/hooks/queries/use-admin-market-prices";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 /** مسیر فهرست قیمت روز — مقصد بازگشت بعد از ثبت موفق */
 const LIST_HREF = "/admin/market-prices";
@@ -265,25 +266,26 @@ function AdminMarketPriceForm({
 
             <label className="flex flex-col gap-1.5 lg:col-span-2">
               <span className={ADMIN_FORM_LABEL_CLASS}>واحد — از ویژگی‌های محصول</span>
-              <select
+              <SelectMenu
                 value={unit}
-                onChange={(e) => setUnit(e.target.value)}
+                onChange={setUnit}
                 disabled={!product || product.unit_options.length === 0 || anyPending}
                 className={SELECT_CLASS}
-              >
-                <option value="">
-                  {!product
-                    ? "ابتدا کالا را انتخاب کنید"
-                    : product.unit_options.length === 0
-                      ? "برای این محصول ویژگی ثبت نشده"
-                      : "انتخاب واحد"}
-                </option>
-                {product?.unit_options.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  {
+                    value: "",
+                    label: !product
+                      ? "ابتدا کالا را انتخاب کنید"
+                      : product.unit_options.length === 0
+                        ? "برای این محصول ویژگی ثبت نشده"
+                        : "انتخاب واحد",
+                  },
+                  ...(product?.unit_options.map((option) => ({
+                    value: option,
+                    label: option,
+                  })) ?? []),
+                ]}
+              />
             </label>
 
             <div className={MONEY_ROW_CLASS}>
@@ -344,19 +346,20 @@ function AdminMarketPriceForm({
 
             <label className="flex flex-col gap-1.5 lg:col-span-2">
               <span className={ADMIN_FORM_LABEL_CLASS}>روند</span>
-              <select
+              <SelectMenu
                 value={form.trend}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, trend: e.target.value as typeof form.trend }))
+                onChange={(next) =>
+                  setForm((prev) => ({ ...prev, trend: next as typeof form.trend }))
                 }
                 disabled={anyPending}
                 className={SELECT_CLASS}
-              >
-                <option value="">خودکار (نسبت به قیمت قبلی)</option>
-                <option value="up">▲ صعودی</option>
-                <option value="down">▼ نزولی</option>
-                <option value="flat">— ثابت</option>
-              </select>
+                options={[
+                  { value: "", label: "خودکار (نسبت به قیمت قبلی)" },
+                  { value: "up", label: "▲ صعودی" },
+                  { value: "down", label: "▼ نزولی" },
+                  { value: "flat", label: "— ثابت" },
+                ]}
+              />
             </label>
           </div>
 

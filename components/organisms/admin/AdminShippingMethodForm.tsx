@@ -23,6 +23,7 @@ import { ADMIN_FORM_LABEL_CLASS } from "@/lib/admin-form-label-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
 import { ensureDigitsForLocale, sanitizeNumericInput } from "@/lib/i18n/format";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 /**
  * ردیف‌های فرم روش ارسال — مثل فرم محصول دو ستون ۴fr دارد؛
@@ -223,18 +224,18 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
 
             <label className="flex flex-col gap-1.5">
               <span className={FIELD_LABEL_CLASS}>{t("admin.shipping.typeLabel")}</span>
-              <select
+              <SelectMenu
                 value={value.type}
-                onChange={(e) => setField("type", e.target.value)}
+                onChange={(next) => setField("type", next)}
                 className={SELECT_CLASS}
-              >
-                <option value="">{t("admin.shipping.typePlaceholder")}</option>
-                {types.map((type) => (
-                  <option key={type.value} value={type.value}>
-                    {shippingTypeLabel(t, type.value, type.label)}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: t("admin.shipping.typePlaceholder") },
+                  ...types.map((type) => ({
+                    value: type.value,
+                    label: shippingTypeLabel(t, type.value, type.label),
+                  })),
+                ]}
+              />
             </label>
 
             {/* کد: fillHeight تا ارتفاع فیلد دقیقاً ۴۴px و هم‌اندازهٔ بقیهٔ ردیف‌ها

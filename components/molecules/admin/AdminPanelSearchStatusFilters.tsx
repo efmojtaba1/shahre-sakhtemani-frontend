@@ -10,6 +10,11 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import {
+  DROPDOWN_ITEM_CLASS,
+  DROPDOWN_ITEM_SELECTED_CLASS,
+  DROPDOWN_MENU_SHELL_CLASS,
+} from "@/lib/dropdown-menu-styles";
 const FILTER_CHIP_BASE =
   "inline-flex h-8 cursor-pointer shrink-0 items-center rounded-lg border px-2.5 text-xs font-dana transition-all";
 const FILTER_CHIP_ACTIVE =
@@ -21,14 +26,7 @@ const FILTER_CHIP_IDLE =
 const PANEL_TRIGGER_CLASS =
   "inline-flex h-8 min-w-[5.5rem] max-w-[9rem] cursor-pointer items-center justify-between gap-1 rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white dark:focus:border-orange-300 dark:focus:ring-orange-300/20";
 
-const PANEL_MENU_CLASS =
-  "dropdown-scroll fixed z-[200] flex flex-col overflow-hidden rounded-xl border border-gray-100 bg-white shadow-lg dark:border-white/10 dark:bg-zinc-800";
-
-const PANEL_ITEM_CLASS =
-  "text-zinc-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-zinc-700";
-
-const PANEL_ITEM_SELECTED_CLASS =
-  "bg-gray-50 text-zinc-700 dark:bg-zinc-700 dark:text-white";
+const PANEL_MENU_CLASS = `fixed z-[200] flex flex-col overflow-hidden ${DROPDOWN_MENU_SHELL_CLASS}`;
 
 const MENU_TRIGGER_GAP = 4;
 const MENU_FORM_BOTTOM_GAP = 12;
@@ -215,8 +213,8 @@ function MobileFilterPanelDropdown<T extends string>({
                     key={filter}
                     role="option"
                     aria-selected={isSelected}
-                    className={`cursor-pointer whitespace-nowrap px-4 py-2 text-sm font-dana ${
-                      isSelected ? PANEL_ITEM_SELECTED_CLASS : PANEL_ITEM_CLASS
+                    className={`whitespace-nowrap ${
+                      isSelected ? DROPDOWN_ITEM_SELECTED_CLASS : DROPDOWN_ITEM_CLASS
                     }`}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => selectFilter(filter)}

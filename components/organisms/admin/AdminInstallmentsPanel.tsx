@@ -17,6 +17,7 @@ import {
   useUpdateChequeStatus,
 } from "@/hooks/queries/use-admin-finance";
 import type { InstallmentRow } from "@/types/admin-accounting";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
   pending: { label: "در انتظار", cls: "text-amber-700 dark:text-amber-400" },
@@ -447,16 +448,17 @@ export function AdminInstallmentsPanel() {
               placeholder="مبلغ (تومان)"
               className="w-40 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
             />
-            <select
+            <SelectMenu
               value={method}
-              onChange={(e) => setMethod(e.target.value)}
+              onChange={setMethod}
               className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
-            >
-              <option value="cash">نقدی</option>
-              <option value="pos">کارتخوان</option>
-              <option value="card_to_card">کارت‌به‌کارت</option>
-              <option value="wallet">کیف پول</option>
-            </select>
+              options={[
+                { value: "cash", label: "نقدی" },
+                { value: "pos", label: "کارتخوان" },
+                { value: "card_to_card", label: "کارت‌به‌کارت" },
+                { value: "wallet", label: "کیف پول" },
+              ]}
+            />
             <input
               type="text"
               dir="ltr"

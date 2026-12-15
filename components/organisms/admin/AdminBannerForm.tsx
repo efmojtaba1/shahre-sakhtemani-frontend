@@ -28,6 +28,7 @@ import { useImageUpload } from "@/lib/upload/prepare-image-client";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 import { BANNER_TYPE_OPTIONS } from "@/lib/banner-types";
 import type { Banner, BannerType } from "@/types/models";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 const TABS = [
   { id: 1, label: "مشخصات", mobile: "مشخصات" },
@@ -231,18 +232,16 @@ export function AdminBannerForm({
                   <label className={FORM_FIELD_LABEL_CLASS} htmlFor="banner-type">
                     نوع بنر *
                   </label>
-                  <select
+                  <SelectMenu
                     id="banner-type"
                     value={type}
-                    onChange={(e) => setType(e.target.value as BannerType)}
+                    onChange={(next) => setType(next as BannerType)}
                     className={INPUT_CLASS}
-                  >
-                    {BANNER_TYPE_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={BANNER_TYPE_OPTIONS.map((o) => ({
+                      value: o.value,
+                      label: o.label,
+                    }))}
+                  />
                 </div>
 
                 <div className={LABEL_TO_FIELD_CLASS}>

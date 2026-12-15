@@ -24,6 +24,7 @@ import { ADMIN_FORM_LABEL_CLASS } from "@/lib/admin-form-label-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
 import { ensureDigitsForLocale, sanitizeNumericInput } from "@/lib/i18n/format";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 const FORM_GRID_CLASS = "grid gap-2 lg:grid-cols-[4fr_4fr]";
 
@@ -177,19 +178,20 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
           <div className={FORM_GRID_CLASS}>
             <label className="flex flex-col gap-1.5">
               <span className={ADMIN_FORM_LABEL_CLASS}>{t("admin.shipping.routeMethod")}</span>
-              <select
+              <SelectMenu
                 value={value.shipping_method_id}
-                onChange={(e) => setField("shipping_method_id", e.target.value)}
+                onChange={(next) => setField("shipping_method_id", next)}
                 className={SELECT_CLASS}
-              >
-                <option value="">{t("admin.shipping.routeMethodPlaceholder")}</option>
-                {methods.map((method) => (
-                  <option key={method.id} value={method.id}>
-                    {shippingMethodName(method)}
-                    {method.is_active ? "" : t("admin.shipping.inactiveSuffix")}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: t("admin.shipping.routeMethodPlaceholder") },
+                  ...methods.map((method) => ({
+                    value: String(method.id),
+                    label: `${shippingMethodName(method)}${
+                      method.is_active ? "" : t("admin.shipping.inactiveSuffix")
+                    }`,
+                  })),
+                ]}
+              />
             </label>
 
             <AdminCityPicker

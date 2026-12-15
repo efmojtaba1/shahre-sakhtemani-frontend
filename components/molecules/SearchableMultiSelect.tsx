@@ -15,6 +15,13 @@ import { Icon } from "@/components/atoms/Icon";
 import type { SearchableSelectOption } from "@/components/molecules/SearchableSelect";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { enforceRtlOnEmpty, useRtlTextField } from "@/hooks/use-rtl-text-field";
+import {
+  DROPDOWN_EMPTY_CLASS,
+  DROPDOWN_ITEM_ACTIVE_CLASS,
+  DROPDOWN_ITEM_CLASS,
+  DROPDOWN_MENU_CLASS,
+  DROPDOWN_MENU_SHELL_CLASS,
+} from "@/lib/dropdown-menu-styles";
 
 interface SearchableMultiSelectProps {
   label?: string;
@@ -352,7 +359,7 @@ export function SearchableMultiSelect({
       }
     >
       {filtered.length === 0 ? (
-        <li className="px-3 py-2 text-sm font-dana text-gray-500">
+        <li className={DROPDOWN_EMPTY_CLASS}>
           موردی یافت نشد.
         </li>
       ) : (
@@ -364,8 +371,8 @@ export function SearchableMultiSelect({
             <li key={opt.id}>
               <label
                 data-active={highlighted ? "true" : undefined}
-                className={`flex items-center gap-2 px-3 py-2 text-sm font-dana text-zinc-700 dark:text-white cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-700 ${
-                  highlighted ? "bg-orange-50 dark:bg-zinc-700" : ""
+                className={`flex items-center gap-2 ${
+                  highlighted ? DROPDOWN_ITEM_ACTIVE_CLASS : DROPDOWN_ITEM_CLASS
                 }`}
                 onMouseDown={(e) => e.preventDefault()}
               >
@@ -407,7 +414,7 @@ export function SearchableMultiSelect({
               }}
               className="fixed z-[200] flex items-stretch gap-1.5"
             >
-              <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 shadow-lg">
+              <div className={`min-w-0 flex-1 overflow-hidden ${DROPDOWN_MENU_SHELL_CLASS}`}>
                 {optionsList}
               </div>
               {menuRail ? (
@@ -437,7 +444,7 @@ export function SearchableMultiSelect({
                 width: menuStyle.width,
                 maxHeight: menuStyle.maxHeight,
               }}
-              className="dropdown-scroll fixed z-[200] overflow-y-auto rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 shadow-lg"
+              className={DROPDOWN_MENU_CLASS}
             >
               {optionsList}
             </div>
@@ -544,7 +551,7 @@ export function SearchableMultiSelect({
             </button>
             {open && !disabled && (
               <div
-                className="absolute start-0 end-0 top-full z-50 mt-1 rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 shadow-lg overflow-hidden"
+                className={`absolute start-0 end-0 top-full z-50 mt-1 overflow-hidden ${DROPDOWN_MENU_SHELL_CLASS}`}
                 onMouseDown={(e) => e.preventDefault()}
               >
                 <div className="p-2 border-b border-gray-100 dark:border-white/10">

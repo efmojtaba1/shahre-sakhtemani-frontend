@@ -10,6 +10,12 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import {
+  DROPDOWN_ITEM_ACTIVE_CLASS,
+  DROPDOWN_ITEM_CLASS,
+  DROPDOWN_ITEM_SELECTED_CLASS,
+  DROPDOWN_MENU_BASE_CLASS,
+} from "@/lib/dropdown-menu-styles";
 
 export interface SelectMenuOption {
   value: string;
@@ -18,6 +24,8 @@ export interface SelectMenuOption {
 }
 
 interface SelectMenuProps {
+  /** شناسهٔ تریگر — برای اتصال label با htmlFor */
+  id?: string;
   value: string;
   options: SelectMenuOption[];
   onChange: (value: string) => void;
@@ -33,6 +41,7 @@ interface ListPosition {
   top: number;
   left: number;
   width: number;
+  maxHeight: number;
 }
 
 /**
@@ -44,6 +53,7 @@ interface ListPosition {
  * پنل‌های اسکرول‌دار بریده نشود.
  */
 export function SelectMenu({
+  id,
   value,
   options,
   onChange,
@@ -67,7 +77,12 @@ export function SelectMenu({
     const trigger = triggerRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
-    setPosition({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+    setPosition({
+      top: rect.bottom + 4,
+      left: rect.left,
+      width: rect.width,
+      maxHeight: Math.max(96, Math.min(288, window.innerHeight - rect.bottom - 16)),
+    });
   }, []);
 
   const close = useCallback(() => {
@@ -171,6 +186,7 @@ export function SelectMenu({
   return (
     <>
       <button
+        id={id}
         ref={triggerRef}
         type="button"
         disabled={disabled}
@@ -179,7 +195,7 @@ export function SelectMenu({
         aria-label={ariaLabel}
         onClick={() => (open ? close() : openList())}
         onKeyDown={handleKeyDown}
-        className={`flex items-center justify-center gap-1 ${className}`}
+        className={`flex items-center justify-between gap-1 text-start ${className}`}
       >
         <span className="min-w-0 truncate">{options[selectedIndex]?.label ?? null}</span>
         <svg
@@ -199,8 +215,13 @@ export function SelectMenu({
               ref={listRef}
               role="listbox"
               aria-label={ariaLabel}
-              className={`fixed z-[120] overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-xl dark:border-white/15 dark:bg-zinc-800 ${listClassName}`}
-              style={{ top: position.top, left: position.left, width: position.width }}
+              className={`${DROPDOWN_MENU_BASE_CLASS} fixed z-[200] ${listClassName}`}
+              style={{
+                top: position.top,
+                left: position.left,
+                width: position.width,
+                maxHeight: position.maxHeight,
+              }}
             >
               {options.map((option, index) => (
                 <div
@@ -210,13 +231,13 @@ export function SelectMenu({
                   aria-disabled={option.disabled || undefined}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => choose(index)}
-                  className={`cursor-pointer px-2.5 py-2 text-center text-sm transition-colors ${
-                    option.value === value
-                      ? "bg-orange-100 font-dana-medium text-orange-600 dark:bg-orange-500/15 dark:text-orange-300"
-                      : "text-zinc-700 dark:text-gray-200"
-                  } ${index === activeIndex ? "bg-gray-100 dark:bg-white/10" : ""} ${
-                    option.disabled ? "cursor-not-allowed opacity-40" : ""
-                  }`}
+                  className={`text-center ${
+                    index === activeIndex
+                      ? DROPDOWN_ITEM_ACTIVE_CLASS
+                      : option.value === value
+                        ? DROPDOWN_ITEM_SELECTED_CLASS
+                        : DROPDOWN_ITEM_CLASS
+                  } ${option.disabled ? "cursor-not-allowed opacity-40" : ""}`}
                 >
                   {option.label}
                 </div>

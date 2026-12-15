@@ -27,6 +27,7 @@ import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { appToast } from "@/lib/toast";
 import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
 import type { Banner, BannerType } from "@/types/models";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 type StatusFilter = "all" | "active" | "inactive";
 
@@ -213,19 +214,19 @@ export function AdminBannersPanel() {
               >
                 غیرفعال
               </button>
-              <select
+              <SelectMenu
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value as "all" | BannerType)}
+                onChange={(next) => setTypeFilter(next as "all" | BannerType)}
                 className={FILTER_SELECT_CLASS}
-                aria-label="فیلتر نوع بنر"
-              >
-                <option value="all">همه انواع</option>
-                {BANNER_TYPE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="فیلتر نوع بنر"
+                options={[
+                  { value: "all", label: "همه انواع" },
+                  ...BANNER_TYPE_OPTIONS.map((o) => ({
+                    value: o.value,
+                    label: o.label,
+                  })),
+                ]}
+              />
             </>
           }
         />

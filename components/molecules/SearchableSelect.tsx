@@ -21,6 +21,13 @@ import {
   inlineErrorInputClass,
   inlineErrorTextClass,
 } from "@/lib/i18n/inline-error-align";
+import {
+  DROPDOWN_EMPTY_CLASS,
+  DROPDOWN_ITEM_ACTIVE_CLASS,
+  DROPDOWN_ITEM_CLASS,
+  DROPDOWN_MENU_CLASS,
+  DROPDOWN_MENU_SHELL_CLASS,
+} from "@/lib/dropdown-menu-styles";
 
 /** مقایسهٔ نام گزینه‌ها — فاصلهٔ اضافه/ابتدا-انتها و بزرگی حروف نباید فرق بسازد */
 function normalizeOptionName(text: string): string {
@@ -74,20 +81,13 @@ const FIELD_CLASS =
 const PANEL_SEARCH_CLASS =
   "w-full rounded-lg border border-gray-200 dark:border-white/10 bg-transparent px-3 py-2 text-sm font-dana text-zinc-700 dark:text-white placeholder:text-gray-400 outline-none focus:border-orange-300";
 
-const PANEL_MENU_CLASS =
-  "dropdown-scroll fixed z-[200] flex flex-col overflow-hidden rounded-xl border border-gray-100 dark:border-white/10 bg-white dark:bg-zinc-800 shadow-lg";
+const PANEL_MENU_CLASS = `fixed z-[200] flex flex-col overflow-hidden ${DROPDOWN_MENU_SHELL_CLASS}`;
 
 /** فاصله منو تا لبه پایین ظرف فرم (data-field-menu-boundary) */
 const MENU_FORM_BOTTOM_GAP = 12;
 const MENU_TRIGGER_GAP = 4;
 const PANEL_MENU_MAX_HEIGHT = 288;
 const COMBOBOX_MENU_MAX_HEIGHT = 224;
-
-const PANEL_ITEM_CLASS =
-  "text-zinc-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-700";
-
-const PANEL_ITEM_HIGHLIGHT_CLASS =
-  "bg-gray-50 dark:bg-zinc-700 text-zinc-700 dark:text-white";
 
 /**
  * لیست قابل جستجو — انتخاب از گزینه‌ها یا تایپ مقدار دلخواه (allowCustom)
@@ -370,18 +370,12 @@ export function SearchableSelect({
   }
 
   function optionItemClass(idx: number): string {
-    const highlighted = idx === highlight;
-    if (menuVariant === "panel") {
-      return highlighted ? PANEL_ITEM_HIGHLIGHT_CLASS : PANEL_ITEM_CLASS;
-    }
-    return highlighted
-      ? "bg-orange-100 dark:bg-orange-900/30 text-zinc-800 dark:text-white"
-      : "text-zinc-700 dark:text-white hover:bg-gray-50 dark:hover:bg-zinc-700";
+    return idx === highlight ? DROPDOWN_ITEM_ACTIVE_CLASS : DROPDOWN_ITEM_CLASS;
   }
 
   const listContent =
     filtered.length === 0 ? (
-      <li className="px-4 py-2 text-sm font-dana text-gray-500 dark:text-gray-300">
+      <li className={DROPDOWN_EMPTY_CLASS}>
         {allowCustom
           ? "موردی یافت نشد — همان متن تایپ‌شده استفاده می‌شود."
           : "موردی یافت نشد."}
@@ -392,7 +386,7 @@ export function SearchableSelect({
           key={opt.id}
           role="option"
           aria-selected={selectedId === opt.id}
-          className={`cursor-pointer px-4 py-2 text-sm font-dana ${optionItemClass(idx)}`}
+          className={optionItemClass(idx)}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => selectOption(opt)}
           onMouseEnter={() => setHighlight(idx)}
@@ -627,7 +621,7 @@ export function SearchableSelect({
                 width: menuStyle.width,
                 maxHeight: menuStyle.maxHeight,
               }}
-              className="dropdown-scroll fixed z-[200] overflow-y-auto rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-zinc-800 shadow-lg py-1"
+              className={DROPDOWN_MENU_CLASS}
             >
               {listContent}
             </ul>

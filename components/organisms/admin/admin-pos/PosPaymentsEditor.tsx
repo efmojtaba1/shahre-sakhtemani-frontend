@@ -4,6 +4,12 @@ import type { Dispatch, SetStateAction } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminPosTerminalSettings } from "@/components/molecules/admin/AdminPosTerminalSettings";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
+import {
+  DROPDOWN_ITEM_CLASS,
+  DROPDOWN_ITEM_SELECTED_CLASS,
+  DROPDOWN_MENU_BASE_CLASS,
+} from "@/lib/dropdown-menu-styles";
 import { formatAmountInputValue } from "@/lib/i18n/format";
 import type { LocaleCode } from "@/types";
 import type { PosPaymentMethod } from "@/types/pos";
@@ -137,7 +143,7 @@ export function PosPaymentsEditor({
                   {paymentMethodDropdownIndex === idx && (
                     <div
                       role="listbox"
-                      className="scrollbar-ghost absolute inset-x-0 top-full z-[70] mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0"
+                      className={`absolute inset-x-0 top-full z-[70] mt-1 max-h-56 ${DROPDOWN_MENU_BASE_CLASS} lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0`}
                     >
                       {PAYMENT_METHODS.map((method) => (
                         <button
@@ -155,10 +161,10 @@ export function PosPaymentsEditor({
                             });
                             setPaymentMethodDropdownIndex(null);
                           }}
-                          className={`flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-start font-dana-medium text-sm text-zinc-800 transition dark:text-white ${
+                          className={`flex w-full items-center text-start ${
                             row.method === method.value
-                              ? "bg-orange-50 dark:bg-orange-500/10"
-                              : "hover:bg-gray-100 dark:hover:bg-white/10"
+                              ? DROPDOWN_ITEM_SELECTED_CLASS
+                              : DROPDOWN_ITEM_CLASS
                           }`}
                         >
                           {t(method.labelKey)}
@@ -168,26 +174,18 @@ export function PosPaymentsEditor({
                   )}
                 </div>
               ) : (
-                <select
+                <SelectMenu
                   value={row.method}
-                  onChange={(e) => {
-                    const method = e.target.value as PosPaymentMethod;
-                    updatePaymentRow(idx, { method });
-                  }}
-                  className="h-[34px] w-full appearance-none rounded-xl border border-gray-200 bg-white ps-3 pe-7 text-sm max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                  style={{
-                    backgroundImage:
-                      "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-                    backgroundRepeat: "no-repeat",
-                    backgroundPosition: "left 8px center",
-                  }}
-                >
-                  {PAYMENT_METHODS.map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {t(m.labelKey)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(method) =>
+                    updatePaymentRow(idx, { method: method as PosPaymentMethod })
+                  }
+                  ariaLabel={t("admin.posPayments")}
+                  className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  options={PAYMENT_METHODS.map((m) => ({
+                    value: m.value,
+                    label: t(m.labelKey),
+                  }))}
+                />
               )}
             </div>
             <div className="relative min-w-0">

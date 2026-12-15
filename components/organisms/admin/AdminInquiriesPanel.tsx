@@ -14,6 +14,7 @@ import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState"
 import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
 import { formatIntegerDigits, normalizeAmountDigits } from "@/lib/i18n/format";
 import { phoneDisplayValue } from "@/lib/phone-input-display";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 /** استعلام قیمت محصول — فیلدهای واقعی بک‌اند */
 interface AdminInquiry {
@@ -365,15 +366,16 @@ export default function AdminInquiriesPanel() {
               <div className="space-y-4">
                 <label className="block space-y-1.5">
                   <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">وضعیت</span>
-                  <select
+                  <SelectMenu
                     value={editStatus}
-                    onChange={(e) => setEditStatus(e.target.value)}
+                    onChange={setEditStatus}
                     className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 outline-none dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                  >
-                    <option value="new">جدید</option>
-                    <option value="contacted">تماس گرفته شد</option>
-                    <option value="done">تکمیل شد</option>
-                  </select>
+                    options={[
+                      { value: "new", label: "جدید" },
+                      { value: "contacted", label: "تماس گرفته شد" },
+                      { value: "done", label: "تکمیل شد" },
+                    ]}
+                  />
                 </label>
                 <label className="block space-y-1.5">
                   <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">

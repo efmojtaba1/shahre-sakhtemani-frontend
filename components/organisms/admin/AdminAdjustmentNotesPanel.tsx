@@ -15,6 +15,7 @@ import {
   useCreateAdjustmentNote,
 } from "@/hooks/queries/use-admin-finance";
 import type { AdjustmentNoteRow } from "@/types/admin-accounting";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 /**
  * مودال ثبت اصلاحیهٔ سفارش — credit note (تخفیف بعدی/اصلاح کاهنده)
@@ -121,14 +122,15 @@ export function AdminAdjustmentNoteCreateModal({
         </div>
 
         <div className="flex flex-col gap-3 px-4 py-4">
-          <select
+          <SelectMenu
             value={type}
-            onChange={(e) => setType(e.target.value as "credit" | "debit")}
+            onChange={(next) => setType(next as "credit" | "debit")}
             className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
-          >
-            <option value="credit">کاهنده — تخفیف بعدی / اصلاح به نفع مشتری</option>
-            <option value="debit">افزاینده — کم‌فروشی / اصلاح به ضرر مشتری</option>
-          </select>
+            options={[
+              { value: "credit", label: "کاهنده — تخفیف بعدی / اصلاح به نفع مشتری" },
+              { value: "debit", label: "افزاینده — کم‌فروشی / اصلاح به ضرر مشتری" },
+            ]}
+          />
           <input
             type="number"
             dir="ltr"

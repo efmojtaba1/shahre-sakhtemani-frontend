@@ -19,6 +19,7 @@ import {
   type PickedItem,
 } from "@/components/organisms/admin/VariationItemPicker";
 import type { PurchaseOrderRow } from "@/types/admin-accounting";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
   draft: { label: "پیش‌نویس", cls: "text-zinc-500" },
@@ -181,20 +182,20 @@ export function AdminPurchaseOrdersPanel() {
           </p>
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap gap-3">
-              <select
+              <SelectMenu
                 value={supplierId}
-                onChange={(e) => setSupplierId(e.target.value)}
+                onChange={setSupplierId}
                 className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
-              >
-                <option value="">انتخاب تأمین‌کننده…</option>
-                {suppliers.map(
-                  (s: { id: number; name?: string; shop_name?: string }) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name ?? s.shop_name ?? `#${s.id}`}
-                    </option>
-                  )
-                )}
-              </select>
+                options={[
+                  { value: "", label: "انتخاب تأمین‌کننده…" },
+                  ...suppliers.map(
+                    (s: { id: number; name?: string; shop_name?: string }) => ({
+                      value: String(s.id),
+                      label: s.name ?? s.shop_name ?? `#${s.id}`,
+                    })
+                  ),
+                ]}
+              />
               <label className="flex items-center gap-2 text-xs font-dana text-zinc-600 dark:text-gray-300">
                 تحویل موردانتظار
                 <input

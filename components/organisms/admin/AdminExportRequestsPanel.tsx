@@ -21,6 +21,7 @@ import {
   useUpdateAdminExportRequest,
   type AdminExportRequest,
 } from "@/hooks/queries/use-admin-shop-features";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 const ACTION_BTN_CLASS = `${ADMIN_PRINT_ICON_BTN_CLASS} h-8 w-8 rounded-lg hover:bg-orange-300/15 hover:text-orange-400 dark:hover:bg-orange-300/15`;
 
@@ -375,17 +376,15 @@ export default function AdminExportRequestsPanel() {
                 <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">
                   وضعیت
                 </span>
-                <select
+                <SelectMenu
                   value={editStatus}
-                  onChange={(e) => setEditStatus(e.target.value)}
+                  onChange={setEditStatus}
                   className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 outline-none dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                >
-                  {STATUS_FILTERS.filter((s) => s !== "all").map((s) => (
-                    <option key={s} value={s}>
-                      {FILTER_LABEL[s]}
-                    </option>
-                  ))}
-                </select>
+                  options={STATUS_FILTERS.filter((s) => s !== "all").map((s) => ({
+                    value: s,
+                    label: FILTER_LABEL[s],
+                  }))}
+                />
               </label>
               <label className="block space-y-1.5">
                 <span className="text-xs font-dana text-zinc-500 dark:text-zinc-400">

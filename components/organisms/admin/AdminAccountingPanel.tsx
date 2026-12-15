@@ -27,6 +27,7 @@ import type {
   ProfitLossData,
   TrialBalanceRow,
 } from "@/types/admin-accounting";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 type Tab = "trial" | "pl" | "bs" | "gl" | "cf" | "acc" | "je";
 
@@ -232,18 +233,19 @@ function GeneralLedgerTab({
     <div className="flex min-h-0 flex-col gap-3">
       <label className="flex items-center gap-2 text-xs font-dana text-zinc-600 dark:text-gray-300">
         حساب
-        <select
-          value={accountId ?? ""}
-          onChange={(e) => setAccountId(e.target.value ? Number(e.target.value) : undefined)}
+        <SelectMenu
+          value={accountId != null ? String(accountId) : ""}
+          onChange={(next) => setAccountId(next ? Number(next) : undefined)}
+          ariaLabel="همه حساب‌ها"
           className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
-        >
-          <option value="">همه حساب‌ها</option>
-          {accounts.map(([id, acc]) => (
-            <option key={id} value={id}>
-              {acc ? `${acc.code} — ${acc.name}` : id}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: "همه حساب‌ها" },
+            ...accounts.map(([id, acc]) => ({
+              value: String(id),
+              label: acc ? `${acc.code} — ${acc.name}` : String(id),
+            })),
+          ]}
+        />
       </label>
       <AdminListWithScrollbarRail snapOnMobile contentKey={`gl-${rows.length}-${accountId ?? "all"}`}>
         <DataTable<GeneralLedgerRow>
@@ -357,30 +359,27 @@ function AccountsTab() {
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             className={FIELD_CLS}
           />
-          <select
+          <SelectMenu
             value={form.type}
-            onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
+            onChange={(next) => setForm((f) => ({ ...f, type: next }))}
             className={FIELD_CLS}
-          >
-            {Object.entries(ACCOUNT_TYPE_LABELS).map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-          <select
+            options={Object.entries(ACCOUNT_TYPE_LABELS).map(([v, l]) => ({
+              value: v,
+              label: l,
+            }))}
+          />
+          <SelectMenu
             value={form.parentId}
-            onChange={(e) => setForm((f) => ({ ...f, parentId: e.target.value }))}
+            onChange={(next) => setForm((f) => ({ ...f, parentId: next }))}
             className={FIELD_CLS}
-          >
-            <option value="">بدون حساب والد</option>
-            {rows.map(({ account, depth }) => (
-              <option key={account.id} value={account.id}>
-                {"— ".repeat(depth)}
-                {account.code} · {account.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: "بدون حساب والد" },
+              ...rows.map(({ account, depth }) => ({
+                value: String(account.id),
+                label: `${"— ".repeat(depth)}${account.code} · ${account.name}`,
+              })),
+            ]}
+          />
           <Button className="!py-1.5 !text-xs" disabled={create.isPending} onClick={submit}>
             {create.isPending ? "…" : "ثبت حساب"}
           </Button>
@@ -493,15 +492,19 @@ function JournalEntryTab() {
       <div className="space-y-2">
         {lines.map((l, idx) => (
           <div key={idx} className="grid gap-2 rounded-xl border border-gray-200 bg-white p-2 sm:grid-cols-[2fr_1fr_1fr_2fr_auto] dark:border-zinc-700 dark:bg-zinc-800">
-            <select value={l.accountId} onChange={(e) => setLine(idx, { accountId: e.target.value })} className={inputCls}>
-              <option value="">انتخاب حساب *</option>
-              {rows.map(({ account, depth }) => (
-                <option key={account.id} value={account.id}>
-                  {"— ".repeat(depth)}
-                  {account.code} · {account.name}
-                </option>
-              ))}
-            </select>
+            <SelectMenu
+              value={l.accountId}
+              onChange={(next) => setLine(idx, { accountId: next })}
+              className={inputCls}
+              ariaLabel="انتخاب حساب"
+              options={[
+                { value: "", label: "انتخاب حساب *" },
+                ...rows.map(({ account, depth }) => ({
+                  value: String(account.id),
+                  label: `${"— ".repeat(depth)}${account.code} · ${account.name}`,
+                })),
+              ]}
+            />
             <input
               placeholder="بدهکار"
               inputMode="numeric"

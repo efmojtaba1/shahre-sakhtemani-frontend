@@ -16,6 +16,7 @@ import {
   useMatchBankTransaction,
 } from "@/hooks/queries/use-admin-finance";
 import type { BankAccountRow, BankTransactionRow } from "@/types/admin-accounting";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 const TYPE_LABELS: Record<string, string> = {
   bank: "حساب بانکی",
@@ -227,16 +228,17 @@ export function AdminBankReconciliationPanel() {
               placeholder="شبا (اختیاری)"
               className="w-52 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
             />
-            <select
+            <SelectMenu
               value={accType}
-              onChange={(e) => setAccType(e.target.value)}
+              onChange={setAccType}
               className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
-            >
-              <option value="bank">حساب بانکی</option>
-              <option value="pos">کارتخوان</option>
-              <option value="card_to_card">کارت‌به‌کارت</option>
-              <option value="cash">صندوق نقدی</option>
-            </select>
+              options={[
+                { value: "bank", label: "حساب بانکی" },
+                { value: "pos", label: "کارتخوان" },
+                { value: "card_to_card", label: "کارت‌به‌کارت" },
+                { value: "cash", label: "صندوق نقدی" },
+              ]}
+            />
             <Button
               className="!py-1.5 !px-4 !text-xs"
               disabled={createAccount.isPending}
@@ -254,14 +256,15 @@ export function AdminBankReconciliationPanel() {
             ثبت تراکنش دستی صورتحساب
           </p>
           <div className="flex flex-wrap gap-3">
-            <select
+            <SelectMenu
               value={txDirection}
-              onChange={(e) => setTxDirection(e.target.value as "in" | "out")}
+              onChange={(next) => setTxDirection(next as "in" | "out")}
               className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
-            >
-              <option value="in">واریز</option>
-              <option value="out">برداشت</option>
-            </select>
+              options={[
+                { value: "in", label: "واریز" },
+                { value: "out", label: "برداشت" },
+              ]}
+            />
             <input
               type="number"
               dir="ltr"

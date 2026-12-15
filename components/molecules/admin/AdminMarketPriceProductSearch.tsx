@@ -5,6 +5,12 @@ import {
   useMarketPriceProductSearch,
   type AdminMarketPriceProductOption,
 } from "@/hooks/queries/use-admin-market-prices";
+import {
+  DROPDOWN_EMPTY_CLASS,
+  DROPDOWN_ITEM_ACTIVE_CLASS,
+  DROPDOWN_ITEM_CLASS,
+  DROPDOWN_MENU_BASE_CLASS,
+} from "@/lib/dropdown-menu-styles";
 
 const INPUT_CLASS =
   "h-11 w-full rounded-xl bg-field ps-12 pe-4 text-sm font-dana outline-none focus:outline-none";
@@ -99,10 +105,10 @@ export function AdminMarketPriceProductSearch({
         <div
           id="market-price-product-listbox"
           role="listbox"
-          className="absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-2xl border border-gray-200 bg-white p-1 shadow-xl shadow-black/10 dark:border-white/15 dark:bg-zinc-900"
+          className={`absolute inset-x-0 top-full z-50 mt-1 max-h-72 ${DROPDOWN_MENU_BASE_CLASS}`}
         >
           {results.length === 0 ? (
-            <p className="px-3 py-2 text-sm font-dana text-gray-500">
+            <p className={DROPDOWN_EMPTY_CLASS}>
               {isFetching ? "در حال جستجو…" : "محصولی یافت نشد"}
             </p>
           ) : (
@@ -116,11 +122,11 @@ export function AdminMarketPriceProductSearch({
                   e.preventDefault();
                   pick(product);
                 }}
-                className={`cursor-pointer rounded-xl px-3 py-2 text-sm font-dana transition ${
+                className={
                   index === activeIndex
-                    ? "bg-orange-50 text-zinc-800 dark:bg-orange-500/15 dark:text-white"
-                    : "text-zinc-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-zinc-800"
-                }`}
+                    ? DROPDOWN_ITEM_ACTIVE_CLASS
+                    : DROPDOWN_ITEM_CLASS
+                }
               >
                 {product.name}
               </div>

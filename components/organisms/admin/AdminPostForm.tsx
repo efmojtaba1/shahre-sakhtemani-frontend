@@ -48,6 +48,7 @@ import { appToast } from "@/lib/toast";
 import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
 import { prepareImageForUpload } from "@/lib/upload/prepare-image-client";
 import { uploadImage } from "@/lib/upload/client";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 const STATUS_OPTIONS = [
   { value: 0, label: "پیش‌نویس" },
@@ -626,13 +627,15 @@ export function AdminPostForm({
                 </div>
                 <div className={LABEL_TO_FIELD_CLASS}>
                   <span className={FORM_FIELD_LABEL_CLASS}>وضعیت</span>
-                  <select value={status} onChange={(e) => setStatus(Number(e.target.value))} className={INPUT_CLASS}>
-                    {STATUS_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
+                  <SelectMenu
+                    value={String(status)}
+                    onChange={(next) => setStatus(Number(next))}
+                    className={INPUT_CLASS}
+                    options={STATUS_OPTIONS.map((o) => ({
+                      value: String(o.value),
+                      label: o.label,
+                    }))}
+                  />
                 </div>
               </div>
               <div className={LABEL_TO_FIELD_CLASS}>
