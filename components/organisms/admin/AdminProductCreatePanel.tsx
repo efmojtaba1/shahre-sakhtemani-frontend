@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AdminProductForm, AdminProductSecondaryNavAction } from "@/components/organisms/admin/AdminProductForm";
+import { AdminProductForm } from "@/components/organisms/admin/AdminProductForm";
+import { AdminProductSecondaryNavAction } from "@/components/organisms/admin/AdminProductSecondaryNavAction";
 import { ADMIN_PRODUCT_PAGE_STACK_CLASS } from "@/components/organisms/admin/product-form/form-classes";
 import { useLocale } from "@/components/providers/LocaleProvider";
 

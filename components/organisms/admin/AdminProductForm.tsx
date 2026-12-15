@@ -11,7 +11,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { SaveIcon } from "@/components/atoms/icons/SaveIcon";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminImagePreviewModal } from "@/components/molecules/admin/AdminImagePreviewModal";
 import { Input } from "@/components/atoms/Input";
@@ -49,7 +49,7 @@ import { appToast } from "@/lib/toast";
 import { useAdminCatalog } from "@/hooks/queries/use-admin-panel";
 import { queryKeys } from "@/lib/query/keys";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
-import { ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
+import { AdminProductPackagingModal } from "./AdminProductPackagingModal";
 import { flattenCategoryOptions } from "@/lib/admin-category-tree";
 import type { MockAttributeValueRow } from "@/data/mock-panel-data";
 import type { Category } from "@/types/models";
@@ -91,119 +91,8 @@ import { FORM_FIELD_LABEL_CLASS, LABEL_TO_FIELD_CLASS, PRODUCT_TAB_ACTIVE_CLASS,
  * کلید برای حالت ایجاد (new) و هر محصول ویرایشی جدا است.
  */
 /** آیکون دیسکت دکمه‌های ذخیرهٔ فرم محصول (currentColor → هم‌رنگ متن دکمه) */
-function SaveIcon({ className = "h-4 w-4 shrink-0" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden>
-      <path d="M0 0h48v48H0z" fill="none" />
-      <path fill="currentColor" d="M4.75 39V9c0-2.39 1.86-4.25 4.25-4.25h24c.331 0 .65.132.884.366l9 9c.234.235.366.553.366.884v24c0 2.39-1.86 4.25-4.25 4.25H9c-2.39 0-4.25-1.86-4.25-4.25m2.5 0c0 1.01.74 1.75 1.75 1.75h30c1.01 0 1.75-.74 1.75-1.75V15.518L32.482 7.25H9c-1.01 0-1.75.74-1.75 1.75z" />
-      <path fill="currentColor" d="M32.75 42V29.25h-17.5V42a1.25 1.25 0 1 1-2.5 0V28c0-.69.56-1.25 1.25-1.25h20c.69 0 1.25.56 1.25 1.25v14a1.25 1.25 0 1 1-2.5 0m-19-36a1.25 1.25 0 1 1 2.5 0v6.75h12.5V6a1.25 1.25 0 1 1 2.5 0v8c0 .69-.56 1.25-1.25 1.25H15c-.69 0-1.25-.56-1.25-1.25z" />
-    </svg>
-  );
-}
 
 /** بازگشت به لیست یا بستن نقشه و ادامه ثبت محصول */
-export function AdminProductSecondaryNavAction({
-  mapPickerOpen,
-  onCloseMapPicker,
-  backLabelKey = "common.back",
-  productStatus,
-  onTogglePublish,
-  togglePending,
-  isEdit = false,
-  saveDisabled = false,
-  savePending = false,
-}: {
-  mapPickerOpen: boolean;
-  onCloseMapPicker: () => void;
-  backLabelKey?: string;
-  productStatus?: "active" | "pending" | "inactive" | "out_of_stock";
-  onTogglePublish?: () => void;
-  togglePending?: boolean;
-  /** فرم ویرایش محصول؟ — لیبل «ادامه» بر اساس حالت ثبت/ویرایش */
-  isEdit?: boolean;
-  /** دکمهٔ ذخیرهٔ هدر غیرفعال باشد (در حال ذخیره یا فرم آماده نیست) */
-  saveDisabled?: boolean;
-  /** در حال ذخیره — نمایش دات لودینگ */
-  savePending?: boolean;
-}) {
-  const { t } = useLocale();
-  const isPublished = productStatus === "active";
-
-  if (mapPickerOpen) {
-    return (
-      <button
-        type="button"
-        onClick={onCloseMapPicker}
-        className={ADMIN_SECONDARY_ACTION_CLASS}
-      >
-        <AdminBackIcon />
-        <span>
-          {isEdit
-            ? t("admin.catalog.continueProductEdit")
-            : t("admin.catalog.continueProductCreate")}
-        </span>
-      </button>
-    );
-  }
-
-  return (
-    <div className="flex items-center gap-3">
-      {productStatus && (
-        <button
-          type="button"
-          disabled={togglePending}
-          onClick={onTogglePublish}
-          className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-dana transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
-            isPublished
-              ? "border-red-300/40 text-red-600 hover:border-red-300/55 hover:text-red-700 dark:border-red-300/25 dark:text-red-400 dark:hover:text-red-300"
-              : "border-emerald-300/40 text-emerald-600 hover:border-emerald-300/55 hover:text-emerald-700 dark:border-emerald-300/25 dark:text-emerald-400 dark:hover:text-emerald-300"
-          }`}
-        >
-          {isPublished
-            ? (
-              <>
-                {/* موبایل: «توقف» کوتاه‌تر است */}
-                <span className="lg:hidden">{t("admin.unpublishProductShort")}</span>
-                <span className="hidden lg:inline">{t("admin.unpublishProduct")}</span>
-              </>
-            )
-            : productStatus === "inactive" || productStatus === "out_of_stock"
-              ? (
-                <>
-                  {/* موبایل: «انتشار» کوتاه‌تر است */}
-                  <span className="lg:hidden">{t("admin.republishProductShort")}</span>
-                  <span className="hidden lg:inline">{t("admin.republishProduct")}</span>
-                </>
-              )
-              : t("admin.publishProduct")}
-        </button>
-      )}
-      <button
-        type="submit"
-        form={PRODUCT_FORM_ID}
-        disabled={saveDisabled}
-        className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center hover:bg-orange-300/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`}
-      >
-        {savePending ? (
-          <AdminLoadingState variant="dots" className="min-h-6" />
-        ) : (
-          <>
-            <SaveIcon />
-            <span>
-              {isEdit ? t("common.save") : t("admin.catalog.createProduct")}
-            </span>
-          </>
-        )}
-      </button>
-      <Link href="/admin/products" className={ADMIN_SECONDARY_ACTION_CLASS}>
-        <span className="max-lg:hidden">
-          <AdminBackIcon />
-        </span>
-        <span>{t(backLabelKey)}</span>
-      </Link>
-    </div>
-  );
-}
 
 /**
  * تب «تصاویر» — چیدمان دو ستونه دقیقاً مثل فرم مقاله:
@@ -2390,167 +2279,33 @@ export function AdminProductForm({
       />
 
       {/* افزودن نوع بسته‌بندی جدید */}
-      {packagingModalOpen ? (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px] sm:p-6"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("admin.catalog.addPackagingTitle")}
-          onClick={() => setPackagingModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl dark:bg-zinc-900"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="mb-4 font-dana-demibold text-base text-zinc-800 dark:text-white">
-              {t("admin.catalog.addPackagingTitle")}
-            </h2>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                submitNewPackaging();
-              }}
-              className="space-y-4"
-            >
-              <Input
-                label={t("admin.catalog.addPackagingNameLabel")}
-                placeholder={t("admin.catalog.addPackagingPlaceholder")}
-                value={newPackagingName}
-                onChange={(e) => setNewPackagingName(e.target.value)}
-                autoFocus
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPackagingModalOpen(false)}
-                  className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-dana text-zinc-600 transition-colors hover:bg-gray-50 dark:border-white/10 dark:text-zinc-300 dark:hover:bg-white/5"
-                >
-                  {t("common.cancel")}
-                </button>
-                <button
-                  type="button"
-                  disabled={newPackagingName.trim() === ""}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    submitNewPackaging();
-                  }}
-                  className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-dana-demibold text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {t("admin.catalog.addPackagingSubmit")}
-                </button>
-              </div>
-            </form>
-
-            <div className="mt-5 border-t border-gray-100 pt-4 dark:border-white/10">
-              <p className="mb-2 text-xs font-dana text-gray-500 dark:text-gray-400">
-                {t("admin.catalog.packagingManageExisting")}
-              </p>
-              {packagingTypes.length === 0 ? (
-                <p className="text-xs font-dana text-gray-400 dark:text-gray-500">
-                  {t("common.noData")}
-                </p>
-              ) : (
-                <ul className="max-h-44 space-y-1.5 overflow-y-auto">
-                  {packagingTypes.map((pkg) => (
-                    <li
-                      key={pkg.id}
-                      className="flex items-center gap-2 rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-white/5"
-                    >
-                      {editingPackagingId === pkg.id ? (
-                        <>
-                          <input
-                            value={editingPackagingName}
-                            onChange={(e) => setEditingPackagingName(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                submitPackagingEdit();
-                              }
-                            }}
-                            autoFocus
-                            className="h-8 min-w-0 flex-1 rounded-md border border-orange-200 bg-white px-2 text-sm font-dana text-zinc-700 outline-none dark:border-orange-500/40 dark:bg-zinc-800 dark:text-white"
-                          />
-                          <button
-                            type="button"
-                            onClick={submitPackagingEdit}
-                            disabled={!editingPackagingName.trim() || updatePackagingType.isPending}
-                            className="shrink-0 text-xs font-dana-demibold text-green-600 disabled:opacity-40"
-                          >
-                            {t("common.save")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingPackagingId(null)}
-                            aria-label={t("common.cancel")}
-                            className="shrink-0 text-gray-400 hover:text-gray-600"
-                          >
-                            <Icon name="x-mark" className="h-4 w-4" />
-                          </button>
-                        </>
-                      ) : deletingPackagingId === pkg.id ? (
-                        <>
-                          <span className="min-w-0 flex-1 truncate text-xs font-dana text-red-500">
-                            {t("admin.catalog.packagingDeleteConfirm")}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => submitPackagingDelete(pkg.id)}
-                            disabled={deletePackagingType.isPending}
-                            className="shrink-0 text-xs font-dana-demibold text-red-500 disabled:opacity-40"
-                          >
-                            {t("common.confirm")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeletingPackagingId(null)}
-                            className="shrink-0 text-xs font-dana text-gray-400 hover:text-gray-600"
-                          >
-                            {t("common.cancel")}
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <span className="min-w-0 flex-1 truncate text-sm font-dana text-zinc-700 dark:text-zinc-200">
-                            {pkg.name}
-                            {!pkg.is_active && (
-                              <span className="ms-1 text-[10px] text-gray-400">
-                                ({t("admin.catalog.packagingInactive")})
-                              </span>
-                            )}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingPackagingId(pkg.id);
-                              setEditingPackagingName(pkg.name);
-                              setDeletingPackagingId(null);
-                            }}
-                            aria-label={t("common.edit")}
-                            className="shrink-0 text-gray-400 hover:text-orange-500"
-                          >
-                            <Icon name="pencil-square" className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDeletingPackagingId(pkg.id);
-                              setEditingPackagingId(null);
-                            }}
-                            aria-label={t("common.delete")}
-                            className="shrink-0 text-gray-400 hover:text-red-500"
-                          >
-                            <Icon name="trash" className="h-4 w-4" />
-                          </button>
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <AdminProductPackagingModal
+        open={packagingModalOpen}
+        onClose={() => setPackagingModalOpen(false)}
+        name={newPackagingName}
+        onNameChange={setNewPackagingName}
+        onSubmitNew={submitNewPackaging}
+        packagingTypes={packagingTypes}
+        editingId={editingPackagingId}
+        editingName={editingPackagingName}
+        onEditingNameChange={setEditingPackagingName}
+        onStartEdit={(pkg) => {
+          setEditingPackagingId(pkg.id);
+          setEditingPackagingName(pkg.name);
+          setDeletingPackagingId(null);
+        }}
+        onCancelEdit={() => setEditingPackagingId(null)}
+        onSubmitEdit={submitPackagingEdit}
+        updatePending={updatePackagingType.isPending}
+        deletingId={deletingPackagingId}
+        onStartDelete={(id) => {
+          setDeletingPackagingId(id);
+          setEditingPackagingId(null);
+        }}
+        onCancelDelete={() => setDeletingPackagingId(null)}
+        onSubmitDelete={submitPackagingDelete}
+        deletePending={deletePackagingType.isPending}
+      />
     </form>
     </>
   );
