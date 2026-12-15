@@ -187,7 +187,7 @@ function buildLocationTableColumns<T extends IranCity | IranProvince>(options: {
           stopRowClick
           nowrap
           compactMobile
-          rowClassName="max-lg:flex-wrap"
+          rowClassName="max-lg:flex-wrap lg:w-auto"
         />
       </div>
     ),
@@ -472,7 +472,6 @@ export function AdminLocationsPanel() {
               tableClassName={LOCATIONS_TABLE_CLASS}
               scrollable={false}
               stickyHeader
-              compact
               dir={dir}
             />
           </AdminListWithScrollbarRail>
@@ -534,7 +533,6 @@ export function AdminLocationsPanel() {
             tableClassName={LOCATIONS_TABLE_CLASS}
             scrollable={false}
             stickyHeader
-            compact
             dir={dir}
           />
         </AdminListWithScrollbarRail>
