@@ -7,6 +7,7 @@ import { Icon } from "@/components/atoms/Icon";
 import { AdminCatalogTableActions } from "@/components/molecules/admin/AdminCatalogTableActions";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -47,6 +48,12 @@ export function AdminBannersPanel() {
   const { data: banners = [], isLoading } = useAdminBanners();
   const toggle = useToggleAdminBanner();
   const remove = useDeleteAdminBanner();
+
+  // بلندترین متن دکمهٔ تغییر وضعیت: متن دکمه عوض می‌شود ولی عرضش نباید تغییر کند
+  const toggleActionReserveLabel =
+    t("admin.active").length >= t("admin.inactive").length
+      ? t("admin.active")
+      : t("admin.inactive");
 
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | BannerType>("all");
@@ -132,25 +139,14 @@ export function AdminBannersPanel() {
       header: t("admin.active"),
       align: "center" as const,
       render: (r: Banner) => (
-        <button
-          type="button"
-          disabled={toggle.isPending}
-          onClick={() => handleToggle(r)}
-          className={`rounded-lg border px-2 py-1 text-[11px] transition disabled:opacity-50 ${
-            r.is_active
-              ? "border-green-300/60 bg-green-100 text-green-700 dark:border-green-400/30 dark:bg-green-400/10 dark:text-green-300"
-              : "border-gray-200 bg-gray-100 text-gray-500 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-400"
-          }`}
-        >
-          {r.is_active ? t("admin.active") : t("admin.inactive")}
-        </button>
+        <StatusBadge status={r.is_active ? "active" : "inactive"} />
       ),
     },
     {
       key: "actions",
       header: t("common.actions"),
       align: "center" as const,
-      className: "lg:px-5",
+      className: "max-lg:w-[40%] max-lg:px-2 lg:w-[28%] lg:min-w-[15rem] lg:px-5",
       render: (r: Banner) => (
         <AdminCatalogTableActions
           isEditing={false}
@@ -158,6 +154,16 @@ export function AdminBannersPanel() {
           onCancel={() => undefined}
           onEdit={() => router.push(`/admin/banners/${r.id}/edit`)}
           onDelete={() => handleDelete(r)}
+          extraActions={[
+            {
+              // بنر فعال «غیرفعال» و بنر غیرفعال «فعال» را نشان می‌دهد
+              label: r.is_active ? t("admin.inactive") : t("admin.active"),
+              variant: r.is_active ? "warning" : "success",
+              reserveLabel: toggleActionReserveLabel,
+              disabled: toggle.isPending,
+              onClick: () => handleToggle(r),
+            },
+          ]}
           compactMobile
           nowrap
         />
