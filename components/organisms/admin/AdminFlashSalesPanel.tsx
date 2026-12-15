@@ -106,7 +106,9 @@ function SaleQuantityStepper({
     "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-gray-200 bg-white text-sm leading-none text-zinc-600 transition active:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300";
 
   return (
-    <div className="flex items-center justify-center gap-1">
+    // در موبایل ارتفاع محتوا هم‌تراز دکمه‌های ستون عملیات سایر فرم‌ها نگه داشته می‌شود
+    // (استپر ۲۴px است و بقیه فرم‌ها ۳۲px) تا ارتفاع ردیف‌ها یکسان بماند
+    <div className="flex items-center justify-center gap-1 max-lg:min-h-8">
       <button
         type="button"
         aria-label="+"
