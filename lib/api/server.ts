@@ -24,15 +24,15 @@ async function fetchOnce<T>(
   url: string,
   revalidate: number,
   tags: string[],
-  noStore: boolean,
 ): Promise<ServerApiResult<T>> {
   // نکته: روی روت‌های SSG/ISR هیچ فچ no-store/revalidate:0 در زمان اجرا مجاز
-  // نیست — Next با خطای static-to-dynamic کل صفحه را 500 می‌کند. no-store فقط
-  // در زمان BUILD (پیش‌رندر) برای دور زدن کشِ پاسخ خطا legal است.
+  // نیست — Next با خطای static-to-dynamic کل صفحه را 500 یا dynamic می‌کند.
+  // پس حالت کش در همه تلاش‌ها یکی است و دور زدن کش پاسخ خطا با پارامتر یکتا
+  // در URL انجام می‌شود (BUILD-001).
   try {
     const res = await fetch(url, {
       headers: { Accept: "application/json" },
-      ...(noStore ? { cache: "no-store" as const } : { next: { revalidate, tags } }),
+      next: { revalidate, tags },
     });
     if (res.ok) return { kind: "ok", data: (await res.json()) as T };
     console.error(`[serverApi] ${res.status} ${url}`);
@@ -57,16 +57,13 @@ export async function serverApiDetailed<T>(
 
   let last: ServerApiResult<T> = { kind: "error" };
   for (let i = 0; i < attempts; i++) {
-    last = await fetchOnce<T>(url, revalidate, tags, false);
+    // تلاش مجدد با پارامتر یکتا در URL: کش پاسخ خطا دور زده می‌شود بدون
+    // no-store، تا صفحه ISR در زمان بیلد به dynamic تنزل نکند (BUILD-001).
+    const attemptUrl =
+      i === 0 ? url : `${url}${url.includes("?") ? "&" : "?"}_retry=${i}`;
+    last = await fetchOnce<T>(attemptUrl, revalidate, tags);
     if (last.kind !== "error") return last;
-    if (i < attempts - 1) {
-      await new Promise((r) => setTimeout(r, 600));
-      // تلاش بعدی با no-store فقط در بیلد — کشِ پاسخ خطا را دور می‌زند
-      if (isBuild) {
-        const alt = await fetchOnce<T>(url, revalidate, tags, true);
-        if (alt.kind !== "error") return alt;
-      }
-    }
+    if (i < attempts - 1) await new Promise((r) => setTimeout(r, 600));
   }
   return last;
 }
