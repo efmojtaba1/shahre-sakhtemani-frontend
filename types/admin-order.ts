@@ -14,6 +14,8 @@ export interface AdminSupplierShipmentItem {
   variation_name?: string | null;
   quantity: number;
   unit_price: number;
+  /** سهم هزینه ارسال این قلم از بستهٔ تامین‌کننده */
+  shipping_amount?: number | null;
 }
 
 export interface AdminSupplierShipmentStatus {

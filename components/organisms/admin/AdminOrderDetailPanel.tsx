@@ -350,6 +350,7 @@ export function AdminOrderDetailPanel({
         supplier_name: supplierName,
         quantity: item.quantity,
         unit_price: item.unit_price,
+        shipping_amount: item.shipping_amount ?? 0,
       }));
   }, [order?.supplier_shipments, supplierView]);
 
@@ -357,6 +358,16 @@ export function AdminOrderDetailPanel({
     () =>
       supplierItemRows.reduce(
         (sum, item) => sum + item.unit_price * item.quantity,
+        0
+      ),
+    [supplierItemRows]
+  );
+
+  // هزینه ارسال همین تامین‌کننده (نه ارسال کلی سفارش) — جمع سهم ارسال اقلامش
+  const supplierShippingTotal = useMemo(
+    () =>
+      supplierItemRows.reduce(
+        (sum, item) => sum + (item.shipping_amount ?? 0),
         0
       ),
     [supplierItemRows]
@@ -754,7 +765,28 @@ export function AdminOrderDetailPanel({
                       </AdminListWithScrollbarRail>
                     </div>
 
-                    {renderOrderSummary(supplierItemsTotal)}
+                    {/* جمع‌بندی همین تامین‌کننده: اقلام + هزینه ارسال خودش؛
+                        هزینه ارسال کلی سفارش فقط در تب جزئیات سفارش است */}
+                    <div className="shrink-0 rounded-xl border border-gray-100 p-3 dark:border-white/10">
+                      <div className="flex flex-col gap-1 text-sm">
+                        <div className="flex justify-between text-gray-500 dark:text-gray-300">
+                          <span>{t("admin.orderItemsTotal")}</span>
+                          <span>{formatMoney(supplierItemsTotal)}</span>
+                        </div>
+                        <div className="flex justify-between text-gray-500 dark:text-gray-300">
+                          <span>{t("admin.orderSummaryShipping")}</span>
+                          <span>{formatMoney(supplierShippingTotal)}</span>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
+                          <span>{t("admin.posFinal")}</span>
+                          <span className="text-orange-400 dark:text-orange-300">
+                            {formatMoney(
+                              supplierItemsTotal + supplierShippingTotal
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   // مشخصات همان تامین‌کننده — جای جدول در همان تب (مثل حالت
