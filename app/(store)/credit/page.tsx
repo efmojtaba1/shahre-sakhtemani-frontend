@@ -1,9 +1,6 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { cn } from "@/lib/utils";
+import { CreditFaq } from "./CreditFaq";
 
 /**
  * خرید اعتباری per UX doc (lines 79-129) — سیمانو's strength:
@@ -28,8 +25,6 @@ const FAQ = [
 ];
 
 export default function CreditPage() {
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-
   return (
     <div className="min-h-dvh bg-surface-muted pb-16">
       <SiteHeader />
@@ -88,22 +83,7 @@ export default function CreditPage() {
       {/* FAQ */}
       <div className="md:mx-auto md:max-w-[1100px] px-4">
         <h2 className="mb-4 text-center text-xl font-bold text-ink-secondary">سوالات متداول</h2>
-        <div className="space-y-2.5">
-          {FAQ.map(([q, a], i) => (
-            <div key={q} className="overflow-hidden rounded-2xl bg-white shadow-sm">
-              <button
-                onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                className="flex w-full items-center justify-between px-5 py-4 text-right text-sm font-bold text-ink"
-              >
-                {q}
-                <span className={cn("text-brand transition-transform", openFaq === i && "rotate-180")}>▾</span>
-              </button>
-              {openFaq === i && (
-                <p className="border-t border-border-subtle/50 px-5 py-4 text-sm leading-7 text-ink-secondary">{a}</p>
-              )}
-            </div>
-          ))}
-        </div>
+        <CreditFaq items={FAQ} />
       </div>
     </div>
   );
