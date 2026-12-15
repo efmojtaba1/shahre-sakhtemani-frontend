@@ -95,14 +95,18 @@ function snapTableRowHeights(
 
   const fullRowCount = Math.max(1, Math.floor(bodyHeight / naturalRowHeight));
   const visibleRowCount = Math.min(rowCount, fullRowCount);
-  // ارتفاع ردیف هرگز از ارتفاع طبیعی بیشتر نشود: پر کردن viewport با تعداد
-  // ردیفِ کم، ارتفاع ردیف را در فرم‌های مختلف متفاوت می‌کرد (مثلاً ۸۲px در
-  // فروش ویژه با ۴ ردیف در برابر ۶۸px در فرمی با ۵ ردیف). حالا همهٔ لیست‌ها
-  // ارتفاع ردیف یکسان دارند و فضای خالیِ پایین لیست‌های کوتاه باقی می‌ماند.
-  const snappedRowHeight = Math.min(
-    bodyHeight / visibleRowCount,
-    naturalRowHeight
-  );
+  // ارتفاع ردیف نباید زیاد از ارتفاع طبیعی بیشتر شود: پر کردن viewport با
+  // تعداد ردیفِ کم، ارتفاع ردیف را در فرم‌های مختلف کاملاً متفاوت می‌کرد
+  // (مثلاً ۸۲px در فروش ویژه با ۴ ردیف در برابر ۶۸px در فرمی با ۵ ردیف).
+  // ولی اگر باقی‌ماندهٔ ارتفاع viewport کوچک باشد، کشش جزئی ردیف‌ها بهتر از
+  // نمایش «یه کوچولو» از ردیف بعدی در پایین لیست است؛ پس فقط تا این حد
+  // کشش داده می‌شود تا لبهٔ ردیف آخر با لبهٔ پایین فرم مماس بماند.
+  const MAX_ROW_STRETCH_PX = 6;
+  const targetRowHeight = bodyHeight / visibleRowCount;
+  const snappedRowHeight =
+    targetRowHeight - naturalRowHeight <= MAX_ROW_STRETCH_PX
+      ? targetRowHeight
+      : naturalRowHeight;
 
   const rowHeightValue = `${snappedRowHeight}px`;
   const headerHeightValue = `${headerHeight}px`;
