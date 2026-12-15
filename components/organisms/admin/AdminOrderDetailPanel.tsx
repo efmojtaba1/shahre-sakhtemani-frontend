@@ -353,15 +353,6 @@ export function AdminOrderDetailPanel({
       }));
   }, [order?.supplier_shipments, supplierView]);
 
-  const supplierItemsTotal = useMemo(
-    () =>
-      supplierItemRows.reduce(
-        (sum, item) => sum + item.unit_price * item.quantity,
-        0
-      ),
-    [supplierItemRows]
-  );
-
   // مبلغ نهایی به حروف فارسی — فقط در زبان فارسی
   const finalTotalWords = useMemo(() => {
     if (locale !== "fa") return null;
@@ -503,6 +494,52 @@ export function AdminOrderDetailPanel({
     : "—";
   const dateParts = t("admin.orderDateLabel").split("{date}");
   const orderStatus = order.status as OrderStatus;
+
+  // جمع‌بندی سفارش — در تب «جزئیات سفارش» و در نمای «اقلام سفارش» هر
+  // تامین‌کننده دقیقا یکسان نمایش داده می‌شود (جمع اقلام، ارسال، مالیات،
+  // مبلغ نهایی به حروف و عدد)
+  const orderSummaryCard = (
+    <div className="shrink-0 rounded-xl border border-gray-100 p-3 dark:border-white/10">
+      <div className="flex flex-col gap-1 text-sm">
+        <div className="flex justify-between text-gray-500 dark:text-gray-300">
+          <span>{t("admin.orderItemsTotal")}</span>
+          <span>{formatMoney(orderItemsTotal)}</span>
+        </div>
+        {(order.discount_amount ?? 0) > 0 && (
+          <div className="flex justify-between text-red-500">
+            <span>{t("admin.posDiscountTotal")}</span>
+            <span>{formatMoney(order.discount_amount ?? 0)}</span>
+          </div>
+        )}
+        {(order.shipping_amount ?? 0) > 0 && (
+          <div className="flex justify-between text-gray-500 dark:text-gray-300">
+            <span>{t("admin.orderSummaryShipping")}</span>
+            <span>{formatMoney(order.shipping_amount ?? 0)}</span>
+          </div>
+        )}
+        {(order.tax_amount ?? 0) > 0 && (
+          <div className="flex justify-between text-gray-500 dark:text-gray-300">
+            <span>{t("admin.posTax")}</span>
+            <span>{formatMoney(order.tax_amount ?? 0)}</span>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
+          {/* سمت راست: لیبل «مبلغ نهایی» + مبلغ به حروف به‌صورت نشان رنگی */}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="shrink-0">{t("admin.posFinal")}</span>
+            {finalTotalWords && (
+              <span className="inline-flex items-center justify-center rounded-lg bg-orange-300/20 px-2.5 py-1 text-center font-dana leading-[1.6] text-orange-500 dark:bg-orange-300/15 dark:text-orange-200">
+                {finalTotalWords}
+              </span>
+            )}
+          </div>
+          <span className="shrink-0 text-orange-400 dark:text-orange-300">
+            {formatMoney(order.total)}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div className={ADMIN_PANEL_INNER_FILL_CLASS}>
@@ -708,14 +745,7 @@ export function AdminOrderDetailPanel({
                       </AdminListWithScrollbarRail>
                     </div>
 
-                    <div className="shrink-0 rounded-xl border border-gray-100 p-3 dark:border-white/10">
-                      <div className="flex items-center justify-between text-sm font-dana-demibold text-zinc-800 dark:text-white">
-                        <span>{t("admin.orderItemsTotal")}</span>
-                        <span className="text-orange-400 dark:text-orange-300">
-                          {formatMoney(supplierItemsTotal)}
-                        </span>
-                      </div>
-                    </div>
+                    {orderSummaryCard}
                   </div>
                 ) : (
                   // مشخصات همان تامین‌کننده — جای جدول در همان تب (مثل حالت
@@ -801,46 +831,7 @@ export function AdminOrderDetailPanel({
               </div>
 
               {/* جمع‌بندی — به سبک فرم فروش حضوری */}
-              <div className="shrink-0 rounded-xl border border-gray-100 p-3 dark:border-white/10">
-                <div className="flex flex-col gap-1 text-sm">
-                  <div className="flex justify-between text-gray-500 dark:text-gray-300">
-                    <span>{t("admin.orderItemsTotal")}</span>
-                    <span>{formatMoney(orderItemsTotal)}</span>
-                  </div>
-                  {(order.discount_amount ?? 0) > 0 && (
-                    <div className="flex justify-between text-red-500">
-                      <span>{t("admin.posDiscountTotal")}</span>
-                      <span>{formatMoney(order.discount_amount ?? 0)}</span>
-                    </div>
-                  )}
-                  {(order.shipping_amount ?? 0) > 0 && (
-                    <div className="flex justify-between text-gray-500 dark:text-gray-300">
-                      <span>{t("admin.orderSummaryShipping")}</span>
-                      <span>{formatMoney(order.shipping_amount ?? 0)}</span>
-                    </div>
-                  )}
-                  {(order.tax_amount ?? 0) > 0 && (
-                    <div className="flex justify-between text-gray-500 dark:text-gray-300">
-                      <span>{t("admin.posTax")}</span>
-                      <span>{formatMoney(order.tax_amount ?? 0)}</span>
-                    </div>
-                  )}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-1 font-dana-demibold text-zinc-800 dark:border-white/10 dark:text-white">
-                    {/* سمت راست: لیبل «مبلغ نهایی» + مبلغ به حروف به‌صورت نشان رنگی */}
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <span className="shrink-0">{t("admin.posFinal")}</span>
-                      {finalTotalWords && (
-                        <span className="inline-flex items-center justify-center rounded-lg bg-orange-300/20 px-2.5 py-1 text-center font-dana leading-[1.6] text-orange-500 dark:bg-orange-300/15 dark:text-orange-200">
-                          {finalTotalWords}
-                        </span>
-                      )}
-                    </div>
-                    <span className="shrink-0 text-orange-400 dark:text-orange-300">
-                      {formatMoney(order.total)}
-                    </span>
-                  </div>
-                </div>
-              </div>
+              {orderSummaryCard}
             </div>
           )}
         </div>
@@ -917,10 +908,14 @@ function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; cur
 
   const currentLabel =
     SHIPMENT_STATUS_OPTIONS.find((o) => o.value === current)?.label ?? current;
-  // فقط وضعیت فعلی و انتقال‌های مجاز از آن
-  const allowed = [current, ...(SHIPMENT_STATUS_TRANSITIONS[current] ?? [])];
-  const options = SHIPMENT_STATUS_OPTIONS.filter((o) => allowed.includes(o.value));
-  const locked = options.length <= 1;
+  // همهٔ وضعیت‌ها در لیست دیده می‌شوند، ولی فقط وضعیت فعلی و انتقال‌های مجاز
+  // از آن قابل انتخاب‌اند (بقیه غیرفعال نمایش داده می‌شوند تا لیست ناقص نباشد)
+  const allowed = new Set([current, ...(SHIPMENT_STATUS_TRANSITIONS[current] ?? [])]);
+  const options = SHIPMENT_STATUS_OPTIONS.map((o) => ({
+    ...o,
+    disabled: !allowed.has(o.value),
+  }));
+  const locked = options.filter((o) => !o.disabled).length <= 1;
 
   return (
     <div className="w-full max-w-full min-w-0 lg:w-[9rem]">
@@ -929,7 +924,11 @@ function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; cur
         label="وضعیت مرسوله"
         placeholder="وضعیت مرسوله"
         searchPlaceholder="جستجوی وضعیت"
-        options={options.map((o) => ({ id: o.value, name: o.label }))}
+        options={options.map((o) => ({
+          id: o.value,
+          name: o.label,
+          disabled: o.disabled,
+        }))}
         value={currentLabel}
         selectedId={current}
         onChange={(_name, id) => {

@@ -655,12 +655,6 @@ html.dark .admin-table-sticky-th::after {
     .admin-list-scroller-hidden table :is(thead th, tbody td):last-child {
         padding-inline-end: 1.25rem !important;
     }
-
-    .admin-list-scroller-hidden table tbody td:last-child > div:has(> :nth-child(2)) {
-        max-width: 100% !important;
-        min-width: 0 !important;
-        justify-content: space-between !important;
-    }
 }
 
 @media (min-width: 1024px) {

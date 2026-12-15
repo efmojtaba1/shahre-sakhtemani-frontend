@@ -41,6 +41,8 @@ export interface SearchableSelectOption {
   searchText?: string;
   /** آیکون اختیاری کنار نام گزینه (هم در لیست و هم در فیلد انتخاب‌شده) */
   icon?: React.ReactNode;
+  /** گزینه در لیست دیده می‌شود ولی قابل انتخاب نیست (مثلاً انتقال نامجاز وضعیت) */
+  disabled?: boolean;
 }
 
 interface SearchableSelectProps {
@@ -288,6 +290,7 @@ export function SearchableSelect({
   }
 
   function selectOption(opt: SearchableSelectOption) {
+    if (opt.disabled) return;
     beginEditing();
     onChange(opt.name, opt.id);
     setQuery(opt.name);
@@ -338,13 +341,13 @@ export function SearchableSelect({
     }
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setHighlight((h) => Math.min(h + 1, Math.max(0, filtered.length - 1)));
+      setHighlight((h) => nextEnabledIndex(h, 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setHighlight((h) => Math.max(h - 1, 0));
+      setHighlight((h) => nextEnabledIndex(h, -1));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      if (filtered[highlight]) {
+      if (filtered[highlight] && !filtered[highlight].disabled) {
         selectOption(filtered[highlight]);
       } else {
         commitCustom();
@@ -357,13 +360,14 @@ export function SearchableSelect({
   function onPanelSearchKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setHighlight((h) => Math.min(h + 1, Math.max(0, filtered.length - 1)));
+      setHighlight((h) => nextEnabledIndex(h, 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setHighlight((h) => Math.max(h - 1, 0));
+      setHighlight((h) => nextEnabledIndex(h, -1));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      if (filtered[highlight]) selectOption(filtered[highlight]);
+      if (filtered[highlight] && !filtered[highlight].disabled)
+        selectOption(filtered[highlight]);
     } else if (e.key === "Escape") {
       setOpen(false);
     }
@@ -371,6 +375,14 @@ export function SearchableSelect({
 
   function optionItemClass(idx: number): string {
     return idx === highlight ? DROPDOWN_ITEM_ACTIVE_CLASS : DROPDOWN_ITEM_CLASS;
+  }
+
+  /** نزدیک‌ترین گزینهٔ قابل‌انتخاب در جهت جابه‌جایی (گزینه‌های غیرفعال رد می‌شوند) */
+  function nextEnabledIndex(from: number, dir: 1 | -1): number {
+    for (let i = from + dir; i >= 0 && i < filtered.length; i += dir) {
+      if (!filtered[i]?.disabled) return i;
+    }
+    return from;
   }
 
   const listContent =
@@ -386,10 +398,15 @@ export function SearchableSelect({
           key={opt.id}
           role="option"
           aria-selected={selectedId === opt.id}
-          className={optionItemClass(idx)}
+          aria-disabled={opt.disabled || undefined}
+          className={`${optionItemClass(idx)} ${
+            opt.disabled ? "cursor-not-allowed opacity-40" : ""
+          }`}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => selectOption(opt)}
-          onMouseEnter={() => setHighlight(idx)}
+          onMouseEnter={() => {
+            if (!opt.disabled) setHighlight(idx);
+          }}
         >
           <span className="flex min-w-0 items-center gap-2">
             {opt.icon && (
