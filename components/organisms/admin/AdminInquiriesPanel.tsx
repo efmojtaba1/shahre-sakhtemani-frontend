@@ -163,9 +163,9 @@ export default function AdminInquiriesPanel() {
       className: `hidden w-[9%] lg:table-cell ${NOWRAP}`,
       render: (r: AdminInquiry) =>
         r.qty ? (
-          // جداکنندهٔ هزارگان از ۱۰۰۰ به بالا + فاصلهٔ ثابت تا واحد
-          <span className="num inline-flex items-center gap-1.5 whitespace-nowrap">
-            <span>{formatIntegerDigits(Number(r.qty), locale)}</span>
+          // عدد سمت راست و واحد سمت چپ آن (جهت RTL روی ردیف، ارقام فقط روی عدد)
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="num">{formatIntegerDigits(Number(r.qty), locale)}</span>
             {r.unit ? <span className="text-ink-muted">{r.unit}</span> : null}
           </span>
         ) : (
@@ -220,11 +220,13 @@ export default function AdminInquiriesPanel() {
       render: (r: AdminInquiry) => {
         const st = STATUS_LABEL[r.status ?? "new"] ?? STATUS_LABEL.new;
         return (
-          <span
-            className={`inline-flex items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold ${st.cls}`}
-          >
-            {st.fa}
-          </span>
+          <div className="flex w-full items-center justify-center">
+            <span
+              className={`inline-flex items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold ${st.cls}`}
+            >
+              {st.fa}
+            </span>
+          </div>
         );
       },
     },
@@ -298,7 +300,7 @@ export default function AdminInquiriesPanel() {
           <AdminPanelSearchBar
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="جستجوی نام / محصول / تلفن..."
+            placeholder="جستجوی محصول ، مشتری ، تلفن ..."
             trailing={
               <AdminPanelSearchStatusFilters
                 filters={SALE_TYPE_FILTERS}
