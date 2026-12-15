@@ -22,6 +22,7 @@ import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail"
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { normalizeFixedAttributeValues } from "@/lib/admin-fixed-attribute-values";
+import { shippingClassAllowsMethodType } from "@/lib/product-shipping-class";
 import {
   ensureDigitsForLocale,
   formatAmountDigits,
@@ -236,6 +237,20 @@ export function AdminProductForm({
     { id: "bulky", name: t("admin.catalog.shippingClassBulky") },
     { id: "pickup_only", name: t("admin.catalog.shippingClassPickupOnly") },
   ];
+  // روش‌های مجاز بر اساس کلاس ارسال انتخاب‌شده (آینهٔ بک‌اند)؛ null = بدون محدودیت
+  const allowedShippingRuleIds = useMemo(() => {
+    if (!shippingClass || selectableMethods.length === 0) return null;
+    return new Set(
+      selectableMethods
+        .filter((m) => shippingClassAllowsMethodType(shippingClass, m.type))
+        .map((m) => m.id)
+    );
+  }, [shippingClass, selectableMethods]);
+  // انتخاب‌های مؤثر: روش‌هایی که با کلاس فعلی سازگارند (بقیه در state می‌مانند تا
+  // با برگشت کلاس دوباره ظاهر شوند ولی ارسال/خلاصه نمی‌شوند)
+  const activeShippingRuleIds = allowedShippingRuleIds
+    ? shippingRuleIds.filter((id) => allowedShippingRuleIds.has(id))
+    : shippingRuleIds;
   const [shippingScope, setShippingScope] = useState<"iran_all" | "map">(
     restoredDraft?.shippingScope ?? "iran_all"
   );
@@ -818,7 +833,7 @@ export function AdminProductForm({
       steps,
       creditSale,
       shippingClass,
-      shippingRuleIds,
+      shippingRuleIds: activeShippingRuleIds,
       packagingIds,
       shippingScope,
       shippingMapZone,
@@ -1080,19 +1095,22 @@ export function AdminProductForm({
   const summaryUnset = t("admin.catalog.summaryNotSet");
 
   // گزینه‌های قابل تیک زدن از روش‌های ارسال واقعی (همان‌هایی که موتور quote اجرا می‌کند)
+  // و سازگار با کلاس ارسال انتخاب‌شده
   const shippingRuleOptions = useMemo(
     () =>
-      selectableMethods.map((m) => {
-        const parts: string[] = [m.name];
-        if (m.max_weight_limit != null) {
-          parts.push(`تا ${formatAmountDigits(Number(m.max_weight_limit), locale)} کیلوگرم`);
-        }
-        if (m.min_base_price != null) {
-          parts.push(`از ${formatAmountDigits(Math.round(m.min_base_price), locale)} ${unitVars.unit}`);
-        }
-        return { id: m.id, name: parts.join(" — ") };
-      }),
-    [selectableMethods, locale, unitVars.unit]
+      selectableMethods
+        .filter((m) => !allowedShippingRuleIds || allowedShippingRuleIds.has(m.id))
+        .map((m) => {
+          const parts: string[] = [m.name];
+          if (m.max_weight_limit != null) {
+            parts.push(`تا ${formatAmountDigits(Number(m.max_weight_limit), locale)} کیلوگرم`);
+          }
+          if (m.min_base_price != null) {
+            parts.push(`از ${formatAmountDigits(Math.round(m.min_base_price), locale)} ${unitVars.unit}`);
+          }
+          return { id: m.id, name: parts.join(" — ") };
+        }),
+    [selectableMethods, allowedShippingRuleIds, locale, unitVars.unit]
   );
 
   const packagingOptions = useMemo(
@@ -1884,69 +1902,66 @@ export function AdminProductForm({
 
           {activeTab === 5 && (
             <div className={SHIPPING_TAB_CLASS}>
-              {/* نحوهٔ ارسال و نوع بسته‌بندی: هرکدام یک ردیف کامل (موبایل و دسکتاپ) */}
-              <div className="grid shrink-0 grid-cols-1 gap-4">
-                {/* نحوهٔ ارسال و کلاس ارسال در یک ردیف — هرکدام 6fr */}
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                  <div className="lg:col-span-6">
-                    <SearchableMultiSelect
-                      label={t("admin.catalog.shippingMethod")}
-                      placeholder={t("admin.catalog.shippingRulesPlaceholder")}
-                      searchPlaceholder={t("admin.catalog.shippingRulesPlaceholder")}
-                      menuVariant="combobox"
-                      options={shippingRuleOptions}
-                      selectedIds={shippingRuleIds}
-                      onChange={(ids) => setShippingRuleIds(ids)}
-                      hint={
-                        !isMobileView && shippingRuleIds.length === 0
-                          ? t("admin.catalog.shippingRulesHint")
-                          : undefined
-                      }
-                      trailingAccessory={
-                        <Link
-                          href={{
-                            pathname: "/admin/shipping-routes",
-                            query: {
-                              tab: "methods",
-                              returnTo: `${pathname}?tab=${activeTab}`,
-                            },
-                          }}
-                          title={t("admin.catalog.addShippingRule")}
-                          aria-label={t("admin.catalog.addShippingRule")}
-                          className="flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
-                        >
-                          <Icon name="plus" className="h-5 w-5 shrink-0" />
-                        </Link>
-                      }
-                    />
-                  </div>
-
-                  <div className="lg:col-span-6">
-                    {/* کلاس ارسال — لیست پایین‌افتادنی مثل نحوهٔ ارسال (قبلاً چیپ بود) */}
-                    <SearchableSelect
-                      label={t("admin.catalog.shippingClass")}
-                      placeholder={t("admin.catalog.shippingClassNone")}
-                      menuVariant="combobox"
-                      options={shippingClassOptions}
-                      // فیلد متنِ گزینهٔ انتخاب‌شده را نشان می‌دهد — نه کلید آن
-                      value={
-                        shippingClassOptions.find((o) => o.id === shippingClass)?.name ?? ""
-                      }
-                      selectedId={shippingClass || null}
-                      onChange={(_name, id) =>
-                        setShippingClass((id as typeof shippingClass) ?? "")
-                      }
-                      clearOnEmpty
-                    />
-                    {!isMobileView && (
-                      <p className="mt-1 text-xs font-dana text-gray-400 dark:text-gray-500">
-                        {t("admin.catalog.shippingClassHint")}
-                      </p>
-                    )}
-                  </div>
+              {/* ردیف اول: کلاس ارسال 4fr · نحوه ارسال 4fr · نوع بسته بندی 2fr */}
+              <div className="grid shrink-0 grid-cols-1 gap-4 lg:grid-cols-10">
+                <div className="lg:col-span-4">
+                  {/* کلاس ارسال — لیست پایین‌افتادنی مثل نحوهٔ ارسال */}
+                  <SearchableSelect
+                    label={t("admin.catalog.shippingClass")}
+                    placeholder={t("admin.catalog.shippingClassNone")}
+                    menuVariant="combobox"
+                    options={shippingClassOptions}
+                    // فیلد متنِ گزینهٔ انتخاب‌شده را نشان می‌دهد — نه کلید آن
+                    value={
+                      shippingClassOptions.find((o) => o.id === shippingClass)?.name ?? ""
+                    }
+                    selectedId={shippingClass || null}
+                    onChange={(_name, id) =>
+                      setShippingClass((id as typeof shippingClass) ?? "")
+                    }
+                    clearOnEmpty
+                  />
+                  {!isMobileView && (
+                    <p className="mt-1 whitespace-nowrap text-xs font-dana text-gray-400 dark:text-gray-500">
+                      {t("admin.catalog.shippingClassHint")}
+                    </p>
+                  )}
                 </div>
 
-                <div>
+                <div className="lg:col-span-4">
+                  <SearchableMultiSelect
+                    label={t("admin.catalog.shippingMethod")}
+                    placeholder={t("admin.catalog.shippingRulesPlaceholder")}
+                    searchPlaceholder={t("admin.catalog.shippingRulesPlaceholder")}
+                    menuVariant="combobox"
+                    options={shippingRuleOptions}
+                    selectedIds={activeShippingRuleIds}
+                    onChange={(ids) => setShippingRuleIds(ids)}
+                    hint={
+                      !isMobileView && activeShippingRuleIds.length === 0
+                        ? t("admin.catalog.shippingRulesHint")
+                        : undefined
+                    }
+                    trailingAccessory={
+                      <Link
+                        href={{
+                          pathname: "/admin/shipping-routes",
+                          query: {
+                            tab: "methods",
+                            returnTo: `${pathname}?tab=${activeTab}`,
+                          },
+                        }}
+                        title={t("admin.catalog.addShippingRule")}
+                        aria-label={t("admin.catalog.addShippingRule")}
+                        className="flex h-[42px] w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                      >
+                        <Icon name="plus" className="h-5 w-5 shrink-0" />
+                      </Link>
+                    }
+                  />
+                </div>
+
+                <div className="lg:col-span-2">
                   <SearchableMultiSelect
                     label={t("admin.catalog.packagingType")}
                     placeholder={t("admin.catalog.packagingPlaceholder")}
@@ -1979,7 +1994,6 @@ export function AdminProductForm({
                   />
                 </div>
               </div>
-
               <div
                 className={`${LABEL_TO_FIELD_CLASS} flex min-h-0 flex-1 flex-col justify-end`}
               >
@@ -2156,12 +2170,12 @@ export function AdminProductForm({
                     </h4>
                   </div>
                   <dl className="flex flex-col gap-2 flex-1">
-                    {shippingRuleIds.length > 0 ? (
+                    {activeShippingRuleIds.length > 0 ? (
                       <div dir={dir} className="flex flex-col gap-1.5">
                         <dt className="shrink-0 text-xs font-dana-medium text-gray-500 dark:text-gray-400">
                           {t("admin.catalog.shippingMethod")}
                         </dt>
-                        {shippingRuleIds.map((rid) => (
+                        {activeShippingRuleIds.map((rid) => (
                           <span
                             key={rid}
                             className="text-sm font-dana text-zinc-700 dark:text-white"
