@@ -49,12 +49,15 @@ export function AdminSupplierTableActions({
     fillColumn && compactMobile
       ? "lg:admin-action-btn--grow max-lg:admin-action-btn--shrink"
       : adminActionGrowClass(fillColumn);
-  const buttonMobileClass = compactMobile
-    ? "max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight"
-    : "";
-  // دو سر ردیف روی لبه‌های محتوا بنشیند تا فاصله افقی از بوردر ستون مثل فرم کاربران باشد
+  // در لیست همکاران همان فشرده‌سازی موبایل فرم کاربران اعمال می‌شود تا هندسهٔ
+  // ستون عملیات دو فرم یکی باشد
+  const buttonMobileClass =
+    compactMobile || isPartnersListDesktopCenter
+      ? "max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight"
+      : "";
+  // دقیقاً همان چیدمان ستون عملیات فرم کاربران
   const rowClass = isPartnersListDesktopCenter
-    ? "flex w-full min-w-0 flex-nowrap items-center justify-between gap-1.5 max-lg:justify-center max-lg:gap-1"
+    ? adminTableActionsRowClass(true, true, true, 3)
     : mobileAlignEnd && compactMobile
       ? "flex w-full flex-wrap items-center justify-center gap-2 max-lg:justify-end max-lg:gap-1.5"
       : adminTableActionsRowClass(fillColumn, compactMobile);

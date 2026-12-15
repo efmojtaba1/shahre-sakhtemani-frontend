@@ -364,7 +364,7 @@ export function AdminSupplierApplicationsListPanel({
         className: isPendingList
           ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[14%] lg:min-w-0 lg:overflow-hidden`
           : kind === "approved-partners"
-            ? "max-lg:w-[26%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!ps-2 max-lg:!pe-2 lg:w-[28%] lg:min-w-[17rem] lg:whitespace-nowrap"
+            ? "max-lg:w-[26%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!ps-2 max-lg:!pe-2 lg:w-[28%] lg:min-w-[18.5rem] lg:whitespace-nowrap"
             : "max-lg:px-2 max-lg:overflow-hidden",
         render: (row) => (
           <AdminSupplierTableActions
