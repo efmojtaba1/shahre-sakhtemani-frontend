@@ -294,7 +294,7 @@ export function AdminFlashSalesPanel() {
         header: t("admin.name"),
         align: "start" as const,
         className:
-          "max-lg:w-[42%] max-lg:min-w-0 max-lg:px-2 lg:max-w-[20rem] lg:min-w-0 lg:overflow-hidden lg:px-5",
+          "max-lg:w-[36%] max-lg:min-w-0 max-lg:px-2 lg:max-w-[20rem] lg:min-w-0 lg:overflow-hidden lg:px-5",
         render: (row: AdminProductRow) => (
           <button
             type="button"
@@ -325,8 +325,9 @@ export function AdminFlashSalesPanel() {
           </>
         ),
         align: "center" as const,
+        // مبلغ در موبایل نباید بشکند؛ شکستن، ردیف را دوخطی و بلندتر از بقیه فرم‌ها می‌کرد
         className:
-          "max-lg:w-[17%] max-lg:min-w-0 max-lg:whitespace-normal max-lg:px-1.5 lg:w-0 lg:whitespace-nowrap lg:px-4",
+          "max-lg:w-[24%] max-lg:min-w-0 max-lg:whitespace-nowrap max-lg:px-1 max-lg:text-xs lg:w-0 lg:whitespace-nowrap lg:px-4",
         render: (row: AdminProductRow) => {
           const sale = resolveFlashSaleForProduct(flashSales, row.name);
           if (!sale) {
@@ -422,7 +423,8 @@ export function AdminFlashSalesPanel() {
             : t("admin.flashSale.register");
           return (
             <div
-              className={`${adminTableActionsRowClass(false, true)} min-w-0 max-w-full lg:w-full`}
+              // در موبایل ستون عملیات مخفی است؛ اگر رندر بماند ارتفاع دکمه‌اش به ردیف اضافه می‌شود
+              className={`${adminTableActionsRowClass(false, true)} min-w-0 max-w-full max-lg:hidden lg:w-full`}
               onClick={(e) => e.stopPropagation()}
             >
               <button
