@@ -85,7 +85,12 @@ export function SupportTicketsTab() {
         status: m.is_staff ? "sent" : undefined,
         edited: Boolean(m.edited_at),
         attachment: m.attachment_path
-          ? { path: m.attachment_path, name: m.attachment_name, mime: m.attachment_mime }
+          ? {
+              path: m.attachment_path,
+              name: m.attachment_name,
+              mime: m.attachment_mime,
+              url: m.attachment_url,
+            }
           : null,
       })),
     [thread.data]

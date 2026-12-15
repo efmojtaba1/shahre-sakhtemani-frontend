@@ -181,10 +181,10 @@ const mediaKind = (mime?: string | null, name?: string | null): "image" | "video
 };
 
 const attachmentUrl = (a?: SupportAttachmentMeta | null) =>
-  // فایل‌های ذخیره‌شده از مسیر هم‌مبدأ /uploads سرو می‌شوند (پروکسی next.config به
-  // route عمومی API)؛ url سرور (APP_URL) ممکن است http یا اشتباه باشد و در صفحه
-  // https بلاک شود. برای پیش‌نمایش محلی path ندارد و blob url استفاده می‌شود.
-  a?.path ? `/uploads/${a.path}` : (a?.url ?? null);
+  // پیوست پشتیبانی خصوصی است: مسیر خام /uploads بدون امضا ۴۰۳ می‌دهد، پس اول
+  // URL امضادار سرور استفاده می‌شود. قبل از آپلود (پیش‌نمایش محلی) فقط blob url
+  // وجود دارد و path خالی است.
+  a?.url ?? (a?.path ? `/uploads/${a.path}` : null);
 
 interface SupportComposerProps {
   value: string;

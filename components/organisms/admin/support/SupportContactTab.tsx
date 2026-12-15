@@ -71,6 +71,7 @@ export function SupportContactTab() {
               path: d.reply_attachment_path,
               name: d.reply_attachment_name,
               mime: d.reply_attachment_mime,
+              url: d.reply_attachment_url,
             }
           : null,
       });

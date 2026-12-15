@@ -18,6 +18,7 @@ interface ChatMsg {
   attachment_path?: string | null;
   attachment_name?: string | null;
   attachment_mime?: string | null;
+  attachment_url?: string | null;
 }
 
 const STORE_PHONE = "09198808798";
@@ -393,20 +394,20 @@ export function HumanLiveChat() {
                       <div className="mb-1">
                         {(m.attachment_mime ?? "").startsWith("image/") ? (
                           <a
-                            href={`/uploads/${m.attachment_path}`}
+                            href={m.attachment_url ?? `/uploads/${m.attachment_path}`}
                             target="_blank"
                             rel="noreferrer"
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                              src={`/uploads/${m.attachment_path}`}
+                              src={m.attachment_url ?? `/uploads/${m.attachment_path}`}
                               alt={m.attachment_name ?? "پیوست"}
                               className="max-h-44 max-w-full rounded-lg"
                             />
                           </a>
                         ) : (
                           <a
-                            href={`/uploads/${m.attachment_path}`}
+                            href={m.attachment_url ?? `/uploads/${m.attachment_path}`}
                             target="_blank"
                             rel="noreferrer"
                             className="underline"

@@ -184,6 +184,7 @@ export interface ContactMsg {
   reply_attachment_path?: string | null;
   reply_attachment_name?: string | null;
   reply_attachment_mime?: string | null;
+  reply_attachment_url?: string | null;
   reply_edited_at?: string | null;
   replied_at?: string | null;
   status: number;
@@ -198,6 +199,7 @@ export interface TicketMessage {
   attachment_path?: string | null;
   attachment_name?: string | null;
   attachment_mime?: string | null;
+  attachment_url?: string | null;
   edited_at?: string | null;
 }
 

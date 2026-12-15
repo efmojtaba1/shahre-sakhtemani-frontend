@@ -24,11 +24,11 @@ const csp = [
   "style-src 'self' 'unsafe-inline' https://static.neshan.org https://cdn.jsdelivr.net",
   // کاشی‌های نقشه نشان از tileN.neshan.org می‌آیند (نه static.neshan.org)؛
   // با میزبان محدود نقشه خالی/خاکستری می‌شد و فقط خطای CSP در کنسول بود.
-  "img-src 'self' data: blob: https://*.shahrsakhtemani.ir https://*.supabase.co https://*.neshan.org https://cdn.jsdelivr.net https://img.youtube.com https://*.tile.openstreetmap.org",
+  `img-src 'self' data: blob: https://*.shahrsakhtemani.ir https://*.supabase.co https://*.neshan.org https://cdn.jsdelivr.net https://img.youtube.com https://*.tile.openstreetmap.org${isDev ? " http://localhost:* http://127.0.0.1:*" : ""}`,
   "font-src 'self' data:",
   `connect-src 'self' https://api.shahrsakhtemani.ir https://api.neshan.org https://static.neshan.org${isDev ? " ws: wss: http://localhost:* http://127.0.0.1:*" : ""}`,
   "frame-src https://www.youtube.com https://www.aparat.com",
-  "media-src 'self' blob:",
+  `media-src 'self' blob:${isDev ? " http://localhost:* http://127.0.0.1:*" : ""}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'none'",
