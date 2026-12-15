@@ -897,6 +897,8 @@ export function AdminIssuedInvoicesPanel() {
           contentKey={`${kindFilter}-${search}-${appliedFrom}-${appliedTo}-${filteredRows.length}`}
           snapOnMobile
         >
+          {/* compact فقط بدنه را فشرده می‌کند؛ ارتفاع ردیف هدر مثل فرم‌های
+              غیرفشرده نگه داشته می‌شود */}
           <DataTable<IssuedInvoiceRow>
             columns={columns}
             data={filteredRows}
@@ -905,6 +907,7 @@ export function AdminIssuedInvoicesPanel() {
             scrollable={false}
             stickyHeader
             compact
+            tableClassName="min-w-[32rem] [&_thead_th]:py-3.5"
           />
         </AdminListWithScrollbarRail>
       </PanelLoadState>
