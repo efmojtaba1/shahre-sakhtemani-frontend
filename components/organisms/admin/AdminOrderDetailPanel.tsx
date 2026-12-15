@@ -353,6 +353,15 @@ export function AdminOrderDetailPanel({
       }));
   }, [order?.supplier_shipments, supplierView]);
 
+  const supplierItemsTotal = useMemo(
+    () =>
+      supplierItemRows.reduce(
+        (sum, item) => sum + item.unit_price * item.quantity,
+        0
+      ),
+    [supplierItemRows]
+  );
+
   // مبلغ نهایی به حروف فارسی — فقط در زبان فارسی
   const finalTotalWords = useMemo(() => {
     if (locale !== "fa") return null;
@@ -498,12 +507,12 @@ export function AdminOrderDetailPanel({
   // جمع‌بندی سفارش — در تب «جزئیات سفارش» و در نمای «اقلام سفارش» هر
   // تامین‌کننده دقیقا یکسان نمایش داده می‌شود (جمع اقلام، ارسال، مالیات،
   // مبلغ نهایی به حروف و عدد)
-  const orderSummaryCard = (
+  const renderOrderSummary = (itemsTotal: number) => (
     <div className="shrink-0 rounded-xl border border-gray-100 p-3 dark:border-white/10">
       <div className="flex flex-col gap-1 text-sm">
         <div className="flex justify-between text-gray-500 dark:text-gray-300">
           <span>{t("admin.orderItemsTotal")}</span>
-          <span>{formatMoney(orderItemsTotal)}</span>
+          <span>{formatMoney(itemsTotal)}</span>
         </div>
         {(order.discount_amount ?? 0) > 0 && (
           <div className="flex justify-between text-red-500">
@@ -745,7 +754,7 @@ export function AdminOrderDetailPanel({
                       </AdminListWithScrollbarRail>
                     </div>
 
-                    {orderSummaryCard}
+                    {renderOrderSummary(supplierItemsTotal)}
                   </div>
                 ) : (
                   // مشخصات همان تامین‌کننده — جای جدول در همان تب (مثل حالت
@@ -831,7 +840,7 @@ export function AdminOrderDetailPanel({
               </div>
 
               {/* جمع‌بندی — به سبک فرم فروش حضوری */}
-              {orderSummaryCard}
+              {renderOrderSummary(orderItemsTotal)}
             </div>
           )}
         </div>
@@ -1034,13 +1043,15 @@ function SupplierShipmentsStatusTable({
         key: "actions",
         header: t("common.actions"),
         align: "center" as const,
+        // دسکتاپ: عرض ستون به اندازه محتوای خودش (۱٪ + nowrap) تا فاصلهٔ
+        // ۲۰px از لبه با پدینگ سلول رعایت شود، بی‌آنکه دکمه‌ها کشیده شوند
         className:
-          "max-lg:w-[31%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs",
+          "max-lg:w-[31%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2 max-lg:text-xs lg:w-[1%] lg:whitespace-nowrap",
         render: (row: AdminSupplierShipmentStatus) => (
           // کلیک روی دکمه‌ها یا فیلد وضعیت نباید ردیف را هم باز کند
           <div
             onClick={(event) => event.stopPropagation()}
-            className="flex flex-col items-stretch gap-1.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-center"
+            className="flex flex-col items-stretch gap-1.5 lg:flex-row lg:flex-nowrap lg:items-center lg:justify-center"
           >
             <button
               type="button"
