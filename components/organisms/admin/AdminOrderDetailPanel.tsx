@@ -363,15 +363,23 @@ export function AdminOrderDetailPanel({
     [supplierItemRows]
   );
 
-  // هزینه ارسال همین تامین‌کننده (نه ارسال کلی سفارش) — جمع سهم ارسال اقلامش
-  const supplierShippingTotal = useMemo(
-    () =>
-      supplierItemRows.reduce(
-        (sum, item) => sum + (item.shipping_amount ?? 0),
-        0
-      ),
-    [supplierItemRows]
-  );
+  // هزینه ارسال همین تامین‌کننده (نه ارسال کلی سفارش):
+  // اول سهم اعلام‌شدهٔ بک‌اند برای مرسوله‌های او، وگرنه جمع سهم ارسال اقلامش
+  const supplierShippingTotal = useMemo(() => {
+    if (supplierView?.kind !== "items") return 0;
+    const shipments = (order?.supplier_shipments ?? []).filter(
+      (s) => s.supplier_id === supplierView.supplierId
+    );
+    const declared = shipments.reduce(
+      (sum, s) => sum + (s.shipping_amount ?? 0),
+      0
+    );
+    if (declared > 0) return declared;
+    return supplierItemRows.reduce(
+      (sum, item) => sum + (item.shipping_amount ?? 0),
+      0
+    );
+  }, [order?.supplier_shipments, supplierItemRows, supplierView]);
 
   // مبلغ نهایی به حروف فارسی — فقط در زبان فارسی
   const finalTotalWords = useMemo(() => {

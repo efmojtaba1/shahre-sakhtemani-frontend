@@ -25,6 +25,8 @@ export interface AdminSupplierShipmentStatus {
   status: string;
   tracking_code?: string | null;
   items?: AdminSupplierShipmentItem[];
+  /** سهم هزینه ارسال این تامین‌کننده (جمع اقلامش؛ برای سفارش‌های قدیمی از تقسیم ارسال کل) */
+  shipping_amount?: number;
 }
 
 export interface AdminOrderDetail extends MockAdminOrder {
