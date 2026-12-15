@@ -38,7 +38,6 @@ import {
   ADMIN_PANEL_FADE_OVERLAY_CLASS,
   ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
-import { ADMIN_ACTION_NEUTRAL } from "@/lib/admin-action-button-styles";
 import {
   printShippingLabelForOrder,
   printShippingLabelsForOrders,
@@ -470,11 +469,11 @@ export function AdminOrdersPanel({
                 void handlePrintShippingLabel(r.order_number);
               }}
               disabled={labelPrintPending}
-              className={`${ADMIN_ACTION_NEUTRAL} inline-flex items-center gap-0.5 whitespace-nowrap max-lg:w-full max-lg:justify-center max-lg:px-1 max-lg:py-1 max-lg:text-[10px] max-lg:leading-tight`}
+              className={`${ADMIN_PRINT_ICON_BTN_CLASS} inline-flex items-center gap-0.5 whitespace-nowrap max-lg:w-full max-lg:justify-center max-lg:px-1 max-lg:py-1 max-lg:text-[10px] max-lg:leading-tight`}
               aria-label={t("admin.printShippingLabel")}
               title={t("admin.printShippingLabel")}
             >
-              <AdminPrintIcon className="h-4 w-4 shrink-0 max-lg:h-3.5 max-lg:w-3.5" />
+              <AdminPrintIcon className="h-5 w-5 shrink-0 max-lg:h-3.5 max-lg:w-3.5" />
               <span className="lg:hidden whitespace-nowrap">{t("admin.printShippingLabelShortMobile")}</span>
             </button>
           ) : (

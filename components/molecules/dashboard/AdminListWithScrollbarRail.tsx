@@ -56,13 +56,11 @@ function measureNaturalRowHeight(
 
 function snapTableRowHeights(
   scroller: HTMLDivElement,
-  naturalRowHeightCache: { current: number | null },
   rowSelector = "tbody tr"
 ) {
   const table = scroller.querySelector("table");
   if (!table) {
     clearRowSnap(scroller);
-    naturalRowHeightCache.current = null;
     return;
   }
 
@@ -71,30 +69,48 @@ function snapTableRowHeights(
   if (!tbody) return;
 
   const rowCount = tbody.querySelectorAll(rowSelector).length;
-  if (rowCount === 0) {
-    if (scroller.classList.contains("admin-list-rows-snapped")) {
-      clearRowSnap(scroller);
-      naturalRowHeightCache.current = null;
+
+  // snap موقتا برداشته می‌شود تا اندازه‌گیری روی ارتفاع طبیعی انجام شود؛
+  // وگرنه rect ردیف‌ها همان ارتفاع snapped قبلی را برمی‌گرداند و محاسبه
+  // خودش را تغذیه می‌کند (مثلا بعد از تغییر سایز پنجره یا تغییر ستون‌ها).
+  const prevRowHeight = scroller.style.getPropertyValue("--admin-list-row-height");
+  const prevHeaderHeight = scroller.style.getPropertyValue(
+    "--admin-list-header-height"
+  );
+  clearRowSnap(scroller);
+
+  const restorePrevSnap = () => {
+    if (!prevRowHeight) return;
+    scroller.style.setProperty("--admin-list-row-height", prevRowHeight);
+    if (prevHeaderHeight) {
+      scroller.style.setProperty("--admin-list-header-height", prevHeaderHeight);
     }
+    scroller.classList.add("admin-list-rows-snapped");
+  };
+
+  if (rowCount === 0) return;
+
+  const naturalRowHeight = measureNaturalRowHeight(tbody, rowSelector);
+  const viewportHeight = scroller.clientHeight;
+  const headerHeight = thead ? thead.getBoundingClientRect().height : 0;
+
+  if (viewportHeight <= 0 || naturalRowHeight <= 0) {
+    restorePrevSnap();
     return;
   }
 
-  const viewportHeight = scroller.clientHeight;
-  const headerHeight = thead ? thead.getBoundingClientRect().height : 0;
-  const isSnapped = scroller.classList.contains("admin-list-rows-snapped");
-
-  if (!isSnapped || naturalRowHeightCache.current == null) {
-    naturalRowHeightCache.current = measureNaturalRowHeight(tbody, rowSelector);
+  const bodyHeight = viewportHeight - headerHeight;
+  if (bodyHeight <= 0) {
+    restorePrevSnap();
+    return;
   }
 
-  const naturalRowHeight = naturalRowHeightCache.current;
-  if (viewportHeight <= 0 || naturalRowHeight <= 0) return;
-
-  const bodyHeight = viewportHeight - headerHeight;
-  if (bodyHeight <= 0) return;
-
   const fullRowCount = Math.max(1, Math.floor(bodyHeight / naturalRowHeight));
-  const visibleRowCount = Math.min(rowCount, fullRowCount);
+
+  // همهٔ ردیف‌ها در viewport جا می‌شوند: ارتفاع‌ها طبیعی می‌مانند و هیچ ردیفی
+  // کشیده یا بریده نمی‌شود (حالت «لیست کوتاه» هم مثل بقیه حالت‌ها).
+  if (rowCount <= fullRowCount) return;
+
   // ارتفاع ردیف نباید زیاد از ارتفاع طبیعی بیشتر شود: پر کردن viewport با
   // تعداد ردیفِ کم، ارتفاع ردیف را در فرم‌های مختلف کاملاً متفاوت می‌کرد
   // (مثلاً ۸۲px در فروش ویژه با ۴ ردیف در برابر ۶۸px در فرمی با ۵ ردیف).
@@ -102,30 +118,14 @@ function snapTableRowHeights(
   // نمایش «یه کوچولو» از ردیف بعدی در پایین لیست است؛ پس فقط تا این حد
   // کشش داده می‌شود تا لبهٔ ردیف آخر با لبهٔ پایین فرم مماس بماند.
   const MAX_ROW_STRETCH_PX = 6;
-  const targetRowHeight = bodyHeight / visibleRowCount;
+  const targetRowHeight = bodyHeight / fullRowCount;
   const snappedRowHeight =
     targetRowHeight - naturalRowHeight <= MAX_ROW_STRETCH_PX
       ? targetRowHeight
       : naturalRowHeight;
 
-  const rowHeightValue = `${snappedRowHeight}px`;
-  const headerHeightValue = `${headerHeight}px`;
-
-  const prevRowHeight = scroller.style.getPropertyValue("--admin-list-row-height");
-  const prevHeaderHeight = scroller.style.getPropertyValue(
-    "--admin-list-header-height"
-  );
-
-  if (
-    prevRowHeight === rowHeightValue &&
-    prevHeaderHeight === headerHeightValue &&
-    isSnapped
-  ) {
-    return;
-  }
-
-  scroller.style.setProperty("--admin-list-row-height", rowHeightValue);
-  scroller.style.setProperty("--admin-list-header-height", headerHeightValue);
+  scroller.style.setProperty("--admin-list-row-height", `${snappedRowHeight}px`);
+  scroller.style.setProperty("--admin-list-header-height", `${headerHeight}px`);
   scroller.classList.add("admin-list-rows-snapped");
 }
 
@@ -183,7 +183,6 @@ export function AdminListWithScrollbarRail({
   const railRef = useRef<HTMLDivElement>(null);
   const [spacerHeight, setSpacerHeight] = useState(0);
   const syncingRef = useRef(false);
-  const naturalRowHeightRef = useRef<number | null>(null);
   const lastSpacerHeightRef = useRef(0);
 
   const updateSpacerHeight = useCallback(() => {
@@ -217,13 +216,12 @@ export function AdminListWithScrollbarRail({
       (!snapOnMobile && !window.matchMedia("(min-width: 1024px)").matches)
     ) {
       clearRowSnap(el);
-      naturalRowHeightRef.current = null;
       updateSpacerHeight();
       scrollContentToEnd();
       return;
     }
 
-    snapTableRowHeights(el, naturalRowHeightRef, rowSelector);
+    snapTableRowHeights(el, rowSelector);
     updateSpacerHeight();
     scrollContentToEnd();
   }, [scrollContentToEnd, updateSpacerHeight, snapRows, snapOnMobile, rowSelector]);
@@ -233,7 +231,6 @@ export function AdminListWithScrollbarRail({
     // getBoundingClientRect روی ردیف‌های snapped، ارتفاع snapped را
     // برمی‌گرداند و naturalRowHeight اشتباه محاسبه می‌شود.
     if (contentRef.current) clearRowSnap(contentRef.current);
-    naturalRowHeightRef.current = null;
     lastSpacerHeightRef.current = 0;
     syncRowHeights();
 
