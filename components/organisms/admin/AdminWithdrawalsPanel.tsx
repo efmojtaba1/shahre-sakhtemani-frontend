@@ -184,7 +184,6 @@ export function AdminWithdrawalsPanel() {
     data: items = [],
     isLoading,
     isError,
-    isFetching,
     refetch,
   } = useAdminWithdrawals();
   // فهرست کاربران فقط برای پیدا کردن شناسهٔ کاربرِ هر برداشت (فال‌بک وقتی
@@ -344,7 +343,7 @@ export function AdminWithdrawalsPanel() {
           </h2>
         </div>
 
-        <div className="shrink-0 space-y-2">
+        <div className="shrink-0">
           <AdminPanelSearchBar
             value={searchQuery}
             onChange={setSearchQuery}
@@ -360,16 +359,8 @@ export function AdminWithdrawalsPanel() {
               />
             }
           />
-          {/*
-            فضای خط «در حال بروزرسانی» همیشه رزرو است و فقط متن پنهان/پیدا
-            می‌شود؛ وگرنه ظاهر و ناپدید شدنش لیست زیرش را بالا/پایین می‌برد.
-          */}
-          <p
-            aria-live="polite"
-            className={`text-sm font-dana text-gray-500 ${isFetching ? "" : "invisible"}`}
-          >
-            {t("common.updating")}
-          </p>
+{/* اعلام برای صفحه‌خوان، بدون اشغال فضا؛ فاصله سرچ تا لیست مثل بقیه فرم‌ها بماند */}
+<p aria-live="polite" className="sr-only">{t("common.updating")}</p>
         </div>
 
         <AdminListWithScrollbarRail

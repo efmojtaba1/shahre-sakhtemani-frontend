@@ -65,7 +65,7 @@ export function AdminProductsPanel() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<AdminProductStatusFilter>("all");
-  const { data: products = [], isLoading, isFetching } = useAdminProducts();
+  const { data: products = [], isLoading } = useAdminProducts();
 
   const filteredProducts = useMemo(() => {
     const byStatus = filterAdminProductsByStatus(products, statusFilter);
@@ -310,7 +310,7 @@ export function AdminProductsPanel() {
         </div>
       </div>
 
-      <div className="shrink-0 space-y-2">
+      <div className="shrink-0">
         <AdminPanelSearchBar
           value={searchQuery}
           onChange={setSearchQuery}
@@ -339,16 +339,8 @@ export function AdminProductsPanel() {
             />
           }
         />
-        {/*
-          فضای خط «در حال بروزرسانی» همیشه رزرو است و فقط متن پنهان/پیدا
-          می‌شود؛ وگرنه ظاهر و ناپدید شدنش لیست زیرش را بالا/پایین می‌برد.
-        */}
-        <p
-          aria-live="polite"
-          className={`text-sm font-dana text-gray-500 ${isFetching ? "" : "invisible"}`}
-        >
-          {t("common.updating")}
-        </p>
+{/* اعلام برای صفحه‌خوان، بدون اشغال فضا؛ فاصله سرچ تا لیست مثل بقیه فرم‌ها بماند */}
+<p aria-live="polite" className="sr-only">{t("common.updating")}</p>
       </div>
 
       <AdminListWithScrollbarRail
