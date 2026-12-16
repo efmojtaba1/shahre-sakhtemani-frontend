@@ -138,7 +138,9 @@ export function AdminPostsPanel() {
         const btnClass = (variant: string) =>
           `${variant} admin-action-btn--grow min-w-0 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight`;
         return (
-          <div className={rowClass}>
+          // کلیک روی ردیف هم فرم ویرایش را باز می‌کند؛ دکمه‌های عملیات نباید
+          // باعث ناوبری دوباره (یا رفتن به ویرایش هنگام حذف) شوند.
+          <div className={rowClass} onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               onClick={() => router.push(`/admin/posts/${p.id}/edit`)}
@@ -186,6 +188,7 @@ export function AdminPostsPanel() {
         <DataTable
           columns={columns}
           data={filtered}
+          onRowClick={(p) => router.push(`/admin/posts/${p.id}/edit`)}
           emptyMessage="مقاله‌ای یافت نشد"
           wrapperClassName="rounded-none border-0"
           scrollable={false}
