@@ -1902,9 +1902,9 @@ export function AdminProductForm({
 
           {activeTab === 5 && (
             <div className={SHIPPING_TAB_CLASS}>
-              {/* ردیف اول: کلاس ارسال 4fr · نحوه ارسال 4fr · نوع بسته بندی 2fr */}
-              <div className="grid shrink-0 grid-cols-1 gap-4 lg:grid-cols-10">
-                <div className="lg:col-span-4">
+              {/* ردیف اول: کلاس ارسال 3fr · نحوه ارسال 6fr · نوع بسته بندی 3fr */}
+              <div className="grid shrink-0 grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="lg:col-span-3">
                   {/* کلاس ارسال — لیست پایین‌افتادنی مثل نحوهٔ ارسال */}
                   <SearchableSelect
                     label={t("admin.catalog.shippingClass")}
@@ -1928,7 +1928,7 @@ export function AdminProductForm({
                   )}
                 </div>
 
-                <div className="lg:col-span-4">
+                <div className="lg:col-span-6">
                   <SearchableMultiSelect
                     label={t("admin.catalog.shippingMethod")}
                     placeholder={t("admin.catalog.shippingRulesPlaceholder")}
@@ -1961,7 +1961,7 @@ export function AdminProductForm({
                   />
                 </div>
 
-                <div className="lg:col-span-2">
+                <div className="lg:col-span-3">
                   <SearchableMultiSelect
                     label={t("admin.catalog.packagingType")}
                     placeholder={t("admin.catalog.packagingPlaceholder")}
