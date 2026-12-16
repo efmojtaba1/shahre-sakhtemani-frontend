@@ -64,15 +64,11 @@ function SaleQuantityStepper({
   saleQuantity: number;
   stock: number;
   disabled: boolean;
-  /**
-   * ثبت مقدار نهایی — done پس از موفقیت یا خطا صدا زده می‌شود تا حالت انتظار
-   * پاک شود؛ fail پیام خطای سرور را زیر همان کنترل نشان می‌دهد (نه توست).
-   */
-  onCommit: (qty: number, done: () => void, fail: (message: string) => void) => void;
+  /** ثبت مقدار نهایی — done پس از موفقیت یا خطا صدا زده می‌شود تا حالت انتظار پاک شود */
+  onCommit: (qty: number, done: () => void) => void;
 }) {
   const { locale } = useLocale();
   const [pendingQty, setPendingQty] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
   const pendingRef = useRef<number | null>(null);
   const displayQty = pendingQty ?? saleQuantity;
@@ -89,7 +85,6 @@ function SaleQuantityStepper({
   }
 
   function step(delta: number) {
-    setError(null);
     const next = Math.min(stock, Math.max(1, displayQty + delta));
     if (next === displayQty) return;
     pendingRef.current = next;
@@ -103,7 +98,7 @@ function SaleQuantityStepper({
         setPendingQty(null);
         return;
       }
-      onCommit(target, () => setPendingQty(null), setError);
+      onCommit(target, () => setPendingQty(null));
     }, 700);
   }
 
@@ -111,41 +106,30 @@ function SaleQuantityStepper({
     "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-gray-200 bg-white text-sm leading-none text-zinc-600 transition active:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-zinc-800 dark:text-gray-300";
 
   return (
-    <div className="flex min-w-0 flex-col items-center">
-      {/* در موبایل ارتفاع محتوا هم‌تراز دکمه‌های ستون عملیات سایر فرم‌ها نگه داشته می‌شود
-          (استپر ۲۴px است و بقیه فرم‌ها ۳۲px) تا ارتفاع ردیف‌ها یکسان بماند */}
-      <div className="flex items-center justify-center gap-1 max-lg:min-h-8">
-        <button
-          type="button"
-          aria-label="+"
-          disabled={disabled || displayQty >= stock}
-          onClick={() => step(1)}
-          className={stepButtonClass}
-        >
-          +
-        </button>
-        <span className="min-w-6 text-center text-sm font-dana-demibold tabular-nums text-zinc-700 dark:text-white">
-          {formatIntegerDigits(displayQty, locale)}
-        </span>
-        <button
-          type="button"
-          aria-label="−"
-          disabled={disabled || displayQty <= 1}
-          onClick={() => step(-1)}
-          className={stepButtonClass}
-        >
-          −
-        </button>
-      </div>
-      {error ? (
-        <span
-          role="alert"
-          title={error}
-          className="mt-0.5 block w-full max-w-full truncate text-center text-[10px] font-dana leading-tight text-red-500 dark:text-red-400"
-        >
-          {error}
-        </span>
-      ) : null}
+    // در موبایل ارتفاع محتوا هم‌تراز دکمه‌های ستون عملیات سایر فرم‌ها نگه داشته می‌شود
+    // (استپر ۲۴px است و بقیه فرم‌ها ۳۲px) تا ارتفاع ردیف‌ها یکسان بماند
+    <div className="flex items-center justify-center gap-1 max-lg:min-h-8">
+      <button
+        type="button"
+        aria-label="+"
+        disabled={disabled || displayQty >= stock}
+        onClick={() => step(1)}
+        className={stepButtonClass}
+      >
+        +
+      </button>
+      <span className="min-w-6 text-center text-sm font-dana-demibold tabular-nums text-zinc-700 dark:text-white">
+        {formatIntegerDigits(displayQty, locale)}
+      </span>
+      <button
+        type="button"
+        aria-label="−"
+        disabled={disabled || displayQty <= 1}
+        onClick={() => step(-1)}
+        className={stepButtonClass}
+      >
+        −
+      </button>
     </div>
   );
 }
@@ -386,6 +370,8 @@ export function AdminFlashSalesPanel() {
             return <span className="flex min-h-8 items-center justify-center text-sm font-dana text-gray-400">—</span>;
           }
           const busy = updateSale.isPending && updateSale.variables?.id === sale.id;
+          const onError = (e: unknown) =>
+            toast.error(e instanceof Error ? e.message : t("common.error"));
           return (
             <>
               {/* موبایل: استپر با ثبت بهینه — هر لمس فوری نمایش داده می‌شود و ثبت نهایی با تاخیر کوتاه */}
@@ -394,7 +380,7 @@ export function AdminFlashSalesPanel() {
                   saleQuantity={sale.sale_quantity}
                   stock={row.stock}
                   disabled={busy}
-                  onCommit={(qty, done, fail) => {
+                  onCommit={(qty, done) => {
                     updateSale.mutate(
                       {
                         id: sale.id,
@@ -412,7 +398,7 @@ export function AdminFlashSalesPanel() {
                         // عدد به مقدار قبلی رخ نمی‌دهد؛ پاک‌شدن در رندر وقتی
                         // saleQuantity به مقدار کامیت‌شده رسید انجام می‌شود.
                         onError: (e) => {
-                          fail(e instanceof Error ? e.message : t("common.error"));
+                          onError(e);
                           done();
                         },
                       }

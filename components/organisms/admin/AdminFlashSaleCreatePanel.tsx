@@ -2,6 +2,7 @@
 
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useMemo, useState } from "react";
+import { toast } from "react-toastify";
 import { Input } from "@/components/atoms/Input";
 import { MoneyInput } from "@/components/atoms/MoneyInput";
 import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
@@ -242,6 +243,11 @@ export function AdminFlashSaleCreatePanel({
     }
 
     Object.assign(errors, validateDateRange(startsAt, endsAt));
+    // تعداد بیشتر از موجودی همیشه به‌صورت توست اعلام می‌شود، نه خطای زیر فیلد
+    if (errors.sale_quantity === saleQuantityExceedsStock) {
+      toast.error(saleQuantityExceedsStock);
+      delete errors.sale_quantity;
+    }
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -274,7 +280,8 @@ export function AdminFlashSaleCreatePanel({
       } else if (message.includes("invalid_flash_sale_dates")) {
         setFieldErrors({ ends_at: endsBeforeStart });
       } else if (message.includes("flash_sale_quantity_exceeds_stock")) {
-        setFieldErrors({ sale_quantity: saleQuantityExceedsStock });
+        toast.error(saleQuantityExceedsStock);
+        setFieldErrors({});
       } else if (message.includes("invalid_flash_sale_quantity")) {
         setFieldErrors({ sale_quantity: saleQuantityRequired });
       } else if (status === 401) {
@@ -450,6 +457,9 @@ export function AdminFlashSaleCreatePanel({
                   value={ensureDigitsForLocale(saleQuantity, locale)}
                   error={fieldErrors.sale_quantity}
                   inlineError
+                  inlineErrorOverlay={Boolean(
+                    fieldErrors.sale_quantity && saleQuantity.trim()
+                  )}
                   quantitySpinners
                   contentCenter
                   className="!text-center"
@@ -462,6 +472,15 @@ export function AdminFlashSaleCreatePanel({
                       /\D/g,
                       ""
                     );
+                    // عبور از سقف موجودی: یک توست (نه خطای زیر فیلد)
+                    const qty = Number(next);
+                    const exceeded =
+                      next.trim() !== "" && !Number.isNaN(qty) && qty > product.stock;
+                    const wasExceeded =
+                      saleQuantity.trim() !== "" && Number(saleQuantity) > product.stock;
+                    if (exceeded && !wasExceeded) {
+                      toast.error(saleQuantityExceedsStock);
+                    }
                     setSaleQuantity(next);
                     setFieldErrors((p) => ({
                       ...p,
