@@ -324,8 +324,7 @@ export default function AdminExportRequestsPanel() {
         <AdminPanelSearchBar
           value={searchQuery}
           onChange={setSearchQuery}
-          placeholder="جستجوی شرکت / کالا / مقصد / تلفن..."
-          placeholderMobile="جستجوی شرکت / کالا..."
+          placeholder="جستجوی شرکت ، کالا ، مقصد ، تلفن"
           trailing={
             <AdminPanelSearchStatusFilters
               filters={STATUS_FILTERS}
@@ -333,6 +332,7 @@ export default function AdminExportRequestsPanel() {
               onChange={setStatusFilter}
               getLabel={(f) => FILTER_LABEL[f]}
               ariaLabel="فیلتر وضعیت"
+              variant="dropdown"
             />
           }
         />
