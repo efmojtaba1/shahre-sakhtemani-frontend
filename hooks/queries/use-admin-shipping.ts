@@ -199,6 +199,9 @@ export function useAdminShippingRoutes() {
     queryKey: SHIPPING_ROUTES_KEY,
     queryFn: () =>
       queryFetch<{ data: AdminShippingRoute[] }>("/backend/admin/shipping-routes").then((r) => r.data),
+    // لیست سنگین است (همه مسیرها یکجا)؛ پنج دقیقه تازه بماند تا رفت وآمد بین
+    // تب ها درخواست تازه نزند. هر ذخیره/حذف روش یا مسیر همین کش را invalidate می کند.
+    staleTime: 5 * 60_000,
   });
 }
 
