@@ -199,6 +199,9 @@ export function AdminProductForm({
   });
   const [previewImageSrc, setPreviewImageSrc] = useState<string | null>(null);
   const [imageUploading, setImageUploading] = useState(false);
+  /** ذخیره‌سازی گالری (حذف/جابه‌جایی/آپلود) با همان mutation ویرایش انجام می‌شود؛
+   *  این فلگ باعث می‌شود لودینگ آن در دکمهٔ ذخیره دیده نشود و فقط روی تصویر باشد. */
+  const [galleryPersisting, setGalleryPersisting] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [categoryId, setCategoryId] = useState<number | null>(
     restoredDraft?.categoryId ?? null
@@ -720,8 +723,14 @@ export function AdminProductForm({
       (isPersistedImageUrl(removed.url) ? removed.url : null);
 
     if (diskUrl) {
+      setGalleryImages((prev) =>
+        prev.map((p, i) => (i === index ? { ...p, deleting: true } : p))
+      );
       const result = await deleteImage();
       if (!result.success) {
+        setGalleryImages((prev) =>
+          prev.map((p, i) => (i === index ? { ...p, deleting: false } : p))
+        );
         appToast.error(result.error);
         return;
       }
@@ -803,6 +812,7 @@ export function AdminProductForm({
 
     const main_image = image_urls[safeMainIdx] ?? image_urls[0] ?? null;
 
+    setGalleryPersisting(true);
     try {
       await update.mutateAsync({
         main_image,
@@ -816,6 +826,8 @@ export function AdminProductForm({
       });
     } catch (err) {
       appToast.error(err instanceof Error ? err.message : t("common.error"));
+    } finally {
+      setGalleryPersisting(false);
     }
   }
 
@@ -1158,15 +1170,19 @@ export function AdminProductForm({
     return `${text.slice(0, 120)}…`;
   }, [description, summaryUnset]);
   const imageCount = galleryImages.length;
-  const isSaving =
-    imageUploading || (isEdit ? update.isPending : create.isPending);
+  /** ذخیرهٔ واقعی فرم (نه آپلود/ذخیرهٔ گالری) — تنها این حالت در دکمهٔ ذخیره لودینگ دارد */
+  const isSubmitting =
+    (isEdit ? update.isPending : create.isPending) && !galleryPersisting;
+  /** در این مدت دکمهٔ ذخیره غیرفعال است ولی لودینگش روشن نمی‌شود؛
+   *  لودینگ روی خود تصویر نمایش داده می‌شود. */
+  const isSaving = imageUploading || galleryPersisting || isSubmitting;
 
   useEffect(() => {
     onSaveStateChange?.({
       disabled: isSaving || !readiness?.ready,
-      pending: isSaving,
+      pending: isSubmitting,
     });
-  }, [isSaving, readiness?.ready, onSaveStateChange]);
+  }, [isSaving, isSubmitting, readiness?.ready, onSaveStateChange]);
 
   if (isEdit && productLoading && !product) {
     return <AdminLoadingState className="flex-1" />;
@@ -2249,7 +2265,7 @@ export function AdminProductForm({
                   disabled={isSaving || !readiness?.ready}
                   className={`${SUBMIT_PRODUCT_BUTTON_CLASS} w-full justify-center`}
                 >
-                  {isSaving ? (
+                  {isSubmitting ? (
                     <AdminLoadingState variant="dots" className="min-h-6" />
                   ) : (
                     <>

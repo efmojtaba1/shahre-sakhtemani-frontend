@@ -116,6 +116,21 @@ export function ProductImagesSection({
     );
   };
 
+  /** لودینگ روی خود تصویر (آپلود یا حذف در جریان) — نه در دکمهٔ ذخیره */
+  const busyOverlay = (img: GalleryImage) => (
+    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-black/45 px-2 text-center">
+      <span
+        aria-hidden
+        className="size-5 animate-spin rounded-full border-2 border-white/70 border-t-transparent"
+      />
+      {img.uploading && (
+        <span className="text-[10px] font-dana leading-snug text-white">
+          {t("admin.catalog.imageOptimizingShort")}
+        </span>
+      )}
+    </div>
+  );
+
   return (
     <div className={SPECS_TAB_CLASS}>
       <input
@@ -158,13 +173,7 @@ export function ProductImagesSection({
                   onError={() => handleImageError(mainImage)}
                 />
               </div>
-              {mainImage.uploading && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/45 px-2 text-center">
-                  <span className="text-[10px] font-dana leading-snug text-white">
-                    {t("admin.catalog.imageOptimizingShort")}
-                  </span>
-                </div>
-              )}
+              {(mainImage.uploading || mainImage.deleting) && busyOverlay(mainImage)}
               <span className={ADMIN_IMAGE_MAIN_BADGE_CLASS}>
                 {t("admin.catalog.mainImageBadge")}
               </span>
@@ -274,13 +283,7 @@ export function ProductImagesSection({
                       }}
                       onError={() => handleImageError(p)}
                     />
-                    {p.uploading && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/45 px-2 text-center">
-                        <span className="text-[10px] font-dana leading-snug text-white">
-                          {t("admin.catalog.imageOptimizingShort")}
-                        </span>
-                      </div>
-                    )}
+                    {(p.uploading || p.deleting) && busyOverlay(p)}
                     {/* دکمه‌های جابه‌جایی — با هاور روی تصویر ظاهر می‌شوند */}
                     <button
                       type="button"

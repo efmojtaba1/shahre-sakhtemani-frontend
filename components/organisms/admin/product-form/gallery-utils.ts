@@ -12,6 +12,8 @@ export type GalleryImage = {
   persistedUrl?: string;
   file?: File;
   uploading?: boolean;
+  /** در حال حذف از سرور — تا پایان درخواست، لودینگ روی خود تصویر */
+  deleting?: boolean;
   /** اولین بار پس از آپلود — دور زدن کش مرورگر */
   fresh?: boolean;
   /** اگر تصویر سرور لود نشد، پیش‌نمایش blob */
