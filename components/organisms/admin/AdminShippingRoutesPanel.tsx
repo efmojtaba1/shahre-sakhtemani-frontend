@@ -432,7 +432,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "per_kg",
       header: t("admin.shipping.colPerKg"),
       align: "center" as const,
-      className: "whitespace-nowrap",
+      className: "whitespace-nowrap max-lg:hidden",
       render: (route: AdminShippingRoute) => (
         <span className="tabular-nums">{formatAmountDigits(route.price_per_kg, locale)}</span>
       ),
@@ -441,7 +441,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "free_over",
       header: t("admin.shipping.colFreeOver"),
       align: "center" as const,
-      className: "whitespace-nowrap",
+      className: "whitespace-nowrap max-lg:hidden",
       render: (route: AdminShippingRoute) => (
         <span className="tabular-nums">
           {route.free_over_amount === null
@@ -454,7 +454,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "max_weight",
       header: t("admin.shipping.colMaxWeight"),
       align: "center" as const,
-      className: "whitespace-nowrap",
+      className: "whitespace-nowrap max-lg:hidden",
       render: (route: AdminShippingRoute) => (
         <span className="tabular-nums">
           {route.max_weight_limit === null
@@ -467,7 +467,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "days",
       header: t("admin.shipping.colDays"),
       align: "center" as const,
-      className: "whitespace-nowrap",
+      className: "whitespace-nowrap max-lg:hidden",
       render: (route: AdminShippingRoute) => (
         <span className="tabular-nums">
           {route.estimated_days === null
