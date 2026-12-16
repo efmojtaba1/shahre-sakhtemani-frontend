@@ -30,6 +30,7 @@ import {
   type AdminPostFormValues,
   type AdminPostProduct,
 } from "@/hooks/queries/use-admin-posts";
+import { ADMIN_ACTION_DELETE_TEXT, ADMIN_ACTION_NEUTRAL } from "@/lib/admin-action-button-styles";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { shapeDigitsByContext } from "@/lib/i18n/format";
 import {
@@ -230,8 +231,9 @@ function ProductSelectionTable({
   const headerClass =
     "admin-table-sticky-th sticky top-0 z-20 bg-gray-50 px-3 py-2.5 align-middle font-dana-medium whitespace-nowrap text-zinc-600 dark:bg-zinc-800 dark:text-gray-300";
   const cellClass = "px-3 py-2 align-middle text-zinc-700 dark:text-white";
-  const iconButtonClass =
-    "flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-gray-200 text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
+  // همان اندازه/استایل استاندارد دکمه‌های عملیات ادمین
+  const actionButtonClass =
+    "admin-action-btn--grow min-w-0 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10">
@@ -241,7 +243,7 @@ function ProductSelectionTable({
             <col className="w-14" />
             <col className="w-16" />
             <col />
-            <col className="w-28" />
+            <col className="w-[11rem] lg:w-[14rem]" />
           </colgroup>
           <thead className="text-xs">
             <tr>
@@ -272,15 +274,34 @@ function ProductSelectionTable({
                 </td>
                 <td className={`${cellClass} truncate text-start`}>{product.name}</td>
                 <td className={cellClass}>
-                  <div className="flex items-center justify-center gap-1.5">
-                    <button type="button" aria-label="جابه‌جایی به بالا" title="بالا" disabled={index === 0} onClick={() => onMove(index, -1)} className={iconButtonClass}>
-                      <Icon name="chevron-down-mini" className="h-4 w-4 rotate-180" />
+                  <div className="flex w-full min-w-0 flex-nowrap items-center justify-center gap-2 max-lg:gap-1">
+                    <button
+                      type="button"
+                      aria-label="جابه‌جایی به بالا"
+                      disabled={index === 0}
+                      onClick={() => onMove(index, -1)}
+                      className={`${ADMIN_ACTION_NEUTRAL} ${actionButtonClass}`}
+                    >
+                      <Icon name="chevron-down-mini" className="h-4 w-4 shrink-0 rotate-180" />
+                      <span>بالا</span>
                     </button>
-                    <button type="button" aria-label="جابه‌جایی به پایین" title="پایین" disabled={index === products.length - 1} onClick={() => onMove(index, 1)} className={iconButtonClass}>
-                      <Icon name="chevron-down-mini" className="h-4 w-4" />
+                    <button
+                      type="button"
+                      aria-label="جابه‌جایی به پایین"
+                      disabled={index === products.length - 1}
+                      onClick={() => onMove(index, 1)}
+                      className={`${ADMIN_ACTION_NEUTRAL} ${actionButtonClass}`}
+                    >
+                      <Icon name="chevron-down-mini" className="h-4 w-4 shrink-0" />
+                      <span>پایین</span>
                     </button>
-                    <button type="button" aria-label="حذف محصول" title="حذف" onClick={() => onRemove(product.id)} className={`${iconButtonClass} text-red-500`}>
-                      <Icon name="x-mark" className="h-3 w-3" />
+                    <button
+                      type="button"
+                      aria-label="حذف محصول"
+                      onClick={() => onRemove(product.id)}
+                      className={`${ADMIN_ACTION_DELETE_TEXT} ${actionButtonClass}`}
+                    >
+                      حذف
                     </button>
                   </div>
                 </td>
