@@ -245,7 +245,7 @@ export function AdminSupplierApplicationsListPanel({
         align: "start",
         className: isPendingList
           ? "max-lg:w-[42%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap lg:w-[23%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap"
-          : "max-w-0 w-[30%] max-lg:w-[32%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-2 lg:w-[20%] lg:min-w-0 lg:max-w-none lg:overflow-hidden lg:whitespace-nowrap",
+          : "max-w-0 w-[30%] max-lg:w-[30%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-2 lg:w-[20%] lg:min-w-0 lg:max-w-none lg:overflow-hidden lg:whitespace-nowrap",
         render: (row) => (
           <Link
             href={`${listBasePath}/${row.id}`}
@@ -294,7 +294,7 @@ export function AdminSupplierApplicationsListPanel({
       align: isPendingList ? "center" : "start",
       className: isPendingList
         ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[10%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center`
-        : "max-lg:w-[22%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-center lg:w-[13%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap",
+        : "max-lg:w-[18%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-center lg:w-[13%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap",
       render: (row) => activityCell(row),
     });
 
@@ -326,7 +326,7 @@ export function AdminSupplierApplicationsListPanel({
         className: isPendingList
           ? `${PENDING_MOBILE_TRIPLE_COL} max-lg:whitespace-nowrap lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap`
           : kind === "approved-partners"
-            ? "max-lg:w-[14%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1.5 lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap"
+            ? "max-lg:w-[12%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1.5 lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap"
             : "max-lg:px-2 max-lg:whitespace-nowrap",
         render: (row) => {
           const displayStatus = supplierApplicationDisplayStatus(row);
@@ -364,7 +364,7 @@ export function AdminSupplierApplicationsListPanel({
         className: isPendingList
           ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[14%] lg:min-w-0 lg:overflow-hidden`
           : kind === "approved-partners"
-            ? "max-lg:w-[26%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!ps-2 max-lg:!pe-2 lg:w-[18.5rem] lg:whitespace-nowrap"
+            ? "max-lg:w-[40%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!ps-2 max-lg:!pe-5 lg:w-[18.5rem] lg:whitespace-nowrap"
             : "max-lg:px-2 max-lg:overflow-hidden",
         render: (row) => (
           <AdminSupplierTableActions
