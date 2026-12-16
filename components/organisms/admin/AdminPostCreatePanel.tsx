@@ -30,8 +30,10 @@ export function AdminPostCreatePanel() {
           "خطا در ایجاد مقاله",
           "درخواست ایجاد مقاله طول کشید؛ دوباره تلاش کنید"
         );
+        // خطای اعتبارسنجی سرور (۴۲۲) مثل ولیدیشن فرم درجا نشان داده می‌شود، نه toast
+        const status = (e as unknown as { status?: number }).status;
         setServerError(message);
-        appToast.error(message);
+        if (status !== 422) appToast.error(message);
       },
     });
   };
