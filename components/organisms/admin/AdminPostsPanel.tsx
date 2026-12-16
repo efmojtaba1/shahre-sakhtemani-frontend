@@ -17,7 +17,6 @@ import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-style
 import {
   ADMIN_ACTION_NEUTRAL,
   ADMIN_ACTION_DANGER,
-  adminTableActionsRowClass,
 } from "@/lib/admin-action-button-styles";
 import { Icon } from "@/components/atoms/Icon";
 import { useState } from "react";
@@ -123,32 +122,37 @@ export function AdminPostsPanel() {
     {
       key: "actions",
       header: "عملیات",
-      className: adminTableActionsRowClass(false),
-      render: (p: AdminPost) => (
-        <div className="flex items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => router.push(`/admin/posts/${p.id}/edit`)}
-            title="ویرایش"
-            aria-label="ویرایش"
-            className={ADMIN_ACTION_NEUTRAL}
-          >
-            <Icon name="pencil-square" className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (confirm("این مقاله حذف شود؟")) remove.mutate(p.id);
-            }}
-            title="حذف"
-            aria-label="حذف"
-            disabled={remove.isPending}
-            className={ADMIN_ACTION_DANGER}
-          >
-            <Icon name="trash" className="h-4 w-4" />
-          </button>
-        </div>
-      ),
+      align: "center" as const,
+      // عرض ستون ثابت: دو دکمه به طور مساوی تقسیم می شوند تا لبهٔ آخر با
+      // پدینگ ۲۰px از بوردر کناری جدول بماند (قانون سراسری ستون عملیات).
+      className:
+        "min-w-0 whitespace-nowrap max-lg:w-[24%] max-lg:px-0.5 lg:w-[10rem] lg:min-w-[10rem] lg:max-w-[10rem]",
+      render: (p: AdminPost) => {
+        const rowClass = "flex w-full flex-wrap items-center justify-center gap-1 lg:flex-nowrap";
+        const btnClass = (variant: string) =>
+          `${variant} admin-action-btn--grow min-w-0 px-1 text-[11px] leading-tight max-lg:text-[10px]`;
+        return (
+          <div className={rowClass}>
+            <button
+              type="button"
+              onClick={() => router.push(`/admin/posts/${p.id}/edit`)}
+              className={btnClass(ADMIN_ACTION_NEUTRAL)}
+            >
+              ویرایش
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (confirm("این مقاله حذف شود؟")) remove.mutate(p.id);
+              }}
+              disabled={remove.isPending}
+              className={btnClass(ADMIN_ACTION_DANGER)}
+            >
+              حذف
+            </button>
+          </div>
+        );
+      },
     },
   ];
 
