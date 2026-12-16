@@ -228,6 +228,7 @@ export function AdminDiscountCodesListPanel() {
             id={r.id}
             isActive={r.is_active}
             onDelete={() => remove.mutate(r.id)}
+            onEdit={() => setFormOverlay(r)}
             stopRowClick
             compactMobile
           />

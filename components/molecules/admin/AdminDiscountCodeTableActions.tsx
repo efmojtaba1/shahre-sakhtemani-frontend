@@ -4,6 +4,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useUpdateDiscountCode } from "@/hooks/queries/use-admin-discount-codes";
 import {
   ADMIN_ACTION_DELETE_TEXT,
+  ADMIN_ACTION_NEUTRAL,
   ADMIN_ACTION_SUCCESS,
   ADMIN_ACTION_WARNING,
   adminActionGrowClass,
@@ -14,6 +15,8 @@ interface AdminDiscountCodeTableActionsProps {
   id: number;
   isActive: boolean;
   onDelete: () => void;
+  /** ویرایش کد تخفیف در همان Overlay فرم */
+  onEdit?: () => void;
   stopRowClick?: boolean;
   fillColumn?: boolean;
   compactMobile?: boolean;
@@ -24,6 +27,7 @@ export function AdminDiscountCodeTableActions({
   id,
   isActive,
   onDelete,
+  onEdit,
   stopRowClick = false,
   fillColumn = false,
   compactMobile = false,
@@ -47,6 +51,18 @@ export function AdminDiscountCodeTableActions({
 
   return (
     <div className={rowClass} onClick={stop}>
+      {onEdit && (
+        <button
+          type="button"
+          onClick={(e) => {
+            if (stopRowClick) e.stopPropagation();
+            onEdit();
+          }}
+          className={`${ADMIN_ACTION_NEUTRAL} ${buttonGrow} ${buttonSizeClass}`}
+        >
+          {t("common.edit")}
+        </button>
+      )}
       <button
         type="button"
         disabled={update.isPending}
