@@ -2240,7 +2240,7 @@ export function AdminProductForm({
                 <button
                   type="button"
                   onClick={() => setActiveTab(5)}
-                  className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}
+                  className={`${SUBMIT_PRODUCT_BUTTON_CLASS} w-full justify-center`}
                 >
                   {PRODUCT_TAB_TEXT.previous[locale]}
                 </button>
