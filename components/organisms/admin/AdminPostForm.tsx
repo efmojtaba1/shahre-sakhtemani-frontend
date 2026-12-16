@@ -32,7 +32,6 @@ import {
 } from "@/hooks/queries/use-admin-posts";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { shapeDigitsByContext } from "@/lib/i18n/format";
-import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import {
   articleContentH2s,
   articleContentIsEmpty,
@@ -75,7 +74,10 @@ const INPUT_CLASS = `w-full ${FIELD_HEIGHT_CLASS} rounded-xl border border-gray-
 const DATE_TIME_TRIGGER_SIZE_CLASS =
   "min-h-[2.625rem] rounded-xl px-4 text-base pe-10";
 /** دکمه‌های پیمایش تب — هاور پس‌زمینه، هم‌سان با دکمهٔ «ادامه» تب اول */
-const TAB_NAV_SECONDARY_CLASS = `${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center hover:bg-orange-300/20`;
+/** دکمه های پایین فرم — هم اندازه و هم استایل فرم ویژگی ها */
+const BOTTOM_SECONDARY_CLASS = `${ADMIN_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center`;
+const BOTTOM_PRIMARY_CLASS =
+  "inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-xl bg-orange-300 px-4 py-2 text-sm font-dana-medium text-zinc-800 transition-all hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-900";
 const SMALL_ACTION_CLASS =
   "cursor-pointer rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
 /** چیدمان جفت‌تصویر از ماژول مشترک می‌آید تا با فرم محصول یکی بماند */
@@ -958,9 +960,9 @@ export function AdminPostForm({
         </div>
 
         <div className="shrink-0 px-4 pb-3 pt-2">
-          <div className={`grid gap-2 ${activeTab > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+          <div className={`grid gap-2 ${activeTab > 1 || isLast ? "grid-cols-2" : "grid-cols-1"}`}>
             {activeTab > 1 && (
-              <button type="button" onClick={() => setActiveTab(activeTab - 1)} className={TAB_NAV_SECONDARY_CLASS}>
+              <button type="button" onClick={() => setActiveTab(activeTab - 1)} className={BOTTOM_SECONDARY_CLASS}>
                 قبلی
               </button>
             )}
@@ -968,23 +970,23 @@ export function AdminPostForm({
               <button
                 type="button"
                 onClick={() => setActiveTab(activeTab + 1)}
-                className={activeTab > 1 ? TAB_NAV_SECONDARY_CLASS : `${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`}
+                className={BOTTOM_PRIMARY_CLASS}
               >
                 ادامه
               </button>
             ) : (
-              <div className="flex gap-2">
-                <button type="button" onClick={onCancel} className={`${ADMIN_SECONDARY_ACTION_CLASS} justify-center hover:bg-orange-300/20`}>
+              <>
+                <button type="button" onClick={onCancel} className={BOTTOM_SECONDARY_CLASS}>
                   انصراف
                 </button>
                 <button
                   type="submit"
                   disabled={pending || anyUploading}
-                  className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center disabled:opacity-60`}
+                  className={BOTTOM_PRIMARY_CLASS}
                 >
                   {pending ? <AdminLoadingState variant="dots" className="min-h-6" /> : anyUploading ? "در حال آپلود تصاویر…" : submitLabel}
                 </button>
-              </div>
+              </>
             )}
           </div>
         </div>
