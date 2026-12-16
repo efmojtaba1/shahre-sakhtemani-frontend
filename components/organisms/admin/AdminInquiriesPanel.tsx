@@ -61,6 +61,20 @@ const SALE_TYPE_BADGE: Record<string, { fa: string; cls: string }> = {
   },
 };
 
+/**
+ * وضعیت خام دیتابیس → کلید استاندارد. ردیف‌های قدیمی مقدارهایی مثل
+ * `in_progress` یا `answered` دارند و بج قبلاً هر مقدار ناشناخته را «جدید»
+ * نشان می‌داد، در حالی که فیلتر روی رشته خام مقایسه می‌کرد؛ نتیجه: چند ردیف
+ * «جدید» دیده می‌شد ولی فیلتر «جدید» فقط یکی را برمی‌گرداند. حالا بج، فیلتر و
+ * فرم ویرایش همه از همین تابع استفاده می‌کنند.
+ */
+function statusKey(status: string | null): StatusFilter {
+  const s = (status ?? "").trim().toLowerCase();
+  if (s === "contacted" || s === "in_progress" || s === "processing") return "contacted";
+  if (s === "done" || s === "answered" || s === "completed") return "done";
+  return "new";
+}
+
 const STATUS_LABEL: Record<string, { fa: string; cls: string }> = {
   new: { fa: "جدید", cls: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" },
   contacted: { fa: "تماس گرفته شد", cls: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" },
@@ -105,7 +119,7 @@ export default function AdminInquiriesPanel() {
 
   function startEdit(row: AdminInquiry) {
     setEditing(row);
-    setEditStatus(row.status ?? "new");
+    setEditStatus(statusKey(row.status));
     setEditNote(row.admin_note ?? "");
     setEditError("");
   }
@@ -140,7 +154,7 @@ export default function AdminInquiriesPanel() {
     const q = searchQuery.trim().toLowerCase();
     return inquiries.filter((r) => {
       if (saleTypeFilter !== "all" && r.sale_type !== saleTypeFilter) return false;
-      if (statusFilter !== "all" && (r.status ?? "new") !== statusFilter) return false;
+      if (statusFilter !== "all" && statusKey(r.status) !== statusFilter) return false;
       if (!q) return true;
       return [r.name, r.phone, r.product, r.sale_type, r.spec]
         .filter(Boolean)
@@ -235,7 +249,7 @@ export default function AdminInquiriesPanel() {
       align: "center" as const,
       className: `w-[11%] max-lg:px-2 ${NOWRAP}`,
       render: (r: AdminInquiry) => {
-        const st = STATUS_LABEL[r.status ?? "new"] ?? STATUS_LABEL.new;
+        const st = STATUS_LABEL[statusKey(r.status)] ?? STATUS_LABEL.new;
         return (
           <div className="flex w-full items-center justify-center">
             <span
