@@ -14,6 +14,7 @@ import {
   usePurchaseOrders,
 } from "@/hooks/queries/use-admin-finance";
 import { useAdminSuppliers } from "@/hooks/queries/use-admin-suppliers";
+import { useAdminProduct } from "@/hooks/queries/use-admin-products";
 import {
   VariationItemPicker,
   type PickedItem,
@@ -31,8 +32,15 @@ const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
 
 /**
  * پنل سفارشات خرید — فاز ۳: تأیید، رسید انبار و ابطال
+ *
+ * `initialProductId` از لینک پنل محصولات (`/admin/purchase-orders?product=ID`)
+ * می‌آید و سبد اقلام را با تنوع‌های همان محصول از قبل پر می‌کند.
  */
-export function AdminPurchaseOrdersPanel() {
+export function AdminPurchaseOrdersPanel({
+  initialProductId,
+}: {
+  initialProductId?: number;
+} = {}) {
   const { formatDateTime } = useLocale();
   const { formatMoney } = useCurrency();
   const { data: rows = [], isLoading } = usePurchaseOrders();
@@ -42,10 +50,39 @@ export function AdminPurchaseOrdersPanel() {
   const [error, setError] = useState("");
 
   // فرم ایجاد سفارش خرید
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(Boolean(initialProductId));
   const [supplierId, setSupplierId] = useState("");
   const [expectedAt, setExpectedAt] = useState("");
   const [picked, setPicked] = useState<PickedItem[]>([]);
+
+  // prefill سبد از محصول انتخاب‌شده در پنل محصولات
+  const { data: prefillProduct } = useAdminProduct(
+    initialProductId ? String(initialProductId) : ""
+  );
+  const [prefillApplied, setPrefillApplied] = useState(false);
+  if (!prefillApplied && prefillProduct) {
+    setPrefillApplied(true);
+    const rows: PickedItem[] = (
+      (prefillProduct.variations ?? []) as Array<Record<string, unknown>>
+    )
+      .slice(0, 30)
+      .map((v) => {
+        const attrs = Array.isArray(v.attributes)
+          ? (v.attributes as Array<{ value?: string | null }>)
+              .map((a) => a.value)
+              .filter(Boolean)
+              .join(" / ")
+          : "";
+        return {
+          product_variation_id: Number(v.id),
+          label: `${prefillProduct.name}${attrs ? ` — ${attrs}` : ""}`,
+          quantity: 1,
+          unit_price: Number(v.final_price ?? v.price ?? 0) || 0,
+        };
+      })
+      .filter((r) => Number.isInteger(r.product_variation_id) && r.product_variation_id > 0);
+    if (rows.length && picked.length === 0) setPicked(rows);
+  }
 
   const submitCreate = () => {
     setError("");
@@ -176,11 +213,22 @@ export function AdminPurchaseOrdersPanel() {
       </div>
 
       {formOpen && (
-        <div className="shrink-0 rounded-xl border border-gray-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800">
-          <p className="mb-3 text-sm font-dana-medium text-zinc-700 dark:text-white">
-            ثبت سفارش خرید جدید
-          </p>
-          <div className="flex flex-col gap-3">
+        <div className="flex min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-zinc-700 dark:bg-zinc-800">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5 dark:border-zinc-700">
+            <p className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+              ثبت سفارش خرید جدید
+            </p>
+            <button
+              type="button"
+              onClick={() => setFormOpen(false)}
+              className="rounded-md px-2 py-1 text-xs text-zinc-400 transition hover:bg-gray-100 hover:text-zinc-600 dark:hover:bg-zinc-700 dark:hover:text-white"
+              aria-label="بستن فرم"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
             <div className="flex flex-wrap gap-3">
               <SelectMenu
                 value={supplierId}
@@ -207,17 +255,29 @@ export function AdminPurchaseOrdersPanel() {
                 />
               </label>
             </div>
+
             <VariationItemPicker items={picked} onChange={setPicked} />
+
             {error && <p className="text-xs font-dana text-red-500">{error}</p>}
-            <div>
-              <Button
-                className="!py-1.5 !px-4 !text-xs"
-                disabled={create.isPending}
-                onClick={submitCreate}
-              >
-                {create.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "ثبت سفارش خرید"}
-              </Button>
-            </div>
+          </div>
+
+          {/* نوار پایین سبد — مثل نوار پرداخت صندوق فروش */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-4 py-2.5 dark:border-zinc-700">
+            <span className="text-xs text-zinc-500 dark:text-gray-400">
+              مبلغ کل:{" "}
+              <span className="tabular-nums text-zinc-800 dark:text-white">
+                {formatMoney(
+                  picked.reduce((sum, i) => sum + i.quantity * i.unit_price, 0)
+                )}
+              </span>
+            </span>
+            <Button
+              className="!py-1.5 !px-4 !text-xs"
+              disabled={create.isPending}
+              onClick={submitCreate}
+            >
+              {create.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "ثبت سفارش خرید"}
+            </Button>
           </div>
         </div>
       )}

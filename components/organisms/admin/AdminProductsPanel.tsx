@@ -171,13 +171,24 @@ export function AdminProductsPanel() {
       className:
         "max-lg:w-[45%] max-lg:min-w-0 max-lg:px-2 lg:w-[52%] lg:min-w-0 lg:max-w-[52%] lg:overflow-hidden lg:whitespace-nowrap lg:!ps-4",
       render: (row: AdminProductRow) => (
-        <Link
-          href={`/admin/products/${row.id}/edit`}
-          title={row.name}
-          className="text-orange-300 hover:underline max-lg:block max-lg:max-w-full max-lg:truncate lg:block lg:min-w-0 lg:max-w-full lg:truncate lg:whitespace-nowrap"
-        >
-          {row.name}
-        </Link>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <Link
+            href={`/admin/products/${row.id}/edit`}
+            title={row.name}
+            className="min-w-0 flex-1 text-orange-300 hover:underline max-lg:block max-lg:max-w-full max-lg:truncate lg:block lg:max-w-full lg:truncate lg:whitespace-nowrap"
+          >
+            {row.name}
+          </Link>
+          {/* میان‌بر ثبت فاکتور خرید برای همین محصول (سبد از قبل پر می‌شود) */}
+          <Link
+            href={`/admin/purchase-orders?product=${row.id}`}
+            title="ثبت فاکتور خرید"
+            aria-label="ثبت فاکتور خرید"
+            className="shrink-0 rounded-md p-0.5 text-zinc-400 transition hover:bg-orange-50 hover:text-orange-400 dark:hover:bg-orange-500/10 max-lg:hidden"
+          >
+            <Icon name="shopping-bag" className="h-4 w-4" />
+          </Link>
+        </span>
       ),
     },
     {
@@ -299,6 +310,14 @@ export function AdminProductsPanel() {
             <Icon name="layout-list" className="h-4 w-4 shrink-0" />
             <span className="hidden lg:inline">{t("admin.exportProductsExcel")}</span>
           </button>
+          <Link
+            href="/admin/purchase-orders"
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} max-lg:gap-1 max-lg:px-2 max-lg:py-1.5 max-lg:text-xs`}
+            title="ثبت فاکتور خرید"
+          >
+            <Icon name="shopping-bag" className="h-4 w-4 shrink-0" />
+            <span className="hidden lg:inline">ثبت فاکتور خرید</span>
+          </Link>
           <Link
             href="/admin/products/new"
             className={`${ADMIN_SECONDARY_ACTION_CLASS} max-lg:gap-1 max-lg:px-2 max-lg:py-1.5 max-lg:text-xs`}
