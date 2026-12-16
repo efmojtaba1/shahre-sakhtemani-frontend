@@ -222,14 +222,13 @@ export function AdminDiscountCodesListPanel() {
         header: t("common.actions"),
         align: "center" as const,
         className:
-          "max-lg:w-[30%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!px-2.5 lg:w-[28%] lg:min-w-[11rem] lg:whitespace-nowrap lg:!pe-5",
+          "max-lg:w-[30%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:!ps-2.5 max-lg:!pe-5 lg:w-[28%] lg:min-w-[11rem] lg:whitespace-nowrap lg:!pe-5",
         render: (r: MockDiscountCode) => (
           <AdminDiscountCodeTableActions
             id={r.id}
             isActive={r.is_active}
             onDelete={() => remove.mutate(r.id)}
             stopRowClick
-            fillColumn
             compactMobile
           />
         ),
@@ -314,7 +313,7 @@ export function AdminDiscountCodesListPanel() {
           wrapperClassName="rounded-none border-0"
           scrollable={false}
           stickyHeader
-          tableClassName="min-w-0 w-full max-lg:table-fixed max-lg:[&_th]:text-xs max-lg:[&_th:first-child]:!ps-2 max-lg:[&_td:first-child]:!ps-2 max-lg:[&_th:last-child]:!pe-2.5 max-lg:[&_td:last-child]:!pe-2.5 lg:min-w-0 lg:table-fixed lg:[&_th:first-child]:!ps-4 lg:[&_td:first-child]:!ps-4 lg:[&_th:last-child]:!pe-5 lg:[&_td:last-child]:!pe-5"
+          tableClassName="min-w-0 w-full max-lg:table-fixed max-lg:[&_th]:text-xs max-lg:[&_th:first-child]:!ps-2 max-lg:[&_td:first-child]:!ps-2 max-lg:[&_th:last-child]:!pe-5 max-lg:[&_td:last-child]:!pe-5 lg:min-w-0 lg:table-fixed lg:[&_th:first-child]:!ps-4 lg:[&_td:first-child]:!ps-4 lg:[&_th:last-child]:!pe-5 lg:[&_td:last-child]:!pe-5"
           compact
         />
       </AdminListWithScrollbarRail>

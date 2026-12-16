@@ -55,7 +55,7 @@ export function AdminDiscountCodeTableActions({
         }}
         className={`${
           isActive ? ADMIN_ACTION_WARNING : ADMIN_ACTION_SUCCESS
-        } inline-grid w-full min-w-0 place-items-center whitespace-nowrap text-center ${buttonGrow} ${buttonSizeClass}`}
+        } inline-grid min-w-0 place-items-center whitespace-nowrap text-center ${fillColumn ? "w-full" : ""} ${buttonGrow} ${buttonSizeClass}`}
       >
         <span className="col-start-1 row-start-1">
           {isActive
