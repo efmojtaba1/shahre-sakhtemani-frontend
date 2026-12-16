@@ -98,6 +98,11 @@ interface ArticleImage {
   uploading: boolean;
 }
 
+type PostFieldKey = "title" | "content" | "upload" | "cover";
+type PostFieldErrors = Partial<Record<PostFieldKey, string>>;
+/** تب مربوط به هر خطا برای پرش خودکار */
+const FIELD_TAB: Record<PostFieldKey, number> = { title: 1, cover: 2, upload: 2, content: 3 };
+
 interface AdminPostFormProps {
   title: string;
   onBack: () => void;
@@ -376,6 +381,7 @@ export function AdminPostForm({
   const [previewImageSrc, setPreviewImageSrc] = useState<string | null>(null);
   const [products, setProducts] = useState<AdminPostProduct[]>(restored?.products ?? initial?.products ?? []);
   const [productQuery, setProductQuery] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<PostFieldErrors>({});
   const productSearch = useAdminPostProductSearch(productQuery);
   const productOptions = useMemo(() => {
     const pool = new Map<number, AdminPostProduct>();
@@ -415,7 +421,13 @@ export function AdminPostForm({
   };
   const anyUploading = !!cover?.uploading || gallery.some((img) => img.uploading);
 
+  function clearFieldError(key: PostFieldKey) {
+    setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
+  }
+
   async function pickCover(file: File) {
+    clearFieldError("cover");
+    clearFieldError("upload");
     const key = newKey();
     const previewUrl = URL.createObjectURL(file);
     setCover({ key, url: previewUrl, previewUrl, path: null, alt: "", uploading: true });
@@ -443,6 +455,7 @@ export function AdminPostForm({
   }
 
   async function pickGallery(files: File[]) {
+    clearFieldError("upload");
     const picked = files;
     if (!picked.length) return;
     const placeholders = picked.map((file) => ({
@@ -496,20 +509,22 @@ export function AdminPostForm({
     );
   }
 
-  function validate(): { ok: true } | { ok: false; tab: number; message: string } {
-    if (!title.trim()) return { ok: false, tab: 1, message: "عنوان مقاله الزامی است." };
-    if (articleContentIsEmpty(content)) return { ok: false, tab: 3, message: "متن مقاله الزامی است." };
-    if (anyUploading) return { ok: false, tab: 2, message: "لطفاً تا پایان آپلود تصاویر صبر کنید." };
-    if (!cover?.path) return { ok: false, tab: 2, message: "تصویر شاخص الزامی است." };
-    return { ok: true };
+  function validate(): PostFieldErrors {
+    const errors: PostFieldErrors = {};
+    if (!title.trim()) errors.title = "عنوان مقاله الزامی است.";
+    if (articleContentIsEmpty(content)) errors.content = "متن مقاله الزامی است.";
+    if (anyUploading) errors.upload = "لطفاً تا پایان آپلود تصاویر صبر کنید.";
+    if (!cover?.path) errors.cover = "تصویر شاخص الزامی است.";
+    return errors;
   }
 
   function handleSubmit(e?: React.FormEvent) {
     e?.preventDefault();
-    const check = validate();
-    if (!check.ok) {
-      appToast.error(check.message);
-      setActiveTab(check.tab);
+    const errors = validate();
+    setFieldErrors(errors);
+    const tabs = (Object.keys(errors) as PostFieldKey[]).map((key) => FIELD_TAB[key]);
+    if (tabs.length) {
+      setActiveTab(Math.min(...tabs));
       return;
     }
     onSubmit({
@@ -604,9 +619,13 @@ export function AdminPostForm({
                 <Input
                   label="عنوان مقاله *"
                   value={title}
-                  onChange={(e) => setTitle(shapeDigitsByContext(e.target.value, "rtl"))}
+                  onChange={(e) => {
+                    setTitle(shapeDigitsByContext(e.target.value, "rtl"));
+                    clearFieldError("title");
+                  }}
                   placeholder="عنوان مقاله را وارد کنید"
                   inputClassName={FIELD_HEIGHT_CLASS}
+                  error={fieldErrors.title}
                 />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -663,10 +682,16 @@ export function AdminPostForm({
             <div className={SPECS_TAB_CLASS}>
               <AdminArticleEditor
                 value={content}
-                onChange={setContent}
+                onChange={(html) => {
+                  setContent(html);
+                  clearFieldError("content");
+                }}
                 onImageUpload={uploadInlineImage}
                 placeholder="مقدمه را اینجا بنویسید. با «تیتر بخش» بخش‌بندی کنید…"
               />
+              {fieldErrors.content && (
+                <p className="shrink-0 text-xs font-dana text-red-500">{fieldErrors.content}</p>
+              )}
               <div className="flex shrink-0 flex-wrap items-center gap-4 text-xs font-dana text-gray-500 lg:hidden">
                 {articleStats}
               </div>
@@ -757,12 +782,19 @@ export function AdminPostForm({
                       <Icon name="plus" className="h-5 w-5 shrink-0" />
                     </span>
                     <span className="text-sm font-dana text-zinc-700 dark:text-white">تصویر شاخص مقاله</span>
-                    <span className="text-xs font-dana text-gray-500">الزامی — تصویر اصلی مقاله</span>
+                    {fieldErrors.cover ? (
+                      <span className="text-xs font-dana text-red-500">{fieldErrors.cover}</span>
+                    ) : (
+                      <span className="text-xs font-dana text-gray-500">الزامی — تصویر اصلی مقاله</span>
+                    )}
                   </button>
                 )}
               </div>
 
               <div className={IMAGE_GALLERY_BOX_CLASS}>
+                {fieldErrors.upload && (
+                  <p className="shrink-0 px-1 text-[11px] font-dana text-red-500">{fieldErrors.upload}</p>
+                )}
                 {gallery.length === 0 ? (
                   <button
                     type="button"
