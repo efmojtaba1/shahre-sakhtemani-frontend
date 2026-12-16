@@ -16,7 +16,7 @@ import { formatIntegerDigits, normalizeAmountDigits } from "@/lib/i18n/format";
 import { phoneDisplayValue } from "@/lib/phone-input-display";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
 import { AdminPosProductInfoModal } from "@/components/organisms/admin/AdminPosProductInfoModal";
-import { fetchPosProducts } from "@/hooks/queries/use-pos";
+import { fetchPosProduct, fetchPosProducts } from "@/hooks/queries/use-pos";
 import { appToast } from "@/lib/toast";
 import type { PosSearchProduct } from "@/types/pos";
 
@@ -32,6 +32,9 @@ interface AdminInquiry {
   phone: string | null;
   status: string | null;
   admin_note: string | null;
+  /** محصول/تنوع انتخاب‌شده از کاتالوگ در فرم استعلام (اگر کالا در سایت بوده) */
+  product_id: number | null;
+  variation_id: number | null;
   created_at: string | null;
 }
 
@@ -121,6 +124,8 @@ export default function AdminInquiriesPanel() {
   const [editError, setEditError] = useState("");
   /** مودال اطلاعات محصول (همان مودال صندوق فروش) — با کلیک روی نام محصول */
   const [infoProduct, setInfoProduct] = useState<PosSearchProduct | null>(null);
+  /** تنوع انتخاب‌شده در استعلام — در مودال اطلاعات محصول هایلایت می‌شود */
+  const [infoVariationId, setInfoVariationId] = useState<number | null>(null);
   const [infoLoading, setInfoLoading] = useState(false);
   /** چند محصول هم نام پیدا شد؟ کاربر خودش محصول درست را انتخاب می‌کند */
   const [infoCandidates, setInfoCandidates] = useState<{
@@ -161,13 +166,33 @@ export default function AdminInquiriesPanel() {
   }
 
   /**
-   * استعلام فقط نام محصول را دارد؛ با همان نام جستجو می شود و اگر یک محصول
-   * مشخص بود مودال اطلاعاتش باز می شود، وگرنه لیست انتخاب تا اطلاعات
-   * محصول اشتباه نمایش داده نشود.
+   * استعلام جدید شناسه محصول و تنوع را همراه دارد → همان محصول دقیق باز می شود.
+   * رکوردهای قدیمی فقط نام دارند؛ برای آن ها با نام جستجو می شود و اگر یک محصول
+   * مشخص بود مودال باز می شود، وگرنه لیست انتخاب تا اطلاعات اشتباه نمایش داده نشود.
    */
-  async function openProductInfo(name: string) {
-    const q = name.trim();
-    if (!q || infoLoading) return;
+  async function openProductInfo(row: AdminInquiry) {
+    if (infoLoading) return;
+
+    if (row.product_id) {
+      setInfoLoading(true);
+      try {
+        const product = await fetchPosProduct(row.product_id);
+        if (!product) {
+          appToast.error("محصول موردنظر پیدا نشد");
+          return;
+        }
+        setInfoVariationId(row.variation_id ?? null);
+        setInfoProduct(product);
+      } catch (err) {
+        appToast.error(err instanceof Error ? err.message : "خطا در دریافت اطلاعات محصول");
+      } finally {
+        setInfoLoading(false);
+      }
+      return;
+    }
+
+    const q = (row.product ?? "").trim();
+    if (!q) return;
     setInfoLoading(true);
     try {
       const results = await searchInquiryProduct(q);
@@ -178,10 +203,12 @@ export default function AdminInquiriesPanel() {
       const normalizedQuery = normalizeProductName(q);
       const exact = results.filter((p) => normalizeProductName(p.name) === normalizedQuery);
       if (exact.length === 1) {
+        setInfoVariationId(null);
         setInfoProduct(exact[0]);
         return;
       }
       if (results.length === 1) {
+        setInfoVariationId(null);
         setInfoProduct(results[0]);
         return;
       }
@@ -269,7 +296,7 @@ export default function AdminInquiriesPanel() {
             disabled={infoLoading}
             onClick={(e) => {
               e.stopPropagation();
-              void openProductInfo(r.product ?? "");
+              void openProductInfo(r);
             }}
             title={r.product}
             className={`block max-w-full cursor-pointer truncate text-start text-orange-300 hover:underline ${
@@ -525,7 +552,11 @@ export default function AdminInquiriesPanel() {
         {infoProduct ? (
           <AdminPosProductInfoModal
             product={infoProduct}
-            onClose={() => setInfoProduct(null)}
+            highlightVariationId={infoVariationId ?? undefined}
+            onClose={() => {
+              setInfoProduct(null);
+              setInfoVariationId(null);
+            }}
           />
         ) : null}
 
@@ -592,6 +623,7 @@ export default function AdminInquiriesPanel() {
                     type="button"
                     onClick={() => {
                       setInfoCandidates(null);
+                      setInfoVariationId(null);
                       setInfoProduct(p);
                     }}
                     className="flex w-full flex-col gap-0.5 rounded-xl p-2.5 text-start transition hover:bg-gray-50 dark:hover:bg-white/5"

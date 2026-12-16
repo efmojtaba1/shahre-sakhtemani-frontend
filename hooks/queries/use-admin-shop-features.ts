@@ -31,6 +31,9 @@ export interface AdminInquiry {
   phone: string | null;
   status: string | null;
   admin_note: string | null;
+  /** محصول/تنوع انتخاب‌شده از کاتالوگ در فرم استعلام (اگر کالا در سایت بوده) */
+  product_id: number | null;
+  variation_id: number | null;
   created_at: string | null;
 }
 
