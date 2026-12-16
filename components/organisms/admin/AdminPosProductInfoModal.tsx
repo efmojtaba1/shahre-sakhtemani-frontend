@@ -183,7 +183,7 @@ export function AdminPosProductInfoModal({
         </div>
 
         {/* سطوح قیمت — هر تنوع با موجودی و قیمت‌ها */}
-        <div className="scrollbar-ghost min-h-0 flex-1 overflow-y-auto p-3">
+        <div className="scrollbar-ghost me-1 min-h-0 flex-1 overflow-y-auto p-3">
           <p className="mb-2 text-xs font-dana-medium text-zinc-700 dark:text-white">
             {t("admin.posProductModal.priceLevels")}
           </p>

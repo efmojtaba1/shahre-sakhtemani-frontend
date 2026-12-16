@@ -243,7 +243,7 @@ export function AdminProductNameButton({
                 {infoPickerLoading ? "..." : "جستجو"}
               </button>
             </form>
-            <div className="scrollbar-ghost min-h-0 flex-1 overflow-y-auto p-2">
+            <div className="scrollbar-ghost me-1 min-h-0 flex-1 overflow-y-auto p-2">
               {infoCandidates.items.length === 0 ? (
                 <p className="p-4 text-center text-sm text-gray-500">
                   محصولی با این نام پیدا نشد
