@@ -308,6 +308,8 @@ export function AdminDiscountCodesListPanel() {
         <DataTable
           columns={columns}
           data={filtered}
+          // کلیک روی هر ردیف هم فرم ویرایش را باز می‌کند (مثل دکمهٔ ویرایش و خود کد)
+          onRowClick={(r) => setFormOverlay(r)}
           emptyMessage={t("common.noData")}
           align="center"
           dir={dir}
