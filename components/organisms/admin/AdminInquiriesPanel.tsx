@@ -73,6 +73,23 @@ const STATUS_LABEL: Record<string, { fa: string; cls: string }> = {
  */
 const NOWRAP = "whitespace-nowrap";
 
+/**
+ * یکسان‌سازی نام محصول برای تطبیق دقیق: ی/ك عربی، نیم فاصله، ارقام فارسی و علائم.
+ * نام محصول استعلام متن آزاد است؛ بدون این کار «سیمان تیپ ۲» با «سیمان تیپ 2» یکی دیده نمی شد.
+ */
+function normalizeProductName(value: string): string {
+  return value
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[\u200c\u200e\u200f]/g, " ")
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[()\[\]{}،,؛;:.!?؟«»"'\-_/\\]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
 /** ردیف عملیات: یک دکمه = تمام عرض ستون، چند دکمه = تقسیم مساوی (مثل فرم ویژگی‌ها) */
 const ACTIONS_ROW_CLASS = "flex w-full min-w-0 flex-wrap items-center justify-center gap-2 max-lg:gap-1 lg:flex-nowrap";
 /** اندازهٔ استاندارد دکمه‌های عملیات: دسکتاپ پیش‌فرض، موبایل فشرده (مثل فرم ویژگی‌ها) */
@@ -105,6 +122,11 @@ export default function AdminInquiriesPanel() {
   /** مودال اطلاعات محصول (همان مودال صندوق فروش) — با کلیک روی نام محصول */
   const [infoProduct, setInfoProduct] = useState<PosSearchProduct | null>(null);
   const [infoLoading, setInfoLoading] = useState(false);
+  /** چند محصول هم نام پیدا شد؟ کاربر خودش محصول درست را انتخاب می‌کند */
+  const [infoCandidates, setInfoCandidates] = useState<{
+    query: string;
+    items: PosSearchProduct[];
+  } | null>(null);
 
   function startEdit(row: AdminInquiry) {
     setEditing(row);
@@ -123,13 +145,23 @@ export default function AdminInquiriesPanel() {
     setInfoLoading(true);
     try {
       const results = await fetchPosProducts(q);
-      const exact = results.find((p) => p.name.trim().toLowerCase() === q.toLowerCase());
-      const product = exact ?? results[0];
-      if (!product) {
+      if (results.length === 0) {
         appToast.error("محصولی با این نام پیدا نشد");
         return;
       }
-      setInfoProduct(product);
+      // فقط وقتی مطمئن هستیم همان محصول است مستقیم باز می‌شود؛ در چند گزینه،
+      // انتخاب دستی تا اطلاعات محصول اشتباه نمایش داده نشود.
+      const normalizedQuery = normalizeProductName(q);
+      const exact = results.filter((p) => normalizeProductName(p.name) === normalizedQuery);
+      if (exact.length === 1) {
+        setInfoProduct(exact[0]);
+        return;
+      }
+      if (results.length === 1) {
+        setInfoProduct(results[0]);
+        return;
+      }
+      setInfoCandidates({ query: q, items: results });
     } catch (err) {
       appToast.error(err instanceof Error ? err.message : "خطا در دریافت اطلاعات محصول");
     } finally {
@@ -453,6 +485,58 @@ export default function AdminInquiriesPanel() {
             product={infoProduct}
             onClose={() => setInfoProduct(null)}
           />
+        ) : null}
+
+        {/* چند محصول با نام مشابه — انتخاب دقیق همان محصولی که روی آن کلیک شده */}
+        {infoCandidates ? (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px] sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label="انتخاب محصول"
+            onClick={() => setInfoCandidates(null)}
+          >
+            <div
+              className="flex max-h-[70vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-100 p-4 dark:border-white/10">
+                <h2 className="min-w-0 truncate font-dana-demibold text-base text-zinc-800 dark:text-white">
+                  انتخاب محصول برای «{infoCandidates.query}»
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setInfoCandidates(null)}
+                  aria-label="بستن"
+                  className="shrink-0 rounded-lg px-2 py-1 text-gray-400 transition hover:text-zinc-700 dark:hover:text-white"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-2">
+                {infoCandidates.items.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setInfoCandidates(null);
+                      setInfoProduct(p);
+                    }}
+                    className="flex w-full flex-col gap-0.5 rounded-xl p-2.5 text-start transition hover:bg-gray-50 dark:hover:bg-white/5"
+                  >
+                    <span className="block w-full truncate text-sm font-dana text-zinc-700 dark:text-white">
+                      {p.name}
+                    </span>
+                    <span className="block w-full truncate text-[11px] text-gray-500 dark:text-gray-400">
+                      {[p.category_name, p.unit_label, p.supplier_name]
+                        .filter(Boolean)
+                        .join(" • ")}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         ) : null}
       </div>
     </PanelLoadState>
