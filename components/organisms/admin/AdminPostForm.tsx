@@ -591,8 +591,6 @@ export function AdminPostForm({
           >
             {pending ? (
               <AdminLoadingState variant="dots" className="min-h-6" />
-            ) : anyUploading ? (
-              "در حال آپلود تصاویر…"
             ) : (
               <>
                 <SaveIcon />
@@ -762,8 +760,9 @@ export function AdminPostForm({
                       onError={markCoverPreviewFallback}
                     />
                     {cover.uploading && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs font-dana text-white">
-                        در حال آپلود…
+                      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-black/45 px-2 text-center text-xs font-dana text-white">
+                        <AdminLoadingState variant="dots" className="min-h-0" />
+                        <span>در حال آپلود…</span>
                       </div>
                     )}
                     <div className={IMAGE_CAPTION_BAR_CLASS}>
@@ -851,8 +850,9 @@ export function AdminPostForm({
                           onError={() => markGalleryPreviewFallback(img.key)}
                         />
                         {img.uploading && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-[10px] font-dana text-white">
-                            در حال آپلود…
+                          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-black/45 px-1 text-center text-[10px] font-dana text-white">
+                            <AdminLoadingState variant="dots" className="min-h-0" />
+                            <span>در حال آپلود…</span>
                           </div>
                         )}
                         <div className={IMAGE_CAPTION_BAR_CLASS}>
@@ -1010,7 +1010,7 @@ export function AdminPostForm({
                   disabled={pending || anyUploading}
                   className={`${BOTTOM_PRIMARY_CLASS} col-span-4`}
                 >
-                  {pending ? <AdminLoadingState variant="dots" className="min-h-6" /> : anyUploading ? "در حال آپلود تصاویر…" : submitLabel}
+                  {pending ? <AdminLoadingState variant="dots" className="min-h-6" /> : submitLabel}
                 </button>
               </>
             )}
