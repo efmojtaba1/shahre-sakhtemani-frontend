@@ -21,6 +21,7 @@ import {
   type AdminExportRequest,
 } from "@/hooks/queries/use-admin-shop-features";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
+import { AdminProductNameButton } from "@/components/organisms/admin/AdminProductNameButton";
 
 /** ردیف عملیات: یک دکمه = تمام عرض ستون، چند دکمه = تقسیم مساوی (مثل فرم ویژگی‌ها) */
 const ACTIONS_ROW_CLASS = "flex w-full min-w-0 flex-wrap items-center justify-center gap-2 max-lg:gap-1 lg:flex-nowrap";
@@ -69,8 +70,8 @@ const SALE_TYPE_LABEL: Record<string, string> = {
  *
  * - موبایل: شرکت ۴۰٪ · کالا ۳۵٪ · وضعیت ۲۵٪ — بقیه پنهان؛ ردیف برای ویرایش
  *   کلیک‌شدنی است تا در موبایل هم شود (ستون عملیات زیر `lg` پنهان است).
- * - `lg`: شرکت ۲۵ · کالا ۲۱ · مقصد ۱۵ · تلفن ۱۲ · نوع فروش ۹ · وضعیت ۱۱ · عملیات ۷ = ۱۰۰
- * - `xl`: با اضافه‌شدن تاریخ: ۲۲ · ۱۹ · ۱۳ · ۱۱ · ۸ · ۱۰ · ۱۰ · ۷ = ۱۰۰
+ * - `lg`: شرکت ۲۵ · کالا ۲۱ · مقصد ۱۴ · تلفن ۱۲ · نوع فروش ۱۰ · وضعیت ۱۱ · عملیات ۷ = ۱۰۰
+ * - `xl`: با اضافه‌شدن تاریخ: ۲۲ · ۱۹ · ۱۲ · ۱۱ · ۹ · ۱۰ · ۱۰ · ۷ = ۱۰۰
  *
  * مجموع هر بریک‌پوینت دقیقاً ۱۰۰٪ است تا `table-fixed` فضای اضافه را بین
  * ستون‌ها پخش نکند و ستون آخر از قاب بیرون نزند.
@@ -80,11 +81,11 @@ const COL_COMPANY =
 const COL_PRODUCT =
   "max-lg:w-[35%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:px-2 lg:w-[21%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap xl:w-[19%]";
 const COL_DEST =
-  "hidden lg:table-cell lg:w-[15%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap xl:w-[13%]";
+  "hidden lg:table-cell lg:w-[14%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap xl:w-[12%]";
 const COL_PHONE =
   "hidden lg:table-cell lg:w-[12%] lg:whitespace-nowrap xl:w-[11%]";
 const COL_SALE =
-  "hidden lg:table-cell lg:w-[9%] lg:whitespace-nowrap xl:w-[8%]";
+  "hidden lg:table-cell lg:w-[10%] lg:whitespace-nowrap xl:w-[9%]";
 const COL_STATUS =
   "max-lg:w-[25%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:px-2 lg:w-[11%] lg:whitespace-nowrap xl:w-[10%]";
 const COL_DATE = "hidden xl:table-cell xl:w-[10%] xl:whitespace-nowrap";
@@ -180,11 +181,13 @@ export default function AdminExportRequestsPanel() {
       align: "start" as const,
       className: COL_PRODUCT,
       render: (r: AdminExportRequest) => (
-        <span
-          title={r.product ?? ""}
-          className={`text-orange-300 ${TRUNCATE_ONE_LINE}`}
-        >
-          {r.product || "—"}
+        <span title={r.product ?? ""} className={TRUNCATE_ONE_LINE}>
+          {/* همان مودال اطلاعات محصول صندوق فروش که در فرم استعلام ها باز می شود */}
+          <AdminProductNameButton
+            name={r.product}
+            items={r.items}
+            className="inline-block max-w-[70%] align-bottom"
+          />
           {r.tonnage ? (
             <span className="text-gray-500 dark:text-gray-400">
               {" "}
@@ -199,14 +202,11 @@ export default function AdminExportRequestsPanel() {
       header: "مقصد",
       align: "start" as const,
       className: COL_DEST,
-      render: (r: AdminExportRequest) => {
-        const dest = [r.country, r.customs_port].filter(Boolean).join(" / ");
-        return (
-          <span title={dest} className={TRUNCATE_ONE_LINE}>
-            {dest || "—"}
-          </span>
-        );
-      },
+      render: (r: AdminExportRequest) => (
+        <span title={r.country ?? ""} className={TRUNCATE_ONE_LINE}>
+          {r.country || "—"}
+        </span>
+      ),
     },
     {
       key: "phone",

@@ -15,10 +15,7 @@ import { ADMIN_ACTION_NEUTRAL } from "@/lib/admin-action-button-styles";
 import { formatIntegerDigits, normalizeAmountDigits } from "@/lib/i18n/format";
 import { phoneDisplayValue } from "@/lib/phone-input-display";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
-import { AdminPosProductInfoModal } from "@/components/organisms/admin/AdminPosProductInfoModal";
-import { fetchPosProduct, fetchPosProducts } from "@/hooks/queries/use-pos";
-import { appToast } from "@/lib/toast";
-import type { PosSearchProduct } from "@/types/pos";
+import { AdminProductNameButton } from "@/components/organisms/admin/AdminProductNameButton";
 
 /** استعلام قیمت محصول — فیلدهای واقعی بک‌اند */
 interface AdminInquiry {
@@ -76,23 +73,6 @@ const STATUS_LABEL: Record<string, { fa: string; cls: string }> = {
  */
 const NOWRAP = "whitespace-nowrap";
 
-/**
- * یکسان‌سازی نام محصول برای تطبیق دقیق: ی/ك عربی، نیم فاصله، ارقام فارسی و علائم.
- * نام محصول استعلام متن آزاد است؛ بدون این کار «سیمان تیپ ۲» با «سیمان تیپ 2» یکی دیده نمی شد.
- */
-function normalizeProductName(value: string): string {
-  return value
-    .replace(/[يى]/g, "ی")
-    .replace(/ك/g, "ک")
-    .replace(/[\u200c\u200e\u200f]/g, " ")
-    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
-    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
-    .replace(/[()\[\]{}،,؛;:.!?؟«»"'\-_/\\]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
-
 /** ردیف عملیات: یک دکمه = تمام عرض ستون، چند دکمه = تقسیم مساوی (مثل فرم ویژگی‌ها) */
 const ACTIONS_ROW_CLASS = "flex w-full min-w-0 flex-wrap items-center justify-center gap-2 max-lg:gap-1 lg:flex-nowrap";
 /** اندازهٔ استاندارد دکمه‌های عملیات: دسکتاپ پیش‌فرض، موبایل فشرده (مثل فرم ویژگی‌ها) */
@@ -122,117 +102,12 @@ export default function AdminInquiriesPanel() {
   const [editStatus, setEditStatus] = useState("new");
   const [editNote, setEditNote] = useState("");
   const [editError, setEditError] = useState("");
-  /** مودال اطلاعات محصول (همان مودال صندوق فروش) — با کلیک روی نام محصول */
-  const [infoProduct, setInfoProduct] = useState<PosSearchProduct | null>(null);
-  /** تنوع انتخاب‌شده در استعلام — در مودال اطلاعات محصول هایلایت می‌شود */
-  const [infoVariationId, setInfoVariationId] = useState<number | null>(null);
-  const [infoLoading, setInfoLoading] = useState(false);
-  /** چند محصول هم نام پیدا شد؟ کاربر خودش محصول درست را انتخاب می‌کند */
-  const [infoCandidates, setInfoCandidates] = useState<{
-    query: string;
-    items: PosSearchProduct[];
-  } | null>(null);
-  const [infoPickerLoading, setInfoPickerLoading] = useState(false);
 
   function startEdit(row: AdminInquiry) {
     setEditing(row);
     setEditStatus(row.status ?? "new");
     setEditNote(row.admin_note ?? "");
     setEditError("");
-  }
-
-  /**
-   * نام محصول استعلام متن آزاد است (نه شناسه) و جستجوی صندوق فروش فقط
-   * زیررشتهٔ کامل را می بیند؛ چند شکل از همان نام به ترتیب امتحان می شود
-   * (ارقام فارسی، متن یکسان شده، دو کلمهٔ اول، کلمهٔ اول) تا نام های ناقص
-   * یا با ارقام متفاوت هم پیدا شوند.
-   */
-  async function searchInquiryProduct(name: string): Promise<PosSearchProduct[]> {
-    const normalized = normalizeProductName(name);
-    const faDigits = normalized.replace(/[0-9]/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
-    const tokens = faDigits.split(" ").filter((token) => token.length > 1);
-    const attempts = [
-      faDigits,
-      normalized,
-      tokens.slice(0, 2).join(" "),
-      tokens[0] ?? "",
-    ].filter((q, index, arr) => q.length > 1 && arr.indexOf(q) === index);
-
-    for (const q of attempts) {
-      const results = await fetchPosProducts(q.slice(0, 64));
-      if (results.length > 0) return results;
-    }
-    return [];
-  }
-
-  /**
-   * استعلام جدید شناسه محصول و تنوع را همراه دارد → همان محصول دقیق باز می شود.
-   * رکوردهای قدیمی فقط نام دارند؛ برای آن ها با نام جستجو می شود و اگر یک محصول
-   * مشخص بود مودال باز می شود، وگرنه لیست انتخاب تا اطلاعات اشتباه نمایش داده نشود.
-   */
-  async function openProductInfo(row: AdminInquiry) {
-    if (infoLoading) return;
-
-    if (row.product_id) {
-      setInfoLoading(true);
-      try {
-        const product = await fetchPosProduct(row.product_id);
-        if (!product) {
-          appToast.error("محصول موردنظر پیدا نشد");
-          return;
-        }
-        setInfoVariationId(row.variation_id ?? null);
-        setInfoProduct(product);
-      } catch (err) {
-        appToast.error(err instanceof Error ? err.message : "خطا در دریافت اطلاعات محصول");
-      } finally {
-        setInfoLoading(false);
-      }
-      return;
-    }
-
-    const q = (row.product ?? "").trim();
-    if (!q) return;
-    setInfoLoading(true);
-    try {
-      const results = await searchInquiryProduct(q);
-      if (results.length === 0) {
-        appToast.error("محصولی با این نام پیدا نشد");
-        return;
-      }
-      const normalizedQuery = normalizeProductName(q);
-      const exact = results.filter((p) => normalizeProductName(p.name) === normalizedQuery);
-      if (exact.length === 1) {
-        setInfoVariationId(null);
-        setInfoProduct(exact[0]);
-        return;
-      }
-      if (results.length === 1) {
-        setInfoVariationId(null);
-        setInfoProduct(results[0]);
-        return;
-      }
-      setInfoCandidates({ query: q, items: results });
-    } catch (err) {
-      appToast.error(err instanceof Error ? err.message : "خطا در دریافت اطلاعات محصول");
-    } finally {
-      setInfoLoading(false);
-    }
-  }
-
-  /** جستجوی دستی داخل لیست انتخاب (وقتی نام استعلام با نام محصول یکی نیست) */
-  async function searchProductCandidates(query: string) {
-    const q = query.trim();
-    if (!q || infoPickerLoading) return;
-    setInfoPickerLoading(true);
-    try {
-      const results = await fetchPosProducts(q.slice(0, 64));
-      setInfoCandidates({ query, items: results });
-    } catch (err) {
-      appToast.error(err instanceof Error ? err.message : "خطا در دریافت اطلاعات محصول");
-    } finally {
-      setInfoPickerLoading(false);
-    }
   }
 
   async function saveEdit() {
@@ -288,26 +163,15 @@ export default function AdminInquiriesPanel() {
       header: "محصول",
       align: "start" as const,
       className: `w-[24%] max-lg:px-2 ${NOWRAP}`,
-      render: (r: AdminInquiry) =>
-        r.product ? (
-          // همان مودال اطلاعات محصول صندوق فروش
-          <button
-            type="button"
-            disabled={infoLoading}
-            onClick={(e) => {
-              e.stopPropagation();
-              void openProductInfo(r);
-            }}
-            title={r.product}
-            className={`block max-w-full cursor-pointer truncate text-start text-orange-300 hover:underline ${
-              infoLoading ? "animate-pulse" : ""
-            }`}
-          >
-            {r.product}
-          </button>
-        ) : (
-          "—"
-        ),
+      render: (r: AdminInquiry) => (
+        // همان مودال اطلاعات محصول صندوق فروش
+        <AdminProductNameButton
+          name={r.product}
+          productId={r.product_id}
+          variationId={r.variation_id}
+          className="block"
+        />
+      ),
     },
     {
       key: "qty",
@@ -549,99 +413,6 @@ export default function AdminInquiriesPanel() {
           </div>
         ) : null}
 
-        {infoProduct ? (
-          <AdminPosProductInfoModal
-            product={infoProduct}
-            highlightVariationId={infoVariationId ?? undefined}
-            onClose={() => {
-              setInfoProduct(null);
-              setInfoVariationId(null);
-            }}
-          />
-        ) : null}
-
-        {/* چند محصول با نام مشابه — انتخاب دقیق همان محصولی که روی آن کلیک شده */}
-        {infoCandidates ? (
-          <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px] sm:p-6"
-            role="dialog"
-            aria-modal="true"
-            aria-label="انتخاب محصول"
-            onClick={() => setInfoCandidates(null)}
-          >
-            <div
-              className="flex max-h-[70vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-900"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-100 p-4 dark:border-white/10">
-                <h2 className="min-w-0 truncate font-dana-demibold text-base text-zinc-800 dark:text-white">
-                  انتخاب محصول برای «{infoCandidates.query}»
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setInfoCandidates(null)}
-                  aria-label="بستن"
-                  className="shrink-0 rounded-lg px-2 py-1 text-gray-400 transition hover:text-zinc-700 dark:hover:text-white"
-                >
-                  ✕
-                </button>
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void searchProductCandidates(infoCandidates.query);
-                }}
-                className="flex shrink-0 items-center gap-2 border-b border-gray-100 p-3 dark:border-white/10"
-              >
-                <input
-                  value={infoCandidates.query}
-                  onChange={(e) =>
-                    setInfoCandidates((prev) =>
-                      prev ? { ...prev, query: e.target.value } : prev
-                    )
-                  }
-                  placeholder="نام محصول را جستجو کنید"
-                  className="h-10 min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 outline-none transition-all placeholder:text-gray-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                />
-                <button
-                  type="submit"
-                  disabled={infoPickerLoading}
-                  className="h-10 shrink-0 rounded-xl border border-gray-200 px-3 text-xs text-zinc-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5"
-                >
-                  {infoPickerLoading ? "..." : "جستجو"}
-                </button>
-              </form>
-              <div className="min-h-0 flex-1 overflow-y-auto p-2">
-                {infoCandidates.items.length === 0 ? (
-                  <p className="p-4 text-center text-sm text-gray-500">
-                    محصولی با این نام پیدا نشد
-                  </p>
-                ) : null}
-                {infoCandidates.items.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setInfoCandidates(null);
-                      setInfoVariationId(null);
-                      setInfoProduct(p);
-                    }}
-                    className="flex w-full flex-col gap-0.5 rounded-xl p-2.5 text-start transition hover:bg-gray-50 dark:hover:bg-white/5"
-                  >
-                    <span className="block w-full truncate text-sm font-dana text-zinc-700 dark:text-white">
-                      {p.name}
-                    </span>
-                    <span className="block w-full truncate text-[11px] text-gray-500 dark:text-gray-400">
-                      {[p.category_name, p.unit_label, p.supplier_name]
-                        .filter(Boolean)
-                        .join(" • ")}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : null}
       </div>
     </PanelLoadState>
   );

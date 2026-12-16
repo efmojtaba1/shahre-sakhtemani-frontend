@@ -3,6 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryFetch } from "@/lib/query/fetcher";
 
+/** یک محصول/تنوع انتخاب شده از کاتالوگ در فرم های فروشگاه */
+export interface AdminCatalogItem {
+  product_id: number;
+  variation_id: number | null;
+  name: string | null;
+  variation_label: string | null;
+}
+
 /** درخواست صادرات (فرم /export فروشگاه) */
 export interface AdminExportRequest {
   id: number;
@@ -16,6 +24,8 @@ export interface AdminExportRequest {
   description: string | null;
   status: string | null;
   admin_note: string | null;
+  /** محصولات/تنوع های انتخاب شده از کاتالوگ سایت */
+  items?: AdminCatalogItem[] | null;
   created_at: string | null;
 }
 
