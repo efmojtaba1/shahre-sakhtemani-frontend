@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   ADMIN_MOBILE_FIXED_VIEW_CLASS,
@@ -13,7 +12,7 @@ import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/Admi
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
-import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
+import { ADMIN_ACTION_NEUTRAL } from "@/lib/admin-action-button-styles";
 import { normalizeAmountDigits } from "@/lib/i18n/format";
 import { phoneDisplayValue } from "@/lib/phone-input-display";
 import {
@@ -23,7 +22,9 @@ import {
 } from "@/hooks/queries/use-admin-shop-features";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
 
-const ACTION_BTN_CLASS = `${ADMIN_PRINT_ICON_BTN_CLASS} h-8 w-8 rounded-lg hover:bg-orange-300/15 hover:text-orange-400 dark:hover:bg-orange-300/15`;
+/** ردیف عملیات: یک دکمه = تمام عرض ستون، چند دکمه = تقسیم مساوی (مثل فرم ویژگی‌ها) */
+const ACTIONS_ROW_CLASS = "flex w-full flex-wrap items-center justify-center gap-1 lg:flex-nowrap";
+const ACTION_BTN_CLASS = "admin-action-btn--grow min-w-0 px-1 text-[11px] leading-tight";
 
 const TRUNCATE_ONE_LINE = "block max-w-full truncate whitespace-nowrap";
 
@@ -86,7 +87,10 @@ const COL_SALE =
 const COL_STATUS =
   "max-lg:w-[25%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:px-2 lg:w-[11%] lg:whitespace-nowrap xl:w-[10%]";
 const COL_DATE = "hidden xl:table-cell xl:w-[10%] xl:whitespace-nowrap";
-const COL_ACTIONS = "hidden lg:table-cell lg:w-[7%] lg:!px-1";
+// عرض ستون ثابت: دکمه‌ها با grow بین خودشان تقسیم می‌کنند و لبهٔ آخر با
+// پدینگ ۲۰px از بوردر جدول می‌ماند
+const COL_ACTIONS =
+  "hidden lg:table-cell lg:w-[8.5rem] lg:min-w-[8.5rem] lg:max-w-[8.5rem] lg:px-1";
 
 function statusKey(status: string | null): StatusFilter {
   return status && status in FILTER_LABEL && status !== "all"
@@ -264,26 +268,22 @@ export default function AdminExportRequestsPanel() {
       className: COL_ACTIONS,
       render: (r: AdminExportRequest) => (
         <div
-          className="flex items-center justify-center gap-1"
+          className={ACTIONS_ROW_CLASS}
           onClick={(e) => e.stopPropagation()}
         >
           <button
             type="button"
             onClick={() => startEdit(r)}
-            className={ACTION_BTN_CLASS}
-            title="ویرایش وضعیت"
-            aria-label="ویرایش وضعیت"
+            className={`${ADMIN_ACTION_NEUTRAL} ${ACTION_BTN_CLASS}`}
           >
-            <Icon name="pencil-square" className="h-4 w-4" />
+            ویرایش
           </button>
           {r.phone ? (
             <a
               href={`tel:${normalizeAmountDigits(r.phone)}`}
-              className={ACTION_BTN_CLASS}
-              title="تماس با مشتری"
-              aria-label="تماس با مشتری"
+              className={`${ADMIN_ACTION_NEUTRAL} ${ACTION_BTN_CLASS}`}
             >
-              <Icon name="phone" className="h-4 w-4" />
+              تماس
             </a>
           ) : null}
         </div>

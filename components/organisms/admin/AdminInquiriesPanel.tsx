@@ -11,7 +11,7 @@ import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanel
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState";
-import { ADMIN_PRINT_ICON_BTN_CLASS } from "@/lib/admin-list-export-styles";
+import { ADMIN_ACTION_NEUTRAL } from "@/lib/admin-action-button-styles";
 import { formatIntegerDigits, normalizeAmountDigits } from "@/lib/i18n/format";
 import { phoneDisplayValue } from "@/lib/phone-input-display";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
@@ -69,8 +69,9 @@ const STATUS_LABEL: Record<string, { fa: string; cls: string }> = {
  */
 const NOWRAP = "whitespace-nowrap";
 
-/** دکمه تماس — وسط‌چین با پس‌زمینه هاور (بدون بیرون‌زدگی از ستون) */
-const CONTACT_BTN_CLASS = `${ADMIN_PRINT_ICON_BTN_CLASS} h-8 w-8 rounded-lg hover:bg-orange-300/15 hover:text-orange-400 dark:hover:bg-orange-300/15`;
+/** ردیف عملیات: یک دکمه = تمام عرض ستون، چند دکمه = تقسیم مساوی (مثل فرم ویژگی‌ها) */
+const ACTIONS_ROW_CLASS = "flex w-full flex-wrap items-center justify-center gap-1 lg:flex-nowrap";
+const ACTION_BTN_CLASS = "admin-action-btn--grow min-w-0 px-1 text-[11px] leading-tight max-lg:text-[10px]";
 
 async function fetchInquiries(): Promise<AdminInquiry[]> {
   const res = await queryFetch<Record<string, unknown>>("/backend/admin/shop-inquiries?per_page=500");
@@ -255,32 +256,24 @@ export default function AdminInquiriesPanel() {
       key: "actions",
       header: "عملیات",
       align: "center" as const,
-      /* padding کم تا دکمه دقیقاً وسط ستون بنشیند و از آن بیرون نزند */
-      className: `w-[7%] !px-1 max-lg:!px-1 ${NOWRAP}`,
+      /* عرض ستون ثابت: دکمه‌ها با grow بین خودشان تقسیم می‌کنند و لبهٔ آخر
+         با پدینگ ۲۰px از بوردر جدول می‌ماند */
+      className: `min-w-0 max-lg:w-[5.5rem] max-lg:px-0.5 lg:w-[8.5rem] lg:min-w-[8.5rem] lg:max-w-[8.5rem] ${NOWRAP}`,
       render: (r: AdminInquiry) => (
-        <div className="flex items-center justify-center gap-1">
+        <div className={ACTIONS_ROW_CLASS}>
           <button
             type="button"
             onClick={() => startEdit(r)}
-            className={CONTACT_BTN_CLASS}
-            title="ویرایش وضعیت و یادداشت"
-            aria-label="ویرایش وضعیت و یادداشت"
+            className={`${ADMIN_ACTION_NEUTRAL} ${ACTION_BTN_CLASS}`}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
-            </svg>
+            ویرایش
           </button>
           <a
             /* tel: همیشه ارقام لاتین — حتی وقتی نمایش فارسی است */
             href={`tel:${normalizeAmountDigits(r.phone ?? "")}`}
-            className={CONTACT_BTN_CLASS}
-            title="تماس با مشتری"
-            aria-label="تماس با مشتری"
+            className={`${ADMIN_ACTION_NEUTRAL} ${ACTION_BTN_CLASS}`}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z" />
-            </svg>
+            تماس
           </a>
         </div>
       ),
