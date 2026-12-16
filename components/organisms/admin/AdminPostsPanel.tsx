@@ -7,6 +7,7 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { toPersianDigits } from "@/lib/i18n/format";
 import {
   useAdminPosts,
   useDeletePost,
@@ -49,7 +50,7 @@ function statusValue(p: AdminPost): number {
  * مدیریت مقالات وبلاگ — لیست + ایجاد + ویرایش
  */
 export function AdminPostsPanel() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const { data: posts = [], isLoading } = useAdminPosts();
   const remove = useDeletePost();
@@ -115,7 +116,12 @@ export function AdminPostsPanel() {
       className: "hidden lg:table-cell",
       render: (p: AdminPost) => (
         <span className="num text-xs text-zinc-500">
-          {p.created_at_jalali ?? "—"}
+          {/* تاریخ شمسی از API لاتین می‌آید؛ در سایت فارسی با ارقام فارسی */}
+          {p.created_at_jalali
+            ? locale === "fa"
+              ? toPersianDigits(p.created_at_jalali)
+              : p.created_at_jalali
+            : "—"}
         </span>
       ),
     },
