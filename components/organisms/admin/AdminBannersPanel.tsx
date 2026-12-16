@@ -124,7 +124,7 @@ export function AdminBannersPanel() {
       key: "type",
       header: "نوع بنر",
       render: (r: Banner) => (
-        <span className="whitespace-nowrap rounded-lg bg-field px-2 py-1 text-[11px] text-zinc-600 dark:bg-zinc-800 dark:text-gray-300">
+        <span className="inline-flex w-40 items-center justify-center whitespace-nowrap rounded-lg bg-field px-2 py-1 text-center text-[11px] text-zinc-600 dark:bg-zinc-800 dark:text-gray-300">
           {bannerTypeLabel(r.type)}
         </span>
       ),
