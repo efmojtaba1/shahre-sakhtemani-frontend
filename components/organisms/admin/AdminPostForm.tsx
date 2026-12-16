@@ -378,6 +378,7 @@ export function AdminPostForm({
   const [previewImageSrc, setPreviewImageSrc] = useState<string | null>(null);
   const [products, setProducts] = useState<AdminPostProduct[]>(restored?.products ?? initial?.products ?? []);
   const [productQuery, setProductQuery] = useState("");
+  const [localError, setLocalError] = useState<string | null>(null);
   const productSearch = useAdminPostProductSearch(productQuery);
   const productOptions = useMemo(() => {
     const pool = new Map<number, AdminPostProduct>();
@@ -508,9 +509,10 @@ export function AdminPostForm({
 
   function handleSubmit(e?: React.FormEvent) {
     e?.preventDefault();
+    setLocalError(null);
     const check = validate();
     if (!check.ok) {
-      appToast.error(check.message);
+      setLocalError(check.message);
       setActiveTab(check.tab);
       return;
     }
@@ -530,7 +532,7 @@ export function AdminPostForm({
     });
   }
 
-  const error = serverError;
+  const error = localError ?? serverError;
   const isLast = activeTab === TABS.length;
 
   /** آمار مقاله: در دسکتاپ کنار عنوان فرم، در موبایل زیر باکس ادیتور */
