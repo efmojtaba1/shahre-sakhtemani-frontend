@@ -83,6 +83,7 @@ export function AdminPostsPanel() {
     {
       key: "image",
       header: "تصویر",
+      align: "center" as const,
       className: "hidden lg:table-cell",
       render: (p: AdminPost) =>
         p.image_url ? (
@@ -99,6 +100,7 @@ export function AdminPostsPanel() {
     {
       key: "status",
       header: "وضعیت",
+      align: "center" as const,
       render: (p: AdminPost) => {
         const st = STATUS_LABEL[statusValue(p)] ?? STATUS_LABEL[0];
         return (
@@ -113,6 +115,7 @@ export function AdminPostsPanel() {
     {
       key: "created_at_jalali",
       header: "تاریخ",
+      align: "center" as const,
       className: "hidden lg:table-cell",
       render: (p: AdminPost) => (
         <span className="num text-xs text-zinc-500">
