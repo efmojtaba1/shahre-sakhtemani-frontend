@@ -136,8 +136,23 @@ export function AdminDiscountCodesListPanel() {
           "max-lg:w-[15%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1 lg:w-[12%]",
         render: (r: MockDiscountCode) =>
           r.type === "percent" ? (
-            <span dir="ltr" className="inline-block text-center tabular-nums">
-              {r.value}%
+            // fa: علامت ٪ سمت چپ عدد · en: % سمت راست. dir=ltr روی flex تا
+            // ترتیب DOM در صفحه RTL برعکس نشود.
+            <span
+              dir="ltr"
+              className="inline-flex items-center justify-center gap-0.5 text-center tabular-nums"
+            >
+              {locale === "fa" ? (
+                <>
+                  <span>٪</span>
+                  <span>{formatAmountDigits(r.value, locale)}</span>
+                </>
+              ) : (
+                <>
+                  <span>{formatAmountDigits(r.value, locale)}</span>
+                  <span>%</span>
+                </>
+              )}
             </span>
           ) : (
             <>
