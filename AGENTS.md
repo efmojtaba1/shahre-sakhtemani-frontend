@@ -17,3 +17,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## dev server و پورت ها
 
 - پورت 3000 این ماشین ممکن است توسط WhatsApp bridge هرمس اشغال باشد؛ dev server را با `npm run dev -- -p 3001` بالا بیاور.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
+
+## ستون عملیات جداول ادمین
+
+- ستون عملیات در همه فرم ها ۲۰px از لبه جدول فاصله دارد (در RTL سمت چپ). این قانون سراسری در `app/globals.css` اعمال شده؛ با override محلی (`[&_td:last-child]:!pe-*`) نقض نشود و ردیف دکمه ها از عرض محتوا بیرون نزند.
+- دکمه فعال/غیرفعال با کلیک عرضش تغییر نکند: هر دو برچسب با `AdminToggleLabel` رزرو می شوند.
+- برای رسیدن به ۲۰px، عرض ستون عملیات تنظیم شود (مثل `lg:w-[1%]` + `whitespace-nowrap`)، نه کشیدن یا جمع کردن دکمه ها.
+- در نمای تامین‌کنندهٔ جزئیات سفارش، جمع اقلام همان تامین‌کننده نمایش داده شود؛ نه جمع کل سفارش.

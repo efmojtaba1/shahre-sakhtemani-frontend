@@ -373,9 +373,12 @@ export default async function ArticlePage({
     { id: "-3", title: "اجرای بتن مگر — نکات اجرایی", image: "/images/articles/001.jpg" },
     { id: "-1", title: "چرا بتن ترک می‌خورد؟ علل و راهکارها", image: "/images/articles/crack-concrete-1024x576.jpg" },
   ];
+  // دمو فقط برای مقالات placeholder (id منفی)؛ مقاله واقعی بدون داده، بخش مرتبط ندارد
   const related = relatedFromApi.length
     ? relatedFromApi
-    : DEMO_RELATED.filter((r) => r.id !== id);
+    : Number(id) > 0
+      ? []
+      : DEMO_RELATED.filter((r) => r.id !== id);
 
   return (
     <div className="min-h-dvh bg-surface-muted pb-16">
@@ -613,6 +616,7 @@ export default async function ArticlePage({
           {/* ── sticky sidebar (bonmano article-aside) ── */}
           <aside className="hidden lg:block">
             <div className="sticky top-32 space-y-4">
+              {related.length > 0 && (
               <div className="rounded-3xl bg-white p-5 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
                 <p className="mb-4 text-sm font-bold text-ink">آخرین مقالات منتشر شده</p>
                 <ul className="space-y-3">
@@ -634,6 +638,7 @@ export default async function ArticlePage({
                   ))}
                 </ul>
               </div>
+              )}
 
               {/* sidebar banner → استعلام */}
               <Link
