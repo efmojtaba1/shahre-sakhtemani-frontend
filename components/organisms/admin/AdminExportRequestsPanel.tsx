@@ -83,11 +83,11 @@ const COL_PRODUCT =
 const COL_DEST =
   "hidden lg:table-cell lg:w-[14%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap xl:w-[12%]";
 const COL_PHONE =
-  "hidden lg:table-cell lg:w-[12%] lg:whitespace-nowrap xl:w-[11%]";
+  "hidden text-center lg:table-cell lg:w-[12%] lg:whitespace-nowrap xl:w-[11%]";
 const COL_SALE =
-  "hidden lg:table-cell lg:w-[10%] lg:whitespace-nowrap xl:w-[9%]";
+  "hidden text-center lg:table-cell lg:w-[10%] lg:whitespace-nowrap xl:w-[9%]";
 const COL_STATUS =
-  "max-lg:w-[25%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:px-2 lg:w-[11%] lg:whitespace-nowrap xl:w-[10%]";
+  "text-center max-lg:w-[25%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:px-2 lg:w-[11%] lg:whitespace-nowrap xl:w-[10%]";
 const COL_DATE = "hidden xl:table-cell xl:w-[10%] xl:whitespace-nowrap";
 // عرض ستون ثابت: دکمه‌ها با grow بین خودشان تقسیم می‌کنند و لبهٔ آخر با
 // پدینگ ۲۰px از بوردر جدول می‌ماند
