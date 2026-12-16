@@ -5,6 +5,7 @@ import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadSta
 import { toast } from "react-toastify";
 import { AdminCityPicker } from "@/components/molecules/admin/AdminCityPicker";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
@@ -75,19 +76,47 @@ export function AdminSupplierOriginCitiesSection({
       key: "supplier",
       header: t("admin.shipping.originsSupplier"),
       align: "start" as const,
-      className: "whitespace-nowrap",
+      // نام فروشگاه بلند جدول را پهن نکند؛ در ستون عملیات همیشه دکمه‌ها دیده شوند
+      className: "max-w-[13rem] truncate",
       render: (supplier: AdminSupplierOrigin) => (
-        <span className="font-dana-medium text-zinc-700 dark:text-white">
+        <span className="block truncate font-dana-medium text-zinc-700 dark:text-white">
           {supplier.shop_name ?? "—"}
         </span>
       ),
+    },
+    {
+      key: "partner",
+      header: t("admin.shipping.originsPartner"),
+      align: "center" as const,
+      className: "whitespace-nowrap max-lg:hidden",
+      render: (supplier: AdminSupplierOrigin) => (
+        <span className="text-zinc-600 dark:text-zinc-300">{supplier.full_name ?? "—"}</span>
+      ),
+    },
+    {
+      key: "mobile",
+      header: t("admin.shipping.originsMobile"),
+      align: "center" as const,
+      className: "whitespace-nowrap max-lg:hidden",
+      render: (supplier: AdminSupplierOrigin) => (
+        <span dir="ltr" className="tabular-nums">
+          {supplier.mobile ? ensureDigitsForLocale(supplier.mobile, locale) : "—"}
+        </span>
+      ),
+    },
+    {
+      key: "province",
+      header: t("admin.shipping.originsProvince"),
+      align: "center" as const,
+      className: "whitespace-nowrap max-lg:hidden",
+      render: (supplier: AdminSupplierOrigin) => supplier.province ?? "—",
     },
     {
       key: "city",
       header: t("admin.shipping.originsCity"),
       align: "center" as const,
       render: (supplier: AdminSupplierOrigin) => (
-        <div className="mx-auto w-[16rem] max-w-full">
+        <div className="mx-auto w-[16rem] max-w-full max-lg:w-[11rem]">
           <AdminCityPicker
             label=""
             value={cityOf(supplier)}
@@ -100,6 +129,21 @@ export function AdminSupplierOriginCitiesSection({
           />
         </div>
       ),
+    },
+    {
+      key: "status",
+      header: t("admin.shipping.columnStatus"),
+      align: "center" as const,
+      className: "whitespace-nowrap max-lg:hidden",
+      render: (supplier: AdminSupplierOrigin) =>
+        supplier.status ? (
+          <StatusBadge
+            status={supplier.status_key ?? "pending"}
+            label={supplier.status.label}
+          />
+        ) : (
+          "—"
+        ),
     },
     {
       key: "actions",

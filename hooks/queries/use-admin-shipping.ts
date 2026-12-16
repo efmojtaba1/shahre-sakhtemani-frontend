@@ -234,6 +234,12 @@ export interface AdminSupplierOrigin {
   id: number;
   shop_name: string | null;
   city_id: number | null;
+  /** اطلاعات نمایشی تامین‌کننده در فهرست شهر انبار (از همان پاسخ /admin/suppliers) */
+  full_name?: string | null;
+  mobile?: string | null;
+  province?: string | null;
+  status?: { id: number; label: string; color?: string } | null;
+  status_key?: string | null;
 }
 
 /** لیست تامین‌کنندگان با شهر انبار — جستجو روی سرور (نام فروشگاه/موبایل/نام/ایمیل) */
