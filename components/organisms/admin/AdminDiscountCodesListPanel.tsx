@@ -105,7 +105,7 @@ export function AdminDiscountCodesListPanel() {
             type="button"
             onClick={() => setFormOverlay(r)}
             title={r.code}
-            className="mx-auto block min-w-0 max-w-full cursor-pointer truncate text-center font-dana text-orange-300 hover:underline max-lg:text-xs lg:inline-block"
+            className="mx-auto block min-w-0 max-w-full cursor-pointer truncate text-center font-dana text-orange-300 hover:underline lg:inline-block"
             dir="ltr"
           >
             {r.code}
@@ -118,7 +118,7 @@ export function AdminDiscountCodesListPanel() {
         align: "center" as const,
         className: "hidden lg:table-cell lg:w-[11%]",
         render: (r: MockDiscountCode) => (
-          <span className="mx-auto block max-w-full truncate text-center text-xs">
+          <span className="mx-auto block max-w-full truncate text-center">
             {typeLabel(r.type)}
           </span>
         ),
@@ -136,18 +136,18 @@ export function AdminDiscountCodesListPanel() {
           "max-lg:w-[15%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1 lg:w-[12%]",
         render: (r: MockDiscountCode) =>
           r.type === "percent" ? (
-            <span dir="ltr" className="inline-block text-center text-xs tabular-nums">
+            <span dir="ltr" className="inline-block text-center tabular-nums">
               {r.value}%
             </span>
           ) : (
             <>
               <span
-                className="inline-block text-center max-lg:text-xs lg:hidden"
+                className="inline-block text-center lg:hidden"
                 dir="ltr"
               >
                 {formatAmountDigits(r.value, locale)}
               </span>
-              <span className="hidden text-center text-xs lg:inline">
+              <span className="hidden text-center lg:inline">
                 {formatMoney(r.value)}
               </span>
             </>
@@ -160,7 +160,7 @@ export function AdminDiscountCodesListPanel() {
         align: "center" as const,
         className: "hidden lg:table-cell lg:w-[14%]",
         render: (r: MockDiscountCode) => (
-          <span className="mx-auto block max-w-full truncate text-center text-xs">
+          <span className="mx-auto block max-w-full truncate text-center">
             {formatMoneyNoUnit(r.min_order_amount)}
           </span>
         ),
@@ -182,10 +182,10 @@ export function AdminDiscountCodesListPanel() {
             className="mx-auto flex max-w-full flex-col items-center text-center tabular-nums"
             title={`${formatEndDate(r.ends_at)} ${formatEndTime(r.ends_at)}`}
           >
-            <span className="text-[11px] leading-tight lg:text-xs">
+            <span className="leading-tight">
               {formatEndDate(r.ends_at)}
             </span>
-            <span className="text-[10px] leading-tight text-gray-500 dark:text-gray-400 lg:text-[11px]">
+            <span className="leading-tight text-gray-500 dark:text-gray-400">
               {formatEndTime(r.ends_at)}
             </span>
           </div>
@@ -231,7 +231,6 @@ export function AdminDiscountCodesListPanel() {
             stopRowClick
             fillColumn
             compactMobile
-            buttonMobileClass="max-lg:rounded-full max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight"
           />
         ),
       },
