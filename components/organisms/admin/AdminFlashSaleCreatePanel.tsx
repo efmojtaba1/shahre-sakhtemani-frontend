@@ -115,9 +115,6 @@ export function AdminFlashSaleCreatePanel({
     ends_at_time?: string;
   }>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [stockExceededMessage, setStockExceededMessage] = useState<string | null>(
-    null
-  );
 
   const displayUnitPrice = Math.round(convert(product.price));
   const saleQuantityExceedsStock = t("admin.flashSale.saleQuantityExceedsStock");
@@ -245,16 +242,8 @@ export function AdminFlashSaleCreatePanel({
     }
 
     Object.assign(errors, validateDateRange(startsAt, endsAt));
-    if (stockExceededMessage) {
-      errors.sale_quantity = stockExceededMessage;
-    }
-    if (errors.sale_quantity === saleQuantityExceedsStock) {
-      setSaleQuantity("");
-      setStockExceededMessage(saleQuantityExceedsStock);
-      delete errors.sale_quantity;
-    }
     setFieldErrors(errors);
-    if (stockExceededMessage || Object.keys(errors).length > 0) return;
+    if (Object.keys(errors).length > 0) return;
 
     const payload = {
       discount_type: discountType,
@@ -285,9 +274,7 @@ export function AdminFlashSaleCreatePanel({
       } else if (message.includes("invalid_flash_sale_dates")) {
         setFieldErrors({ ends_at: endsBeforeStart });
       } else if (message.includes("flash_sale_quantity_exceeds_stock")) {
-        setSaleQuantity("");
-        setStockExceededMessage(saleQuantityExceedsStock);
-        setFieldErrors({});
+        setFieldErrors({ sale_quantity: saleQuantityExceedsStock });
       } else if (message.includes("invalid_flash_sale_quantity")) {
         setFieldErrors({ sale_quantity: saleQuantityRequired });
       } else if (status === 401) {
@@ -463,35 +450,18 @@ export function AdminFlashSaleCreatePanel({
                   value={ensureDigitsForLocale(saleQuantity, locale)}
                   error={fieldErrors.sale_quantity}
                   inlineError
-                  inlineErrorOverlay={Boolean(
-                    fieldErrors.sale_quantity && saleQuantity.trim()
-                  )}
                   quantitySpinners
                   contentCenter
                   className="!text-center"
-                  onErrorDismiss={() => {
-                    setStockExceededMessage(null);
-                    setFieldErrors((p) => ({ ...p, sale_quantity: undefined }));
-                  }}
+                  onErrorDismiss={() =>
+                    setFieldErrors((p) => ({ ...p, sale_quantity: undefined }))
+                  }
                   onChange={(e) => {
-                    setStockExceededMessage(null);
                     // ارقام فارسی/عربی به لاتین نرمال می‌شود؛ state همیشه لاتین
                     const next = normalizeAmountDigits(e.target.value).replace(
                       /\D/g,
                       ""
                     );
-                    if (next.trim()) {
-                      const qty = Number(next);
-                      if (!Number.isNaN(qty) && qty > product.stock) {
-                        setSaleQuantity("");
-                        setStockExceededMessage(saleQuantityExceedsStock);
-                        setFieldErrors((p) => ({
-                          ...p,
-                          sale_quantity: undefined,
-                        }));
-                        return;
-                      }
-                    }
                     setSaleQuantity(next);
                     setFieldErrors((p) => ({
                       ...p,
@@ -499,14 +469,6 @@ export function AdminFlashSaleCreatePanel({
                     }));
                   }}
                 />
-                {stockExceededMessage && (
-                  <p
-                    className="mt-1 text-xs font-dana text-red-500 dark:text-red-400"
-                    role="alert"
-                  >
-                    {stockExceededMessage}
-                  </p>
-                )}
               </div>
 
               {/* قیمت فروش ویژه — خودکار محاسبه می‌شود؛ موبایل: نیم ردیف کنار تعداد */}
