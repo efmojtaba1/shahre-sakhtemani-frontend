@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { ProductPicker, type PickedProduct } from "@/components/molecules/shop/ProductPicker";
 
 /**
  * صادرات — ریدیزاین یکپارچه با هدر گرادیان سایت:
@@ -20,6 +21,8 @@ export default function ExportPage() {
   const router = useRouter();
   const [saleType, setSaleType] = useState<"عمده" | "خورده">("عمده");
   const [product, setProduct] = useState("");
+  /** محصولات (و تنوع‌های) انتخاب‌شده از کاتالوگ سایت — چندتایی */
+  const [picked, setPicked] = useState<PickedProduct[]>([]);
   const [qty, setQty] = useState("");
   const [country, setCountry] = useState("عراق");
   const [port, setPort] = useState("");
@@ -30,8 +33,18 @@ export default function ExportPage() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
+  /** متن آزاد + انتخاب‌های کاتالوگ، به‌شکل نام‌های خوانا برای ستون محصول */
+  const productLabel = [
+    product.trim(),
+    ...picked.map((item) =>
+      item.variationLabel ? `${item.name} (${item.variationLabel})` : item.name,
+    ),
+  ]
+    .filter(Boolean)
+    .join("، ");
+
   const submit = async () => {
-    if (!product.trim() || !phone.trim()) {
+    if (!productLabel || !phone.trim()) {
       setError("نام کالا و شماره تماس الزامی است");
       return;
     }
@@ -43,9 +56,16 @@ export default function ExportPage() {
         method: "POST",
         headers: { "Content-Type": "application/json; charset=utf-8", Accept: "application/json" },
         body: JSON.stringify({
-          sale_type: saleType, product, tonnage: qty || undefined,
+          sale_type: saleType, product: productLabel, tonnage: qty || undefined,
           country, customs_port: port || undefined, company: company || undefined,
           phone, description: desc || undefined,
+          // انتخاب‌های کاتالوگ با شناسه محصول/تنوع
+          items: picked.map((item) => ({
+            product_id: item.productId,
+            variation_id: item.variationId ?? undefined,
+            name: item.name,
+            variation_label: item.variationLabel ?? undefined,
+          })),
         }),
       });
       if (!res.ok) throw new Error();
@@ -120,7 +140,14 @@ export default function ExportPage() {
                 ))}
               </div>
 
-              <Field label="کالای درخواستی" placeholder="سیمان پورتلند تیپ ۲ — پاکتی" value={product} onChange={(e) => setProduct(e.target.value)} />
+              <ProductPicker
+                label="کالای درخواستی"
+                placeholder="سیمان پورتلند تیپ ۲ — پاکتی"
+                text={product}
+                onTextChange={setProduct}
+                value={picked}
+                onChange={setPicked}
+              />
               <Field label="تناژ / مقدار" dir="ltr" inputMode="numeric" placeholder="500 (تن)" value={qty} onChange={(e) => setQty(e.target.value)} />
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
