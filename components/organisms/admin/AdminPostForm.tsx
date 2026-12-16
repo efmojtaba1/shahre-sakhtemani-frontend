@@ -294,6 +294,75 @@ function ProductSelectionTable({
 }
 
 /**
+ * فهرست محصولات قابل انتخاب — وقتی هنوز محصولی به مقاله متصل نشده،
+ * نتایج جستجو (و با جستجوی خالی، اولین محصولات فعال) با دکمهٔ افزودن دیده
+ * می‌شوند تا لیست بدون انتخاب هم نمایش داده شود.
+ */
+function AvailableProductsTable({
+  products,
+  onAdd,
+}: {
+  products: AdminPostProduct[];
+  onAdd: (id: number) => void;
+}) {
+  const headerClass =
+    "admin-table-sticky-th sticky top-0 z-20 bg-gray-50 px-3 py-2.5 align-middle font-dana-medium whitespace-nowrap text-zinc-600 dark:bg-zinc-800 dark:text-gray-300";
+  const cellClass = "px-3 py-2 align-middle text-zinc-700 dark:text-white";
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <table className="w-full table-fixed border-collapse text-sm font-dana">
+          <colgroup>
+            <col className="w-16" />
+            <col />
+            <col className="w-24" />
+          </colgroup>
+          <thead className="text-xs">
+            <tr>
+              <th className={`${headerClass} text-center`}>تصویر</th>
+              <th className={`${headerClass} text-start`}>نام محصول</th>
+              <th className={`${headerClass} text-center`}>عملیات</th>
+            </tr>
+          </thead>
+          <tbody>
+            {products.map((product) => (
+              <tr
+                key={product.id}
+                className="border-t border-gray-100 hover:bg-gray-50/50 dark:border-white/10 dark:hover:bg-zinc-800/50"
+              >
+                <td className={`${cellClass} text-center`}>
+                  <span className="relative inline-block h-10 w-10 overflow-hidden rounded-lg bg-gray-100 align-middle dark:bg-white/10">
+                    {product.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={uploadedDisplayUrl(product.image_url)}
+                        alt=""
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                    ) : null}
+                  </span>
+                </td>
+                <td className={`${cellClass} truncate text-start`}>{product.name}</td>
+                <td className={`${cellClass} text-center`}>
+                  <button
+                    type="button"
+                    onClick={() => onAdd(product.id)}
+                    className={SMALL_ACTION_CLASS}
+                  >
+                    افزودن
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/**
  * فرم مشترک ایجاد و ویرایش مقاله — تب‌بندی و استایل فرم محصول
  */
 export function AdminPostForm({
@@ -391,6 +460,10 @@ export function AdminPostForm({
     [...(productSearch.data ?? []), ...products].forEach((p) => pool.set(p.id, p));
     return Array.from(pool.values()).map((p) => ({ id: p.id, name: p.name }));
   }, [products, productSearch.data]);
+  /** محصولاتی که هنوز انتخاب نشده‌اند (برای فهرست خالیِ تب محصولات مرتبط) */
+  const availableProducts = (productSearch.data ?? []).filter(
+    (p) => !products.some((selected) => selected.id === p.id)
+  );
   const tagIds = (initial?.tags ?? []).map((tag) => tag.id);
 
   useEffect(() => {
@@ -925,7 +998,14 @@ export function AdminPostForm({
                 menuRail={false}
               />
               {products.length === 0 ? (
-                <p className="text-xs font-dana text-gray-500">هنوز محصولی به این مقاله متصل نشده است.</p>
+                availableProducts.length > 0 ? (
+                  <AvailableProductsTable
+                    products={availableProducts}
+                    onAdd={(id) => updateSelectedProducts([...products.map((p) => p.id), id])}
+                  />
+                ) : (
+                  <p className="text-xs font-dana text-gray-500">محصولی برای انتخاب موجود نیست.</p>
+                )
               ) : (
                 <ProductSelectionTable
                   products={products}
