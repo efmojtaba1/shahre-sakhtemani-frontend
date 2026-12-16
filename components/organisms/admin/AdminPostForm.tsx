@@ -104,7 +104,6 @@ interface AdminPostFormProps {
   initial?: AdminPost | null;
   submitLabel: string;
   pending: boolean;
-  serverError: string | null;
   onSubmit: (values: AdminPostFormValues) => void;
   onCancel: () => void;
 }
@@ -295,7 +294,6 @@ export function AdminPostForm({
   initial,
   submitLabel,
   pending,
-  serverError,
   onSubmit,
   onCancel,
 }: AdminPostFormProps) {
@@ -378,7 +376,6 @@ export function AdminPostForm({
   const [previewImageSrc, setPreviewImageSrc] = useState<string | null>(null);
   const [products, setProducts] = useState<AdminPostProduct[]>(restored?.products ?? initial?.products ?? []);
   const [productQuery, setProductQuery] = useState("");
-  const [localError, setLocalError] = useState<string | null>(null);
   const productSearch = useAdminPostProductSearch(productQuery);
   const productOptions = useMemo(() => {
     const pool = new Map<number, AdminPostProduct>();
@@ -509,10 +506,9 @@ export function AdminPostForm({
 
   function handleSubmit(e?: React.FormEvent) {
     e?.preventDefault();
-    setLocalError(null);
     const check = validate();
     if (!check.ok) {
-      setLocalError(check.message);
+      appToast.error(check.message);
       setActiveTab(check.tab);
       return;
     }
@@ -532,7 +528,6 @@ export function AdminPostForm({
     });
   }
 
-  const error = localError ?? serverError;
   const isLast = activeTab === TABS.length;
 
   /** آمار مقاله: در دسکتاپ کنار عنوان فرم، در موبایل زیر باکس ادیتور */
@@ -933,7 +928,6 @@ export function AdminPostForm({
         </div>
 
         <div className="shrink-0 px-4 pb-3 pt-2">
-          {error && <p className="mb-2 text-sm font-dana text-red-500">{error}</p>}
           <div className={`grid gap-2 ${activeTab > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {activeTab > 1 && (
               <button type="button" onClick={() => setActiveTab(activeTab - 1)} className={TAB_NAV_SECONDARY_CLASS}>
