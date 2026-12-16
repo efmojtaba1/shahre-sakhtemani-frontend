@@ -664,12 +664,12 @@ export function AdminIssuedInvoicesPanel() {
       // تقسیم می‌شوند (admin-action-btn--grow) و لبهٔ آخر با پدینگ ۲۰px از
       // بوردر جدول می‌ماند.
       className:
-        "min-w-0 whitespace-nowrap max-lg:w-[24%] max-lg:px-0.5 lg:w-[12rem] lg:min-w-[12rem] lg:max-w-[12rem]",
+        "min-w-0 whitespace-nowrap max-lg:w-[24%] max-lg:px-0.5 lg:w-[16rem] lg:min-w-[16rem] lg:max-w-[16rem]",
       render: (r: IssuedInvoiceRow) => {
         const rowClass =
           "flex w-full flex-wrap items-center justify-center gap-1 lg:flex-nowrap";
         const btnClass = (variant: string) =>
-          `${variant} admin-action-btn--grow min-w-0 px-1 text-[11px] leading-tight max-lg:text-[10px]`;
+          `${variant} admin-action-btn--grow min-w-0 max-lg:px-1 max-lg:text-[10px] max-lg:leading-tight`;
 
         if (r.kind === "official" && r.invoice) {
           const invoice = r.invoice;
