@@ -90,6 +90,8 @@ interface AdminArticleEditorProps {
   onImageUpload?: (file: File) => Promise<string | null>;
   dir?: "rtl" | "ltr";
   placeholder?: string;
+  /** پیام خطای اعتبارسنجی — داخل کادر محتوا نمایش داده می شود */
+  error?: string;
   className?: string;
 }
 
@@ -105,6 +107,7 @@ export function AdminArticleEditor({
   onImageUpload,
   dir = "rtl",
   placeholder,
+  error,
   className,
 }: AdminArticleEditorProps) {
   // تبدیل یک‌بارهٔ محتوای قدیمی به HTML — نه در هر رندر
@@ -1136,9 +1139,17 @@ export function AdminArticleEditor({
         {(scrollRef) => (
           <div
             ref={scrollRef}
-            className="no-scrollbar min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+            className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-zinc-800 dark:text-white"
           >
             <EditorContent editor={editor} className="h-full" />
+            {error && (
+              <p
+                role="alert"
+                className="pointer-events-none absolute inset-x-3 bottom-2 text-xs font-dana text-red-500 dark:text-red-400"
+              >
+                {error}
+              </p>
+            )}
           </div>
         )}
       </ScrollAreaScrollbarRail>

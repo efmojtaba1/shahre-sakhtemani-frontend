@@ -522,6 +522,7 @@ export function AdminPostForm({
     e?.preventDefault();
     const errors = validate();
     setFieldErrors(errors);
+    if (errors.upload) appToast.error(errors.upload);
     const tabs = (Object.keys(errors) as PostFieldKey[]).map((key) => FIELD_TAB[key]);
     if (tabs.length) {
       setActiveTab(Math.min(...tabs));
@@ -626,6 +627,8 @@ export function AdminPostForm({
                   placeholder="عنوان مقاله را وارد کنید"
                   inputClassName={FIELD_HEIGHT_CLASS}
                   error={fieldErrors.title}
+                  inlineError
+                  onErrorDismiss={() => clearFieldError("title")}
                 />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -687,11 +690,9 @@ export function AdminPostForm({
                   clearFieldError("content");
                 }}
                 onImageUpload={uploadInlineImage}
+                error={fieldErrors.content}
                 placeholder="مقدمه را اینجا بنویسید. با «تیتر بخش» بخش‌بندی کنید…"
               />
-              {fieldErrors.content && (
-                <p className="shrink-0 text-xs font-dana text-red-500">{fieldErrors.content}</p>
-              )}
               <div className="flex shrink-0 flex-wrap items-center gap-4 text-xs font-dana text-gray-500 lg:hidden">
                 {articleStats}
               </div>
@@ -792,9 +793,6 @@ export function AdminPostForm({
               </div>
 
               <div className={IMAGE_GALLERY_BOX_CLASS}>
-                {fieldErrors.upload && (
-                  <p className="shrink-0 px-1 text-[11px] font-dana text-red-500">{fieldErrors.upload}</p>
-                )}
                 {gallery.length === 0 ? (
                   <button
                     type="button"
