@@ -15,6 +15,10 @@ import { ADMIN_ACTION_NEUTRAL } from "@/lib/admin-action-button-styles";
 import { formatIntegerDigits, normalizeAmountDigits } from "@/lib/i18n/format";
 import { phoneDisplayValue } from "@/lib/phone-input-display";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
+import { AdminPosProductInfoModal } from "@/components/organisms/admin/AdminPosProductInfoModal";
+import { fetchPosProducts } from "@/hooks/queries/use-pos";
+import { appToast } from "@/lib/toast";
+import type { PosSearchProduct } from "@/types/pos";
 
 /** استعلام قیمت محصول — فیلدهای واقعی بک‌اند */
 interface AdminInquiry {
@@ -98,12 +102,39 @@ export default function AdminInquiriesPanel() {
   const [editStatus, setEditStatus] = useState("new");
   const [editNote, setEditNote] = useState("");
   const [editError, setEditError] = useState("");
+  /** مودال اطلاعات محصول (همان مودال صندوق فروش) — با کلیک روی نام محصول */
+  const [infoProduct, setInfoProduct] = useState<PosSearchProduct | null>(null);
+  const [infoLoading, setInfoLoading] = useState(false);
 
   function startEdit(row: AdminInquiry) {
     setEditing(row);
     setEditStatus(row.status ?? "new");
     setEditNote(row.admin_note ?? "");
     setEditError("");
+  }
+
+  /**
+   * استعلام فقط نام محصول را دارد (نه شناسه)؛ با همان نام از endpoint صندوق
+   * فروش جستجو می‌شود و مودال اطلاعات محصول باز می‌شود.
+   */
+  async function openProductInfo(name: string) {
+    const q = name.trim();
+    if (!q || infoLoading) return;
+    setInfoLoading(true);
+    try {
+      const results = await fetchPosProducts(q);
+      const exact = results.find((p) => p.name.trim().toLowerCase() === q.toLowerCase());
+      const product = exact ?? results[0];
+      if (!product) {
+        appToast.error("محصولی با این نام پیدا نشد");
+        return;
+      }
+      setInfoProduct(product);
+    } catch (err) {
+      appToast.error(err instanceof Error ? err.message : "خطا در دریافت اطلاعات محصول");
+    } finally {
+      setInfoLoading(false);
+    }
   }
 
   async function saveEdit() {
@@ -159,11 +190,23 @@ export default function AdminInquiriesPanel() {
       header: "محصول",
       align: "start" as const,
       className: `w-[24%] max-lg:px-2 ${NOWRAP}`,
-      render: (r: AdminInquiry) => (
-        <span className="block truncate text-orange-300" title={r.product ?? ""}>
-          {r.product || "—"}
-        </span>
-      ),
+      render: (r: AdminInquiry) =>
+        r.product ? (
+          // همان مودال اطلاعات محصول صندوق فروش
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              void openProductInfo(r.product ?? "");
+            }}
+            title={r.product}
+            className="block max-w-full cursor-pointer truncate text-start text-orange-300 hover:underline"
+          >
+            {r.product}
+          </button>
+        ) : (
+          "—"
+        ),
     },
     {
       key: "qty",
@@ -261,8 +304,7 @@ export default function AdminInquiriesPanel() {
          با پدینگ ۲۰px از بوردر جدول می‌ماند */
       className: `min-w-0 max-lg:w-[5.5rem] max-lg:px-0.5 lg:w-[11rem] lg:min-w-[11rem] lg:max-w-[11rem] ${NOWRAP}`,
       render: (r: AdminInquiry) => (
-        // کلیک دکمه‌ها/لینک تماس نباید ردیف را هم باز کند
-        <div className={ACTIONS_ROW_CLASS} onClick={(e) => e.stopPropagation()}>
+        <div className={ACTIONS_ROW_CLASS}>
           <button
             type="button"
             onClick={() => startEdit(r)}
@@ -335,8 +377,6 @@ export default function AdminInquiriesPanel() {
           <DataTable
             columns={columns}
             data={filtered}
-            // کلیک روی هر ردیف فرم ویرایش همان ردیف را باز می‌کند
-            onRowClick={(r) => startEdit(r)}
             emptyMessage="استعلامی ثبت نشده است"
             wrapperClassName="rounded-none border-0"
             scrollable={false}
@@ -406,6 +446,13 @@ export default function AdminInquiriesPanel() {
               </div>
             </div>
           </div>
+        ) : null}
+
+        {infoProduct ? (
+          <AdminPosProductInfoModal
+            product={infoProduct}
+            onClose={() => setInfoProduct(null)}
+          />
         ) : null}
       </div>
     </PanelLoadState>
