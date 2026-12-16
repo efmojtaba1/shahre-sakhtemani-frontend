@@ -1027,6 +1027,7 @@
       "pricePlaceholder": "قیمت را به {unit} وارد کنید",
       "variantPrice": "قیمت ({unit})",
       "variantCreditPrice": "قیمت اعتباری",
+    "variantWholesalePrice": "قیمت عمده",
       "stockPlaceholder": "50",
       "warehouseSku": "شماره انبارداری (SKU)",
       "warehouseSkuMobile": "شماره انبارداری",

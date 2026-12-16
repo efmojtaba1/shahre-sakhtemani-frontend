@@ -9,6 +9,7 @@ import type {
  * از AdminProductForm جدا شد تا قواعد پولی/داده‌ای مستقل تست شوند:
  * - قیمت/موجودی اصلی از اولین تنوع می‌آید و NaN به صفر تبدیل می‌شود
  * - قیمت اعتباری تنوع فقط وقتی فروش اعتباری فعال است و مقدارش مثبت است
+ * - قیمت عمده تنوع فقط در نوع فروش عمده و وقتی مقدارش مثبت است
  * - پله‌های عمده فقط در نوع فروش عمده ارسال می‌شوند
  * - محدوده نقشه فقط وقتی scope برابر map است
  */
@@ -78,6 +79,10 @@ export function buildCatalogPayload({
         credit_price:
           creditSale && Number(v.credit_price ?? 0) > 0
             ? Number(v.credit_price)
+            : null,
+        wholesale_price:
+          saleType === "wholesale" && Number(v.wholesale_price ?? 0) > 0
+            ? Number(v.wholesale_price)
             : null,
         stock: Number(v.stock) || 0,
       })),

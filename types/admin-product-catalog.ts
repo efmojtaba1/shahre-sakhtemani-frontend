@@ -4,6 +4,8 @@ export interface AdminProductVariantDraft {
   price: number;
   /** قیمت اعتباری/نسیه این تنوع — فقط وقتی فروش اعتباری فعال باشد */
   credit_price?: number | null;
+  /** قیمت عمده این تنوع — فقط وقتی نوع فروش «عمده» باشد */
+  wholesale_price?: number | null;
   stock: number;
   /** نقطه سفارش — وقتی موجودی زیر این مقدار برود، محصول وارد لیست خرید می‌شود */
   reorder_point?: number;

@@ -1,7 +1,7 @@
 import type { AdminProductVariantDraft } from "@/types/admin-product-catalog";
 
 export function newVariantRow(): AdminProductVariantDraft {
-  return { sku: "", price: 0, credit_price: null, stock: 0, reorder_point: 0, weight: 0, attribute_values: {} };
+  return { sku: "", price: 0, credit_price: null, wholesale_price: null, stock: 0, reorder_point: 0, weight: 0, attribute_values: {} };
 }
 
 export const VARIANT_ROW_CLASS =
@@ -57,6 +57,7 @@ export function getVariantFieldErrors(
     price: row.price <= 0 ? msg.price : undefined,
     stock: row.stock <= 0 ? msg.stock : undefined,
     credit_price: undefined,
+    wholesale_price: undefined,
   };
 }
 

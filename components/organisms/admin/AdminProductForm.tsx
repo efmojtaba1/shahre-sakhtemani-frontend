@@ -410,6 +410,7 @@ export function AdminProductForm({
               sku?: string;
               price?: number;
               credit_price?: number | null;
+              wholesale_price?: number | null;
               final_price?: number;
               quantity?: number;
               reorder_point?: number;
@@ -422,6 +423,10 @@ export function AdminProductForm({
                 credit_price:
                   v.credit_price != null
                     ? Number(v.credit_price) || null
+                    : null,
+                wholesale_price:
+                  v.wholesale_price != null
+                    ? Number(v.wholesale_price) || null
                     : null,
                 stock: Number(v.quantity ?? product.stock ?? 0) || 0,
                 reorder_point: Number(v.reorder_point ?? 0) || 0,
@@ -1055,6 +1060,7 @@ export function AdminProductForm({
         price: undefined,
         stock: undefined,
         credit_price: undefined,
+        wholesale_price: undefined,
       };
     }
     return getVariantFieldErrors(pendingVariantRow, variantAttrs, {
@@ -1628,6 +1634,9 @@ export function AdminProductForm({
                       `repeat(${variantAttrs.length}, minmax(0, 1fr))`,
                       "minmax(0, 1fr)", // SKU
                       "minmax(min-content, 0.98fr)", // قیمت
+                      ...(saleType === "wholesale"
+                        ? ["minmax(min-content, 0.98fr)"]
+                        : []), // قیمت عمده
                       ...(creditSale
                         ? ["minmax(min-content, 0.98fr)"]
                         : []), // قیمت اعتباری
@@ -1737,6 +1746,35 @@ export function AdminProductForm({
                     onErrorDismiss={() => setShowPendingVariantErrors(false)}
                   />
                 </div>
+                {saleType === "wholesale" && (
+                  <div
+                    className={`${VARIANT_FIELD_CLASS} ${VARIANT_LABEL_NOWRAP_CLASS}`}
+                  >
+                    <MoneyInput
+                      label={vi === 0 ? t("admin.catalog.variantWholesalePrice") : ""}
+                      hideLabel={vi !== 0}
+                      placeholder=""
+                      showUnitAdornment={false}
+                      compact
+                      className={VARIANT_NUMERIC_CENTER_CLASS}
+                      value={row.wholesale_price ?? 0}
+                      onChange={(price) =>
+                        updateVariant(vi, {
+                          wholesale_price: price > 0 ? price : null,
+                        })
+                      }
+                      error={
+                        vi === pendingVariantIndex && showPendingVariantErrors
+                          ? pendingVariantFieldErrors.wholesale_price
+                          : undefined
+                      }
+                      inlineError={
+                        vi === pendingVariantIndex && showPendingVariantErrors
+                      }
+                      onErrorDismiss={() => setShowPendingVariantErrors(false)}
+                    />
+                  </div>
+                )}
                 {creditSale && (
                   <div
                     className={`${VARIANT_FIELD_CLASS} ${VARIANT_LABEL_NOWRAP_CLASS}`}

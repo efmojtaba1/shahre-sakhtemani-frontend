@@ -1035,6 +1035,7 @@
       "pricePlaceholder": "Enter price in {unit}",
       "variantPrice": "Price ({unit})",
       "variantCreditPrice": "Credit price",
+    "variantWholesalePrice": "Wholesale price",
       "stockPlaceholder": "50",
       "warehouseSku": "Warehouse SKU",
       "warehouseSkuMobile": "Warehouse ID",

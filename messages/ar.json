@@ -1171,6 +1171,7 @@
       "pricePlaceholder": "أدخل السعر بـ {unit}",
       "variantPrice": "السعر ({unit})",
       "variantCreditPrice": "سعر الائتمان",
+    "variantWholesalePrice": "سعر الجملة",
       "stockPlaceholder": "50",
       "warehouseSku": "رقم المستودع (SKU)",
       "warehouseSkuMobile": "رقم المستودع",
