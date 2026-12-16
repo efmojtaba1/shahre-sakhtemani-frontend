@@ -479,9 +479,11 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "actions",
       header: t("admin.shipping.columnActions"),
       align: "center" as const,
-      // عرض ثابت: با کلاس صریح، DataTable دیگر ستون عملیات را ۲۸٪ عرض جدول نمی‌کند
-      // !px-3 برای کم‌کردن پدینگ سلول عملیات و جا شدن جدول در قاب بدون اسکرول
-      className: "w-[10.5rem] !px-3",
+      // عرض ثابت: با کلاس صریح، DataTable دیگر ستون عملیات را ۲۸٪ عرض جدول نمی‌کند.
+      // پدینگ پیش‌فرض سلول (۲۰px هر طرف) دست نمی‌خورد تا فاصله تا بوردر کناری
+      // ۲۰px باشد؛ عرض ستون به همان اندازه بزرگ‌تر شده تا دکمه‌ها کوچک نشوند.
+      // در موبایل همان پدینگ کم و عرض قبلی می‌ماند تا جدول جا شود.
+      className: "w-[11.5rem] max-lg:w-[10.5rem] max-lg:!px-3",
       render: (route: AdminShippingRoute) => (
         // min-w روی ردیف دکمه‌ها تا در عرض کم، «ویرایش» و «حذف» زیر هم نیفتند
         <div className="flex min-w-[8.75rem] justify-center">
