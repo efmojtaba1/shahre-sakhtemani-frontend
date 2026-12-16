@@ -10,7 +10,6 @@ import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { PanelLoadState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { AdminMd3DateRangePicker } from "@/components/molecules/admin/AdminMd3DateRangePicker";
-import { Button } from "@/components/atoms/Button";
 import { Icon } from "@/components/atoms/Icon";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -26,6 +25,7 @@ import {
   ADMIN_ACTION_SUCCESS,
 } from "@/lib/admin-action-button-styles";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
 import { findPosCustomerByPhone } from "@/hooks/queries/use-pos";
 import { useAdminOrders } from "@/hooks/queries/use-admin-panel";
@@ -859,21 +859,22 @@ export function AdminIssuedInvoicesPanel() {
                 placeholder={t("admin.invoiceCancelReasonPlaceholder")}
                 className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
               />
-              <div className="mt-3 flex gap-3">
-                <Button
-                  className="!py-1.5 !px-4 !text-xs !bg-red-500"
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
                   disabled={cancelInvoice.isPending || !cancelReason.trim()}
                   onClick={submitCancel}
+                  className="inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-xl bg-red-500 px-4 py-2 text-sm font-dana-medium text-white transition-all hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {cancelInvoice.isPending ? "…" : t("admin.invoiceActionCancel")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="!py-1.5 !px-4 !text-xs"
+                </button>
+                <button
+                  type="button"
                   onClick={() => setCancelTarget(null)}
+                  className={`${ADMIN_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center`}
                 >
                   {t("common.cancel")}
-                </Button>
+                </button>
               </div>
               {actionError && (
                 <p className="mt-2 text-xs font-dana text-red-500">{actionError}</p>
