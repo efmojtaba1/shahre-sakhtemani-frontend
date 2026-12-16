@@ -43,6 +43,7 @@ export function AdminDiscountCodeListFilters({
       onChange={onChange}
       getLabel={listFilterLabel}
       ariaLabel={t("admin.discountCode.listFilter")}
+      variant="dropdown"
     />
   );
 }
