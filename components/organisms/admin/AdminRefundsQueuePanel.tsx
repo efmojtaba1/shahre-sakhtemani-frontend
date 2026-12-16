@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { ADMIN_FINANCE_UI_CLASS } from "@/lib/admin-panel-layout";
@@ -15,6 +17,16 @@ import {
   type RefundRow,
 } from "@/hooks/queries/use-admin-finance";
 
+/** فیلترهای نوع درخواست مرجوعی */
+type RefundKindFilter = "all" | "refund" | "exchange";
+const REFUND_KIND_FILTERS: readonly RefundKindFilter[] = ["all", "refund", "exchange"];
+
+function refundKindLabel(filter: RefundKindFilter): string {
+  if (filter === "refund") return "استرداد وجه";
+  if (filter === "exchange") return "تعویض کالا";
+  return "همه";
+}
+
 /**
  * صف سراسری درخواست‌های مرجوعی/تعویض مشتری.
  * ادمین از این صفحه بدون باز کردن تک‌تک سفارش‌ها تایید/رد می‌کند.
@@ -25,9 +37,28 @@ export function AdminRefundsQueuePanel() {
   const approve = useApprovePendingRefund();
   const reject = useRejectPendingRefund();
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [kindFilter, setKindFilter] = useState<RefundKindFilter>("all");
   const [rejectingId, setRejectingId] = useState<number | null>(null);
   const [rejectNote, setRejectNote] = useState("");
   const [actionError, setActionError] = useState("");
+
+  // جستجو در شماره سفارش، نام/موبایل مشتری و علت؛ فیلتر نوع هم روی همان ردیف‌ها
+  const filteredRefunds = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return refunds.filter((r) => {
+      if (kindFilter === "exchange" && r.kind !== "exchange") return false;
+      if (kindFilter === "refund" && r.kind === "exchange") return false;
+      if (!q) return true;
+      const customer = r.user
+        ? `${r.user.first_name ?? ""} ${r.user.last_name ?? ""} ${r.user.phone ?? ""}`
+        : "";
+      return [r.order?.order_number ?? "", `#${r.order_id}`, customer, r.reason ?? ""]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [refunds, kindFilter, searchQuery]);
 
   const columns = [
     {
@@ -150,19 +181,33 @@ export function AdminRefundsQueuePanel() {
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_FINANCE_UI_CLASS} admin-refunds-ui flex min-h-0 flex-1 flex-col gap-3`}>
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-dana-demibold text-sm text-zinc-700 dark:text-white">درخواست‌های مرجوعی در انتظار بررسی</h1>
+        <h1 className="font-morabba-medium text-lg text-zinc-700 dark:text-white">درخواست‌های مرجوعی</h1>
         <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
-          {formatIntegerDigits(refunds.length, locale)} درخواست
+          {formatIntegerDigits(filteredRefunds.length, locale)} درخواست
         </span>
       </div>
+      <AdminPanelSearchBar
+        value={searchQuery}
+        onChange={setSearchQuery}
+        placeholder="جستجوی سفارش، مشتری یا علت..."
+        trailing={
+          <AdminPanelSearchStatusFilters
+            filters={REFUND_KIND_FILTERS}
+            value={kindFilter}
+            onChange={setKindFilter}
+            getLabel={refundKindLabel}
+            ariaLabel="نوع درخواست"
+          />
+        }
+      />
       {actionError && <p className="text-xs font-dana text-red-500">{actionError}</p>}
       {isLoading ? (
         <AdminLoadingState className="flex-1" />
       ) : (
-        <AdminListWithScrollbarRail contentKey={`pending-refunds-${refunds.length}`}>
+        <AdminListWithScrollbarRail contentKey={`pending-refunds-${kindFilter}-${searchQuery}-${filteredRefunds.length}`}>
           <DataTable<RefundRow>
             columns={columns}
-            data={refunds}
+            data={filteredRefunds}
             emptyMessage="درخواست مرجوعی در انتظاری وجود ندارد."
             wrapperClassName="rounded-none border-0"
             scrollable={false}
