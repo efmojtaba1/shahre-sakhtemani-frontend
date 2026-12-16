@@ -52,7 +52,7 @@ const COL_USER = "lg:w-[13%] min-w-0 overflow-hidden lg:!px-2";
 const COL_RATING = "lg:w-[6%] whitespace-nowrap lg:!px-1";
 const COL_COMMENT = "lg:w-[30%] min-w-0 overflow-hidden lg:!px-2";
 const COL_STATUS = "lg:w-[10%] whitespace-nowrap lg:!px-1";
-const COL_ACTIONS = "lg:w-[16%] whitespace-nowrap lg:!px-1";
+const COL_ACTIONS = "lg:w-[16%] lg:min-w-[11rem] whitespace-nowrap lg:px-1";
 
 type ReviewDetailView = {
   mode: AdminReviewDetailMode;
@@ -173,7 +173,7 @@ export function AdminReviewsPanel() {
       className: `hidden lg:table-cell lg:!px-1 ${COL_ACTIONS}`,
       render: (r: MockReview) => (
         <div
-          className="admin-reviews-actions flex w-full min-w-0 flex-nowrap items-center justify-center gap-1"
+          className="admin-reviews-actions flex w-full min-w-0 flex-nowrap items-center justify-center gap-2 max-lg:gap-1"
           onClick={(e) => e.stopPropagation()}
         >
           <AdminReviewActions

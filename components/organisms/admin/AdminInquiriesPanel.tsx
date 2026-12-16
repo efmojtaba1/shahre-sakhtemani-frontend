@@ -70,8 +70,9 @@ const STATUS_LABEL: Record<string, { fa: string; cls: string }> = {
 const NOWRAP = "whitespace-nowrap";
 
 /** ردیف عملیات: یک دکمه = تمام عرض ستون، چند دکمه = تقسیم مساوی (مثل فرم ویژگی‌ها) */
-const ACTIONS_ROW_CLASS = "flex w-full flex-wrap items-center justify-center gap-1 lg:flex-nowrap";
-const ACTION_BTN_CLASS = "admin-action-btn--grow min-w-0 px-1 text-[11px] leading-tight max-lg:text-[10px]";
+const ACTIONS_ROW_CLASS = "flex w-full min-w-0 flex-wrap items-center justify-center gap-2 max-lg:gap-1 lg:flex-nowrap";
+/** اندازهٔ استاندارد دکمه‌های عملیات: دسکتاپ پیش‌فرض، موبایل فشرده (مثل فرم ویژگی‌ها) */
+const ACTION_BTN_CLASS = "admin-action-btn--grow min-w-0 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight";
 
 async function fetchInquiries(): Promise<AdminInquiry[]> {
   const res = await queryFetch<Record<string, unknown>>("/backend/admin/shop-inquiries?per_page=500");
@@ -258,7 +259,7 @@ export default function AdminInquiriesPanel() {
       align: "center" as const,
       /* عرض ستون ثابت: دکمه‌ها با grow بین خودشان تقسیم می‌کنند و لبهٔ آخر
          با پدینگ ۲۰px از بوردر جدول می‌ماند */
-      className: `min-w-0 max-lg:w-[5.5rem] max-lg:px-0.5 lg:w-[8.5rem] lg:min-w-[8.5rem] lg:max-w-[8.5rem] ${NOWRAP}`,
+      className: `min-w-0 max-lg:w-[5.5rem] max-lg:px-0.5 lg:w-[11rem] lg:min-w-[11rem] lg:max-w-[11rem] ${NOWRAP}`,
       render: (r: AdminInquiry) => (
         <div className={ACTIONS_ROW_CLASS}>
           <button

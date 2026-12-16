@@ -23,8 +23,9 @@ import {
 import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 /** ردیف عملیات: یک دکمه = تمام عرض ستون، چند دکمه = تقسیم مساوی (مثل فرم ویژگی‌ها) */
-const ACTIONS_ROW_CLASS = "flex w-full flex-wrap items-center justify-center gap-1 lg:flex-nowrap";
-const ACTION_BTN_CLASS = "admin-action-btn--grow min-w-0 px-1 text-[11px] leading-tight";
+const ACTIONS_ROW_CLASS = "flex w-full min-w-0 flex-wrap items-center justify-center gap-2 max-lg:gap-1 lg:flex-nowrap";
+/** اندازهٔ استاندارد دکمه‌های عملیات: دسکتاپ پیش‌فرض، موبایل فشرده (مثل فرم ویژگی‌ها) */
+const ACTION_BTN_CLASS = "admin-action-btn--grow min-w-0 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight";
 
 const TRUNCATE_ONE_LINE = "block max-w-full truncate whitespace-nowrap";
 
@@ -90,7 +91,7 @@ const COL_DATE = "hidden xl:table-cell xl:w-[10%] xl:whitespace-nowrap";
 // عرض ستون ثابت: دکمه‌ها با grow بین خودشان تقسیم می‌کنند و لبهٔ آخر با
 // پدینگ ۲۰px از بوردر جدول می‌ماند
 const COL_ACTIONS =
-  "hidden lg:table-cell lg:w-[8.5rem] lg:min-w-[8.5rem] lg:max-w-[8.5rem] lg:px-1";
+  "hidden lg:table-cell lg:w-[11rem] lg:min-w-[11rem] lg:max-w-[11rem] lg:px-1";
 
 function statusKey(status: string | null): StatusFilter {
   return status && status in FILTER_LABEL && status !== "all"

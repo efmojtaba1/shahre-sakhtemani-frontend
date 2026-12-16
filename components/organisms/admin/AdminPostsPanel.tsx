@@ -126,11 +126,11 @@ export function AdminPostsPanel() {
       // عرض ستون ثابت: دو دکمه به طور مساوی تقسیم می شوند تا لبهٔ آخر با
       // پدینگ ۲۰px از بوردر کناری جدول بماند (قانون سراسری ستون عملیات).
       className:
-        "min-w-0 whitespace-nowrap max-lg:w-[24%] max-lg:px-0.5 lg:w-[10rem] lg:min-w-[10rem] lg:max-w-[10rem]",
+        "min-w-0 whitespace-nowrap max-lg:w-[24%] max-lg:px-0.5 lg:w-[11rem] lg:min-w-[11rem] lg:max-w-[11rem]",
       render: (p: AdminPost) => {
-        const rowClass = "flex w-full flex-wrap items-center justify-center gap-1 lg:flex-nowrap";
+        const rowClass = "flex w-full min-w-0 flex-wrap items-center justify-center gap-2 max-lg:gap-1 lg:flex-nowrap";
         const btnClass = (variant: string) =>
-          `${variant} admin-action-btn--grow min-w-0 px-1 text-[11px] leading-tight max-lg:text-[10px]`;
+          `${variant} admin-action-btn--grow min-w-0 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight`;
         return (
           <div className={rowClass}>
             <button

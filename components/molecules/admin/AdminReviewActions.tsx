@@ -39,10 +39,12 @@ export function AdminReviewActions({
   const updateStatus = useUpdateReviewStatus();
   const remove = useDeleteReview();
 
+  // در جدول لیست، اندازهٔ دکمه‌ها همان استاندارد سایر فرم‌ها است: دسکتاپ
+  // پیش‌فرض و موبایل فشرده. استایل حباب فقط داخل حباب نظر استفاده می‌شود.
   const compactBtn = inBubble
     ? ADMIN_REVIEW_BUBBLE_ACTION_BTN
     : compact
-      ? ADMIN_REVIEW_BUBBLE_ACTION_BTN
+      ? "admin-action-btn--grow min-w-0 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight"
       : adminActionGrowClass(false);
 
   return (
