@@ -60,16 +60,19 @@ export function useUpdateAdminOrderStatus() {
       orderId,
       status,
       trackingCode,
+      comment,
     }: {
       orderId: number;
       status: string;
       trackingCode?: string;
+      comment?: string;
     }) =>
       queryFetch(`/backend/admin/orders/by-id/${orderId}/status`, {
         method: "POST",
         body: JSON.stringify({
           status,
           ...(trackingCode ? { tracking_code: trackingCode } : {}),
+          ...(comment ? { comment } : {}),
         }),
       }),
     onSuccess: (_data, { orderId }) => {

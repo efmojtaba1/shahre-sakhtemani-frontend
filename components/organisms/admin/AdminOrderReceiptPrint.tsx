@@ -32,7 +32,8 @@ export function AdminOrderReceiptPrint({
   const orderQuery = useAdminOrder(orderNumber ?? "");
   const order = orderQuery.data ?? null;
   const receiptRef = useRef<HTMLDivElement>(null);
-  const autoDoneRef = useRef(false);
+  /** کلید اقدام خودکاری که اجرا شده — فقط داخل افکت خوانده/نوشته می‌شود */
+  const autoDoneKeyRef = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -55,11 +56,6 @@ export function AdminOrderReceiptPrint({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  // ریست وضعیت اقدام خودکار برای هر سفارش جدید
-  useEffect(() => {
-    autoDoneRef.current = false;
-    setError("");
-  }, [orderNumber]);
 
   async function downloadPdf() {
     const target = receiptRef.current;
@@ -96,15 +92,23 @@ export function AdminOrderReceiptPrint({
 
   // اقدام خودکار بعد از رندر رسید (دکمه های چاپ/دانلود جدول)
   useEffect(() => {
-    if (!order || !autoAction || autoDoneRef.current) return;
-    autoDoneRef.current = true;
+    if (!open) {
+      autoDoneKeyRef.current = null;
+      return;
+    }
+    if (!order || !autoAction) return;
+    const autoKey = `${orderNumber}:${autoAction}`;
+    if (autoDoneKeyRef.current === autoKey) return;
+    autoDoneKeyRef.current = autoKey;
     if (autoAction === "print") {
       window.print();
-    } else {
-      void downloadPdf();
+      return;
     }
+    // بعد از paint تا html2canvas رسید رندرشده را بگیرد
+    const timer = window.setTimeout(() => void downloadPdf(), 0);
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [order, autoAction]);
+  }, [open, order, autoAction, orderNumber]);
 
   if (!open) return null;
 

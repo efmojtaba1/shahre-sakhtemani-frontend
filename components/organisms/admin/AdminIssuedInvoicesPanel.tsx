@@ -17,6 +17,7 @@ import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { formatTimeByLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { AdminInvoiceCustomerInfoModal, type InvoiceCustomerInfo } from "@/components/organisms/admin/AdminInvoiceCustomerInfoModal";
+import { AdminOrderReceiptPrint, type OrderReceiptAction } from "@/components/organisms/admin/AdminOrderReceiptPrint";
 import { AdminProformaPrint } from "@/components/organisms/admin/AdminProformaPrint";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
 import {
@@ -26,9 +27,11 @@ import {
 } from "@/lib/admin-action-button-styles";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { availableOrderStatusActions } from "@/lib/admin-order-status";
+import type { OrderStatus } from "@/types/models";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
 import { findPosCustomerByPhone } from "@/hooks/queries/use-pos";
-import { useAdminOrders } from "@/hooks/queries/use-admin-panel";
+import { useAdminOrders, useUpdateAdminOrderStatus } from "@/hooks/queries/use-admin-panel";
 import {
   downloadInvoicePdf,
   useCancelInvoice,
@@ -50,6 +53,8 @@ interface IssuedInvoiceRow {
   number: string;
   /** شماره سفارش مرتبط — کلیک روی شماره، جزئیات سفارش را باز می‌کند */
   orderNumber?: string;
+  /** شناسهٔ عددی سفارش — برای ابطال سفارش عادی */
+  orderId?: number;
   /** کاربر سفارش‌های عادی — برای مودال اطلاعات کاربر */
   orderUser?: MockAdminOrder["user"];
   customer: string;
@@ -171,6 +176,18 @@ export function AdminIssuedInvoicesPanel() {
   const [printProformaId, setPrintProformaId] = useState<number | null>(null);
   const [printInvoiceId, setPrintInvoiceId] = useState<number | null>(null);
   const invoicePrintPreview = useInvoicePrintPreview(printInvoiceId);
+  /** رسید سفارش عادی — چاپ/دانلود */
+  const [receiptTarget, setReceiptTarget] = useState<{
+    orderNumber: string;
+    action: OrderReceiptAction;
+  } | null>(null);
+  /** ابطال سفارش عادی */
+  const [cancelOrderTarget, setCancelOrderTarget] = useState<IssuedInvoiceRow | null>(
+    null
+  );
+  const [cancelOrderReason, setCancelOrderReason] = useState("");
+  const [cancelOrderError, setCancelOrderError] = useState("");
+  const updateOrderStatus = useUpdateAdminOrderStatus();
   const calendarBtnRef = useRef<HTMLButtonElement>(null);
   const calendarPopoverRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -285,6 +302,7 @@ export function AdminIssuedInvoicesPanel() {
         kind: "normal" as const,
         number: o.order_number,
         orderNumber: o.order_number,
+        orderId: o.id,
         orderUser: o.user ?? null,
         customer: o.customer,
         amount: o.total,
@@ -671,6 +689,47 @@ export function AdminIssuedInvoicesPanel() {
         const btnClass = (variant: string) =>
           `${variant} admin-action-btn--grow min-w-0 max-lg:px-1 max-lg:text-[10px] max-lg:leading-tight`;
 
+        if (r.kind === "normal" && r.orderNumber) {
+          const orderNumber = r.orderNumber;
+          const canCancel = availableOrderStatusActions(
+            r.status as OrderStatus
+          ).includes("canceled");
+          return (
+            <div className={rowClass}>
+              <button
+                type="button"
+                onClick={() =>
+                  setReceiptTarget({ orderNumber, action: "print" })
+                }
+                className={btnClass(ADMIN_ACTION_NEUTRAL)}
+              >
+                {t("admin.invoicePrintTitle")}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setReceiptTarget({ orderNumber, action: "download" })
+                }
+                className={btnClass(ADMIN_ACTION_NEUTRAL)}
+              >
+                {t("admin.invoiceActionDownload")}
+              </button>
+              {canCancel && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCancelOrderTarget(r);
+                    setCancelOrderReason("");
+                    setCancelOrderError("");
+                  }}
+                  className={btnClass(ADMIN_ACTION_DANGER)}
+                >
+                  {t("admin.invoiceActionCancel")}
+                </button>
+              )}
+            </div>
+          );
+        }
         if (r.kind === "official" && r.invoice) {
           const invoice = r.invoice;
           return (
@@ -943,6 +1002,76 @@ export function AdminIssuedInvoicesPanel() {
         onRetry={() => void invoicePrintPreview.refetch()}
         onClose={() => setPrintInvoiceId(null)}
       />
+
+      <AdminOrderReceiptPrint
+        key={receiptTarget?.orderNumber ?? "closed"}
+        orderNumber={receiptTarget?.orderNumber ?? null}
+        autoAction={receiptTarget?.action ?? null}
+        onClose={() => setReceiptTarget(null)}
+      />
+
+      {cancelOrderTarget && (
+        <div
+          className="fixed inset-0 z-[300] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]"
+          onClick={() => !updateOrderStatus.isPending && setCancelOrderTarget(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-white p-4 shadow-2xl dark:bg-zinc-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="mb-3 text-sm font-dana-medium text-zinc-700 dark:text-white">
+              ابطال سفارش <span dir="ltr">{cancelOrderTarget.orderNumber}</span>؟ موجودی
+              کالا و مبلغ پرداختی برگشت داده می‌شود.
+            </p>
+            <input
+              type="text"
+              autoFocus
+              value={cancelOrderReason}
+              onChange={(e) => setCancelOrderReason(e.target.value)}
+              placeholder="دلیل ابطال (اختیاری)"
+              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+            />
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                disabled={updateOrderStatus.isPending}
+                onClick={() => {
+                  if (!cancelOrderTarget.orderId) return;
+                  updateOrderStatus.mutate(
+                    {
+                      orderId: cancelOrderTarget.orderId,
+                      status: "canceled",
+                      comment: cancelOrderReason.trim() || undefined,
+                    },
+                    {
+                      onSuccess: () => {
+                        setCancelOrderTarget(null);
+                        toast.success(t("admin.orderCanceledToast"));
+                      },
+                      onError: (e) => setCancelOrderError(e.message),
+                    }
+                  );
+                }}
+                className="inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-xl bg-red-500 px-4 py-2 text-sm font-dana-medium text-white transition-all hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {updateOrderStatus.isPending ? "…" : "ابطال"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCancelOrderTarget(null)}
+                className={`${ADMIN_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center`}
+              >
+                {t("common.cancel")}
+              </button>
+            </div>
+            {cancelOrderError && (
+              <p className="mt-2 text-xs font-dana text-red-500">{cancelOrderError}</p>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
