@@ -44,6 +44,8 @@ import { combineDiscountCodeDateTime, parseDiscountCodeInstant, splitDiscountCod
 import { gregorianTodayIso } from "@/lib/i18n/locale-date-picker";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { appToast } from "@/lib/toast";
+import { ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
+import { SaveIcon } from "@/components/atoms/icons/SaveIcon";
 import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
 import { prepareImageForUpload } from "@/lib/upload/prepare-image-client";
 import { uploadImage } from "@/lib/upload/client";
@@ -583,6 +585,22 @@ export function AdminPostForm({
             </span>
             <span>پیش‌نمایش</span>
           </button>
+          <button
+            type="submit"
+            disabled={pending || anyUploading}
+            className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center hover:bg-orange-300/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`}
+          >
+            {pending ? (
+              <AdminLoadingState variant="dots" className="min-h-6" />
+            ) : anyUploading ? (
+              "در حال آپلود تصاویر…"
+            ) : (
+              <>
+                <SaveIcon />
+                <span>{submitLabel}</span>
+              </>
+            )}
+          </button>
           <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
             <span className="max-lg:hidden">
               <AdminBackIcon />
@@ -960,9 +978,13 @@ export function AdminPostForm({
         </div>
 
         <div className="shrink-0 px-4 pb-3 pt-2">
-          <div className={`grid gap-2 ${activeTab > 1 || isLast ? "grid-cols-2" : "grid-cols-1"}`}>
+          <div className={`grid gap-2 ${isLast ? "grid-cols-12" : activeTab > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {activeTab > 1 && (
-              <button type="button" onClick={() => setActiveTab(activeTab - 1)} className={BOTTOM_SECONDARY_CLASS}>
+              <button
+                type="button"
+                onClick={() => setActiveTab(activeTab - 1)}
+                className={`${BOTTOM_SECONDARY_CLASS} ${isLast ? "col-span-4" : ""}`}
+              >
                 قبلی
               </button>
             )}
@@ -976,13 +998,13 @@ export function AdminPostForm({
               </button>
             ) : (
               <>
-                <button type="button" onClick={onCancel} className={BOTTOM_SECONDARY_CLASS}>
+                <button type="button" onClick={onCancel} className={`${BOTTOM_SECONDARY_CLASS} col-span-4`}>
                   انصراف
                 </button>
                 <button
                   type="submit"
                   disabled={pending || anyUploading}
-                  className={BOTTOM_PRIMARY_CLASS}
+                  className={`${BOTTOM_PRIMARY_CLASS} col-span-4`}
                 >
                   {pending ? <AdminLoadingState variant="dots" className="min-h-6" /> : anyUploading ? "در حال آپلود تصاویر…" : submitLabel}
                 </button>
