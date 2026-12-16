@@ -707,7 +707,11 @@ export function AdminPostForm({
 
         <div className={TAB_CONTENT_CLASS}>
           {activeTab === 1 && (
-            <div className={SPECS_TAB_CLASS}>
+            /**
+             * overflow-y-auto (به‌جای overflow-hidden) تا در پنجره‌های کوتاه
+             * ردیف تاریخ/ساعت انتشار پایین تب بریده و ناپیدا نشود.
+             */
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto [&_input]:py-1.5 [&_textarea]:py-1.5">
               <div className={LABEL_TO_FIELD_CLASS}>
                 <Input
                   label="عنوان مقاله *"
@@ -752,6 +756,7 @@ export function AdminPostForm({
                 <AdminLocaleDateField
                   label="تاریخ انتشار"
                   centerAboveOnMobile
+                  compactValue
                   trailingIcon="calendar"
                   sizeClassName={DATE_TIME_TRIGGER_SIZE_CLASS}
                   contentCenter
@@ -762,6 +767,7 @@ export function AdminPostForm({
                 <AdminLocaleTimeField
                   label="ساعت انتشار"
                   contentCenter
+                  compactValue
                   sizeClassName={DATE_TIME_TRIGGER_SIZE_CLASS}
                   minTime={minPublishTime}
                   value={publishedTime}
