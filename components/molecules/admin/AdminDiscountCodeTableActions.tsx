@@ -32,11 +32,8 @@ export function AdminDiscountCodeTableActions({
   const { t } = useLocale();
   const update = useUpdateDiscountCode();
   const buttonGrow = adminActionGrowClass(fillColumn);
-  // بدون fillColumn دکمه‌ها طبیعی می‌مانند و ردیف به لبهٔ انتهایی (سمت بوردر
-  // جدول) می‌چسبد تا پدینگ ۲۰px سلول دقیقاً همان فاصلهٔ دیده‌شده باشد.
-  const rowClass = fillColumn
-    ? adminTableActionsRowClass(true, compactMobile)
-    : "flex w-full flex-wrap items-center justify-end gap-2 max-lg:gap-1.5";
+  // دکمه‌ها طبیعی می‌مانند و ردیف وسط‌چین است؛ عرض ستون درصدی از فرم است.
+  const rowClass = adminTableActionsRowClass(fillColumn, compactMobile);
   const buttonMobileClass =
     buttonMobileClassOverride ??
     (compactMobile
