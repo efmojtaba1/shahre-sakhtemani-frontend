@@ -35,8 +35,11 @@ function measureNaturalRowHeight(
   // borderها (حتی در border-collapse) و سایر جزئیات رندر می‌شود.
   // delta بین دو ردیف متوالی ترجیح داده می‌شود؛ rect.height در
   // border-collapse ممکن است borderها را حساب نکند.
+  // همهٔ ردیف‌ها اندازه‌گیری می‌شوند، نه فقط چند ردیف اول: ردیفی که محتوای
+  // بیشتری دارد (مثلا ستون عملیات چند دکمه‌ای) بلندتر است و اگر ارتفاع snap
+  // از ردیف‌های اول گرفته شود، همان ردیف بریده و «نصفه» دیده می‌شود.
   const heights: number[] = [];
-  const limit = Math.min(rows.length, 4);
+  const limit = Math.min(rows.length, 500);
   for (let i = 0; i < limit; i++) {
     const rect = rows[i].getBoundingClientRect();
     if (i + 1 < rows.length) {
@@ -111,16 +114,16 @@ function snapTableRowHeights(
   // کشیده یا بریده نمی‌شود (حالت «لیست کوتاه» هم مثل بقیه حالت‌ها).
   if (rowCount <= fullRowCount) return;
 
-  // ارتفاع ردیف نباید زیاد از ارتفاع طبیعی بیشتر شود: پر کردن viewport با
-  // تعداد ردیفِ کم، ارتفاع ردیف را در فرم‌های مختلف کاملاً متفاوت می‌کرد
-  // (مثلاً ۸۲px در فروش ویژه با ۴ ردیف در برابر ۶۸px در فرمی با ۵ ردیف).
-  // ولی اگر باقی‌ماندهٔ ارتفاع viewport کوچک باشد، کشش جزئی ردیف‌ها بهتر از
-  // نمایش «یه کوچولو» از ردیف بعدی در پایین لیست است؛ پس فقط تا این حد
-  // کشش داده می‌شود تا لبهٔ ردیف آخر با لبهٔ پایین فرم مماس بماند.
-  const MAX_ROW_STRETCH_PX = 6;
+  // ردیف‌ها دقیقا تا لبهٔ پایین فرم کشیده می‌شوند تا هیچ ردیف «نصفه» دیده
+  // نشود: با ارتفاع طبیعی، باقی‌ماندهٔ viewport همیشه یک تکه از ردیف بعدی را
+  // نشان می‌داد (در فاکتورهای صادرشده هم همین اتفاق می‌افتاد). حالتِ «همهٔ
+  // ردیف‌ها جا می‌شوند» بالا برگشت می‌کند، پس فرم‌های کم‌ردیف دیگر بی‌دلیل
+  // کشیده نمی‌شوند و تفاوت ارتفاع بین فرم‌ها از این هم کمتر است.
+  // سقف احتیاطی: در قاب‌های خیلی کوتاه کشش بی‌نهایت بی‌معناست.
+  const MAX_ROW_STRETCH_RATIO = 1.5;
   const targetRowHeight = bodyHeight / fullRowCount;
   const snappedRowHeight =
-    targetRowHeight - naturalRowHeight <= MAX_ROW_STRETCH_PX
+    targetRowHeight <= naturalRowHeight * MAX_ROW_STRETCH_RATIO
       ? targetRowHeight
       : naturalRowHeight;
 
