@@ -6,6 +6,8 @@ import { useState } from "react";
 import { AdminPostForm } from "@/components/organisms/admin/AdminPostForm";
 import { ADMIN_PRODUCT_PAGE_STACK_CLASS } from "@/components/organisms/admin/product-form/form-classes";
 import { useAdminPost, useUpdatePost, type AdminPostFormValues } from "@/hooks/queries/use-admin-posts";
+import { mutationErrorMessage } from "@/lib/query/mutation-error";
+import { appToast } from "@/lib/toast";
 
 /**
  * فرم ویرایش مقاله موجود
@@ -21,8 +23,19 @@ export function AdminPostEditPanel() {
   const submit = (values: AdminPostFormValues) => {
     setServerError(null);
     update.mutate(values, {
-      onSuccess: () => router.push("/admin/posts"),
-      onError: (e) => setServerError(e.message),
+      onSuccess: () => {
+        appToast.success("تغییرات مقاله ذخیره شد.");
+        router.push("/admin/posts");
+      },
+      onError: (e) => {
+        const message = mutationErrorMessage(
+          e,
+          "خطا در ذخیره مقاله",
+          "درخواست ذخیره مقاله طول کشید؛ دوباره تلاش کنید"
+        );
+        setServerError(message);
+        appToast.error(message);
+      },
     });
   };
 

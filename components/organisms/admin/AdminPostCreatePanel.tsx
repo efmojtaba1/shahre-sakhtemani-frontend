@@ -5,6 +5,8 @@ import { useState } from "react";
 import { AdminPostForm, clearPostDraft } from "@/components/organisms/admin/AdminPostForm";
 import { ADMIN_PRODUCT_PAGE_STACK_CLASS } from "@/components/organisms/admin/product-form/form-classes";
 import { useCreatePost, type AdminPostFormValues } from "@/hooks/queries/use-admin-posts";
+import { mutationErrorMessage } from "@/lib/query/mutation-error";
+import { appToast } from "@/lib/toast";
 
 /**
  * فرم ایجاد مقالهٔ جدید — وبلاگ
@@ -18,10 +20,19 @@ export function AdminPostCreatePanel() {
     setServerError(null);
     create.mutate(values, {
       onSuccess: () => {
+        appToast.success("مقاله با موفقیت ایجاد شد.");
         clearPostDraft();
         router.push("/admin/posts");
       },
-      onError: (e) => setServerError(e.message),
+      onError: (e) => {
+        const message = mutationErrorMessage(
+          e,
+          "خطا در ایجاد مقاله",
+          "درخواست ایجاد مقاله طول کشید؛ دوباره تلاش کنید"
+        );
+        setServerError(message);
+        appToast.error(message);
+      },
     });
   };
 
