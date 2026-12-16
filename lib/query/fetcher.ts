@@ -98,13 +98,17 @@ export async function queryFetch<T>(
     if (!res.ok) {
       const payload = data as {
         message?: string;
+        detail?: string;
         errors?: Record<string, string[]>;
       };
       const validationMessage = Object.values(payload.errors ?? {})
         .flat()
         .find((message): message is string => typeof message === "string" && message.length > 0);
+      const baseMessage = payload.message ?? validationMessage ?? "خطا در دریافت اطلاعات";
+      // جزئیات فنی خطای سرور (کلاس خطا و پیام اصلی) اگر بک‌اند فرستاده باشد
+      const detail = typeof payload.detail === "string" ? payload.detail.trim() : "";
       const error = new Error(
-        formatErrorMessage(payload.message ?? validationMessage ?? "خطا در دریافت اطلاعات")
+        formatErrorMessage(detail && !baseMessage.includes(detail) ? `${baseMessage} (${detail})` : baseMessage)
       ) as Error & { status: number; errors?: Record<string, string[]> };
       error.status = res.status;
       if (payload.errors) error.errors = payload.errors;
