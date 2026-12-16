@@ -20,7 +20,6 @@ import {
   type BannerTranslationsForm,
 } from "@/hooks/queries/use-admin-banners";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
-import { appToast } from "@/lib/toast";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import { resolvePublicImageDisplayUrl } from "@/lib/upload/display-url";
@@ -36,6 +35,10 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
+
+/** کلید فیلدهای قابل خطا در فرم بنر */
+type BannerFieldKey = "title" | "priority" | "image";
+type BannerFieldErrors = Partial<Record<BannerFieldKey, string>>;
 
 /** ناحیه فیلدهای تب: اسکرول‌دار تا محتوا از کادر فرم بیرون نزند */
 const TAB_SCROLL_CLASS = "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto";
@@ -83,6 +86,8 @@ export function AdminBannerForm({
   const [translations, setTranslations] = useState<BannerTranslationsForm>(
     initial ? bannerToFormTranslations(initial) : emptyBannerTranslations()
   );
+  /** خطاهای اعتبارسنجی هر فیلد — داخل خود فیلد نمایش داده می‌شود، نه توست */
+  const [fieldErrors, setFieldErrors] = useState<BannerFieldErrors>({});
   /** هلپر مشترک بهینه‌سازی/فشرده‌سازی تصویر (همان الگوی فرم محصول و مقاله) */
   const imageUpload = useImageUpload();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -111,19 +116,19 @@ export function AdminBannerForm({
   }
 
   /** اعتبارسنجی فیلدهای تب مشخصات */
-  function validateStep1(): string | null {
-    if (!translations.fa.title.trim()) return "عنوان فارسی الزامی است.";
+  function validateStep1(): BannerFieldErrors {
+    const errors: BannerFieldErrors = {};
+    if (!translations.fa.title.trim()) errors.title = "عنوان فارسی الزامی است.";
     if (!Number.isFinite(Number(priority)) || Number(priority) < 0) {
-      return "اولویت باید عددی صفر یا بیشتر باشد.";
+      errors.priority = "اولویت باید عددی صفر یا بیشتر باشد.";
     }
-    return null;
+    return errors;
   }
 
-  function validateAll(): string | null {
-    const step1 = validateStep1();
-    if (step1) return step1;
-    if (!initial && !imageUpload.file) return "تصویر بنر الزامی است.";
-    return null;
+  function validateAll(): BannerFieldErrors {
+    const errors = validateStep1();
+    if (!initial && !imageUpload.file) errors.image = "تصویر بنر الزامی است.";
+    return errors;
   }
 
   /** فوکوس روی فیلد خطادار — به‌جای نمایش پیام زیر فرم */
@@ -131,13 +136,17 @@ export function AdminBannerForm({
     requestAnimationFrame(() => document.getElementById(id)?.focus());
   }
 
-  /** مرحله بعد: فقط toast + فوکوس روی فیلد خطادار */
+  /** مرحله بعد: خطا داخل خود فیلد + فوکوس روی اولین فیلد خطادار */
   function goToNextTab() {
     if (activeTab === 1) {
-      const error = validateStep1();
-      if (error) {
-        appToast.error(error);
-        focusField(error.includes("عنوان") ? "banner-title" : "banner-priority");
+      const errors = validateStep1();
+      setFieldErrors(errors);
+      if (errors.title) {
+        focusField("banner-title");
+        return;
+      }
+      if (errors.priority) {
+        focusField("banner-priority");
         return;
       }
     }
@@ -146,14 +155,15 @@ export function AdminBannerForm({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const error = validateAll();
-    if (error) {
-      appToast.error(error);
-      if (error.includes("تصویر")) setActiveTab(2);
-      else {
-        setActiveTab(1);
-        focusField(error.includes("عنوان") ? "banner-title" : "banner-priority");
-      }
+    const errors = validateAll();
+    setFieldErrors(errors);
+    if (errors.image) {
+      setActiveTab(2);
+      return;
+    }
+    if (errors.title || errors.priority) {
+      setActiveTab(1);
+      focusField(errors.title ? "banner-title" : "banner-priority");
       return;
     }
 
@@ -264,10 +274,13 @@ export function AdminBannerForm({
                       hideLabel
                       inputMode="numeric"
                       value={ensureDigitsForLocale(priority, locale)}
-                      onChange={(e) =>
-                        setPriority(normalizeAmountDigits(e.target.value).replace(/[^0-9]/g, ""))
-                      }
-                      inputClassName={`${FIELD_HEIGHT_CLASS} text-center`}
+                      onChange={(e) => {
+                        setPriority(normalizeAmountDigits(e.target.value).replace(/[^0-9]/g, ""));
+                        setFieldErrors((prev) => (prev.priority ? { ...prev, priority: undefined } : prev));
+                      }}
+                      inputClassName={`${FIELD_HEIGHT_CLASS} text-center ${
+                        fieldErrors.priority ? "border-red-500 focus:border-red-500" : ""
+                      }`}
                       className="min-w-0 flex-1"
                     />
                     <button
@@ -281,9 +294,15 @@ export function AdminBannerForm({
                       </svg>
                     </button>
                   </div>
-                  <p className="mt-1 text-[11px] text-zinc-500 dark:text-gray-400">
-                    عدد کمتر، زودتر نمایش داده می‌شود.
-                  </p>
+                  {fieldErrors.priority ? (
+                    <p className="mt-1 text-[11px] text-red-500" role="alert">
+                      {fieldErrors.priority}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-[11px] text-zinc-500 dark:text-gray-400">
+                      عدد کمتر، زودتر نمایش داده می‌شود.
+                    </p>
+                  )}
                 </div>
 
                 <div className={LABEL_TO_FIELD_CLASS}>
@@ -326,6 +345,9 @@ export function AdminBannerForm({
                     value={translations[formLocale].title}
                     onChange={(e) => patchTranslation(formLocale, { title: e.target.value })}
                     inputClassName={FIELD_HEIGHT_CLASS}
+                    error={fieldErrors.title}
+                    inlineError
+                    onErrorDismiss={() => setFieldErrors((prev) => ({ ...prev, title: undefined }))}
                   />
                 </div>
                 <div className={LABEL_TO_FIELD_CLASS}>
@@ -379,10 +401,17 @@ export function AdminBannerForm({
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
-                  if (file) void imageUpload.pick(file);
+                  if (file) {
+                    setFieldErrors((prev) => ({ ...prev, image: undefined }));
+                    void imageUpload.pick(file);
+                  }
                 }}
               />
-              <div className={IMAGE_BOX_CLASS}>
+              <div
+                className={`${IMAGE_BOX_CLASS} ${
+                  fieldErrors.image ? "border-red-500 dark:border-red-500" : ""
+                }`}
+              >
                 {imageSrc ? (
                   <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -428,7 +457,13 @@ export function AdminBannerForm({
                       <Icon name="plus" className="h-5 w-5 shrink-0" />
                     </span>
                     <span className="text-sm font-dana text-zinc-700 dark:text-white">تصویر بنر</span>
-                    <span className="text-xs font-dana text-gray-500">الزامی هنگام ایجاد</span>
+                    <span
+                      className={`text-xs font-dana ${
+                        fieldErrors.image ? "text-red-500" : "text-gray-500"
+                      }`}
+                    >
+                      {fieldErrors.image ?? "الزامی هنگام ایجاد"}
+                    </span>
                   </button>
                 )}
               </div>
