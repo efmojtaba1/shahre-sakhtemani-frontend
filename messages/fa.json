@@ -1581,7 +1581,7 @@
     "invoiceStatusSent": "ارسال‌شده",
     "invoiceStatusApproved": "تأییدشده",
     "invoiceStatusConverted": "تبدیل‌شده",
-    "invoiceActionPdf": "PDF",
+    "invoiceActionDownload": "دانلود",
     "invoiceActionCancel": "ابطال",
     "invoiceActionConvert": "تبدیل به سفارش",
     "invoiceActionConvertShort": "تبدیل",

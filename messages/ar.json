@@ -1455,7 +1455,7 @@
     "invoiceStatusSent": "مرسلة",
     "invoiceStatusApproved": "موافق عليها",
     "invoiceStatusConverted": "محولة",
-    "invoiceActionPdf": "PDF",
+    "invoiceActionDownload": "تحميل",
     "invoiceActionCancel": "إلغاء",
     "invoiceActionConvert": "تحويل إلى طلب",
     "invoiceActionConvertShort": "تحويل",

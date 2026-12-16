@@ -20,7 +20,11 @@ import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { AdminInvoiceCustomerInfoModal, type InvoiceCustomerInfo } from "@/components/organisms/admin/AdminInvoiceCustomerInfoModal";
 import { AdminProformaPrint } from "@/components/organisms/admin/AdminProformaPrint";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
-import { AdminPrintIcon } from "@/components/atoms/icons/AdminPrintIcon";
+import {
+  ADMIN_ACTION_DANGER,
+  ADMIN_ACTION_NEUTRAL,
+  ADMIN_ACTION_SUCCESS,
+} from "@/lib/admin-action-button-styles";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { normalizeAdminSearchText } from "@/lib/admin-user-search";
 import { findPosCustomerByPhone } from "@/hooks/queries/use-pos";
@@ -537,7 +541,7 @@ export function AdminIssuedInvoicesPanel() {
     {
       key: "number",
       header: t("admin.orderNumber"),
-      align: "start" as const,
+      align: "left" as const,
       className: "min-w-0 px-1 whitespace-nowrap",
       render: (r: IssuedInvoiceRow) => {
         // پیش‌فاکتور: کلیک روی شماره → باز شدن در فرم فروش حضوری برای ویرایش
@@ -552,7 +556,7 @@ export function AdminIssuedInvoicesPanel() {
                   scroll: false,
                 })
               }
-              className="inline-block max-w-full cursor-pointer truncate text-start text-orange-300 transition hover:text-orange-400 max-lg:max-w-full max-lg:text-xs"
+              className="inline-block max-w-full cursor-pointer truncate text-left text-orange-300 transition hover:text-orange-400 max-lg:max-w-full max-lg:text-xs"
             >
               {r.number}
             </button>
@@ -569,7 +573,7 @@ export function AdminIssuedInvoicesPanel() {
                   { scroll: false }
                 )
               }
-              className="inline-block max-w-full cursor-pointer truncate text-start text-orange-300 transition hover:text-orange-400 max-lg:max-w-full max-lg:text-xs"
+              className="inline-block max-w-full cursor-pointer truncate text-left text-orange-300 transition hover:text-orange-400 max-lg:max-w-full max-lg:text-xs"
             >
               {r.number}
             </button>
@@ -578,7 +582,7 @@ export function AdminIssuedInvoicesPanel() {
         return (
           <span
             dir="ltr"
-            className="inline-block max-w-full truncate text-orange-300 max-lg:max-w-full max-lg:text-xs"
+            className="inline-block max-w-full truncate text-left text-orange-300 max-lg:max-w-full max-lg:text-xs"
           >
             {r.number}
           </span>
@@ -656,42 +660,48 @@ export function AdminIssuedInvoicesPanel() {
       key: "actions",
       header: t("common.actions"),
       align: "center" as const,
-      className: "min-w-0 whitespace-nowrap max-lg:w-[24%] max-lg:px-0.5",
+      // عرض ستون ثابت: یک دکمه تمام عرض ستون، دو یا سه دکمه به طور مساوی
+      // تقسیم می‌شوند (admin-action-btn--grow) و لبهٔ آخر با پدینگ ۲۰px از
+      // بوردر جدول می‌ماند.
+      className:
+        "min-w-0 whitespace-nowrap max-lg:w-[24%] max-lg:px-0.5 lg:w-[12rem] lg:min-w-[12rem] lg:max-w-[12rem]",
       render: (r: IssuedInvoiceRow) => {
+        const rowClass =
+          "flex w-full flex-wrap items-center justify-center gap-1 lg:flex-nowrap";
+        const btnClass = (variant: string) =>
+          `${variant} admin-action-btn--grow min-w-0 px-1 text-[11px] leading-tight max-lg:text-[10px]`;
+
         if (r.kind === "official" && r.invoice) {
           const invoice = r.invoice;
           return (
-            <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <div className={rowClass}>
               <button
                 type="button"
-                title={t("admin.invoicePrintTitle")}
                 disabled={printInvoiceId === invoice.id}
                 onClick={() => setPrintInvoiceId(invoice.id)}
-                className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
+                className={btnClass(ADMIN_ACTION_NEUTRAL)}
               >
-                <AdminPrintIcon className="h-4 w-4" />
+                {t("admin.invoicePrintTitle")}
               </button>
               <button
                 type="button"
                 disabled={pdfBusy === invoice.id}
                 onClick={() => handlePdf(r)}
-                className="rounded-lg bg-gray-100 px-2 py-1 text-xs font-dana text-zinc-700 transition hover:bg-gray-200 disabled:opacity-50 dark:bg-zinc-700 dark:text-white dark:hover:bg-zinc-600"
+                className={btnClass(ADMIN_ACTION_NEUTRAL)}
               >
-                {pdfBusy === invoice.id ? "…" : t("admin.invoiceActionPdf")}
+                {pdfBusy === invoice.id ? "…" : t("admin.invoiceActionDownload")}
               </button>
               {invoice.status === "issued" && (
                 <button
                   type="button"
-                  title={t("admin.invoiceActionCancel")}
-                  aria-label={t("admin.invoiceActionCancel")}
                   onClick={() => {
                     setCancelTarget(invoice);
                     setCancelReason("");
                     setActionError("");
                   }}
-                  className="rounded-lg p-1.5 text-red-500 transition hover:bg-red-50 dark:hover:bg-red-500/10"
+                  className={btnClass(ADMIN_ACTION_DANGER)}
                 >
-                  <Icon name="x-circle" className="h-4 w-4" />
+                  {t("admin.invoiceActionCancel")}
                 </button>
               )}
             </div>
@@ -699,20 +709,17 @@ export function AdminIssuedInvoicesPanel() {
         }
         if (r.kind === "proforma" && r.proforma) {
           return (
-            <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <div className={rowClass}>
               <button
                 type="button"
-                title={t("admin.invoicePrintTitle")}
                 onClick={() => setPrintProformaId(r.proforma?.id ?? null)}
-                className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
+                className={btnClass(ADMIN_ACTION_NEUTRAL)}
               >
-                <AdminPrintIcon className="h-4 w-4" />
+                {t("admin.invoicePrintTitle")}
               </button>
               {proformaCanConvert(r.status) && (
                 <button
                   type="button"
-                  title={t("admin.invoiceActionConvert")}
-                  aria-label={t("admin.invoiceActionConvert")}
                   disabled={proformaAction.isPending}
                   // تبدیل از طریق فرم فروش حضوری انجام می‌شود — اطلاعات خریدار
                   // کامل می‌شود و بعد از ثبت سفارش، پیش‌فاکتور تبدیل‌شده می‌شود
@@ -721,9 +728,9 @@ export function AdminIssuedInvoicesPanel() {
                       scroll: false,
                     })
                   }
-                  className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-gray-100 hover:text-zinc-700 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
+                  className={btnClass(ADMIN_ACTION_SUCCESS)}
                 >
-                  <Icon name="arrow-left-right" className="h-4 w-4" />
+                  {t("admin.invoiceActionConvertShort")}
                 </button>
               )}
               {proformaCanCancel(r.status) && (
@@ -731,11 +738,9 @@ export function AdminIssuedInvoicesPanel() {
                   type="button"
                   disabled={proformaAction.isPending}
                   onClick={() => runProformaAction(r, "cancel")}
-                  title={t("admin.invoiceActionCancel")}
-                  aria-label={t("admin.invoiceActionCancel")}
-                  className="rounded-lg p-1.5 text-red-500 transition hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-500/10"
+                  className={btnClass(ADMIN_ACTION_DANGER)}
                 >
-                  <Icon name="x-circle" className="h-4 w-4" />
+                  {t("admin.invoiceActionCancel")}
                 </button>
               )}
             </div>
