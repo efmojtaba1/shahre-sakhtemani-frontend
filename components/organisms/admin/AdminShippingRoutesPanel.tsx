@@ -304,11 +304,12 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       key: "actions",
       header: t("admin.shipping.columnActions"),
       align: "center" as const,
-      // عرض صریح: بدون آن DataTable ستون عملیات را ۲۸٪ عرض جدول می‌بندد و
-      // فضای سه دکمهٔ «ویرایش/فعال/حذف» در یک خط تنگ می‌شود
-      className: "w-[15rem] !px-3",
+      // عرض صریح و min-width: بدون آن DataTable ستون عملیات را ۲۸٪ عرض جدول
+      // می‌بندد و دکمه‌ها بیرون می‌زنند. پدینگ پیش‌فرض سلول (۲۰px) دست نمی‌خورد
+      // و عرض ستون به همان اندازه بزرگ‌تر است تا دکمه‌ها کوچک نشوند.
+      className: "w-[16rem] min-w-[16rem]",
       render: (method: AdminShippingMethod) => (
-        <div className="flex justify-center">
+        <div className="flex w-full min-w-0 justify-center">
           <AdminCatalogTableActions
             isEditing={false}
             onSave={() => {}}
@@ -479,14 +480,14 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "actions",
       header: t("admin.shipping.columnActions"),
       align: "center" as const,
-      // عرض ثابت: با کلاس صریح، DataTable دیگر ستون عملیات را ۲۸٪ عرض جدول نمی‌کند.
-      // پدینگ پیش‌فرض سلول (۲۰px هر طرف) دست نمی‌خورد تا فاصله تا بوردر کناری
-      // ۲۰px باشد؛ عرض ستون به همان اندازه بزرگ‌تر شده تا دکمه‌ها کوچک نشوند.
-      // در موبایل همان پدینگ کم و عرض قبلی می‌ماند تا جدول جا شود.
-      className: "w-[11.5rem] max-lg:w-[10.5rem] max-lg:!px-3",
+      // عرض ثابت + min-width: در چیدمان خودکار جدول، width تنها یک پیشنهاد است
+      // و ستون می‌تواند باریک‌تر شود و دکمه‌ها از پدینگ ۲۰px بیرون بزنند.
+      // پدینگ پیش‌فرض سلول (۲۰px هر طرف) حفظ می‌شود و عرض ستون طوری بزرگ‌تر
+      // شده که اندازهٔ دکمه‌ها تغییر نکند.
+      className: "w-[11.5rem] min-w-[11.5rem] max-lg:w-[11rem] max-lg:min-w-[11rem]",
       render: (route: AdminShippingRoute) => (
-        // min-w روی ردیف دکمه‌ها تا در عرض کم، «ویرایش» و «حذف» زیر هم نیفتند
-        <div className="flex min-w-[8.75rem] justify-center">
+        // nowrap در خود ردیف دکمه‌هاست؛ min-w حذف شد تا ردیف از سلول بیرون نزند
+        <div className="flex w-full min-w-0 justify-center">
           <AdminCatalogTableActions
             isEditing={false}
             onSave={() => {}}
