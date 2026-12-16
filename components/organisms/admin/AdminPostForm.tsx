@@ -236,7 +236,7 @@ function ProductSelectionTable({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-white/10">
       <div className="admin-list-scroller-hidden min-h-0 flex-1 overflow-y-auto">
-        <table className="w-full table-fixed border-collapse text-sm font-dana">
+        <table className="admin-post-products-table w-full table-fixed border-collapse text-sm font-dana">
           <colgroup>
             <col className="w-14" />
             <col className="w-16" />

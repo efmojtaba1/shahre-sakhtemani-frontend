@@ -664,6 +664,13 @@ html.dark .admin-table-sticky-th::after {
     }
 }
 
+/* استثنا: جداول محصولات مرتبط فرم مقاله — ارتفاع ردیف در دسکتاپ هم ۵۲px */
+@media (min-width: 1024px) {
+    .admin-list-scroller-hidden .admin-post-products-table tbody td {
+        height: 52px;
+    }
+}
+
 /* قانون ثابت طراحی: ستون عملیات در همهٔ جداول ادمین دقیقاً ۲۰px از لبهٔ جدول
    فاصله داشته باشد و دکمه‌های آن از عرض محتوا بیرون نزنند. */
 @media (min-width: 1024px) {
