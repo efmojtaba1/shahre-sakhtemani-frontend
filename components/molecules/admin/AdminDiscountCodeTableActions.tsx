@@ -32,7 +32,11 @@ export function AdminDiscountCodeTableActions({
   const { t } = useLocale();
   const update = useUpdateDiscountCode();
   const buttonGrow = adminActionGrowClass(fillColumn);
-  const rowClass = adminTableActionsRowClass(fillColumn, compactMobile);
+  // بدون fillColumn دکمه‌ها طبیعی می‌مانند و ردیف به لبهٔ انتهایی (سمت بوردر
+  // جدول) می‌چسبد تا پدینگ ۲۰px سلول دقیقاً همان فاصلهٔ دیده‌شده باشد.
+  const rowClass = fillColumn
+    ? adminTableActionsRowClass(true, compactMobile)
+    : "flex w-full flex-wrap items-center justify-end gap-2 max-lg:gap-1.5";
   const buttonMobileClass =
     buttonMobileClassOverride ??
     (compactMobile
@@ -57,6 +61,13 @@ export function AdminDiscountCodeTableActions({
           isActive ? ADMIN_ACTION_WARNING : ADMIN_ACTION_SUCCESS
         } inline-grid min-w-0 place-items-center whitespace-nowrap text-center ${fillColumn ? "w-full" : ""} ${buttonGrow} ${buttonSizeClass}`}
       >
+        {/* هر دو متن رزرو می شوند تا با تغییر وضعیت عرض دکمه تغییر نکند */}
+        <span className="invisible col-start-1 row-start-1" aria-hidden="true">
+          {t("admin.discountCode.deactivateAction")}
+        </span>
+        <span className="invisible col-start-1 row-start-1" aria-hidden="true">
+          {t("admin.discountCode.activateAction")}
+        </span>
         <span className="col-start-1 row-start-1">
           {isActive
             ? t("admin.discountCode.deactivateAction")
