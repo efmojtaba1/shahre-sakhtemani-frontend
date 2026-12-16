@@ -261,7 +261,8 @@ export default function AdminInquiriesPanel() {
          با پدینگ ۲۰px از بوردر جدول می‌ماند */
       className: `min-w-0 max-lg:w-[5.5rem] max-lg:px-0.5 lg:w-[11rem] lg:min-w-[11rem] lg:max-w-[11rem] ${NOWRAP}`,
       render: (r: AdminInquiry) => (
-        <div className={ACTIONS_ROW_CLASS}>
+        // کلیک دکمه‌ها/لینک تماس نباید ردیف را هم باز کند
+        <div className={ACTIONS_ROW_CLASS} onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             onClick={() => startEdit(r)}
@@ -334,6 +335,8 @@ export default function AdminInquiriesPanel() {
           <DataTable
             columns={columns}
             data={filtered}
+            // کلیک روی هر ردیف فرم ویرایش همان ردیف را باز می‌کند
+            onRowClick={(r) => startEdit(r)}
             emptyMessage="استعلامی ثبت نشده است"
             wrapperClassName="rounded-none border-0"
             scrollable={false}
