@@ -61,11 +61,7 @@ export function AdminProductSecondaryNavAction({
           type="button"
           disabled={togglePending}
           onClick={onTogglePublish}
-          className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-dana transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
-            isPublished
-              ? "border-red-300/40 text-red-600 hover:border-red-300/55 hover:text-red-700 dark:border-red-300/25 dark:text-red-400 dark:hover:text-red-300"
-              : "border-emerald-300/40 text-emerald-600 hover:border-emerald-300/55 hover:text-emerald-700 dark:border-emerald-300/25 dark:text-emerald-400 dark:hover:text-emerald-300"
-          }`}
+          className={`${ADMIN_USER_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center hover:bg-orange-300/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`}
         >
           {isPublished
             ? (

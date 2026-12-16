@@ -1,7 +1,6 @@
 "use client";
 
 import { PRODUCT_TAB_TEXT } from "./form-classes";
-import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 
 export function SubmitSummaryRow({
@@ -51,7 +50,7 @@ export function TabNavButtons({
         <button
           type="button"
           onClick={() => onGo(prev)}
-          className={`${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`}
+          className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`}
         >
           {PRODUCT_TAB_TEXT.previous[locale]}
         </button>
@@ -60,11 +59,7 @@ export function TabNavButtons({
           <button
             type="button"
             onClick={() => onGo(next)}
-            className={
-              hasPrev
-                ? `${ADMIN_SECONDARY_ACTION_CLASS} w-full justify-center`
-                : `${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`
-            }
+            className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full justify-center`}
           >
           {PRODUCT_TAB_TEXT.continue[locale]}
         </button>

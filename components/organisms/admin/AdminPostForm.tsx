@@ -23,7 +23,7 @@ import {
   AdminScrollableGallery,
   useFlipGrid,
 } from "@/components/molecules/admin/AdminImagePair";
-import { FORM_FIELD_LABEL_CLASS, FORM_PANEL_CLASS, LABEL_TO_FIELD_CLASS, PRODUCT_TAB_ACTIVE_CLASS, PRODUCT_TAB_IDLE_CLASS, SPECS_TAB_CLASS, TAB_CONTENT_CLASS } from "@/components/organisms/admin/product-form/form-classes";
+import { FORM_FIELD_LABEL_CLASS, FORM_PANEL_CLASS, LABEL_TO_FIELD_CLASS, PRODUCT_TAB_ACTIVE_CLASS, PRODUCT_TAB_IDLE_CLASS, SPECS_TAB_CLASS, SUBMIT_PRODUCT_BUTTON_CLASS, TAB_CONTENT_CLASS } from "@/components/organisms/admin/product-form/form-classes";
 import {
   useAdminPostProductSearch,
   type AdminPost,
@@ -77,9 +77,8 @@ const DATE_TIME_TRIGGER_SIZE_CLASS =
   "min-h-[2.625rem] rounded-xl px-4 text-base pe-10";
 /** دکمه‌های پیمایش تب — هاور پس‌زمینه، هم‌سان با دکمهٔ «ادامه» تب اول */
 /** دکمه های پایین فرم — هم اندازه و هم استایل فرم ویژگی ها */
-const BOTTOM_SECONDARY_CLASS = `${ADMIN_SECONDARY_ACTION_CLASS} min-h-[38px] justify-center`;
-const BOTTOM_PRIMARY_CLASS =
-  "inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-xl bg-orange-300 px-4 py-2 text-sm font-dana-medium text-zinc-800 transition-all hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-900";
+const BOTTOM_SECONDARY_CLASS = `${ADMIN_SECONDARY_ACTION_CLASS} justify-center hover:bg-orange-300/20`;
+const BOTTOM_PRIMARY_CLASS = SUBMIT_PRODUCT_BUTTON_CLASS;
 const SMALL_ACTION_CLASS =
   "cursor-pointer rounded-lg border border-gray-200 px-2 py-1 text-xs font-dana text-zinc-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
 /** چیدمان جفت‌تصویر از ماژول مشترک می‌آید تا با فرم محصول یکی بماند */

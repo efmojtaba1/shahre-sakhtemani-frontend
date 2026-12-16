@@ -200,7 +200,7 @@ export function IconPicker({ label, value, onChange }: IconPickerProps) {
             }}
             className="fixed z-[200] flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg dark:border-white/20 dark:bg-zinc-800"
           >
-            <div className="grid min-h-0 flex-1 grid-cols-5 gap-1 overflow-y-auto sm:grid-cols-6">
+            <div className="no-scrollbar grid min-h-0 flex-1 grid-cols-5 gap-1 overflow-y-auto sm:grid-cols-6">
               {filtered.map((name) => (
                 <button
                   key={name}
