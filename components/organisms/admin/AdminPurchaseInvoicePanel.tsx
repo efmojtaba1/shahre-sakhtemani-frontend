@@ -88,6 +88,19 @@ export function AdminPurchaseInvoicePanel({
   const cartSectionRef = useRef<HTMLDivElement | null>(null);
   const [searchResultsHeight, setSearchResultsHeight] = useState<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
+  // بستن لیست نتایج با پاک شدن متن یا کلیک بیرون فیلد
+  const [searchResultsOpen, setSearchResultsOpen] = useState(true);
+
+  useEffect(() => {
+    const onPointerDown = (event: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) {
+        setSearchResultsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, []);
 
   // ── سبد ──
   const [cart, setCart] = useState<PosCartItem[]>([]);
@@ -104,6 +117,7 @@ export function AdminPurchaseInvoicePanel({
   const [partyFormOpen, setPartyFormOpen] = useState(false);
   const [productFormOpen, setProductFormOpen] = useState(false);
   const [dueDate, setDueDate] = useState("");
+  const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [error, setError] = useState("");
   const queryClient = useQueryClient();
 
@@ -553,12 +567,17 @@ export function AdminPurchaseInvoicePanel({
 
       {/* ── ناحیه میانی: جستجو + سبد ── */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 max-lg:overflow-y-auto">
-        <div className="relative z-50 shrink-0">
+        <div
+          ref={searchBoxRef}
+          className="relative z-50 shrink-0"
+          onFocusCapture={() => setSearchResultsOpen(true)}
+        >
           <AdminPanelSearchBar
             value={search}
             onChange={(value) => {
               setSearch(value);
               setActiveProductIndex(-1);
+              setSearchResultsOpen(value.trim().length > 0);
             }}
             onKeyDown={(e) => {
               if (e.key === "ArrowDown" && searchResults.length > 0) {
@@ -586,9 +605,9 @@ export function AdminPurchaseInvoicePanel({
           />
           <PosSearchResults
             search={search}
-            searching={productSearch.isFetching}
+            searching={searchResultsOpen && productSearch.isFetching}
             results={searchResults}
-            displayedResults={searchResults}
+            displayedResults={searchResultsOpen && search.trim() ? searchResults : []}
             resultsRef={resultsRef}
             viewportRef={resultsViewportRef}
             height={searchResultsHeight}
@@ -660,7 +679,46 @@ export function AdminPurchaseInvoicePanel({
                 unitLabel={unitLabel}
                 updatePaymentRow={updatePaymentRow}
                 hideReference
-                extraColumns={[
+                amountLabel={saleType === "credit" ? "مبلغ" : undefined}
+                extraColumns={
+                  saleType === "credit"
+                    ? paymentRows.some((row) => row.method === "credit" || row.method === "cheque")
+                      ? [
+                          {
+                            header: "تاریخ سررسید",
+                            cell: (
+                              <AdminLocaleDateField
+                                label=""
+                                value={dueDate}
+                                onChange={setDueDate}
+                                minDate={new Date().toISOString().slice(0, 10)}
+                                compact
+                                contentCenter
+                                trailingIcon="calendar"
+                                sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
+                              />
+                            ),
+                          },
+                        ]
+                      : []
+                    : [
+                        {
+                          header: "تاریخ پرداخت",
+                          cell: (
+                            <AdminLocaleDateField
+                              label=""
+                              value={paymentDate}
+                              onChange={setPaymentDate}
+                              compact
+                              contentCenter
+                              trailingIcon="calendar"
+                              sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
+                            />
+                          ),
+                        },
+                      ]
+                }
+                trailingColumns={[
                   {
                     header: "بدهی قبلی ( تومان )",
                     separator: true,
@@ -688,26 +746,6 @@ export function AdminPurchaseInvoicePanel({
                       />
                     ),
                   },
-                  ...(saleType === "credit" &&
-                  paymentRows.some((row) => row.method === "credit" || row.method === "cheque")
-                    ? [
-                        {
-                          header: "تاریخ سررسید",
-                          cell: (
-                            <AdminLocaleDateField
-                              label=""
-                              value={dueDate}
-                              onChange={setDueDate}
-                              minDate={new Date().toISOString().slice(0, 10)}
-                              compact
-                              contentCenter
-                              trailingIcon="calendar"
-                              sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
-                            />
-                          ),
-                        },
-                      ]
-                    : []),
                 ]}
               />
             </div>

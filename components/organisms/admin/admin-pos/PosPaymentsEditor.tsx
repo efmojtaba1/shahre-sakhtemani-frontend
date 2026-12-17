@@ -30,6 +30,10 @@ export interface PosPaymentsEditorProps {
    * سربرگ در ردیف عنوان‌ها و سلول فقط در ردیف اول رندر می‌شود.
    */
   extraColumns?: { header: ReactNode; cell: ReactNode; separator?: boolean }[];
+  /** ستون‌های بعد از دکمهٔ افزودن/حذف ردیف (مثل «بدهی قبلی» بعد از جداکننده) */
+  trailingColumns?: { header: ReactNode; cell: ReactNode; separator?: boolean }[];
+  /** لیبل ستون مبلغ (پیش‌فرض: مبلغ پرداختی) */
+  amountLabel?: string;
   isEditing: boolean;
   isMobileViewport: boolean;
   locale: LocaleCode;
@@ -69,22 +73,39 @@ export function PosPaymentsEditor({
   hideReference = false,
   methods = PAYMENT_METHODS,
   extraColumns,
+  trailingColumns,
+  amountLabel,
 }: PosPaymentsEditorProps) {
   const effectiveShowReference = showPaymentReference && !hideReference;
   // ستون‌های اضافی (مثلا بدهی قبلی و سررسید) با عرض ثابت ۸rem به گرید هر ردیف اضافه می‌شوند.
   // کلاس‌ها رشته ثابت‌اند چون Tailwind کلاس ساخته‌شده در زمان اجرا را نمی‌بیند.
   const extraCount = extraColumns?.length ?? 0;
-  const rowGridClass = effectiveShowReference
-    ? extraCount === 0
-      ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-      : extraCount === 1
-        ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_8rem_34px]"
-        : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_8rem_8rem_34px]"
-    : extraCount === 0
-      ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
-      : extraCount === 1
-        ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_8rem_34px]"
-        : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_8rem_8rem_34px]";
+  const trailingCount = trailingColumns?.length ?? 0;
+  // کلاس‌ها رشته ثابت‌اند چون Tailwind کلاس ساخته‌شده در زمان اجرا را نمی‌بیند.
+  const GRID_CLASSES: Record<string, string> = {
+    "0-0-0": "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]",
+    "0-1-0": "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]",
+    "0-2-0":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_34px]",
+    "0-0-1": "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_34px_minmax(0,1fr)]",
+    "0-1-1":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px_minmax(0,1fr)]",
+    "0-2-1":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
+    "1-0-0": "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]",
+    "1-1-0":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_34px]",
+    "1-2-0":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
+    "1-0-1":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px_minmax(0,1fr)]",
+    "1-1-1":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
+    "1-2-1":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
+  };
+  const rowGridClass =
+    GRID_CLASSES[`${effectiveShowReference ? 1 : 0}-${extraCount}-${trailingCount}`] ?? GRID_CLASSES["0-0-0"];
     return (
     <div className="min-w-0 md:pe-4">
       <div
@@ -98,7 +119,7 @@ export function PosPaymentsEditor({
           روش پرداخت
         </span>
         <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-          {t("admin.posPaymentAmount")} ({unitLabel})
+          {amountLabel ?? t("admin.posPaymentAmount")} ({unitLabel})
         </span>
         {isEditing && hasCardToCardPayment && (
           <span className="whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white">
@@ -133,6 +154,16 @@ export function PosPaymentsEditor({
         ) : (
           <span />
         )}
+        {(trailingColumns ?? []).map((column, i) => (
+          <span
+            key={i}
+            className={`whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white ${
+              column.separator ? "md:border-s md:border-gray-100 md:ps-3 dark:md:border-white/10" : ""
+            }`}
+          >
+            {column.header}
+          </span>
+        ))}
       </div>
       <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
         {paymentRows.map((row, idx) => (
@@ -354,6 +385,14 @@ export function PosPaymentsEditor({
                 <Icon name="trash" className="h-4 w-4" />
               </button>
             )}
+            {(trailingColumns ?? []).map((column, i) => (
+              <div
+                key={i}
+                className={`min-w-0 ${column.separator ? "md:border-s md:border-gray-100 md:ps-3 dark:md:border-white/10" : ""}`}
+              >
+                {idx === 0 ? column.cell : null}
+              </div>
+            ))}
           </div>
         ))}
       </div>
