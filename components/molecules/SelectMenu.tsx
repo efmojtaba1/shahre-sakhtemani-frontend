@@ -35,13 +35,21 @@ interface SelectMenuProps {
   className?: string;
   /** کلاس اضافهٔ لیست بازشونده */
   listClassName?: string;
+  /**
+   * جهت باز شدن لیست. auto (پیش فرض): اگر پایین جای کافی نباشد به بالا باز می شود.
+   * top: همیشه به سمت بالا (مثل بخش جمع بندی پایین صفحه).
+   */
+  placement?: "auto" | "top" | "bottom";
 }
 
 interface ListPosition {
-  top: number;
   left: number;
   width: number;
   maxHeight: number;
+  /** برای باز شدن رو به پایین */
+  top?: number;
+  /** برای باز شدن رو به بالا (لنگر از پایین) */
+  bottom?: number;
 }
 
 /**
@@ -61,6 +69,7 @@ export function SelectMenu({
   disabled = false,
   className = "",
   listClassName = "",
+  placement = "auto",
 }: SelectMenuProps) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -77,13 +86,27 @@ export function SelectMenu({
     const trigger = triggerRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
+    const gap = 4;
+    const edge = 16;
+    const spaceBelow = window.innerHeight - rect.bottom - edge;
+    const spaceAbove = rect.top - edge;
+    // auto: فقط وقتی پایین جا نیست و بالا بیشتر جا دارد، رو به بالا باز می شود
+    const openUp =
+      placement === "top"
+        ? spaceAbove >= 96 || spaceAbove > spaceBelow
+        : placement === "bottom"
+          ? false
+          : spaceBelow < 240 && spaceAbove > spaceBelow;
+    const space = openUp ? spaceAbove : spaceBelow;
     setPosition({
-      top: rect.bottom + 4,
       left: rect.left,
       width: rect.width,
-      maxHeight: Math.max(96, Math.min(288, window.innerHeight - rect.bottom - 16)),
+      maxHeight: Math.max(96, Math.min(288, space)),
+      ...(openUp
+        ? { bottom: window.innerHeight - rect.top + gap }
+        : { top: rect.bottom + gap }),
     });
-  }, []);
+  }, [placement]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -218,6 +241,7 @@ export function SelectMenu({
               className={`${DROPDOWN_MENU_BASE_CLASS} fixed z-[200] ${listClassName}`}
               style={{
                 top: position.top,
+                bottom: position.bottom,
                 left: position.left,
                 width: position.width,
                 maxHeight: position.maxHeight,

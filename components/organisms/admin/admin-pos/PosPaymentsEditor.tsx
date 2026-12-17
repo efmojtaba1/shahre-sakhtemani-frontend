@@ -180,6 +180,8 @@ export function PosPaymentsEditor({
                     updatePaymentRow(idx, { method: method as PosPaymentMethod })
                   }
                   ariaLabel={t("admin.posPayments")}
+                  // بخش جمع بندی پایین فرم است؛ لیست رو به بالا باز شود تا از کادر پایین نزند
+                  placement="top"
                   className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                   options={PAYMENT_METHODS.map((m) => ({
                     value: m.value,
