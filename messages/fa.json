@@ -1635,7 +1635,8 @@
     "userEditTitle": "ویرایش کاربر",
     "orderSubTabAdjustment": "اصلاح سفارش",
     "orderSubTabRefund": "مرجوعی کل یا بخشی از سفارش",
-    "documentNotUploaded": "مدرکی آپلود نشده است"
+    "documentNotUploaded": "مدرکی آپلود نشده است",
+    "posMethodCheque": "چک"
   },
   "dashboard": {
     "title": {

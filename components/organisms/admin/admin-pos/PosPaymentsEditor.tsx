@@ -23,6 +23,8 @@ export interface PosPaymentsEditorProps {
   editReasonSuggestionsOpen: boolean;
   hasCardToCardPayment: boolean;
   hideReference?: boolean;
+  /** روش‌های پرداخت قابل انتخاب (پیش‌فرض: روش‌های صندوق فروش) */
+  methods?: { value: PosPaymentMethod; labelKey: string }[];
   isEditing: boolean;
   isMobileViewport: boolean;
   locale: LocaleCode;
@@ -60,6 +62,7 @@ export function PosPaymentsEditor({
   unitLabel,
   updatePaymentRow,
   hideReference = false,
+  methods = PAYMENT_METHODS,
 }: PosPaymentsEditorProps) {
   const effectiveShowReference = showPaymentReference && !hideReference;
     return (
@@ -134,7 +137,7 @@ export function PosPaymentsEditor({
                     }
                     className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-xl border border-gray-200 bg-white px-3 text-start text-sm text-zinc-700 max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                   >
-                    <span className="truncate">{t(PAYMENT_METHODS.find((method) => method.value === row.method)?.labelKey ?? PAYMENT_METHODS[0].labelKey)}</span>
+                    <span className="truncate">{t(methods.find((method) => method.value === row.method)?.labelKey ?? methods[0].labelKey)}</span>
                     <Icon
                       name="chevron-down"
                       className={`ms-1 h-4 w-4 shrink-0 transition-transform ${paymentMethodDropdownIndex === idx ? "rotate-180" : ""}`}
@@ -145,7 +148,7 @@ export function PosPaymentsEditor({
                       role="listbox"
                       className={`absolute inset-x-0 top-full z-[70] mt-1 max-h-56 ${DROPDOWN_MENU_BASE_CLASS} lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0`}
                     >
-                      {PAYMENT_METHODS.map((method) => (
+                      {methods.map((method) => (
                         <button
                           key={method.value}
                           type="button"
@@ -183,7 +186,7 @@ export function PosPaymentsEditor({
                   // بخش جمع بندی پایین فرم است؛ لیست رو به بالا باز شود تا از کادر پایین نزند
                   placement="top"
                   className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                  options={PAYMENT_METHODS.map((m) => ({
+                  options={methods.map((m) => ({
                     value: m.value,
                     label: t(m.labelKey),
                   }))}

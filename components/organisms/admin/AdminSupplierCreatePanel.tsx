@@ -88,12 +88,21 @@ interface AdminSupplierCreatePanelProps {
   onCreated: () => void;
   /** حالت ویرایش — رکورد موجود فرم را پیش‌پر می‌کند و به‌جای POST، PATCH می‌زند */
   editSupplier?: MockSupplierApplication;
+  /** عنوان دلخواه فرم (پیش‌فرض: عنوان ایجاد/ویرایش همکار) */
+  title?: string;
+  /** متن دلخواه دکمه ثبت */
+  submitLabel?: string;
+  /** نقش پیش‌فرض «زمینه همکاری» با اسلاگ نقش (مثلا supplier) */
+  defaultCooperationSlug?: string;
 }
 
 export function AdminSupplierCreatePanel({
   onBack,
   onCreated,
   editSupplier,
+  title,
+  submitLabel,
+  defaultCooperationSlug,
 }: AdminSupplierCreatePanelProps) {
   const { t, dir: localeDir, locale } = useLocale();
   const create = useCreateAdminSupplier();
@@ -149,8 +158,16 @@ export function AdminSupplierCreatePanel({
     [roles]
   );
 
+  // نقش پیش‌فرض زمینه همکاری (مثل «تامین‌کننده» در فرم طرف حساب فاکتور خرید) —
+  // مشتق‌شده است تا با آمدن فهرست نقش‌ها، بدون effect دوباره‌رندر بسازیم
+  const defaultCooperationRole = !isEditing && cooperationRoleId === null && defaultCooperationSlug
+    ? cooperationRoleOptions.find(
+        (o) => (o.slug ?? "").trim().toLowerCase() === defaultCooperationSlug
+      )
+    : undefined;
+  const effectiveCooperationRoleId = cooperationRoleId ?? defaultCooperationRole?.id ?? null;
   const selectedCooperationRole = cooperationRoleOptions.find(
-    (o) => o.id === cooperationRoleId
+    (o) => o.id === effectiveCooperationRoleId
   );
 
   /**
@@ -192,7 +209,7 @@ export function AdminSupplierCreatePanel({
     if (!shopName.trim()) {
       errors.shop_name = t("admin.validation.shopNameRequired");
     }
-    if (cooperationRoleId == null || !selectedCooperationRole) {
+    if (effectiveCooperationRoleId == null || !selectedCooperationRole) {
       errors.cooperation = t("admin.validation.cooperationRequired");
     }
     if (!mobile.trim()) {
@@ -255,7 +272,7 @@ export function AdminSupplierCreatePanel({
           mobile: normalizeIranMobile(mobile),
           secondary_phone: secondaryPhone.trim() || undefined,
           email: email.trim() || undefined,
-          cooperation_role_id: cooperationRoleId ?? undefined,
+          cooperation_role_id: effectiveCooperationRoleId ?? undefined,
           province: location.provinceName.trim(),
           city: location.cityName.trim(),
           postal_code: postalCode.trim() || undefined,
@@ -273,7 +290,7 @@ export function AdminSupplierCreatePanel({
           mobile: normalizeIranMobile(mobile),
           secondary_phone: secondaryPhone.trim() || undefined,
           email: email.trim(),
-          cooperation_role_id: cooperationRoleId!,
+          cooperation_role_id: effectiveCooperationRoleId!,
           cooperation_role_label: selectedCooperationRole!.name,
           province: location.provinceName.trim(),
           city: location.cityName.trim(),
@@ -351,7 +368,7 @@ export function AdminSupplierCreatePanel({
     >
       <div className="flex shrink-0 items-center justify-between gap-3">
         <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
-          {isEditing ? t("admin.editSupplierTitle") : t("admin.createSupplierTitle")}
+          {title ?? (isEditing ? t("admin.editSupplierTitle") : t("admin.createSupplierTitle"))}
         </h1>
         <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
           <AdminBackIcon />
@@ -443,7 +460,7 @@ export function AdminSupplierCreatePanel({
                 label={t("admin.cooperationField")}
                 options={cooperationRoleOptions}
                 value={selectedCooperationRole?.name ?? ""}
-                selectedId={cooperationRoleId}
+                selectedId={effectiveCooperationRoleId}
                 error={fieldErrors.cooperation}
                 inlineError
                 onErrorDismiss={() => clearFieldError("cooperation")}
@@ -608,7 +625,7 @@ export function AdminSupplierCreatePanel({
               ) : isEditing ? (
                 t("common.save")
               ) : (
-                t("admin.addSupplier")
+                (submitLabel ?? t("admin.addSupplier"))
               )}
             </button>
           </div>

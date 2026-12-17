@@ -1631,7 +1631,8 @@
     "userEditTitle": "Edit user",
     "orderSubTabAdjustment": "Order adjustment",
     "orderSubTabRefund": "Full or partial refund",
-    "documentNotUploaded": "No document uploaded"
+    "documentNotUploaded": "No document uploaded",
+    "posMethodCheque": "Cheque"
   },
   "dashboard": {
     "title": {

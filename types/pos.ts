@@ -41,7 +41,8 @@ export type PosPaymentMethod =
   | "cod"
   | "cash"
   | "pos"
-  | "credit";
+  | "credit"
+  | "cheque";
 
 export interface PosPaymentInput {
   method: PosPaymentMethod;
