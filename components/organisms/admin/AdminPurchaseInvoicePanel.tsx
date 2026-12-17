@@ -581,7 +581,7 @@ export function AdminPurchaseInvoicePanel({
           {/* روش پرداخت + جمع‌بندی — همان چیدمان POS با تقسیم مساوی */}
           <div
             className={`grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
-              saleType === "credit" ? "md:grid-cols-[1.5fr_1fr]" : "md:grid-cols-2"
+              saleType === "credit" ? "md:grid-cols-[8fr_4fr]" : "md:grid-cols-[7fr_5fr]"
             }`}
           >
             <div className="max-lg:hidden">
