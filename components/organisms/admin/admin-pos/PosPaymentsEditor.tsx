@@ -71,21 +71,28 @@ export function PosPaymentsEditor({
   extraColumns,
 }: PosPaymentsEditorProps) {
   const effectiveShowReference = showPaymentReference && !hideReference;
-  // ستون‌های اضافی (مثلا بدهی قبلی و سررسید) با عرض ثابت ۸rem به گرید هر ردیف اضافه می‌شوند
-  const extraMd = (extraColumns ?? []).map(() => "8rem").join("_");
-  const extraSm = (extraColumns ?? []).map(() => "minmax(0,1fr)").join("_");
+  // ستون‌های اضافی (مثلا بدهی قبلی و سررسید) با عرض ثابت ۸rem به گرید هر ردیف اضافه می‌شوند.
+  // کلاس‌ها رشته ثابت‌اند چون Tailwind کلاس ساخته‌شده در زمان اجرا را نمی‌بیند.
+  const extraCount = extraColumns?.length ?? 0;
+  const rowGridClass = effectiveShowReference
+    ? extraCount === 0
+      ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
+      : extraCount === 1
+        ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px_8rem]"
+        : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)_minmax(0,1fr)] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px_8rem_8rem]"
+    : extraCount === 0
+      ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
+      : extraCount === 1
+        ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_34px_8rem]"
+        : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)_minmax(0,1fr)] md:grid-cols-[8rem_8rem_34px_8rem_8rem]";
     return (
     <div className="min-w-0 md:pe-4">
       <div
-        className={`mb-1 grid items-end gap-1.5 ${
-          isEditing
+        className={`mb-1 grid items-end gap-1.5 ${isEditing
             ? hasCardToCardPayment
               ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[9rem_8rem_minmax(0,0.9fr)_minmax(0,1.3fr)_34px]"
               : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-            : effectiveShowReference
-              ? `grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px${extraMd ? `_${extraMd}` : ""}]`
-              : `grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px${extraSm ? `_${extraSm}` : ""}] md:grid-cols-[8rem_8rem_34px${extraMd ? `_${extraMd}` : ""}]`
-        }`}
+            : rowGridClass}`}
       >
         <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
           روش پرداخت
@@ -126,15 +133,9 @@ export function PosPaymentsEditor({
         {paymentRows.map((row, idx) => (
           <div
             key={idx}
-            className={`grid items-center gap-1.5 ${
-              isEditing
-                ? hasCardToCardPayment
-                  ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[9rem_8rem_minmax(0,0.9fr)_minmax(0,1.3fr)_34px]"
-                  : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-                : effectiveShowReference
-                ? `grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px${extraSm ? `_${extraSm}` : ""}] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px${extraMd ? `_${extraMd}` : ""}]`
-                : `grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px${extraSm ? `_${extraSm}` : ""}] md:grid-cols-[8rem_8rem_34px${extraMd ? `_${extraMd}` : ""}]`
-            }`}
+            className={`grid items-center gap-1.5 ${isEditing
+                ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
+                : rowGridClass}`}
           >
             <div className="min-w-0">
               {isEditing ? (
