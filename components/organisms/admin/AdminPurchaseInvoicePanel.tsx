@@ -12,7 +12,7 @@ import { AdminProductCreatePanel } from "@/components/organisms/admin/AdminProdu
 import { AdminSupplierCreatePanel } from "@/components/organisms/admin/AdminSupplierCreatePanel";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
-import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { fetchPosProduct, fetchPosProducts, usePosProductSearch } from "@/hooks/queries/use-pos";
 import { queryKeys } from "@/lib/query/keys";
@@ -40,6 +40,9 @@ type SupplierOption = {
 };
 
 type SaleType = "cash" | "credit";
+
+/** پرشدن داخل قاب پنل والد (AdminPurchaseOrdersPanel) بدون قاب تکراری */
+const PANEL_FILL_CLASS = "flex min-h-0 w-full min-w-0 flex-col gap-2";
 
 /** روش‌های پرداخت فاکتور خرید به تفکیک نقدی/اعتباری */
 const PURCHASE_METHODS: Record<SaleType, { value: PosPaymentMethod; labelKey: string }[]> = {
@@ -315,7 +318,7 @@ export function AdminPurchaseInvoicePanel({
   // ── فرم ثبت محصول (وقتی بارکد اسکن‌شده در محصولات نبود) ──
   if (productFormOpen) {
     return (
-      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+      <div className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
         <AdminProductCreatePanel onBack={() => setProductFormOpen(false)} />
       </div>
     );
@@ -324,7 +327,7 @@ export function AdminPurchaseInvoicePanel({
   // ── فرم ثبت طرف حساب (همکار) با نقش پیش‌فرض تامین‌کننده ──
   if (partyFormOpen) {
     return (
-      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+      <div className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
         <AdminSupplierCreatePanel
           title="ثبت طرف حساب"
           submitLabel="ثبت اطلاعات طرف حساب"
@@ -337,7 +340,7 @@ export function AdminPurchaseInvoicePanel({
   }
 
   return (
-    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
+    <div className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: نوع خرید + طرف حساب + تماس + کد ملی + کد اقتصادی ── */}
       <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_0.8fr_0.7fr_0.8fr]">
         <div className="col-span-full flex flex-col gap-1.5 max-lg:col-span-full lg:col-span-1">
@@ -551,8 +554,8 @@ export function AdminPurchaseInvoicePanel({
           />
         </div>
 
-        {/* ── سبد ── */}
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        {/* ── سبد + پرداخت + جمع‌بندی: یک کارت با بوردر مثل POS ── */}
+        <div className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10">
           <div className="relative flex min-h-[8rem] flex-1 flex-col lg:min-h-0">
             {cart.length === 0 && (
               <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4 pt-[41px]">
