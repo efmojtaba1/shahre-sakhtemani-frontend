@@ -1291,7 +1291,7 @@
     "purchaseListColStock": "المخزون",
     "purchaseListColReorder": "نقطة إعادة الطلب",
     "purchaseListColShortage": "النقص",
-    "purchaseListColPrice": "سعر الشراء ({unit})",
+    "purchaseListColPrice": "سعر الشراء",
     "purchaseListPrintTitle": "قائمة شراء المنتجات",
     "purchaseListPrintAt": "تاريخ الطباعة: {date}",
     "printPurchaseList": "طباعة قائمة الشراء",

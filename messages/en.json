@@ -1409,7 +1409,7 @@
     "purchaseListColStock": "Stock",
     "purchaseListColReorder": "Reorder point",
     "purchaseListColShortage": "Shortage",
-    "purchaseListColPrice": "Purchase price ({unit})",
+    "purchaseListColPrice": "Purchase price",
     "purchaseListPrintTitle": "Product purchase list",
     "purchaseListPrintAt": "Printed on: {date}",
     "printPurchaseList": "Print purchase list",

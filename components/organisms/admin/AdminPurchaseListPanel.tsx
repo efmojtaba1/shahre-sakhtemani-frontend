@@ -55,7 +55,7 @@ function itemLabel(item: PurchaseListItem, locale?: LocaleCode): string {
 export function AdminPurchaseListPanel() {
   const { t, locale } = useLocale();
   const isMobileView = useIsMobileView();
-  const { formatMoney, unitLabel } = useCurrency();
+  const { formatMoneyNoUnit } = useCurrency();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const { data: items = [], isLoading, isError, refetch } = useAdminPurchaseList();
@@ -95,7 +95,7 @@ export function AdminPurchaseListPanel() {
       },
       {
         key: "sku",
-        header: t("admin.purchaseListColSku"),
+        header: <span className="block text-center">{t("admin.purchaseListColSku")}</span>,
         render: (row) => (
           <span
             dir="ltr"
@@ -146,18 +146,18 @@ export function AdminPurchaseListPanel() {
       },
       {
         key: "price",
-        header: t("admin.purchaseListColPrice", { unit: unitLabel }),
+        header: t("admin.purchaseListColPrice"),
         align: "end",
         render: (row) => (
           <span dir="ltr" className="text-sm text-zinc-600 dark:text-gray-300">
-            {formatMoney(row.price)}
+            {formatMoneyNoUnit(row.price)}
           </span>
         ),
         className:
           "max-lg:hidden lg:w-[14%] lg:min-w-0 lg:whitespace-nowrap",
       },
     ];
-  }, [t, formatMoney, unitLabel, locale]);
+  }, [t, formatMoneyNoUnit, locale]);
 
   const exportColumns = useMemo((): ExportColumn[] => {
     return [
@@ -190,11 +190,11 @@ export function AdminPurchaseListPanel() {
         align: "center",
       },
       {
-        header: t("admin.purchaseListColPrice", { unit: unitLabel }),
-        value: (r) => formatMoney(r.price),
+        header: t("admin.purchaseListColPrice"),
+        value: (r) => formatMoneyNoUnit(r.price),
       },
     ];
-  }, [t, formatMoney, unitLabel, locale]);
+  }, [t, formatMoneyNoUnit, locale]);
 
   const printLabels = useMemo(
     () => ({

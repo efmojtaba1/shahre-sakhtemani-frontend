@@ -1409,7 +1409,7 @@
     "purchaseListColStock": "موجودی",
     "purchaseListColReorder": "نقطه سفارش",
     "purchaseListColShortage": "کمبود",
-    "purchaseListColPrice": "قیمت خرید ({unit})",
+    "purchaseListColPrice": "قیمت خرید",
     "purchaseListPrintTitle": "لیست خرید محصولات",
     "purchaseListPrintAt": "تاریخ چاپ: {date}",
     "printPurchaseList": "چاپ لیست خرید",
