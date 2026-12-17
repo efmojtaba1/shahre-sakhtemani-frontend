@@ -3,7 +3,6 @@
 import { AdminPurchaseInvoicePanel } from "@/components/organisms/admin/AdminPurchaseInvoicePanel";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
-import Link from "next/link";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { Button } from "@/components/atoms/Button";
@@ -11,23 +10,13 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_FINANCE_UI_CLASS, ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import {
-  useCreatePurchaseOrder,
   usePurchaseOrderAction,
   usePurchaseOrderPayment,
   usePurchaseOrders,
-  useSupplierPurchaseBalance,
-  useWarehouses,
 } from "@/hooks/queries/use-admin-finance";
-import { useAdminSuppliers, useQuickCreateSupplier } from "@/hooks/queries/use-admin-suppliers";
-import { useAdminProduct } from "@/hooks/queries/use-admin-products";
-import {
-  VariationItemPicker,
-  type PickedItem,
-} from "@/components/organisms/admin/VariationItemPicker";
 import type { PurchaseOrderRow } from "@/types/admin-accounting";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
-import { Icon } from "@/components/atoms/Icon";
-import { formatAmountInputValue, formatIntegerDigits } from "@/lib/i18n/format";
+import { formatAmountInputValue } from "@/lib/i18n/format";
 import { applyNumericDigitDisplay, parseUnitPrice } from "@/components/organisms/admin/admin-pos/pos-format";
 
 const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
@@ -74,45 +63,27 @@ function MoneyInput({
 }
 
 /**
- * پنل سفارشات خرید — فاز ۳: تأیید، رسید انبار و ابطال
+ * پنل فاکتورهای خرید: لیست فاکتورها با تأیید/رسید/ابطال/پرداخت،
+ * و فرم ثبت فاکتور خرید (بر مبنای اجزای فرم فروش حضوری).
  *
  * `initialProductId` از لینک پنل محصولات (`/admin/purchase-orders?product=ID`)
- * می‌آید و سبد اقلام را با تنوع‌های همان محصول از قبل پر می‌کند.
+ * می‌آید و فرم را با همان محصول باز می‌کند.
  */
 export function AdminPurchaseOrdersPanel({
   initialProductId,
 }: {
   initialProductId?: number;
 } = {}) {
-  const { formatDateTime, locale } = useLocale();
+  const { formatDateTime } = useLocale();
   const { formatMoney } = useCurrency();
   const { data: rows = [], isLoading } = usePurchaseOrders();
   const action = usePurchaseOrderAction();
   const payment = usePurchaseOrderPayment();
-  const create = useCreatePurchaseOrder();
-  const { data: suppliers = [] } = useAdminSuppliers();
   const [error, setError] = useState("");
 
-  // فرم ایجاد سفارش خرید
+  // باز بودن فرم ثبت فاکتور
   const [formOpen, setFormOpen] = useState(Boolean(initialProductId));
-  const [supplierId, setSupplierId] = useState("");
-  const [picked, setPicked] = useState<PickedItem[]>([]);
-  // سربرگ فاکتور
-  const [invoiceType, setInvoiceType] = useState<"cash" | "credit">("cash");
-  const [invoiceNumber, setInvoiceNumber] = useState("");
-  const [invoiceDate, setInvoiceDate] = useState("");
-  // انبار مقصد و اطلاعات حمل
-  const [warehouseId, setWarehouseId] = useState("");
-  const [waybillNumber, setWaybillNumber] = useState("");
-  const [vehiclePlate, setVehiclePlate] = useState("");
-  const [dueAt, setDueAt] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"cash" | "pos" | "card_to_card" | "online">("cash");
-  // مبالغ پایین سند
-  const [discount, setDiscount] = useState(0);
-  const [shipping, setShipping] = useState(0);
-  const [tax, setTax] = useState(0);
-  const [paid, setPaid] = useState(0);
-  const [invoicesOpen, setInvoicesOpen] = useState(false);
+
   // مودال پرداخت بدهی فاکتور
   const [payFor, setPayFor] = useState<PurchaseOrderRow | null>(null);
   const [payAmount, setPayAmount] = useState(0);
@@ -120,194 +91,10 @@ export function AdminPurchaseOrdersPanel({
   const [payReference, setPayReference] = useState("");
   const [payDate, setPayDate] = useState("");
   const [payError, setPayError] = useState("");
-  // طرف حساب: جستجو، ثبت سریع و فیلدهای هویتی (مثل فرم فروش حضوری)
-  const [partyQuery, setPartyQuery] = useState("");
-  const [partyOpen, setPartyOpen] = useState(false);
-  const [partyNational, setPartyNational] = useState("");
-  const [partyPhone, setPartyPhone] = useState("");
-  const [partyEconomic, setPartyEconomic] = useState("");
-  const [quickOpen, setQuickOpen] = useState(false);
-  const [quickError, setQuickError] = useState("");
-  const quickCreate = useQuickCreateSupplier();
-
-  // prefill سبد از محصول انتخاب‌شده در پنل محصولات
-  const { data: prefillProduct } = useAdminProduct(
-    initialProductId ? String(initialProductId) : ""
-  );
-  const [prefillApplied, setPrefillApplied] = useState(false);
-  if (!prefillApplied && prefillProduct) {
-    setPrefillApplied(true);
-    const rows: PickedItem[] = (
-      (prefillProduct.variations ?? []) as Array<Record<string, unknown>>
-    )
-      .slice(0, 30)
-      .map((v) => {
-        const attrs = Array.isArray(v.attributes)
-          ? (v.attributes as Array<{ value?: string | null }>)
-              .map((a) => a.value)
-              .filter(Boolean)
-              .join(" / ")
-          : "";
-        return {
-          product_variation_id: Number(v.id),
-          label: `${prefillProduct.name}${attrs ? ` — ${attrs}` : ""}`,
-          quantity: 1,
-          unit_price: Number(v.final_price ?? v.price ?? 0) || 0,
-        };
-      })
-      .filter((r) => Number.isInteger(r.product_variation_id) && r.product_variation_id > 0);
-    if (rows.length && picked.length === 0) setPicked(rows);
-  }
-
-  const subtotal = picked.reduce((sum, i) => sum + i.quantity * i.unit_price, 0);
-  const total = Math.max(0, subtotal - discount + shipping + tax);
-  const paidClamped = Math.min(paid, total);
-  const remaining = total - paidClamped;
-  const selectedSupplier = suppliers.find(
-    (sup: { id: number }) => String(sup.id) === supplierId
-  ) as
-    | {
-        id: number;
-        mobile?: string;
-        business_phone?: string;
-        shop_name?: string;
-        full_name?: string;
-        national_id?: string;
-        economic_code?: string;
-      }
-    | undefined;
-
-  /** انتخاب طرف حساب و پر کردن فیلدهای هویتی */
-  const pickSupplier = (sup: NonNullable<typeof selectedSupplier>) => {
-    setSupplierId(String(sup.id));
-    setPartyQuery(sup.shop_name ?? sup.full_name ?? `#${sup.id}`);
-    setPartyNational(sup.national_id ?? "");
-    setPartyPhone(sup.mobile ?? sup.business_phone ?? "");
-    setPartyEconomic(sup.economic_code ?? "");
-    setPartyOpen(false);
-    setQuickOpen(false);
-  };
-
-  const partySearch = partyQuery.trim();
-  const filteredSuppliers = (
-    suppliers as Array<{
-      id: number;
-      shop_name?: string;
-      full_name?: string;
-      mobile?: string;
-      business_phone?: string;
-      national_id?: string;
-      economic_code?: string;
-    }>
-  )
-    .filter((sup) => {
-      if (!partySearch) return true;
-      const label = `${sup.shop_name ?? ""} ${sup.full_name ?? ""}`;
-      return label.includes(partySearch) || (sup.mobile ?? "").includes(partySearch);
-    })
-    .slice(0, 8);
-
-  const submitQuickCreate = () => {
-    setQuickError("");
-    if (!partyQuery.trim()) {
-      setQuickError("نام طرف حساب را وارد کنید.");
-      return;
-    }
-    if (!/^09\d{9}$/.test(partyPhone.trim())) {
-      setQuickError("شماره تماس باید با ۰۹ شروع شود و ۱۱ رقم باشد.");
-      return;
-    }
-    quickCreate.mutate(
-      {
-        full_name: partyQuery.trim(),
-        mobile: partyPhone.trim(),
-        national_id: partyNational.trim() || undefined,
-        economic_code: partyEconomic.trim() || undefined,
-      },
-      {
-        onSuccess: (sup) => pickSupplier(sup as NonNullable<typeof selectedSupplier>),
-        onError: (e: Error) => setQuickError(e.message),
-      }
-    );
-  };
-
-  const { data: supplierBalance } = useSupplierPurchaseBalance(supplierId);
-  const { data: warehouses = [] } = useWarehouses(supplierId || undefined);
 
   /** جمع پرداخت‌های یک فاکتور (مبلغ اولیه + پرداخت‌های بعدی) */
   const paidOf = (r: PurchaseOrderRow) =>
     (r.paid_amount ?? 0) + (r.payments ?? []).reduce((sum, p) => sum + p.amount, 0);
-
-  // فاکتورهای ثبت‌شده امروز
-  const today = new Date().toDateString();
-  const todayRows = rows.filter(
-    (r: PurchaseOrderRow) => r.created_at && new Date(r.created_at).toDateString() === today
-  );
-
-  const resetForm = () => {
-    setPicked([]);
-    setSupplierId("");
-    setInvoiceNumber("");
-    setInvoiceDate("");
-    setDueAt("");
-    setDiscount(0);
-    setShipping(0);
-    setTax(0);
-    setPaid(0);
-    setInvoiceType("cash");
-    setPaymentMethod("cash");
-    setPartyQuery("");
-    setPartyNational("");
-    setPartyPhone("");
-    setPartyEconomic("");
-    setQuickOpen(false);
-    setWarehouseId("");
-    setWaybillNumber("");
-    setVehiclePlate("");
-  };
-
-  const submitCreate = () => {
-    setError("");
-    const sid = Number(supplierId);
-    if (!Number.isInteger(sid) || sid < 1) {
-      setError("طرف حساب (تأمین‌کننده) را انتخاب کنید.");
-      return;
-    }
-    if (picked.length === 0 || picked.some((i) => i.unit_price <= 0)) {
-      setError("حداقل یک قلم با بهای واحد مثبت لازم است.");
-      return;
-    }
-    create.mutate(
-      {
-        supplier_id: sid,
-        receive_now: true,
-        payment_type: invoiceType,
-        payment_method: paidClamped > 0 ? paymentMethod : undefined,
-        paid_amount: paidClamped,
-        discount_amount: discount,
-        shipping_amount: shipping,
-        tax_amount: tax,
-        invoice_number: invoiceNumber.trim() || undefined,
-        invoice_date: invoiceDate || undefined,
-        warehouse_id: warehouseId ? Number(warehouseId) : undefined,
-        waybill_number: waybillNumber.trim() || undefined,
-        vehicle_plate: vehiclePlate.trim() || undefined,
-        due_at: invoiceType === "credit" ? dueAt || undefined : undefined,
-        items: picked.map((i) => ({
-          product_variation_id: i.product_variation_id,
-          quantity: i.quantity,
-          unit_cost: i.unit_price,
-        })),
-      },
-      {
-        onSuccess: () => {
-          resetForm();
-          setFormOpen(false);
-        },
-        onError: (e: Error) => setError(e.message),
-      }
-    );
-  };
 
   const submitPayment = () => {
     if (!payFor) return;
@@ -394,8 +181,7 @@ export function AdminPurchaseOrdersPanel({
       render: (r: PurchaseOrderRow) => {
         const remaining = Math.max(0, r.total_amount - paidOf(r));
         const canPay =
-          remaining > 0 &&
-          (r.status === "received" || r.status === "partial");
+          remaining > 0 && (r.status === "received" || r.status === "partial");
         if (r.status === "cancelled" || (r.status === "received" && !canPay)) {
           return "—";
         }
@@ -454,7 +240,21 @@ export function AdminPurchaseOrdersPanel({
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
       {formOpen ? (
-        <AdminPurchaseInvoicePanel initialProductId={initialProductId} />
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+              فاکتور خرید جدید
+            </h2>
+            <Button
+              variant="ghost"
+              className="!py-1.5 !px-3 !text-xs"
+              onClick={() => setFormOpen(false)}
+            >
+              بازگشت به لیست
+            </Button>
+          </div>
+          <AdminPurchaseInvoicePanel initialProductId={initialProductId} />
+        </div>
       ) : (
         <>
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
@@ -572,62 +372,6 @@ export function AdminPurchaseOrdersPanel({
               >
                 انصراف
               </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* فاکتورهای خرید ثبت‌شده امروز */}
-      {invoicesOpen && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]">
-          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-3xl bg-white shadow-2xl dark:bg-zinc-900">
-            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/10">
-              <h3 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
-                فاکتورهای خرید امروز
-              </h3>
-              <button
-                type="button"
-                onClick={() => setInvoicesOpen(false)}
-                className="text-gray-400 transition hover:text-gray-600 dark:hover:text-gray-200"
-                aria-label="بستن"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto px-5 py-4">
-              {todayRows.length === 0 ? (
-                <p className="py-8 text-center text-sm text-gray-400">
-                  امروز فاکتور خریدی ثبت نشده است.
-                </p>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  {todayRows.map((r: PurchaseOrderRow) => {
-                    const state = STATUS_LABELS[r.status] ?? { label: r.status, cls: "" };
-                    return (
-                      <div
-                        key={r.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 px-4 py-3 dark:border-white/10"
-                      >
-                        <div className="min-w-0">
-                          <span className="block truncate text-sm font-dana-medium text-zinc-700 dark:text-white">
-                            <span dir="ltr">{r.purchase_number}</span>
-                            {r.invoice_number ? ` · ${r.invoice_number}` : ""}
-                          </span>
-                          <span className="block text-xs text-gray-400">
-                            {r.supplier?.name ?? `#${r.supplier_id}`}
-                          </span>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span className={`text-xs font-dana-medium ${state.cls}`}>{state.label}</span>
-                          <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
-                            {formatMoney(r.total_amount)}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
             </div>
           </div>
         </div>
