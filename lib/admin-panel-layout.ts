@@ -12,6 +12,10 @@ export const ADMIN_SIDEBAR_MATCH_STACK_CLASS =
 export const ADMIN_MOBILE_FIXED_VIEW_CLASS =
   "max-md:h-[calc(100dvh-6.5rem)] md:max-lg:h-[calc(100dvh-8.5rem)] max-lg:overflow-hidden";
 
+/** همان چیدمان و ارتفاع سایدبار اما بدون کارت (بوردر، پس‌زمینه، پدینگ) — برای فرم‌های تمام‌عرض تو‌در‌تو */
+export const ADMIN_SIDEBAR_MATCH_BARE_STACK_CLASS =
+  "flex min-h-0 w-full min-w-0 flex-col gap-2 max-lg:min-h-0 lg:sticky lg:top-4 lg:h-[var(--dashboard-sidebar-collapsed-height)] lg:max-h-[var(--dashboard-sidebar-collapsed-height)]";
+
 /** پوشش فرم جزئیات/ایجاد — همان sticky و ارتفاع سایدبار */
 export const ADMIN_PANEL_FADE_OVERLAY_CLASS = `admin-panel-fade-in relative z-10 ${ADMIN_SIDEBAR_MATCH_STACK_CLASS}`;
 

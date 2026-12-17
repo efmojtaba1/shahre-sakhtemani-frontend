@@ -75,11 +75,14 @@ const SETTLED_METHODS = new Set<PosPaymentMethod>(["cash", "pos", "card_to_card"
 export function AdminPurchaseInvoicePanel({
   initialProductId,
   onCancel,
+  onProductFormOpenChange,
 }: {
   /** ورود از پنل محصولات با ?product=ID */
   initialProductId?: number;
   /** دکمه لغو: بازگشت به لیست فاکتورهای خرید */
   onCancel?: () => void;
+  /** باز شدن/بستن فرم ثبت محصول داخلی — والد کارت بیرونی را کنار می‌گذارد */
+  onProductFormOpenChange?: (open: boolean) => void;
 }) {
   const { t, locale, formatDateTime } = useLocale();
   const { formatMoney, formatMoneyNoUnit, unitLabel } = useCurrency();
@@ -488,6 +491,11 @@ export function AdminPurchaseInvoicePanel({
     };
   }, [searchResults.length, productSearch.isFetching, search]);
 
+  // به والد بگو فرم محصول باز است تا کارت/بوردر بیرونی حذف شود
+  useEffect(() => {
+    onProductFormOpenChange?.(productFormOpen);
+  }, [productFormOpen, onProductFormOpenChange]);
+
   // ── فرم ثبت محصول (وقتی بارکد اسکن‌شده در محصولات نبود) ──
   if (productFormOpen) {
     return (
@@ -757,7 +765,7 @@ export function AdminPurchaseInvoicePanel({
             title="ثبت محصول جدید"
             aria-label="ثبت محصول جدید"
             onClick={() => setProductFormOpen(true)}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gray-100 pb-0.5 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gray-100 p-0 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -769,7 +777,7 @@ export function AdminPurchaseInvoicePanel({
               strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="h-6 w-6 shrink-0"
+              className="h-7 w-7 shrink-0"
               aria-hidden="true"
             >
               <path d="M12 22V12" />
@@ -887,7 +895,7 @@ export function AdminPurchaseInvoicePanel({
                 }
               />
             </div>
-            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-4 md:pt-0">
+            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:px-4 md:pt-0">
               <span className="mb-1 block whitespace-nowrap text-center text-sm font-dana-medium text-zinc-700 dark:text-white">
                 بدهی قبلی ( تومان )
               </span>

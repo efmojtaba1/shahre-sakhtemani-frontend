@@ -8,7 +8,12 @@ import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { Button } from "@/components/atoms/Button";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
-import { ADMIN_FINANCE_UI_CLASS, ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import {
+  ADMIN_FINANCE_UI_CLASS,
+  ADMIN_MOBILE_FIXED_VIEW_CLASS,
+  ADMIN_SIDEBAR_MATCH_BARE_STACK_CLASS,
+  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+} from "@/lib/admin-panel-layout";
 import {
   usePurchaseOrderAction,
   usePurchaseOrderPayment,
@@ -83,6 +88,7 @@ export function AdminPurchaseOrdersPanel({
 
   // باز بودن فرم ثبت فاکتور
   const [formOpen, setFormOpen] = useState(Boolean(initialProductId));
+  const [productFormFullBleed, setProductFormFullBleed] = useState(false);
 
   // مودال پرداخت بدهی فاکتور
   const [payFor, setPayFor] = useState<PurchaseOrderRow | null>(null);
@@ -238,11 +244,21 @@ export function AdminPurchaseOrdersPanel({
   ];
 
   return (
-    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
+    <div
+      className={`${
+        productFormFullBleed
+          ? ADMIN_SIDEBAR_MATCH_BARE_STACK_CLASS
+          : ADMIN_SIDEBAR_MATCH_STACK_CLASS
+      } ${ADMIN_MOBILE_FIXED_VIEW_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}
+    >
       {formOpen ? (
         <AdminPurchaseInvoicePanel
           initialProductId={initialProductId}
-          onCancel={() => setFormOpen(false)}
+          onCancel={() => {
+            setFormOpen(false);
+            setProductFormFullBleed(false);
+          }}
+          onProductFormOpenChange={setProductFormFullBleed}
         />
       ) : (
         <>

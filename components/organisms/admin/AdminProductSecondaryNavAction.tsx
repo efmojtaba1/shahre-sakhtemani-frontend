@@ -14,6 +14,7 @@ export function AdminProductSecondaryNavAction({
   mapPickerOpen,
   onCloseMapPicker,
   backLabelKey = "common.back",
+  onBack,
   productStatus,
   onTogglePublish,
   togglePending,
@@ -24,6 +25,8 @@ export function AdminProductSecondaryNavAction({
   mapPickerOpen: boolean;
   onCloseMapPicker: () => void;
   backLabelKey?: string;
+  /** اگر داده شود، دکمه بازگشت به‌جای لینک لیست محصولات این تابع را صدا می‌زند */
+  onBack?: () => void;
   productStatus?: "active" | "pending" | "inactive" | "out_of_stock";
   onTogglePublish?: () => void;
   togglePending?: boolean;
@@ -99,12 +102,21 @@ export function AdminProductSecondaryNavAction({
           </>
         )}
       </button>
-      <Link href="/admin/products" className={ADMIN_SECONDARY_ACTION_CLASS}>
-        <span className="max-lg:hidden">
-          <AdminBackIcon />
-        </span>
-        <span>{t(backLabelKey)}</span>
-      </Link>
+      {onBack ? (
+        <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
+          <span className="max-lg:hidden">
+            <AdminBackIcon />
+          </span>
+          <span>{t(backLabelKey)}</span>
+        </button>
+      ) : (
+        <Link href="/admin/products" className={ADMIN_SECONDARY_ACTION_CLASS}>
+          <span className="max-lg:hidden">
+            <AdminBackIcon />
+          </span>
+          <span>{t(backLabelKey)}</span>
+        </Link>
+      )}
     </div>
   );
 }
