@@ -150,34 +150,34 @@ export function PosSummaryInner({
 }: PosSummaryInnerProps) {
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <div className="flex justify-between text-gray-500 dark:text-gray-300">
-        <span>جمع کل</span>
-        <span>{formatMoney(cartTotals.subtotal)}</span>
+      <div className="flex items-baseline justify-between gap-2 text-gray-500 dark:text-gray-300">
+        <span className="min-w-0 truncate">جمع کل</span>
+        <span className="shrink-0 tabular-nums">{formatMoney(cartTotals.subtotal)}</span>
       </div>
       {cartTotals.discount > 0 && (
-        <div className="flex justify-between text-red-500">
-          <span>{t("admin.posDiscountTotal")}</span>
-          <span>{formatMoney(cartTotals.discount)}</span>
+        <div className="flex items-baseline justify-between gap-2 text-red-500">
+          <span className="min-w-0 truncate">{t("admin.posDiscountTotal")}</span>
+          <span className="shrink-0 tabular-nums">{formatMoney(cartTotals.discount)}</span>
         </div>
       )}
       {/* مالیات همیشه نمایش داده می‌شود — حتی با نرخ صفر */}
-      <div className="flex justify-between text-gray-500 dark:text-gray-300">
-        <span>
+      <div className="flex items-baseline justify-between gap-2 text-gray-500 dark:text-gray-300">
+        <span className="min-w-0 truncate">
           {t("admin.posTax")} ({formatAmountDigits(cartTotals.taxRate, locale)}%)
         </span>
-        <span>{formatMoney(cartTotals.tax)}</span>
+        <span className="shrink-0 tabular-nums">{formatMoney(cartTotals.tax)}</span>
       </div>
       {isEditing && originalPaid > 0 && (
-        <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-          <span>{t("admin.posPaid")}</span>
-          <span>{formatMoney(originalPaid)}</span>
+        <div className="flex items-baseline justify-between gap-2 text-emerald-600 dark:text-emerald-400">
+          <span className="min-w-0 truncate">{t("admin.posPaid")}</span>
+          <span className="shrink-0 tabular-nums">{formatMoney(originalPaid)}</span>
         </div>
       )}
       {/* باقیمانده فقط وقتی نمایش داده می‌شود که واقعاً مانده داشته باشد —
           فاکتور تسویه‌شده در حال ویرایش ردیف صفر نشان نمی‌دهد (پرداخت به مشتری جدا و همیشه نمایش) */}
       {(!isEditing || isPayoutMode || paymentTarget > 0) && (
         <div
-          className={`flex justify-between border-t border-gray-100 pt-1 font-dana-demibold dark:border-white/10 ${
+          className={`flex items-baseline justify-between gap-2 border-t border-gray-100 pt-1 font-dana-demibold tabular-nums dark:border-white/10 ${
             isPayoutMode
               ? "text-red-500 dark:text-red-400"
               : isEditing && paymentTarget > 0

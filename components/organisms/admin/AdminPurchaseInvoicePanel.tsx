@@ -652,8 +652,8 @@ export function AdminPurchaseInvoicePanel({
           {/* روش پرداخت + جمع‌بندی — همان چیدمان POS با تقسیم مساوی */}
           <div
             ref={paymentSummaryRef}
-            className={`grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
-              saleType === "credit" ? "md:grid-cols-[8.5fr_3.5fr]" : "md:grid-cols-[8fr_4fr]"
+            className={`grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
+              saleType === "credit" ? "md:grid-cols-[7.3fr_1.7fr_3fr]" : "md:grid-cols-[7fr_1.7fr_3.3fr]"
             }`}
           >
             <div className="min-w-0">
@@ -718,35 +718,26 @@ export function AdminPurchaseInvoicePanel({
                         },
                       ]
                 }
-                trailingColumns={[
-                  {
-                    header: "بدهی قبلی ( تومان )",
-                    separator: true,
-                    cell: (
-                      <Input
-                        id="purchase-party-balance"
-                        label="بدهی قبلی"
-                        hideLabel
-                        dir="ltr"
-                        readOnly
-                        contentCenter
-                        inputClassName="h-[34px] py-1.5 text-lg max-lg:h-[42px] max-lg:text-lg"
-                        value={
-                          partyId === null
-                            ? ""
-                            : balanceQuery.isLoading
-                              ? "…"
-                              : formatMoney(partyBalance)
-                        }
-                        className={
-                          partyId !== null && partyBalance > 0
-                            ? "!text-amber-600 dark:!text-amber-400"
-                            : ""
-                        }
-                      />
-                    ),
-                  },
-                ]}
+              />
+            </div>
+            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-4 md:pt-0">
+              <span className="mb-1 block whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white">
+                بدهی قبلی ( تومان )
+              </span>
+              <Input
+                id="purchase-party-balance"
+                label="بدهی قبلی"
+                hideLabel
+                dir="ltr"
+                readOnly
+                contentCenter
+                inputClassName="h-[34px] py-1.5 text-lg max-lg:h-[42px] max-lg:text-lg"
+                value={
+                  partyId === null ? "" : balanceQuery.isLoading ? "…" : formatMoney(partyBalance)
+                }
+                className={
+                  partyId !== null && partyBalance > 0 ? "!text-amber-600 dark:!text-amber-400" : ""
+                }
               />
             </div>
             <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-4 md:pt-0">
