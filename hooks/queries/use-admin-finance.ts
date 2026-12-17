@@ -823,6 +823,52 @@ export function useCreatePurchaseOrder() {
   });
 }
 
+export function usePurchaseOrderPayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: {
+      id: number;
+      amount: number;
+      method?: string;
+      reference?: string;
+      paid_at?: string;
+      note?: string;
+    }) => {
+      const res = await queryFetch<{ data: PurchaseOrderRow }>(
+        `/backend/admin/purchase-orders/${vars.id}/payments`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            amount: vars.amount,
+            method: vars.method,
+            reference: vars.reference,
+            paid_at: vars.paid_at,
+            note: vars.note,
+          }),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.purchaseOrders() });
+    },
+  });
+}
+
+export function useSupplierPurchaseBalance(supplierId: string) {
+  return useQuery({
+    queryKey: ["admin", "supplier", supplierId, "purchase-balance"],
+    enabled: !!supplierId,
+    queryFn: async () => {
+      const res = await queryFetch<{
+        data: { invoices: number; total_purchased: number; total_paid: number; balance: number };
+      }>(`/backend/admin/suppliers/${supplierId}/purchase-balance`);
+      return res.data;
+    },
+  });
+}
+
 export function useCreateBankAccount() {
   const qc = useQueryClient();
   return useMutation({

@@ -167,6 +167,17 @@ export interface PurchaseOrderRow {
   created_at: string;
   supplier?: { id: number; name?: string } | null;
   supplier_id: number;
+  /** پرداخت‌های بعدی فاکتور (چک/حواله/نقدی) */
+  payments?: PurchasePaymentRow[];
+}
+
+export interface PurchasePaymentRow {
+  id: number;
+  amount: number;
+  method: string;
+  reference: string | null;
+  paid_at: string | null;
+  note?: string | null;
 }
 
 // ─── بانک و تطبیق (فاز ۶) ───

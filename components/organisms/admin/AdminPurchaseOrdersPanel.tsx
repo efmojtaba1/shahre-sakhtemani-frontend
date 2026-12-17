@@ -12,7 +12,9 @@ import { ADMIN_FINANCE_UI_CLASS, ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MA
 import {
   useCreatePurchaseOrder,
   usePurchaseOrderAction,
+  usePurchaseOrderPayment,
   usePurchaseOrders,
+  useSupplierPurchaseBalance,
 } from "@/hooks/queries/use-admin-finance";
 import { useAdminSuppliers } from "@/hooks/queries/use-admin-suppliers";
 import { useAdminProduct } from "@/hooks/queries/use-admin-products";
@@ -83,6 +85,7 @@ export function AdminPurchaseOrdersPanel({
   const { formatMoney } = useCurrency();
   const { data: rows = [], isLoading } = usePurchaseOrders();
   const action = usePurchaseOrderAction();
+  const payment = usePurchaseOrderPayment();
   const create = useCreatePurchaseOrder();
   const { data: suppliers = [] } = useAdminSuppliers();
   const [error, setError] = useState("");
@@ -103,6 +106,13 @@ export function AdminPurchaseOrdersPanel({
   const [tax, setTax] = useState(0);
   const [paid, setPaid] = useState(0);
   const [invoicesOpen, setInvoicesOpen] = useState(false);
+  // مودال پرداخت بدهی فاکتور
+  const [payFor, setPayFor] = useState<PurchaseOrderRow | null>(null);
+  const [payAmount, setPayAmount] = useState(0);
+  const [payMethod, setPayMethod] = useState("cash");
+  const [payReference, setPayReference] = useState("");
+  const [payDate, setPayDate] = useState("");
+  const [payError, setPayError] = useState("");
 
   // prefill سبد از محصول انتخاب‌شده در پنل محصولات
   const { data: prefillProduct } = useAdminProduct(
@@ -140,6 +150,12 @@ export function AdminPurchaseOrdersPanel({
   const selectedSupplier = suppliers.find(
     (sup: { id: number }) => String(sup.id) === supplierId
   ) as { mobile?: string; business_phone?: string; shop_name?: string } | undefined;
+
+  const { data: supplierBalance } = useSupplierPurchaseBalance(supplierId);
+
+  /** جمع پرداخت‌های یک فاکتور (مبلغ اولیه + پرداخت‌های بعدی) */
+  const paidOf = (r: PurchaseOrderRow) =>
+    (r.paid_amount ?? 0) + (r.payments ?? []).reduce((sum, p) => sum + p.amount, 0);
 
   // فاکتورهای ثبت‌شده امروز
   const today = new Date().toDateString();
@@ -201,6 +217,28 @@ export function AdminPurchaseOrdersPanel({
     );
   };
 
+  const submitPayment = () => {
+    if (!payFor) return;
+    setPayError("");
+    if (payAmount < 1) {
+      setPayError("مبلغ پرداخت را وارد کنید.");
+      return;
+    }
+    payment.mutate(
+      {
+        id: payFor.id,
+        amount: payAmount,
+        method: payMethod,
+        reference: payReference.trim() || undefined,
+        paid_at: payDate || undefined,
+      },
+      {
+        onSuccess: () => setPayFor(null),
+        onError: (e: Error) => setPayError(e.message),
+      }
+    );
+  };
+
   const runAction = (id: number, act: "approve" | "receive" | "cancel") => {
     setError("");
     action.mutate(
@@ -234,6 +272,21 @@ export function AdminPurchaseOrdersPanel({
       render: (r: PurchaseOrderRow) => <span dir="ltr">{formatMoney(r.total_amount)}</span>,
     },
     {
+      key: "remaining",
+      header: "مانده",
+      render: (r: PurchaseOrderRow) => {
+        const remaining = Math.max(0, r.total_amount - paidOf(r));
+        return (
+          <span
+            dir="ltr"
+            className={remaining > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600"}
+          >
+            {formatMoney(remaining)}
+          </span>
+        );
+      },
+    },
+    {
       key: "ordered",
       header: "تاریخ سفارش",
       render: (r: PurchaseOrderRow) => (r.ordered_at ? formatDateTime(r.ordered_at) : "—"),
@@ -247,9 +300,31 @@ export function AdminPurchaseOrdersPanel({
       key: "actions",
       header: "عملیات",
       render: (r: PurchaseOrderRow) => {
-        if (r.status === "cancelled" || r.status === "received") return "—";
+        const remaining = Math.max(0, r.total_amount - paidOf(r));
+        const canPay =
+          remaining > 0 &&
+          (r.status === "received" || r.status === "partial");
+        if (r.status === "cancelled" || (r.status === "received" && !canPay)) {
+          return "—";
+        }
         return (
           <div className="flex flex-wrap gap-2">
+            {canPay && (
+              <Button
+                variant="ghost"
+                className="!py-1 !px-2 !text-xs"
+                onClick={() => {
+                  setPayFor(r);
+                  setPayAmount(remaining);
+                  setPayMethod("cash");
+                  setPayReference("");
+                  setPayDate("");
+                  setPayError("");
+                }}
+              >
+                پرداخت
+              </Button>
+            )}
             {r.status === "draft" && (
               <Button
                 className="!py-1 !px-2 !text-xs"
@@ -268,14 +343,16 @@ export function AdminPurchaseOrdersPanel({
                 رسید انبار
               </Button>
             )}
-            <Button
-              variant="ghost"
-              className="!py-1 !px-2 !text-xs !text-red-500"
-              disabled={action.isPending}
-              onClick={() => runAction(r.id, "cancel")}
-            >
-              ابطال
-            </Button>
+            {(r.status === "draft" || r.status === "approved") && (
+              <Button
+                variant="ghost"
+                className="!py-1 !px-2 !text-xs !text-red-500"
+                disabled={action.isPending}
+                onClick={() => runAction(r.id, "cancel")}
+              >
+                ابطال
+              </Button>
+            )}
           </div>
         );
       },
@@ -328,8 +405,19 @@ export function AdminPurchaseOrdersPanel({
                   تعریف طرف حساب
                 </Link>
               </div>
-              <span className="text-[11px] text-gray-400">
-                تلفن: {selectedSupplier?.mobile ?? selectedSupplier?.business_phone ?? "—"}
+              <span className="flex flex-wrap gap-x-3 text-[11px] text-gray-400">
+                <span>تلفن: {selectedSupplier?.mobile ?? selectedSupplier?.business_phone ?? "—"}</span>
+                {supplierBalance && (
+                  <span
+                    className={
+                      supplierBalance.balance > 0
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    }
+                  >
+                    مانده حساب: {formatMoney(supplierBalance.balance)}
+                  </span>
+                )}
               </span>
             </div>
 
@@ -496,6 +584,91 @@ export function AdminPurchaseOrdersPanel({
             </AdminListWithScrollbarRail>
           )}
         </>
+      )}
+
+      {/* ثبت پرداخت بدهی فاکتور */}
+      {payFor && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl dark:bg-zinc-900">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-dana-demibold text-base text-zinc-800 dark:text-white">
+                ثبت پرداخت فاکتور خرید
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPayFor(null)}
+                className="text-gray-400 transition hover:text-gray-600 dark:hover:text-gray-200"
+                aria-label="بستن"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
+              شماره <span dir="ltr">{payFor.purchase_number}</span> · مانده{" "}
+              {formatMoney(Math.max(0, payFor.total_amount - paidOf(payFor)))}
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <MoneyInput label="مبلغ پرداخت" value={payAmount} onChange={setPayAmount} />
+              <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+                روش پرداخت
+                <SelectMenu
+                  value={payMethod}
+                  onChange={setPayMethod}
+                  ariaLabel="روش پرداخت"
+                  className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  options={[
+                    { value: "cash", label: "نقدی" },
+                    { value: "pos", label: "کارتخوان" },
+                    { value: "card_to_card", label: "کارت به کارت" },
+                    { value: "online", label: "درگاه آنلاین" },
+                    { value: "cheque", label: "چک / حواله" },
+                  ]}
+                />
+              </label>
+              <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+                شماره چک / پیگیری
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={payReference}
+                  onChange={(e) => setPayReference(e.target.value)}
+                  className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                />
+              </label>
+              <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+                تاریخ پرداخت
+                <input
+                  type="date"
+                  dir="ltr"
+                  value={payDate}
+                  onChange={(e) => setPayDate(e.target.value)}
+                  className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                />
+              </label>
+            </div>
+            {payError && <p className="mt-2 text-xs text-red-500">{payError}</p>}
+            <div className="mt-4 flex gap-2">
+              <Button
+                className="flex-1 !py-2 !text-sm"
+                disabled={payment.isPending}
+                onClick={submitPayment}
+              >
+                {payment.isPending ? (
+                  <AdminLoadingState variant="dots" className="min-h-6" />
+                ) : (
+                  "ثبت پرداخت"
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                className="!py-2 !text-sm"
+                onClick={() => setPayFor(null)}
+              >
+                انصراف
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* فاکتورهای خرید ثبت‌شده امروز */}
