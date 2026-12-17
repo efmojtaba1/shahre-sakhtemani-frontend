@@ -1,16 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { Input } from "@/components/atoms/Input";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
+import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
+import { AdminProductCreatePanel } from "@/components/organisms/admin/AdminProductCreatePanel";
 import { AdminSupplierCreatePanel } from "@/components/organisms/admin/AdminSupplierCreatePanel";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
-import { fetchPosProduct, usePosProductSearch } from "@/hooks/queries/use-pos";
+import { fetchPosProduct, fetchPosProducts, usePosProductSearch } from "@/hooks/queries/use-pos";
+import { queryKeys } from "@/lib/query/keys";
 import { useAdminSuppliers } from "@/hooks/queries/use-admin-suppliers";
 import { useCreatePurchaseOrder, useSupplierPurchaseBalance } from "@/hooks/queries/use-admin-finance";
 import { PosCartTable } from "./admin-pos/PosCartTable";
@@ -46,7 +51,6 @@ const PURCHASE_METHODS: Record<SaleType, { value: PosPaymentMethod; labelKey: st
   credit: [
     { value: "credit", labelKey: "admin.posMethodCredit" },
     { value: "cheque", labelKey: "admin.posMethodCheque" },
-    { value: "card_to_card", labelKey: "admin.posMethodCardToCard" },
   ],
 };
 
@@ -91,7 +95,10 @@ export function AdminPurchaseInvoicePanel({
   const [partyId, setPartyId] = useState<number | null>(null);
   const [partyOpen, setPartyOpen] = useState(false);
   const [partyFormOpen, setPartyFormOpen] = useState(false);
+  const [productFormOpen, setProductFormOpen] = useState(false);
+  const [dueDate, setDueDate] = useState("");
   const [error, setError] = useState("");
+  const queryClient = useQueryClient();
 
   // ── نوع خرید: نقدی/اعتباری (جای نوع فاکتورهای POS) ──
   const [saleType, setSaleType] = useState<SaleType>("cash");
@@ -207,6 +214,27 @@ export function AdminPurchaseInvoicePanel({
     };
   }, [initialProductId]);
 
+  /** اسکن بارکد: محصول موجود به سبد، وگرنه فرم ثبت محصول باز می‌شود */
+  const handleScan = async (value: string) => {
+    setSearch(value);
+    setError("");
+    try {
+      const products = await queryClient.fetchQuery({
+        queryKey: queryKeys.admin.posProducts(value),
+        queryFn: ({ signal }) => fetchPosProducts(value, signal),
+        staleTime: 30_000,
+      });
+      const product = products.find((item) => item.barcode === value) ?? products[0];
+      if (product) {
+        addToCart(product);
+      } else {
+        setProductFormOpen(true);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "محصولی با این بارکد پیدا نشد.");
+    }
+  };
+
   const updateItem = (variationId: number, patch: Partial<PosCartItem>) =>
     setCart((prev) => prev.map((i) => (i.variationId === variationId ? { ...i, ...patch } : i)));
 
@@ -239,6 +267,7 @@ export function AdminPurchaseInvoicePanel({
     setEconomicCode("");
     setPartyId(null);
     setSaleType("cash");
+    setDueDate("");
     setPaymentRows([{ method: "cash", amount: 0, reference: "" }]);
   };
 
@@ -268,6 +297,7 @@ export function AdminPurchaseInvoicePanel({
             }
           : {}),
         discount_amount: discount,
+        ...(saleType === "credit" && dueDate ? { due_at: dueDate } : {}),
         items: cart.map((i) => ({
           product_variation_id: i.variationId,
           quantity: i.qty,
@@ -281,6 +311,15 @@ export function AdminPurchaseInvoicePanel({
       }
     );
   };
+
+  // ── فرم ثبت محصول (وقتی بارکد اسکن‌شده در محصولات نبود) ──
+  if (productFormOpen) {
+    return (
+      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+        <AdminProductCreatePanel onBack={() => setProductFormOpen(false)} />
+      </div>
+    );
+  }
 
   // ── فرم ثبت طرف حساب (همکار) با نقش پیش‌فرض تامین‌کننده ──
   if (partyFormOpen) {
@@ -488,6 +527,13 @@ export function AdminPurchaseInvoicePanel({
             inputRef={searchInputRef}
             placeholder={t("admin.posSearchPlaceholder")}
             inputClassName="font-dana"
+            endAction={
+              <AdminBarcodeScanButton
+                size="md"
+                onScan={handleScan}
+                className="pointer-events-auto"
+              />
+            }
           />
           <PosSearchResults
             search={search}
@@ -558,28 +604,43 @@ export function AdminPurchaseInvoicePanel({
                 updatePaymentRow={updatePaymentRow}
                 hideReference
               />
+              <div className="mt-2 flex flex-wrap items-end gap-2">
+                <div className="min-w-0 flex-1 sm:max-w-[10rem]">
+                  <Input
+                    id="purchase-party-balance"
+                    label="بدهی قبلی"
+                    dir="ltr"
+                    readOnly
+                    value={
+                      partyId === null
+                        ? ""
+                        : balanceQuery.isLoading
+                          ? "…"
+                          : formatMoney(partyBalance)
+                    }
+                    className={
+                      partyId !== null && partyBalance > 0
+                        ? "!text-amber-600 dark:!text-amber-400"
+                        : ""
+                    }
+                  />
+                </div>
+                {saleType === "credit" &&
+                  paymentRows.some((row) => row.method === "credit" || row.method === "cheque") && (
+                    <div className="min-w-0 flex-1 sm:max-w-[12rem]">
+                      <AdminLocaleDateField
+                        label="تاریخ سررسید"
+                        value={dueDate}
+                        onChange={setDueDate}
+                        minDate={new Date().toISOString().slice(0, 10)}
+                        compact
+                      />
+                    </div>
+                  )}
+              </div>
             </div>
             <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-4 md:pt-0">
-              <Input
-                id="purchase-party-balance"
-                label="بدهی قبلی"
-                dir="ltr"
-                readOnly
-                value={
-                  partyId === null
-                    ? "طرف حساب انتخاب نشده"
-                    : balanceQuery.isLoading
-                      ? "…"
-                      : formatMoney(partyBalance)
-                }
-                className={
-                  partyId !== null && partyBalance > 0
-                    ? "!text-amber-600 dark:!text-amber-400"
-                    : "!text-emerald-600 dark:!text-emerald-400"
-                }
-              />
-              <div className="mt-2">
-                <PosSummaryInner
+              <PosSummaryInner
                   canInjectFinalAmount={false}
                   cartTotals={cartTotals}
                   formatMoney={formatMoney}
@@ -598,7 +659,6 @@ export function AdminPurchaseInvoicePanel({
             </div>
           </div>
         </div>
-      </div>
 
       {error && <p className="shrink-0 text-xs font-dana text-red-500">{error}</p>}
 
