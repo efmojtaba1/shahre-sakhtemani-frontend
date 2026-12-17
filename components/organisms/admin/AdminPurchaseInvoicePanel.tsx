@@ -5,13 +5,17 @@ import Link from "next/link";
 import { Button } from "@/components/atoms/Button";
 import { Input } from "@/components/atoms/Input";
 import { Icon } from "@/components/atoms/Icon";
+import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
+import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { fetchPosProduct, usePosProductSearch } from "@/hooks/queries/use-pos";
 import { useAdminSuppliers, useQuickCreateSupplier } from "@/hooks/queries/use-admin-suppliers";
-import { useCreatePurchaseOrder, useWarehouses } from "@/hooks/queries/use-admin-finance";
+import { useCreatePurchaseOrder } from "@/hooks/queries/use-admin-finance";
 import { PosCartTable } from "./admin-pos/PosCartTable";
 import { PosSearchResults } from "./admin-pos/PosSearchResults";
+import { PosCustomerPhoneField } from "./admin-pos/PosCustomerPhoneField";
 import { PosNationalCodeInput, PosSaleTypeInner, PosSummaryInner } from "./admin-pos/PosFormSections";
 import { computePosCartTotals } from "./admin-pos/pos-selectors";
 import { applyNumericDigitDisplay, parseUnitPrice } from "./admin-pos/pos-format";
@@ -29,10 +33,9 @@ type SupplierOption = {
 };
 
 /**
- * فرم فاکتور خرید بر مبنای همان اجزای فرم فروش حضوری (POS):
- * جستجوی محصول، جدول سبد، دکمه‌های نقدی/اعتباری، فیلد کد ملی و کارت جمع
- * از کامپوننت‌های POS استفاده شده‌اند؛ فقط منبع طرف حساب تامین‌کننده‌ها
- * و مقصد ثبت، فاکتور خرید است.
+ * فرم فاکتور خرید با همان چیدمان و اجزای فرم فروش حضوری (POS):
+ * ردیف طرف حساب/تماس/کد ملی/نوع فاکتور، نوار جستجوی محصول، سبد و جمع‌بندی.
+ * فقط فیلدهایی نگه داشته شده‌اند که به ثبت فاکتور خرید نگاشت می‌شوند.
  */
 export function AdminPurchaseInvoicePanel({
   initialProductId,
@@ -43,7 +46,7 @@ export function AdminPurchaseInvoicePanel({
   const { t, locale } = useLocale();
   const { formatMoney, formatMoneyNoUnit, unitLabel } = useCurrency();
 
-  // ── جستجوی محصول (همان هوک POS) ──
+  // ── محصول: همان هوک و جدول POS ──
   const [search, setSearch] = useState("");
   const [activeProductIndex, setActiveProductIndex] = useState(-1);
   const productSearch = usePosProductSearch(search);
@@ -51,7 +54,7 @@ export function AdminPurchaseInvoicePanel({
   const resultsRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // ── سبد اقلام ──
+  // ── سبد ──
   const [cart, setCart] = useState<PosCartItem[]>([]);
   const [qtyDrafts, setQtyDrafts] = useState<Record<number, string>>({});
   const [amountDrafts, setAmountDrafts] = useState<Record<string, string>>({});
@@ -61,28 +64,18 @@ export function AdminPurchaseInvoicePanel({
   const quickCreate = useQuickCreateSupplier();
   const [party, setParty] = useState<Party>({ name: "", phone: "", nationalCode: "" });
   const [partyId, setPartyId] = useState<number | null>(null);
-  const [economicCode, setEconomicCode] = useState("");
   const [partyOpen, setPartyOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [error, setError] = useState("");
 
-  // ── سربرگ فاکتور ──
+  // ── نوع فاکتور خرید: نقدی/اعتباری (جای نوع فاکتورهای POS) ──
   const [saleType, setSaleType] = useState<"cash" | "credit">("cash");
-  const [dueAt, setDueAt] = useState("");
-  const [paid, setPaid] = useState(0);
-  const [invoiceNumber, setInvoiceNumber] = useState("");
-  const [warehouseId, setWarehouseId] = useState("");
-  const [waybillNumber, setWaybillNumber] = useState("");
-  const [vehiclePlate, setVehiclePlate] = useState("");
-  const { data: warehouses = [] } = useWarehouses(partyId ? String(partyId) : undefined);
 
   const create = useCreatePurchaseOrder();
-
-  // ── جمع‌ها (همان تابع POS) ──
   const cartTotals = useMemo(() => computePosCartTotals(cart, [], 0), [cart]);
   const isMobileViewport = false;
 
-  // ── جستجوی طرف حساب ──
+  // جستجوی طرف حساب در فهرست تامین‌کنندگان
   const partyQuery = party.name.trim();
   const filteredSuppliers = useMemo(() => {
     const list = suppliers as SupplierOption[];
@@ -102,7 +95,6 @@ export function AdminPurchaseInvoicePanel({
       phone: sup.mobile ?? sup.business_phone ?? "",
       nationalCode: sup.national_id ?? "",
     });
-    setEconomicCode(sup.economic_code ?? "");
     setPartyOpen(false);
     setQuickOpen(false);
   };
@@ -122,7 +114,6 @@ export function AdminPurchaseInvoicePanel({
         full_name: partyQuery,
         mobile: party.phone.trim(),
         national_id: party.nationalCode.trim() || undefined,
-        economic_code: economicCode.trim() || undefined,
       },
       {
         onSuccess: (sup) => pickSupplier(sup as SupplierOption),
@@ -131,7 +122,7 @@ export function AdminPurchaseInvoicePanel({
     );
   };
 
-  // ── عملیات سبد ──
+  // ── عملیات سبد (همان امضای PosCartTable) ──
   const addToCart = (product: PosSearchProduct) => {
     const variation: PosProductVariation | undefined = product.variations[0];
     if (!variation) return;
@@ -165,7 +156,6 @@ export function AdminPurchaseInvoicePanel({
     setActiveProductIndex(-1);
   };
 
-  // ورود از پنل محصولات: محصول انتخاب‌شده مستقیم به سبد اضافه شود
   useEffect(() => {
     if (!initialProductId) return;
     let cancelled = false;
@@ -207,14 +197,7 @@ export function AdminPurchaseInvoicePanel({
     setCart([]);
     setParty({ name: "", phone: "", nationalCode: "" });
     setPartyId(null);
-    setEconomicCode("");
     setSaleType("cash");
-    setDueAt("");
-    setPaid(0);
-    setInvoiceNumber("");
-    setWarehouseId("");
-    setWaybillNumber("");
-    setVehiclePlate("");
   };
 
   const submit = () => {
@@ -227,22 +210,13 @@ export function AdminPurchaseInvoicePanel({
       setError("حداقل یک قلم با بهای واحد مثبت لازم است.");
       return;
     }
-    const gross = cart.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
     const discount = cart.reduce((sum, i) => sum + rowDiscount(i), 0);
-    const total = gross - discount;
     create.mutate(
       {
         supplier_id: partyId,
         receive_now: true,
         payment_type: saleType,
-        payment_method: paid > 0 ? "cash" : undefined,
-        paid_amount: Math.min(paid, total),
         discount_amount: discount,
-        invoice_number: invoiceNumber.trim() || undefined,
-        due_at: saleType === "credit" ? dueAt || undefined : undefined,
-        warehouse_id: warehouseId ? Number(warehouseId) : undefined,
-        waybill_number: waybillNumber.trim() || undefined,
-        vehicle_plate: vehiclePlate.trim() || undefined,
         items: cart.map((i) => ({
           product_variation_id: i.variationId,
           quantity: i.qty,
@@ -257,267 +231,299 @@ export function AdminPurchaseInvoicePanel({
     );
   };
 
-  const fieldClass =
-    "h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white";
-
   return (
-    <div className="flex flex-col gap-3">
-      {/* جستجوی محصول */}
-      <div className="relative">
-        <Input
-          id="purchase-product-search"
-          label={t("admin.posProductSearch")}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown" && searchResults.length > 0) {
-              e.preventDefault();
-              setActiveProductIndex((i) => Math.min(i + 1, searchResults.length - 1));
-            } else if (e.key === "ArrowUp") {
-              e.preventDefault();
-              setActiveProductIndex((i) => Math.max(i - 1, 0));
-            } else if (e.key === "Enter" && activeProductIndex >= 0) {
-              e.preventDefault();
-              const product = searchResults[activeProductIndex];
-              if (product) addToCart(product);
-            }
-          }}
-        />
-        <PosSearchResults
-          search={search}
-          searching={productSearch.isFetching}
-          results={searchResults}
-          displayedResults={searchResults}
-          resultsRef={resultsRef}
-          viewportRef={resultsRef}
-          height={null}
-          activeIndex={activeProductIndex}
-          onActiveIndexChange={setActiveProductIndex}
-          onAddToCart={addToCart}
-          t={t}
-          formatMoney={formatMoney}
-        />
-      </div>
-
-      {/* طرف حساب + نوع فاکتور */}
-      <div className="grid gap-2 lg:grid-cols-2">
-        <div className="relative flex flex-col gap-1">
-          <div className="flex gap-2">
-            <div className="min-w-0 flex-1">
-              <Input
-                id="purchase-party"
-                label="طرف حساب"
-                value={party.name}
-                onChange={(e) => {
-                  setParty((pr) => ({ ...pr, name: e.target.value }));
-                  setPartyOpen(true);
-                  if (partyId) setPartyId(null);
-                }}
-                onFocus={() => setPartyOpen(true)}
-                onBlur={() => setTimeout(() => setPartyOpen(false), 150)}
-              />
-            </div>
-            {partyId && (
-              <Link
-                href={`/admin/suppliers/${partyId}`}
-                title="ویرایش اطلاعات طرف حساب"
-                className="mt-6 inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-gray-200 text-zinc-500 transition hover:border-orange-300 hover:text-orange-400 dark:border-white/10 dark:text-gray-300"
-              >
-                <Icon name="pencil-square" className="h-4 w-4" />
-              </Link>
-            )}
-          </div>
-          {partyOpen && (
-            <div className="absolute top-full z-40 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
-              {filteredSuppliers.map((sup) => (
-                <button
-                  key={sup.id}
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => pickSupplier(sup)}
-                  className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-right text-xs text-zinc-700 transition hover:bg-orange-50 dark:text-gray-200 dark:hover:bg-white/5"
-                >
-                  <span className="truncate">{sup.shop_name ?? sup.full_name ?? `#${sup.id}`}</span>
-                  <span dir="ltr" className="shrink-0 text-[11px] text-gray-400">
-                    {sup.mobile ?? sup.business_phone ?? ""}
-                  </span>
-                </button>
-              ))}
-              {filteredSuppliers.length === 0 && (
-                <p className="px-3 py-1.5 text-[11px] text-gray-400">طرف حسابی با این نام پیدا نشد.</p>
-              )}
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  setQuickOpen(true);
-                  setPartyOpen(false);
-                }}
-                className="mt-1 w-full border-t border-gray-100 px-3 py-1.5 text-right text-xs font-dana-medium text-orange-500 transition hover:bg-orange-50 dark:border-white/10 dark:hover:bg-white/5"
-              >
-                + ثبت طرف حساب جدید{partyQuery ? `: ${partyQuery}` : ""}
-              </button>
-            </div>
-          )}
-          {quickOpen && (
-            <div className="grid gap-2 rounded-xl border border-dashed border-orange-300/60 p-2 sm:grid-cols-3">
-              <Input
-                id="purchase-party-phone"
-                label="شماره تماس"
-                dir="ltr"
-                inputMode="numeric"
-                value={party.phone}
-                onChange={(e) => setParty((pr) => ({ ...pr, phone: e.target.value }))}
-              />
-              <PosNationalCodeInput
-                id="purchase-party-national"
-                customer={party}
-                isMobileViewport={isMobileViewport}
-                locale={locale}
-                searchInputRef={searchInputRef}
-                setCustomer={(updater) =>
-                  setParty((pr) => {
-                    const next = typeof updater === "function" ? updater(pr) : updater;
-                    return { ...pr, nationalCode: next.nationalCode };
-                  })
-                }
-                t={t}
-              />
-              <Input
-                id="purchase-party-economic"
-                label="کد اقتصادی"
-                dir="ltr"
-                inputMode="numeric"
-                value={economicCode}
-                onChange={(e) => setEconomicCode(e.target.value)}
-              />
-              <div className="flex gap-2 sm:col-span-3">
-                <Button className="!py-1.5 !px-3 !text-xs" disabled={quickCreate.isPending} onClick={submitQuickCreate}>
-                  ثبت طرف حساب
-                </Button>
-                <Button variant="ghost" className="!py-1.5 !px-3 !text-xs" onClick={() => setQuickOpen(false)}>
-                  انصراف
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="flex min-h-0 items-center gap-2">
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
+      {/* ── ردیف واحد: نوع فاکتور + طرف حساب + تماس + کد ملی ── */}
+      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_1fr_1fr]">
+        <div className="col-span-full flex h-[70px] flex-col gap-1.5 max-lg:col-span-full lg:col-span-1">
+          <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
+            {t("admin.posInvoiceType")}
+          </span>
+          <div className="flex min-h-0 flex-1 gap-1.5">
             <PosSaleTypeInner
               cart={cart}
-              handleSaleTypeChange={(type) => {
-                setSaleType(type);
-                if (type === "cash") setDueAt("");
-              }}
+              handleSaleTypeChange={setSaleType}
               issueInvoice={false}
               saleType={saleType}
               t={t}
             />
           </div>
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            {saleType === "credit" && (
-              <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
-                سررسید
-                <input type="date" dir="ltr" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className={fieldClass} />
-              </label>
+        </div>
+
+        <div className="relative z-[60] max-lg:col-span-2">
+          <div className="flex items-end gap-1">
+            <div className="relative min-w-0 flex-1">
+              <Input
+                id="purchase-party-name"
+                label="طرف حساب"
+                value={party.name}
+                dir="rtl"
+                enterAdvancesFocus={false}
+                trailingSlot={
+                  <button
+                    type="button"
+                    aria-label="طرف حساب"
+                    aria-expanded={partyOpen}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => setPartyOpen((open) => !open)}
+                    className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+                  >
+                    <Icon
+                      name="chevron-down"
+                      className={`h-4 w-4 transition-transform ${partyOpen ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                }
+                onFocus={() => setPartyOpen(true)}
+                onBlur={() => setTimeout(() => setPartyOpen(false), 120)}
+                onChange={(e) => {
+                  setParty((pr) => ({ ...pr, name: e.target.value }));
+                  setPartyId(null);
+                  setPartyOpen(true);
+                }}
+              />
+              {partyOpen && (
+                <div className="scrollbar-ghost absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
+                  {filteredSuppliers.length > 0 ? (
+                    filteredSuppliers.map((sup) => (
+                      <button
+                        key={sup.id}
+                        type="button"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => pickSupplier(sup)}
+                        className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition hover:bg-gray-50 dark:hover:bg-white/5"
+                      >
+                        <span className="font-dana-medium text-sm text-zinc-800 dark:text-white">
+                          {sup.shop_name ?? sup.full_name ?? `#${sup.id}`}
+                        </span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                          {[sup.mobile, sup.business_phone].filter(Boolean).join(" · ")}
+                        </span>
+                      </button>
+                    ))
+                  ) : (
+                    <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                      طرف حسابی با این نام پیدا نشد.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      setQuickOpen(true);
+                      setPartyOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-orange-500 transition hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10"
+                  >
+                    <Icon name="plus" className="h-4 w-4 shrink-0" />
+                    <span className="whitespace-nowrap font-dana-medium text-sm">
+                      {t("admin.posCreateCustomerAndContinue")}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+            {partyId !== null && (
+              <Link
+                href={`/admin/suppliers/${partyId}`}
+                title="ویرایش اطلاعات طرف حساب"
+                aria-label="ویرایش اطلاعات طرف حساب"
+                className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+              >
+                <Icon name="pencil-square" className="h-5 w-5 shrink-0" />
+              </Link>
             )}
-            <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
-              انبار مقصد
-              <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className={fieldClass}>
-                <option value="">انتخاب انبار…</option>
-                {warehouses.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.is_default ? `${w.name} (پیش‌فرض)` : w.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
-              شماره بارنامه
-              <input type="text" dir="ltr" value={waybillNumber} onChange={(e) => setWaybillNumber(e.target.value)} className={fieldClass} />
-            </label>
-            <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
-              پلاک خودرو
-              <input type="text" value={vehiclePlate} onChange={(e) => setVehiclePlate(e.target.value)} className={fieldClass} />
-            </label>
           </div>
         </div>
-      </div>
 
-      {/* سبد اقلام (جدول POS) */}
-      <div className="min-h-[220px] overflow-hidden rounded-2xl border border-gray-200 dark:border-white/10">
-        <PosCartTable
-          cart={cart}
-          amountDrafts={amountDrafts}
-          qtyDrafts={qtyDrafts}
+        <PosCustomerPhoneField
+          customer={party}
+          phoneEditable
+          issueInvoice={false}
+          isMobileViewport={isMobileViewport}
           locale={locale}
-          unitLabel={unitLabel}
+          setCustomer={setParty}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              searchInputRef.current?.focus();
+            }
+          }}
+          onBlur={() => undefined}
           t={t}
-          formatMoneyNoUnit={formatMoneyNoUnit}
-          onOpenProductInfo={() => undefined}
-          onUpdateItem={updateItem}
-          onQtyInput={(item, input) =>
-            setQtyDrafts((d) => ({ ...d, [item.variationId]: applyNumericDigitDisplay(input, locale) }))
-          }
-          onCommitQty={commitQty}
-          onRemoveItem={removeItem}
-          onAmountDraft={(key, value) =>
-            setAmountDrafts((d) => {
-              const next = { ...d };
-              if (value === undefined) delete next[key];
-              else next[key] = value;
-              return next;
-            })
-          }
         />
-      </div>
 
-      {/* جمع و ثبت */}
-      <div className="grid gap-3 lg:grid-cols-[1fr_320px]">
-        <div className="grid gap-2 sm:grid-cols-2">
-          <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
-            شماره فاکتور
-            <input type="text" dir="ltr" value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} className={fieldClass} />
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
-            مبلغ پرداختی
-            <input
-              type="text"
-              inputMode="numeric"
-              dir="ltr"
-              value={paid === 0 ? "" : paid}
-              onChange={(e) => setPaid(parseUnitPrice(e.target.value))}
-              className={fieldClass}
-            />
-          </label>
-        </div>
-        <div className="flex flex-col gap-2 rounded-2xl border border-gray-200 p-3 dark:border-white/10">
-          <PosSummaryInner
-            canInjectFinalAmount={false}
-            cartTotals={cartTotals}
-            formatMoney={formatMoney}
-            injectFinalAmount={() => undefined}
-            injectPayoutAmount={() => undefined}
-            isEditing={false}
-            isPayoutMode={false}
-            isProforma={false}
+        <div className="max-lg:hidden">
+          <PosNationalCodeInput
+            id="purchase-party-national-code"
+            customer={party}
+            isMobileViewport={isMobileViewport}
             locale={locale}
-            originalPaid={0}
-            overpayAmount={0}
-            paymentTarget={0}
+            searchInputRef={searchInputRef}
+            setCustomer={setParty}
             t={t}
           />
-          {error && <p className="text-xs text-red-500">{error}</p>}
-          <div className="flex gap-2">
-            <Button className="flex-1 !py-2 !text-sm" disabled={create.isPending} onClick={submit}>
-              {create.isPending ? "در حال ثبت…" : "ثبت فاکتور و رسید انبار"}
+        </div>
+      </div>
+
+      {quickOpen && (
+        <div className="grid shrink-0 gap-2 rounded-xl border border-dashed border-orange-300/60 p-2 sm:grid-cols-3">
+          <p className="text-[11px] text-gray-500 sm:col-span-3 dark:text-gray-400">
+            ثبت طرف حساب جدید «{partyQuery || "بدون نام"}»
+          </p>
+          <Input
+            id="purchase-party-quick-phone"
+            label="شماره تماس"
+            dir="ltr"
+            inputMode="numeric"
+            value={party.phone}
+            onChange={(e) => setParty((pr) => ({ ...pr, phone: e.target.value }))}
+          />
+          <PosNationalCodeInput
+            id="purchase-party-quick-national"
+            customer={party}
+            isMobileViewport={isMobileViewport}
+            locale={locale}
+            searchInputRef={searchInputRef}
+            setCustomer={setParty}
+            t={t}
+          />
+          <div className="flex items-end gap-2">
+            <Button className="!py-1.5 !px-3 !text-xs" disabled={quickCreate.isPending} onClick={submitQuickCreate}>
+              ثبت
             </Button>
-            <Button variant="ghost" className="!py-2 !text-sm" onClick={resetForm}>
+            <Button variant="ghost" className="!py-1.5 !px-3 !text-xs" onClick={() => setQuickOpen(false)}>
               انصراف
             </Button>
           </div>
+        </div>
+      )}
+
+      {/* ── ناحیه میانی: جستجو + سبد ── */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 max-lg:overflow-y-auto">
+        <div className="relative z-50 shrink-0">
+          <AdminPanelSearchBar
+            value={search}
+            onChange={(value) => {
+              setSearch(value);
+              setActiveProductIndex(-1);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown" && searchResults.length > 0) {
+                e.preventDefault();
+                setActiveProductIndex((i) => Math.min(i + 1, searchResults.length - 1));
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setActiveProductIndex((i) => Math.max(i - 1, 0));
+              } else if (e.key === "Enter" && activeProductIndex >= 0) {
+                e.preventDefault();
+                const product = searchResults[activeProductIndex];
+                if (product) addToCart(product);
+              }
+            }}
+            inputRef={searchInputRef}
+            placeholder={t("admin.posSearchPlaceholder")}
+            inputClassName="font-dana"
+          />
+          <PosSearchResults
+            search={search}
+            searching={productSearch.isFetching}
+            results={searchResults}
+            displayedResults={searchResults}
+            resultsRef={resultsRef}
+            viewportRef={resultsRef}
+            height={null}
+            activeIndex={activeProductIndex}
+            onActiveIndexChange={setActiveProductIndex}
+            onAddToCart={addToCart}
+            t={t}
+            formatMoney={formatMoney}
+          />
+        </div>
+
+        {/* ── سبد ── */}
+        <div className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10">
+          <div className="relative flex min-h-[8rem] flex-1 flex-col lg:min-h-0">
+            {cart.length === 0 && (
+              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4 pt-[41px]">
+                <span className="text-center text-sm text-gray-400">{t("admin.posCartEmpty")}</span>
+              </div>
+            )}
+            <PosCartTable
+              cart={cart}
+              amountDrafts={amountDrafts}
+              qtyDrafts={qtyDrafts}
+              locale={locale}
+              unitLabel={unitLabel}
+              t={t}
+              formatMoneyNoUnit={formatMoneyNoUnit}
+              onOpenProductInfo={() => undefined}
+              onUpdateItem={updateItem}
+              onQtyInput={(item, input) =>
+                setQtyDrafts((d) => ({ ...d, [item.variationId]: applyNumericDigitDisplay(input, locale) }))
+              }
+              onCommitQty={commitQty}
+              onRemoveItem={removeItem}
+              onAmountDraft={(key, value) =>
+                setAmountDrafts((d) => {
+                  const next = { ...d };
+                  if (value === undefined) delete next[key];
+                  else next[key] = value;
+                  return next;
+                })
+              }
+            />
+          </div>
+
+          {/* جمع‌بندی */}
+          <div className="grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10">
+            <PosSummaryInner
+              canInjectFinalAmount={false}
+              cartTotals={cartTotals}
+              formatMoney={formatMoney}
+              injectFinalAmount={() => undefined}
+              injectPayoutAmount={() => undefined}
+              isEditing={false}
+              isPayoutMode={false}
+              isProforma={false}
+              locale={locale}
+              originalPaid={0}
+              overpayAmount={0}
+              paymentTarget={0}
+              t={t}
+            />
+          </div>
+        </div>
+      </div>
+
+      {error && <p className="shrink-0 text-xs font-dana text-red-500">{error}</p>}
+
+      {/* ── دکمه ثبت ── */}
+      <div className="shrink-0">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={create.isPending || cart.length === 0}
+            onClick={submit}
+            className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
+          >
+            {create.isPending ? (
+              "در حال ثبت…"
+            ) : (
+              <>
+                ثبت فاکتور خرید
+                <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            disabled={create.isPending}
+            onClick={resetForm}
+            className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
+          >
+            {t("common.cancel")}
+          </button>
         </div>
       </div>
     </div>
