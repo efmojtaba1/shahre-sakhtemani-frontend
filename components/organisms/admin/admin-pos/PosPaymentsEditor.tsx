@@ -82,27 +82,31 @@ export function PosPaymentsEditor({
   const extraCount = extraColumns?.length ?? 0;
   const trailingCount = trailingColumns?.length ?? 0;
   // کلاس‌ها رشته ثابت‌اند چون Tailwind کلاس ساخته‌شده در زمان اجرا را نمی‌بیند.
+  // کلاس‌ها رشته ثابت‌اند (Tailwind کلاس ساخته‌شده در زمان اجرا را نمی‌بیند) و از md به بالا
+  // همه ستون‌ها به‌جز دکمهٔ ۳۴px کشسان‌اند تا در هر عرض مانیتوری فیلدها کامل دیده شوند.
   const GRID_CLASSES: Record<string, string> = {
     "0-0-0": "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]",
-    "0-1-0": "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]",
+    "0-1-0":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
     "0-2-0":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_34px]",
-    "0-0-1": "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_34px_minmax(0,1fr)]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
+    "0-0-1":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
     "0-1-1":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px_minmax(0,1fr)]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
     "0-2-1":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
     "1-0-0": "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]",
     "1-1-0":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_34px]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
     "1-2-0":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
     "1-0-1":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px_minmax(0,1fr)]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
     "1-1-1":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
     "1-2-1":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
   };
   const rowGridClass =
     GRID_CLASSES[`${effectiveShowReference ? 1 : 0}-${extraCount}-${trailingCount}`] ?? GRID_CLASSES["0-0-0"];
@@ -169,7 +173,7 @@ export function PosPaymentsEditor({
         {paymentRows.map((row, idx) => (
           <div
             key={idx}
-            className={`grid items-center gap-1.5 ${isEditing
+            className={`grid items-start gap-1.5 ${isEditing
                 ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
                 : rowGridClass}`}
           >
@@ -370,7 +374,7 @@ export function PosPaymentsEditor({
                 onClick={addPaymentRow}
                 aria-label={t("admin.posAddPaymentRow")}
                 title={t("admin.posAddPaymentRow")}
-                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-gray-200 text-zinc-500 transition hover:border-orange-300/50 hover:text-orange-500 max-lg:h-[42px] dark:border-white/15 dark:text-gray-400 dark:hover:text-orange-300"
               >
                 <Icon name="plus" className="h-5 w-5 shrink-0" />
               </button>

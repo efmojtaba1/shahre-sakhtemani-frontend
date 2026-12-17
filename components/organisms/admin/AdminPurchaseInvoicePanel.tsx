@@ -653,10 +653,10 @@ export function AdminPurchaseInvoicePanel({
           <div
             ref={paymentSummaryRef}
             className={`grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
-              saleType === "credit" ? "md:grid-cols-[8fr_4fr]" : "md:grid-cols-[7fr_5fr]"
+              saleType === "credit" ? "md:grid-cols-[8.5fr_3.5fr]" : "md:grid-cols-[8fr_4fr]"
             }`}
           >
-            <div className="max-lg:hidden">
+            <div className="min-w-0">
               <PosPaymentsEditor
                 amountDrafts={amountDrafts}
                 addPaymentRow={addPaymentRow}
