@@ -510,7 +510,7 @@ export function AdminPurchaseInvoicePanel({
                 href={`/admin/suppliers/${partyId}`}
                 title="ویرایش اطلاعات طرف حساب"
                 aria-label="ویرایش اطلاعات طرف حساب"
-                className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
               >
                 <Icon name="pencil-square" className="h-5 w-5 shrink-0" />
               </Link>
@@ -520,7 +520,7 @@ export function AdminPurchaseInvoicePanel({
                 title="ثبت طرف حساب جدید"
                 aria-label="ثبت طرف حساب جدید"
                 onClick={() => setPartyFormOpen(true)}
-                className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
               >
                 <Icon name="user-plus" className="h-5 w-5 shrink-0" />
               </button>
@@ -567,56 +567,86 @@ export function AdminPurchaseInvoicePanel({
 
       {/* ── ناحیه میانی: جستجو + سبد ── */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 max-lg:overflow-y-auto">
-        <div
-          ref={searchBoxRef}
-          className="relative z-50 shrink-0"
-          onFocusCapture={() => setSearchResultsOpen(true)}
-        >
-          <AdminPanelSearchBar
-            value={search}
-            onChange={(value) => {
-              setSearch(value);
-              setActiveProductIndex(-1);
-              setSearchResultsOpen(value.trim().length > 0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown" && searchResults.length > 0) {
-                e.preventDefault();
-                setActiveProductIndex((i) => Math.min(i + 1, searchResults.length - 1));
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setActiveProductIndex((i) => Math.max(i - 1, 0));
-              } else if (e.key === "Enter" && activeProductIndex >= 0) {
-                e.preventDefault();
-                const product = searchResults[activeProductIndex];
-                if (product) addToCart(product);
+        <div className="flex shrink-0 items-start gap-2">
+          <div
+            ref={searchBoxRef}
+            className="relative z-50 min-w-0 flex-1"
+            onFocusCapture={() => setSearchResultsOpen(true)}
+          >
+            <AdminPanelSearchBar
+              value={search}
+              onChange={(value) => {
+                setSearch(value);
+                setActiveProductIndex(-1);
+                setSearchResultsOpen(value.trim().length > 0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown" && searchResults.length > 0) {
+                  e.preventDefault();
+                  setActiveProductIndex((i) => Math.min(i + 1, searchResults.length - 1));
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setActiveProductIndex((i) => Math.max(i - 1, 0));
+                } else if (e.key === "Enter" && activeProductIndex >= 0) {
+                  e.preventDefault();
+                  const product = searchResults[activeProductIndex];
+                  if (product) addToCart(product);
+                }
+              }}
+              inputRef={searchInputRef}
+              placeholder={t("admin.posSearchPlaceholder")}
+              inputClassName="font-dana"
+              endAction={
+                <AdminBarcodeScanButton
+                  size="md"
+                  onScan={handleScan}
+                  className="pointer-events-auto"
+                />
               }
-            }}
-            inputRef={searchInputRef}
-            placeholder={t("admin.posSearchPlaceholder")}
-            inputClassName="font-dana"
-            endAction={
-              <AdminBarcodeScanButton
-                size="md"
-                onScan={handleScan}
-                className="pointer-events-auto"
-              />
-            }
-          />
-          <PosSearchResults
-            search={search}
-            searching={searchResultsOpen && productSearch.isFetching}
-            results={searchResults}
-            displayedResults={searchResultsOpen && search.trim() ? searchResults : []}
-            resultsRef={resultsRef}
-            viewportRef={resultsViewportRef}
-            height={searchResultsHeight}
-            activeIndex={activeProductIndex}
-            onActiveIndexChange={setActiveProductIndex}
-            onAddToCart={addToCart}
-            t={t}
-            formatMoney={formatMoney}
-          />
+            />
+            <PosSearchResults
+              search={search}
+              searching={searchResultsOpen && productSearch.isFetching}
+              results={searchResults}
+              displayedResults={searchResultsOpen && search.trim() ? searchResults : []}
+              resultsRef={resultsRef}
+              viewportRef={resultsViewportRef}
+              height={searchResultsHeight}
+              activeIndex={activeProductIndex}
+              onActiveIndexChange={setActiveProductIndex}
+              onAddToCart={addToCart}
+              t={t}
+              formatMoney={formatMoney}
+            />
+            </div>
+          <button
+            type="button"
+            title="ثبت محصول جدید"
+            aria-label="ثبت محصول جدید"
+            onClick={() => setProductFormOpen(true)}
+            className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-5 w-5 shrink-0"
+              aria-hidden="true"
+            >
+              <path d="M12 22V12" />
+              <path d="M16 17h6" />
+              <path d="M19 14v6" />
+              <path d="M21 10.535V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.675-.955" />
+              <path d="M3.29 7 12 12l8.71-5" />
+              <path d="m7.5 4.27 8.997 5.148" />
+            </svg>
+          </button>
         </div>
 
         {/* ── سبد + پرداخت + جمع‌بندی: یک کارت با بوردر مثل POS ── */}
