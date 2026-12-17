@@ -200,107 +200,111 @@ export function AdminPurchaseOrdersPanel({
 
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
-          سفارشات خرید
-        </h2>
-        <Button
-          className="!py-1.5 !px-3 !text-xs"
-          onClick={() => setFormOpen((v) => !v)}
-        >
-          {formOpen ? "بستن فرم" : "سفارش خرید جدید"}
-        </Button>
-      </div>
-
-      {formOpen && (
-        <div className="flex min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-zinc-700 dark:bg-zinc-800">
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5 dark:border-zinc-700">
-            <p className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-              ثبت سفارش خرید جدید
-            </p>
-            <button
-              type="button"
-              onClick={() => setFormOpen(false)}
-              className="rounded-md px-2 py-1 text-xs text-zinc-400 transition hover:bg-gray-100 hover:text-zinc-600 dark:hover:bg-zinc-700 dark:hover:text-white"
-              aria-label="بستن فرم"
-            >
-              ✕
-            </button>
-          </div>
-
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-            <div className="flex flex-wrap gap-3">
-              <SelectMenu
-                value={supplierId}
-                onChange={setSupplierId}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
-                options={[
-                  { value: "", label: "انتخاب تأمین‌کننده…" },
-                  ...suppliers.map(
-                    (s: { id: number; name?: string; shop_name?: string }) => ({
-                      value: String(s.id),
-                      label: s.name ?? s.shop_name ?? `#${s.id}`,
-                    })
-                  ),
-                ]}
-              />
-              <label className="flex items-center gap-2 text-xs font-dana text-zinc-600 dark:text-gray-300">
-                تحویل موردانتظار
-                <input
-                  type="date"
-                  dir="ltr"
-                  value={expectedAt}
-                  onChange={(e) => setExpectedAt(e.target.value)}
-                  className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
-                />
-              </label>
-            </div>
-
-            <VariationItemPicker items={picked} onChange={setPicked} />
-
-            {error && <p className="text-xs font-dana text-red-500">{error}</p>}
-          </div>
-
-          {/* نوار پایین سبد — مثل نوار پرداخت صندوق فروش */}
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-4 py-2.5 dark:border-zinc-700">
-            <span className="text-xs text-zinc-500 dark:text-gray-400">
-              مبلغ کل:{" "}
-              <span className="tabular-nums text-zinc-800 dark:text-white">
-                {formatMoney(
-                  picked.reduce((sum, i) => sum + i.quantity * i.unit_price, 0)
-                )}
-              </span>
-            </span>
+      {formOpen ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+              فاکتور خرید جدید
+            </h2>
             <Button
-              className="!py-1.5 !px-4 !text-xs"
+              variant="ghost"
+              className="!py-1.5 !px-3 !text-xs"
+              onClick={() => setFormOpen(false)}
+            >
+              بازگشت به لیست
+            </Button>
+          </div>
+
+          {/* سربرگ سند: تأمین‌کننده و تاریخ تحویل */}
+          <div className="grid shrink-0 gap-2 sm:grid-cols-[minmax(0,1fr)_200px]">
+            <SelectMenu
+              value={supplierId}
+              onChange={setSupplierId}
+              ariaLabel="تأمین‌کننده"
+              className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+              options={[
+                { value: "", label: "انتخاب تأمین‌کننده…" },
+                ...suppliers.map(
+                  (s: { id: number; name?: string; shop_name?: string }) => ({
+                    value: String(s.id),
+                    label: s.name ?? s.shop_name ?? `#${s.id}`,
+                  })
+                ),
+              ]}
+            />
+            <input
+              type="date"
+              dir="ltr"
+              value={expectedAt}
+              onChange={(e) => setExpectedAt(e.target.value)}
+              aria-label="تحویل موردانتظار"
+              title="تحویل موردانتظار"
+              className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+            />
+          </div>
+
+          <div className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10">
+            <VariationItemPicker items={picked} onChange={setPicked} />
+          </div>
+
+          {error && <p className="shrink-0 text-xs font-dana text-red-500">{error}</p>}
+
+          <div className="flex shrink-0 gap-2">
+            <Button
+              className="flex-1 !py-2.5 !text-sm"
               disabled={create.isPending}
               onClick={submitCreate}
             >
-              {create.isPending ? <AdminLoadingState variant="dots" className="min-h-6" /> : "ثبت سفارش خرید"}
+              {create.isPending ? (
+                <AdminLoadingState variant="dots" className="min-h-6" />
+              ) : (
+                "ثبت فاکتور خرید"
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              className="!py-2.5 !text-sm"
+              onClick={() => setFormOpen(false)}
+            >
+              انصراف
             </Button>
           </div>
         </div>
-      )}
-
-      <p className="shrink-0 text-xs font-dana text-zinc-500 dark:text-gray-400">
-        رسید انبار، موجودی را افزایش و سند «موجودی کالا / بدهی تأمین‌کننده» ثبت می‌کند
-      </p>
-
-      {error && <p className="shrink-0 text-xs font-dana text-red-500">{error}</p>}
-
-      {isLoading ? (
-        <AdminLoadingState className="flex-1" />
       ) : (
-        <AdminListWithScrollbarRail snapOnMobile contentKey={`pos-${rows.length}`}>
-          <DataTable<PurchaseOrderRow>
-            columns={columns}
-            data={rows}
-            emptyMessage="سفارش خریدی ثبت نشده است."
-            wrapperClassName="rounded-none border-0"
-            scrollable={false}
-            stickyHeader
-          />
-        </AdminListWithScrollbarRail>
+        <>
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+              فاکتورهای خرید
+            </h2>
+            <Button
+              className="!py-1.5 !px-3 !text-xs"
+              onClick={() => setFormOpen(true)}
+            >
+              فاکتور خرید جدید
+            </Button>
+          </div>
+
+          <p className="shrink-0 text-xs font-dana text-zinc-500 dark:text-gray-400">
+            رسید انبار، موجودی را افزایش و سند «موجودی کالا / بدهی تأمین‌کننده» ثبت می‌کند
+          </p>
+
+          {error && <p className="shrink-0 text-xs font-dana text-red-500">{error}</p>}
+
+          {isLoading ? (
+            <AdminLoadingState className="flex-1" />
+          ) : (
+            <AdminListWithScrollbarRail snapOnMobile contentKey={`pos-${rows.length}`}>
+              <DataTable<PurchaseOrderRow>
+                columns={columns}
+                data={rows}
+                emptyMessage="فاکتور خریدی ثبت نشده است."
+                wrapperClassName="rounded-none border-0"
+                scrollable={false}
+                stickyHeader
+              />
+            </AdminListWithScrollbarRail>
+          )}
+        </>
       )}
     </div>
   );
