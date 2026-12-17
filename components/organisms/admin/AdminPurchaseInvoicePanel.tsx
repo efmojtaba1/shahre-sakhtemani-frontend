@@ -613,6 +613,7 @@ export function AdminPurchaseInvoicePanel({
                 extraColumns={[
                   {
                     header: "بدهی قبلی ( تومان )",
+                    separator: true,
                     cell: (
                       <Input
                         id="purchase-party-balance"
