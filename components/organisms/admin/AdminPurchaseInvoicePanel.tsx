@@ -888,7 +888,7 @@ export function AdminPurchaseInvoicePanel({
               />
             </div>
             <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-4 md:pt-0">
-              <span className="mb-1 block whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white">
+              <span className="mb-1 block whitespace-nowrap text-center text-sm font-dana-medium text-zinc-700 dark:text-white">
                 بدهی قبلی ( تومان )
               </span>
               <Input
@@ -898,7 +898,7 @@ export function AdminPurchaseInvoicePanel({
                 dir="ltr"
                 readOnly
                 contentCenter
-                inputClassName="h-[34px] py-1.5 text-lg max-lg:h-[42px] max-lg:text-lg"
+                inputClassName="h-[34px] py-1.5 text-center text-lg max-lg:h-[42px] max-lg:text-lg"
                 value={
                   partyId === null ? "" : balanceQuery.isLoading ? "…" : formatMoney(partyBalance)
                 }
