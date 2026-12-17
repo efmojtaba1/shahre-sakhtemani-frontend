@@ -39,9 +39,12 @@ type SupplierOption = {
  */
 export function AdminPurchaseInvoicePanel({
   initialProductId,
+  onCancel,
 }: {
   /** ورود از پنل محصولات با ?product=ID */
   initialProductId?: number;
+  /** دکمه لغو: بازگشت به لیست فاکتورهای خرید */
+  onCancel?: () => void;
 }) {
   const { t, locale } = useLocale();
   const { formatMoney, formatMoneyNoUnit, unitLabel } = useCurrency();
@@ -235,10 +238,7 @@ export function AdminPurchaseInvoicePanel({
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: نوع فاکتور + طرف حساب + تماس + کد ملی ── */}
       <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_1fr_1fr]">
-        <div className="col-span-full flex h-[70px] flex-col gap-1.5 max-lg:col-span-full lg:col-span-1">
-          <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
-            {t("admin.posInvoiceType")}
-          </span>
+        <div className="col-span-full flex h-[70px] flex-col justify-end max-lg:col-span-full lg:col-span-1">
           <div className="flex min-h-0 flex-1 gap-1.5">
             <PosSaleTypeInner
               cart={cart}
@@ -323,7 +323,7 @@ export function AdminPurchaseInvoicePanel({
                 </div>
               )}
             </div>
-            {partyId !== null && (
+            {partyId !== null ? (
               <Link
                 href={`/admin/suppliers/${partyId}`}
                 title="ویرایش اطلاعات طرف حساب"
@@ -332,6 +332,19 @@ export function AdminPurchaseInvoicePanel({
               >
                 <Icon name="pencil-square" className="h-5 w-5 shrink-0" />
               </Link>
+            ) : (
+              <button
+                type="button"
+                title="ثبت طرف حساب جدید"
+                aria-label="ثبت طرف حساب جدید"
+                onClick={() => {
+                  setPartyOpen(true);
+                  setQuickOpen(true);
+                }}
+                className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+              >
+                <Icon name="user-plus" className="h-5 w-5 shrink-0" />
+              </button>
             )}
           </div>
         </div>
@@ -519,7 +532,10 @@ export function AdminPurchaseInvoicePanel({
           <button
             type="button"
             disabled={create.isPending}
-            onClick={resetForm}
+            onClick={() => {
+              resetForm();
+              onCancel?.();
+            }}
             className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
           >
             {t("common.cancel")}

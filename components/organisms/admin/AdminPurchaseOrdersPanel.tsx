@@ -240,21 +240,10 @@ export function AdminPurchaseOrdersPanel({
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} ${ADMIN_FINANCE_UI_CLASS}`}>
       {formOpen ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
-              فاکتور خرید جدید
-            </h2>
-            <Button
-              variant="ghost"
-              className="!py-1.5 !px-3 !text-xs"
-              onClick={() => setFormOpen(false)}
-            >
-              بازگشت به لیست
-            </Button>
-          </div>
-          <AdminPurchaseInvoicePanel initialProductId={initialProductId} />
-        </div>
+        <AdminPurchaseInvoicePanel
+          initialProductId={initialProductId}
+          onCancel={() => setFormOpen(false)}
+        />
       ) : (
         <>
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
