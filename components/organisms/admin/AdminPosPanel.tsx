@@ -1043,14 +1043,18 @@ export function AdminPosPanel() {
   };
 
   // ── شناسایی مشتری ثبت‌شدهٔ سایت از روی کد ملی ──
-  // مثل مسیر موبایل: با خروج از فیلد، اگر کد ملی ۱۰ رقمی متعلق به کاربر
-  // ثبت‌نام‌شده باشد، نام/موبایل/کد ملی همان مشتری درج و توست نشان داده
-  // می‌شود. در فاصلهٔ پاسخ، اگر فرم عوض شد درج انجام نمی‌شود.
+  // کد ملی شناسهٔ یکتای مشتری است، پس برخلاف مسیر موبایل به حالت «گذری»
+  // محدود نیست: با خروج از فیلد، اگر کد ۱۰ رقمی باشد و مشتری‌ای هم دستی
+  // انتخاب نشده باشد، کاربر متناظر از سرور خوانده و نام/موبایل/کد ملی درج
+  // می‌شود. (مسیر موبایل عمداً فقط در حالت گذری است؛ این‌جا چون فرمِ بعد از
+  // ویرایش اطلاعات مشتری هم گذری نیست ولی اطلاعات ناقص است، شرط سخت‌گیرانه‌تر
+  // فقط «مشتری انتخاب‌شده» را کنار می‌گذارد.)
   const handleCustomerNationalCodeBlur = () => {
-    if (!walkInCustomer) return;
     if (createSale.isPending || updateSale.isPending || createProforma.isPending) return;
     const nationalCode = customer.nationalCode.replace(/\D/g, "");
     if (nationalCode.length !== 10) return;
+    const initialSelectedId = customerSnapshotRef.current.selectedCustomerId;
+    if (!walkInCustomer && initialSelectedId !== null) return;
     void queryClient
       .fetchQuery({
         queryKey: queryKeys.admin.posCustomers(nationalCode),
@@ -1061,9 +1065,8 @@ export function AdminPosPanel() {
         const latest = customerSnapshotRef.current;
         if (
           !match ||
-          !latest.walkInCustomer ||
-          latest.selectedCustomerId !== null ||
-          latest.nationalCode.replace(/\D/g, "") !== nationalCode
+          latest.nationalCode.replace(/\D/g, "") !== nationalCode ||
+          latest.selectedCustomerId !== initialSelectedId
         ) {
           // در فاصلهٔ پاسخ فرم عوض شده — درج خودکار انجام نمی‌شود
           return;

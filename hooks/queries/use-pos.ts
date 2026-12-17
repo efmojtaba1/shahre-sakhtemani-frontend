@@ -12,6 +12,7 @@ import type {
   PosPaymentMethod,
 } from "@/types/pos";
 import { isValidIranMobile } from "@/lib/auth/validation";
+import { normalizeAmountDigits } from "@/lib/i18n/format";
 
 function invalidatePosCustomerWallet(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -148,12 +149,12 @@ export async function findPosCustomerByPhone(
 export async function findPosCustomerByNationalCode(
   nationalCode: string
 ): Promise<PosCustomerSearchResult | null> {
-  const normalized = nationalCode.replace(/\D/g, "");
+  const normalized = normalizeAmountDigits(nationalCode).replace(/\D/g, "");
   if (normalized.length !== 10) return null;
   const results = await fetchPosCustomers(normalized);
   return (
     results.find(
-      (c) => c.national_code.replace(/\D/g, "") === normalized
+      (c) => normalizeAmountDigits(c.national_code).replace(/\D/g, "") === normalized
     ) ?? null
   );
 }
