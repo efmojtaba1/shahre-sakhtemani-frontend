@@ -729,7 +729,7 @@ export function AdminPurchaseInvoicePanel({
           <div
             ref={paymentSummaryRef}
             className={`grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
-              saleType === "credit" ? "md:grid-cols-[6.9fr_2.1fr_3fr]" : "md:grid-cols-[6.6fr_2.1fr_3.3fr]"
+              saleType === "credit" ? "md:grid-cols-[6.5fr_1.9fr_3.6fr]" : "md:grid-cols-[6.2fr_1.9fr_3.9fr]"
             }`}
           >
             <div className="min-w-0">
