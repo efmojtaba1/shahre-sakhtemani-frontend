@@ -17,10 +17,16 @@ import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-la
 import { fetchPosProduct, fetchPosProducts, usePosProductSearch } from "@/hooks/queries/use-pos";
 import { queryKeys } from "@/lib/query/keys";
 import { useAdminSuppliers } from "@/hooks/queries/use-admin-suppliers";
-import { useCreatePurchaseOrder, useSupplierPurchaseBalance } from "@/hooks/queries/use-admin-finance";
+import {
+  useCreatePurchaseOrder,
+  usePurchaseOrders,
+  useSupplierPurchaseBalance,
+} from "@/hooks/queries/use-admin-finance";
 import { PosCartTable } from "./admin-pos/PosCartTable";
 import { PosPaymentsEditor } from "./admin-pos/PosPaymentsEditor";
+import { PosInvoicesTabButton } from "./admin-pos/PosInvoicesTabButton";
 import { PosSearchResults } from "./admin-pos/PosSearchResults";
+import { PurchaseInvoicesModal } from "./PurchaseInvoicesModal";
 import { PosCustomerPhoneField } from "./admin-pos/PosCustomerPhoneField";
 import { PosNationalCodeInput, PosSummaryInner } from "./admin-pos/PosFormSections";
 import type { PosCustomer } from "./admin-pos/PosFormSections";
@@ -74,7 +80,7 @@ export function AdminPurchaseInvoicePanel({
   /** دکمه لغو: بازگشت به لیست فاکتورهای خرید */
   onCancel?: () => void;
 }) {
-  const { t, locale } = useLocale();
+  const { t, locale, formatDateTime } = useLocale();
   const { formatMoney, formatMoneyNoUnit, unitLabel } = useCurrency();
 
   // ── محصول: همان هوک و جدول POS ──
@@ -91,6 +97,39 @@ export function AdminPurchaseInvoicePanel({
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
   // بستن لیست نتایج با پاک شدن متن یا کلیک بیرون فیلد
   const [searchResultsOpen, setSearchResultsOpen] = useState(true);
+
+  // ── فاکتورهای خرید امروز (همان مودال فاکتورهای امروز POS) ──
+  const [showInvoicesForm, setShowInvoicesForm] = useState(false);
+  const [invoicesSearch, setInvoicesSearch] = useState("");
+  const { data: purchaseOrders } = usePurchaseOrders();
+  // تاریخ امروز به وقت تهران — created_at هم با همان تایم‌زون ذخیره می‌شود
+  const todayTehran = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(
+    new Date()
+  );
+  const todayPurchaseInvoices = useMemo(
+    () =>
+      (purchaseOrders ?? [])
+        .filter(
+          (order) =>
+            new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(
+              new Date(order.created_at)
+            ) === todayTehran
+        )
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
+    [purchaseOrders, todayTehran]
+  );
+  const filteredPurchaseInvoices = useMemo(() => {
+    const q = invoicesSearch.trim();
+    if (!q) return todayPurchaseInvoices;
+    const norm = (v: string) => v.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+    const needle = norm(q);
+    return todayPurchaseInvoices.filter((order) =>
+      [order.purchase_number, order.invoice_number ?? "", order.supplier?.name ?? ""]
+        .join(" ")
+        .toLowerCase()
+        .includes(needle.toLowerCase())
+    );
+  }, [todayPurchaseInvoices, invoicesSearch]);
 
   useEffect(() => {
     const onPointerDown = (event: MouseEvent) => {
@@ -402,7 +441,7 @@ export function AdminPurchaseInvoicePanel({
   return (
     <div className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: نوع خرید + طرف حساب + تماس + کد ملی + کد اقتصادی ── */}
-      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_0.8fr_0.7fr_0.8fr]">
+      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_0.8fr_0.7fr_0.8fr_auto]">
         <div className="col-span-full flex flex-col gap-1.5 max-lg:col-span-full lg:col-span-1">
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             نوع خرید
@@ -520,13 +559,20 @@ export function AdminPurchaseInvoicePanel({
                 title="ثبت طرف حساب جدید"
                 aria-label="ثبت طرف حساب جدید"
                 onClick={() => setPartyFormOpen(true)}
-                className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
               >
                 <Icon name="user-plus" className="h-5 w-5 shrink-0" />
               </button>
             )}
           </div>
         </div>
+
+        <PosInvoicesTabButton
+          count={todayPurchaseInvoices.length}
+          locale={locale}
+          onOpen={() => setShowInvoicesForm(true)}
+          t={t}
+        />
 
         <PosCustomerPhoneField
           customer={party}
@@ -830,6 +876,17 @@ export function AdminPurchaseInvoicePanel({
           </button>
         </div>
       </div>
+
+      <PurchaseInvoicesModal
+        open={showInvoicesForm}
+        onClose={() => setShowInvoicesForm(false)}
+        search={invoicesSearch}
+        onSearchChange={setInvoicesSearch}
+        invoices={filteredPurchaseInvoices}
+        t={t}
+        formatMoney={formatMoney}
+        formatDateTime={formatDateTime}
+      />
     </div>
   );
 }
