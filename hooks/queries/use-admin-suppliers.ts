@@ -17,6 +17,7 @@ type AdminSupplierApiRow = {
   full_name?: string | null;
   shop_name?: string | null;
   national_id?: string | null;
+  economic_code?: string | null;
   /** فروشگاه خودی پلتفرم — اطلاعاتش از تنظیمات کلی خوانده می‌شود */
   is_platform_store?: boolean | null;
   mobile?: string | null;
@@ -68,6 +69,7 @@ export function mapAdminSupplierRow(
     user_id: row.user?.id ?? undefined,
     full_name: row.full_name ?? row.user?.name ?? row.shop_name ?? "—",
     national_id: row.national_id ?? undefined,
+    economic_code: row.economic_code ?? undefined,
     shop_name: row.shop_name ?? "—",
     is_platform_store: row.is_platform_store ?? false,
     status: STATUS_MAP[row.status_key ?? ""] ?? "pending",
@@ -101,6 +103,31 @@ async function fetchSupplier(id: string): Promise<MockSupplierApplication | null
     `/backend/admin/suppliers/${id}`
   );
   return data.data ? mapAdminSupplierRow(data.data) : null;
+}
+
+export function useQuickCreateSupplier() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      full_name: string;
+      mobile: string;
+      national_id?: string;
+      economic_code?: string;
+    }) => {
+      const res = await queryFetch<{ data: AdminSupplierApiRow }>(
+        "/backend/admin/suppliers/quick",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return mapAdminSupplierRow(res.data);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.suppliers() });
+    },
+  });
 }
 
 export function useAdminSuppliers() {

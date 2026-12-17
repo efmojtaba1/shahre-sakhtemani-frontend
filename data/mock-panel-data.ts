@@ -537,6 +537,7 @@ export interface MockSupplierApplication {
   tracking_code?: string;
   full_name: string;
   national_id?: string;
+  economic_code?: string;
   shop_name: string;
   /** فروشگاه خودی پلتفرم — تب تامین‌کننده برای آن تنظیمات کلی را نشان می‌دهد */
   is_platform_store?: boolean;

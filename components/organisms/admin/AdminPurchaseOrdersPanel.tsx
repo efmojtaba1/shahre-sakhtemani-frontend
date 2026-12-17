@@ -16,7 +16,7 @@ import {
   usePurchaseOrders,
   useSupplierPurchaseBalance,
 } from "@/hooks/queries/use-admin-finance";
-import { useAdminSuppliers } from "@/hooks/queries/use-admin-suppliers";
+import { useAdminSuppliers, useQuickCreateSupplier } from "@/hooks/queries/use-admin-suppliers";
 import { useAdminProduct } from "@/hooks/queries/use-admin-products";
 import {
   VariationItemPicker,
@@ -24,6 +24,7 @@ import {
 } from "@/components/organisms/admin/VariationItemPicker";
 import type { PurchaseOrderRow } from "@/types/admin-accounting";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
+import { Icon } from "@/components/atoms/Icon";
 import { formatAmountInputValue, formatIntegerDigits } from "@/lib/i18n/format";
 import { applyNumericDigitDisplay, parseUnitPrice } from "@/components/organisms/admin/admin-pos/pos-format";
 
@@ -113,6 +114,15 @@ export function AdminPurchaseOrdersPanel({
   const [payReference, setPayReference] = useState("");
   const [payDate, setPayDate] = useState("");
   const [payError, setPayError] = useState("");
+  // طرف حساب: جستجو، ثبت سریع و فیلدهای هویتی (مثل فرم فروش حضوری)
+  const [partyQuery, setPartyQuery] = useState("");
+  const [partyOpen, setPartyOpen] = useState(false);
+  const [partyNational, setPartyNational] = useState("");
+  const [partyPhone, setPartyPhone] = useState("");
+  const [partyEconomic, setPartyEconomic] = useState("");
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [quickError, setQuickError] = useState("");
+  const quickCreate = useQuickCreateSupplier();
 
   // prefill سبد از محصول انتخاب‌شده در پنل محصولات
   const { data: prefillProduct } = useAdminProduct(
@@ -149,7 +159,71 @@ export function AdminPurchaseOrdersPanel({
   const remaining = total - paidClamped;
   const selectedSupplier = suppliers.find(
     (sup: { id: number }) => String(sup.id) === supplierId
-  ) as { mobile?: string; business_phone?: string; shop_name?: string } | undefined;
+  ) as
+    | {
+        id: number;
+        mobile?: string;
+        business_phone?: string;
+        shop_name?: string;
+        full_name?: string;
+        national_id?: string;
+        economic_code?: string;
+      }
+    | undefined;
+
+  /** انتخاب طرف حساب و پر کردن فیلدهای هویتی */
+  const pickSupplier = (sup: NonNullable<typeof selectedSupplier>) => {
+    setSupplierId(String(sup.id));
+    setPartyQuery(sup.shop_name ?? sup.full_name ?? `#${sup.id}`);
+    setPartyNational(sup.national_id ?? "");
+    setPartyPhone(sup.mobile ?? sup.business_phone ?? "");
+    setPartyEconomic(sup.economic_code ?? "");
+    setPartyOpen(false);
+    setQuickOpen(false);
+  };
+
+  const partySearch = partyQuery.trim();
+  const filteredSuppliers = (
+    suppliers as Array<{
+      id: number;
+      shop_name?: string;
+      full_name?: string;
+      mobile?: string;
+      business_phone?: string;
+      national_id?: string;
+      economic_code?: string;
+    }>
+  )
+    .filter((sup) => {
+      if (!partySearch) return true;
+      const label = `${sup.shop_name ?? ""} ${sup.full_name ?? ""}`;
+      return label.includes(partySearch) || (sup.mobile ?? "").includes(partySearch);
+    })
+    .slice(0, 8);
+
+  const submitQuickCreate = () => {
+    setQuickError("");
+    if (!partyQuery.trim()) {
+      setQuickError("نام طرف حساب را وارد کنید.");
+      return;
+    }
+    if (!/^09\d{9}$/.test(partyPhone.trim())) {
+      setQuickError("شماره تماس باید با ۰۹ شروع شود و ۱۱ رقم باشد.");
+      return;
+    }
+    quickCreate.mutate(
+      {
+        full_name: partyQuery.trim(),
+        mobile: partyPhone.trim(),
+        national_id: partyNational.trim() || undefined,
+        economic_code: partyEconomic.trim() || undefined,
+      },
+      {
+        onSuccess: (sup) => pickSupplier(sup as NonNullable<typeof selectedSupplier>),
+        onError: (e: Error) => setQuickError(e.message),
+      }
+    );
+  };
 
   const { data: supplierBalance } = useSupplierPurchaseBalance(supplierId);
 
@@ -175,6 +249,11 @@ export function AdminPurchaseOrdersPanel({
     setPaid(0);
     setInvoiceType("cash");
     setPaymentMethod("cash");
+    setPartyQuery("");
+    setPartyNational("");
+    setPartyPhone("");
+    setPartyEconomic("");
+    setQuickOpen(false);
   };
 
   const submitCreate = () => {
@@ -380,33 +459,131 @@ export function AdminPurchaseOrdersPanel({
           <div className="grid shrink-0 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
               <span className="text-xs text-gray-500 dark:text-gray-400">
-                طرف حساب (تأمین‌کننده)
+                طرف حساب
               </span>
-              <div className="flex min-w-0 gap-2">
-                <SelectMenu
-                  value={supplierId}
-                  onChange={setSupplierId}
-                  ariaLabel="طرف حساب"
-                  className="h-[38px] min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                  options={[
-                    { value: "", label: "انتخاب طرف حساب…" },
-                    ...suppliers.map(
-                      (s: { id: number; name?: string; shop_name?: string }) => ({
-                        value: String(s.id),
-                        label: s.shop_name ?? s.name ?? `#${s.id}`,
-                      })
-                    ),
-                  ]}
+              <div className="relative flex min-w-0 gap-2">
+                <input
+                  type="text"
+                  value={partyQuery}
+                  onChange={(e) => {
+                    setPartyQuery(e.target.value);
+                    setPartyOpen(true);
+                    if (
+                      supplierId &&
+                      e.target.value !== (selectedSupplier?.shop_name ?? selectedSupplier?.full_name ?? "")
+                    ) {
+                      setSupplierId("");
+                    }
+                  }}
+                  onFocus={() => setPartyOpen(true)}
+                  onBlur={() => setTimeout(() => setPartyOpen(false), 150)}
+                  placeholder="نام طرف حساب یا شماره تماس…"
+                  className="h-[38px] min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 outline-none transition focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                 />
-                <Link
-                  href="/admin/suppliers"
-                  className="inline-flex h-[38px] shrink-0 items-center rounded-xl border border-gray-200 px-3 text-xs text-zinc-600 transition hover:border-orange-300 hover:text-orange-400 dark:border-white/10 dark:text-gray-300"
-                >
-                  تعریف طرف حساب
-                </Link>
+                {supplierId && (
+                  <Link
+                    href={`/admin/suppliers/${supplierId}`}
+                    title="ویرایش اطلاعات طرف حساب"
+                    className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-gray-200 text-zinc-500 transition hover:border-orange-300 hover:text-orange-400 dark:border-white/10 dark:text-gray-300"
+                  >
+                    <Icon name="pencil-square" className="h-4 w-4" />
+                  </Link>
+                )}
+                {partyOpen && (
+                  <div className="absolute top-full z-40 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-zinc-800">
+                    {filteredSuppliers.map((sup) => (
+                      <button
+                        key={sup.id}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => pickSupplier(sup)}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-right text-xs text-zinc-700 transition hover:bg-orange-50 dark:text-gray-200 dark:hover:bg-white/5"
+                      >
+                        <span className="truncate">{sup.shop_name ?? sup.full_name ?? `#${sup.id}`}</span>
+                        <span dir="ltr" className="shrink-0 text-[11px] text-gray-400">
+                          {sup.mobile ?? sup.business_phone ?? ""}
+                        </span>
+                      </button>
+                    ))}
+                    {filteredSuppliers.length === 0 && (
+                      <p className="px-3 py-1.5 text-[11px] text-gray-400">
+                        طرف حسابی با این نام پیدا نشد.
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setQuickOpen(true);
+                        setPartyOpen(false);
+                      }}
+                      className="mt-1 w-full border-t border-gray-100 px-3 py-1.5 text-right text-xs font-dana-medium text-orange-500 transition hover:bg-orange-50 dark:border-white/10 dark:hover:bg-white/5"
+                    >
+                      + ثبت طرف حساب جدید{partySearch ? `: ${partySearch}` : ""}
+                    </button>
+                  </div>
+                )}
               </div>
+              {quickOpen && (
+                <div className="grid gap-2 rounded-xl border border-dashed border-orange-300/60 p-2 sm:grid-cols-2">
+                  <p className="text-[11px] text-gray-500 sm:col-span-2 dark:text-gray-400">
+                    ثبت سریع طرف حساب «{partyQuery || "بدون نام"}»
+                  </p>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    inputMode="numeric"
+                    value={partyPhone}
+                    onChange={(e) => setPartyPhone(e.target.value)}
+                    placeholder="۰۹۱۲…"
+                    className="h-[34px] rounded-lg border border-gray-200 bg-white px-2 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  />
+                  <input
+                    type="text"
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={partyNational}
+                    onChange={(e) => setPartyNational(e.target.value)}
+                    placeholder="کد ملی"
+                    className="h-[34px] rounded-lg border border-gray-200 bg-white px-2 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  />
+                  <input
+                    type="text"
+                    dir="ltr"
+                    inputMode="numeric"
+                    value={partyEconomic}
+                    onChange={(e) => setPartyEconomic(e.target.value)}
+                    placeholder="کد اقتصادی"
+                    className="h-[34px] rounded-lg border border-gray-200 bg-white px-2 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  />
+                  <div className="flex gap-2">
+                    <Button
+                      className="!py-1.5 !px-3 !text-xs"
+                      disabled={quickCreate.isPending}
+                      onClick={submitQuickCreate}
+                    >
+                      ثبت
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="!py-1.5 !px-3 !text-xs"
+                      onClick={() => setQuickOpen(false)}
+                    >
+                      انصراف
+                    </Button>
+                  </div>
+                  {quickError && (
+                    <p className="text-[11px] text-red-500 sm:col-span-2">{quickError}</p>
+                  )}
+                </div>
+              )}
               <span className="flex flex-wrap gap-x-3 text-[11px] text-gray-400">
                 <span>تلفن: {selectedSupplier?.mobile ?? selectedSupplier?.business_phone ?? "—"}</span>
+                {selectedSupplier?.national_id && <span>کد ملی: {selectedSupplier.national_id}</span>}
+                {selectedSupplier?.economic_code && (
+                  <span>کد اقتصادی: {selectedSupplier.economic_code}</span>
+                )}
                 {supplierBalance && (
                   <span
                     className={
