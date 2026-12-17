@@ -324,7 +324,7 @@ export function AdminPurchaseInvoicePanel({
   // ── فرم ثبت طرف حساب (همکار) با نقش پیش‌فرض تامین‌کننده ──
   if (partyFormOpen) {
     return (
-      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} lg:border-0`}>
+      <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
         <AdminSupplierCreatePanel
           title="ثبت طرف حساب"
           submitLabel="ثبت اطلاعات طرف حساب"
@@ -337,7 +337,7 @@ export function AdminPurchaseInvoicePanel({
   }
 
   return (
-    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0 lg:border-0`}>
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: نوع خرید + طرف حساب + تماس + کد ملی + کد اقتصادی ── */}
       <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_0.8fr_0.7fr_0.8fr]">
         <div className="col-span-full flex flex-col gap-1.5 max-lg:col-span-full lg:col-span-1">
@@ -552,7 +552,7 @@ export function AdminPurchaseInvoicePanel({
         </div>
 
         {/* ── سبد ── */}
-        <div className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10">
+        <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="relative flex min-h-[8rem] flex-1 flex-col lg:min-h-0">
             {cart.length === 0 && (
               <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4 pt-[41px]">
