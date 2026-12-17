@@ -802,7 +802,16 @@ export function useCreatePurchaseOrder() {
       invoice_number?: string;
       invoice_date?: string;
       due_at?: string;
-      items: { product_variation_id: number; quantity: number; unit_cost: number }[];
+      /** انبار مقصد فاکتور و اطلاعات حمل */
+      warehouse_id?: number;
+      waybill_number?: string;
+      vehicle_plate?: string;
+      items: {
+        product_variation_id: number;
+        quantity: number;
+        unit_cost: number;
+        discount_amount?: number;
+      }[];
     }) => {
       const res = await queryFetch<{ data: PurchaseOrderRow }>(
         "/backend/admin/purchase-orders",
@@ -819,6 +828,44 @@ export function useCreatePurchaseOrder() {
       // رسید انبار موجودی/بهای میانگین را تغییر می‌دهد
       qc.invalidateQueries({ queryKey: ["admin", "products"] });
       qc.invalidateQueries({ queryKey: ["admin", "inventory"] });
+    },
+  });
+}
+
+export interface WarehouseRow {
+  id: number;
+  supplier_id: number | null;
+  supplier_name?: string | null;
+  name: string;
+  address?: string | null;
+  is_default: boolean;
+  status: number;
+}
+
+export function useWarehouses(supplierId?: string) {
+  return useQuery({
+    queryKey: ["admin", "warehouses", supplierId ?? "all"],
+    queryFn: async () => {
+      const qs = supplierId ? `?supplier_id=${encodeURIComponent(supplierId)}` : "";
+      const res = await queryFetch<{ data: WarehouseRow[] }>(`/backend/admin/warehouses${qs}`);
+      return res.data;
+    },
+  });
+}
+
+export function useCreateWarehouse() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: { name: string; supplier_id?: number | null; address?: string; is_default?: boolean }) => {
+      const res = await queryFetch<{ data: WarehouseRow }>("/backend/admin/warehouses", {
+        method: "POST",
+        body: JSON.stringify(payload),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "warehouses"] });
     },
   });
 }

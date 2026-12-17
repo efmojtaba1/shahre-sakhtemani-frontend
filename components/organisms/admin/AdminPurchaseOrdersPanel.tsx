@@ -15,6 +15,7 @@ import {
   usePurchaseOrderPayment,
   usePurchaseOrders,
   useSupplierPurchaseBalance,
+  useWarehouses,
 } from "@/hooks/queries/use-admin-finance";
 import { useAdminSuppliers, useQuickCreateSupplier } from "@/hooks/queries/use-admin-suppliers";
 import { useAdminProduct } from "@/hooks/queries/use-admin-products";
@@ -99,6 +100,10 @@ export function AdminPurchaseOrdersPanel({
   const [invoiceType, setInvoiceType] = useState<"cash" | "credit">("cash");
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
+  // انبار مقصد و اطلاعات حمل
+  const [warehouseId, setWarehouseId] = useState("");
+  const [waybillNumber, setWaybillNumber] = useState("");
+  const [vehiclePlate, setVehiclePlate] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "pos" | "card_to_card" | "online">("cash");
   // مبالغ پایین سند
@@ -226,6 +231,7 @@ export function AdminPurchaseOrdersPanel({
   };
 
   const { data: supplierBalance } = useSupplierPurchaseBalance(supplierId);
+  const { data: warehouses = [] } = useWarehouses(supplierId || undefined);
 
   /** جمع پرداخت‌های یک فاکتور (مبلغ اولیه + پرداخت‌های بعدی) */
   const paidOf = (r: PurchaseOrderRow) =>
@@ -254,6 +260,9 @@ export function AdminPurchaseOrdersPanel({
     setPartyPhone("");
     setPartyEconomic("");
     setQuickOpen(false);
+    setWarehouseId("");
+    setWaybillNumber("");
+    setVehiclePlate("");
   };
 
   const submitCreate = () => {
@@ -279,6 +288,9 @@ export function AdminPurchaseOrdersPanel({
         tax_amount: tax,
         invoice_number: invoiceNumber.trim() || undefined,
         invoice_date: invoiceDate || undefined,
+        warehouse_id: warehouseId ? Number(warehouseId) : undefined,
+        waybill_number: waybillNumber.trim() || undefined,
+        vehicle_plate: vehiclePlate.trim() || undefined,
         due_at: invoiceType === "credit" ? dueAt || undefined : undefined,
         items: picked.map((i) => ({
           product_variation_id: i.product_variation_id,
@@ -617,6 +629,44 @@ export function AdminPurchaseOrdersPanel({
                 dir="ltr"
                 value={invoiceDate}
                 onChange={(e) => setInvoiceDate(e.target.value)}
+                className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+              />
+            </label>
+
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+              انبار مقصد
+              <SelectMenu
+                value={warehouseId}
+                onChange={setWarehouseId}
+                ariaLabel="انبار مقصد"
+                className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                options={[
+                  { value: "", label: "انتخاب انبار…" },
+                  ...warehouses.map((w) => ({
+                    value: String(w.id),
+                    label: w.is_default ? `${w.name} (پیش‌فرض)` : w.name,
+                  })),
+                ]}
+              />
+            </label>
+
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+              شماره بارنامه
+              <input
+                type="text"
+                dir="ltr"
+                value={waybillNumber}
+                onChange={(e) => setWaybillNumber(e.target.value)}
+                className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+              />
+            </label>
+
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+              پلاک خودرو
+              <input
+                type="text"
+                value={vehiclePlate}
+                onChange={(e) => setVehiclePlate(e.target.value)}
                 className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
               />
             </label>

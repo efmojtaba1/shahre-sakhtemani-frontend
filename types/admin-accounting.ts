@@ -167,6 +167,11 @@ export interface PurchaseOrderRow {
   created_at: string;
   supplier?: { id: number; name?: string } | null;
   supplier_id: number;
+  /** انبار مقصد فاکتور — همکار می‌تواند چند انبار داشته باشد */
+  warehouse_id?: number | null;
+  warehouse?: { id: number; name: string } | null;
+  waybill_number?: string | null;
+  vehicle_plate?: string | null;
   /** پرداخت‌های بعدی فاکتور (چک/حواله/نقدی) */
   payments?: PurchasePaymentRow[];
 }
