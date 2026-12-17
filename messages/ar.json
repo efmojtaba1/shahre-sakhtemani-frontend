@@ -1317,6 +1317,7 @@
     "posCustomerSearching": "جارٍ البحث عن العملاء...",
     "posCustomerNoResults": "لم يتم العثور على عميل مطابق",
     "posPhoneMatchedCustomer": "تم التعرف على {name}",
+      "posNationalCodeMatchedCustomer": "تم التعرف على {name}",
     "posProductSearching": "جارٍ البحث عن المنتجات...",
     "posCustomerPhone": "شماره تماس",
     "posIranianMobileInvalid": "يجب أن يبدأ رقم الهاتف المحمول بـ 09 وأن يتكون من 11 رقمًا",

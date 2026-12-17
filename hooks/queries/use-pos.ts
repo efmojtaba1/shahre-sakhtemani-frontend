@@ -140,6 +140,24 @@ export async function findPosCustomerByPhone(
   );
 }
 
+/**
+ * یافتن مشتری ثبت‌شدهٔ سایت با کد ملی ۱۰ رقمی.
+ * همان endpoint سبک POS (جستجو روی کد ملی هم انجام می‌شود)؛ برای پر کردن
+ * خودکار اطلاعات مشتری در صندوق فروش.
+ */
+export async function findPosCustomerByNationalCode(
+  nationalCode: string
+): Promise<PosCustomerSearchResult | null> {
+  const normalized = nationalCode.replace(/\D/g, "");
+  if (normalized.length !== 10) return null;
+  const results = await fetchPosCustomers(normalized);
+  return (
+    results.find(
+      (c) => c.national_code.replace(/\D/g, "") === normalized
+    ) ?? null
+  );
+}
+
 async function fetchPosOrders(
   params?: Record<string, unknown>
 ): Promise<PaginatedPosOrders> {

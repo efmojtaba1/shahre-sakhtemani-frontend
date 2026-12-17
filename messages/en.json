@@ -1436,6 +1436,7 @@
     "posCustomerSearching": "Searching customers...",
     "posCustomerNoResults": "No matching customers found",
     "posPhoneMatchedCustomer": "Matched {name}",
+      "posNationalCodeMatchedCustomer": "Matched {name}",
     "posProductSearching": "Searching products...",
     "posCustomerPhone": "شماره تماس",
     "posIranianMobileInvalid": "The mobile number must start with 09 and contain 11 digits",

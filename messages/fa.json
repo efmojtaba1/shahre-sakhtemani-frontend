@@ -1439,6 +1439,7 @@
     "posCustomerSearching": "در حال جستجوی مشتری...",
     "posCustomerNoResults": "مشتری‌ای با این مشخصات پیدا نشد",
     "posPhoneMatchedCustomer": "{name} شناسایی شد",
+      "posNationalCodeMatchedCustomer": "{name} شناسایی شد",
     "posProductSearching": "در حال جستجوی محصولات...",
     "posCustomerPhone": "شماره تماس",
     "posGuestCustomerPhoneRequired": "برای ثبت فاکتور مشتری گذری، شماره موبایل را وارد کنید",

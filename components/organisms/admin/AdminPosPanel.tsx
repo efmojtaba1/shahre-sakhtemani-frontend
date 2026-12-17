@@ -27,6 +27,7 @@ import {
   fetchPosProduct,
   fetchPosProducts,
   findPosCustomerByPhone,
+  findPosCustomerByNationalCode,
   usePosCustomerSearch,
   usePosProductSearch,
   useCreatePosSale,
@@ -981,19 +982,21 @@ export function AdminPosPanel() {
     }
   };
 
-  // آخرین وضعیت فیلدهای مشتری — برای اعتبارسنجی پاسخِ ناهمزمانِ جستجوی موبایل
+  // آخرین وضعیت فیلدهای مشتری — برای اعتبارسنجی پاسخِ ناهمزمانِ جستجوی موبایل/کد ملی
   const customerSnapshotRef = useRef({
     phone: customer.phone,
+    nationalCode: customer.nationalCode,
     walkInCustomer,
     selectedCustomerId,
   });
   useEffect(() => {
     customerSnapshotRef.current = {
       phone: customer.phone,
+      nationalCode: customer.nationalCode,
       walkInCustomer,
       selectedCustomerId,
     };
-  }, [customer.phone, walkInCustomer, selectedCustomerId]);
+  }, [customer.phone, customer.nationalCode, walkInCustomer, selectedCustomerId]);
 
   // ── شناسایی مشتری ثبت‌شدهٔ سایت از روی شمارهٔ موبایل مشتری گذری ──
   // با خروج از فیلد موبایل، اگر شمارهٔ کاملِ واردشده متعلق به کاربر
@@ -1036,6 +1039,49 @@ export function AdminPosPanel() {
       })
       .catch(() => {
         /* خطای جستجو بی‌صدا رد می‌شود — فرم مشتری گذری سر جایش می‌ماند */
+      });
+  };
+
+  // ── شناسایی مشتری ثبت‌شدهٔ سایت از روی کد ملی ──
+  // مثل مسیر موبایل: با خروج از فیلد، اگر کد ملی ۱۰ رقمی متعلق به کاربر
+  // ثبت‌نام‌شده باشد، نام/موبایل/کد ملی همان مشتری درج و توست نشان داده
+  // می‌شود. در فاصلهٔ پاسخ، اگر فرم عوض شد درج انجام نمی‌شود.
+  const handleCustomerNationalCodeBlur = () => {
+    if (!walkInCustomer) return;
+    if (createSale.isPending || updateSale.isPending || createProforma.isPending) return;
+    const nationalCode = customer.nationalCode.replace(/\D/g, "");
+    if (nationalCode.length !== 10) return;
+    void queryClient
+      .fetchQuery({
+        queryKey: queryKeys.admin.posCustomers(nationalCode),
+        queryFn: () => findPosCustomerByNationalCode(nationalCode),
+        staleTime: 2_000,
+      })
+      .then((match) => {
+        const latest = customerSnapshotRef.current;
+        if (
+          !match ||
+          !latest.walkInCustomer ||
+          latest.selectedCustomerId !== null ||
+          latest.nationalCode.replace(/\D/g, "") !== nationalCode
+        ) {
+          // در فاصلهٔ پاسخ فرم عوض شده — درج خودکار انجام نمی‌شود
+          return;
+        }
+        setCustomer({
+          name: match.name,
+          phone: latest.phone.trim() || match.mobile,
+          nationalCode: match.national_code,
+        });
+        setSelectedCustomerId(match.id);
+        setSelectedCustomerResult(match);
+        setWalkInCustomer(false);
+        setCustomerSearchOpen(false);
+        setActiveCustomerIndex(-1);
+        toast.success(t("admin.posNationalCodeMatchedCustomer", { name: match.name }));
+      })
+      .catch(() => {
+        /* خطای جستجو بی‌صدا رد می‌شود */
       });
   };
 
@@ -1806,6 +1852,7 @@ export function AdminPosPanel() {
       locale={locale}
       searchInputRef={searchInputRef}
       setCustomer={setCustomer}
+      onBlur={handleCustomerNationalCodeBlur}
       t={t}
     />
   );

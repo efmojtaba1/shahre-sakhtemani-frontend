@@ -34,11 +34,13 @@ export interface PosNationalCodeInputProps {
   locale: LocaleCode;
   searchInputRef: RefObject<HTMLInputElement | null>;
   setCustomer: Dispatch<SetStateAction<PosCustomer>>;
+  /** با خروج از فیلد (کد ملی کامل) — شناسایی مشتری ثبت‌شده */
+  onBlur?: () => void;
   t: Translate;
 }
 
 export function PosNationalCodeInput({
-  id, customer, isMobileViewport, locale, searchInputRef, setCustomer, t,
+  id, customer, isMobileViewport, locale, searchInputRef, setCustomer, onBlur, t,
 }: PosNationalCodeInputProps) {
   return (
     <Input
@@ -69,6 +71,7 @@ export function PosNationalCodeInput({
           }
         }
       }}
+      onBlur={onBlur}
     />
   );
 }
