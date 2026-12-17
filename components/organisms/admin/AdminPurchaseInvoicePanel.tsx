@@ -12,16 +12,18 @@ import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { fetchPosProduct, usePosProductSearch } from "@/hooks/queries/use-pos";
 import { useAdminSuppliers, useQuickCreateSupplier } from "@/hooks/queries/use-admin-suppliers";
-import { useCreatePurchaseOrder } from "@/hooks/queries/use-admin-finance";
+import { useCreatePurchaseOrder, useSupplierPurchaseBalance } from "@/hooks/queries/use-admin-finance";
 import { PosCartTable } from "./admin-pos/PosCartTable";
+import { PosPaymentsEditor } from "./admin-pos/PosPaymentsEditor";
 import { PosSearchResults } from "./admin-pos/PosSearchResults";
 import { PosCustomerPhoneField } from "./admin-pos/PosCustomerPhoneField";
 import { PosNationalCodeInput, PosSaleTypeInner, PosSummaryInner } from "./admin-pos/PosFormSections";
+import type { PosCustomer } from "./admin-pos/PosFormSections";
 import { computePosCartTotals } from "./admin-pos/pos-selectors";
 import { applyNumericDigitDisplay, parseUnitPrice } from "./admin-pos/pos-format";
 import type { PosCartItem, PosProductVariation, PosSearchProduct } from "@/types/pos";
+import type { PaymentRow } from "./admin-pos/pos-types";
 
-type Party = { name: string; phone: string; nationalCode: string };
 type SupplierOption = {
   id: number;
   shop_name?: string;
@@ -65,7 +67,9 @@ export function AdminPurchaseInvoicePanel({
   // ── طرف حساب ──
   const { data: suppliers = [] } = useAdminSuppliers();
   const quickCreate = useQuickCreateSupplier();
-  const [party, setParty] = useState<Party>({ name: "", phone: "", nationalCode: "" });
+  const [party, setParty] = useState<PosCustomer>({ name: "", phone: "", nationalCode: "" });
+  // کد اقتصادی طرف حساب — بیرون از PosCustomer چون اجزای POS آن را نمی‌شناسند
+  const [economicCode, setEconomicCode] = useState("");
   const [partyId, setPartyId] = useState<number | null>(null);
   const [partyOpen, setPartyOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -74,9 +78,35 @@ export function AdminPurchaseInvoicePanel({
   // ── نوع فاکتور خرید: نقدی/اعتباری (جای نوع فاکتورهای POS) ──
   const [saleType, setSaleType] = useState<"cash" | "credit">("cash");
 
+  // ── پرداخت‌ها: همان ویرایشگر POS ──
+  const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
+    { method: "cash", amount: 0, reference: "" },
+  ]);
+  const [paymentMethodDropdownIndex, setPaymentMethodDropdownIndex] = useState<number | null>(null);
+  const [editReason, setEditReason] = useState("");
+  const [editReasonSuggestionsOpen, setEditReasonSuggestionsOpen] = useState(false);
+
   const create = useCreatePurchaseOrder();
   const cartTotals = useMemo(() => computePosCartTotals(cart, [], 0), [cart]);
   const isMobileViewport = false;
+
+  // مانده حساب طرف حساب در بخش جمع‌بندی
+  const balanceQuery = useSupplierPurchaseBalance(partyId ? String(partyId) : "");
+  const partyBalance = balanceQuery.data?.balance ?? 0;
+
+  const setAmountDraft = (key: string, value: string | undefined) =>
+    setAmountDrafts((d) => {
+      const next = { ...d };
+      if (value === undefined) delete next[key];
+      else next[key] = value;
+      return next;
+    });
+  const addPaymentRow = () =>
+    setPaymentRows((rows) => [...rows, { method: "cash", amount: 0, reference: "" }]);
+  const updatePaymentRow = (idx: number, patch: Partial<PaymentRow>) =>
+    setPaymentRows((rows) => rows.map((row, i) => (i === idx ? { ...row, ...patch } : row)));
+  const removePaymentRow = (idx: number) =>
+    setPaymentRows((rows) => rows.filter((_, i) => i !== idx));
 
   // جستجوی طرف حساب در فهرست تامین‌کنندگان
   const partyQuery = party.name.trim();
@@ -98,6 +128,7 @@ export function AdminPurchaseInvoicePanel({
       phone: sup.mobile ?? sup.business_phone ?? "",
       nationalCode: sup.national_id ?? "",
     });
+    setEconomicCode(sup.economic_code ?? "");
     setPartyOpen(false);
     setQuickOpen(false);
   };
@@ -199,7 +230,9 @@ export function AdminPurchaseInvoicePanel({
   const resetForm = () => {
     setCart([]);
     setParty({ name: "", phone: "", nationalCode: "" });
+    setEconomicCode("");
     setPartyId(null);
+    setPaymentRows([{ method: "cash", amount: 0, reference: "" }]);
     setSaleType("cash");
   };
 
@@ -214,11 +247,24 @@ export function AdminPurchaseInvoicePanel({
       return;
     }
     const discount = cart.reduce((sum, i) => sum + rowDiscount(i), 0);
+    if (paymentRows.some((row) => row.method === "wallet")) {
+      setError("روش پرداخت کیف پول برای فاکتور خرید پشتیبانی نمی‌شود.");
+      return;
+    }
+    const paidAmount = paymentRows.reduce((sum, row) => sum + (row.amount || 0), 0);
+    const firstMethod = paymentRows[0]?.method ?? "cash";
     create.mutate(
       {
         supplier_id: partyId,
         receive_now: true,
         payment_type: saleType,
+        payment_method:
+          firstMethod === "pos"
+            ? "pos"
+            : firstMethod === "card_to_card"
+              ? "card_to_card"
+              : "cash",
+        paid_amount: paidAmount,
         discount_amount: discount,
         items: cart.map((i) => ({
           product_variation_id: i.variationId,
@@ -237,7 +283,7 @@ export function AdminPurchaseInvoicePanel({
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: نوع فاکتور + طرف حساب + تماس + کد ملی ── */}
-      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_1fr_1fr]">
+      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_0.8fr_0.7fr_0.8fr]">
         <div className="col-span-full flex h-[70px] flex-col justify-end max-lg:col-span-full lg:col-span-1">
           <div className="flex min-h-0 flex-1 gap-1.5">
             <PosSaleTypeInner
@@ -366,17 +412,24 @@ export function AdminPurchaseInvoicePanel({
           t={t}
         />
 
-        <div className="max-lg:hidden">
-          <PosNationalCodeInput
-            id="purchase-party-national-code"
-            customer={party}
-            isMobileViewport={isMobileViewport}
-            locale={locale}
-            searchInputRef={searchInputRef}
-            setCustomer={setParty}
-            t={t}
-          />
-        </div>
+        <PosNationalCodeInput
+          id="purchase-party-national-code"
+          customer={party}
+          isMobileViewport={isMobileViewport}
+          locale={locale}
+          searchInputRef={searchInputRef}
+          setCustomer={setParty}
+          t={t}
+        />
+
+        <Input
+          id="purchase-party-economic-code"
+          label="کد اقتصادی"
+          dir="ltr"
+          inputMode="numeric"
+          value={economicCode}
+          onChange={(e) => setEconomicCode(e.target.value)}
+        />
       </div>
 
       {quickOpen && (
@@ -477,19 +530,37 @@ export function AdminPurchaseInvoicePanel({
               }
               onCommitQty={commitQty}
               onRemoveItem={removeItem}
-              onAmountDraft={(key, value) =>
-                setAmountDrafts((d) => {
-                  const next = { ...d };
-                  if (value === undefined) delete next[key];
-                  else next[key] = value;
-                  return next;
-                })
-              }
+              onAmountDraft={setAmountDraft}
             />
           </div>
 
-          {/* جمع‌بندی */}
-          <div className="grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10">
+          {/* روش پرداخت + جمع‌بندی — همان چیدمان POS */}
+          <div className="grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:grid-cols-[1.8fr_1.2fr] md:gap-1.5">
+            <div className="max-lg:hidden">
+              <PosPaymentsEditor
+                amountDrafts={amountDrafts}
+                addPaymentRow={addPaymentRow}
+                editReason={editReason}
+                editReasonSuggestionsOpen={editReasonSuggestionsOpen}
+                hasCardToCardPayment={paymentRows.some((row) => row.method === "card_to_card")}
+                isEditing={false}
+                isMobileViewport={isMobileViewport}
+                locale={locale}
+                paymentMethodDropdownIndex={paymentMethodDropdownIndex}
+                paymentRows={paymentRows}
+                removePaymentRow={removePaymentRow}
+                setAmountDraft={setAmountDraft}
+                setEditReason={setEditReason}
+                setEditReasonSuggestionsOpen={setEditReasonSuggestionsOpen}
+                setPaymentMethodDropdownIndex={setPaymentMethodDropdownIndex}
+                showPaymentReference={false}
+                t={t}
+                unitLabel={unitLabel}
+                updatePaymentRow={updatePaymentRow}
+                hideReference
+              />
+            </div>
+            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-4 md:pt-0">
             <PosSummaryInner
               canInjectFinalAmount={false}
               cartTotals={cartTotals}
@@ -505,6 +576,26 @@ export function AdminPurchaseInvoicePanel({
               paymentTarget={0}
               t={t}
             />
+            <div className="mt-1 flex justify-between border-t border-gray-100 pt-1 text-sm dark:border-white/10">
+              <span className="text-gray-500 dark:text-gray-300">مانده حساب</span>
+              <span
+                dir="ltr"
+                className={
+                  partyId === null
+                    ? "text-gray-400"
+                    : partyBalance > 0
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-emerald-600 dark:text-emerald-400"
+                }
+              >
+                {partyId === null
+                  ? "طرف حساب انتخاب نشده"
+                  : balanceQuery.isLoading
+                    ? "…"
+                    : formatMoney(partyBalance)}
+              </span>
+            </div>
+            </div>
           </div>
         </div>
       </div>
