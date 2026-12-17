@@ -48,7 +48,7 @@ interface AdminUserCreatePanelProps {
   /** کاربر تازه‌ای که ثبت شد (در حالت POS برای ادامه فاکتور استفاده می‌شود) */
   onCreated: (user?: CreatedAdminUser) => void;
   /** مقادیر اولیه از فرم فراخوان (مثلاً POS: نام/موبایل خریدار) */
-  initialValues?: { name?: string; mobile?: string };
+  initialValues?: { name?: string; mobile?: string; nationalCode?: string };
   /** مشتری موجود برای ویرایش از فرم POS */
   editUser?: AdminUserProfile;
   /** متن دکمه ثبت — در حالت POS «ایجاد مشتری و ادامه فروش» */
@@ -226,7 +226,9 @@ function AdminUserCreatePanelForm({
   );
   const [name, setName] = useState(editUser?.name ?? draft?.name ?? initialValues?.name ?? "");
   const [email, setEmail] = useState(editUser?.email ?? draft?.email ?? "");
-  const [nationalCode, setNationalCode] = useState(editUser?.national_code ?? draft?.nationalCode ?? "");
+  const [nationalCode, setNationalCode] = useState(
+    editUser?.national_code ?? draft?.nationalCode ?? initialValues?.nationalCode ?? ""
+  );
   const [mobile, setMobile] = useState(editUser?.mobile ?? draft?.mobile ?? initialValues?.mobile ?? "");
   /**
    * شماره تماس اضطراری — اختیاری.

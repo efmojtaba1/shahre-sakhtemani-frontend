@@ -149,6 +149,8 @@ export function AdminPosPanel() {
   const [activeCustomerIndex, setActiveCustomerIndex] = useState(-1);
   const [showCreateCustomer, setShowCreateCustomer] = useState(false);
   const [editingCustomerProfile, setEditingCustomerProfile] = useState(false);
+  /** کد ملی‌ای که فرم ایجاد مشتری برایش خودکار باز شد — جلوگیری از باز شدن تکراری */
+  const nationalCodeAutoCreateRef = useRef<string | null>(null);
   const [editingCustomerProfileUser, setEditingCustomerProfileUser] =
     useState<AdminUserProfile | null>(null);
   const [loadingCustomerProfile, setLoadingCustomerProfile] = useState(false);
@@ -1043,8 +1045,9 @@ export function AdminPosPanel() {
   };
 
   // ── شناسایی مشتری ثبت‌شدهٔ سایت از روی کد ملی ──
-  // کد ملی شناسهٔ یکتای مشتری است، پس برخلاف مسیر موبایل به حالت «گذری»
-  // محدود نیست: با خروج از فیلد، اگر کد ۱۰ رقمی باشد و مشتری‌ای هم دستی
+  // اگر مشتری با این کد ملی نباشد، فرم ایجاد مشتری خودکار باز می‌شود (بعد از
+  // ثبت، onCreated اطلاعات را در فرم فروش درج می‌کند). کد ملی شناسهٔ یکتای
+  // مشتری است، پس برخلاف مسیر موبایل به حالت «گذری» محدود نیست: با خروج از فیلد، اگر کد ۱۰ رقمی باشد و مشتری‌ای هم دستی
   // انتخاب نشده باشد، کاربر متناظر از سرور خوانده و نام/موبایل/کد ملی درج
   // می‌شود. (مسیر موبایل عمداً فقط در حالت گذری است؛ این‌جا چون فرمِ بعد از
   // ویرایش اطلاعات مشتری هم گذری نیست ولی اطلاعات ناقص است، شرط سخت‌گیرانه‌تر
@@ -1064,13 +1067,23 @@ export function AdminPosPanel() {
       .then((match) => {
         const latest = customerSnapshotRef.current;
         if (
-          !match ||
           latest.nationalCode.replace(/\D/g, "") !== nationalCode ||
           latest.selectedCustomerId !== initialSelectedId
         ) {
           // در فاصلهٔ پاسخ فرم عوض شده — درج خودکار انجام نمی‌شود
           return;
         }
+        if (!match) {
+          // مشتری با این کد ملی نداریم → فرم ایجاد مشتری با همان کد ملی باز
+          // می‌شود؛ بعد از ثبت، onCreated اطلاعات را در فرم فروش درج می‌کند.
+          if (nationalCodeAutoCreateRef.current === nationalCode) return;
+          nationalCodeAutoCreateRef.current = nationalCode;
+          setShowCreateCustomer(true);
+          setEditingCustomerProfile(false);
+          setEditingCustomerProfileUser(null);
+          return;
+        }
+        nationalCodeAutoCreateRef.current = null;
         setCustomer({
           name: match.name,
           phone: latest.phone.trim() || match.mobile,
@@ -1303,6 +1316,7 @@ export function AdminPosPanel() {
 
   // ── ثبت فروش / ذخیرهٔ ویرایش ──
   const resetSaleForm = useCallback((focusCustomer = true) => {
+    nationalCodeAutoCreateRef.current = null;
     setCart([]);
     setCustomer({ name: "", phone: "", nationalCode: "" });
     setWalkInCustomer(false);

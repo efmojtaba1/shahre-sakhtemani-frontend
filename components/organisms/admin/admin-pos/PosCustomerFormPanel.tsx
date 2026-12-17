@@ -33,7 +33,11 @@ export function PosCustomerFormPanel({
         initialValues={
           editing
             ? undefined
-            : { name: customer.name, mobile: customer.phone }
+                        : {
+                name: customer.name,
+                mobile: customer.phone,
+                nationalCode: customer.nationalCode,
+              }
         }
         editUser={editing ? editingUser ?? undefined : undefined}
         focusMobileOnMount={!editing}
