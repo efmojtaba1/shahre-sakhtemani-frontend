@@ -791,6 +791,8 @@ export function useCreatePurchaseOrder() {
       supplier_id: number;
       expected_at?: string;
       notes?: string;
+      /** ثبت سند و رسید انبار در همان درخواست (افزایش فوری موجودی) */
+      receive_now?: boolean;
       items: { product_variation_id: number; quantity: number; unit_cost: number }[];
     }) => {
       const res = await queryFetch<{ data: PurchaseOrderRow }>(
@@ -805,6 +807,9 @@ export function useCreatePurchaseOrder() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.purchaseOrders() });
+      // رسید انبار موجودی/بهای میانگین را تغییر می‌دهد
+      qc.invalidateQueries({ queryKey: ["admin", "products"] });
+      qc.invalidateQueries({ queryKey: ["admin", "inventory"] });
     },
   });
 }

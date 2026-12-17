@@ -99,6 +99,7 @@ export function AdminPurchaseOrdersPanel({
       {
         supplier_id: sid,
         expected_at: expectedAt || undefined,
+        receive_now: true,
         items: picked.map((i) => ({
           product_variation_id: i.product_variation_id,
           quantity: i.quantity,
@@ -258,7 +259,7 @@ export function AdminPurchaseOrdersPanel({
               {create.isPending ? (
                 <AdminLoadingState variant="dots" className="min-h-6" />
               ) : (
-                "ثبت فاکتور خرید"
+                "ثبت فاکتور و رسید انبار"
               )}
             </Button>
             <Button
@@ -285,7 +286,7 @@ export function AdminPurchaseOrdersPanel({
           </div>
 
           <p className="shrink-0 text-xs font-dana text-zinc-500 dark:text-gray-400">
-            رسید انبار، موجودی را افزایش و سند «موجودی کالا / بدهی تأمین‌کننده» ثبت می‌کند
+            ثبت فاکتور، موجودی انبار را افزایش و سند «موجودی کالا / بدهی تأمین‌کننده» را ثبت می‌کند
           </p>
 
           {error && <p className="shrink-0 text-xs font-dana text-red-500">{error}</p>}
