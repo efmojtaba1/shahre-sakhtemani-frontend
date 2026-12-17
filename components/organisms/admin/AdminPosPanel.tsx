@@ -151,6 +151,8 @@ export function AdminPosPanel() {
   const [editingCustomerProfile, setEditingCustomerProfile] = useState(false);
   /** کد ملی‌ای که فرم ایجاد مشتری برایش خودکار باز شد — جلوگیری از باز شدن تکراری */
   const nationalCodeAutoCreateRef = useRef<string | null>(null);
+  /** فرم ایجاد مشتری از مسیر کد ملی باز شده — فوکوس روی فیلد نام */
+  const [createCustomerFocusName, setCreateCustomerFocusName] = useState(false);
   const [editingCustomerProfileUser, setEditingCustomerProfileUser] =
     useState<AdminUserProfile | null>(null);
   const [loadingCustomerProfile, setLoadingCustomerProfile] = useState(false);
@@ -570,6 +572,7 @@ export function AdminPosPanel() {
   const openCreateCustomer = () => {
     setCustomerSearchOpen(false);
     setEditingCustomerProfile(false);
+    setCreateCustomerFocusName(false);
     setShowCreateCustomer(true);
   };
 
@@ -581,6 +584,7 @@ export function AdminPosPanel() {
       setEditingCustomerProfileUser(profile);
       setCustomerSearchOpen(false);
       setEditingCustomerProfile(true);
+      setCreateCustomerFocusName(false);
       setShowCreateCustomer(true);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("common.error"));
@@ -1081,6 +1085,8 @@ export function AdminPosPanel() {
           setShowCreateCustomer(true);
           setEditingCustomerProfile(false);
           setEditingCustomerProfileUser(null);
+          // کاربر برای تکمیل اطلاعات مشتری آمده — فوکوس روی نام و نام خانوادگی
+          setCreateCustomerFocusName(true);
           return;
         }
         nationalCodeAutoCreateRef.current = null;
@@ -1835,13 +1841,16 @@ export function AdminPosPanel() {
           setShowCreateCustomer(false);
           setEditingCustomerProfile(false);
           setEditingCustomerProfileUser(null);
+          setCreateCustomerFocusName(false);
           // بازگشت بدون ایجاد — فوکوس روی جستجوی محصول
           setTimeout(() => searchInputRef.current?.focus(), 0);
         }}
+        focusNameOnMount={createCustomerFocusName}
         onCreated={(createdUser) => {
           setShowCreateCustomer(false);
           setEditingCustomerProfile(false);
           setEditingCustomerProfileUser(null);
+          setCreateCustomerFocusName(false);
           if (createdUser) {
             setCustomer({
               name: createdUser.name || customer.name,

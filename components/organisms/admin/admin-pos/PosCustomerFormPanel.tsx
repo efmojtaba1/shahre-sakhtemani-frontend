@@ -10,6 +10,8 @@ interface PosCustomerFormPanelProps {
   customer: { name: string; phone: string; nationalCode: string };
   onBack: () => void;
   onCreated: (user?: CreatedAdminUser) => void;
+  /** فوکوس روی اولین فیلد خالی (نام) به‌جای موبایل — وقتی فرم از مسیر کد ملی باز می‌شود */
+  focusNameOnMount?: boolean;
   t: (key: string, vars?: Record<string, string | number>) => string;
 }
 
@@ -24,6 +26,7 @@ export function PosCustomerFormPanel({
   customer,
   onBack,
   onCreated,
+  focusNameOnMount = false,
   t,
 }: PosCustomerFormPanelProps) {
   return (
@@ -40,7 +43,8 @@ export function PosCustomerFormPanel({
               }
         }
         editUser={editing ? editingUser ?? undefined : undefined}
-        focusMobileOnMount={!editing}
+        focusMobileOnMount={!editing && !focusNameOnMount}
+        focusFirstEmptyOnMount={!editing && focusNameOnMount}
         submitLabel={
           editing
             ? t("admin.posEditCustomerAndContinue")
