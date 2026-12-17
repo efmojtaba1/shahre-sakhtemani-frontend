@@ -42,7 +42,7 @@ type SupplierOption = {
 type SaleType = "cash" | "credit";
 
 /** پرشدن داخل قاب پنل والد (AdminPurchaseOrdersPanel) بدون قاب تکراری */
-const PANEL_FILL_CLASS = "flex min-h-0 w-full min-w-0 flex-col gap-2";
+const PANEL_FILL_CLASS = "flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2";
 
 /** روش‌های پرداخت فاکتور خرید به تفکیک نقدی/اعتباری */
 const PURCHASE_METHODS: Record<SaleType, { value: PosPaymentMethod; labelKey: string }[]> = {
