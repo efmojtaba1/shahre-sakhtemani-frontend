@@ -49,7 +49,7 @@ const PURCHASE_METHODS: Record<SaleType, { value: PosPaymentMethod; labelKey: st
     { value: "card_to_card", labelKey: "admin.posMethodCardToCard" },
   ],
   credit: [
-    { value: "credit", labelKey: "admin.posMethodCredit" },
+    { value: "credit", labelKey: "admin.posMethodCreditNote" },
     { value: "cheque", labelKey: "admin.posMethodCheque" },
   ],
 };
@@ -581,7 +581,7 @@ export function AdminPurchaseInvoicePanel({
           {/* روش پرداخت + جمع‌بندی — همان چیدمان POS با تقسیم مساوی */}
           <div
             className={`grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
-              saleType === "credit" ? "md:grid-cols-[1.25fr_1fr]" : "md:grid-cols-2"
+              saleType === "credit" ? "md:grid-cols-[1.5fr_1fr]" : "md:grid-cols-2"
             }`}
           >
             <div className="max-lg:hidden">
@@ -608,14 +608,15 @@ export function AdminPurchaseInvoicePanel({
                 updatePaymentRow={updatePaymentRow}
                 hideReference
               />
-              <div className="mt-2 flex items-end gap-2">
-                <div className="min-w-0 flex-1">
+              <div className="mt-2 flex items-end gap-1.5">
+                <div className="w-[8rem] shrink-0">
                   <Input
                     id="purchase-party-balance"
                     label="بدهی قبلی ( تومان )"
                     dir="ltr"
                     readOnly
-                    inputClassName="h-[34px] py-1.5 text-sm"
+                    contentCenter
+                    inputClassName="h-[34px] py-1.5 text-lg max-lg:h-[42px] max-lg:text-lg"
                     value={
                       partyId === null
                         ? ""
@@ -632,16 +633,16 @@ export function AdminPurchaseInvoicePanel({
                 </div>
                 {saleType === "credit" &&
                   paymentRows.some((row) => row.method === "credit" || row.method === "cheque") && (
-                    <div className="min-w-0 flex-1">
+                    <div className="w-[8rem] shrink-0">
                       <AdminLocaleDateField
                         label="تاریخ سررسید"
                         value={dueDate}
                         onChange={setDueDate}
                         minDate={new Date().toISOString().slice(0, 10)}
-                        compactValue
+                        compact
                         contentCenter
                         trailingIcon="calendar"
-                        sizeClassName="min-h-[34px] rounded-xl px-3 text-sm pe-9"
+                        sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
                       />
                     </div>
                   )}

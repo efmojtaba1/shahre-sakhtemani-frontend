@@ -1632,7 +1632,8 @@
     "orderSubTabAdjustment": "Order adjustment",
     "orderSubTabRefund": "Full or partial refund",
     "documentNotUploaded": "No document uploaded",
-    "posMethodCheque": "Cheque"
+    "posMethodCheque": "Cheque",
+    "posMethodCreditNote": "On account (credit)"
   },
   "dashboard": {
     "title": {
