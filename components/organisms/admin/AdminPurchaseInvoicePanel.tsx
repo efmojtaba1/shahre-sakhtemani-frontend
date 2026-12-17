@@ -552,7 +552,7 @@ export function AdminPurchaseInvoicePanel({
         </div>
 
         {/* ── سبد ── */}
-        <div className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10">
+        <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="relative flex min-h-[8rem] flex-1 flex-col lg:min-h-0">
             {cart.length === 0 && (
               <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4 pt-[41px]">
