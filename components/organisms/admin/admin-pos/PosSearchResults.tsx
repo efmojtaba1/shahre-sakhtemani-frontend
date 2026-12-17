@@ -68,7 +68,8 @@ export function PosSearchResults({
                       role="option"
                       aria-selected={index === activeIndex}
                       onMouseEnter={() => onActiveIndexChange(index)}
-                      className={`flex items-center gap-3 rounded-xl border p-3 transition ${index === activeIndex ? "border-orange-300 bg-orange-50 dark:border-orange-300/50 dark:bg-orange-500/15" : "border-gray-200 bg-white hover:border-orange-200 dark:border-white/15 dark:bg-zinc-800"}`}
+                      onClick={() => onAddToCart(product)}
+                      className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${index === activeIndex ? "border-orange-300 bg-orange-50 dark:border-orange-300/50 dark:bg-orange-500/15" : "border-gray-200 bg-white hover:border-orange-200 dark:border-white/15 dark:bg-zinc-800"}`}
                     >
                       <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gray-50 dark:bg-zinc-700">
                         {product.main_image ? (
@@ -93,7 +94,15 @@ export function PosSearchResults({
                           </div>
                         )}
                       </div>
-                      <Button variant="primary" className="shrink-0 px-3 py-2 text-xs" onClick={() => onAddToCart(product)}>
+                      <Button
+                        variant="primary"
+                        className="shrink-0 px-3 py-2 text-xs"
+                        onClick={(event) => {
+                          // کلیک روی دکمه نباید دوباره onClick ردیف را هم اجرا کند
+                          event.stopPropagation();
+                          onAddToCart(product);
+                        }}
+                      >
                         افزودن
                       </Button>
                     </div>
