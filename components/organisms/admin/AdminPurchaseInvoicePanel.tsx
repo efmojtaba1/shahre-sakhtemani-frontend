@@ -286,15 +286,6 @@ export function AdminPurchaseInvoicePanel({
     });
   };
 
-  // نام تایپ‌شده دقیقا در جدول طرف حساب‌ها هست؟ (برای نمایش «ثبت طرف حساب جدید»)
-  const supplierNameExists = useMemo(() => {
-    const q = partyQuery.trim().toLowerCase();
-    if (!q) return false;
-    return (suppliers as SupplierOption[]).some((sup) =>
-      [sup.shop_name, sup.full_name].some((name) => (name ?? "").trim().toLowerCase() === q)
-    );
-  }, [suppliers, partyQuery]);
-
   const pickSupplier = (sup: SupplierOption) => {
     setPartyId(sup.id);
     setParty({
@@ -434,6 +425,8 @@ export function AdminPurchaseInvoicePanel({
             }
           : {}),
         discount_amount: discount,
+        // تاریخ فاکتور: نقدی = تاریخ پرداخت، اعتباری = امروز (فیلد جداگانه‌ای در فرم نیست)
+        invoice_date: saleType === "cash" ? paymentDate : todayTehran,
         ...(saleType === "credit" && dueDate ? { due_at: dueDate } : {}),
         items: cart.map((i) => ({
           product_variation_id: i.variationId,
@@ -513,6 +506,7 @@ export function AdminPurchaseInvoicePanel({
           title="ثبت طرف حساب"
           submitLabel="ثبت اطلاعات طرف حساب"
           defaultCooperationSlug="supplier"
+          hideDocuments
           onBack={() => setPartyFormOpen(false)}
           onCreated={() => setPartyFormOpen(false)}
         />
@@ -609,7 +603,7 @@ export function AdminPurchaseInvoicePanel({
                       طرف حسابی با این نام پیدا نشد.
                     </p>
                   ) : null}
-                  {partyQuery.trim() !== "" && !supplierNameExists ? (
+                  {partyQuery.trim() !== "" && filteredSuppliers.length === 0 ? (
                     <button
                       type="button"
                       onMouseDown={(event) => event.preventDefault()}
@@ -621,7 +615,7 @@ export function AdminPurchaseInvoicePanel({
                     >
                       <Icon name="plus" className="h-4 w-4 shrink-0" />
                       <span className="whitespace-nowrap font-dana-medium text-sm">
-                        {t("admin.posCreateCustomerAndContinue")}
+                        ثبت طرف حساب جدید
                       </span>
                     </button>
                   ) : null}

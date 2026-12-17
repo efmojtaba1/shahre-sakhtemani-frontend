@@ -94,6 +94,8 @@ interface AdminSupplierCreatePanelProps {
   submitLabel?: string;
   /** نقش پیش‌فرض «زمینه همکاری» با اسلاگ نقش (مثلا supplier) */
   defaultCooperationSlug?: string;
+  /** آپلود مدارک نمایش داده نشود (ثبت سریع طرف حساب از فرم فاکتور خرید) */
+  hideDocuments?: boolean;
 }
 
 export function AdminSupplierCreatePanel({
@@ -103,6 +105,7 @@ export function AdminSupplierCreatePanel({
   title,
   submitLabel,
   defaultCooperationSlug,
+  hideDocuments = false,
 }: AdminSupplierCreatePanelProps) {
   const { t, dir: localeDir, locale } = useLocale();
   const create = useCreateAdminSupplier();
@@ -233,8 +236,10 @@ export function AdminSupplierCreatePanel({
     // مدارک فقط در ایجاد الزامی‌اند؛ در ویرایش از فرم مشاهدهٔ مدارک مدیریت می‌شوند
     const nextDocErrors: Record<string, boolean> = {};
     if (!isEditing) {
-      for (const slot of documentSlots) {
-        if (!documents[slot.type]) nextDocErrors[slot.type] = true;
+      if (!hideDocuments) {
+        for (const slot of documentSlots) {
+          if (!documents[slot.type]) nextDocErrors[slot.type] = true;
+        }
       }
     }
     setDocErrors(nextDocErrors);
@@ -540,7 +545,7 @@ export function AdminSupplierCreatePanel({
           </div>
 
           {/* دکمه‌های مدرک در ویرایش هم مثل فرم کاربر دیده می‌شوند؛ الزامشان فقط در ایجاد است */}
-          {documentSlots.length > 0 && (
+          {!hideDocuments && documentSlots.length > 0 && (
             <div className="shrink-0 space-y-1">
               {/* ورودی فایل مخفی برای هر نوع مدرک */}
               {documentSlots.map((slot) => (
