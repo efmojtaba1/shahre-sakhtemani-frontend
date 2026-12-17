@@ -579,7 +579,11 @@ export function AdminPurchaseInvoicePanel({
           </div>
 
           {/* روش پرداخت + جمع‌بندی — همان چیدمان POS با تقسیم مساوی */}
-          <div className="grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:grid-cols-2 md:gap-1.5">
+          <div
+            className={`grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
+              saleType === "credit" ? "md:grid-cols-[1.25fr_1fr]" : "md:grid-cols-2"
+            }`}
+          >
             <div className="max-lg:hidden">
               <PosPaymentsEditor
                 amountDrafts={amountDrafts}
@@ -604,13 +608,14 @@ export function AdminPurchaseInvoicePanel({
                 updatePaymentRow={updatePaymentRow}
                 hideReference
               />
-              <div className="mt-2 flex flex-wrap items-end gap-2">
-                <div className="min-w-0 flex-1 sm:max-w-[10rem]">
+              <div className="mt-2 flex items-end gap-2">
+                <div className="min-w-0 flex-1">
                   <Input
                     id="purchase-party-balance"
-                    label="بدهی قبلی"
+                    label="بدهی قبلی ( تومان )"
                     dir="ltr"
                     readOnly
+                    inputClassName="h-[34px] py-1.5 text-sm"
                     value={
                       partyId === null
                         ? ""
@@ -627,19 +632,23 @@ export function AdminPurchaseInvoicePanel({
                 </div>
                 {saleType === "credit" &&
                   paymentRows.some((row) => row.method === "credit" || row.method === "cheque") && (
-                    <div className="min-w-0 flex-1 sm:max-w-[12rem]">
+                    <div className="min-w-0 flex-1">
                       <AdminLocaleDateField
                         label="تاریخ سررسید"
                         value={dueDate}
                         onChange={setDueDate}
                         minDate={new Date().toISOString().slice(0, 10)}
-                        compact
+                        compactValue
+                        contentCenter
+                        trailingIcon="calendar"
+                        sizeClassName="min-h-[34px] rounded-xl px-3 text-sm pe-9"
                       />
                     </div>
                   )}
               </div>
             </div>
             <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-4 md:pt-0">
+              <div className="whitespace-nowrap">
               <PosSummaryInner
                   canInjectFinalAmount={false}
                   cartTotals={cartTotals}
@@ -655,6 +664,7 @@ export function AdminPurchaseInvoicePanel({
                   paymentTarget={0}
                   t={t}
                 />
+              </div>
               </div>
             </div>
           </div>
