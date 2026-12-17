@@ -151,7 +151,17 @@ export interface PurchaseOrderRow {
   purchase_number: string;
   status: "draft" | "approved" | "received" | "partial" | "cancelled" | string;
   subtotal_amount: number;
+  discount_amount?: number;
+  shipping_amount?: number;
+  tax_amount?: number;
+  paid_amount?: number;
   total_amount: number;
+  /** شماره فاکتور تأمین‌کننده */
+  invoice_number?: string | null;
+  invoice_date?: string | null;
+  due_at?: string | null;
+  payment_type?: "cash" | "credit" | string;
+  payment_method?: string | null;
   ordered_at: string | null;
   expected_at: string | null;
   created_at: string;

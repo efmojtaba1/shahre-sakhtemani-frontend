@@ -793,6 +793,15 @@ export function useCreatePurchaseOrder() {
       notes?: string;
       /** ثبت سند و رسید انبار در همان درخواست (افزایش فوری موجودی) */
       receive_now?: boolean;
+      payment_type?: "cash" | "credit";
+      payment_method?: "cash" | "pos" | "card_to_card" | "online";
+      paid_amount?: number;
+      discount_amount?: number;
+      shipping_amount?: number;
+      tax_amount?: number;
+      invoice_number?: string;
+      invoice_date?: string;
+      due_at?: string;
       items: { product_variation_id: number; quantity: number; unit_cost: number }[];
     }) => {
       const res = await queryFetch<{ data: PurchaseOrderRow }>(

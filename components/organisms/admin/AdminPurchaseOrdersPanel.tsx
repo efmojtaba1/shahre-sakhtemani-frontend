@@ -2,6 +2,7 @@
 
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { useState } from "react";
+import Link from "next/link";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { Button } from "@/components/atoms/Button";
@@ -21,6 +22,8 @@ import {
 } from "@/components/organisms/admin/VariationItemPicker";
 import type { PurchaseOrderRow } from "@/types/admin-accounting";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
+import { formatAmountInputValue, formatIntegerDigits } from "@/lib/i18n/format";
+import { applyNumericDigitDisplay, parseUnitPrice } from "@/components/organisms/admin/admin-pos/pos-format";
 
 const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
   draft: { label: "پیش‌نویس", cls: "text-zinc-500" },
@@ -29,6 +32,41 @@ const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
   partial: { label: "دریافت جزئی", cls: "text-amber-700 dark:text-amber-400" },
   cancelled: { label: "ابطال‌شده", cls: "text-red-500" },
 };
+
+/** ورودی مبلغ با ارقام محلی و پیش‌نویس خالی‌شدن */
+function MoneyInput({
+  label,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  disabled?: boolean;
+}) {
+  const { locale } = useLocale();
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+      {label}
+      <input
+        type="text"
+        inputMode="numeric"
+        dir="ltr"
+        disabled={disabled}
+        value={draft ?? formatAmountInputValue(value, locale, true)}
+        onChange={(e) => {
+          const display = applyNumericDigitDisplay(e.currentTarget, locale, true);
+          setDraft(display);
+          onChange(parseUnitPrice(display));
+        }}
+        onBlur={() => setDraft(null)}
+        className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-center text-sm text-zinc-700 outline-none transition focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 disabled:opacity-50 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+      />
+    </label>
+  );
+}
 
 /**
  * پنل سفارشات خرید — فاز ۳: تأیید، رسید انبار و ابطال
@@ -41,7 +79,7 @@ export function AdminPurchaseOrdersPanel({
 }: {
   initialProductId?: number;
 } = {}) {
-  const { formatDateTime } = useLocale();
+  const { formatDateTime, locale } = useLocale();
   const { formatMoney } = useCurrency();
   const { data: rows = [], isLoading } = usePurchaseOrders();
   const action = usePurchaseOrderAction();
@@ -52,8 +90,19 @@ export function AdminPurchaseOrdersPanel({
   // فرم ایجاد سفارش خرید
   const [formOpen, setFormOpen] = useState(Boolean(initialProductId));
   const [supplierId, setSupplierId] = useState("");
-  const [expectedAt, setExpectedAt] = useState("");
   const [picked, setPicked] = useState<PickedItem[]>([]);
+  // سربرگ فاکتور
+  const [invoiceType, setInvoiceType] = useState<"cash" | "credit">("cash");
+  const [invoiceNumber, setInvoiceNumber] = useState("");
+  const [invoiceDate, setInvoiceDate] = useState("");
+  const [dueAt, setDueAt] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "pos" | "card_to_card" | "online">("cash");
+  // مبالغ پایین سند
+  const [discount, setDiscount] = useState(0);
+  const [shipping, setShipping] = useState(0);
+  const [tax, setTax] = useState(0);
+  const [paid, setPaid] = useState(0);
+  const [invoicesOpen, setInvoicesOpen] = useState(false);
 
   // prefill سبد از محصول انتخاب‌شده در پنل محصولات
   const { data: prefillProduct } = useAdminProduct(
@@ -84,11 +133,39 @@ export function AdminPurchaseOrdersPanel({
     if (rows.length && picked.length === 0) setPicked(rows);
   }
 
+  const subtotal = picked.reduce((sum, i) => sum + i.quantity * i.unit_price, 0);
+  const total = Math.max(0, subtotal - discount + shipping + tax);
+  const paidClamped = Math.min(paid, total);
+  const remaining = total - paidClamped;
+  const selectedSupplier = suppliers.find(
+    (sup: { id: number }) => String(sup.id) === supplierId
+  ) as { mobile?: string; business_phone?: string; shop_name?: string } | undefined;
+
+  // فاکتورهای ثبت‌شده امروز
+  const today = new Date().toDateString();
+  const todayRows = rows.filter(
+    (r: PurchaseOrderRow) => r.created_at && new Date(r.created_at).toDateString() === today
+  );
+
+  const resetForm = () => {
+    setPicked([]);
+    setSupplierId("");
+    setInvoiceNumber("");
+    setInvoiceDate("");
+    setDueAt("");
+    setDiscount(0);
+    setShipping(0);
+    setTax(0);
+    setPaid(0);
+    setInvoiceType("cash");
+    setPaymentMethod("cash");
+  };
+
   const submitCreate = () => {
     setError("");
     const sid = Number(supplierId);
     if (!Number.isInteger(sid) || sid < 1) {
-      setError("تأمین‌کننده را انتخاب کنید.");
+      setError("طرف حساب (تأمین‌کننده) را انتخاب کنید.");
       return;
     }
     if (picked.length === 0 || picked.some((i) => i.unit_price <= 0)) {
@@ -98,8 +175,16 @@ export function AdminPurchaseOrdersPanel({
     create.mutate(
       {
         supplier_id: sid,
-        expected_at: expectedAt || undefined,
         receive_now: true,
+        payment_type: invoiceType,
+        payment_method: paidClamped > 0 ? paymentMethod : undefined,
+        paid_amount: paidClamped,
+        discount_amount: discount,
+        shipping_amount: shipping,
+        tax_amount: tax,
+        invoice_number: invoiceNumber.trim() || undefined,
+        invoice_date: invoiceDate || undefined,
+        due_at: invoiceType === "credit" ? dueAt || undefined : undefined,
         items: picked.map((i) => ({
           product_variation_id: i.product_variation_id,
           quantity: i.quantity,
@@ -108,9 +193,7 @@ export function AdminPurchaseOrdersPanel({
       },
       {
         onSuccess: () => {
-          setPicked([]);
-          setSupplierId("");
-          setExpectedAt("");
+          resetForm();
           setFormOpen(false);
         },
         onError: (e: Error) => setError(e.message),
@@ -216,36 +299,143 @@ export function AdminPurchaseOrdersPanel({
             </Button>
           </div>
 
-          {/* سربرگ سند: تأمین‌کننده و تاریخ تحویل */}
-          <div className="grid shrink-0 gap-2 sm:grid-cols-[minmax(0,1fr)_200px]">
-            <SelectMenu
-              value={supplierId}
-              onChange={setSupplierId}
-              ariaLabel="تأمین‌کننده"
-              className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-              options={[
-                { value: "", label: "انتخاب تأمین‌کننده…" },
-                ...suppliers.map(
-                  (s: { id: number; name?: string; shop_name?: string }) => ({
-                    value: String(s.id),
-                    label: s.name ?? s.shop_name ?? `#${s.id}`,
-                  })
-                ),
-              ]}
-            />
-            <input
-              type="date"
-              dir="ltr"
-              value={expectedAt}
-              onChange={(e) => setExpectedAt(e.target.value)}
-              aria-label="تحویل موردانتظار"
-              title="تحویل موردانتظار"
-              className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-            />
+          {/* سربرگ سند: طرف حساب، نوع و مشخصات فاکتور */}
+          <div className="grid shrink-0 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
+              <span className="text-xs text-gray-500 dark:text-gray-400">
+                طرف حساب (تأمین‌کننده)
+              </span>
+              <div className="flex min-w-0 gap-2">
+                <SelectMenu
+                  value={supplierId}
+                  onChange={setSupplierId}
+                  ariaLabel="طرف حساب"
+                  className="h-[38px] min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  options={[
+                    { value: "", label: "انتخاب طرف حساب…" },
+                    ...suppliers.map(
+                      (s: { id: number; name?: string; shop_name?: string }) => ({
+                        value: String(s.id),
+                        label: s.shop_name ?? s.name ?? `#${s.id}`,
+                      })
+                    ),
+                  ]}
+                />
+                <Link
+                  href="/admin/suppliers"
+                  className="inline-flex h-[38px] shrink-0 items-center rounded-xl border border-gray-200 px-3 text-xs text-zinc-600 transition hover:border-orange-300 hover:text-orange-400 dark:border-white/10 dark:text-gray-300"
+                >
+                  تعریف طرف حساب
+                </Link>
+              </div>
+              <span className="text-[11px] text-gray-400">
+                تلفن: {selectedSupplier?.mobile ?? selectedSupplier?.business_phone ?? "—"}
+              </span>
+            </div>
+
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+              شماره فاکتور
+              <input
+                type="text"
+                dir="ltr"
+                value={invoiceNumber}
+                onChange={(e) => setInvoiceNumber(e.target.value)}
+                placeholder="INV-…"
+                className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 outline-none transition focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+              />
+            </label>
+
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+              تاریخ فاکتور
+              <input
+                type="date"
+                dir="ltr"
+                value={invoiceDate}
+                onChange={(e) => setInvoiceDate(e.target.value)}
+                className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+              />
+            </label>
+
+            <div className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+              نوع فاکتور
+              <div className="flex h-[38px] gap-1.5">
+                {(["cash", "credit"] as const).map((type) => (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => setInvoiceType(type)}
+                    className={
+                      "flex-1 rounded-xl text-sm transition " +
+                      (invoiceType === type
+                        ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
+                        : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
+                    }
+                  >
+                    {type === "cash" ? "نقدی" : "نسیه"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+              سررسید (نسیه)
+              <input
+                type="date"
+                dir="ltr"
+                disabled={invoiceType !== "credit"}
+                value={dueAt}
+                onChange={(e) => setDueAt(e.target.value)}
+                className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 disabled:opacity-50 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+              />
+            </label>
+
+            <div className="flex min-w-0 items-end sm:col-span-2">
+              <button
+                type="button"
+                onClick={() => setInvoicesOpen(true)}
+                className="h-[38px] w-full rounded-xl border border-gray-200 px-3 text-xs text-zinc-600 transition hover:border-orange-300 hover:text-orange-400 dark:border-white/10 dark:text-gray-300"
+              >
+                فاکتورهای خرید امروز ({formatIntegerDigits(todayRows.length, locale)})
+              </button>
+            </div>
           </div>
 
           <div className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10">
             <VariationItemPicker items={picked} onChange={setPicked} />
+          </div>
+
+          {/* جمع سند */}
+          <div className="grid shrink-0 gap-2 rounded-2xl border border-gray-100 p-3 dark:border-white/10 sm:grid-cols-3 lg:grid-cols-6">
+            <MoneyInput label="تخفیف" value={discount} onChange={setDiscount} />
+            <MoneyInput label="هزینه حمل" value={shipping} onChange={setShipping} />
+            <MoneyInput label="مالیات و عوارض" value={tax} onChange={setTax} />
+            <MoneyInput label="مبلغ پرداختی" value={paidClamped} onChange={setPaid} />
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+              روش پرداخت
+              <SelectMenu
+                value={paymentMethod}
+                onChange={(v) => setPaymentMethod(v as typeof paymentMethod)}
+                ariaLabel="روش پرداخت"
+                className="h-[38px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                options={[
+                  { value: "cash", label: "نقدی" },
+                  { value: "pos", label: "کارتخوان" },
+                  { value: "card_to_card", label: "کارت به کارت" },
+                  { value: "online", label: "درگاه آنلاین" },
+                ]}
+              />
+            </label>
+            <div className="flex flex-col justify-end gap-0.5 text-xs leading-5">
+              <span className="text-gray-500 dark:text-gray-400">
+                جمع اقلام: <span className="tabular-nums">{formatMoney(subtotal)}</span>
+              </span>
+              <span className="font-dana-demibold text-sm text-zinc-800 dark:text-white">
+                مبلغ سند: <span className="tabular-nums">{formatMoney(total)}</span>
+              </span>
+              <span className={remaining > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}>
+                مانده: <span className="tabular-nums">{formatMoney(remaining)}</span>
+              </span>
+            </div>
           </div>
 
           {error && <p className="shrink-0 text-xs font-dana text-red-500">{error}</p>}
@@ -306,6 +496,62 @@ export function AdminPurchaseOrdersPanel({
             </AdminListWithScrollbarRail>
           )}
         </>
+      )}
+
+      {/* فاکتورهای خرید ثبت‌شده امروز */}
+      {invoicesOpen && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]">
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-3xl bg-white shadow-2xl dark:bg-zinc-900">
+            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/10">
+              <h3 className="font-dana-demibold text-lg text-zinc-800 dark:text-white">
+                فاکتورهای خرید امروز
+              </h3>
+              <button
+                type="button"
+                onClick={() => setInvoicesOpen(false)}
+                className="text-gray-400 transition hover:text-gray-600 dark:hover:text-gray-200"
+                aria-label="بستن"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              {todayRows.length === 0 ? (
+                <p className="py-8 text-center text-sm text-gray-400">
+                  امروز فاکتور خریدی ثبت نشده است.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {todayRows.map((r: PurchaseOrderRow) => {
+                    const state = STATUS_LABELS[r.status] ?? { label: r.status, cls: "" };
+                    return (
+                      <div
+                        key={r.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 px-4 py-3 dark:border-white/10"
+                      >
+                        <div className="min-w-0">
+                          <span className="block truncate text-sm font-dana-medium text-zinc-700 dark:text-white">
+                            <span dir="ltr">{r.purchase_number}</span>
+                            {r.invoice_number ? ` · ${r.invoice_number}` : ""}
+                          </span>
+                          <span className="block text-xs text-gray-400">
+                            {r.supplier?.name ?? `#${r.supplier_id}`}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className={`text-xs font-dana-medium ${state.cls}`}>{state.label}</span>
+                          <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
+                            {formatMoney(r.total_amount)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
