@@ -27,6 +27,7 @@ import { PosPaymentsEditor } from "./admin-pos/PosPaymentsEditor";
 import { PosInvoicesTabButton } from "./admin-pos/PosInvoicesTabButton";
 import { PosSearchResults } from "./admin-pos/PosSearchResults";
 import { PurchaseInvoicesModal } from "./PurchaseInvoicesModal";
+import { toast } from "react-toastify";
 import { PosCustomerPhoneField } from "./admin-pos/PosCustomerPhoneField";
 import { PosNationalCodeInput, PosSummaryInner } from "./admin-pos/PosFormSections";
 import type { PosCustomer } from "./admin-pos/PosFormSections";
@@ -216,6 +217,79 @@ export function AdminPurchaseInvoicePanel({
         return label.includes(partyQuery) || (sup.mobile ?? "").includes(partyQuery);
       })
       .slice(0, 8);
+  }, [suppliers, partyQuery]);
+
+  // ── درج خودکار اطلاعات طرف حساب از روی موبایل / کد ملی / کد اقتصادی ──
+  const lastPartyMatchRef = useRef("");
+  const digitsOnly = (value?: string | null) => (value ?? "").replace(/\D/g, "");
+  const findSupplierByContact = (values: {
+    phone?: string;
+    nationalCode?: string;
+    economicCode?: string;
+  }): { sup: SupplierOption; by: "phone" | "nationalCode" | "economicCode" } | null => {
+    const list = suppliers as SupplierOption[];
+    const phone = digitsOnly(values.phone);
+    const nationalCode = digitsOnly(values.nationalCode);
+    const economicCode = digitsOnly(values.economicCode);
+    if (phone.length === 11) {
+      const sup = list.find((item) =>
+        [item.mobile, item.business_phone].some((p) => p && digitsOnly(p) === phone)
+      );
+      if (sup) return { sup, by: "phone" };
+    }
+    if (nationalCode.length === 10) {
+      const sup = list.find((item) => item.national_id && digitsOnly(item.national_id) === nationalCode);
+      if (sup) return { sup, by: "nationalCode" };
+    }
+    if (economicCode.length >= 6) {
+      const sup = list.find((item) => item.economic_code && digitsOnly(item.economic_code) === economicCode);
+      if (sup) return { sup, by: "economicCode" };
+    }
+    return null;
+  };
+
+  /** درج اطلاعات همکار؛ فیلدی که کاربر در آن تایپ می‌کند دست نمی‌خورد */
+  const fillFromSupplier = (
+    sup: SupplierOption,
+    keep: { phone?: boolean; nationalCode?: boolean; economicCode?: boolean } = {}
+  ) => {
+    const name = sup.shop_name ?? sup.full_name ?? `#${sup.id}`;
+    setPartyId(sup.id);
+    setParty((prev) => ({
+      name,
+      phone: keep.phone ? prev.phone : sup.mobile ?? sup.business_phone ?? "",
+      nationalCode: keep.nationalCode ? prev.nationalCode : sup.national_id ?? "",
+    }));
+    setEconomicCode((prev) => (keep.economicCode ? prev : sup.economic_code ?? ""));
+    setPartyOpen(false);
+    toast.success(t("admin.posPhoneMatchedCustomer", { name }));
+  };
+
+  /** تغییر شماره تماس/کد ملی از اجزای POS: اگر همکاری با این مشخصات بود، بقیه فیلدها درج می‌شود */
+  const handlePartyContactChange = (value: React.SetStateAction<PosCustomer>) => {
+    const next = typeof value === "function" ? value(party) : value;
+    setParty(next);
+    const match = findSupplierByContact({ phone: next.phone, nationalCode: next.nationalCode });
+    if (!match) {
+      lastPartyMatchRef.current = "";
+      return;
+    }
+    const key = `${match.by}:${match.sup.id}`;
+    if (lastPartyMatchRef.current === key) return;
+    lastPartyMatchRef.current = key;
+    fillFromSupplier(match.sup, {
+      phone: match.by === "phone",
+      nationalCode: match.by === "nationalCode",
+    });
+  };
+
+  // نام تایپ‌شده دقیقا در جدول طرف حساب‌ها هست؟ (برای نمایش «ثبت طرف حساب جدید»)
+  const supplierNameExists = useMemo(() => {
+    const q = partyQuery.trim().toLowerCase();
+    if (!q) return false;
+    return (suppliers as SupplierOption[]).some((sup) =>
+      [sup.shop_name, sup.full_name].some((name) => (name ?? "").trim().toLowerCase() === q)
+    );
   }, [suppliers, partyQuery]);
 
   const pickSupplier = (sup: SupplierOption) => {
@@ -441,7 +515,7 @@ export function AdminPurchaseInvoicePanel({
   return (
     <div className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: نوع خرید + طرف حساب + تماس + کد ملی + کد اقتصادی ── */}
-      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_0.8fr_0.7fr_0.8fr_auto]">
+      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_0.8fr_0.8fr_0.8fr_auto]">
         <div className="col-span-full flex flex-col gap-1.5 max-lg:col-span-full lg:col-span-1">
           <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
             نوع خرید
@@ -522,25 +596,27 @@ export function AdminPurchaseInvoicePanel({
                         </span>
                       </button>
                     ))
-                  ) : (
+                  ) : partyQuery ? (
                     <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
                       طرف حسابی با این نام پیدا نشد.
                     </p>
-                  )}
-                  <button
-                    type="button"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      setPartyFormOpen(true);
-                      setPartyOpen(false);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-orange-500 transition hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10"
-                  >
-                    <Icon name="plus" className="h-4 w-4 shrink-0" />
-                    <span className="whitespace-nowrap font-dana-medium text-sm">
-                      {t("admin.posCreateCustomerAndContinue")}
-                    </span>
-                  </button>
+                  ) : null}
+                  {partyQuery.trim() !== "" && !supplierNameExists ? (
+                    <button
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        setPartyFormOpen(true);
+                        setPartyOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-orange-500 transition hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10"
+                    >
+                      <Icon name="plus" className="h-4 w-4 shrink-0" />
+                      <span className="whitespace-nowrap font-dana-medium text-sm">
+                        {t("admin.posCreateCustomerAndContinue")}
+                      </span>
+                    </button>
+                  ) : null}
                 </div>
               )}
             </div>
@@ -567,20 +643,13 @@ export function AdminPurchaseInvoicePanel({
           </div>
         </div>
 
-        <PosInvoicesTabButton
-          count={todayPurchaseInvoices.length}
-          locale={locale}
-          onOpen={() => setShowInvoicesForm(true)}
-          t={t}
-        />
-
         <PosCustomerPhoneField
           customer={party}
           phoneEditable
           issueInvoice={false}
           isMobileViewport={isMobileViewport}
           locale={locale}
-          setCustomer={setParty}
+          setCustomer={handlePartyContactChange}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -597,7 +666,7 @@ export function AdminPurchaseInvoicePanel({
           isMobileViewport={isMobileViewport}
           locale={locale}
           searchInputRef={searchInputRef}
-          setCustomer={setParty}
+          setCustomer={handlePartyContactChange}
           t={t}
         />
 
@@ -607,7 +676,25 @@ export function AdminPurchaseInvoicePanel({
           dir="ltr"
           inputMode="numeric"
           value={economicCode}
-          onChange={(e) => setEconomicCode(e.target.value)}
+          onChange={(e) => {
+            const value = e.target.value;
+            setEconomicCode(value);
+            const match = findSupplierByContact({ economicCode: value });
+            if (match && match.by === "economicCode") {
+              const key = `economicCode:${match.sup.id}`;
+              if (lastPartyMatchRef.current !== key) {
+                lastPartyMatchRef.current = key;
+                fillFromSupplier(match.sup, { economicCode: true });
+              }
+            }
+          }}
+        />
+
+        <PosInvoicesTabButton
+          count={todayPurchaseInvoices.length}
+          locale={locale}
+          onOpen={() => setShowInvoicesForm(true)}
+          t={t}
         />
       </div>
 
@@ -670,7 +757,7 @@ export function AdminPurchaseInvoicePanel({
             title="ثبت محصول جدید"
             aria-label="ثبت محصول جدید"
             onClick={() => setProductFormOpen(true)}
-            className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gray-100 pb-0.5 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -682,7 +769,7 @@ export function AdminPurchaseInvoicePanel({
               strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="h-5 w-5 shrink-0"
+              className="h-6 w-6 shrink-0"
               aria-hidden="true"
             >
               <path d="M12 22V12" />
