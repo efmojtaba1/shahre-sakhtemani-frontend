@@ -653,7 +653,7 @@ export function AdminPurchaseInvoicePanel({
           <div
             ref={paymentSummaryRef}
             className={`grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
-              saleType === "credit" ? "md:grid-cols-[7.3fr_1.7fr_3fr]" : "md:grid-cols-[7fr_1.7fr_3.3fr]"
+              saleType === "credit" ? "md:grid-cols-[6.9fr_2.1fr_3fr]" : "md:grid-cols-[6.6fr_2.1fr_3.3fr]"
             }`}
           >
             <div className="min-w-0">
@@ -687,6 +687,7 @@ export function AdminPurchaseInvoicePanel({
                           {
                             header: "تاریخ سررسید",
                             cell: (
+                            <div className="-mt-[4px] [&_button]:mt-0!">
                               <AdminLocaleDateField
                                 label=""
                                 value={dueDate}
@@ -697,6 +698,7 @@ export function AdminPurchaseInvoicePanel({
                                 trailingIcon="calendar"
                                 sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
                               />
+                            </div>
                             ),
                           },
                         ]
@@ -705,15 +707,17 @@ export function AdminPurchaseInvoicePanel({
                         {
                           header: "تاریخ پرداخت",
                           cell: (
-                            <AdminLocaleDateField
-                              label=""
-                              value={paymentDate}
-                              onChange={setPaymentDate}
-                              compact
-                              contentCenter
-                              trailingIcon="calendar"
-                              sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
-                            />
+                            <div className="-mt-[4px] [&_button]:mt-0!">
+                              <AdminLocaleDateField
+                                label=""
+                                value={paymentDate}
+                                onChange={setPaymentDate}
+                                compact
+                                contentCenter
+                                trailingIcon="calendar"
+                                sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
+                              />
+                            </div>
                           ),
                         },
                       ]
