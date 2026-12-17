@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { Input } from "@/components/atoms/Input";
@@ -83,6 +83,10 @@ export function AdminPurchaseInvoicePanel({
   const productSearch = usePosProductSearch(search);
   const searchResults = (productSearch.data ?? []) as PosSearchProduct[];
   const resultsRef = useRef<HTMLDivElement | null>(null);
+  const resultsViewportRef = useRef<HTMLDivElement | null>(null);
+  const paymentSummaryRef = useRef<HTMLDivElement | null>(null);
+  const cartSectionRef = useRef<HTMLDivElement | null>(null);
+  const [searchResultsHeight, setSearchResultsHeight] = useState<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   // ── سبد ──
@@ -315,6 +319,48 @@ export function AdminPurchaseInvoicePanel({
     );
   };
 
+  // هم‌ترازی انتهای نتایج جستجو با انتهای بخش پرداخت/جمع‌بندی (همان ترفند فرم فروش حضوری)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const results = resultsRef.current;
+      const summary = paymentSummaryRef.current;
+      if (typeof window === "undefined") return;
+      if (window.innerWidth < 1024) {
+        setSearchResultsHeight(null);
+        return;
+      }
+      if (!results || !summary) {
+        setSearchResultsHeight((current) => (current === null ? current : null));
+        return;
+      }
+      const resultsRect = results.getBoundingClientRect();
+      const summaryRect = summary.getBoundingClientRect();
+      const cartRect = cartSectionRef.current?.getBoundingClientRect();
+      const anchorBottom =
+        summaryRect.height > 0
+          ? summaryRect.bottom
+          : cartRect && cartRect.height > 0
+            ? cartRect.bottom
+            : window.innerHeight;
+      const nextHeight = anchorBottom - resultsRect.top;
+      const viewportFloor = window.innerHeight - resultsRect.top - 8;
+      const clampedHeight = Math.max(0, Math.min(nextHeight, viewportFloor));
+      setSearchResultsHeight((current) =>
+        current !== null && Math.abs(current - clampedHeight) < 1 ? current : clampedHeight
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (paymentSummaryRef.current) observer.observe(paymentSummaryRef.current);
+    if (cartSectionRef.current) observer.observe(cartSectionRef.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [searchResults.length, productSearch.isFetching, search]);
+
   // ── فرم ثبت محصول (وقتی بارکد اسکن‌شده در محصولات نبود) ──
   if (productFormOpen) {
     return (
@@ -544,8 +590,8 @@ export function AdminPurchaseInvoicePanel({
             results={searchResults}
             displayedResults={searchResults}
             resultsRef={resultsRef}
-            viewportRef={resultsRef}
-            height={null}
+            viewportRef={resultsViewportRef}
+            height={searchResultsHeight}
             activeIndex={activeProductIndex}
             onActiveIndexChange={setActiveProductIndex}
             onAddToCart={addToCart}
@@ -555,7 +601,10 @@ export function AdminPurchaseInvoicePanel({
         </div>
 
         {/* ── سبد + پرداخت + جمع‌بندی: یک کارت با بوردر مثل POS ── */}
-        <div className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10">
+        <div
+          ref={cartSectionRef}
+          className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10"
+        >
           <div className="relative flex min-h-[8rem] flex-1 flex-col lg:min-h-0">
             {cart.length === 0 && (
               <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4 pt-[41px]">
@@ -583,6 +632,7 @@ export function AdminPurchaseInvoicePanel({
 
           {/* روش پرداخت + جمع‌بندی — همان چیدمان POS با تقسیم مساوی */}
           <div
+            ref={paymentSummaryRef}
             className={`grid shrink-0 grid-cols-1 gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
               saleType === "credit" ? "md:grid-cols-[8fr_4fr]" : "md:grid-cols-[7fr_5fr]"
             }`}
