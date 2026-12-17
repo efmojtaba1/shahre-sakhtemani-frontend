@@ -552,7 +552,7 @@ export function AdminPurchaseInvoicePanel({
         </div>
 
         {/* ── سبد ── */}
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-gray-100 dark:border-white/10">
           <div className="relative flex min-h-[8rem] flex-1 flex-col lg:min-h-0">
             {cart.length === 0 && (
               <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4 pt-[41px]">
@@ -607,46 +607,55 @@ export function AdminPurchaseInvoicePanel({
                 unitLabel={unitLabel}
                 updatePaymentRow={updatePaymentRow}
                 hideReference
-              />
-              <div className="mt-2 flex items-end gap-1.5">
-                <div className="w-[8rem] shrink-0">
-                  <Input
-                    id="purchase-party-balance"
-                    label="بدهی قبلی ( تومان )"
-                    dir="ltr"
-                    readOnly
-                    contentCenter
-                    inputClassName="h-[34px] py-1.5 text-lg max-lg:h-[42px] max-lg:text-lg"
-                    value={
-                      partyId === null
-                        ? ""
-                        : balanceQuery.isLoading
-                          ? "…"
-                          : formatMoney(partyBalance)
-                    }
-                    className={
-                      partyId !== null && partyBalance > 0
-                        ? "!text-amber-600 dark:!text-amber-400"
-                        : ""
-                    }
-                  />
-                </div>
-                {saleType === "credit" &&
-                  paymentRows.some((row) => row.method === "credit" || row.method === "cheque") && (
-                    <div className="w-[8rem] shrink-0">
-                      <AdminLocaleDateField
-                        label="تاریخ سررسید"
-                        value={dueDate}
-                        onChange={setDueDate}
-                        minDate={new Date().toISOString().slice(0, 10)}
-                        compact
+                extraColumns={[
+                  {
+                    header: "بدهی قبلی ( تومان )",
+                    cell: (
+                      <Input
+                        id="purchase-party-balance"
+                        label="بدهی قبلی"
+                        hideLabel
+                        dir="ltr"
+                        readOnly
                         contentCenter
-                        trailingIcon="calendar"
-                        sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
+                        inputClassName="h-[34px] py-1.5 text-lg max-lg:h-[42px] max-lg:text-lg"
+                        value={
+                          partyId === null
+                            ? ""
+                            : balanceQuery.isLoading
+                              ? "…"
+                              : formatMoney(partyBalance)
+                        }
+                        className={
+                          partyId !== null && partyBalance > 0
+                            ? "!text-amber-600 dark:!text-amber-400"
+                            : ""
+                        }
                       />
-                    </div>
-                  )}
-              </div>
+                    ),
+                  },
+                  ...(saleType === "credit" &&
+                  paymentRows.some((row) => row.method === "credit" || row.method === "cheque")
+                    ? [
+                        {
+                          header: "تاریخ سررسید",
+                          cell: (
+                            <AdminLocaleDateField
+                              label=""
+                              value={dueDate}
+                              onChange={setDueDate}
+                              minDate={new Date().toISOString().slice(0, 10)}
+                              compact
+                              contentCenter
+                              trailingIcon="calendar"
+                              sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
+                            />
+                          ),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
             </div>
             <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-4 md:pt-0">
               <div className="whitespace-nowrap">

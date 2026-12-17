@@ -1,6 +1,6 @@
 "use client";
 
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { AdminPosTerminalSettings } from "@/components/molecules/admin/AdminPosTerminalSettings";
@@ -25,6 +25,11 @@ export interface PosPaymentsEditorProps {
   hideReference?: boolean;
   /** روش‌های پرداخت قابل انتخاب (پیش‌فرض: روش‌های صندوق فروش) */
   methods?: { value: PosPaymentMethod; labelKey: string }[];
+  /**
+   * ستون‌های اضافی کنار هر ردیف پرداخت (مثل «بدهی قبلی» و «تاریخ سررسید» فاکتور خرید):
+   * سربرگ در ردیف عنوان‌ها و سلول فقط در ردیف اول رندر می‌شود.
+   */
+  extraColumns?: { header: ReactNode; cell: ReactNode }[];
   isEditing: boolean;
   isMobileViewport: boolean;
   locale: LocaleCode;
@@ -63,8 +68,12 @@ export function PosPaymentsEditor({
   updatePaymentRow,
   hideReference = false,
   methods = PAYMENT_METHODS,
+  extraColumns,
 }: PosPaymentsEditorProps) {
   const effectiveShowReference = showPaymentReference && !hideReference;
+  // ستون‌های اضافی (مثلا بدهی قبلی و سررسید) با عرض ثابت ۸rem به گرید هر ردیف اضافه می‌شوند
+  const extraMd = (extraColumns ?? []).map(() => "8rem").join("_");
+  const extraSm = (extraColumns ?? []).map(() => "minmax(0,1fr)").join("_");
     return (
     <div className="min-w-0 md:pe-4">
       <div
@@ -74,8 +83,8 @@ export function PosPaymentsEditor({
               ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[9rem_8rem_minmax(0,0.9fr)_minmax(0,1.3fr)_34px]"
               : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
             : effectiveShowReference
-              ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-              : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
+              ? `grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px${extraMd ? `_${extraMd}` : ""}]`
+              : `grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px${extraSm ? `_${extraSm}` : ""}] md:grid-cols-[8rem_8rem_34px${extraMd ? `_${extraMd}` : ""}]`
         }`}
       >
         <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
@@ -107,6 +116,11 @@ export function PosPaymentsEditor({
         ) : (
           <span />
         )}
+        {(extraColumns ?? []).map((column, i) => (
+          <span key={i} className="whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white">
+            {column.header}
+          </span>
+        ))}
       </div>
       <div className={`scrollbar-ghost flex flex-col gap-1.5 ${paymentRows.length > 2 ? "max-h-[9.5rem] overflow-y-auto pe-1" : "overflow-visible"}`}>
         {paymentRows.map((row, idx) => (
@@ -118,8 +132,8 @@ export function PosPaymentsEditor({
                   ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_34px] md:grid-cols-[9rem_8rem_minmax(0,0.9fr)_minmax(0,1.3fr)_34px]"
                   : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
                 : effectiveShowReference
-                ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
-                : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
+                ? `grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px${extraSm ? `_${extraSm}` : ""}] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px${extraMd ? `_${extraMd}` : ""}]`
+                : `grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px${extraSm ? `_${extraSm}` : ""}] md:grid-cols-[8rem_8rem_34px${extraMd ? `_${extraMd}` : ""}]`
             }`}
           >
             <div className="min-w-0">
@@ -326,6 +340,11 @@ export function PosPaymentsEditor({
                 <Icon name="trash" className="h-4 w-4" />
               </button>
             )}
+            {(extraColumns ?? []).map((column, i) => (
+              <div key={i} className="min-w-0">
+                {idx === 0 ? column.cell : null}
+              </div>
+            ))}
           </div>
         ))}
       </div>
