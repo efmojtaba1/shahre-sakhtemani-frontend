@@ -1288,7 +1288,7 @@
     "purchaseListColCategory": "التصنيف",
     "purchaseListColVariant": "التنويع",
     "purchaseListColSku": "SKU",
-    "purchaseListColStock": "المخزون الحالي",
+    "purchaseListColStock": "المخزون",
     "purchaseListColReorder": "نقطة إعادة الطلب",
     "purchaseListColShortage": "النقص",
     "purchaseListColPrice": "سعر الشراء ({unit})",

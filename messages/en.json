@@ -1406,7 +1406,7 @@
     "purchaseListColCategory": "Category",
     "purchaseListColVariant": "Variant",
     "purchaseListColSku": "SKU",
-    "purchaseListColStock": "Current stock",
+    "purchaseListColStock": "Stock",
     "purchaseListColReorder": "Reorder point",
     "purchaseListColShortage": "Shortage",
     "purchaseListColPrice": "Purchase price ({unit})",

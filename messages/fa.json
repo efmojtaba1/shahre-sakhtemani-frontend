@@ -1406,7 +1406,7 @@
     "purchaseListColCategory": "دسته‌بندی",
     "purchaseListColVariant": "تنوع",
     "purchaseListColSku": "SKU",
-    "purchaseListColStock": "موجودی فعلی",
+    "purchaseListColStock": "موجودی",
     "purchaseListColReorder": "نقطه سفارش",
     "purchaseListColShortage": "کمبود",
     "purchaseListColPrice": "قیمت خرید ({unit})",

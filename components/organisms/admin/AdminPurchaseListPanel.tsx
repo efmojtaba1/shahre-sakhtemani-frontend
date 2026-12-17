@@ -91,27 +91,21 @@ export function AdminPurchaseListPanel() {
             </span>
           </div>
         ),
-        className: "max-lg:w-[34%] max-lg:min-w-0",
-      },
-      {
-        key: "variant",
-        header: t("admin.purchaseListColVariant"),
-        render: (row) => (
-          <span className="block max-w-[12rem] truncate text-sm text-zinc-600 dark:text-gray-300">
-            {variantLabel(row, locale)}
-          </span>
-        ),
-        className: "max-lg:w-[24%] max-lg:min-w-0",
+        className: "max-lg:w-[27%] max-lg:min-w-0 max-lg:px-1",
       },
       {
         key: "sku",
         header: t("admin.purchaseListColSku"),
         render: (row) => (
-          <span dir="ltr" className="block text-sm text-zinc-600 dark:text-gray-300">
+          <span
+            dir="ltr"
+            title={row.sku}
+            className="block whitespace-nowrap text-sm text-zinc-600 max-lg:text-xs dark:text-gray-300"
+          >
             {row.sku}
           </span>
         ),
-        className: "max-lg:w-[18%] max-lg:min-w-0",
+        className: "max-lg:w-[26%] max-lg:min-w-0 max-lg:px-1 max-lg:text-xs",
       },
       {
         key: "quantity",
@@ -120,7 +114,8 @@ export function AdminPurchaseListPanel() {
         render: (row) => (
           <span className="font-dana-demibold text-red-500">{formatIntegerDigits(row.quantity, locale)}</span>
         ),
-        className: "max-lg:w-[12%] max-lg:min-w-0 max-lg:whitespace-nowrap",
+        className:
+          "max-lg:w-[14%] max-lg:min-w-0 max-lg:whitespace-nowrap max-lg:px-1 max-lg:text-xs",
       },
       {
         key: "reorder_point",
@@ -131,7 +126,8 @@ export function AdminPurchaseListPanel() {
             {formatIntegerDigits(row.reorder_point, locale)}
           </span>
         ),
-        className: "max-lg:w-[12%] max-lg:min-w-0 max-lg:whitespace-nowrap",
+        className:
+          "max-lg:w-[20%] max-lg:min-w-0 max-lg:whitespace-nowrap max-lg:px-1 max-lg:text-xs",
       },
       {
         key: "shortage",
@@ -145,7 +141,8 @@ export function AdminPurchaseListPanel() {
             </span>
           );
         },
-        className: "max-lg:w-[12%] max-lg:min-w-0 max-lg:whitespace-nowrap",
+        className:
+          "max-lg:w-[13%] max-lg:min-w-0 max-lg:whitespace-nowrap max-lg:px-1 max-lg:text-xs",
       },
       {
         key: "price",
@@ -171,10 +168,6 @@ export function AdminPurchaseListPanel() {
       {
         header: t("admin.purchaseListColCategory"),
         value: (r) => r.product?.category?.name ?? "—",
-      },
-      {
-        header: t("admin.purchaseListColVariant"),
-        value: (r) => variantLabel(r, locale),
       },
       {
         header: t("admin.purchaseListColSku"),
