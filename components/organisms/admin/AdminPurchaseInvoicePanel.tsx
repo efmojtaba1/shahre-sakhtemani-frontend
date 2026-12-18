@@ -560,7 +560,14 @@ export function AdminPurchaseInvoicePanel({
                 onFocus={() => setPartyOpen(true)}
                 onBlur={() => setTimeout(() => setPartyOpen(false), 120)}
                 onChange={(e) => {
-                  setParty((pr) => ({ ...pr, name: e.target.value }));
+                  const name = e.target.value;
+                  // با پاک شدن کامل نام، مشخصات طرف حساب قبلی هم پاک می‌شود
+                  setParty((pr) =>
+                    name.trim() === ""
+                      ? { ...pr, name, phone: "", nationalCode: "" }
+                      : { ...pr, name },
+                  );
+                  if (name.trim() === "") setEconomicCode("");
                   setPartyId(null);
                   setPartyOpen(true);
                 }}
