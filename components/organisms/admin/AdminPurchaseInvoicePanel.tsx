@@ -871,7 +871,7 @@ export function AdminPurchaseInvoicePanel({
           {/* روش پرداخت + جمع‌بندی — همان چیدمان POS با تقسیم مساوی */}
           <div
             ref={paymentSummaryRef}
-            className="grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:grid-cols-[5.9fr_1.3fr_2.8fr] md:gap-1.5"
+            className="grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:grid-cols-[5.4fr_1.3fr_3.3fr] md:gap-1.5"
           >
             <div className="min-w-0">
               <PosPaymentsEditor

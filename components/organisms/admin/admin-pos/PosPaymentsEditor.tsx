@@ -131,7 +131,7 @@ export function PosPaymentsEditor({
     "0-0-0":
       "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[5.5rem_8rem_8rem_34px]",
     "0-1-0":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[5.5rem_1.55fr_minmax(0,1fr)_1.15fr_34px]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[5.5rem_1.4fr_minmax(0,1fr)_1.2fr_34px]",
     "0-2-0":
       "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[4.5rem_1.85fr_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
   };
@@ -141,7 +141,14 @@ export function PosPaymentsEditor({
     (leadingGridClass ?? GRID_CLASSES[gridKey]) ?? GRID_CLASSES["0-0-0"];
   const methodsFor = (row: PaymentRow) => (methodsForRow ? methodsForRow(row) : methods);
     return (
-    <div className="min-w-0 md:pe-px">
+    <div className="relative min-w-0 md:pe-px">
+      {/* خط پیوسته بین ستون نوع خرید و بقیه ستون‌ها (به‌جای بردر بریده‌بریدهٔ هر ردیف) */}
+      {saleTypeColumn && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 start-[5.5rem] hidden w-px bg-gray-100 dark:bg-white/10 md:block"
+        />
+      )}
       <div
         className={`mb-1 grid items-end gap-1.5 ${isEditing
             ? hasCardToCardPayment
@@ -150,7 +157,7 @@ export function PosPaymentsEditor({
             : rowGridClass}`}
       >
         {leadingGridClass && (
-          <span className="text-sm font-dana-medium text-zinc-700 dark:text-white max-md:col-span-full md:border-e md:border-gray-100 md:pe-2 dark:md:border-white/10">
+          <span className="text-sm font-dana-medium text-zinc-700 dark:text-white max-md:col-span-full md:pe-2">
             {saleTypeColumn?.header}
           </span>
         )}
@@ -216,7 +223,7 @@ export function PosPaymentsEditor({
                 : rowGridClass}`}
           >
             {leadingGridClass && (
-              <div className="min-w-0 max-md:col-span-full md:border-e md:border-gray-100 md:pe-2 dark:md:border-white/10">
+              <div className="min-w-0 max-md:col-span-full md:pe-2">
                 {saleTypeColumn?.cell(row, idx)}
               </div>
             )}
