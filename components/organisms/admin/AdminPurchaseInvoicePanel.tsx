@@ -185,23 +185,28 @@ export function AdminPurchaseInvoicePanel({
 
   const create = useCreatePurchaseOrder();
 
-  // ── انبار مقصد: لیست انبارهای طرف حساب انتخاب‌شده (یا همه وقتی طرف حساب ندارد) ──
-  const warehousesQuery = useWarehouses(partyId !== null ? String(partyId) : undefined);
+  // ── انبار مقصد: انبارهای خودمان + انبارهای فروشندگانی که پنل فروش دارند ──
+  // کالای خریداری‌شده در انبار ما نگه‌داری می‌شود؛ فروشنده‌ای هم که با پنل ما
+  // کار می‌کند باید بتواند انبار متعلق به خودش را انتخاب کند. انبارهای خودمان
+  // اول لیست می‌آیند و نام فروشنده در برچسب می‌آید تا انبارها اشتباه نشوند.
+  const warehousesQuery = useWarehouses();
   const warehouseOptions = useMemo(
     () =>
       (warehousesQuery.data ?? [])
         .filter((w) => w.status !== 0)
-        .map((w) => ({ value: String(w.id), label: w.name })),
+        .sort((a, b) => {
+          const ownA = a.supplier_id === null ? 0 : 1;
+          const ownB = b.supplier_id === null ? 0 : 1;
+          if (ownA !== ownB) return ownA - ownB;
+          if (a.is_default !== b.is_default) return a.is_default ? -1 : 1;
+          return a.name.localeCompare(b.name, "fa");
+        })
+        .map((w) => ({
+          value: String(w.id),
+          label: w.supplier_name ? `${w.name} — ${w.supplier_name}` : w.name,
+        })),
     [warehousesQuery.data]
   );
-  // انبار انتخاب‌شده با تغییر طرف حساب دیگر معتبر نیست
-  if (
-    warehouseId &&
-    warehousesQuery.isSuccess &&
-    !warehouseOptions.some((o) => o.value === warehouseId)
-  ) {
-    setWarehouseId("");
-  }
   const cartTotals = useMemo(() => computePosCartTotals(cart, [], 0), [cart]);
   const isMobileViewport = false;
 
