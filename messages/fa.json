@@ -1637,7 +1637,7 @@
     "orderSubTabRefund": "مرجوعی کل یا بخشی از سفارش",
     "documentNotUploaded": "مدرکی آپلود نشده است",
     "posMethodCheque": "چک",
-    "posMethodCreditNote": "امانی ( نسیه )"
+    "posMethodCreditNote": "امانی"
   },
   "dashboard": {
     "title": {
