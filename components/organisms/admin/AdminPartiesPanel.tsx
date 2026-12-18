@@ -45,7 +45,8 @@ type PartiesView =
 /** ستون عملیات: فقط ویرایش و مشاهده */
 const ACTIONS_CELL_WRAPPER_CLASS =
   "flex w-full items-center justify-center lg:justify-end";
-const ACTIONS_ROW_CLASS = `${adminTableActionsRowClass(false, true)} max-lg:flex-wrap lg:w-auto`;
+// سه دکمه در یک ردیف: ستون پهن‌تر و بدون شکستن متن دکمه‌ها به خط دوم
+const ACTIONS_ROW_CLASS = `${adminTableActionsRowClass(false, true, true, 3)} max-lg:flex-wrap lg:w-auto whitespace-nowrap`;
 /** فشرده‌سازی دکمه‌ها فقط در موبایل — دسکتاپ اندازه استاندارد */
 const ACTIONS_BUTTON_MOBILE_CLASS = "max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight";
 
@@ -363,7 +364,7 @@ export function AdminPartiesPanel() {
         key: "actions",
         header: "عملیات",
         align: "center",
-        className: "max-lg:w-[40%] max-lg:min-w-0 max-lg:px-1 lg:w-[12.5rem] lg:whitespace-nowrap",
+        className: "max-lg:w-[40%] max-lg:min-w-0 max-lg:px-1 lg:w-[16.5rem] lg:whitespace-nowrap",
         render: (row) => (
           // دسکتاپ: دکمه‌ها با عرض خودشان به لبهٔ انتهایی می‌چسبند تا پدینگ ۲۰px
           // ستون عملیات همان فاصلهٔ دیده‌شده تا بوردر باشد؛ هدر «عملیات» وسط‌چین می‌ماند.
@@ -387,7 +388,7 @@ export function AdminPartiesPanel() {
                 type="button"
                 disabled={update.isPending}
                 onClick={() => toggleActive(row)}
-                className={`${ADMIN_ACTION_NEUTRAL} ${ACTIONS_BUTTON_MOBILE_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
+                className={`${ADMIN_ACTION_NEUTRAL} ${ACTIONS_BUTTON_MOBILE_CLASS} min-w-[4.75rem] disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 {row.is_active === false ? "فعال" : "غیرفعال"}
               </button>
