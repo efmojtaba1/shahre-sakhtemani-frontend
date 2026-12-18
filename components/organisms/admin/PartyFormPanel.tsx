@@ -11,9 +11,12 @@ import {
   ADMIN_USER_CREATE_INNER_CLASS,
   ADMIN_USER_FORM_FILL_CLASS,
   ADMIN_USER_PANEL_CLASS,
+  ADMIN_USER_SCROLL_BODY_CLASS,
   ADMIN_USER_SECONDARY_ACTION_CLASS,
 } from "@/lib/admin-user-panel-layout";
 import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
+import { SearchableSelect } from "@/components/molecules/SearchableSelect";
+import { IRAN_BANK_NAMES } from "@/lib/iran-banks";
 import type { ProvinceCityValue } from "@/lib/iran-locations/types";
 import { useCreateParty, useUpdateParty } from "@/hooks/queries/use-admin-parties";
 import type { AdminParty } from "@/hooks/queries/use-admin-parties";
@@ -30,6 +33,14 @@ export interface PartyFormPanelProps {
   extended?: boolean;
 }
 
+/** گزینه‌های فیلد بانک — قابل جستجو و تایپ نام دلخواه */
+const BANK_OPTIONS = IRAN_BANK_NAMES.map((name) => ({ id: name, name }));
+
+/** شماره کارت ۱۶ رقمی به صورت ۴ رقم ۴ رقم با « - » بین آن‌ها */
+function formatCardNumber(digits: string): string {
+  return digits.replace(/(\d{4})(?=\d)/g, "$1 - ");
+}
+
 type FormState = {
   name: string;
   mobile: string;
@@ -41,6 +52,7 @@ type FormState = {
   bank_account_name: string;
   bank_card_number: string;
   bank_iban: string;
+  postal_code: string;
   is_active: boolean;
 };
 
@@ -55,6 +67,7 @@ const EMPTY_FORM: FormState = {
   bank_account_name: "",
   bank_card_number: "",
   bank_iban: "",
+  postal_code: "",
   is_active: true,
 };
 
@@ -87,7 +100,8 @@ export function PartyFormPanel({
         bank_name: party.bank_details?.bank_name ?? "",
         bank_account_name: party.bank_details?.bank_account_name ?? "",
         bank_card_number: party.bank_details?.card_number ?? "",
-        bank_iban: party.bank_details?.iban ?? "",
+        bank_iban: (party.bank_details?.iban ?? "").toUpperCase().replace(/^IR/, "").replace(/\D/g, "").slice(0, 24),
+        postal_code: party.postal_code ?? "",
         is_active: party.is_active ?? true,
       }
     : { ...EMPTY_FORM, name: initialName ?? "" };
@@ -133,7 +147,8 @@ export function PartyFormPanel({
               ? { bank_account_name: form.bank_account_name.trim() }
               : {}),
             ...(form.bank_card_number.trim() ? { bank_card_number: form.bank_card_number.trim() } : {}),
-            ...(form.bank_iban.trim() ? { bank_iban: form.bank_iban.trim() } : {}),
+            ...(form.bank_iban.trim() ? { bank_iban: `IR${form.bank_iban.trim()}` } : {}),
+            ...(form.postal_code.trim() ? { postal_code: form.postal_code.trim() } : {}),
             ...(isEdit ? { is_active: form.is_active } : {}),
           }
         : {}),
@@ -169,54 +184,61 @@ export function PartyFormPanel({
         </button>
       </div>
 
-      <div className={ADMIN_USER_PANEL_CLASS}>
+      <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
         <div className={ADMIN_USER_CREATE_INNER_CLASS}>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Input
-              id="party-form-name"
-              label="نام طرف حساب"
-              autoFocus={firstEmptyField === "name"}
-              value={form.name}
-              error={nameError ?? undefined}
-              inlineError
-              onErrorDismiss={() => setNameError(null)}
-              onChange={(e) => {
-                setField("name", e.target.value);
-                if (nameError) setNameError(null);
-              }}
-            />
-            <Input
-              id="party-form-mobile"
-              label="شماره موبایل"
-              autoFocus={firstEmptyField === "mobile"}
-              dir="ltr"
-              inputMode="tel"
-              value={ensureDigitsForLocale(form.mobile, locale)}
-              onChange={(e) => setField("mobile", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))}
-            />
-            <Input
-              id="party-form-national-id"
-              label="کد ملی"
-              autoFocus={firstEmptyField === "national_id"}
-              dir="ltr"
-              inputMode="numeric"
-              maxLength={10}
-              value={ensureDigitsForLocale(form.national_id, locale)}
-              onChange={(e) => setField("national_id", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))}
-            />
-            <Input
-              id="party-form-economic-code"
-              label="کد اقتصادی"
-              autoFocus={firstEmptyField === "economic_code"}
-              dir="ltr"
-              inputMode="numeric"
-              // شماره اقتصادی جدید: ۱۱ رقم (حقوقی) یا ۱۴ رقم (حقیقی)؛ ۱۲ رقمی قدیمی هم دیده می‌شود
-              maxLength={14}
-              value={ensureDigitsForLocale(form.economic_code, locale)}
-              onChange={(e) => setField("economic_code", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))}
-            />
-            {extended && (
-              <>
+          {extended ? (
+            <div className={ADMIN_USER_SCROLL_BODY_CLASS}>
+              {/* ردیف ۱: نام ۴fr — کد ملی، کد اقتصادی، موبایل و تلفن ثابت هر کدام ۲fr */}
+              <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]">
+                <Input
+                  id="party-form-name"
+                  label="نام طرف حساب"
+                  autoFocus={firstEmptyField === "name"}
+                  value={form.name}
+                  error={nameError ?? undefined}
+                  inlineError
+                  onErrorDismiss={() => setNameError(null)}
+                  onChange={(e) => {
+                    setField("name", e.target.value);
+                    if (nameError) setNameError(null);
+                  }}
+                />
+                <Input
+                  id="party-form-national-id"
+                  label="کد ملی"
+                  autoFocus={firstEmptyField === "national_id"}
+                  dir="ltr"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={ensureDigitsForLocale(form.national_id, locale)}
+                  onChange={(e) =>
+                    setField("national_id", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))
+                  }
+                />
+                <Input
+                  id="party-form-economic-code"
+                  label="کد اقتصادی"
+                  autoFocus={firstEmptyField === "economic_code"}
+                  dir="ltr"
+                  inputMode="numeric"
+                  // شماره اقتصادی جدید: ۱۱ رقم (حقوقی) یا ۱۴ رقم (حقیقی)؛ ۱۲ رقمی قدیمی هم دیده می‌شود
+                  maxLength={14}
+                  value={ensureDigitsForLocale(form.economic_code, locale)}
+                  onChange={(e) =>
+                    setField("economic_code", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))
+                  }
+                />
+                <Input
+                  id="party-form-mobile"
+                  label="شماره موبایل"
+                  autoFocus={firstEmptyField === "mobile"}
+                  dir="ltr"
+                  inputMode="tel"
+                  value={ensureDigitsForLocale(form.mobile, locale)}
+                  onChange={(e) =>
+                    setField("mobile", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))
+                  }
+                />
                 <Input
                   id="party-form-business-phone"
                   label="تلفن ثابت"
@@ -227,11 +249,19 @@ export function PartyFormPanel({
                     setField("business_phone", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))
                   }
                 />
-                <Input
-                  id="party-form-bank-name"
+              </div>
+
+              {/* ردیف ۲: نام بانک ۳fr (لیست بازشوندهٔ قابل جستجو و تایپ آزاد)، صاحب حساب ۳fr، کارت ۴fr، شبا ۴fr */}
+              <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]">
+                <SearchableSelect
                   label="نام بانک"
+                  placeholder="انتخاب یا تایپ نام بانک…"
+                  searchPlaceholder="جستجوی بانک…"
+                  options={BANK_OPTIONS}
                   value={form.bank_name}
-                  onChange={(e) => setField("bank_name", e.target.value)}
+                  selectedId={form.bank_name || null}
+                  allowCustom
+                  onChange={(name) => setField("bank_name", name)}
                 />
                 <Input
                   id="party-form-bank-account-name"
@@ -244,43 +274,133 @@ export function PartyFormPanel({
                   label="شماره کارت"
                   dir="ltr"
                   inputMode="numeric"
-                  maxLength={16}
-                  value={ensureDigitsForLocale(form.bank_card_number, locale)}
+                  value={ensureDigitsForLocale(formatCardNumber(form.bank_card_number), locale)}
                   onChange={(e) =>
-                    setField("bank_card_number", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))
+                    setField(
+                      "bank_card_number",
+                      normalizeAmountDigits(e.target.value)
+                        .replace(/[^\d]/g, "")
+                        .slice(0, 16)
+                    )
                   }
                 />
                 <Input
                   id="party-form-bank-iban"
                   label="شماره شبا"
                   dir="ltr"
-                  value={form.bank_iban}
-                  onChange={(e) => setField("bank_iban", e.target.value.replace(/\s/g, "").toUpperCase())}
+                  value={`IR - ${ensureDigitsForLocale(form.bank_iban, locale)}`}
+                  onChange={(e) =>
+                    setField(
+                      "bank_iban",
+                      normalizeAmountDigits(e.target.value)
+                        .replace(/[^\d]/g, "")
+                        .slice(0, 24)
+                    )
+                  }
                 />
-                <div className="sm:col-span-2">
-                  <ProvinceCityFields value={location} onChange={setLocation} cityAllowCustom={false} />
-                </div>
-                {isEdit && (
-                  <label className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
-                    <input
-                      type="checkbox"
-                      checked={form.is_active}
-                      onChange={(e) => setField("is_active", e.target.checked)}
-                      className="h-4 w-4 accent-orange-400"
-                    />
-                    طرف حساب فعال است
-                  </label>
-                )}
-              </>
-            )}
-            <Input
-              id="party-form-address"
-              label="آدرس"
-              autoFocus={firstEmptyField === "address"}
-              value={form.address}
-              onChange={(e) => setField("address", e.target.value)}
-            />
-          </div>
+              </div>
+
+              {/* ردیف ۳: استان، شهر و کد پستی هر کدام ۴fr */}
+              <ProvinceCityFields
+                value={location}
+                onChange={setLocation}
+                className="shrink-0 gap-2"
+                rowBreakpoint="lg"
+                cityAllowCustom={false}
+                trailingField={
+                  <Input
+                    id="party-form-postal-code"
+                    label="کد پستی"
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={ensureDigitsForLocale(form.postal_code, locale)}
+                    onChange={(e) =>
+                      setField(
+                        "postal_code",
+                        normalizeAmountDigits(e.target.value)
+                          .replace(/[^\d]/g, "")
+                          .slice(0, 10)
+                      )
+                    }
+                  />
+                }
+              />
+
+              {/* ردیف ۴: آدرس */}
+              <Input
+                id="party-form-address"
+                label="آدرس"
+                autoFocus={firstEmptyField === "address"}
+                value={form.address}
+                onChange={(e) => setField("address", e.target.value)}
+              />
+
+              {isEdit && (
+                <label className="flex shrink-0 items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
+                  <input
+                    type="checkbox"
+                    checked={form.is_active}
+                    onChange={(e) => setField("is_active", e.target.checked)}
+                    className="h-4 w-4 accent-orange-400"
+                  />
+                  طرف حساب فعال است
+                </label>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Input
+                id="party-form-name"
+                label="نام طرف حساب"
+                autoFocus={firstEmptyField === "name"}
+                value={form.name}
+                error={nameError ?? undefined}
+                inlineError
+                onErrorDismiss={() => setNameError(null)}
+                onChange={(e) => {
+                  setField("name", e.target.value);
+                  if (nameError) setNameError(null);
+                }}
+              />
+              <Input
+                id="party-form-mobile"
+                label="شماره موبایل"
+                autoFocus={firstEmptyField === "mobile"}
+                dir="ltr"
+                inputMode="tel"
+                value={ensureDigitsForLocale(form.mobile, locale)}
+                onChange={(e) => setField("mobile", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))}
+              />
+              <Input
+                id="party-form-national-id"
+                label="کد ملی"
+                autoFocus={firstEmptyField === "national_id"}
+                dir="ltr"
+                inputMode="numeric"
+                maxLength={10}
+                value={ensureDigitsForLocale(form.national_id, locale)}
+                onChange={(e) => setField("national_id", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))}
+              />
+              <Input
+                id="party-form-economic-code"
+                label="کد اقتصادی"
+                autoFocus={firstEmptyField === "economic_code"}
+                dir="ltr"
+                inputMode="numeric"
+                maxLength={14}
+                value={ensureDigitsForLocale(form.economic_code, locale)}
+                onChange={(e) => setField("economic_code", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))}
+              />
+              <Input
+                id="party-form-address"
+                label="آدرس"
+                autoFocus={firstEmptyField === "address"}
+                value={form.address}
+                onChange={(e) => setField("address", e.target.value)}
+              />
+            </div>
+          )}
 
           {/* باتم‌ها همیشه در پایین فرم */}
           <div className="mt-auto flex gap-2 pt-1">

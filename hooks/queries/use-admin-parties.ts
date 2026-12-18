@@ -17,6 +17,7 @@ export type AdminParty = {
   mobile?: string | null;
   business_phone?: string | null;
   address?: string | null;
+  postal_code?: string | null;
   city_id?: number | null;
   city?: string | null;
   province?: string | null;
@@ -39,6 +40,7 @@ export type PartyInput = {
   economic_code?: string;
   business_phone?: string;
   address?: string;
+  postal_code?: string;
   city_id?: number;
   bank_name?: string;
   bank_account_name?: string;
