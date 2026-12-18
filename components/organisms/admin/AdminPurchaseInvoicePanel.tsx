@@ -818,6 +818,7 @@ export function AdminPurchaseInvoicePanel({
         <PosCustomerPhoneField
           customer={party}
           hidePlaceholder
+          densePadding
           phoneEditable
           issueInvoice={false}
           isMobileViewport={isMobileViewport}

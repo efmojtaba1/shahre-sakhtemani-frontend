@@ -21,6 +21,8 @@ export interface PosCustomerPhoneFieldProps {
   t: (key: string) => string;
   /** بدون پلیس هولدر (فرم خرید: عرض فیلد کم است) */
   hidePlaceholder?: boolean;
+  /** پدینگ افقی کمتر تا شماره ۱۱ رقمی در ستون باریک کامل دیده شود */
+  densePadding?: boolean;
 }
 
 /** فیلد موبایل مشتری در نوار بالای POS */
@@ -35,6 +37,7 @@ export function PosCustomerPhoneField({
   onKeyDown,
   t,
   hidePlaceholder = false,
+  densePadding = false,
 }: PosCustomerPhoneFieldProps) {
   return (
     <div className={`text-center ${issueInvoice ? "max-lg:col-span-2" : ""}`}>
@@ -46,7 +49,7 @@ export function PosCustomerPhoneField({
         contentCenter
         enterAdvancesFocus={false}
         readOnly={!phoneEditable}
-        className="text-center placeholder:whitespace-nowrap"
+        className={`text-center placeholder:whitespace-nowrap ${densePadding ? "px-2.5!" : ""}`}
         inputClassName="whitespace-nowrap placeholder:text-xs sm:placeholder:text-sm"
         value={formatPhoneDisplay(customer.phone, locale, isMobileViewport)}
         placeholder={
