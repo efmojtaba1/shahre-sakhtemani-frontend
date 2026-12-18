@@ -274,7 +274,7 @@ export function AdminPartiesPanel() {
         key: "name",
         header: "نام طرف حساب",
         align: "start",
-        className: "max-lg:min-w-0 max-lg:overflow-hidden lg:w-[24%]",
+        className: "max-lg:min-w-0 max-lg:overflow-hidden",
         render: (row) => (
           <button
             type="button"
@@ -291,7 +291,7 @@ export function AdminPartiesPanel() {
         header: "شماره موبایل",
         align: "center",
         className:
-          "hidden lg:table-cell lg:w-[13%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center",
+          "hidden lg:table-cell lg:w-[6rem] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-2 lg:text-center",
         render: (row) => (
           <span dir="ltr" className={LTR_CELL_CLASS}>
             {row.mobile ? ensureDigitsForLocale(row.mobile, locale) : "—"}
@@ -303,7 +303,7 @@ export function AdminPartiesPanel() {
         header: "کد ملی",
         align: "center",
         className:
-          "hidden lg:table-cell lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center",
+          "hidden lg:table-cell lg:w-[5.25rem] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-2 lg:text-center",
         render: (row) => (
           <span dir="ltr" className={LTR_CELL_CLASS}>
             {row.national_id ? ensureDigitsForLocale(row.national_id, locale) : "—"}
@@ -315,7 +315,7 @@ export function AdminPartiesPanel() {
         header: "کد اقتصادی",
         align: "center",
         className:
-          "hidden lg:table-cell lg:w-[14%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center",
+          "hidden lg:table-cell lg:w-[5.5rem] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-2 lg:text-center",
         render: (row) => (
           <span dir="ltr" className={LTR_CELL_CLASS}>
             {row.economic_code ? ensureDigitsForLocale(row.economic_code, locale) : "—"}
@@ -327,7 +327,7 @@ export function AdminPartiesPanel() {
         header: "شهر",
         align: "start",
         className:
-          "hidden lg:table-cell lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap",
+          "hidden lg:table-cell lg:w-[5rem] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap",
         render: (row) => (
           <span className="block min-w-0 truncate whitespace-nowrap" title={row.city ?? undefined}>
             {row.city || "—"}
@@ -335,23 +335,10 @@ export function AdminPartiesPanel() {
         ),
       },
       {
-        key: "status",
-        header: "وضعیت",
-        align: "center",
-        className: "max-lg:w-[22%] max-lg:whitespace-nowrap lg:w-[10%]",
-        render: (row) => (
-          <StatusBadge
-            status={row.is_active === false ? "inactive" : "active"}
-            label={row.is_active === false ? "غیرفعال" : "فعال"}
-            className="max-w-full truncate whitespace-nowrap"
-          />
-        ),
-      },
-      {
         key: "actions",
         header: "عملیات",
         align: "center",
-        className: "max-lg:w-[40%] max-lg:min-w-0 max-lg:px-1 lg:w-[15rem] lg:whitespace-nowrap",
+        className: "max-lg:w-[40%] max-lg:min-w-0 max-lg:px-1 lg:w-[12.5rem] lg:whitespace-nowrap",
         render: (row) => (
           // دسکتاپ: دکمه‌ها با عرض خودشان به لبهٔ انتهایی می‌چسبند تا پدینگ ۲۰px
           // ستون عملیات همان فاصلهٔ دیده‌شده تا بوردر باشد؛ هدر «عملیات» وسط‌چین می‌ماند.
