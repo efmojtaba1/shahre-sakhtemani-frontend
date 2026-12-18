@@ -177,6 +177,8 @@ export function AdminProductForm({
   const restoredDraft = draftRestoreRef.current;
 
   const [name, setName] = useState(restoredDraft?.name ?? "");
+  /** خطای داخل خود فیلد نام محصول (تب مشخصات) — مثل چک اوت، نه توست */
+  const [nameError, setNameError] = useState<string | null>(null);
   const [description, setDescription] = useState(
     restoredDraft?.description ?? ""
   );
@@ -938,7 +940,9 @@ export function AdminProductForm({
       return;
     }
     if (!name.trim()) {
-      appToast.error(t("admin.catalog.nameRequired"));
+      // خطا داخل خود فیلد نام در تب مشخصات نمایش داده می شود (مثل چک اوت)
+      setActiveTab(1);
+      setNameError(t("admin.catalog.nameRequired"));
       return;
     }
     if (!categoryId) {
@@ -1270,7 +1274,11 @@ export function AdminProductForm({
                     label={t("admin.catalog.productName")}
                     placeholder={t("admin.catalog.productNamePlaceholder")}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (nameError) setNameError(null);
+                    }}
+                    error={nameError ?? undefined}
                     required
                   />
                 </div>
