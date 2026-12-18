@@ -133,7 +133,7 @@ export function PosPaymentsEditor({
     "0-1-0":
       "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
     "0-2-0":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[5.5rem_1.3fr_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[4.5rem_1.85fr_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
   };
   const gridKey = `${effectiveShowReference ? 1 : 0}-${extraCount}-${trailingCount}`;
   const leadingGridClass = saleTypeColumn ? LEADING_GRID_CLASSES[gridKey] : undefined;
@@ -281,7 +281,7 @@ export function PosPaymentsEditor({
                   ariaLabel={t("admin.posPayments")}
                   // بخش جمع بندی پایین فرم است؛ لیست رو به بالا باز شود تا از کادر پایین نزند
                   placement="top"
-                  className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
+                  className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm text-zinc-700 max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                   options={methodsFor(row).map((m) => ({
                     value: m.value,
                     label: t(m.labelKey),

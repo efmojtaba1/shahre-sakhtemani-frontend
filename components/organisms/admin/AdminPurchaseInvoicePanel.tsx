@@ -860,7 +860,7 @@ export function AdminPurchaseInvoicePanel({
           {/* روش پرداخت + جمع‌بندی — همان چیدمان POS با تقسیم مساوی */}
           <div
             ref={paymentSummaryRef}
-            className="grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:grid-cols-[5fr_1.55fr_3.5fr] md:gap-1.5"
+            className="grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:grid-cols-[5.5fr_1.4fr_3.1fr] md:gap-1.5"
           >
             <div className="min-w-0">
               <PosPaymentsEditor
@@ -889,7 +889,7 @@ export function AdminPurchaseInvoicePanel({
                           : changeRowSaleType(idx, value as SaleType)
                       }
                       ariaLabel="نوع خرید"
-                      className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white max-lg:h-[42px]"
+                      className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-1.5 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white max-lg:h-[42px]"
                     />
                   ),
                 }}
