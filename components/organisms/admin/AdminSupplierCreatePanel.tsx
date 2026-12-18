@@ -145,7 +145,6 @@ export function AdminSupplierCreatePanel({
   const [fieldErrors, setFieldErrors] = useState<SupplierCreateFieldErrors>(
     {}
   );
-  const [submitError, setSubmitError] = useState<string | null>(null);
 
   /** مدارک انتخاب‌شده به تفکیک نوع (کلید = type در DocumentType) */
   const [documents, setDocuments] = useState<Record<string, File>>({});
@@ -207,10 +206,14 @@ export function AdminSupplierCreatePanel({
     if (!fullName.trim()) {
       errors.full_name = t("checkout.validation.fullNameRequired");
     }
+    // کد ملی نامعتبر پیام تست (Toast) می‌گیرد، نه متن زیر فیلد (مثل فرم کاربر)
+    let nationalInvalid = false;
+    let mobileInvalid = false;
     if (!nationalId.trim()) {
       errors.national_id = t("admin.validation.nationalIdRequired");
     } else if (!isValidIranNationalCode(nationalId.trim())) {
-      errors.national_id = t("admin.validation.nationalIdInvalid");
+      toast.error(t("admin.validation.nationalIdInvalid"));
+      nationalInvalid = true;
     }
     if (!shopName.trim()) {
       errors.shop_name = t("admin.validation.shopNameRequired");
@@ -221,7 +224,9 @@ export function AdminSupplierCreatePanel({
     if (!mobile.trim()) {
       errors.mobile = t("checkout.validation.mobileRequired");
     } else if (!isValidIranMobile(mobile)) {
-      errors.mobile = t("admin.posIranianMobileInvalid");
+      // مثل کد ملی: فرمت نامعتبر توست، نه متن زیر فیلد
+      toast.error(t("admin.posIranianMobileInvalid"));
+      mobileInvalid = true;
     }
     // ایمیل در ویرایش اجباری نیست (رکوردهای قدیمی ممکن است ایمیل نداشته باشند)
     if (!isEditing && !email.trim()) {
@@ -247,11 +252,12 @@ export function AdminSupplierCreatePanel({
     }
     setDocErrors(nextDocErrors);
     if (
+      nationalInvalid ||
+      mobileInvalid ||
       Object.keys(errors).length > 0 ||
       Object.keys(nextDocErrors).length > 0
     ) {
       setFieldErrors(errors);
-      setSubmitError(null);
       return false;
     }
     setFieldErrors({});
@@ -260,7 +266,6 @@ export function AdminSupplierCreatePanel({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitError(null);
     if (!validateForm()) return;
 
     // مدارک انتخاب‌شده در هر دو حالت ایجاد و ویرایش ارسال می‌شوند
@@ -354,7 +359,7 @@ export function AdminSupplierCreatePanel({
       // پیام خطای بک‌اند (مثل «شهر انتخابی پیدا نشد») باید به کاربر برسد؛
       // پیش‌تر هر خطا به «خطای عمومی» تبدیل می‌شد و علت واقعی پنهان می‌ماند.
       const message = err instanceof Error ? err.message : "";
-      setSubmitError(message || t("common.error"));
+      toast.error(message || t("common.error"));
     }
   }
 
@@ -388,10 +393,6 @@ export function AdminSupplierCreatePanel({
 
       <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
         <div className={ADMIN_USER_CREATE_INNER_CLASS}>
-          {submitError && (
-            <p className="shrink-0 text-sm font-dana text-red-500">{submitError}</p>
-          )}
-
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
             {/* ردیف اول: هر فیلد ۳fr — نام کامل، موبایل، کد ملی، کد اقتصادی و در انتها تماس اضطراری */}
             <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[3fr_3fr_3fr_3fr_3fr]">
