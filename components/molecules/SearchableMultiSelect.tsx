@@ -78,7 +78,7 @@ const PANEL_SEARCH_CLASS =
   "w-full rounded-lg border border-gray-200 dark:border-white/10 bg-transparent px-3 py-2 text-sm font-dana text-zinc-700 dark:text-white placeholder:text-gray-400 outline-none focus:border-orange-300";
 
 const MENU_FORM_BOTTOM_GAP = 12;
-const MENU_TRIGGER_GAP = 2;
+const MENU_TRIGGER_GAP = 4;
 const COMBOBOX_MENU_MAX_HEIGHT = 224;
 
 const CHEVRON_BTN_CLASS =

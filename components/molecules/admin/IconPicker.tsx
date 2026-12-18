@@ -26,7 +26,7 @@ interface MenuRect {
 }
 
 /** فاصلهٔ لیست از فیلد */
-const MENU_GAP = 2;
+const MENU_GAP = 6;
 
 /**
  * انتخاب‌گر آیکون از اسپرایت پروژه

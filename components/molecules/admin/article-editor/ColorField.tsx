@@ -159,7 +159,7 @@ export function ColorField({
     const rect = anchorRef.current?.getBoundingClientRect();
     if (!rect) return;
     const margin = 8;
-    const gap = 2;
+    const gap = 4;
     const spaceBelow = window.innerHeight - rect.bottom - gap - margin;
     const openUp = spaceBelow < POPOVER_HEIGHT && rect.top > spaceBelow;
     const top = openUp ? rect.top - gap - POPOVER_HEIGHT : rect.bottom + gap;

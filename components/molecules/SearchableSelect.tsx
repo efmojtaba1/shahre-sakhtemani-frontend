@@ -87,7 +87,7 @@ const PANEL_MENU_CLASS = `fixed z-[200] flex flex-col overflow-hidden ${DROPDOWN
 
 /** فاصله منو تا لبه پایین ظرف فرم (data-field-menu-boundary) */
 const MENU_FORM_BOTTOM_GAP = 12;
-const MENU_TRIGGER_GAP = 2;
+const MENU_TRIGGER_GAP = 4;
 const PANEL_MENU_MAX_HEIGHT = 288;
 const COMBOBOX_MENU_MAX_HEIGHT = 224;
 
