@@ -172,21 +172,19 @@ export function PartyFormPanel({
       <div className={ADMIN_USER_PANEL_CLASS}>
         <div className={ADMIN_USER_CREATE_INNER_CLASS}>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <Input
-                id="party-form-name"
-                label="نام طرف حساب"
-                autoFocus={firstEmptyField === "name"}
-                value={form.name}
-                error={nameError ?? undefined}
-                inlineError
-                onErrorDismiss={() => setNameError(null)}
-                onChange={(e) => {
-                  setField("name", e.target.value);
-                  if (nameError) setNameError(null);
-                }}
-              />
-            </div>
+            <Input
+              id="party-form-name"
+              label="نام طرف حساب"
+              autoFocus={firstEmptyField === "name"}
+              value={form.name}
+              error={nameError ?? undefined}
+              inlineError
+              onErrorDismiss={() => setNameError(null)}
+              onChange={(e) => {
+                setField("name", e.target.value);
+                if (nameError) setNameError(null);
+              }}
+            />
             <Input
               id="party-form-mobile"
               label="شماره موبایل"
@@ -284,7 +282,8 @@ export function PartyFormPanel({
             />
           </div>
 
-          <div className="mt-1 flex gap-2">
+          {/* باتم‌ها همیشه در پایین فرم */}
+          <div className="mt-auto flex gap-2 pt-1">
             <button
               type="submit"
               disabled={submitting}
