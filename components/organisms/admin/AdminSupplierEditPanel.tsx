@@ -30,7 +30,7 @@ export function AdminSupplierEditPanel({
   onSaved,
   title,
   submitLabel,
-  hideDocuments = false,
+  hideDocuments = true,
 }: AdminSupplierEditPanelProps) {
   const { t } = useLocale();
   const { data: supplier, isLoading, isError, error, refetch } =
