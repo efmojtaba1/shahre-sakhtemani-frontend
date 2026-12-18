@@ -570,7 +570,7 @@ export function AdminPurchaseInvoicePanel({
   // ── فرم ثبت محصول (وقتی بارکد اسکن‌شده در محصولات نبود) ──
   if (productFormOpen) {
     return (
-      <div className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+      <div key="product-form" className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} admin-panel-fade-in`}>
         <AdminProductCreatePanel onBack={() => setProductFormOpen(false)} />
       </div>
     );
@@ -609,7 +609,7 @@ export function AdminPurchaseInvoicePanel({
   }
 
   return (
-    <div className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
+    <div key="invoice-main" className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} admin-panel-fade-in relative max-lg:z-0`}>
       {/* ── ردیف واحد: شماره فاکتور + طرف حساب + تماس + کد ملی + کد اقتصادی + فاکتورهای امروز ── */}
       <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.85fr_1.5fr_0.85fr_0.85fr_0.85fr_auto]">
         <Input
