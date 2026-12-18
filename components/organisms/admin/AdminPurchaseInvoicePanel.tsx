@@ -780,7 +780,7 @@ export function AdminPurchaseInvoicePanel({
                     >
                       <Icon name="plus" className="h-4 w-4 shrink-0" />
                       <span className="whitespace-nowrap font-dana-medium text-sm">
-                        ثبت طرف حساب جدید
+                        طرف حساب جدید
                       </span>
                     </button>
                   ) : null}

@@ -3,6 +3,10 @@
 import { useMemo, useState } from "react";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Icon } from "@/components/atoms/Icon";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { ensureDigitsForLocale } from "@/lib/i18n/format";
+import { phoneDisplayValue } from "@/lib/phone-input-display";
+import { adminTableActionsRowClass } from "@/lib/admin-action-button-styles";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
@@ -31,20 +35,31 @@ type PartiesView =
   | { mode: "view"; party: AdminParty };
 
 /** ستون عملیات: فقط ویرایش و مشاهده */
-const ACTIONS_ROW_CLASS =
-  "flex w-full flex-wrap items-center justify-center gap-2 max-lg:justify-end max-lg:gap-1.5";
+const ACTIONS_CELL_WRAPPER_CLASS =
+  "flex w-full items-center justify-center lg:justify-end";
+const ACTIONS_ROW_CLASS = `${adminTableActionsRowClass(false, true)} max-lg:flex-wrap lg:w-auto`;
+/** فشرده‌سازی دکمه‌ها فقط در موبایل — دسکتاپ اندازه استاندارد */
+const ACTIONS_BUTTON_MOBILE_CLASS = "max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px] max-lg:leading-tight";
 
 const LTR_CELL_CLASS =
   "inline-block whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-300";
 
 /** نمایش فقط خواندنی یک طرف حساب */
 function PartyViewPanel({ party, onBack }: { party: AdminParty; onBack: () => void }) {
+  const { locale } = useLocale();
+  /** ارقام بومی برای فیلدهای عددی */
+  const num = (value?: string | null) =>
+    value ? ensureDigitsForLocale(value, locale) : "—";
   const rows: { label: string; value: string; ltr?: boolean }[] = [
     { label: "نام طرف حساب", value: party.name || "—" },
-    { label: "شماره موبایل", value: party.mobile || "—", ltr: true },
-    { label: "تلفن ثابت", value: party.business_phone || "—", ltr: true },
-    { label: "کد ملی", value: party.national_id || "—", ltr: true },
-    { label: "کد اقتصادی", value: party.economic_code || "—", ltr: true },
+    {
+      label: "شماره موبایل",
+      value: party.mobile ? phoneDisplayValue(party.mobile, locale) : "—",
+      ltr: true,
+    },
+    { label: "تلفن ثابت", value: num(party.business_phone), ltr: true },
+    { label: "کد ملی", value: num(party.national_id), ltr: true },
+    { label: "کد اقتصادی", value: num(party.economic_code), ltr: true },
     {
       label: "استان / شهر",
       value: [party.province, party.city].filter(Boolean).join(" / ") || "—",
@@ -52,8 +67,8 @@ function PartyViewPanel({ party, onBack }: { party: AdminParty; onBack: () => vo
     { label: "آدرس", value: party.address || "—" },
     { label: "بانک", value: party.bank_details?.bank_name || "—" },
     { label: "نام صاحب حساب", value: party.bank_details?.bank_account_name || "—" },
-    { label: "شماره کارت", value: party.bank_details?.card_number || "—", ltr: true },
-    { label: "شماره شبا", value: party.bank_details?.iban || "—", ltr: true },
+    { label: "شماره کارت", value: num(party.bank_details?.card_number), ltr: true },
+    { label: "شماره شبا", value: num(party.bank_details?.iban), ltr: true },
     { label: "وضعیت", value: party.is_active === false ? "غیرفعال" : "فعال" },
   ];
 
@@ -96,6 +111,7 @@ function PartyViewPanel({ party, onBack }: { party: AdminParty; onBack: () => vo
 export function AdminPartiesPanel() {
   const [view, setView] = useState<PartiesView>({ mode: "list" });
   const [searchQuery, setSearchQuery] = useState("");
+  const { locale } = useLocale();
   const { data: parties = [], isLoading } = useAdminParties();
 
   const filtered = useMemo(() => {
@@ -134,7 +150,7 @@ export function AdminPartiesPanel() {
           "hidden lg:table-cell lg:w-[13%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center",
         render: (row) => (
           <span dir="ltr" className={LTR_CELL_CLASS}>
-            {row.mobile || "—"}
+            {row.mobile ? ensureDigitsForLocale(row.mobile, locale) : "—"}
           </span>
         ),
       },
@@ -146,7 +162,7 @@ export function AdminPartiesPanel() {
           "hidden lg:table-cell lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center",
         render: (row) => (
           <span dir="ltr" className={LTR_CELL_CLASS}>
-            {row.national_id || "—"}
+            {row.national_id ? ensureDigitsForLocale(row.national_id, locale) : "—"}
           </span>
         ),
       },
@@ -158,7 +174,7 @@ export function AdminPartiesPanel() {
           "hidden lg:table-cell lg:w-[14%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center",
         render: (row) => (
           <span dir="ltr" className={LTR_CELL_CLASS}>
-            {row.economic_code || "—"}
+            {row.economic_code ? ensureDigitsForLocale(row.economic_code, locale) : "—"}
           </span>
         ),
       },
@@ -191,28 +207,32 @@ export function AdminPartiesPanel() {
         key: "actions",
         header: "عملیات",
         align: "center",
-        className: "max-lg:w-[40%] max-lg:min-w-0 lg:w-[15rem] lg:whitespace-nowrap",
+        className: "max-lg:w-[40%] max-lg:min-w-0 max-lg:px-1 lg:w-[15rem] lg:whitespace-nowrap",
         render: (row) => (
-          <div className={ACTIONS_ROW_CLASS}>
-            <button
-              type="button"
-              onClick={() => setView({ mode: "edit", party: row })}
-              className={ADMIN_ACTION_NEUTRAL}
-            >
-              ویرایش
-            </button>
-            <button
-              type="button"
-              onClick={() => setView({ mode: "view", party: row })}
-              className={ADMIN_ACTION_NEUTRAL}
-            >
-              مشاهده
-            </button>
+          // دسکتاپ: دکمه‌ها با عرض خودشان به لبهٔ انتهایی می‌چسبند تا پدینگ ۲۰px
+          // ستون عملیات همان فاصلهٔ دیده‌شده تا بوردر باشد؛ هدر «عملیات» وسط‌چین می‌ماند.
+          <div className={ACTIONS_CELL_WRAPPER_CLASS}>
+            <div className={ACTIONS_ROW_CLASS}>
+              <button
+                type="button"
+                onClick={() => setView({ mode: "edit", party: row })}
+                className={`${ADMIN_ACTION_NEUTRAL} ${ACTIONS_BUTTON_MOBILE_CLASS}`}
+              >
+                ویرایش
+              </button>
+              <button
+                type="button"
+                onClick={() => setView({ mode: "view", party: row })}
+                className={`${ADMIN_ACTION_NEUTRAL} ${ACTIONS_BUTTON_MOBILE_CLASS}`}
+              >
+                مشاهده
+              </button>
+            </div>
           </div>
         ),
       },
     ],
-    []
+    [locale]
   );
 
   if (view.mode === "create" || view.mode === "edit") {
@@ -252,7 +272,7 @@ export function AdminPartiesPanel() {
           className={ADMIN_SECONDARY_ACTION_CLASS}
         >
           <Icon name="plus" className="h-4 w-4 shrink-0" />
-          <span>ثبت طرف حساب جدید</span>
+          <span>طرف حساب جدید</span>
         </button>
       </div>
       <div className="shrink-0">
