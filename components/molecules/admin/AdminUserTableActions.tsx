@@ -60,7 +60,15 @@ export function AdminUserTableActions({
    * دکمهٔ ویرایش ردیف دیگری را نمی‌بیند (بک‌اند با isSameUser ۴۰۳ می‌دهد).
    */
   const canEditSuperAdminRecord = !isSuperAdminRecord || isOwnSuperAdminRecord;
-  const actions = availableUserStatusActions(accountStatus, role);
+  /**
+   * مدیر ارشد می‌تواند وضعیت یک «مدیر» را فعال/غیرفعال کند؛ رکورد خودِ مدیر
+   * ارشد نه (بک‌اند هم ۴۰۳ می‌دهد).
+   */
+  const canManageSystemAdmin =
+    isSuperAdmin && role === "admin" && !isSuperAdminRecord;
+  const actions = availableUserStatusActions(accountStatus, role, {
+    canManageSystemAdmin,
+  });
   const buttonGrow = adminActionGrowClass(fillColumn);
   /** سایز و استایل دکمه‌ها مثل ستون عملیات سایر پنل‌ها (مثل فرم ویژگی‌ها):
       دسکتاپ استاندارد admin-action-btn، موبایل همان فشرده‌سازی compactMobile */
@@ -69,7 +77,9 @@ export function AdminUserTableActions({
     : "";
   const buttonClass = [buttonGrow, buttonMobileClass].filter(Boolean).join(" ");
 
-  if (systemAdmin && variant === "detail") {
+  // در فرم مشاهده، مدیر سیستم دکمهٔ وضعیت ندارد مگر مدیر ارشد که مدیر را
+  // فعال/غیرفعال می‌کند.
+  if (systemAdmin && variant === "detail" && !canManageSystemAdmin) {
     return null;
   }
 

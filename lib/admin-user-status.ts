@@ -75,12 +75,23 @@ export function sortAdminUsersSystemAdminFirst<T extends { role: string }>(
   return [...users].sort((a, b) => rank(a.role) - rank(b.role));
 }
 
-/** اقدام‌های مجاز در جدول بر اساس وضعیت فعلی */
+/**
+ * اقدام‌های مجاز در جدول بر اساس وضعیت فعلی.
+ *
+ * `canManageSystemAdmin` یعنی کاربر جاری مدیر ارشد است: او می‌تواند وضعیت یک
+ * «مدیر» را فعال/غیرفعال کند. رکورد مدیر ارشد همیشه خارج از دسترس می‌ماند
+ * (بک‌اند با ۴۰۳ رد می‌کند) و مدیرِ غیرِ مدیر ارشد هم نمی‌تواند مدیر دیگری را
+ * غیرفعال کند.
+ */
 export function availableUserStatusActions(
   current: AdminUserAccountStatus,
-  role?: string
+  role?: string,
+  options?: { canManageSystemAdmin?: boolean }
 ): AdminUserAccountStatus[] {
   if (role && isSystemAdminAccount(role)) {
+    if (options?.canManageSystemAdmin && role === "admin") {
+      return current === "active" ? ["inactive"] : ["active"];
+    }
     return current === "active" ? [] : ["active"];
   }
 
