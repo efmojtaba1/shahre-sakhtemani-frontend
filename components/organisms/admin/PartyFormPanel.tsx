@@ -58,8 +58,6 @@ const EMPTY_FORM: FormState = {
   is_active: true,
 };
 
-/** فیلد قفل‌شده (زمینه همکاری) — پس‌زمینهٔ ملایم که فقط‌خواندنی بودن را نشان دهد */
-const READONLY_INPUT_CLASS = "cursor-default bg-gray-50 dark:bg-white/5 text-zinc-500 dark:text-zinc-300";
 
 /**
  * ثبت/ویرایش طرف حساب به‌صورت فرم تمام‌عرض داخل پنل فاکتور خرید.
@@ -189,14 +187,6 @@ export function PartyFormPanel({
                 }}
               />
             </div>
-            {/* زمینه همکاری طرف حساب ثابت است: طرف حساب با کسی معامله می‌کند که لزوماً پنل فروش ندارد */}
-            <Input
-              id="party-form-cooperation"
-              label="زمینه همکاری"
-              value="طرف حساب"
-              readOnly
-              inputClassName={READONLY_INPUT_CLASS}
-            />
             <Input
               id="party-form-mobile"
               label="شماره موبایل"
