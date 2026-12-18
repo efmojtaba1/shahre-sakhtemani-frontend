@@ -81,7 +81,7 @@ export function AdminProductsPanel() {
     return {
       title: t("admin.printProductsTitle"),
       name: t("admin.name"),
-      sku: "SKU",
+      sku: "شماره انبارداری",
       price: t("admin.price"),
       stock: t("admin.stock"),
       status: t("admin.status"),
