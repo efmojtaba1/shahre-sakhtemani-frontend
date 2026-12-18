@@ -3,9 +3,11 @@
 import { useMemo, useState } from "react";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Icon } from "@/components/atoms/Icon";
+import { Input } from "@/components/atoms/Input";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ensureDigitsForLocale } from "@/lib/i18n/format";
 import { phoneDisplayValue } from "@/lib/phone-input-display";
+import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { adminTableActionsRowClass } from "@/lib/admin-action-button-styles";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
@@ -21,8 +23,11 @@ import {
 } from "@/lib/admin-panel-layout";
 import {
   ADMIN_USER_CREATE_INNER_CLASS,
+  ADMIN_USER_DIVIDER_CLASS,
   ADMIN_USER_FORM_FILL_CLASS,
   ADMIN_USER_PANEL_CLASS,
+  ADMIN_USER_PANEL_INNER_CLASS,
+  ADMIN_USER_SCROLL_BODY_CLASS,
   ADMIN_USER_SECONDARY_ACTION_CLASS,
 } from "@/lib/admin-user-panel-layout";
 import { useAdminParties, type AdminParty } from "@/hooks/queries/use-admin-parties";
@@ -44,39 +49,42 @@ const ACTIONS_BUTTON_MOBILE_CLASS = "max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px
 const LTR_CELL_CLASS =
   "inline-block whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-300";
 
+/**
+ * فیلدهای فقط‌خواندنی فرم مشاهده (هم‌سبک فرم مشاهده اطلاعات کاربر):
+ * - cursor-default: نشانگر ماوس به شکل متن درنمی‌آید
+ * - caret-transparent: کرسر چشمک‌زن داخل فیلد دیده نمی‌شود
+ * - focus:ring-0: هاله فوکوس حذف می‌شود
+ */
+const READONLY_FIELD_CLASS =
+  "cursor-default caret-transparent select-text !bg-transparent focus:ring-0 dark:!bg-transparent";
+/** اندازهٔ بج وضعیت — همان بج فرم مشاهده اطلاعات کاربر */
+const STATUS_BADGE_ACTION_SIZE_CLASS = "!rounded-xl !px-3 !py-2 !text-sm !leading-none";
+
+/** شماره کارت ۱۶ رقمی به صورت ۴ رقم ۴ رقم با « - » بین آن‌ها */
+function formatCardNumber(digits: string): string {
+  return digits.replace(/(\d{4})(?=\d)/g, "$1 - ");
+}
+
 /** نمایش فقط خواندنی یک طرف حساب */
 function PartyViewPanel({ party, onBack }: { party: AdminParty; onBack: () => void }) {
-  const { locale } = useLocale();
+  const { formatDate, locale } = useLocale();
+  const centered = locale === "fa";
   /** ارقام بومی برای فیلدهای عددی */
   const num = (value?: string | null) =>
     value ? ensureDigitsForLocale(value, locale) : "—";
-  const rows: { label: string; value: string; ltr?: boolean }[] = [
-    { label: "نام طرف حساب", value: party.name || "—" },
-    {
-      label: "شماره موبایل",
-      value: party.mobile ? phoneDisplayValue(party.mobile, locale) : "—",
-      ltr: true,
-    },
-    { label: "تلفن ثابت", value: num(party.business_phone), ltr: true },
-    { label: "کد ملی", value: num(party.national_id), ltr: true },
-    { label: "کد اقتصادی", value: num(party.economic_code), ltr: true },
-    {
-      label: "استان / شهر",
-      value: [party.province, party.city].filter(Boolean).join(" / ") || "—",
-    },
-    { label: "آدرس", value: party.address || "—" },
-    { label: "بانک", value: party.bank_details?.bank_name || "—" },
-    { label: "نام صاحب حساب", value: party.bank_details?.bank_account_name || "—" },
-    { label: "شماره کارت", value: num(party.bank_details?.card_number), ltr: true },
-    { label: "شماره شبا", value: num(party.bank_details?.iban), ltr: true },
-    { label: "وضعیت", value: party.is_active === false ? "غیرفعال" : "فعال" },
-  ];
+  const text = (value?: string | null) => (value?.trim() ? value : "—");
+  const startDate = party.created_at ? formatDate(party.created_at) : null;
+  const cardDigits = (party.bank_details?.card_number ?? "").replace(/\D/g, "");
+  const ibanDigits = (party.bank_details?.iban ?? "")
+    .toUpperCase()
+    .replace(/^IR/, "")
+    .replace(/\D/g, "");
 
   return (
     <div className={ADMIN_USER_FORM_FILL_CLASS}>
       <div className="flex shrink-0 items-center justify-between gap-3">
         <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
-          جزئیات طرف حساب
+          مشاهده اطلاعات طرف حساب
         </h1>
         <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
           <AdminBackIcon />
@@ -84,23 +92,161 @@ function PartyViewPanel({ party, onBack }: { party: AdminParty; onBack: () => vo
         </button>
       </div>
       <div className={ADMIN_USER_PANEL_CLASS}>
-        <div className={ADMIN_USER_CREATE_INNER_CLASS}>
-          <dl className="grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2">
-            {rows.map((row) => (
-              <div
-                key={row.label}
-                className="flex items-start justify-between gap-3 border-b border-gray-100 py-2 text-sm dark:border-white/10"
-              >
-                <dt className="shrink-0 text-zinc-500 dark:text-zinc-400">{row.label}</dt>
-                <dd
-                  dir={row.ltr ? "ltr" : "rtl"}
-                  className="min-w-0 break-words text-zinc-700 dark:text-white"
-                >
-                  {row.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+        <div className={ADMIN_USER_PANEL_INNER_CLASS}>
+          {/* سربرگ فرم: نام طرف حساب + تاریخ شروع همکاری، بج وضعیت در سمت چپ */}
+          <div
+            className={`mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b pb-3 ${ADMIN_USER_DIVIDER_CLASS}`}
+          >
+            <h2 className="min-w-0 font-dana-demibold text-lg text-zinc-700 dark:text-white">
+              {party.name}
+              {startDate && (
+                <span className="text-sm font-dana font-normal text-gray-500 dark:text-gray-400">
+                  {" "}
+                  ( شروع همکاری:{" "}
+                  <span dir="ltr" className="inline-block tabular-nums">
+                    {startDate}
+                  </span>
+                  {" "})
+                </span>
+              )}
+            </h2>
+            <StatusBadge
+              status={party.is_active === false ? "inactive" : "active"}
+              className={STATUS_BADGE_ACTION_SIZE_CLASS}
+            />
+          </div>
+
+          <div className={ADMIN_USER_SCROLL_BODY_CLASS}>
+            {/* ردیف ۱: نام ۴fr — کد ملی، کد اقتصادی، موبایل و تلفن ثابت هر کدام ۲fr */}
+            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]">
+              <Input
+                label="نام طرف حساب"
+                value={text(party.name)}
+                readOnly
+                fillHeight
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label="کد ملی"
+                value={num(party.national_id)}
+                readOnly
+                dir="ltr"
+                fillHeight
+                contentCenter={centered}
+                className={`${READONLY_FIELD_CLASS} ${centered ? "text-center" : ""}`}
+                inputClassName={centered ? "text-center" : ""}
+              />
+              <Input
+                label="کد اقتصادی"
+                value={num(party.economic_code)}
+                readOnly
+                dir="ltr"
+                fillHeight
+                contentCenter={centered}
+                className={`${READONLY_FIELD_CLASS} ${centered ? "text-center" : ""}`}
+                inputClassName={centered ? "text-center" : ""}
+              />
+              <Input
+                label="شماره موبایل"
+                value={
+                  party.mobile?.trim()
+                    ? formatMobileForDisplay(party.mobile, locale)
+                    : "—"
+                }
+                readOnly
+                dir="ltr"
+                fillHeight
+                contentCenter={centered}
+                className={`${READONLY_FIELD_CLASS} ${centered ? "text-center" : ""}`}
+                inputClassName={centered ? "text-center" : ""}
+              />
+              <Input
+                label="تلفن ثابت"
+                value={num(party.business_phone)}
+                readOnly
+                dir="ltr"
+                fillHeight
+                contentCenter={centered}
+                className={`${READONLY_FIELD_CLASS} ${centered ? "text-center" : ""}`}
+                inputClassName={centered ? "text-center" : ""}
+              />
+            </div>
+
+            {/* ردیف ۲: بانک ۳fr، صاحب حساب ۳fr، کارت ۴fr، شبا ۴fr */}
+            <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]">
+              <Input
+                label="نام بانک"
+                value={text(party.bank_details?.bank_name)}
+                readOnly
+                fillHeight
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label="نام صاحب حساب"
+                value={text(party.bank_details?.bank_account_name)}
+                readOnly
+                fillHeight
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label="شماره کارت"
+                value={num(formatCardNumber(cardDigits))}
+                readOnly
+                dir="ltr"
+                fillHeight
+                contentCenter={centered}
+                className={`${READONLY_FIELD_CLASS} ${centered ? "text-center" : ""}`}
+                inputClassName={centered ? "text-center" : ""}
+              />
+              <Input
+                label="شماره شبا"
+                value={ibanDigits ? `IR - ${ensureDigitsForLocale(ibanDigits, locale)}` : "—"}
+                readOnly
+                dir="ltr"
+                fillHeight
+                contentCenter={centered}
+                className={`${READONLY_FIELD_CLASS} ${centered ? "text-center" : ""}`}
+                inputClassName={centered ? "text-center" : ""}
+              />
+            </div>
+
+            {/* ردیف ۳: استان، شهر و کد پستی */}
+            <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-3">
+              <Input
+                label="استان"
+                value={text(party.province)}
+                readOnly
+                fillHeight
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label="شهر"
+                value={text(party.city)}
+                readOnly
+                fillHeight
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label="کد پستی"
+                value={num(party.postal_code)}
+                readOnly
+                dir="ltr"
+                fillHeight
+                contentCenter={centered}
+                className={`${READONLY_FIELD_CLASS} ${centered ? "text-center" : ""}`}
+                inputClassName={centered ? "text-center" : ""}
+              />
+            </div>
+
+            {/* ردیف ۴: آدرس */}
+            <Input
+              label="آدرس"
+              value={text(party.address)}
+              readOnly
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+          </div>
         </div>
       </div>
     </div>

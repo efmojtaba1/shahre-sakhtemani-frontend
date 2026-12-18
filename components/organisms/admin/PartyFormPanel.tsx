@@ -7,6 +7,10 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { appToast } from "@/lib/toast";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 import {
+  applyGroupedPhoneDisplay,
+  phoneDisplayValue,
+} from "@/lib/phone-input-display";
+import {
   ADMIN_USER_CREATE_ACTION_BUTTON_CLASS,
   ADMIN_USER_CREATE_INNER_CLASS,
   ADMIN_USER_FORM_FILL_CLASS,
@@ -234,9 +238,9 @@ export function PartyFormPanel({
                   autoFocus={firstEmptyField === "mobile"}
                   dir="ltr"
                   inputMode="tel"
-                  value={ensureDigitsForLocale(form.mobile, locale)}
+                  value={phoneDisplayValue(form.mobile, locale)}
                   onChange={(e) =>
-                    setField("mobile", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))
+                    setField("mobile", applyGroupedPhoneDisplay(e.currentTarget, locale).digits)
                   }
                 />
                 <Input
@@ -369,8 +373,8 @@ export function PartyFormPanel({
                 autoFocus={firstEmptyField === "mobile"}
                 dir="ltr"
                 inputMode="tel"
-                value={ensureDigitsForLocale(form.mobile, locale)}
-                onChange={(e) => setField("mobile", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))}
+                value={phoneDisplayValue(form.mobile, locale)}
+                onChange={(e) => setField("mobile", applyGroupedPhoneDisplay(e.currentTarget, locale).digits)}
               />
               <Input
                 id="party-form-national-id"
