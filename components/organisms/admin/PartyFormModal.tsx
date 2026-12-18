@@ -131,7 +131,8 @@ export function PartyFormModal({ party, onClose, onSaved }: PartyFormModalProps)
               label="کد اقتصادی"
               dir="ltr"
               inputMode="numeric"
-              maxLength={12}
+              // شماره اقتصادی جدید: ۱۱ رقم (حقوقی) یا ۱۴ رقم (حقیقی)؛ ۱۲ رقمی قدیمی هم دیده می‌شود
+              maxLength={14}
               value={ensureDigitsForLocale(form.economic_code, locale)}
               onChange={(e) => setField("economic_code", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))}
             />
