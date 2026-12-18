@@ -788,7 +788,10 @@ export function useCreatePurchaseOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: {
-      supplier_id: number;
+      /** طرف حساب فاکتور (پایه جدید) */
+      party_id?: number;
+      /** سازگاری با فرم‌های قدیمی */
+      supplier_id?: number;
       expected_at?: string;
       notes?: string;
       /** ثبت سند و رسید انبار در همان درخواست (افزایش فوری موجودی) */

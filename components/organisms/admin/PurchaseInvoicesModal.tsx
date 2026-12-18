@@ -88,7 +88,7 @@ export function PurchaseInvoicesModal({
                         {order.purchase_number}
                       </span>
                       <span className="block truncate text-xs text-gray-400">
-                        {order.supplier?.name ?? "همکار بدون نام"}
+                        {order.party?.name ?? order.supplier?.name ?? "همکار بدون نام"}
                         {" • "}
                         {formatDateTime(order.created_at)}
                       </span>

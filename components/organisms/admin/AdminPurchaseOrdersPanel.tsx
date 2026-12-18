@@ -144,7 +144,7 @@ export function AdminPurchaseOrdersPanel({
     {
       key: "supplier",
       header: "تأمین‌کننده",
-      render: (r: PurchaseOrderRow) => r.supplier?.name ?? `#${r.supplier_id}`,
+      render: (r: PurchaseOrderRow) => r.party?.name ?? r.supplier?.name ?? `#${r.party_id ?? r.supplier_id}`,
     },
     {
       key: "status",

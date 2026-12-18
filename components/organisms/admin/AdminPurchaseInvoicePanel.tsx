@@ -9,19 +9,19 @@ import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcod
 import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
 import { AdminProductCreatePanel } from "@/components/organisms/admin/AdminProductCreatePanel";
-import { AdminSupplierCreatePanel } from "@/components/organisms/admin/AdminSupplierCreatePanel";
-import { AdminSupplierEditPanel } from "@/components/organisms/admin/AdminSupplierEditPanel";
+import { PartyFormModal } from "./PartyFormModal";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { fetchPosProduct, fetchPosProducts, usePosProductSearch } from "@/hooks/queries/use-pos";
 import { queryKeys } from "@/lib/query/keys";
-import { useAdminSuppliers } from "@/hooks/queries/use-admin-suppliers";
+import { useAdminParties, usePartyPurchaseBalance } from "@/hooks/queries/use-admin-parties";
+import type { AdminParty } from "@/hooks/queries/use-admin-parties";
+import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 import {
   useCreatePurchaseOrder,
   usePurchaseOrders,
-  useSupplierPurchaseBalance,
   useWarehouses,
 } from "@/hooks/queries/use-admin-finance";
 import { PosCartTable } from "./admin-pos/PosCartTable";
@@ -40,14 +40,13 @@ import { applyNumericDigitDisplay, parseUnitPrice } from "./admin-pos/pos-format
 import type { PaymentRow } from "./admin-pos/pos-types";
 import type { PosCartItem, PosPaymentMethod, PosProductVariation, PosSearchProduct } from "@/types/pos";
 
-type SupplierOption = {
+type PartyOption = {
   id: number;
-  shop_name?: string;
-  full_name?: string;
-  mobile?: string;
-  business_phone?: string;
-  national_id?: string;
-  economic_code?: string;
+  name: string;
+  mobile?: string | null;
+  business_phone?: string | null;
+  national_id?: string | null;
+  economic_code?: string | null;
 };
 
 type SaleType = "cash" | "credit";
@@ -133,7 +132,7 @@ export function AdminPurchaseInvoicePanel({
     const norm = (v: string) => v.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
     const needle = norm(q);
     return todayPurchaseInvoices.filter((order) =>
-      [order.purchase_number, order.invoice_number ?? "", order.supplier?.name ?? ""]
+      [order.purchase_number, order.invoice_number ?? "", order.party?.name ?? order.supplier?.name ?? ""]
         .join(" ")
         .toLowerCase()
         .includes(needle.toLowerCase())
@@ -156,14 +155,17 @@ export function AdminPurchaseInvoicePanel({
   const [amountDrafts, setAmountDrafts] = useState<Record<string, string>>({});
 
   // ── طرف حساب ──
-  const { data: suppliers = [] } = useAdminSuppliers();
+  const { data: parties = [] } = useAdminParties();
   const [party, setParty] = useState<PosCustomer>({ name: "", phone: "", nationalCode: "" });
   // کد اقتصادی طرف حساب — بیرون از PosCustomer چون اجزای POS آن را نمی‌شناسند
   const [economicCode, setEconomicCode] = useState("");
   const [partyId, setPartyId] = useState<number | null>(null);
   const [partyOpen, setPartyOpen] = useState(false);
-  const [partyFormOpen, setPartyFormOpen] = useState(false);
-  const [partyEditOpen, setPartyEditOpen] = useState(false);
+  // مودال ثبت/ویرایش طرف حساب (party = ویرایش، null = ثبت جدید)
+  const [partyModal, setPartyModal] = useState<{ open: boolean; party: AdminParty | null }>({
+    open: false,
+    party: null,
+  });
   const [productFormOpen, setProductFormOpen] = useState(false);
   const [dueDate, setDueDate] = useState("");
   const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -217,7 +219,7 @@ export function AdminPurchaseInvoicePanel({
   const isMobileViewport = false;
 
   // بدهی قبلی طرف حساب در بخش جمع‌بندی
-  const balanceQuery = useSupplierPurchaseBalance(partyId ? String(partyId) : "");
+  const balanceQuery = usePartyPurchaseBalance(partyId ? String(partyId) : "");
   // نوع خرید هر ردیف (ردیف اول از منوی اصلی نوع خرید تبعیت می‌کند)
   const rowSaleType = (row: PaymentRow, idx: number): SaleType =>
     idx === 0 ? saleType : (row.saleType ?? saleType);
@@ -270,59 +272,60 @@ export function AdminPurchaseInvoicePanel({
 
   // جستجوی طرف حساب در فهرست تامین‌کنندگان
   const partyQuery = party.name.trim();
-  const filteredSuppliers = useMemo(() => {
-    const list = suppliers as SupplierOption[];
+  const filteredParties = useMemo(() => {
+    const list = parties as AdminParty[];
     if (!partyQuery) return list.slice(0, 8);
     return list
-      .filter((sup) => {
-        const label = `${sup.shop_name ?? ""} ${sup.full_name ?? ""}`;
-        return label.includes(partyQuery) || (sup.mobile ?? "").includes(partyQuery);
+      .filter((item) => {
+        const label = `${item.name ?? ""} ${item.national_id ?? ""} ${item.economic_code ?? ""}`;
+        return label.includes(partyQuery) || (item.mobile ?? "").includes(partyQuery);
       })
       .slice(0, 8);
-  }, [suppliers, partyQuery]);
+  }, [parties, partyQuery]);
 
   // ── درج خودکار اطلاعات طرف حساب از روی موبایل / کد ملی / کد اقتصادی ──
   const lastPartyMatchRef = useRef("");
-  const digitsOnly = (value?: string | null) => (value ?? "").replace(/\D/g, "");
-  const findSupplierByContact = (values: {
+  // ارقام فارسی/عربی هم به لاتین تبدیل می‌شوند؛ وگرنه تطبیق با مقدار ذخیره‌شده شکست می‌خورد
+  const digitsOnly = (value?: string | null) => normalizeAmountDigits(value ?? "").replace(/\D/g, "");
+  const findPartyByContact = (values: {
     phone?: string;
     nationalCode?: string;
     economicCode?: string;
-  }): { sup: SupplierOption; by: "phone" | "nationalCode" | "economicCode" } | null => {
-    const list = suppliers as SupplierOption[];
+  }): { item: PartyOption; by: "phone" | "nationalCode" | "economicCode" } | null => {
+    const list = parties as AdminParty[];
     const phone = digitsOnly(values.phone);
     const nationalCode = digitsOnly(values.nationalCode);
     const economicCode = digitsOnly(values.economicCode);
     if (phone.length === 11) {
-      const sup = list.find((item) =>
-        [item.mobile, item.business_phone].some((p) => p && digitsOnly(p) === phone)
+      const item = list.find((row) =>
+        [row.mobile, row.business_phone].some((p) => p && digitsOnly(p) === phone)
       );
-      if (sup) return { sup, by: "phone" };
+      if (item) return { item, by: "phone" };
     }
     if (nationalCode.length === 10) {
-      const sup = list.find((item) => item.national_id && digitsOnly(item.national_id) === nationalCode);
-      if (sup) return { sup, by: "nationalCode" };
+      const item = list.find((row) => row.national_id && digitsOnly(row.national_id) === nationalCode);
+      if (item) return { item, by: "nationalCode" };
     }
     if (economicCode.length >= 6) {
-      const sup = list.find((item) => item.economic_code && digitsOnly(item.economic_code) === economicCode);
-      if (sup) return { sup, by: "economicCode" };
+      const item = list.find((row) => row.economic_code && digitsOnly(row.economic_code) === economicCode);
+      if (item) return { item, by: "economicCode" };
     }
     return null;
   };
 
-  /** درج اطلاعات همکار؛ فیلدی که کاربر در آن تایپ می‌کند دست نمی‌خورد */
-  const fillFromSupplier = (
-    sup: SupplierOption,
+  /** درج اطلاعات طرف حساب؛ فیلدی که کاربر در آن تایپ می‌کند دست نمی‌خورد */
+  const fillFromParty = (
+    item: PartyOption,
     keep: { phone?: boolean; nationalCode?: boolean; economicCode?: boolean } = {}
   ) => {
-    const name = sup.shop_name ?? sup.full_name ?? `#${sup.id}`;
-    setPartyId(sup.id);
+    const name = item.name || `#${item.id}`;
+    setPartyId(item.id);
     setParty((prev) => ({
       name,
-      phone: keep.phone ? prev.phone : sup.mobile ?? sup.business_phone ?? "",
-      nationalCode: keep.nationalCode ? prev.nationalCode : sup.national_id ?? "",
+      phone: keep.phone ? prev.phone : item.mobile ?? item.business_phone ?? "",
+      nationalCode: keep.nationalCode ? prev.nationalCode : item.national_id ?? "",
     }));
-    setEconomicCode((prev) => (keep.economicCode ? prev : sup.economic_code ?? ""));
+    setEconomicCode((prev) => (keep.economicCode ? prev : item.economic_code ?? ""));
     setPartyOpen(false);
     toast.success(t("admin.posPhoneMatchedCustomer", { name }));
   };
@@ -331,28 +334,28 @@ export function AdminPurchaseInvoicePanel({
   const handlePartyContactChange = (value: React.SetStateAction<PosCustomer>) => {
     const next = typeof value === "function" ? value(party) : value;
     setParty(next);
-    const match = findSupplierByContact({ phone: next.phone, nationalCode: next.nationalCode });
+    const match = findPartyByContact({ phone: next.phone, nationalCode: next.nationalCode });
     if (!match) {
       lastPartyMatchRef.current = "";
       return;
     }
-    const key = `${match.by}:${match.sup.id}`;
+    const key = `${match.by}:${match.item.id}`;
     if (lastPartyMatchRef.current === key) return;
     lastPartyMatchRef.current = key;
-    fillFromSupplier(match.sup, {
+    fillFromParty(match.item, {
       phone: match.by === "phone",
       nationalCode: match.by === "nationalCode",
     });
   };
 
-  const pickSupplier = (sup: SupplierOption) => {
-    setPartyId(sup.id);
+  const pickParty = (item: PartyOption) => {
+    setPartyId(item.id);
     setParty({
-      name: sup.shop_name ?? sup.full_name ?? `#${sup.id}`,
-      phone: sup.mobile ?? sup.business_phone ?? "",
-      nationalCode: sup.national_id ?? "",
+      name: item.name || `#${item.id}`,
+      phone: item.mobile ?? item.business_phone ?? "",
+      nationalCode: item.national_id ?? "",
     });
-    setEconomicCode(sup.economic_code ?? "");
+    setEconomicCode(item.economic_code ?? "");
     setPartyOpen(false);
   };
 
@@ -506,7 +509,6 @@ export function AdminPurchaseInvoicePanel({
 
   const createOrder = () => {
     if (partyId === null) return; // submit() قبلاً چک کرده است
-    const supplierId = partyId;
     const discount = cart.reduce((sum, i) => sum + rowDiscount(i), 0);
     const invoiceType: SaleType = paymentRows.some((row, idx) => rowSaleType(row, idx) === "credit")
       ? "credit"
@@ -521,7 +523,7 @@ export function AdminPurchaseInvoicePanel({
     const firstMethod = settled[0]?.method;
     create.mutate(
       {
-        supplier_id: supplierId,
+        party_id: partyId,
         receive_now: true,
         payment_type: invoiceType,
         ...(paidAmount > 0 && firstMethod
@@ -670,38 +672,6 @@ export function AdminPurchaseInvoicePanel({
     );
   }
 
-  // ── فرم ویرایش طرف حساب انتخاب‌شده (بازگشت به همین فرم فاکتور) ──
-  if (partyEditOpen && partyId !== null) {
-    return (
-      <div className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
-        <AdminSupplierEditPanel
-          supplierId={partyId}
-          title="ویرایش اطلاعات طرف حساب"
-          submitLabel="ذخیره اطلاعات طرف حساب و ادامه ثبت فاکتور"
-          hideDocuments
-          onBack={() => setPartyEditOpen(false)}
-          onSaved={() => setPartyEditOpen(false)}
-        />
-      </div>
-    );
-  }
-
-  // ── فرم ثبت طرف حساب (همکار) با نقش پیش‌فرض تامین‌کننده ──
-  if (partyFormOpen) {
-    return (
-      <div className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
-        <AdminSupplierCreatePanel
-          title="ثبت طرف حساب"
-          submitLabel="ثبت اطلاعات طرف حساب"
-          defaultCooperationSlug="supplier"
-          hideDocuments
-          onBack={() => setPartyFormOpen(false)}
-          onCreated={() => setPartyFormOpen(false)}
-        />
-      </div>
-    );
-  }
-
   return (
     <div key="invoice-main" className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} admin-panel-fade-in relative max-lg:z-0`}>
       {/* ── ردیف واحد: شماره فاکتور + طرف حساب + تماس + کد ملی + کد اقتصادی + فاکتورهای امروز ── */}
@@ -756,20 +726,20 @@ export function AdminPurchaseInvoicePanel({
               />
               {partyOpen && (
                 <div className="scrollbar-ghost absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
-                  {filteredSuppliers.length > 0 ? (
-                    filteredSuppliers.map((sup) => (
+                  {filteredParties.length > 0 ? (
+                    filteredParties.map((item) => (
                       <button
-                        key={sup.id}
+                        key={item.id}
                         type="button"
                         onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => pickSupplier(sup)}
+                        onClick={() => pickParty(item)}
                         className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition hover:bg-gray-50 dark:hover:bg-white/5"
                       >
                         <span className="font-dana-medium text-sm text-zinc-800 dark:text-white">
-                          {sup.shop_name ?? sup.full_name ?? `#${sup.id}`}
+                          {item.name || `#${item.id}`}
                         </span>
                         <span className="text-xs text-gray-500 dark:text-gray-400">
-                          {[sup.mobile, sup.business_phone].filter(Boolean).join(" · ")}
+                          {[item.mobile, item.business_phone].filter(Boolean).join(" · ")}
                         </span>
                       </button>
                     ))
@@ -778,12 +748,12 @@ export function AdminPurchaseInvoicePanel({
                       طرف حسابی با این نام پیدا نشد.
                     </p>
                   ) : null}
-                  {partyQuery.trim() !== "" && filteredSuppliers.length === 0 ? (
+                  {partyQuery.trim() !== "" && filteredParties.length === 0 ? (
                     <button
                       type="button"
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => {
-                        setPartyFormOpen(true);
+                        setPartyModal({ open: true, party: null });
                         setPartyOpen(false);
                       }}
                       className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-orange-500 transition hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10"
@@ -802,7 +772,9 @@ export function AdminPurchaseInvoicePanel({
                 type="button"
                 title="ویرایش اطلاعات طرف حساب"
                 aria-label="ویرایش اطلاعات طرف حساب"
-                onClick={() => setPartyEditOpen(true)}
+                onClick={() =>
+                  setPartyModal({ open: true, party: parties.find((row) => row.id === partyId) ?? null })
+                }
                 className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
               >
                 <Icon name="pencil-square" className="h-5 w-5 shrink-0" />
@@ -812,7 +784,7 @@ export function AdminPurchaseInvoicePanel({
                 type="button"
                 title="ثبت طرف حساب جدید"
                 aria-label="ثبت طرف حساب جدید"
-                onClick={() => setPartyFormOpen(true)}
+                onClick={() => setPartyModal({ open: true, party: null })}
                 className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
               >
                 <Icon name="user-plus" className="h-5 w-5 shrink-0" />
@@ -854,16 +826,17 @@ export function AdminPurchaseInvoicePanel({
           label="کد اقتصادی"
           dir="ltr"
           inputMode="numeric"
-          value={economicCode}
+          // در زبان فارسی با ارقام فارسی نمایش داده می‌شود؛ مقدار state همیشه لاتین است
+          value={ensureDigitsForLocale(economicCode, locale)}
           onChange={(e) => {
-            const value = e.target.value;
+            const value = normalizeAmountDigits(e.target.value).replace(/\D/g, "");
             setEconomicCode(value);
-            const match = findSupplierByContact({ economicCode: value });
+            const match = findPartyByContact({ economicCode: value });
             if (match && match.by === "economicCode") {
-              const key = `economicCode:${match.sup.id}`;
+              const key = `economicCode:${match.item.id}`;
               if (lastPartyMatchRef.current !== key) {
                 lastPartyMatchRef.current = key;
-                fillFromSupplier(match.sup, { economicCode: true });
+                fillFromParty(match.item, { economicCode: true });
               }
             }
           }}
@@ -1192,6 +1165,15 @@ export function AdminPurchaseInvoicePanel({
         onClose={() => setDetailsOpen(false)}
         formatMoney={formatMoney}
       />
+
+      {partyModal.open && (
+        <PartyFormModal
+          key={partyModal.party?.id ?? "new"}
+          party={partyModal.party}
+          onClose={() => setPartyModal((prev) => ({ ...prev, open: false }))}
+          onSaved={(saved) => pickParty(saved)}
+        />
+      )}
 
       <PurchaseInvoicesModal
         open={showInvoicesForm}

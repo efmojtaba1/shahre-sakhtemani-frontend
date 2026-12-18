@@ -166,7 +166,10 @@ export interface PurchaseOrderRow {
   expected_at: string | null;
   created_at: string;
   supplier?: { id: number; name?: string } | null;
-  supplier_id: number;
+  /** طرف حساب فاکتور (جدید) */
+  party?: { id: number; name?: string } | null;
+  party_id?: number | null;
+  supplier_id?: number | null;
   /** انبار مقصد فاکتور — همکار می‌تواند چند انبار داشته باشد */
   warehouse_id?: number | null;
   warehouse?: { id: number; name: string } | null;
