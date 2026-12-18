@@ -13,6 +13,8 @@ import {
   ADMIN_USER_PANEL_CLASS,
   ADMIN_USER_SECONDARY_ACTION_CLASS,
 } from "@/lib/admin-user-panel-layout";
+import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
+import type { ProvinceCityValue } from "@/lib/iran-locations/types";
 import { useCreateParty, useUpdateParty } from "@/hooks/queries/use-admin-parties";
 import type { AdminParty } from "@/hooks/queries/use-admin-parties";
 
@@ -24,17 +26,37 @@ export interface PartyFormPanelProps {
   onSaved: (party: AdminParty) => void;
   /** نام تایپ‌شده در فرم فاکتور برای پیش‌پر کردن ثبت جدید */
   initialName?: string;
+  /** فرم کامل (صفحه طرف حساب ها): تلفن ثابت، استان/شهر و اطلاعات بانکی هم نمایش داده شود */
+  extended?: boolean;
 }
 
 type FormState = {
   name: string;
   mobile: string;
+  business_phone: string;
   national_id: string;
   economic_code: string;
   address: string;
+  bank_name: string;
+  bank_account_name: string;
+  bank_card_number: string;
+  bank_iban: string;
+  is_active: boolean;
 };
 
-const EMPTY_FORM: FormState = { name: "", mobile: "", national_id: "", economic_code: "", address: "" };
+const EMPTY_FORM: FormState = {
+  name: "",
+  mobile: "",
+  business_phone: "",
+  national_id: "",
+  economic_code: "",
+  address: "",
+  bank_name: "",
+  bank_account_name: "",
+  bank_card_number: "",
+  bank_iban: "",
+  is_active: true,
+};
 
 /** فیلد قفل‌شده (زمینه همکاری) — پس‌زمینهٔ ملایم که فقط‌خواندنی بودن را نشان دهد */
 const READONLY_INPUT_CLASS = "cursor-default bg-gray-50 dark:bg-white/5 text-zinc-500 dark:text-zinc-300";
@@ -45,7 +67,13 @@ const READONLY_INPUT_CLASS = "cursor-default bg-gray-50 dark:bg-white/5 text-zin
  * برخلاف فرم تامین‌کننده، این‌جا فقط هویت طرف حساب ثبت می‌شود؛ کاربر یا پنل
  * فروش ساخته نمی‌شود.
  */
-export function PartyFormPanel({ party, onClose, onSaved, initialName }: PartyFormPanelProps) {
+export function PartyFormPanel({
+  party,
+  onClose,
+  onSaved,
+  initialName,
+  extended = false,
+}: PartyFormPanelProps) {
   const { locale } = useLocale();
   const create = useCreateParty();
   const update = useUpdateParty();
@@ -54,12 +82,24 @@ export function PartyFormPanel({ party, onClose, onSaved, initialName }: PartyFo
     ? {
         name: party.name ?? "",
         mobile: party.mobile ?? "",
+        business_phone: party.business_phone ?? "",
         national_id: party.national_id ?? "",
         economic_code: party.economic_code ?? "",
         address: party.address ?? "",
+        bank_name: party.bank_details?.bank_name ?? "",
+        bank_account_name: party.bank_details?.bank_account_name ?? "",
+        bank_card_number: party.bank_details?.card_number ?? "",
+        bank_iban: party.bank_details?.iban ?? "",
+        is_active: party.is_active ?? true,
       }
     : { ...EMPTY_FORM, name: initialName ?? "" };
   const [form, setForm] = useState<FormState>(initialForm);
+  const [location, setLocation] = useState<ProvinceCityValue>({
+    provinceId: null,
+    provinceName: party?.province ?? "",
+    cityName: party?.city ?? "",
+    cityId: party?.city_id ?? null,
+  });
   // در ثبت جدید فوکوس روی اولین فیلد خالی می‌رود (نام اگر پیش‌پر باشد، بعدی)
   const firstEmptyField =
     party === null
@@ -71,7 +111,7 @@ export function PartyFormPanel({ party, onClose, onSaved, initialName }: PartyFo
   const isEdit = party !== null;
   const submitting = create.isPending || update.isPending;
 
-  const setField = (field: keyof FormState, value: string) =>
+  const setField = <K extends keyof FormState>(field: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
   const submit = () => {
@@ -86,6 +126,19 @@ export function PartyFormPanel({ party, onClose, onSaved, initialName }: PartyFo
       ...(form.national_id.trim() ? { national_id: form.national_id.trim() } : {}),
       ...(form.economic_code.trim() ? { economic_code: form.economic_code.trim() } : {}),
       ...(form.address.trim() ? { address: form.address.trim() } : {}),
+      ...(extended
+        ? {
+            ...(form.business_phone.trim() ? { business_phone: form.business_phone.trim() } : {}),
+            ...(location.cityId != null ? { city_id: location.cityId } : {}),
+            ...(form.bank_name.trim() ? { bank_name: form.bank_name.trim() } : {}),
+            ...(form.bank_account_name.trim()
+              ? { bank_account_name: form.bank_account_name.trim() }
+              : {}),
+            ...(form.bank_card_number.trim() ? { bank_card_number: form.bank_card_number.trim() } : {}),
+            ...(form.bank_iban.trim() ? { bank_iban: form.bank_iban.trim() } : {}),
+            ...(isEdit ? { is_active: form.is_active } : {}),
+          }
+        : {}),
     };
     const onSuccess = (saved: AdminParty) => {
       onSaved(saved);
@@ -166,6 +219,64 @@ export function PartyFormPanel({ party, onClose, onSaved, initialName }: PartyFo
               value={ensureDigitsForLocale(form.economic_code, locale)}
               onChange={(e) => setField("economic_code", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))}
             />
+            {extended && (
+              <>
+                <Input
+                  id="party-form-business-phone"
+                  label="تلفن ثابت"
+                  dir="ltr"
+                  inputMode="tel"
+                  value={ensureDigitsForLocale(form.business_phone, locale)}
+                  onChange={(e) =>
+                    setField("business_phone", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))
+                  }
+                />
+                <Input
+                  id="party-form-bank-name"
+                  label="نام بانک"
+                  value={form.bank_name}
+                  onChange={(e) => setField("bank_name", e.target.value)}
+                />
+                <Input
+                  id="party-form-bank-account-name"
+                  label="نام صاحب حساب"
+                  value={form.bank_account_name}
+                  onChange={(e) => setField("bank_account_name", e.target.value)}
+                />
+                <Input
+                  id="party-form-bank-card"
+                  label="شماره کارت"
+                  dir="ltr"
+                  inputMode="numeric"
+                  maxLength={16}
+                  value={ensureDigitsForLocale(form.bank_card_number, locale)}
+                  onChange={(e) =>
+                    setField("bank_card_number", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))
+                  }
+                />
+                <Input
+                  id="party-form-bank-iban"
+                  label="شماره شبا"
+                  dir="ltr"
+                  value={form.bank_iban}
+                  onChange={(e) => setField("bank_iban", e.target.value.replace(/\s/g, "").toUpperCase())}
+                />
+                <div className="sm:col-span-2">
+                  <ProvinceCityFields value={location} onChange={setLocation} cityAllowCustom={false} />
+                </div>
+                {isEdit && (
+                  <label className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
+                    <input
+                      type="checkbox"
+                      checked={form.is_active}
+                      onChange={(e) => setField("is_active", e.target.checked)}
+                      className="h-4 w-4 accent-orange-400"
+                    />
+                    طرف حساب فعال است
+                  </label>
+                )}
+              </>
+            )}
             <Input
               id="party-form-address"
               label="آدرس"

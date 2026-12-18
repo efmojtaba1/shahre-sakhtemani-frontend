@@ -57,6 +57,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/users", label: "کاربران", icon: "👤" },
       { href: "/admin/suppliers", label: "درخواست‌های همکاری", icon: "📝" },
       { href: "/admin/suppliers/partners", label: "همکاران", icon: "🤝" },
+      { href: "/admin/parties", label: "طرف حساب ها", icon: "🏢" },
       { href: "/admin/roles", label: "نقش‌ها و دسترسی‌ها", icon: "🛡" },
     ],
   },
