@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
@@ -28,7 +28,12 @@ import {
   ADMIN_USER_SCROLL_BODY_CLASS,
   ADMIN_USER_SECONDARY_ACTION_CLASS,
 } from "@/lib/admin-user-panel-layout";
-import { useAdminParties, type AdminParty } from "@/hooks/queries/use-admin-parties";
+import {
+  useAdminParties,
+  useUpdateParty,
+  type AdminParty,
+} from "@/hooks/queries/use-admin-parties";
+import { appToast } from "@/lib/toast";
 import { PartyFormPanel } from "./PartyFormPanel";
 
 type PartiesView =
@@ -255,18 +260,38 @@ function PartyViewPanel({ party, onBack }: { party: AdminParty; onBack: () => vo
 export function AdminPartiesPanel() {
   const [view, setView] = useState<PartiesView>({ mode: "list" });
   const [searchQuery, setSearchQuery] = useState("");
+  /** فیلتر وضعیت لیست: همه، فعال، غیرفعال */
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const { locale } = useLocale();
   const { data: parties = [], isLoading } = useAdminParties();
+  const update = useUpdateParty();
 
   const filtered = useMemo(() => {
+    const byStatus = parties.filter((party) =>
+      statusFilter === "all"
+        ? true
+        : statusFilter === "active"
+          ? party.is_active !== false
+          : party.is_active === false
+    );
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return parties;
-    return parties.filter((party) =>
+    if (!q) return byStatus;
+    return byStatus.filter((party) =>
       [party.name, party.mobile, party.national_id, party.economic_code, party.city]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(q))
     );
-  }, [parties, searchQuery]);
+  }, [parties, searchQuery, statusFilter]);
+
+  /** فعال/غیرفعال کردن از ستون عملیات — نام در PATCH اجباری است */
+  const toggleActive = useCallback(
+    (party: AdminParty) =>
+      update.mutate(
+        { id: party.id, name: party.name, is_active: party.is_active === false },
+        { onError: (error) => appToast.error(error.message) }
+      ),
+    [update]
+  );
 
   const columns: DataTableColumn<AdminParty>[] = useMemo(
     () => [
@@ -323,15 +348,15 @@ export function AdminPartiesPanel() {
         ),
       },
       {
-        key: "city",
-        header: "شهر",
-        align: "start",
-        className:
-          "hidden lg:table-cell lg:w-[5rem] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap",
+        key: "status",
+        header: "وضعیت",
+        align: "center",
+        className: "hidden lg:table-cell lg:w-[5.5rem] lg:px-2 lg:text-center",
         render: (row) => (
-          <span className="block min-w-0 truncate whitespace-nowrap" title={row.city ?? undefined}>
-            {row.city || "—"}
-          </span>
+          <StatusBadge
+            status={row.is_active === false ? "inactive" : "active"}
+            label={row.is_active === false ? "غیرفعال" : "فعال"}
+          />
         ),
       },
       {
@@ -358,12 +383,20 @@ export function AdminPartiesPanel() {
               >
                 مشاهده
               </button>
+              <button
+                type="button"
+                disabled={update.isPending}
+                onClick={() => toggleActive(row)}
+                className={`${ADMIN_ACTION_NEUTRAL} ${ACTIONS_BUTTON_MOBILE_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
+              >
+                {row.is_active === false ? "فعال" : "غیرفعال"}
+              </button>
             </div>
           </div>
         ),
       },
     ],
-    [locale]
+    [locale, toggleActive, update.isPending]
   );
 
   if (view.mode === "create" || view.mode === "edit") {
@@ -411,6 +444,30 @@ export function AdminPartiesPanel() {
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder="جستجوی نام، موبایل یا کد ملی طرف حساب"
+          trailing={
+            <div className="flex items-center gap-1">
+              {(
+                [
+                  { key: "all", label: "همه" },
+                  { key: "active", label: "فعال" },
+                  { key: "inactive", label: "غیرفعال" },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setStatusFilter(item.key)}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-dana-medium transition-colors ${
+                    statusFilter === item.key
+                      ? "bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300"
+                      : "text-zinc-500 hover:bg-gray-100 dark:text-zinc-400 dark:hover:bg-white/5"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          }
         />
       </div>
       <AdminListWithScrollbarRail

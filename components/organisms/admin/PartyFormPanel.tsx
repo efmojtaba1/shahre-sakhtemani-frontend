@@ -35,6 +35,8 @@ export interface PartyFormPanelProps {
   initialName?: string;
   /** فرم کامل (صفحه طرف حساب ها): تلفن ثابت، استان/شهر و اطلاعات بانکی هم نمایش داده شود */
   extended?: boolean;
+  /** متن دکمهٔ پایین فرم — در فرم فاکتور خرید «و ادامه ثبت فاکتور خرید» اضافه می‌شود */
+  submitLabel?: string;
 }
 
 /** گزینه‌های فیلد بانک — قابل جستجو و تایپ نام دلخواه */
@@ -88,6 +90,7 @@ export function PartyFormPanel({
   onSaved,
   initialName,
   extended = false,
+  submitLabel,
 }: PartyFormPanelProps) {
   const { locale } = useLocale();
   const create = useCreateParty();
@@ -413,7 +416,9 @@ export function PartyFormPanel({
               disabled={submitting}
               className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
             >
-              {submitting ? "در حال ذخیره…" : isEdit ? "ذخیره تغییرات" : "ثبت طرف حساب"}
+              {submitting
+                ? "در حال ذخیره…"
+                : submitLabel ?? (isEdit ? "ذخیره تغییرات" : "ثبت طرف حساب")}
             </button>
             <button
               type="button"

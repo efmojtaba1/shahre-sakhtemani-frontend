@@ -686,6 +686,11 @@ export function AdminPurchaseInvoicePanel({
           party={partyModal.party}
           initialName={partyModal.initialName}
           extended
+          submitLabel={
+            partyModal.party
+              ? "ذخیره تغییرات و ادامه ثبت فاکتور خرید"
+              : "ثبت طرف حساب و ادامه ثبت فاکتور خرید"
+          }
           onClose={() => setPartyModal((prev) => ({ ...prev, open: false }))}
           onSaved={(saved) => pickParty(saved)}
         />
