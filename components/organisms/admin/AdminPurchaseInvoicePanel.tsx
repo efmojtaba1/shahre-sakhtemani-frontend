@@ -8,6 +8,7 @@ import { Icon } from "@/components/atoms/Icon";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 import { AdminProductCreatePanel } from "@/components/organisms/admin/AdminProductCreatePanel";
 import { AdminSupplierCreatePanel } from "@/components/organisms/admin/AdminSupplierCreatePanel";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -167,6 +168,8 @@ export function AdminPurchaseInvoicePanel({
 
   // ── نوع خرید: نقدی/اعتباری (جای نوع فاکتورهای POS) ──
   const [saleType, setSaleType] = useState<SaleType>("cash");
+  // شماره فاکتور تامین‌کننده (فاکتور کاغذی همکار)
+  const [invoiceNumber, setInvoiceNumber] = useState("");
 
   // ── پرداخت‌ها: همان ویرایشگر POS ──
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
@@ -396,6 +399,7 @@ export function AdminPurchaseInvoicePanel({
     setEconomicCode("");
     setPartyId(null);
     setSaleType("cash");
+    setInvoiceNumber("");
     setDueDate("");
     setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
   };
@@ -426,6 +430,7 @@ export function AdminPurchaseInvoicePanel({
             }
           : {}),
         discount_amount: discount,
+        ...(invoiceNumber.trim() ? { invoice_number: invoiceNumber.trim() } : {}),
         // تاریخ فاکتور: نقدی = تاریخ پرداخت، اعتباری = امروز (فیلد جداگانه‌ای در فرم نیست)
         invoice_date: saleType === "cash" ? paymentDate : todayTehran,
         ...(saleType === "credit" && dueDate ? { due_at: dueDate } : {}),
@@ -517,36 +522,16 @@ export function AdminPurchaseInvoicePanel({
 
   return (
     <div className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
-      {/* ── ردیف واحد: نوع خرید + طرف حساب + تماس + کد ملی + کد اقتصادی ── */}
-      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[auto_1.5fr_0.8fr_0.8fr_0.8fr_auto]">
-        <div className="col-span-full flex flex-col gap-1.5 max-lg:col-span-full lg:col-span-1">
-          <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
-            نوع خرید
-          </span>
-          <div className="flex min-h-0 flex-1 gap-1.5">
-            {(
-              [
-                { value: "cash", label: "نقدی" },
-                { value: "credit", label: "اعتباری" },
-              ] as const
-            ).map((mode) => (
-              <button
-                key={mode.value}
-                type="button"
-                aria-pressed={saleType === mode.value}
-                onClick={() => changeSaleType(mode.value)}
-                className={
-                  "flex-auto whitespace-nowrap rounded-xl px-2 text-sm transition " +
-                  (saleType === mode.value
-                    ? "bg-teal-600 font-dana-demibold text-white dark:bg-emerald-500"
-                    : "border border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-300")
-                }
-              >
-                {mode.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      {/* ── ردیف واحد: شماره فاکتور + طرف حساب + تماس + کد ملی + کد اقتصادی + فاکتورهای امروز ── */}
+      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.9fr_1.5fr_0.8fr_0.8fr_0.8fr_auto]">
+        <Input
+          id="purchase-invoice-number"
+          label="شماره فاکتور"
+          dir="ltr"
+          inputMode="numeric"
+          value={invoiceNumber}
+          onChange={(e) => setInvoiceNumber(e.target.value)}
+        />
 
         <div className="relative z-[60] max-lg:col-span-2">
           <div className="flex items-end gap-1">
@@ -819,9 +804,27 @@ export function AdminPurchaseInvoicePanel({
           <div
             ref={paymentSummaryRef}
             className={`grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
-              saleType === "credit" ? "md:grid-cols-[6.5fr_1.9fr_3.6fr]" : "md:grid-cols-[6.2fr_1.9fr_3.9fr]"
+              saleType === "credit"
+                ? "md:grid-cols-[1fr_5.5fr_1.9fr_3.6fr]"
+                : "md:grid-cols-[1fr_5.2fr_1.9fr_3.9fr]"
             }`}
           >
+            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-e md:border-t-0 md:pe-3 md:pt-0">
+              <span className="mb-1 block whitespace-nowrap text-center text-sm font-dana-medium text-zinc-700 dark:text-white">
+                نوع خرید
+              </span>
+              <SelectMenu
+                id="purchase-sale-type"
+                value={saleType}
+                options={[
+                  { value: "cash", label: "نقدی" },
+                  { value: "credit", label: "اعتباری" },
+                ]}
+                onChange={(value) => changeSaleType(value as SaleType)}
+                ariaLabel="نوع خرید"
+                className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white max-lg:h-[42px]"
+              />
+            </div>
             <div className="min-w-0">
               <PosPaymentsEditor
                 amountDrafts={amountDrafts}
@@ -845,6 +848,7 @@ export function AdminPurchaseInvoicePanel({
                 unitLabel={unitLabel}
                 updatePaymentRow={updatePaymentRow}
                 hideReference
+                hideTerminalSettings
                 amountLabel={saleType === "credit" ? "مبلغ" : undefined}
                 extraColumns={
                   saleType === "credit"

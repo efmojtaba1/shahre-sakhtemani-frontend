@@ -34,6 +34,8 @@ export interface PosPaymentsEditorProps {
   trailingColumns?: { header: ReactNode; cell: ReactNode; separator?: boolean }[];
   /** لیبل ستون مبلغ (پیش‌فرض: مبلغ پرداختی) */
   amountLabel?: string;
+  /** آیکون تنظیمات کارتخوان نمایش داده نشود (فاکتور خرید: کارت روی دستگاه تامین‌کننده) */
+  hideTerminalSettings?: boolean;
   isEditing: boolean;
   isMobileViewport: boolean;
   locale: LocaleCode;
@@ -75,6 +77,7 @@ export function PosPaymentsEditor({
   extraColumns,
   trailingColumns,
   amountLabel,
+  hideTerminalSettings = false,
 }: PosPaymentsEditorProps) {
   const effectiveShowReference = showPaymentReference && !hideReference;
   // ستون‌های اضافی (مثلا بدهی قبلی و سررسید) با عرض ثابت ۸rem به گرید هر ردیف اضافه می‌شوند.
@@ -153,7 +156,9 @@ export function PosPaymentsEditor({
           </span>
         ))}
         {/* تنظیمات کارتخوان — ستون آخر قبل از دکمه افزودن؛ فقط وقتی روش کارتخوان انتخاب شده */}
-        {paymentRows.some((row) => row.method === "pos") ? (
+        {hideTerminalSettings ? (
+          <span />
+        ) : paymentRows.some((row) => row.method === "pos") ? (
           <AdminPosTerminalSettings />
         ) : (
           <span />
