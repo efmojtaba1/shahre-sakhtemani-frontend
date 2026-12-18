@@ -97,16 +97,22 @@ export function AdminLoadingState({
     text: "",
     textColor: "",
   };
+  /**
+   * سه‌نقطهٔ داخل دکمه‌ها باید از ارتفاع متن دکمه کمتر بماند، وگرنه با ظاهر شدن
+   * لودینگ ارتفاع دکمه تغییر می‌کند. `size="small"` + حذف `min-h`ِ محل مصرف
+   * (مثل min-h-6) همین را تضمین می‌کند.
+   */
+  const isDots = variant === "dots";
   return (
     <div
       className={`flex w-full items-center justify-center ${
         className || "min-h-[60vh] py-6"
-      }`}
+      } ${isDots ? "min-h-0! leading-none" : ""}`}
     >
       {variant === "orbit" ? (
         <OrbitProgress {...shared} />
       ) : (
-        <ThreeDot {...shared} />
+        <ThreeDot {...shared} size="small" />
       )}
     </div>
   );
