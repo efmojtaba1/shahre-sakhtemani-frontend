@@ -624,17 +624,7 @@ export function AdminPurchaseInvoicePanel({
               >
                 <Icon name="pencil-square" className="h-5 w-5 shrink-0" />
               </Link>
-            ) : (
-              <button
-                type="button"
-                title="ثبت طرف حساب جدید"
-                aria-label="ثبت طرف حساب جدید"
-                onClick={() => setPartyFormOpen(true)}
-                className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
-              >
-                <Icon name="user-plus" className="h-5 w-5 shrink-0" />
-              </button>
-            )}
+            ) : null}
           </div>
         </div>
 
