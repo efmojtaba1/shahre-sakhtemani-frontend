@@ -6,7 +6,6 @@ import { Icon } from "@/components/atoms/Icon";
 import { Input } from "@/components/atoms/Input";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ensureDigitsForLocale } from "@/lib/i18n/format";
-import { phoneDisplayValue } from "@/lib/phone-input-display";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { adminTableActionsRowClass } from "@/lib/admin-action-button-styles";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
@@ -22,7 +21,6 @@ import {
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import {
-  ADMIN_USER_CREATE_INNER_CLASS,
   ADMIN_USER_DIVIDER_CLASS,
   ADMIN_USER_FORM_FILL_CLASS,
   ADMIN_USER_PANEL_CLASS,
