@@ -166,6 +166,13 @@ export function PartyFormPanel({ party, onClose, onSaved, initialName }: PartyFo
               value={ensureDigitsForLocale(form.economic_code, locale)}
               onChange={(e) => setField("economic_code", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))}
             />
+            <Input
+              id="party-form-address"
+              label="آدرس"
+              autoFocus={firstEmptyField === "address"}
+              value={form.address}
+              onChange={(e) => setField("address", e.target.value)}
+            />
             {/* زمینه همکاری طرف حساب ثابت است: طرف حساب با کسی معامله می‌کند که لزوماً پنل فروش ندارد */}
             <Input
               id="party-form-cooperation"
@@ -173,13 +180,6 @@ export function PartyFormPanel({ party, onClose, onSaved, initialName }: PartyFo
               value="طرف حساب"
               readOnly
               inputClassName={READONLY_INPUT_CLASS}
-            />
-            <Input
-              id="party-form-address"
-              label="آدرس"
-              autoFocus={firstEmptyField === "address"}
-              value={form.address}
-              onChange={(e) => setField("address", e.target.value)}
             />
           </div>
 
