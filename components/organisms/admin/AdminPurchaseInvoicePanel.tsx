@@ -9,7 +9,7 @@ import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcod
 import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
 import { AdminProductCreatePanel } from "@/components/organisms/admin/AdminProductCreatePanel";
-import { PartyFormModal } from "./PartyFormModal";
+import { PartyFormPanel } from "./PartyFormPanel";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS } from "@/lib/admin-panel-layout";
@@ -162,7 +162,12 @@ export function AdminPurchaseInvoicePanel({
   const [partyId, setPartyId] = useState<number | null>(null);
   const [partyOpen, setPartyOpen] = useState(false);
   // مودال ثبت/ویرایش طرف حساب (party = ویرایش، null = ثبت جدید)
-  const [partyModal, setPartyModal] = useState<{ open: boolean; party: AdminParty | null }>({
+  const [partyModal, setPartyModal] = useState<{
+    open: boolean;
+    party: AdminParty | null;
+    /** نام تایپ‌شده در فرم فاکتور برای پیش‌پر کردن ثبت جدید */
+    initialName?: string;
+  }>({
     open: false,
     party: null,
   });
@@ -672,6 +677,21 @@ export function AdminPurchaseInvoicePanel({
     );
   }
 
+  // ── فرم ثبت/ویرایش طرف حساب (صفحه کامل، نه مودال) ──
+  if (partyModal.open) {
+    return (
+      <div key="party-form" className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} admin-panel-fade-in`}>
+        <PartyFormPanel
+          key={partyModal.party?.id ?? "new"}
+          party={partyModal.party}
+          initialName={partyModal.initialName}
+          onClose={() => setPartyModal((prev) => ({ ...prev, open: false }))}
+          onSaved={(saved) => pickParty(saved)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div key="invoice-main" className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} admin-panel-fade-in relative max-lg:z-0`}>
       {/* ── ردیف واحد: شماره فاکتور + طرف حساب + تماس + کد ملی + کد اقتصادی + فاکتورهای امروز ── */}
@@ -753,7 +773,7 @@ export function AdminPurchaseInvoicePanel({
                       type="button"
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => {
-                        setPartyModal({ open: true, party: null });
+                        setPartyModal({ open: true, party: null, initialName: party.name.trim() });
                         setPartyOpen(false);
                       }}
                       className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-orange-500 transition hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10"
@@ -784,7 +804,9 @@ export function AdminPurchaseInvoicePanel({
                 type="button"
                 title="ثبت طرف حساب جدید"
                 aria-label="ثبت طرف حساب جدید"
-                onClick={() => setPartyModal({ open: true, party: null })}
+                onClick={() =>
+                  setPartyModal({ open: true, party: null, initialName: party.name.trim() })
+                }
                 className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
               >
                 <Icon name="user-plus" className="h-5 w-5 shrink-0" />
@@ -1167,15 +1189,6 @@ export function AdminPurchaseInvoicePanel({
         onClose={() => setDetailsOpen(false)}
         formatMoney={formatMoney}
       />
-
-      {partyModal.open && (
-        <PartyFormModal
-          key={partyModal.party?.id ?? "new"}
-          party={partyModal.party}
-          onClose={() => setPartyModal((prev) => ({ ...prev, open: false }))}
-          onSaved={(saved) => pickParty(saved)}
-        />
-      )}
 
       <PurchaseInvoicesModal
         open={showInvoicesForm}
