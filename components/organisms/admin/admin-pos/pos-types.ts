@@ -28,6 +28,10 @@ export interface PaymentRow {
   bankName?: string;
   /** شناسه صیاد چک (فاکتور خرید) */
   sayadId?: string;
+  /** شماره سری چک (فاکتور خرید) */
+  chequeSerial?: string;
+  /** ۴ رقم آخر کارت مبدأ (کارت به کارت) */
+  cardLast4?: string;
 }
 
 /** ردیف لیست «فاکتورهای امروز» — فاکتور حضوری یا پیش‌فاکتور (تشخیص با kind) */

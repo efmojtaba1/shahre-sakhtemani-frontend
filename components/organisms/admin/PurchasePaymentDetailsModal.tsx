@@ -1,8 +1,13 @@
 "use client";
 
 import { Input } from "@/components/atoms/Input";
+import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDateField";
+import { IRAN_BANK_NAMES } from "@/lib/iran-banks";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
+
+/** گزینه‌های فیلد نام بانک — ثابت است، پس بیرون از کامپوننت ساخته می شود */
+const BANK_OPTIONS = IRAN_BANK_NAMES.map((name, id) => ({ id, name }));
 
 /** ردیفی از فاکتور خرید که پیش از ثبت به اطلاعات تکمیلی نیاز دارد */
 export interface PurchaseDetailRow {
@@ -14,6 +19,10 @@ export interface PurchaseDetailRow {
   date?: string;
   bankName?: string;
   sayadId?: string;
+  /** شماره سری چک */
+  serialNumber?: string;
+  /** ۴ رقم آخر کارت مبدأ (کارت به کارت) */
+  cardLast4?: string;
   /** شماره پیگیری کارت‌به‌کارت */
   reference?: string;
 }
@@ -22,6 +31,8 @@ export interface PurchaseDetailPatch {
   date?: string;
   bankName?: string;
   sayadId?: string;
+  serialNumber?: string;
+  cardLast4?: string;
   reference?: string;
 }
 
@@ -39,8 +50,8 @@ export interface PurchasePaymentDetailsModalProps {
 }
 
 /**
- * مودال پیش از ثبت فاکتور خرید: مشخصات چک (تاریخ، بانک، شناسه صیاد)،
- * شماره پیگیری کارت‌به‌کارت و یادداشت فاکتور.
+ * مودال پیش از ثبت فاکتور خرید: مشخصات چک (تاریخ، بانک، شناسه صیاد، شماره سری)،
+ * مشخصات کارت‌به‌کارت (بانک، ۴ رقم آخر کارت، شماره پیگیری) و یادداشت فاکتور.
  * ردیف «امانی» به این اطلاعات نیاز ندارد؛ فقط تاریخ سررسیدش در فرم است.
  */
 export function PurchasePaymentDetailsModal({
@@ -94,17 +105,21 @@ export function PurchasePaymentDetailsModal({
                     {formatMoney(row.amount)}
                   </span>
                 </div>
-                <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <AdminLocaleDateField
                     label="تاریخ چک"
                     value={row.date ?? ""}
                     onChange={(value) => onChange(row.index, { date: value })}
                     trailingIcon="calendar"
                   />
-                  <Input
+                  <SearchableSelect
                     label="نام بانک"
+                    placeholder="از لیست انتخاب یا تایپ کنید"
+                    options={BANK_OPTIONS}
                     value={row.bankName ?? ""}
-                    onChange={(e) => onChange(row.index, { bankName: e.target.value })}
+                    onChange={(name) => onChange(row.index, { bankName: name })}
+                    allowCustom
+                    clearOnEmpty
                   />
                   <Input
                     label="شناسه صیاد"
@@ -112,6 +127,13 @@ export function PurchasePaymentDetailsModal({
                     inputMode="numeric"
                     value={row.sayadId ?? ""}
                     onChange={(e) => onChange(row.index, { sayadId: e.target.value })}
+                  />
+                  <Input
+                    label="شماره سری چک"
+                    dir="ltr"
+                    inputMode="numeric"
+                    value={row.serialNumber ?? ""}
+                    onChange={(e) => onChange(row.index, { serialNumber: e.target.value })}
                   />
                 </div>
               </div>
@@ -130,13 +152,35 @@ export function PurchasePaymentDetailsModal({
                     {formatMoney(row.amount)}
                   </span>
                 </div>
-                <Input
-                  label="شماره پیگیری / مرجع"
-                  dir="ltr"
-                  inputMode="numeric"
-                  value={row.reference ?? ""}
-                  onChange={(e) => onChange(row.index, { reference: e.target.value })}
-                />
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <SearchableSelect
+                    label="نام بانک"
+                    placeholder="از لیست انتخاب یا تایپ کنید"
+                    options={BANK_OPTIONS}
+                    value={row.bankName ?? ""}
+                    onChange={(name) => onChange(row.index, { bankName: name })}
+                    allowCustom
+                    clearOnEmpty
+                  />
+                  <Input
+                    label="۴ رقم آخر کارت"
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={4}
+                    placeholder="••••"
+                    value={row.cardLast4 ?? ""}
+                    onChange={(e) => onChange(row.index, { cardLast4: e.target.value })}
+                  />
+                  <div className="sm:col-span-2">
+                    <Input
+                      label="شماره پیگیری / مرجع"
+                      dir="ltr"
+                      inputMode="numeric"
+                      value={row.reference ?? ""}
+                      onChange={(e) => onChange(row.index, { reference: e.target.value })}
+                    />
+                  </div>
+                </div>
               </div>
             ))}
 

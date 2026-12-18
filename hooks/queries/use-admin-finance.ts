@@ -812,6 +812,10 @@ export function useCreatePurchaseOrder() {
         /** مشخصات چک */
         bank_name?: string;
         sayad_id?: string;
+        /** شماره سری چک */
+        serial_number?: string;
+        /** ۴ رقم آخر کارت مبدأ (کارت به کارت) */
+        card_last4?: string;
       }[];
       /** انبار مقصد فاکتور و اطلاعات حمل */
       warehouse_id?: number;

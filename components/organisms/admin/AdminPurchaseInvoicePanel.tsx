@@ -474,6 +474,8 @@ export function AdminPurchaseInvoicePanel({
             date: (index === 0 ? dueDate : row.dueDate) ?? "",
             bankName: row.bankName ?? "",
             sayadId: row.sayadId ?? "",
+            serialNumber: row.chequeSerial ?? "",
+            cardLast4: row.cardLast4 ?? "",
             reference: row.reference ?? "",
           } as PurchaseDetailRow,
         ]
@@ -483,13 +485,22 @@ export function AdminPurchaseInvoicePanel({
   /** اطلاعات تکمیلی ردیف: تاریخ چک همان سررسید ردیف است */
   const updateDetailRow = (
     index: number,
-    patch: { date?: string; bankName?: string; sayadId?: string; reference?: string }
+    patch: {
+      date?: string;
+      bankName?: string;
+      sayadId?: string;
+      serialNumber?: string;
+      cardLast4?: string;
+      reference?: string;
+    }
   ) => {
-    const { date, ...rest } = patch;
+    const { date, serialNumber, ...rest } = patch;
     if (date !== undefined) {
       if (index === 0) setDueDate(date);
       else updatePaymentRow(index, { dueDate: date });
     }
+    // شماره سری چک در ردیف پرداخت با نام chequeSerial ذخیره می شود
+    if (serialNumber !== undefined) updatePaymentRow(index, { chequeSerial: serialNumber });
     if (Object.keys(rest).length > 0) updatePaymentRow(index, rest);
   };
 
@@ -536,12 +547,18 @@ export function AdminPurchaseInvoicePanel({
             payment_type: rowType,
             ...(rowType === "credit" && rowDue ? { due_at: rowDue } : {}),
             ...(row.reference ? { reference: row.reference } : {}),
-            // مشخصات چک: نام بانک و شناسه صیاد (تاریخ چک همان due_at است)
-            ...(row.method === "cheque" && row.bankName?.trim()
+            // نام بانک برای چک و کارت به کارت؛ صیاد و شماره سری فقط برای چک (تاریخ چک همان due_at است)
+            ...((row.method === "cheque" || row.method === "card_to_card") && row.bankName?.trim()
               ? { bank_name: row.bankName.trim() }
               : {}),
             ...(row.method === "cheque" && row.sayadId?.trim()
               ? { sayad_id: row.sayadId.trim() }
+              : {}),
+            ...(row.method === "cheque" && row.chequeSerial?.trim()
+              ? { serial_number: row.chequeSerial.trim() }
+              : {}),
+            ...(row.method === "card_to_card" && row.cardLast4?.trim()
+              ? { card_last4: row.cardLast4.trim() }
               : {}),
           };
         }),
