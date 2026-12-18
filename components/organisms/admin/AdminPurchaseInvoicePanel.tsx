@@ -189,8 +189,6 @@ export function AdminPurchaseInvoicePanel({
   // نوع خرید هر ردیف (ردیف اول از منوی اصلی نوع خرید تبعیت می‌کند)
   const rowSaleType = (row: PaymentRow, idx: number): SaleType =>
     idx === 0 ? saleType : (row.saleType ?? saleType);
-  // ستون تاریخ سررسید فقط وقتی ردیفی اعتباری باشد
-  const showDueDate = paymentRows.some((row, idx) => rowSaleType(row, idx) === "credit");
   const partyBalance = balanceQuery.data?.balance ?? 0;
 
   const setAmountDraft = (key: string, value: string | undefined) =>
@@ -922,49 +920,41 @@ export function AdminPurchaseInvoicePanel({
                 hideAmountUnit
                 amountLabel={saleType === "credit" ? "مبلغ" : undefined}
                 extraColumns={[
-                  // ستون سررسید فقط وقتی ردیفی اعتباری باشد رندر می‌شود
-                  ...(showDueDate
-                    ? [
-                        {
-                          header: "تاریخ سررسید",
-                          cell: null,
-                          perRow: (row: PaymentRow, idx: number) =>
-                            rowSaleType(row, idx) === "credit" ? (
-                              <div className="-mt-[4px] [&_button]:mt-0!">
-                                <AdminLocaleDateField
-                                  label=""
-                                  value={idx === 0 ? dueDate : (row.dueDate ?? "")}
-                                  onChange={(value) =>
-                                    idx === 0 ? setDueDate(value) : updatePaymentRow(idx, { dueDate: value })
-                                  }
-                                  minDate={new Date().toISOString().slice(0, 10)}
-                                  compact
-                                  contentCenter
-                                  trailingIcon="calendar"
-                                  sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
-                                />
-                              </div>
-                            ) : (
-                              <span />
-                            ),
-                        },
-                      ]
-                    : []),
                   {
-                    header: "تاریخ پرداخت",
-                    cell: (
-                      <div className="-mt-[4px] [&_button]:mt-0!">
-                        <AdminLocaleDateField
-                          label=""
-                          value={paymentDate}
-                          onChange={setPaymentDate}
-                          compact
-                          contentCenter
-                          trailingIcon="calendar"
-                          sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
-                        />
-                      </div>
-                    ),
+                    // یک ستون تاریخ مشترک: نقدی = تاریخ پرداخت، اعتباری = تاریخ سررسید
+                    header: "تاریخ",
+                    cell: null,
+                    perRow: (row: PaymentRow, idx: number) =>
+                      rowSaleType(row, idx) === "credit" ? (
+                        <div className="-mt-[4px] [&_button]:mt-0!">
+                          <AdminLocaleDateField
+                            label=""
+                            placeholder="تاریخ سررسید"
+                            value={idx === 0 ? dueDate : (row.dueDate ?? "")}
+                            onChange={(value) =>
+                              idx === 0 ? setDueDate(value) : updatePaymentRow(idx, { dueDate: value })
+                            }
+                            minDate={new Date().toISOString().slice(0, 10)}
+                            compact
+                            contentCenter
+                            trailingIcon="calendar"
+                            sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
+                          />
+                        </div>
+                      ) : (
+                        <div className="-mt-[4px] [&_button]:mt-0!">
+                          <AdminLocaleDateField
+                            label=""
+                            placeholder="تاریخ پرداخت"
+                            value={paymentDate}
+                            onChange={setPaymentDate}
+                            compact
+                            contentCenter
+                            trailingIcon="calendar"
+                            sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
+                          />
+                        </div>
+                      ),
                   },
                 ]}
               />

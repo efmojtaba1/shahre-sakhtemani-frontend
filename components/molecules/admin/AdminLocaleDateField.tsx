@@ -41,6 +41,8 @@ interface AdminLocaleDateFieldProps {
   compactValue?: boolean;
   /** کلاس کامل ابعاد تریگر — جایگزین min-h/padding/font پیش‌فرض (هم‌ارتفاع با فیلدهای فرم) */
   sizeClassName?: string;
+  /** متن فیلد وقتی تاریخی انتخاب نشده (پیش‌فرض: «انتخاب تاریخ») */
+  placeholder?: string;
   /**
    * موبایل: تقویم وسطِ فرم (عرض ویو) باز شود و لبهٔ پایینش کمی بالای
    * لیبل فیلد بنشیند — به‌جای پوشاندن خود فیلد. دسکتاپ رفتار قبلی.
@@ -88,6 +90,7 @@ export function AdminLocaleDateField({
   compactValue = false,
   centerAboveOnMobile = false,
   sizeClassName,
+  placeholder: placeholderText,
 }: AdminLocaleDateFieldProps) {
   const { locale, t } = useLocale();
   const fieldId = useId();
@@ -144,7 +147,7 @@ export function AdminLocaleDateField({
   const isEmpty = !value.trim();
   const showInvalid = Boolean(error) && inlineError;
   const valueAlign = contentCenter ? "text-center" : "text-start";
-  const placeholder = t("admin.flashSale.pickDate");
+  const placeholder = placeholderText ?? t("admin.flashSale.pickDate");
 
   const displayValue = useMemo(() => {
     if (!value.trim()) return "";
