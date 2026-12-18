@@ -22,6 +22,7 @@ import {
 import { ProvinceCityFields } from "@/components/molecules/ProvinceCityFields";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { IRAN_BANK_NAMES } from "@/lib/iran-banks";
+import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import type { ProvinceCityValue } from "@/lib/iran-locations/types";
 import { useCreateParty, useUpdateParty } from "@/hooks/queries/use-admin-parties";
 import type { AdminParty } from "@/hooks/queries/use-admin-parties";
@@ -242,6 +243,8 @@ export function PartyFormPanel({
                   autoFocus={firstEmptyField === "mobile"}
                   dir="ltr"
                   inputMode="tel"
+                  contentCenter={locale === "fa"}
+                  inputClassName={locale === "fa" ? "text-center" : ""}
                   value={phoneDisplayValue(form.mobile, locale)}
                   onChange={(e) =>
                     setField("mobile", applyGroupedPhoneDisplay(e.currentTarget, locale).digits)
@@ -249,13 +252,17 @@ export function PartyFormPanel({
                 />
                 <Input
                   id="party-form-business-phone"
-                  label="تلفن ثابت"
+                  label="تلفن اضطراری"
                   dir="ltr"
                   inputMode="tel"
-                  value={ensureDigitsForLocale(form.business_phone, locale)}
-                  onChange={(e) =>
-                    setField("business_phone", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))
-                  }
+                  contentCenter={locale === "fa"}
+                  inputClassName={locale === "fa" ? "text-center" : ""}
+                  value={formatMobileForDisplay(form.business_phone, locale)}
+                  onChange={(e) => {
+                    // همان گروه‌بندی موبایل/تلفن فرم همکار (۴-۳-۴ یا ۳-۴-۴)
+                    const { digits } = applyGroupedPhoneDisplay(e.currentTarget, locale);
+                    setField("business_phone", digits.slice(0, 11));
+                  }}
                 />
               </div>
 

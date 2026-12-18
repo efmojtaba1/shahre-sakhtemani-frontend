@@ -81,7 +81,15 @@ function formatCardNumber(digits: string): string {
 }
 
 /** نمایش فقط خواندنی یک طرف حساب */
-function PartyViewPanel({ party, onBack }: { party: AdminParty; onBack: () => void }) {
+function PartyViewPanel({
+  party,
+  onBack,
+  onEdit,
+}: {
+  party: AdminParty;
+  onBack: () => void;
+  onEdit: () => void;
+}) {
   const { formatDate, locale } = useLocale();
   const centered = locale === "fa";
   /** ارقام بومی برای فیلدهای عددی */
@@ -101,10 +109,16 @@ function PartyViewPanel({ party, onBack }: { party: AdminParty; onBack: () => vo
         <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
           مشاهده اطلاعات طرف حساب
         </h1>
-        <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
-          <AdminBackIcon />
-          <span>بازگشت</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" onClick={onEdit} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
+            <Icon name="pencil-square" className="h-4 w-4 shrink-0" />
+            <span>ویرایش</span>
+          </button>
+          <button type="button" onClick={onBack} className={ADMIN_USER_SECONDARY_ACTION_CLASS}>
+            <AdminBackIcon />
+            <span>بازگشت</span>
+          </button>
+        </div>
       </div>
       <div className={ADMIN_USER_PANEL_CLASS}>
         <div className={ADMIN_USER_PANEL_INNER_CLASS}>
@@ -176,8 +190,12 @@ function PartyViewPanel({ party, onBack }: { party: AdminParty; onBack: () => vo
                 inputClassName={centered ? "text-center" : ""}
               />
               <Input
-                label="تلفن ثابت"
-                value={num(party.business_phone)}
+                label="تلفن اضطراری"
+                value={
+                  party.business_phone?.trim()
+                    ? formatMobileForDisplay(party.business_phone, locale)
+                    : "—"
+                }
                 readOnly
                 dir="ltr"
                 fillHeight
@@ -428,7 +446,11 @@ export function AdminPartiesPanel() {
   if (view.mode === "view") {
     return (
       <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
-        <PartyViewPanel party={view.party} onBack={() => setView({ mode: "list" })} />
+        <PartyViewPanel
+          party={view.party}
+          onBack={() => setView({ mode: "list" })}
+          onEdit={() => setView({ mode: "edit", party: view.party })}
+        />
       </div>
     );
   }
