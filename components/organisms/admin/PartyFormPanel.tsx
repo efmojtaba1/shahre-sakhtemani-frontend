@@ -259,7 +259,7 @@ export function PartyFormPanel({
               <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]">
                 <SearchableSelect
                   label="نام بانک"
-                  placeholder="انتخاب یا تایپ نام بانک…"
+                  placeholder="انتخاب یا تایپ نام بانک"
                   searchPlaceholder="جستجوی بانک…"
                   options={BANK_OPTIONS}
                   value={form.bank_name}
