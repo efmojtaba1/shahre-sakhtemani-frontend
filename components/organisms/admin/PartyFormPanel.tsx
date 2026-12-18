@@ -189,6 +189,14 @@ export function PartyFormPanel({
                 }}
               />
             </div>
+            {/* زمینه همکاری طرف حساب ثابت است: طرف حساب با کسی معامله می‌کند که لزوماً پنل فروش ندارد */}
+            <Input
+              id="party-form-cooperation"
+              label="زمینه همکاری"
+              value="طرف حساب"
+              readOnly
+              inputClassName={READONLY_INPUT_CLASS}
+            />
             <Input
               id="party-form-mobile"
               label="شماره موبایل"
@@ -283,14 +291,6 @@ export function PartyFormPanel({
               autoFocus={firstEmptyField === "address"}
               value={form.address}
               onChange={(e) => setField("address", e.target.value)}
-            />
-            {/* زمینه همکاری طرف حساب ثابت است: طرف حساب با کسی معامله می‌کند که لزوماً پنل فروش ندارد */}
-            <Input
-              id="party-form-cooperation"
-              label="زمینه همکاری"
-              value="طرف حساب"
-              readOnly
-              inputClassName={READONLY_INPUT_CLASS}
             />
           </div>
 
