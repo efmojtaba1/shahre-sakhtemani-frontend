@@ -179,21 +179,12 @@ export function AdminProductsPanel() {
           >
             {row.name}
           </Link>
-          {/* میان‌بر ثبت فاکتور خرید برای همین محصول (سبد از قبل پر می‌شود) */}
-          <Link
-            href={`/admin/purchase-orders?product=${row.id}`}
-            title="ثبت فاکتور خرید"
-            aria-label="ثبت فاکتور خرید"
-            className="shrink-0 rounded-md p-0.5 text-zinc-400 transition hover:bg-orange-50 hover:text-orange-400 dark:hover:bg-orange-500/10 max-lg:hidden"
-          >
-            <Icon name="shopping-bag" className="h-4 w-4" />
-          </Link>
         </span>
       ),
     },
     {
       key: "sku",
-      header: "SKU",
+      header: "شماره انبارداری",
       align: "center" as const,
       className:
         "hidden lg:table-cell lg:w-[16%] lg:min-w-0 lg:max-w-[16%] lg:overflow-hidden lg:whitespace-nowrap",
@@ -310,14 +301,6 @@ export function AdminProductsPanel() {
             <Icon name="layout-list" className="h-4 w-4 shrink-0" />
             <span className="hidden lg:inline">{t("admin.exportProductsExcel")}</span>
           </button>
-          <Link
-            href="/admin/purchase-orders"
-            className={`${ADMIN_SECONDARY_ACTION_CLASS} max-lg:gap-1 max-lg:px-2 max-lg:py-1.5 max-lg:text-xs`}
-            title="ثبت فاکتور خرید"
-          >
-            <Icon name="shopping-bag" className="h-4 w-4 shrink-0" />
-            <span className="hidden lg:inline">ثبت فاکتور خرید</span>
-          </Link>
           <Link
             href="/admin/products/new"
             className={`${ADMIN_SECONDARY_ACTION_CLASS} max-lg:gap-1 max-lg:px-2 max-lg:py-1.5 max-lg:text-xs`}
