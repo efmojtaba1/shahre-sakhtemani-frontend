@@ -189,6 +189,8 @@ export type CreateAdminSupplierBody = {
   city_id?: number;
   postal_code?: string;
   address?: string;
+  /** کد اقتصادی همکار (برای فاکتور خرید و گزارش‌ها) */
+  economic_code?: string;
   documents?: { label: string; url: string }[];
 };
 
@@ -324,6 +326,7 @@ export type UpdateAdminSupplierBody = {
   city: string;
   postal_code?: string;
   address: string;
+  economic_code?: string;
   documents?: { label: string; url: string }[];
 };
 

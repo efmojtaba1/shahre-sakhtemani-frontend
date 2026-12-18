@@ -13,6 +13,8 @@ interface AdminSupplierEditPanelProps {
   title?: string;
   /** متن دلخواه دکمه ذخیره */
   submitLabel?: string;
+  /** آپلود مدارک نمایش داده نشود */
+  hideDocuments?: boolean;
 }
 
 /**
@@ -28,6 +30,7 @@ export function AdminSupplierEditPanel({
   onSaved,
   title,
   submitLabel,
+  hideDocuments = false,
 }: AdminSupplierEditPanelProps) {
   const { t } = useLocale();
   const { data: supplier, isLoading, isError, error, refetch } =
@@ -59,6 +62,7 @@ export function AdminSupplierEditPanel({
       editSupplier={supplier}
       title={title}
       submitLabel={submitLabel}
+      hideDocuments={hideDocuments}
       onBack={onBack}
       onCreated={onSaved}
     />

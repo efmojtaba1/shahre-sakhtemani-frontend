@@ -513,6 +513,7 @@ export function AdminPurchaseInvoicePanel({
           supplierId={partyId}
           title="ویرایش اطلاعات طرف حساب"
           submitLabel="ذخیره اطلاعات طرف حساب و ادامه ثبت فاکتور"
+          hideDocuments
           onBack={() => setPartyEditOpen(false)}
           onSaved={() => setPartyEditOpen(false)}
         />

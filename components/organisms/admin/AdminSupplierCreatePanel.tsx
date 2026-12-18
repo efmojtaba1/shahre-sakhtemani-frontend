@@ -115,6 +115,9 @@ export function AdminSupplierCreatePanel({
 
   const [fullName, setFullName] = useState(editSupplier?.full_name ?? "");
   const [nationalId, setNationalId] = useState(editSupplier?.national_id ?? "");
+  const [economicCodeValue, setEconomicCodeValue] = useState(
+    editSupplier?.economic_code ?? ""
+  );
   const [shopName, setShopName] = useState(editSupplier?.shop_name ?? "");
   const [cooperationRoleId, setCooperationRoleId] = useState<number | null>(
     editSupplier?.cooperation_role_id ?? null
@@ -282,6 +285,7 @@ export function AdminSupplierCreatePanel({
           city: location.cityName.trim(),
           postal_code: postalCode.trim() || undefined,
           address: streetAddress.trim(),
+          economic_code: economicCodeValue.trim() || undefined,
           documents: selectedDocuments.length > 0 ? selectedDocuments : undefined,
         };
         await update.mutateAsync({ id: editSupplier.id, body });
@@ -303,6 +307,7 @@ export function AdminSupplierCreatePanel({
           city_id: location.cityId ?? undefined,
           postal_code: postalCode.trim() || undefined,
           address: streetAddress.trim(),
+          economic_code: economicCodeValue.trim() || undefined,
           documents: selectedDocuments,
         };
         await create.mutateAsync(body);
@@ -388,8 +393,8 @@ export function AdminSupplierCreatePanel({
           )}
 
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
-            {/* ردیف اول: هر فیلد ۳fr — نام کامل، موبایل، کد ملی و در انتها تماس اضطراری */}
-            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[3fr_3fr_3fr_3fr]">
+            {/* ردیف اول: هر فیلد ۳fr — نام کامل، موبایل، کد ملی، کد اقتصادی و در انتها تماس اضطراری */}
+            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[3fr_3fr_3fr_3fr_3fr]">
               <Input
                 label={t("checkout.fullName")}
                 value={fullName}
@@ -432,6 +437,21 @@ export function AdminSupplierCreatePanel({
                 onChange={(e) =>
                   setNationalId(
                     digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 10)
+                  )
+                }
+              />
+              <Input
+                data-field="economic_code"
+                label="کد اقتصادی"
+                value={economicCodeValue}
+                dir="ltr"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                contentCenter={locale === "fa"}
+                inputClassName={locale === "fa" ? "text-center" : ""}
+                onChange={(e) =>
+                  setEconomicCodeValue(
+                    digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 14)
                   )
                 }
               />
