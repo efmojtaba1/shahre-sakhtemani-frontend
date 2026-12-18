@@ -362,12 +362,8 @@ export function useUpdateAdminSupplier() {
         queryKey: queryKeys.admin.supplier(String(vars.id)),
       });
     },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "ویرایش اطلاعات همکار انجام نشد."
-      );
-    },
+    // onError عمدا اینجا نیست: فرم AdminSupplierCreatePanel خودش خطای سرور را
+    // هندل می‌کند (تکراری‌ها توست اختصاصی، بقیه پیام داخل فرم)؛ توست اینجا
+    // باعث نمایش دو پیغام یکسان برای کد ملی/موبایل تکراری می‌شد.
   });
 }
