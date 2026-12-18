@@ -9,6 +9,10 @@ interface AdminSupplierEditPanelProps {
   supplierId: number;
   onBack: () => void;
   onSaved: () => void;
+  /** عنوان دلخواه فرم (مثلا در بازگشت به فاکتور خرید) */
+  title?: string;
+  /** متن دلخواه دکمه ذخیره */
+  submitLabel?: string;
 }
 
 /**
@@ -22,6 +26,8 @@ export function AdminSupplierEditPanel({
   supplierId,
   onBack,
   onSaved,
+  title,
+  submitLabel,
 }: AdminSupplierEditPanelProps) {
   const { t } = useLocale();
   const { data: supplier, isLoading, isError, error, refetch } =
@@ -51,6 +57,8 @@ export function AdminSupplierEditPanel({
   return (
     <AdminSupplierCreatePanel
       editSupplier={supplier}
+      title={title}
+      submitLabel={submitLabel}
       onBack={onBack}
       onCreated={onSaved}
     />

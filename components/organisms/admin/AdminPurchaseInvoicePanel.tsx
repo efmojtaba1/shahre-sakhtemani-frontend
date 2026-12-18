@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { Input } from "@/components/atoms/Input";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
@@ -11,6 +10,7 @@ import { AdminLocaleDateField } from "@/components/molecules/admin/AdminLocaleDa
 import { SelectMenu } from "@/components/molecules/SelectMenu";
 import { AdminProductCreatePanel } from "@/components/organisms/admin/AdminProductCreatePanel";
 import { AdminSupplierCreatePanel } from "@/components/organisms/admin/AdminSupplierCreatePanel";
+import { AdminSupplierEditPanel } from "@/components/organisms/admin/AdminSupplierEditPanel";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS } from "@/lib/admin-panel-layout";
@@ -160,6 +160,7 @@ export function AdminPurchaseInvoicePanel({
   const [partyId, setPartyId] = useState<number | null>(null);
   const [partyOpen, setPartyOpen] = useState(false);
   const [partyFormOpen, setPartyFormOpen] = useState(false);
+  const [partyEditOpen, setPartyEditOpen] = useState(false);
   const [productFormOpen, setProductFormOpen] = useState(false);
   const [dueDate, setDueDate] = useState("");
   const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -504,6 +505,21 @@ export function AdminPurchaseInvoicePanel({
     );
   }
 
+  // ── فرم ویرایش طرف حساب انتخاب‌شده (بازگشت به همین فرم فاکتور) ──
+  if (partyEditOpen && partyId !== null) {
+    return (
+      <div className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+        <AdminSupplierEditPanel
+          supplierId={partyId}
+          title="ویرایش اطلاعات طرف حساب"
+          submitLabel="ذخیره اطلاعات طرف حساب و ادامه ثبت فاکتور"
+          onBack={() => setPartyEditOpen(false)}
+          onSaved={() => setPartyEditOpen(false)}
+        />
+      </div>
+    );
+  }
+
   // ── فرم ثبت طرف حساب (همکار) با نقش پیش‌فرض تامین‌کننده ──
   if (partyFormOpen) {
     return (
@@ -592,7 +608,7 @@ export function AdminPurchaseInvoicePanel({
                       </button>
                     ))
                   ) : partyQuery ? (
-                    <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                    <p className="whitespace-nowrap px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
                       طرف حسابی با این نام پیدا نشد.
                     </p>
                   ) : null}
@@ -616,15 +632,26 @@ export function AdminPurchaseInvoicePanel({
               )}
             </div>
             {partyId !== null ? (
-              <Link
-                href={`/admin/suppliers/${partyId}`}
+              <button
+                type="button"
                 title="ویرایش اطلاعات طرف حساب"
                 aria-label="ویرایش اطلاعات طرف حساب"
-                className="flex h-12 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+                onClick={() => setPartyEditOpen(true)}
+                className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
               >
                 <Icon name="pencil-square" className="h-5 w-5 shrink-0" />
-              </Link>
-            ) : null}
+              </button>
+            ) : (
+              <button
+                type="button"
+                title="ثبت طرف حساب جدید"
+                aria-label="ثبت طرف حساب جدید"
+                onClick={() => setPartyFormOpen(true)}
+                className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+              >
+                <Icon name="user-plus" className="h-5 w-5 shrink-0" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -802,8 +829,8 @@ export function AdminPurchaseInvoicePanel({
             ref={paymentSummaryRef}
             className={`grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
               saleType === "credit"
-                ? "md:grid-cols-[1.2fr_5.7fr_1.7fr_3.4fr]"
-                : "md:grid-cols-[1.2fr_5.2fr_1.9fr_3.7fr]"
+                ? "md:grid-cols-[1.2fr_5.645fr_1.755fr_3.4fr]"
+                : "md:grid-cols-[1.2fr_5.27fr_1.63fr_3.7fr]"
             }`}
           >
             <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-e md:border-t-0 md:pe-1.5 md:pt-0">
@@ -892,7 +919,7 @@ export function AdminPurchaseInvoicePanel({
                 }
               />
             </div>
-            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:px-1.5 md:pt-0">
+            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-1.5 md:pe-0 md:pt-0">
               <span className="mb-1 block whitespace-nowrap text-center text-sm font-dana-medium text-zinc-700 dark:text-white">
                 بدهی قبلی
               </span>
@@ -905,7 +932,7 @@ export function AdminPurchaseInvoicePanel({
                 contentCenter
                 inputClassName="h-[34px] py-1.5 text-center text-lg max-lg:h-[42px] max-lg:text-lg"
                 value={
-                  partyId === null ? "" : balanceQuery.isLoading ? "…" : formatMoney(partyBalance)
+                  partyId === null ? "" : balanceQuery.isLoading ? "…" : formatMoneyNoUnit(partyBalance)
                 }
                 className={
                   partyId !== null && partyBalance > 0 ? "!text-amber-600 dark:!text-amber-400" : ""

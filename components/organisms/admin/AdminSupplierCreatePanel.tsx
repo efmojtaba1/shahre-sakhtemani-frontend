@@ -628,7 +628,7 @@ export function AdminSupplierCreatePanel({
               {(isEditing ? update.isPending : create.isPending) ? (
                 <AdminLoadingState variant="dots" className="min-h-6" />
               ) : isEditing ? (
-                t("common.save")
+                (submitLabel ?? t("common.save"))
               ) : (
                 (submitLabel ?? t("admin.addSupplier"))
               )}

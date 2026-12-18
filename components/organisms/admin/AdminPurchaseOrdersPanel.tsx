@@ -76,8 +76,11 @@ function MoneyInput({
  */
 export function AdminPurchaseOrdersPanel({
   initialProductId,
+  initialFormOpen = false,
 }: {
   initialProductId?: number;
+  /** فرم ثبت فاکتور مستقیما باز شود (آیتم سایدبار) */
+  initialFormOpen?: boolean;
 } = {}) {
   const { formatDateTime } = useLocale();
   const { formatMoney } = useCurrency();
@@ -87,7 +90,7 @@ export function AdminPurchaseOrdersPanel({
   const [error, setError] = useState("");
 
   // باز بودن فرم ثبت فاکتور
-  const [formOpen, setFormOpen] = useState(Boolean(initialProductId));
+  const [formOpen, setFormOpen] = useState(Boolean(initialProductId) || initialFormOpen);
   const [productFormFullBleed, setProductFormFullBleed] = useState(false);
 
   // مودال پرداخت بدهی فاکتور

@@ -33,7 +33,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/product-pending", label: "محصولات در انتظار تأیید", icon: "⏳" },
       { href: "/admin/flash-sales", label: "فروش‌های ویژه", icon: "⚡" },
       { href: "/admin/purchase-list", label: "لیست خرید محصولات", icon: "🛍" },
-      { href: "/admin/purchase-orders", label: "ثبت فاکتور خرید", icon: "🧾" },
+      { href: "/admin/purchase-orders?new=1", label: "ثبت فاکتور خرید", icon: "🧾" },
     ],
   },
   {
