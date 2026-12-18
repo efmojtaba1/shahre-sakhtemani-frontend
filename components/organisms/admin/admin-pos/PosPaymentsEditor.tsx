@@ -34,6 +34,8 @@ export interface PosPaymentsEditorProps {
   trailingColumns?: { header: ReactNode; cell: ReactNode; separator?: boolean }[];
   /** لیبل ستون مبلغ (پیش‌فرض: مبلغ پرداختی) */
   amountLabel?: string;
+  /** واحد پول کنار لیبل مبلغ نمایش داده نشود */
+  hideAmountUnit?: boolean;
   /** آیکون تنظیمات کارتخوان نمایش داده نشود (فاکتور خرید: کارت روی دستگاه تامین‌کننده) */
   hideTerminalSettings?: boolean;
   isEditing: boolean;
@@ -77,6 +79,7 @@ export function PosPaymentsEditor({
   extraColumns,
   trailingColumns,
   amountLabel,
+  hideAmountUnit = false,
   hideTerminalSettings = false,
 }: PosPaymentsEditorProps) {
   const effectiveShowReference = showPaymentReference && !hideReference;
@@ -90,7 +93,7 @@ export function PosPaymentsEditor({
   const GRID_CLASSES: Record<string, string> = {
     "0-0-0": "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]",
     "0-1-0":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[9.5rem_8rem_minmax(0,1fr)_34px]",
     "0-2-0":
       "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
     "0-0-1":
@@ -126,7 +129,8 @@ export function PosPaymentsEditor({
           روش پرداخت
         </span>
         <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-          {amountLabel ?? t("admin.posPaymentAmount")} ({unitLabel})
+          {amountLabel ?? t("admin.posPaymentAmount")}
+          {hideAmountUnit ? null : ` (${unitLabel})`}
         </span>
         {isEditing && hasCardToCardPayment && (
           <span className="whitespace-nowrap text-sm font-dana-medium text-zinc-700 dark:text-white">
