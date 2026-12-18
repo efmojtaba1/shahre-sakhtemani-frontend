@@ -895,6 +895,43 @@ function AdminUserCreatePanelForm({
               {!isPartnerRole && emailField}
             </div>
 
+            {/* اطلاعات بانکی: نام بانک ۳fr (لیست بازشوندهٔ قابل جستجو و تایپ آزاد)،
+                نام صاحب حساب ۳fr، شماره کارت ۴fr، شماره شبا ۴fr */}
+            <div className={USER_CREATE_ROW_BANK_CLASS}>
+              <SearchableSelect
+                label="نام بانک"
+                placeholder="انتخاب یا تایپ نام بانک"
+                searchPlaceholder="جستجوی بانک…"
+                options={BANK_OPTIONS}
+                value={bankName}
+                selectedId={bankName || null}
+                allowCustom
+                onChange={(name) => setBankName(name)}
+              />
+              <Input
+                label="نام صاحب حساب"
+                value={bankAccountName}
+                onChange={(e) => setBankAccountName(e.target.value)}
+              />
+              <Input
+                label="شماره کارت"
+                dir="ltr"
+                inputMode="numeric"
+                value={ensureDigitsForLocale(formatCardNumber(bankCard), locale)}
+                onChange={(e) =>
+                  setBankCard(digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 16))
+                }
+              />
+              <Input
+                label="شماره شبا"
+                dir="ltr"
+                value={`IR - ${ensureDigitsForLocale(bankIban, locale)}`}
+                onChange={(e) =>
+                  setBankIban(digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 24))
+                }
+              />
+            </div>
+
             {/* نقش‌های همکاری (فروشنده/تامین‌کننده) — ردیف دوم:
                 نام فروشگاه ۶ · ایمیل ۳ · شماره تماس اضطراری ۳.
                 رمز عبور عمداً در این فرم نیست: هویت ورود موبایل + OTP است و
@@ -948,43 +985,6 @@ function AdminUserCreatePanelForm({
                 )
               }
             />
-
-            {/* اطلاعات بانکی: نام بانک ۳fr (لیست بازشوندهٔ قابل جستجو و تایپ آزاد)،
-                نام صاحب حساب ۳fr، شماره کارت ۴fr، شماره شبا ۴fr */}
-            <div className={USER_CREATE_ROW_BANK_CLASS}>
-              <SearchableSelect
-                label="نام بانک"
-                placeholder="انتخاب یا تایپ نام بانک"
-                searchPlaceholder="جستجوی بانک…"
-                options={BANK_OPTIONS}
-                value={bankName}
-                selectedId={bankName || null}
-                allowCustom
-                onChange={(name) => setBankName(name)}
-              />
-              <Input
-                label="نام صاحب حساب"
-                value={bankAccountName}
-                onChange={(e) => setBankAccountName(e.target.value)}
-              />
-              <Input
-                label="شماره کارت"
-                dir="ltr"
-                inputMode="numeric"
-                value={ensureDigitsForLocale(formatCardNumber(bankCard), locale)}
-                onChange={(e) =>
-                  setBankCard(digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 16))
-                }
-              />
-              <Input
-                label="شماره شبا"
-                dir="ltr"
-                value={`IR - ${ensureDigitsForLocale(bankIban, locale)}`}
-                onChange={(e) =>
-                  setBankIban(digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 24))
-                }
-              />
-            </div>
 
             {/* آدرس ارتفاع ثابت دارد؛ wrapper هم shrink-0 است تا فضای باقی‌ماندهٔ
                 پنل را نبلعد و دکمه‌های مدارک و ثبت در همهٔ نقش‌ها کامل دیده شوند */}

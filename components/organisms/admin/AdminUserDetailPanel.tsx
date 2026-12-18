@@ -305,6 +305,58 @@ export function AdminUserDetailPanel({
             />
           </div>
 
+          {/* اطلاعات بانکی — هم‌چیدمان با ردیف بانک فرم طرف حساب/همکار */}
+          <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]">
+            <Input
+              label="نام بانک"
+              value={displayValue(user.bank_details?.bank_name ?? undefined)}
+              readOnly
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+            <Input
+              label="نام صاحب حساب"
+              value={displayValue(user.bank_details?.bank_account_name ?? undefined)}
+              readOnly
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+            <Input
+              label="شماره کارت"
+              value={
+                user.bank_details?.card_number
+                  ? ensureDigitsForLocale(
+                      formatCardNumber((user.bank_details?.card_number ?? "").replace(/\D/g, "")),
+                      locale
+                    )
+                  : "—"
+              }
+              readOnly
+              dir="ltr"
+              fillHeight
+              contentCenter={locale === "fa"}
+              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+              inputClassName={locale === "fa" ? "text-center" : ""}
+            />
+            <Input
+              label="شماره شبا"
+              value={
+                user.bank_details?.iban
+                  ? `IR - ${ensureDigitsForLocale(
+                      (user.bank_details?.iban ?? "").toUpperCase().replace(/^IR/, "").replace(/\D/g, ""),
+                      locale
+                    )}`
+                  : "—"
+              }
+              readOnly
+              dir="ltr"
+              fillHeight
+              contentCenter={locale === "fa"}
+              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+              inputClassName={locale === "fa" ? "text-center" : ""}
+            />
+          </div>
+
           {/* نقش / ایمیل / کیف پول — سه‌ستونه، همان چیدمان مدیر ارشد */}
           <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
             <Input
@@ -371,58 +423,6 @@ export function AdminUserDetailPanel({
             <Input
               label={t("admin.postalCode")}
               value={displayedPostalCode}
-              readOnly
-              dir="ltr"
-              fillHeight
-              contentCenter={locale === "fa"}
-              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
-              inputClassName={locale === "fa" ? "text-center" : ""}
-            />
-          </div>
-
-          {/* اطلاعات بانکی — هم‌چیدمان با ردیف بانک فرم طرف حساب/همکار */}
-          <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]">
-            <Input
-              label="نام بانک"
-              value={displayValue(user.bank_details?.bank_name ?? undefined)}
-              readOnly
-              fillHeight
-              className={READONLY_FIELD_CLASS}
-            />
-            <Input
-              label="نام صاحب حساب"
-              value={displayValue(user.bank_details?.bank_account_name ?? undefined)}
-              readOnly
-              fillHeight
-              className={READONLY_FIELD_CLASS}
-            />
-            <Input
-              label="شماره کارت"
-              value={
-                user.bank_details?.card_number
-                  ? ensureDigitsForLocale(
-                      formatCardNumber((user.bank_details?.card_number ?? "").replace(/\D/g, "")),
-                      locale
-                    )
-                  : "—"
-              }
-              readOnly
-              dir="ltr"
-              fillHeight
-              contentCenter={locale === "fa"}
-              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
-              inputClassName={locale === "fa" ? "text-center" : ""}
-            />
-            <Input
-              label="شماره شبا"
-              value={
-                user.bank_details?.iban
-                  ? `IR - ${ensureDigitsForLocale(
-                      (user.bank_details?.iban ?? "").toUpperCase().replace(/^IR/, "").replace(/\D/g, ""),
-                      locale
-                    )}`
-                  : "—"
-              }
               readOnly
               dir="ltr"
               fillHeight
