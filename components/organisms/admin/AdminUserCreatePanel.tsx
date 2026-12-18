@@ -22,6 +22,7 @@ import {
 import { adminUserRoleLabel } from "@/lib/admin-user-display";
 import { adminUserDocumentSlots } from "@/lib/admin-user-document-slots";
 import { digitsOnly } from "@/lib/digits-only";
+import { IRAN_BANK_NAMES } from "@/lib/iran-banks";
 import { isValidIranNationalCode } from "@/lib/auth/validation";
 import { focusFirstEmptyFormField } from "@/lib/form-field-focus";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
@@ -183,6 +184,18 @@ const USER_CREATE_ROW_PARTNER_CLASS =
 const USER_CREATE_DOC_BUTTONS_CLASS = "grid shrink-0 items-stretch gap-2";
 const addressFieldClass = ADMIN_USER_CREATE_USER_ADDRESS_CLASS;
 
+/** ردیف اطلاعات بانکی — هم‌چیدمان با ردیف بانک فرم طرف حساب/همکار */
+const USER_CREATE_ROW_BANK_CLASS =
+  "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]";
+
+/** گزینه‌های لیست بانک — شناسه و نام یکسان */
+const BANK_OPTIONS = IRAN_BANK_NAMES.map((name) => ({ id: name, name }));
+
+/** شماره کارت ۱۶ رقمی: ۴ رقم ۴ رقم با « - » */
+function formatCardNumber(digits: string): string {
+  return digits.replace(/(\d{4})(?=\d)/g, "$1 - ");
+}
+
 export function AdminUserCreatePanel({
   ...props
 }: AdminUserCreatePanelProps) {
@@ -250,6 +263,21 @@ function AdminUserCreatePanelForm({
   }));
   const [postalCode, setPostalCode] = useState(editUser?.postal_code ?? draft?.postalCode ?? "");
   const [streetAddress, setStreetAddress] = useState(editUser?.street_address ?? draft?.streetAddress ?? "");
+  // اطلاعات بانکی — در ویرایش از رکورد کاربر پیش‌پر می‌شود (شبا بدون IR در state)
+  const [bankName, setBankName] = useState(editUser?.bank_details?.bank_name ?? "");
+  const [bankAccountName, setBankAccountName] = useState(
+    editUser?.bank_details?.bank_account_name ?? ""
+  );
+  const [bankCard, setBankCard] = useState(
+    (editUser?.bank_details?.card_number ?? "").replace(/\D/g, "").slice(0, 16)
+  );
+  const [bankIban, setBankIban] = useState(
+    (editUser?.bank_details?.iban ?? "")
+      .toUpperCase()
+      .replace(/^IR/, "")
+      .replace(/\D/g, "")
+      .slice(0, 24)
+  );
   const [fieldErrors, setFieldErrors] = useState<UserCreateFieldErrors>({});
 
   // نقش‌های سیستمی — همه به‌جز مدیر ارشد (کاربر عادی نقش پیش‌فرض است)
@@ -615,6 +643,17 @@ function AdminUserCreatePanelForm({
       // نقش را «کاربر عادی» تحمیل میکند (دو لایهٔ دفاعی).
       ...(lockRole ? {} : { role }),
       shop_name: isPartnerRole ? shopName.trim() : undefined,
+      // اطلاعات بانکی — در ویرایش خالی یعنی پاک شود
+      bank_name: isEditing ? bankName.trim() || null : bankName.trim() || undefined,
+      bank_account_name: isEditing
+        ? bankAccountName.trim() || null
+        : bankAccountName.trim() || undefined,
+      bank_card_number: isEditing ? bankCard.trim() || null : bankCard.trim() || undefined,
+      bank_iban: bankIban.trim()
+        ? `IR${bankIban.trim()}`
+        : isEditing
+          ? null
+          : undefined,
     };
 
     try {
@@ -907,6 +946,43 @@ function AdminUserCreatePanelForm({
                 )
               }
             />
+
+            {/* اطلاعات بانکی: نام بانک ۳fr (لیست بازشوندهٔ قابل جستجو و تایپ آزاد)،
+                نام صاحب حساب ۳fr، شماره کارت ۴fr، شماره شبا ۴fr */}
+            <div className={USER_CREATE_ROW_BANK_CLASS}>
+              <SearchableSelect
+                label="نام بانک"
+                placeholder="انتخاب یا تایپ نام بانک"
+                searchPlaceholder="جستجوی بانک…"
+                options={BANK_OPTIONS}
+                value={bankName}
+                selectedId={bankName || null}
+                allowCustom
+                onChange={(name) => setBankName(name)}
+              />
+              <Input
+                label="نام صاحب حساب"
+                value={bankAccountName}
+                onChange={(e) => setBankAccountName(e.target.value)}
+              />
+              <Input
+                label="شماره کارت"
+                dir="ltr"
+                inputMode="numeric"
+                value={ensureDigitsForLocale(formatCardNumber(bankCard), locale)}
+                onChange={(e) =>
+                  setBankCard(digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 16))
+                }
+              />
+              <Input
+                label="شماره شبا"
+                dir="ltr"
+                value={`IR - ${ensureDigitsForLocale(bankIban, locale)}`}
+                onChange={(e) =>
+                  setBankIban(digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 24))
+                }
+              />
+            </div>
 
             {/* آدرس ارتفاع ثابت دارد؛ wrapper هم shrink-0 است تا فضای باقی‌ماندهٔ
                 پنل را نبلعد و دکمه‌های مدارک و ثبت در همهٔ نقش‌ها کامل دیده شوند */}

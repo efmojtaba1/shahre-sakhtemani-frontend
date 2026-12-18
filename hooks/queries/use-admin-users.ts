@@ -26,6 +26,11 @@ export type CreateAdminUserBody = {
   postal_code?: string | null;
   street_address?: string | null;
   shop_name?: string;
+  /** اطلاعات بانکی (اختیاری) */
+  bank_name?: string | null;
+  bank_account_name?: string | null;
+  bank_card_number?: string | null;
+  bank_iban?: string | null;
 };
 
 /** مدرک آپلودشدهٔ کاربر — بک‌اند فقط شناسه/نوع/برچسب می‌فرستد، نه آدرس فایل */
@@ -49,6 +54,13 @@ export type AdminUserProfile = CreatedAdminUser & {
   created_at_jalali?: string | null;
   /** مدارک آپلودشده — برای دکمه‌های «مشاهده مدرک» در فرم مشاهده کاربر */
   documents?: AdminUserDocument[];
+  /** اطلاعات بانکی (UserResource.bank_details) */
+  bank_details?: {
+    bank_name?: string | null;
+    bank_account_name?: string | null;
+    card_number?: string | null;
+    iban?: string | null;
+  };
 };
 
 type AdminUserApiResponse = Omit<Partial<MockAdminUser>, "email"> & {
@@ -62,6 +74,13 @@ type AdminUserApiResponse = Omit<Partial<MockAdminUser>, "email"> & {
   secondary_phone?: string | null;
   /** نام فروشگاه — فقط برای نقش‌های همکاری (از supplier_translations) */
   shop_name?: string | null;
+  /** اطلاعات بانکی کاربر */
+  bank_details?: {
+    bank_name?: string | null;
+    bank_account_name?: string | null;
+    card_number?: string | null;
+    iban?: string | null;
+  };
   /** تاریخ عضویت شمسی آماده — بک‌اند created_at خام را در UserResource نمی‌فرستد */
   created_at_jalali?: string | null;
   documents?: AdminUserDocument[];
@@ -96,6 +115,7 @@ function normalizeAdminUserProfile(user: AdminUserApiResponse): AdminUserProfile
     shop_name: user.shop_name ?? "",
     created_at_jalali: user.created_at_jalali ?? null,
     documents: Array.isArray(user.documents) ? user.documents : [],
+    bank_details: user.bank_details ?? undefined,
   };
 }
 
