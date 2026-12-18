@@ -20,6 +20,10 @@ export interface PaymentRow {
   method: PosPaymentMethod;
   amount: number;
   reference: string;
+  /** نوع خرید همین ردیف (فاکتور خرید): ممکن است یک فاکتور بخشی نقدی و بخشی اعتباری باشد */
+  saleType?: "cash" | "credit";
+  /** تاریخ سررسید همین ردیف برای پرداخت‌های اعتباری */
+  dueDate?: string;
 }
 
 /** ردیف لیست «فاکتورهای امروز» — فاکتور حضوری یا پیش‌فاکتور (تشخیص با kind) */

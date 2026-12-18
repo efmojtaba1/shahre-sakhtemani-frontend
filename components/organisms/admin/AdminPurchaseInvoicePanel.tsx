@@ -186,6 +186,11 @@ export function AdminPurchaseInvoicePanel({
 
   // بدهی قبلی طرف حساب در بخش جمع‌بندی
   const balanceQuery = useSupplierPurchaseBalance(partyId ? String(partyId) : "");
+  // نوع خرید هر ردیف (ردیف اول از منوی اصلی نوع خرید تبعیت می‌کند)
+  const rowSaleType = (row: PaymentRow, idx: number): SaleType =>
+    idx === 0 ? saleType : (row.saleType ?? saleType);
+  // ستون تاریخ سررسید فقط وقتی ردیفی اعتباری باشد
+  const showDueDate = paymentRows.some((row, idx) => rowSaleType(row, idx) === "credit");
   const partyBalance = balanceQuery.data?.balance ?? 0;
 
   const setAmountDraft = (key: string, value: string | undefined) =>
@@ -198,7 +203,13 @@ export function AdminPurchaseInvoicePanel({
   const addPaymentRow = () =>
     setPaymentRows((rows) => [
       ...rows,
-      { method: PURCHASE_METHODS[saleType][0].value, amount: 0, reference: "" },
+      {
+        // ردیف‌های اضافه در فاکتور اعتباری پیش‌فرض «چک» هستند
+        method: saleType === "credit" ? "cheque" : PURCHASE_METHODS.cash[0].value,
+        amount: 0,
+        reference: "",
+        saleType,
+      },
     ]);
   const updatePaymentRow = (idx: number, patch: Partial<PaymentRow>) =>
     setPaymentRows((rows) => rows.map((row, i) => (i === idx ? { ...row, ...patch } : row)));
@@ -210,8 +221,21 @@ export function AdminPurchaseInvoicePanel({
     setSaleType(next);
     const allowed = PURCHASE_METHODS[next].map((m) => m.value);
     setPaymentRows((rows) =>
-      rows.map((row) => (allowed.includes(row.method) ? row : { ...row, method: allowed[0] }))
+      rows.map((row, idx) =>
+        idx !== 0 || allowed.includes(row.method) ? row : { ...row, method: allowed[0] }
+      )
     );
+  };
+
+  // تغییر نوع خرید یک ردیف: روش نامعتبر همان ردیف با پیش‌فرض جدید عوض می‌شود (اعتباری = چک)
+  const changeRowSaleType = (idx: number, next: SaleType) => {
+    const allowed = PURCHASE_METHODS[next].map((m) => m.value);
+    updatePaymentRow(idx, {
+      saleType: next,
+      ...(allowed.includes(paymentRows[idx]?.method ?? "")
+        ? {}
+        : { method: next === "credit" ? "cheque" : allowed[0] }),
+    });
   };
 
   // جستجوی طرف حساب در فهرست تامین‌کنندگان
@@ -416,6 +440,14 @@ export function AdminPurchaseInvoicePanel({
       return;
     }
     const discount = cart.reduce((sum, i) => sum + rowDiscount(i), 0);
+    const invoiceType: SaleType = paymentRows.some((row, idx) => rowSaleType(row, idx) === "credit")
+      ? "credit"
+      : "cash";
+    const creditDueDates = paymentRows
+      .map((row, idx) => (rowSaleType(row, idx) === "credit" ? (idx === 0 ? dueDate : row.dueDate) : ""))
+      .filter((d): d is string => Boolean(d))
+      .sort();
+    const earliestDueDate = creditDueDates[0];
     const settled = paymentRows.filter((row) => SETTLED_METHODS.has(row.method));
     const paidAmount = settled.reduce((sum, row) => sum + (row.amount || 0), 0);
     const firstMethod = settled[0]?.method;
@@ -423,7 +455,7 @@ export function AdminPurchaseInvoicePanel({
       {
         supplier_id: partyId,
         receive_now: true,
-        payment_type: saleType,
+        payment_type: invoiceType,
         ...(paidAmount > 0 && firstMethod
           ? {
               payment_method: firstMethod === "pos" ? "pos" : firstMethod === "card_to_card" ? "card_to_card" : "cash",
@@ -433,8 +465,8 @@ export function AdminPurchaseInvoicePanel({
         discount_amount: discount,
         ...(invoiceNumber.trim() ? { invoice_number: invoiceNumber.trim() } : {}),
         // تاریخ فاکتور: نقدی = تاریخ پرداخت، اعتباری = امروز (فیلد جداگانه‌ای در فرم نیست)
-        invoice_date: saleType === "cash" ? paymentDate : todayTehran,
-        ...(saleType === "credit" && dueDate ? { due_at: dueDate } : {}),
+        invoice_date: invoiceType === "cash" ? paymentDate : todayTehran,
+        ...(invoiceType === "credit" && earliestDueDate ? { due_at: earliestDueDate } : {}),
         items: cart.map((i) => ({
           product_variation_id: i.variationId,
           quantity: i.qty,
@@ -828,28 +860,8 @@ export function AdminPurchaseInvoicePanel({
           {/* روش پرداخت + جمع‌بندی — همان چیدمان POS با تقسیم مساوی */}
           <div
             ref={paymentSummaryRef}
-            className={`grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
-              saleType === "credit"
-                ? "md:grid-cols-[1.2fr_5.645fr_1.755fr_3.4fr]"
-                : "md:grid-cols-[1.2fr_5.27fr_1.63fr_3.7fr]"
-            }`}
+            className="grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:grid-cols-[5fr_1.55fr_3.5fr] md:gap-1.5"
           >
-            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-e md:border-t-0 md:pe-1.5 md:pt-0">
-              <span className="mb-1 block whitespace-nowrap text-center text-sm font-dana-medium text-zinc-700 dark:text-white">
-                نوع خرید
-              </span>
-              <SelectMenu
-                id="purchase-sale-type"
-                value={saleType}
-                options={[
-                  { value: "cash", label: "نقدی" },
-                  { value: "credit", label: "اعتباری" },
-                ]}
-                onChange={(value) => changeSaleType(value as SaleType)}
-                ariaLabel="نوع خرید"
-                className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white max-lg:h-[42px]"
-              />
-            </div>
             <div className="min-w-0">
               <PosPaymentsEditor
                 amountDrafts={amountDrafts}
@@ -861,6 +873,26 @@ export function AdminPurchaseInvoicePanel({
                 isMobileViewport={isMobileViewport}
                 locale={locale}
                 methods={PURCHASE_METHODS[saleType]}
+                methodsForRow={(row) => PURCHASE_METHODS[row.saleType ?? saleType]}
+                saleTypeColumn={{
+                  header: "نوع خرید",
+                  cell: (row, idx) => (
+                    <SelectMenu
+                      value={rowSaleType(row, idx)}
+                      options={[
+                        { value: "cash", label: "نقدی" },
+                        { value: "credit", label: "اعتباری" },
+                      ]}
+                      onChange={(value) =>
+                        idx === 0
+                          ? changeSaleType(value as SaleType)
+                          : changeRowSaleType(idx, value as SaleType)
+                      }
+                      ariaLabel="نوع خرید"
+                      className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-2 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-800 dark:text-white max-lg:h-[42px]"
+                    />
+                  ),
+                }}
                 paymentMethodDropdownIndex={paymentMethodDropdownIndex}
                 paymentRows={paymentRows}
                 removePaymentRow={removePaymentRow}
@@ -876,48 +908,48 @@ export function AdminPurchaseInvoicePanel({
                 hideTerminalSettings
                 hideAmountUnit
                 amountLabel={saleType === "credit" ? "مبلغ" : undefined}
-                extraColumns={
-                  saleType === "credit"
-                    ? paymentRows.some((row) => row.method === "credit" || row.method === "cheque")
-                      ? [
-                          {
-                            header: "تاریخ سررسید",
-                            cell: (
-                            <div className="-mt-[4px] [&_button]:mt-0!">
-                              <AdminLocaleDateField
-                                label=""
-                                value={dueDate}
-                                onChange={setDueDate}
-                                minDate={new Date().toISOString().slice(0, 10)}
-                                compact
-                                contentCenter
-                                trailingIcon="calendar"
-                                sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
-                              />
-                            </div>
-                            ),
-                          },
-                        ]
-                      : []
-                    : [
-                        {
-                          header: "تاریخ پرداخت",
-                          cell: (
-                            <div className="-mt-[4px] [&_button]:mt-0!">
-                              <AdminLocaleDateField
-                                label=""
-                                value={paymentDate}
-                                onChange={setPaymentDate}
-                                compact
-                                contentCenter
-                                trailingIcon="calendar"
-                                sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
-                              />
-                            </div>
-                          ),
-                        },
-                      ]
-                }
+                extraColumns={[
+                  {
+                    // ستون سررسید همیشه رزرو است تا عرض فیلدها بین نقدی و اعتباری تغییر نکند
+                    header: showDueDate ? "تاریخ سررسید" : "",
+                    cell: null,
+                    perRow: (row, idx) =>
+                      rowSaleType(row, idx) === "credit" ? (
+                        <div className="-mt-[4px] [&_button]:mt-0!">
+                          <AdminLocaleDateField
+                            label=""
+                            value={idx === 0 ? dueDate : (row.dueDate ?? "")}
+                            onChange={(value) =>
+                              idx === 0 ? setDueDate(value) : updatePaymentRow(idx, { dueDate: value })
+                            }
+                            minDate={new Date().toISOString().slice(0, 10)}
+                            compact
+                            contentCenter
+                            trailingIcon="calendar"
+                            sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
+                          />
+                        </div>
+                      ) : (
+                        <span />
+                      ),
+                  },
+                  {
+                    header: "تاریخ پرداخت",
+                    cell: (
+                      <div className="-mt-[4px] [&_button]:mt-0!">
+                        <AdminLocaleDateField
+                          label=""
+                          value={paymentDate}
+                          onChange={setPaymentDate}
+                          compact
+                          contentCenter
+                          trailingIcon="calendar"
+                          sizeClassName="min-h-[34px] rounded-xl px-2 text-sm pe-7 max-lg:min-h-[42px]"
+                        />
+                      </div>
+                    ),
+                  },
+                ]}
               />
             </div>
             <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-1.5 md:pe-0 md:pt-0">

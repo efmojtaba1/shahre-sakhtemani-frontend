@@ -29,9 +29,19 @@ export interface PosPaymentsEditorProps {
    * ستون‌های اضافی کنار هر ردیف پرداخت (مثل «بدهی قبلی» و «تاریخ سررسید» فاکتور خرید):
    * سربرگ در ردیف عنوان‌ها و سلول فقط در ردیف اول رندر می‌شود.
    */
-  extraColumns?: { header: ReactNode; cell: ReactNode; separator?: boolean }[];
+  extraColumns?: {
+    header: ReactNode;
+    cell: ReactNode;
+    separator?: boolean;
+    /** محتوای هر ردیف (مثلاً تاریخ سررسید مخصوص همان ردیف)؛ در صورت نبود، سلول فقط در ردیف اول رندر می‌شود */
+    perRow?: (row: PaymentRow, idx: number) => ReactNode;
+  }[];
   /** ستون‌های بعد از دکمهٔ افزودن/حذف ردیف (مثل «بدهی قبلی» بعد از جداکننده) */
   trailingColumns?: { header: ReactNode; cell: ReactNode; separator?: boolean }[];
+  /** ستون «نوع خرید» به‌عنوان اولین ستون هر ردیف (فاکتور خرید: نقدی/اعتباری هر ردیف) */
+  saleTypeColumn?: { header: ReactNode; cell: (row: PaymentRow, idx: number) => ReactNode };
+  /** روش‌های پرداخت هر ردیف بر اساس نوع خرید همان ردیف */
+  methodsForRow?: (row: PaymentRow) => { value: PosPaymentMethod; labelKey: string }[];
   /** لیبل ستون مبلغ (پیش‌فرض: مبلغ پرداختی) */
   amountLabel?: string;
   /** واحد پول کنار لیبل مبلغ نمایش داده نشود */
@@ -81,6 +91,8 @@ export function PosPaymentsEditor({
   amountLabel,
   hideAmountUnit = false,
   hideTerminalSettings = false,
+  saleTypeColumn,
+  methodsForRow,
 }: PosPaymentsEditorProps) {
   const effectiveShowReference = showPaymentReference && !hideReference;
   // ستون‌های اضافی (مثلا بدهی قبلی و سررسید) با عرض ثابت ۸rem به گرید هر ردیف اضافه می‌شوند.
@@ -114,8 +126,20 @@ export function PosPaymentsEditor({
     "1-2-1":
       "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px_minmax(0,1fr)]",
   };
+  // همان گریدها با یک ستون اضافه برای «نوع خرید» در ابتدای هر ردیف (کلاس ثابت = CSS واقعی Tailwind)
+  const LEADING_GRID_CLASSES: Record<string, string> = {
+    "0-0-0":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[5.5rem_8rem_8rem_34px]",
+    "0-1-0":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
+    "0-2-0":
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[5.5rem_1.3fr_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
+  };
+  const gridKey = `${effectiveShowReference ? 1 : 0}-${extraCount}-${trailingCount}`;
+  const leadingGridClass = saleTypeColumn ? LEADING_GRID_CLASSES[gridKey] : undefined;
   const rowGridClass =
-    GRID_CLASSES[`${effectiveShowReference ? 1 : 0}-${extraCount}-${trailingCount}`] ?? GRID_CLASSES["0-0-0"];
+    (leadingGridClass ?? GRID_CLASSES[gridKey]) ?? GRID_CLASSES["0-0-0"];
+  const methodsFor = (row: PaymentRow) => (methodsForRow ? methodsForRow(row) : methods);
     return (
     <div className="min-w-0 md:pe-4">
       <div
@@ -125,6 +149,11 @@ export function PosPaymentsEditor({
               : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_34px] md:grid-cols-[8rem_8rem_minmax(0,1fr)_34px]"
             : rowGridClass}`}
       >
+        {leadingGridClass && (
+          <span className="text-sm font-dana-medium text-zinc-700 dark:text-white max-md:col-span-full">
+            {saleTypeColumn?.header}
+          </span>
+        )}
         <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
           روش پرداخت
         </span>
@@ -186,6 +215,9 @@ export function PosPaymentsEditor({
                 ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]"
                 : rowGridClass}`}
           >
+            {leadingGridClass && (
+              <div className="min-w-0 max-md:col-span-full">{saleTypeColumn?.cell(row, idx)}</div>
+            )}
             <div className="min-w-0">
               {isEditing ? (
                 <div className="relative">
@@ -201,7 +233,7 @@ export function PosPaymentsEditor({
                     }
                     className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-xl border border-gray-200 bg-white px-3 text-start text-sm text-zinc-700 max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
                   >
-                    <span className="truncate">{t(methods.find((method) => method.value === row.method)?.labelKey ?? methods[0].labelKey)}</span>
+                    <span className="truncate">{t(methodsFor(row).find((method) => method.value === row.method)?.labelKey ?? methodsFor(row)[0].labelKey)}</span>
                     <Icon
                       name="chevron-down"
                       className={`ms-1 h-4 w-4 shrink-0 transition-transform ${paymentMethodDropdownIndex === idx ? "rotate-180" : ""}`}
@@ -212,7 +244,7 @@ export function PosPaymentsEditor({
                       role="listbox"
                       className={`absolute inset-x-0 top-full z-[70] mt-1 max-h-56 ${DROPDOWN_MENU_BASE_CLASS} lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0`}
                     >
-                      {methods.map((method) => (
+                      {methodsFor(row).map((method) => (
                         <button
                           key={method.value}
                           type="button"
@@ -250,7 +282,7 @@ export function PosPaymentsEditor({
                   // بخش جمع بندی پایین فرم است؛ لیست رو به بالا باز شود تا از کادر پایین نزند
                   placement="top"
                   className="h-[34px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 max-lg:h-[42px] max-lg:text-lg dark:border-white/10 dark:bg-zinc-800 dark:text-white"
-                  options={methods.map((m) => ({
+                  options={methodsFor(row).map((m) => ({
                     value: m.value,
                     label: t(m.labelKey),
                   }))}
@@ -374,7 +406,7 @@ export function PosPaymentsEditor({
                 key={i}
                 className={`min-w-0 ${column.separator ? "md:border-s md:border-gray-100 md:ps-2 dark:md:border-white/10" : ""}`}
               >
-                {idx === 0 ? column.cell : null}
+                {column.perRow ? column.perRow(row, idx) : idx === 0 ? column.cell : null}
               </div>
             ))}
             {idx === 0 ? (
