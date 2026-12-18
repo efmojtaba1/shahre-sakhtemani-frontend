@@ -9,8 +9,9 @@ import type { PosProformaRow } from "@/hooks/queries/use-pos";
  * روش‌های پرداخت قابل انتخاب در صندوق فروش
  */
 export const PAYMENT_METHODS: { value: PosPaymentMethod; labelKey: string }[] = [
-  { value: "cash", labelKey: "admin.posMethodCash" },
+  // کارتخوان اولین گزینه است (پیش‌فرض انتخاب‌شده در فرم فروش حضوری)
   { value: "pos", labelKey: "admin.posMethodPos" },
+  { value: "cash", labelKey: "admin.posMethodCash" },
   { value: "card_to_card", labelKey: "admin.posMethodCardToCard" },
   { value: "wallet", labelKey: "admin.posMethodWallet" },
 ];

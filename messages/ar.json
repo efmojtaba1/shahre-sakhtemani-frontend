@@ -1325,7 +1325,7 @@
     "posInvoiceType": "نوع الفاتورة",
     "posRegularInvoice": "عادية",
     "posPayments": "روش‌های پرداخت",
-    "posMethodCash": "نقدی",
+    "posMethodCash": "پول نقد",
     "posMethodPos": "کارتخوان",
     "posMethodCardToCard": "کارت به کارت",
     "posMethodWallet": "کیف پول",

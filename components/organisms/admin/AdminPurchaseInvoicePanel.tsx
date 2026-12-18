@@ -54,8 +54,9 @@ const PANEL_FILL_CLASS = "flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2";
 /** روش‌های پرداخت فاکتور خرید به تفکیک نقدی/اعتباری */
 const PURCHASE_METHODS: Record<SaleType, { value: PosPaymentMethod; labelKey: string }[]> = {
   cash: [
-    { value: "cash", labelKey: "admin.posMethodCash" },
+    // کارتخوان پیش‌فرض است (اول لیست) — ردیف تازه و بازگشتِ روش نامعتبر هم از آن می‌آید
     { value: "pos", labelKey: "admin.posMethodPos" },
+    { value: "cash", labelKey: "admin.posMethodCash" },
     { value: "card_to_card", labelKey: "admin.posMethodCardToCard" },
   ],
   credit: [
@@ -169,7 +170,7 @@ export function AdminPurchaseInvoicePanel({
 
   // ── پرداخت‌ها: همان ویرایشگر POS ──
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
-    { method: "cash", amount: 0, reference: "" },
+    { method: "pos", amount: 0, reference: "" },
   ]);
   const [paymentMethodDropdownIndex, setPaymentMethodDropdownIndex] = useState<number | null>(null);
   const [editReason, setEditReason] = useState("");
@@ -396,7 +397,7 @@ export function AdminPurchaseInvoicePanel({
     setPartyId(null);
     setSaleType("cash");
     setDueDate("");
-    setPaymentRows([{ method: "cash", amount: 0, reference: "" }]);
+    setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
   };
 
   const submit = () => {
