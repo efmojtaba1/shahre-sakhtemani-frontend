@@ -86,6 +86,7 @@ export function mapAdminSupplierRow(
     cooperation_role_id: row.cooperation_role_id ?? undefined,
     province_id: row.province_id ?? undefined,
     city_id: row.city_id ?? undefined,
+    bank_details: row.bank_details,
     // پیش‌نمایش مدرک نیاز به هدر احراز هویت دارد؛ فعلاً فقط وجود مدرک منتقل می‌شود.
     documents: undefined,
   };
@@ -191,6 +192,11 @@ export type CreateAdminSupplierBody = {
   address?: string;
   /** کد اقتصادی همکار (برای فاکتور خرید و گزارش‌ها) */
   economic_code?: string;
+  /** اطلاعات بانکی (ردیف سوم فرم همکار) */
+  bank_name?: string;
+  bank_account_name?: string;
+  bank_card_number?: string;
+  bank_iban?: string;
   documents?: { label: string; url: string }[];
 };
 
@@ -327,6 +333,11 @@ export type UpdateAdminSupplierBody = {
   postal_code?: string;
   address: string;
   economic_code?: string;
+  /** اطلاعات بانکی (ردیف سوم فرم همکار) */
+  bank_name?: string;
+  bank_account_name?: string;
+  bank_card_number?: string;
+  bank_iban?: string;
   documents?: { label: string; url: string }[];
 };
 

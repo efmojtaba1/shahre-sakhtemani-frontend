@@ -561,6 +561,14 @@ export interface MockSupplierApplication {
   /** شناسه استان/شهر انبار (برای پیش‌پر کردن فرم ویرایش) */
   province_id?: number;
   city_id?: number;
+  /** اطلاعات بانکی (از رکورد همکار/طرف حساب) */
+  bank_details?: {
+    bank_name?: string | null;
+    bank_account_name?: string | null;
+    card_number?: string | null;
+    iban?: string | null;
+    is_complete?: boolean;
+  };
   documents?: { label: string; url: string }[];
 }
 

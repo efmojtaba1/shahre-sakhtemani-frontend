@@ -31,7 +31,16 @@ import { AdminSupplierDocumentActions } from "@/components/molecules/admin/Admin
 import { AdminSupplierEditPanel } from "@/components/organisms/admin/AdminSupplierEditPanel";
 import { AdminSupplierRejectModal } from "@/components/molecules/admin/AdminSupplierRejectModal";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
-import { normalizeAmountDigits, toPersianDigits } from "@/lib/i18n/format";
+import {
+  ensureDigitsForLocale,
+  normalizeAmountDigits,
+  toPersianDigits,
+} from "@/lib/i18n/format";
+
+/** شماره کارت ۱۶ رقمی: ۴ رقم ۴ رقم با « - » */
+function formatCardNumber(digits: string): string {
+  return digits.replace(/(\d{4})(?=\d)/g, "$1 - ");
+}
 import { mutationErrorMessage } from "@/lib/query/mutation-error";
 import { ADMIN_USER_SECONDARY_ACTION_CLASS } from "@/lib/admin-user-panel-layout";
 
@@ -392,6 +401,54 @@ export function AdminSupplierDetailPanel({
                 readOnly
                 dir="ltr"
                 className={READONLY_FIELD_CLASS}
+              />
+            </div>
+
+            {/* ردیف سوم: اطلاعات بانکی — هم‌چیدمان با ردیف بانک فرم طرف حساب */}
+            <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]">
+              <Input
+                label="نام بانک"
+                value={displayValue(app.bank_details?.bank_name ?? undefined)}
+                readOnly
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label="نام صاحب حساب"
+                value={displayValue(app.bank_details?.bank_account_name ?? undefined)}
+                readOnly
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label="شماره کارت"
+                value={
+                  app.bank_details?.card_number
+                    ? ensureDigitsForLocale(
+                        formatCardNumber((app.bank_details?.card_number ?? "").replace(/\D/g, "")),
+                        locale
+                      )
+                    : "—"
+                }
+                readOnly
+                dir="ltr"
+                contentCenter={locale === "fa"}
+                className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+                inputClassName={locale === "fa" ? "text-center" : ""}
+              />
+              <Input
+                label="شماره شبا"
+                value={
+                  app.bank_details?.iban
+                    ? `IR - ${ensureDigitsForLocale(
+                        (app.bank_details?.iban ?? "").toUpperCase().replace(/^IR/, "").replace(/\D/g, ""),
+                        locale
+                      )}`
+                    : "—"
+                }
+                readOnly
+                dir="ltr"
+                contentCenter={locale === "fa"}
+                className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+                inputClassName={locale === "fa" ? "text-center" : ""}
               />
             </div>
           </div>
