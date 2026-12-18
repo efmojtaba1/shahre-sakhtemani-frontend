@@ -812,11 +812,11 @@ export function AdminPurchaseInvoicePanel({
             ref={paymentSummaryRef}
             className={`grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:gap-1.5 ${
               saleType === "credit"
-                ? "md:grid-cols-[1.2fr_5.3fr_1.9fr_3.6fr]"
-                : "md:grid-cols-[1.2fr_5fr_1.9fr_3.9fr]"
+                ? "md:grid-cols-[1.2fr_5.5fr_1.9fr_3.4fr]"
+                : "md:grid-cols-[1.2fr_5.2fr_1.9fr_3.7fr]"
             }`}
           >
-            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-e md:border-t-0 md:pe-3 md:pt-0">
+            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-e md:border-t-0 md:pe-2 md:pt-0">
               <span className="mb-1 block whitespace-nowrap text-center text-sm font-dana-medium text-zinc-700 dark:text-white">
                 نوع خرید
               </span>
@@ -902,7 +902,7 @@ export function AdminPurchaseInvoicePanel({
                 }
               />
             </div>
-            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:px-4 md:pt-0">
+            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:px-2 md:pt-0">
               <span className="mb-1 block whitespace-nowrap text-center text-sm font-dana-medium text-zinc-700 dark:text-white">
                 بدهی قبلی
               </span>
@@ -922,7 +922,7 @@ export function AdminPurchaseInvoicePanel({
                 }
               />
             </div>
-            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-4 md:pt-0">
+            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-2 md:pt-0">
               <div className="whitespace-nowrap">
               <PosSummaryInner
                   canInjectFinalAmount={false}

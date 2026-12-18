@@ -93,7 +93,7 @@ export function PosPaymentsEditor({
   const GRID_CLASSES: Record<string, string> = {
     "0-0-0": "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[8rem_8rem_34px]",
     "0-1-0":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[9.5rem_8rem_minmax(0,1fr)_34px]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
     "0-2-0":
       "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
     "0-0-1":
