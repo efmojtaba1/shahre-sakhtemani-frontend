@@ -15,7 +15,7 @@ export interface PosInvoicesTabButtonProps {
 export function PosInvoicesTabButton({ count, locale, onOpen, t }: PosInvoicesTabButtonProps) {
   return (
     <div className="flex h-[70px] flex-col gap-1.5 max-lg:hidden">
-      <span className="shrink-0 font-dana-medium text-sm text-zinc-700 dark:text-white">
+      <span className="w-full shrink-0 text-center font-dana-medium text-sm text-zinc-700 dark:text-white">
         {t("admin.posInvoicesTab")}
       </span>
       <button
