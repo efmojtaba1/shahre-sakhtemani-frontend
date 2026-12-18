@@ -1279,6 +1279,7 @@ export function AdminProductForm({
                       if (nameError) setNameError(null);
                     }}
                     error={nameError ?? undefined}
+                    inlineError
                     required
                   />
                 </div>
