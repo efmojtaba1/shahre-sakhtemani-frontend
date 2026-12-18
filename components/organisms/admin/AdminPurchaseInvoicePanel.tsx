@@ -871,7 +871,7 @@ export function AdminPurchaseInvoicePanel({
           {/* روش پرداخت + جمع‌بندی — همان چیدمان POS با تقسیم مساوی */}
           <div
             ref={paymentSummaryRef}
-            className="grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:grid-cols-[5.4fr_1.3fr_3.3fr] md:gap-1.5"
+            className="grid shrink-0 grid-cols-1 items-stretch gap-2 border-t border-gray-100 px-2 py-2.5 dark:border-white/10 max-lg:border-t-0 md:grid-cols-[5.4fr_1.36fr_3.24fr] md:gap-1.5"
           >
             <div className="min-w-0">
               <PosPaymentsEditor
@@ -959,7 +959,7 @@ export function AdminPurchaseInvoicePanel({
                 ]}
               />
             </div>
-            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-1.5 md:pe-0 md:pt-0">
+            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-2.5 md:pe-1 md:pt-0">
               <span className="mb-1 block whitespace-nowrap text-center text-sm font-dana-medium text-zinc-700 dark:text-white">
                 بدهی قبلی
               </span>
@@ -979,7 +979,7 @@ export function AdminPurchaseInvoicePanel({
                 }
               />
             </div>
-            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-1.5 md:pt-0">
+            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-2.5 md:pt-0">
               <div className="whitespace-nowrap">
               <PosSummaryInner
                   canInjectFinalAmount={false}
