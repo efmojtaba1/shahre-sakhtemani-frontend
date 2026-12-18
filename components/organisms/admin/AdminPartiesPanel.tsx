@@ -11,6 +11,7 @@ import { adminTableActionsRowClass } from "@/lib/admin-action-button-styles";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
 import { AdminPanelLoading } from "@/components/molecules/dashboard/PanelLoadState";
 import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { ADMIN_ACTION_NEUTRAL } from "@/lib/admin-action-button-styles";
@@ -35,6 +36,16 @@ import {
 } from "@/hooks/queries/use-admin-parties";
 import { appToast } from "@/lib/toast";
 import { PartyFormPanel } from "./PartyFormPanel";
+
+/** فیلتر وضعیت لیست طرف حساب ها */
+type PartyStatusFilter = "all" | "active" | "inactive";
+
+const PARTY_STATUS_FILTERS: readonly PartyStatusFilter[] = ["active", "inactive"];
+
+function partyStatusFilterLabel(filter: PartyStatusFilter): string {
+  if (filter === "all") return "همه";
+  return filter === "active" ? "فعال" : "غیرفعال";
+}
 
 type PartiesView =
   | { mode: "list" }
@@ -262,7 +273,7 @@ export function AdminPartiesPanel() {
   const [view, setView] = useState<PartiesView>({ mode: "list" });
   const [searchQuery, setSearchQuery] = useState("");
   /** فیلتر وضعیت لیست: همه، فعال، غیرفعال */
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [statusFilter, setStatusFilter] = useState<PartyStatusFilter>("all");
   const { locale } = useLocale();
   const { data: parties = [], isLoading } = useAdminParties();
   const update = useUpdateParty();
@@ -447,28 +458,15 @@ export function AdminPartiesPanel() {
           onChange={setSearchQuery}
           placeholder="جستجوی نام، موبایل یا کد ملی طرف حساب"
           trailing={
-            <div className="flex items-center gap-1">
-              {(
-                [
-                  { key: "all", label: "همه" },
-                  { key: "active", label: "فعال" },
-                  { key: "inactive", label: "غیرفعال" },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setStatusFilter(item.key)}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-dana-medium transition-colors ${
-                    statusFilter === item.key
-                      ? "bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300"
-                      : "text-zinc-500 hover:bg-gray-100 dark:text-zinc-400 dark:hover:bg-white/5"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            <AdminPanelSearchStatusFilters
+              filters={PARTY_STATUS_FILTERS}
+              value={statusFilter}
+              onChange={(filter) =>
+                setStatusFilter(filter === statusFilter ? "all" : filter)
+              }
+              getLabel={partyStatusFilterLabel}
+              ariaLabel="فیلتر وضعیت طرف حساب ها"
+            />
           }
         />
       </div>
