@@ -688,7 +688,7 @@ export function AdminPurchaseInvoicePanel({
   return (
     <div key="invoice-main" className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} admin-panel-fade-in relative max-lg:z-0`}>
       {/* ── ردیف واحد: شماره فاکتور + طرف حساب + تماس + کد ملی + کد اقتصادی + فاکتورهای امروز ── */}
-      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.7fr_1.35fr_0.8fr_0.7fr_0.7fr_0.75fr_auto]">
+      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.6fr_1.5fr_minmax(9rem,0.9fr)_0.7fr_0.7fr_minmax(8.5rem,0.85fr)_auto]">
         <Input
           id="purchase-invoice-number"
           label="شماره فاکتور"
@@ -851,27 +851,31 @@ export function AdminPurchaseInvoicePanel({
           }}
         />
 
-        {/* انبار مقصد — بدون لیبل، متن داخل خود فیلد */}
-        <div className="relative min-w-0 max-lg:col-span-3">
+        {/* انبار مقصد */}
+        <div className="relative min-w-0 space-y-1.5 max-lg:col-span-3">
+          <label
+            htmlFor="purchase-destination-warehouse"
+            className="block shrink-0 text-start font-dana-medium text-sm text-zinc-700 dark:text-white"
+          >
+            انبار مقصد
+          </label>
           <SelectMenu
+            id="purchase-destination-warehouse"
             value={warehouseId}
             options={warehouseOptions}
             onChange={setWarehouseId}
             ariaLabel="انبار مقصد"
             placeholder="انتخاب انبار مقصد"
-            className="h-12 w-full rounded-2xl border border-gray-200/80 bg-white/95 px-3 text-sm text-zinc-700 shadow-sm shadow-black/5 dark:border-white/10 dark:bg-zinc-800/95 dark:text-white"
+            className="h-[42px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/20 dark:bg-zinc-800 dark:text-white"
           />
         </div>
 
-        {/* عرض ثابت، هم‌اندازه با ستون انتهایی ردیف جستجو تا عرض فیلدهای دو ردیف یکی بماند */}
-        <div className="lg:w-36">
-          <PosInvoicesTabButton
-            count={todayPurchaseInvoices.length}
-            locale={locale}
-            onOpen={() => setShowInvoicesForm(true)}
-            t={t}
-          />
-        </div>
+        <PosInvoicesTabButton
+          count={todayPurchaseInvoices.length}
+          locale={locale}
+          onOpen={() => setShowInvoicesForm(true)}
+          t={t}
+        />
       </div>
 
       {/* ── ناحیه میانی: جستجو + سبد ── */}
@@ -928,7 +932,7 @@ export function AdminPurchaseInvoicePanel({
               formatMoney={formatMoney}
             />
             </div>
-<div className="flex max-lg:justify-self-end lg:w-36 lg:justify-end">
+<div className="flex max-lg:justify-self-end lg:justify-end">
             <button
               type="button"
               title="ثبت محصول جدید"
