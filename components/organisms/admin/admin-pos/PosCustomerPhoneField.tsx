@@ -19,6 +19,8 @@ export interface PosCustomerPhoneFieldProps {
   onBlur: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
   t: (key: string) => string;
+  /** بدون پلیس هولدر (فرم خرید: عرض فیلد کم است) */
+  hidePlaceholder?: boolean;
 }
 
 /** فیلد موبایل مشتری در نوار بالای POS */
@@ -32,6 +34,7 @@ export function PosCustomerPhoneField({
   onBlur,
   onKeyDown,
   t,
+  hidePlaceholder = false,
 }: PosCustomerPhoneFieldProps) {
   return (
     <div className={`text-center ${issueInvoice ? "max-lg:col-span-2" : ""}`}>
@@ -47,13 +50,15 @@ export function PosCustomerPhoneField({
         inputClassName="whitespace-nowrap placeholder:text-xs sm:placeholder:text-sm"
         value={formatPhoneDisplay(customer.phone, locale, isMobileViewport)}
         placeholder={
-          phoneEditable
-            ? isMobileViewport
-              ? "ورود موبایل"
-              : "موبایل را وارد کنید"
-            : locale === "fa"
-              ? "—"
-              : "-"
+          hidePlaceholder
+            ? undefined
+            : phoneEditable
+              ? isMobileViewport
+                ? "ورود موبایل"
+                : "موبایل را وارد کنید"
+              : locale === "fa"
+                ? "—"
+                : "-"
         }
         onChange={(event) => {
           if (!phoneEditable) return;

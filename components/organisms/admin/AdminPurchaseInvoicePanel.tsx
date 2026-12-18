@@ -688,7 +688,7 @@ export function AdminPurchaseInvoicePanel({
   return (
     <div key="invoice-main" className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} admin-panel-fade-in relative max-lg:z-0`}>
       {/* ── ردیف واحد: شماره فاکتور + طرف حساب + تماس + کد ملی + کد اقتصادی + فاکتورهای امروز ── */}
-      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.6fr_1.5fr_minmax(9rem,0.9fr)_0.7fr_0.7fr_minmax(8.5rem,0.85fr)_auto]">
+      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.6fr_1.5fr_minmax(7.5rem,0.75fr)_minmax(7.5rem,0.75fr)_minmax(7.5rem,0.75fr)_minmax(7.5rem,0.8fr)_auto]">
         <Input
           id="purchase-invoice-number"
           label="شماره فاکتور"
@@ -806,6 +806,7 @@ export function AdminPurchaseInvoicePanel({
 
         <PosCustomerPhoneField
           customer={party}
+          hidePlaceholder
           phoneEditable
           issueInvoice={false}
           isMobileViewport={isMobileViewport}
@@ -865,7 +866,7 @@ export function AdminPurchaseInvoicePanel({
             options={warehouseOptions}
             onChange={setWarehouseId}
             ariaLabel="انبار مقصد"
-            placeholder="انتخاب انبار مقصد"
+            placeholder="انتخاب انبار"
             className="h-[42px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-zinc-700 dark:border-white/20 dark:bg-zinc-800 dark:text-white"
           />
         </div>
