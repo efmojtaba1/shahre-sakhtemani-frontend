@@ -523,7 +523,7 @@ export function AdminPurchaseInvoicePanel({
   return (
     <div className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} relative max-lg:z-0`}>
       {/* ── ردیف واحد: شماره فاکتور + طرف حساب + تماس + کد ملی + کد اقتصادی + فاکتورهای امروز ── */}
-      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.95fr_1.5fr_0.8fr_0.8fr_0.8fr_auto]">
+      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.85fr_1.5fr_0.85fr_0.85fr_0.85fr_auto]">
         <Input
           id="purchase-invoice-number"
           label="شماره فاکتور"
