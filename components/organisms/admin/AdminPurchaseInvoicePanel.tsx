@@ -466,6 +466,19 @@ export function AdminPurchaseInvoicePanel({
         ...(invoiceNumber.trim() ? { invoice_number: invoiceNumber.trim() } : {}),
         // تاریخ فاکتور: نقدی = تاریخ پرداخت، اعتباری = امروز (فیلد جداگانه‌ای در فرم نیست)
         invoice_date: invoiceType === "cash" ? paymentDate : todayTehran,
+        // ردیف‌های پرداخت جداگانه (نوع خرید و سررسید هر ردیف در purchase_payments ذخیره می‌شود)
+        payments: paymentRows.map((row, idx) => {
+          const rowType = rowSaleType(row, idx);
+          const rowDue = idx === 0 ? dueDate : row.dueDate;
+          return {
+            // فرم خرید فقط روش‌های pos/cash/card_to_card/credit/cheque را می‌سازد
+            method: row.method as "cash" | "pos" | "card_to_card" | "cheque" | "credit",
+            amount: row.amount || 0,
+            payment_type: rowType,
+            ...(rowType === "credit" && rowDue ? { due_at: rowDue } : {}),
+            ...(row.reference ? { reference: row.reference } : {}),
+          };
+        }),
         ...(invoiceType === "credit" && earliestDueDate ? { due_at: earliestDueDate } : {}),
         items: cart.map((i) => ({
           product_variation_id: i.variationId,

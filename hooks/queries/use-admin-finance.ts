@@ -802,6 +802,14 @@ export function useCreatePurchaseOrder() {
       invoice_number?: string;
       invoice_date?: string;
       due_at?: string;
+      /** ردیف‌های پرداخت با نوع خرید و سررسید هر ردیف */
+      payments?: {
+        method: "cash" | "pos" | "card_to_card" | "online" | "cheque" | "credit";
+        amount?: number;
+        payment_type?: "cash" | "credit";
+        due_at?: string;
+        reference?: string;
+      }[];
       /** انبار مقصد فاکتور و اطلاعات حمل */
       warehouse_id?: number;
       waybill_number?: string;
