@@ -141,7 +141,7 @@ export function PosPaymentsEditor({
     (leadingGridClass ?? GRID_CLASSES[gridKey]) ?? GRID_CLASSES["0-0-0"];
   const methodsFor = (row: PaymentRow) => (methodsForRow ? methodsForRow(row) : methods);
     return (
-    <div className="min-w-0 md:pe-4">
+    <div className="min-w-0 md:pe-px">
       <div
         className={`mb-1 grid items-end gap-1.5 ${isEditing
             ? hasCardToCardPayment
