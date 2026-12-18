@@ -685,6 +685,7 @@ export function AdminPurchaseInvoicePanel({
           key={partyModal.party?.id ?? "new"}
           party={partyModal.party}
           initialName={partyModal.initialName}
+          extended
           onClose={() => setPartyModal((prev) => ({ ...prev, open: false }))}
           onSaved={(saved) => pickParty(saved)}
         />
