@@ -141,14 +141,7 @@ export function PosPaymentsEditor({
     (leadingGridClass ?? GRID_CLASSES[gridKey]) ?? GRID_CLASSES["0-0-0"];
   const methodsFor = (row: PaymentRow) => (methodsForRow ? methodsForRow(row) : methods);
     return (
-    <div className="relative min-w-0 md:pe-px">
-      {/* خط پیوسته بین ستون نوع خرید و بقیه ستون‌ها (به‌جای بردر بریده‌بریدهٔ هر ردیف) */}
-      {saleTypeColumn && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 start-[5.5rem] hidden w-px bg-gray-100 dark:bg-white/10 md:block"
-        />
-      )}
+    <div className="min-w-0 md:pe-px">
       <div
         className={`mb-1 grid items-end gap-1.5 ${isEditing
             ? hasCardToCardPayment
