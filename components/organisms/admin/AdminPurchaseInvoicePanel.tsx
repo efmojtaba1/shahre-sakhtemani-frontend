@@ -705,7 +705,7 @@ export function AdminPurchaseInvoicePanel({
   return (
     <div key="invoice-main" className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} admin-panel-fade-in relative max-lg:z-0`}>
       {/* ── ردیف واحد: شماره فاکتور + طرف حساب + تماس + کد ملی + کد اقتصادی + فاکتورهای امروز ── */}
-      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.6fr_1.9fr_minmax(6rem,0.56fr)_minmax(6rem,0.56fr)_minmax(6rem,0.56fr)_minmax(6.25rem,0.61fr)_auto]">
+      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[4.75rem_minmax(0,16.5rem)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(6.25rem,0.5fr)_auto] lg:gap-1.5">
         <Input
           id="purchase-invoice-number"
           label="شماره فاکتور"
