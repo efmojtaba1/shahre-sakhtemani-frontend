@@ -268,6 +268,38 @@ body {
   max-height: 4.75rem;
 }
 
+/* ── فرم‌های دارای ردیف اطلاعات بانکی (طرف حساب، همکار، کاربر) ──
+   ارتفاع فیلدها ۴۰px به‌جای ۴۲px (py-2.5 → ۹px) تا با همان ارتفاع پنل، همهٔ
+   فیلدها و دکمه‌ها کامل دیده شوند. فیلد آدرس (textarea) عمداً مستثناست و
+   ارتفاع قبلی خودش (h-16 ≈ سه خط) را نگه می‌دارد.
+   فاصلهٔ ردیف‌ها و پدینگ بالا/پایین هم کمی فشرده می‌شود. */
+.admin-form-40 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.admin-form-40 [aria-expanded] {
+  min-height: 40px !important;
+  padding-top: 9px !important;
+  padding-bottom: 9px !important;
+}
+.admin-form-40 [class*="gap-"] {
+  gap: 6px !important;
+}
+.admin-form-40-body {
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
+}
+/* فرم کاربر وقتی دکمه‌های مدارک هم دیده می‌شوند (فضای کمتر): آدرس حداقل دو
+   خط می‌شود و فاصله‌ها یک پله بیشتر فشرده تا همهٔ ردیف‌ها و دکمه‌ها جا شوند. */
+.admin-form-40-tight-address textarea {
+  height: 2.75rem !important;
+}
+.admin-form-40-tight-address [class*="gap-"] {
+  gap: 4px !important;
+}
+.admin-form-40-tight-address.admin-form-40-body,
+.admin-form-40-tight-address .admin-form-40-body {
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
 /* ── کرسر pointer برای همه عناصر تعاملی (Tailwind v4 روی preflight دکمه‌ها را default کرده) ── */
 /* دقیقاً مثل کافیشاپ: ارتفاع مرجع پنل — فرم محصول (lg:h-[var(...)]) و سایدبار
    روی همین می‌نشینند؛ اگر ست نشود گرید تصاویر محصول به ۲۴px جمع می‌شود. */

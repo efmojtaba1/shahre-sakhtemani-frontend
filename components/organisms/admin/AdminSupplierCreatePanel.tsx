@@ -413,7 +413,7 @@ export function AdminSupplierCreatePanel({
       ref={formRef}
       onSubmit={handleSubmit}
       noValidate
-      className={ADMIN_USER_FORM_FILL_CLASS}
+      className={`${ADMIN_USER_FORM_FILL_CLASS} admin-form-40`}
     >
       <div className="flex shrink-0 items-center justify-between gap-3">
         <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
@@ -426,7 +426,7 @@ export function AdminSupplierCreatePanel({
       </div>
 
       <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
-        <div className={ADMIN_USER_CREATE_INNER_CLASS}>
+        <div className={`${ADMIN_USER_CREATE_INNER_CLASS} admin-form-40-body`}>
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
             {/* ردیف اول: هر فیلد ۳fr — نام کامل، موبایل، کد ملی، کد اقتصادی و در انتها تماس اضطراری */}
             <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[3fr_3fr_3fr_3fr_3fr]">
