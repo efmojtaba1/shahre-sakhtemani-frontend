@@ -24,6 +24,10 @@ export interface PaymentRow {
   saleType?: "cash" | "credit";
   /** تاریخ سررسید همین ردیف برای پرداخت‌های اعتباری */
   dueDate?: string;
+  /** نام بانک چک (فاکتور خرید) */
+  bankName?: string;
+  /** شناسه صیاد چک (فاکتور خرید) */
+  sayadId?: string;
 }
 
 /** ردیف لیست «فاکتورهای امروز» — فاکتور حضوری یا پیش‌فاکتور (تشخیص با kind) */

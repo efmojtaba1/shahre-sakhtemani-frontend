@@ -29,6 +29,8 @@ import { PosPaymentsEditor } from "./admin-pos/PosPaymentsEditor";
 import { PosInvoicesTabButton } from "./admin-pos/PosInvoicesTabButton";
 import { PosSearchResults } from "./admin-pos/PosSearchResults";
 import { PurchaseInvoicesModal } from "./PurchaseInvoicesModal";
+import { PurchasePaymentDetailsModal } from "./PurchasePaymentDetailsModal";
+import type { PurchaseDetailRow } from "./PurchasePaymentDetailsModal";
 import { toast } from "react-toastify";
 import { PosCustomerPhoneField } from "./admin-pos/PosCustomerPhoneField";
 import { PosNationalCodeInput, PosSummaryInner } from "./admin-pos/PosFormSections";
@@ -174,6 +176,10 @@ export function AdminPurchaseInvoicePanel({
   const [invoiceNumber, setInvoiceNumber] = useState("");
   // انبار مقصد فاکتور (فروشنده ممکن است چند انبار داشته باشد)
   const [warehouseId, setWarehouseId] = useState("");
+  // ── اطلاعات تکمیلی پرداخت (مودال پیش از ثبت) و یادداشت فاکتور ──
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsError, setDetailsError] = useState("");
+  const [invoiceNote, setInvoiceNote] = useState("");
 
   // ── پرداخت‌ها: همان ویرایشگر POS ──
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
@@ -452,18 +458,44 @@ export function AdminPurchaseInvoicePanel({
     setWarehouseId("");
     setDueDate("");
     setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
+    setDetailsOpen(false);
+    setDetailsError("");
+    setInvoiceNote("");
   };
 
-  const submit = () => {
-    setError("");
-    if (!partyId) {
-      setError("طرف حساب را انتخاب یا ثبت کنید.");
-      return;
+  /** ردیف‌هایی که پیش از ثبت به اطلاعات تکمیلی نیاز دارند (چک/کارت‌به‌کارت) */
+  const detailRows: PurchaseDetailRow[] = paymentRows.flatMap((row, index) =>
+    row.method === "cheque" || row.method === "card_to_card"
+      ? [
+          {
+            index,
+            method: row.method,
+            amount: row.amount || 0,
+            date: (index === 0 ? dueDate : row.dueDate) ?? "",
+            bankName: row.bankName ?? "",
+            sayadId: row.sayadId ?? "",
+            reference: row.reference ?? "",
+          } as PurchaseDetailRow,
+        ]
+      : []
+  );
+
+  /** اطلاعات تکمیلی ردیف: تاریخ چک همان سررسید ردیف است */
+  const updateDetailRow = (
+    index: number,
+    patch: { date?: string; bankName?: string; sayadId?: string; reference?: string }
+  ) => {
+    const { date, ...rest } = patch;
+    if (date !== undefined) {
+      if (index === 0) setDueDate(date);
+      else updatePaymentRow(index, { dueDate: date });
     }
-    if (cart.length === 0 || cart.some((i) => i.unitPrice <= 0)) {
-      setError("حداقل یک قلم با بهای واحد مثبت لازم است.");
-      return;
-    }
+    if (Object.keys(rest).length > 0) updatePaymentRow(index, rest);
+  };
+
+  const createOrder = () => {
+    if (partyId === null) return; // submit() قبلاً چک کرده است
+    const supplierId = partyId;
     const discount = cart.reduce((sum, i) => sum + rowDiscount(i), 0);
     const invoiceType: SaleType = paymentRows.some((row, idx) => rowSaleType(row, idx) === "credit")
       ? "credit"
@@ -478,7 +510,7 @@ export function AdminPurchaseInvoicePanel({
     const firstMethod = settled[0]?.method;
     create.mutate(
       {
-        supplier_id: partyId,
+        supplier_id: supplierId,
         receive_now: true,
         payment_type: invoiceType,
         ...(paidAmount > 0 && firstMethod
@@ -493,6 +525,7 @@ export function AdminPurchaseInvoicePanel({
         // تاریخ فاکتور: نقدی = تاریخ پرداخت، اعتباری = امروز (فیلد جداگانه‌ای در فرم نیست)
         invoice_date: invoiceType === "cash" ? paymentDate : todayTehran,
         // ردیف‌های پرداخت جداگانه (نوع خرید و سررسید هر ردیف در purchase_payments ذخیره می‌شود)
+        ...(invoiceNote.trim() ? { notes: invoiceNote.trim() } : {}),
         payments: paymentRows.map((row, idx) => {
           const rowType = rowSaleType(row, idx);
           const rowDue = idx === 0 ? dueDate : row.dueDate;
@@ -503,6 +536,13 @@ export function AdminPurchaseInvoicePanel({
             payment_type: rowType,
             ...(rowType === "credit" && rowDue ? { due_at: rowDue } : {}),
             ...(row.reference ? { reference: row.reference } : {}),
+            // مشخصات چک: نام بانک و شناسه صیاد (تاریخ چک همان due_at است)
+            ...(row.method === "cheque" && row.bankName?.trim()
+              ? { bank_name: row.bankName.trim() }
+              : {}),
+            ...(row.method === "cheque" && row.sayadId?.trim()
+              ? { sayad_id: row.sayadId.trim() }
+              : {}),
           };
         }),
         ...(invoiceType === "credit" && earliestDueDate ? { due_at: earliestDueDate } : {}),
@@ -515,9 +555,46 @@ export function AdminPurchaseInvoicePanel({
       },
       {
         onSuccess: () => resetForm(),
-        onError: (e: Error) => setError(e.message),
+        onError: (e: Error) => {
+          setError(e.message);
+          setDetailsError(e.message);
+        },
       }
     );
+  };
+
+  const submit = () => {
+    setError("");
+    if (!partyId) {
+      setError("طرف حساب را انتخاب یا ثبت کنید.");
+      return;
+    }
+    if (cart.length === 0 || cart.some((i) => i.unitPrice <= 0)) {
+      setError("حداقل یک قلم با بهای واحد مثبت لازم است.");
+      return;
+    }
+    // چک/کارت‌به‌کارت: اول مودال اطلاعات تکمیلی (بانک، صیاد، پیگیری، یادداشت)
+    if (detailRows.length > 0) {
+      setDetailsError("");
+      setDetailsOpen(true);
+      return;
+    }
+    createOrder();
+  };
+
+  /** ثبت از داخل مودال: برای هر چک، تاریخ/بانک/صیاد لازم است */
+  const confirmPaymentDetails = () => {
+    const missing = detailRows.some(
+      (row) =>
+        row.method === "cheque" &&
+        (!row.date || !(row.bankName ?? "").trim() || !(row.sayadId ?? "").trim())
+    );
+    if (missing) {
+      setDetailsError("برای هر چک، تاریخ چک، نام بانک و شناسه صیاد را وارد کنید.");
+      return;
+    }
+    setDetailsError("");
+    createOrder();
   };
 
   // هم‌ترازی انتهای نتایج جستجو با انتهای بخش پرداخت/جمع‌بندی (همان ترفند فرم فروش حضوری)
@@ -611,7 +688,7 @@ export function AdminPurchaseInvoicePanel({
   return (
     <div key="invoice-main" className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} admin-panel-fade-in relative max-lg:z-0`}>
       {/* ── ردیف واحد: شماره فاکتور + طرف حساب + تماس + کد ملی + کد اقتصادی + فاکتورهای امروز ── */}
-      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.85fr_1.5fr_0.85fr_0.85fr_0.85fr_auto]">
+      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.7fr_1.35fr_0.8fr_0.7fr_0.7fr_0.75fr_auto]">
         <Input
           id="purchase-invoice-number"
           label="شماره فاکتور"
@@ -774,6 +851,18 @@ export function AdminPurchaseInvoicePanel({
           }}
         />
 
+        {/* انبار مقصد — بدون لیبل، متن داخل خود فیلد */}
+        <div className="relative min-w-0 max-lg:col-span-3">
+          <SelectMenu
+            value={warehouseId}
+            options={warehouseOptions}
+            onChange={setWarehouseId}
+            ariaLabel="انبار مقصد"
+            placeholder="انتخاب انبار مقصد"
+            className="h-12 w-full rounded-2xl border border-gray-200/80 bg-white/95 px-3 text-sm text-zinc-700 shadow-sm shadow-black/5 dark:border-white/10 dark:bg-zinc-800/95 dark:text-white"
+          />
+        </div>
+
         {/* عرض ثابت، هم‌اندازه با ستون انتهایی ردیف جستجو تا عرض فیلدهای دو ردیف یکی بماند */}
         <div className="lg:w-36">
           <PosInvoicesTabButton
@@ -788,20 +877,9 @@ export function AdminPurchaseInvoicePanel({
       {/* ── ناحیه میانی: جستجو + سبد ── */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 max-lg:overflow-y-auto">
         <div className="grid shrink-0 grid-cols-1 items-start gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.85fr_1.5fr_0.85fr_0.85fr_0.85fr_auto]">
-          {/* انبار مقصد — بدون لیبل، متن داخل خود فیلد */}
-          <div className="relative min-w-0 max-lg:col-span-3">
-            <SelectMenu
-              value={warehouseId}
-              options={warehouseOptions}
-              onChange={setWarehouseId}
-              ariaLabel="انبار مقصد"
-              placeholder="انتخاب انبار مقصد"
-              className="h-12 w-full rounded-2xl border border-gray-200/80 bg-white/95 px-3 text-sm text-zinc-700 shadow-sm shadow-black/5 dark:border-white/10 dark:bg-zinc-800/95 dark:text-white"
-            />
-          </div>
           <div
             ref={searchBoxRef}
-            className="relative z-50 min-w-0 max-lg:col-span-2 lg:col-span-4"
+            className="relative z-50 min-w-0 max-lg:col-span-2 lg:col-span-5"
             onFocusCapture={() => setSearchResultsOpen(true)}
           >
             <AdminPanelSearchBar
@@ -1079,6 +1157,19 @@ export function AdminPurchaseInvoicePanel({
           </button>
         </div>
       </div>
+
+      <PurchasePaymentDetailsModal
+        open={detailsOpen}
+        rows={detailRows}
+        onChange={updateDetailRow}
+        note={invoiceNote}
+        onNoteChange={setInvoiceNote}
+        error={detailsError}
+        submitting={create.isPending}
+        onConfirm={confirmPaymentDetails}
+        onClose={() => setDetailsOpen(false)}
+        formatMoney={formatMoney}
+      />
 
       <PurchaseInvoicesModal
         open={showInvoicesForm}

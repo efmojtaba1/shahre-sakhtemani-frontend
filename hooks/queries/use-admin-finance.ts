@@ -809,6 +809,9 @@ export function useCreatePurchaseOrder() {
         payment_type?: "cash" | "credit";
         due_at?: string;
         reference?: string;
+        /** مشخصات چک */
+        bank_name?: string;
+        sayad_id?: string;
       }[];
       /** انبار مقصد فاکتور و اطلاعات حمل */
       warehouse_id?: number;
