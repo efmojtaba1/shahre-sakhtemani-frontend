@@ -22,7 +22,6 @@ import {
   useCreatePurchaseOrder,
   usePurchaseOrders,
   useSupplierPurchaseBalance,
-  useWarehouses,
 } from "@/hooks/queries/use-admin-finance";
 import { PosCartTable } from "./admin-pos/PosCartTable";
 import { PosPaymentsEditor } from "./admin-pos/PosPaymentsEditor";
@@ -172,8 +171,6 @@ export function AdminPurchaseInvoicePanel({
   const [saleType, setSaleType] = useState<SaleType>("cash");
   // شماره فاکتور تامین‌کننده (فاکتور کاغذی همکار)
   const [invoiceNumber, setInvoiceNumber] = useState("");
-  // انبار مقصد فاکتور (فروشنده ممکن است چند انبار داشته باشد)
-  const [warehouseId, setWarehouseId] = useState("");
 
   // ── پرداخت‌ها: همان ویرایشگر POS ──
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
@@ -184,24 +181,6 @@ export function AdminPurchaseInvoicePanel({
   const [editReasonSuggestionsOpen, setEditReasonSuggestionsOpen] = useState(false);
 
   const create = useCreatePurchaseOrder();
-
-  // ── انبار مقصد: لیست انبارهای طرف حساب انتخاب‌شده (یا همه وقتی طرف حساب ندارد) ──
-  const warehousesQuery = useWarehouses(partyId !== null ? String(partyId) : undefined);
-  const warehouseOptions = useMemo(
-    () =>
-      (warehousesQuery.data ?? [])
-        .filter((w) => w.status !== 0)
-        .map((w) => ({ value: String(w.id), label: w.name })),
-    [warehousesQuery.data]
-  );
-  // انبار انتخاب‌شده با تغییر طرف حساب دیگر معتبر نیست
-  if (
-    warehouseId &&
-    warehousesQuery.isSuccess &&
-    !warehouseOptions.some((o) => o.value === warehouseId)
-  ) {
-    setWarehouseId("");
-  }
   const cartTotals = useMemo(() => computePosCartTotals(cart, [], 0), [cart]);
   const isMobileViewport = false;
 
@@ -444,7 +423,6 @@ export function AdminPurchaseInvoicePanel({
     setPartyId(null);
     setSaleType("cash");
     setInvoiceNumber("");
-    setWarehouseId("");
     setDueDate("");
     setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
   };
@@ -484,7 +462,6 @@ export function AdminPurchaseInvoicePanel({
           : {}),
         discount_amount: discount,
         ...(invoiceNumber.trim() ? { invoice_number: invoiceNumber.trim() } : {}),
-        ...(warehouseId ? { warehouse_id: Number(warehouseId) } : {}),
         // تاریخ فاکتور: نقدی = تاریخ پرداخت، اعتباری = امروز (فیلد جداگانه‌ای در فرم نیست)
         invoice_date: invoiceType === "cash" ? paymentDate : todayTehran,
         // ردیف‌های پرداخت جداگانه (نوع خرید و سررسید هر ردیف در purchase_payments ذخیره می‌شود)
@@ -769,34 +746,20 @@ export function AdminPurchaseInvoicePanel({
           }}
         />
 
-        {/* عرض ثابت، هم‌اندازه با ستون انتهایی ردیف جستجو تا عرض فیلدهای دو ردیف یکی بماند */}
-        <div className="lg:w-36">
-          <PosInvoicesTabButton
-            count={todayPurchaseInvoices.length}
-            locale={locale}
-            onOpen={() => setShowInvoicesForm(true)}
-            t={t}
-          />
-        </div>
+        <PosInvoicesTabButton
+          count={todayPurchaseInvoices.length}
+          locale={locale}
+          onOpen={() => setShowInvoicesForm(true)}
+          t={t}
+        />
       </div>
 
       {/* ── ناحیه میانی: جستجو + سبد ── */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 max-lg:overflow-y-auto">
-        <div className="grid shrink-0 grid-cols-1 items-start gap-2 max-lg:grid-cols-3 lg:grid-cols-[0.85fr_1.5fr_0.85fr_0.85fr_0.85fr_auto]">
-          {/* انبار مقصد — بدون لیبل، متن داخل خود فیلد */}
-          <div className="relative min-w-0 max-lg:col-span-3">
-            <SelectMenu
-              value={warehouseId}
-              options={warehouseOptions}
-              onChange={setWarehouseId}
-              ariaLabel="انبار مقصد"
-              placeholder="انتخاب انبار مقصد"
-              className="h-12 w-full rounded-2xl border border-gray-200/80 bg-white/95 px-3 text-sm text-zinc-700 shadow-sm shadow-black/5 dark:border-white/10 dark:bg-zinc-800/95 dark:text-white"
-            />
-          </div>
+        <div className="flex shrink-0 items-start gap-2">
           <div
             ref={searchBoxRef}
-            className="relative z-50 min-w-0 max-lg:col-span-2 lg:col-span-4"
+            className="relative z-50 min-w-0 flex-1"
             onFocusCapture={() => setSearchResultsOpen(true)}
           >
             <AdminPanelSearchBar
@@ -845,36 +808,34 @@ export function AdminPurchaseInvoicePanel({
               formatMoney={formatMoney}
             />
             </div>
-<div className="flex max-lg:justify-self-end lg:w-36 lg:justify-end">
-            <button
-              type="button"
-              title="ثبت محصول جدید"
-              aria-label="ثبت محصول جدید"
-              onClick={() => setProductFormOpen(true)}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gray-100 p-0 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+          <button
+            type="button"
+            title="ثبت محصول جدید"
+            aria-label="ثبت محصول جدید"
+            onClick={() => setProductFormOpen(true)}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gray-100 p-0 text-gray-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:border-white/10 dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-7 w-7 shrink-0"
+              aria-hidden="true"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-7 w-7 shrink-0"
-                aria-hidden="true"
-              >
-                <path d="M12 22V12" />
-                <path d="M16 17h6" />
-                <path d="M19 14v6" />
-                <path d="M21 10.535V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.675-.955" />
-                <path d="M3.29 7 12 12l8.71-5" />
-                <path d="m7.5 4.27 8.997 5.148" />
-              </svg>
-            </button>
-          </div>
+              <path d="M12 22V12" />
+              <path d="M16 17h6" />
+              <path d="M19 14v6" />
+              <path d="M21 10.535V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.675-.955" />
+              <path d="M3.29 7 12 12l8.71-5" />
+              <path d="m7.5 4.27 8.997 5.148" />
+            </svg>
+          </button>
         </div>
 
         {/* ── سبد + پرداخت + جمع‌بندی: یک کارت با بوردر مثل POS ── */}

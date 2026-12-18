@@ -31,8 +31,6 @@ interface SelectMenuProps {
   onChange: (value: string) => void;
   ariaLabel?: string;
   disabled?: boolean;
-  /** متن داخل تریگر وقتی هیچ گزینه‌ای انتخاب نشده است */
-  placeholder?: string;
   /** کلاس تریگر — همان کلاس select بومی قبلی */
   className?: string;
   /** کلاس اضافهٔ لیست بازشونده */
@@ -69,7 +67,6 @@ export function SelectMenu({
   onChange,
   ariaLabel,
   disabled = false,
-  placeholder,
   className = "",
   listClassName = "",
   placement = "auto",
@@ -223,11 +220,7 @@ export function SelectMenu({
         onKeyDown={handleKeyDown}
         className={`flex items-center justify-between gap-1 text-start ${className}`}
       >
-        <span className="min-w-0 truncate">
-          {options[selectedIndex]?.label ?? (
-            <span className="text-gray-400 dark:text-gray-500">{placeholder}</span>
-          )}
-        </span>
+        <span className="min-w-0 truncate">{options[selectedIndex]?.label ?? null}</span>
         <svg
           viewBox="0 0 24 24"
           className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
