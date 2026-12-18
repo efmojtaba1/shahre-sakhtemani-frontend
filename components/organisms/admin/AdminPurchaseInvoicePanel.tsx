@@ -675,7 +675,7 @@ export function AdminPurchaseInvoicePanel({
   return (
     <div key="invoice-main" className={`${PANEL_FILL_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS} admin-panel-fade-in relative max-lg:z-0`}>
       {/* ── ردیف واحد: شماره فاکتور + طرف حساب + تماس + کد ملی + کد اقتصادی + فاکتورهای امروز ── */}
-      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[4.75rem_minmax(0,16.5rem)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:gap-1.5">
+      <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 max-lg:grid-cols-3 lg:grid-cols-[4.75rem_minmax(0,14rem)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(6.25rem,0.9fr)_auto] lg:gap-1.5">
         <Input
           id="purchase-invoice-number"
           label="شماره فاکتور"
@@ -826,6 +826,8 @@ export function AdminPurchaseInvoicePanel({
           label="کد اقتصادی"
           dir="ltr"
           inputMode="numeric"
+          // پدینگ افقی کمتر تا ۱۴ رقم کد اقتصادی کامل دیده شود
+          className="px-2.5!"
           // در زبان فارسی با ارقام فارسی نمایش داده می‌شود؛ مقدار state همیشه لاتین است
           value={ensureDigitsForLocale(economicCode, locale)}
           onChange={(e) => {
