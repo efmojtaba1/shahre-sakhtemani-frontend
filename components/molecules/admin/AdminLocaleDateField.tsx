@@ -433,7 +433,7 @@ export function AdminLocaleDateField({
         }}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className={`relative flex w-full cursor-pointer items-center border font-dana transition-all outline-none hover:border-orange-300/50 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 ${triggerClass} ${
+        className={`relative flex w-full cursor-pointer items-center border font-dana whitespace-nowrap transition-all outline-none hover:border-orange-300/50 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 ${triggerClass} ${
           contentCenter ? "justify-center" : "justify-start"
         } ${
           showInvalid
@@ -445,16 +445,16 @@ export function AdminLocaleDateField({
       >
         {showInvalid ? (
           <span
-            className={`block w-full text-red-500 dark:text-red-400 ${valueAlign}`}
+            className={`block w-full min-w-0 truncate text-red-500 dark:text-red-400 ${valueAlign}`}
           >
             {error}
           </span>
         ) : isEmpty ? (
-          <span className={`text-gray-400 dark:text-gray-500 ${valueAlign}`}>
+          <span className={`min-w-0 truncate text-gray-400 dark:text-gray-500 ${valueAlign}`}>
             {placeholder}
           </span>
         ) : (
-          <span className={valueAlign}>{displayValue}</span>
+          <span className={`min-w-0 truncate ${valueAlign}`}>{displayValue}</span>
         )}
         <span
           className={`pointer-events-none absolute inset-y-0 flex items-center text-gray-400 dark:text-gray-500 ${iconWrapClass}`}
