@@ -317,10 +317,11 @@ export function AdminPartiesPanel() {
         header: "شماره موبایل",
         align: "center",
         className:
-          "hidden lg:table-cell lg:w-[6rem] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-2 lg:text-center",
+          "hidden lg:table-cell lg:w-[7rem] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-2 lg:text-center",
         render: (row) => (
+          // موبایل گروه‌بندی‌شده (۴-۳-۴) و با ارقام بومی زبان
           <span dir="ltr" className={LTR_CELL_CLASS}>
-            {row.mobile ? ensureDigitsForLocale(row.mobile, locale) : "—"}
+            {row.mobile ? formatMobileForDisplay(row.mobile, locale) : "—"}
           </span>
         ),
       },
