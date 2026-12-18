@@ -131,7 +131,7 @@ export function PosPaymentsEditor({
     "0-0-0":
       "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[5.5rem_8rem_8rem_34px]",
     "0-1-0":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[4.5rem_1.85fr_minmax(0,1fr)_minmax(0,1fr)_34px]",
     "0-2-0":
       "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[4.5rem_1.85fr_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
   };
@@ -150,7 +150,7 @@ export function PosPaymentsEditor({
             : rowGridClass}`}
       >
         {leadingGridClass && (
-          <span className="text-sm font-dana-medium text-zinc-700 dark:text-white max-md:col-span-full">
+          <span className="text-sm font-dana-medium text-zinc-700 dark:text-white max-md:col-span-full md:border-e md:border-gray-100 md:pe-2 dark:md:border-white/10">
             {saleTypeColumn?.header}
           </span>
         )}
@@ -216,7 +216,9 @@ export function PosPaymentsEditor({
                 : rowGridClass}`}
           >
             {leadingGridClass && (
-              <div className="min-w-0 max-md:col-span-full">{saleTypeColumn?.cell(row, idx)}</div>
+              <div className="min-w-0 max-md:col-span-full md:border-e md:border-gray-100 md:pe-2 dark:md:border-white/10">
+                {saleTypeColumn?.cell(row, idx)}
+              </div>
             )}
             <div className="min-w-0">
               {isEditing ? (
