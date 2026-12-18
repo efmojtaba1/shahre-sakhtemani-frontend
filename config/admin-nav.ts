@@ -108,15 +108,28 @@ export const ADMIN_ALL_HREFS: string[] = [
   ...ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href)),
 ];
 
+/**
+ * مسیر لینک بدون query/hash.
+ * بعضی آیتم‌ها با پارامتر باز می‌شوند (مثل «ثبت فاکتور خرید» → ?new=1) و
+ * `usePathname` هیچ‌وقت query را برنمی‌گرداند؛ مقایسه با href خام باعث می‌شد
+ * آیتم هیچ‌وقت فعال نشود و گروهش بسته بماند.
+ */
+function navHrefPath(href: string): string {
+  return href.split(/[?#]/)[0];
+}
+
 export function isAdminNavActive(pathname: string, href: string): boolean {
-  if (pathname === href) return true;
-  if (!pathname.startsWith(`${href}/`)) return false;
-  const hasMoreSpecific = ADMIN_ALL_HREFS.some(
-    (other) =>
-      other !== href &&
-      other.length > href.length &&
-      (pathname === other || pathname.startsWith(`${other}/`)),
-  );
+  const basePath = navHrefPath(href);
+  if (pathname === basePath) return true;
+  if (!pathname.startsWith(`${basePath}/`)) return false;
+  const hasMoreSpecific = ADMIN_ALL_HREFS.some((other) => {
+    const otherPath = navHrefPath(other);
+    return (
+      otherPath !== basePath &&
+      otherPath.length > basePath.length &&
+      (pathname === otherPath || pathname.startsWith(`${otherPath}/`))
+    );
+  });
   return !hasMoreSpecific;
 }
 
