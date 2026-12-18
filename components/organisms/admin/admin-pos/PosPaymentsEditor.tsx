@@ -131,7 +131,7 @@ export function PosPaymentsEditor({
     "0-0-0":
       "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[5.5rem_8rem_8rem_34px]",
     "0-1-0":
-      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[4.5rem_1.85fr_minmax(0,1fr)_minmax(0,1fr)_34px]",
+      "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[5.5rem_1.55fr_minmax(0,1fr)_1.15fr_34px]",
     "0-2-0":
       "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px] md:grid-cols-[4.5rem_1.85fr_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_34px]",
   };
