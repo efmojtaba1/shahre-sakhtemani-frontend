@@ -13,6 +13,7 @@ import {
 import {
   ADMIN_USER_CREATE_ACTION_BUTTON_CLASS,
   ADMIN_USER_CREATE_INNER_CLASS,
+  ADMIN_USER_CREATE_USER_ADDRESS_CLASS,
   ADMIN_USER_FORM_FILL_CLASS,
   ADMIN_USER_PANEL_CLASS,
   ADMIN_USER_SCROLL_BODY_CLASS,
@@ -334,14 +335,22 @@ export function PartyFormPanel({
                 }
               />
 
-              {/* ردیف ۴: آدرس */}
-              <Input
-                id="party-form-address"
-                label="آدرس"
-                autoFocus={firstEmptyField === "address"}
-                value={form.address}
-                onChange={(e) => setField("address", e.target.value)}
-              />
+              {/* ردیف ۴: آدرس — ارتفاع مثل فیلد آدرس فرم همکار */}
+              <div className="shrink-0 space-y-1">
+                <label
+                  htmlFor="party-form-address"
+                  className="block text-sm font-dana-medium text-zinc-700 dark:text-white"
+                >
+                  آدرس
+                </label>
+                <textarea
+                  id="party-form-address"
+                  autoFocus={firstEmptyField === "address"}
+                  value={form.address}
+                  onChange={(e) => setField("address", e.target.value)}
+                  className={ADMIN_USER_CREATE_USER_ADDRESS_CLASS}
+                />
+              </div>
 
               {isEdit && (
                 <label className="flex shrink-0 items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
@@ -399,13 +408,21 @@ export function PartyFormPanel({
                 value={ensureDigitsForLocale(form.economic_code, locale)}
                 onChange={(e) => setField("economic_code", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))}
               />
-              <Input
-                id="party-form-address"
-                label="آدرس"
-                autoFocus={firstEmptyField === "address"}
-                value={form.address}
-                onChange={(e) => setField("address", e.target.value)}
-              />
+              <div className="shrink-0 space-y-1">
+                <label
+                  htmlFor="party-form-address"
+                  className="block text-sm font-dana-medium text-zinc-700 dark:text-white"
+                >
+                  آدرس
+                </label>
+                <textarea
+                  id="party-form-address"
+                  autoFocus={firstEmptyField === "address"}
+                  value={form.address}
+                  onChange={(e) => setField("address", e.target.value)}
+                  className={ADMIN_USER_CREATE_USER_ADDRESS_CLASS}
+                />
+              </div>
             </div>
           )}
 
