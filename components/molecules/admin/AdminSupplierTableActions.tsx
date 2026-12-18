@@ -58,7 +58,8 @@ export function AdminSupplierTableActions({
       : "";
   // دقیقاً همان چیدمان ستون عملیات فرم کاربران
   const rowClass = isPartnersListDesktopCenter
-    ? adminTableActionsRowClass(true, true, true, 3)
+    ? // متن دکمه‌ها هرگز دوخطی نشود (ستون عملیات باریک می‌شود ولی لیبل نمی‌شکند)
+      `${adminTableActionsRowClass(true, true, true, 3)} lg:whitespace-nowrap`
     : mobileAlignEnd && compactMobile
       ? "flex w-full flex-wrap items-center justify-center gap-2 max-lg:justify-end max-lg:gap-1.5"
       : adminTableActionsRowClass(fillColumn, compactMobile);
