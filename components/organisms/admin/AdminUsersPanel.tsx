@@ -71,7 +71,13 @@ export function AdminUsersPanel() {
   );
 
   const users = useMemo(
-    () => rawUsers.map((u) => normalizeAdminUser(u)),
+    () =>
+      rawUsers.map((u) => {
+        // بک‌اند شماره را در phone می‌فرستد، نه mobile؛ بدون این نگاشت ستون
+        // شماره موبایل خالی می‌ماند.
+        const phone = (u as MockAdminUser & { phone?: string }).phone;
+        return normalizeAdminUser({ ...u, mobile: u.mobile ?? phone ?? "" });
+      }),
     [rawUsers]
   );
 
