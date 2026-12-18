@@ -149,7 +149,7 @@ export function AdminArticleEditor({
     const rect = emojiAnchorRef.current?.getBoundingClientRect();
     if (!rect) return;
     const margin = 8;
-    const gap = 4;
+    const gap = 2;
     const panelWidth = 288; // w-72
     const spaceBelow = window.innerHeight - rect.bottom - gap - margin;
     const spaceAbove = rect.top - gap - margin;

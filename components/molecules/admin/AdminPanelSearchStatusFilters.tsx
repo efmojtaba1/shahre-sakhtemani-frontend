@@ -28,7 +28,7 @@ const PANEL_TRIGGER_CLASS =
 
 const PANEL_MENU_CLASS = `fixed z-[200] flex flex-col overflow-hidden ${DROPDOWN_MENU_SHELL_CLASS}`;
 
-const MENU_TRIGGER_GAP = 4;
+const MENU_TRIGGER_GAP = 2;
 const MENU_FORM_BOTTOM_GAP = 12;
 const PANEL_MENU_MAX_HEIGHT = 288;
 

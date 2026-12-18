@@ -89,7 +89,7 @@ export function SelectMenu({
     const trigger = triggerRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
-    const gap = 4;
+    const gap = 2;
     const edge = 16;
     const spaceBelow = window.innerHeight - rect.bottom - edge;
     const spaceAbove = rect.top - edge;
