@@ -731,7 +731,7 @@ export function AdminPurchaseInvoicePanel({
                     aria-expanded={partyOpen}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => setPartyOpen((open) => !open)}
-                    className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
+                    className="me-[-5px] flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
                   >
                     <Icon
                       name="chevron-down"
