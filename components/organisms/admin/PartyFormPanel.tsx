@@ -201,8 +201,9 @@ export function PartyFormPanel({
         <div className={ADMIN_USER_CREATE_INNER_CLASS}>
           {extended ? (
             <div className={ADMIN_USER_SCROLL_BODY_CLASS}>
-              {/* ردیف ۱: نام ۴fr — کد ملی، کد اقتصادی، موبایل و تلفن ثابت هر کدام ۲fr */}
-              <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]">
+              {/* ردیف ۱: نام طرف حساب ۳fr · نام فروشگاه ۳fr · کد ملی، کد اقتصادی
+                  و موبایل هر کدام ۲fr (هم‌اندازهٔ فرم ویرایش کاربر برای همکار) */}
+              <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[3fr_3fr_2fr_2fr_2fr]">
                 <Input
                   id="party-form-name"
                   label="نام طرف حساب"
@@ -215,6 +216,13 @@ export function PartyFormPanel({
                     setField("name", e.target.value);
                     if (nameError) setNameError(null);
                   }}
+                />
+                <Input
+                  id="party-form-shop-name"
+                  label="نام فروشگاه"
+                  value={party?.shop_name ?? ""}
+                  readOnly
+                  placeholder="—"
                 />
                 <Input
                   id="party-form-national-id"
@@ -254,6 +262,12 @@ export function PartyFormPanel({
                     setField("mobile", applyGroupedPhoneDisplay(e.currentTarget, locale).digits)
                   }
                 />
+              </div>
+
+              {/* ردیف ۲: تلفن اضطراری ۲٫۵fr (ابتدای ردیف) · نام بانک ۳٫۵fr (لیست
+                  بازشوندهٔ قابل جستجو و تایپ آزاد) · صاحب حساب ۳fr · کارت ۴fr ·
+                  شبا ۵fr — هم‌اندازهٔ ردیف بانک فرم ویرایش کاربر */}
+              <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[2.5fr_3.5fr_3fr_4fr_5fr]">
                 <Input
                   id="party-form-business-phone"
                   label="تلفن اضطراری"
@@ -268,10 +282,6 @@ export function PartyFormPanel({
                     setField("business_phone", digits.slice(0, 11));
                   }}
                 />
-              </div>
-
-              {/* ردیف ۲: نام بانک ۳fr (لیست بازشوندهٔ قابل جستجو و تایپ آزاد)، صاحب حساب ۳fr، کارت ۴fr، شبا ۴fr */}
-              <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]">
                 <SearchableSelect
                   label="نام بانک"
                   placeholder="انتخاب یا تایپ کنید"
