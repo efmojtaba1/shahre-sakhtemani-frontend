@@ -372,39 +372,7 @@ export function AdminSupplierDetailPanel({
               />
             </div>
 
-            {/* ردیف دوم: استان ۳ · شهر ۳ · کد پستی ۲ · ایمیل ۴ */}
-            <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4fr]">
-              <Input
-                label={t("address.province")}
-                value={displayValue(app.province)}
-                readOnly
-                className={READONLY_FIELD_CLASS}
-              />
-              <Input
-                label={t("address.city")}
-                value={displayValue(app.city)}
-                readOnly
-                className={READONLY_FIELD_CLASS}
-              />
-              <Input
-                label={t("admin.postalCode")}
-                value={displayedPostalCode}
-                readOnly
-                dir="ltr"
-                contentCenter={locale === "fa"}
-                className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
-                inputClassName={locale === "fa" ? "text-center" : ""}
-              />
-              <Input
-                label={t("admin.email")}
-                value={displayValue(app.email)}
-                readOnly
-                dir="ltr"
-                className={READONLY_FIELD_CLASS}
-              />
-            </div>
-
-            {/* ردیف سوم: اطلاعات بانکی — هم‌چیدمان با ردیف بانک فرم طرف حساب */}
+            {/* ردیف دوم: اطلاعات بانکی — هم‌چیدمان با ردیف بانک فرم طرف حساب */}
             <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]">
               <Input
                 label="نام بانک"
@@ -449,6 +417,38 @@ export function AdminSupplierDetailPanel({
                 contentCenter={locale === "fa"}
                 className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
                 inputClassName={locale === "fa" ? "text-center" : ""}
+              />
+            </div>
+
+            {/* ردیف سوم: استان ۳ · شهر ۳ · کد پستی ۲ · ایمیل ۴ */}
+            <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4fr]">
+              <Input
+                label={t("address.province")}
+                value={displayValue(app.province)}
+                readOnly
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label={t("address.city")}
+                value={displayValue(app.city)}
+                readOnly
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label={t("admin.postalCode")}
+                value={displayedPostalCode}
+                readOnly
+                dir="ltr"
+                contentCenter={locale === "fa"}
+                className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+                inputClassName={locale === "fa" ? "text-center" : ""}
+              />
+              <Input
+                label={t("admin.email")}
+                value={displayValue(app.email)}
+                readOnly
+                dir="ltr"
+                className={READONLY_FIELD_CLASS}
               />
             </div>
           </div>
