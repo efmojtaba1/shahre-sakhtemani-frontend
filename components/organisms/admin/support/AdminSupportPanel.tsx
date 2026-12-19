@@ -84,7 +84,7 @@ export function AdminSupportPanel({ initialTab = "chat" }: { initialTab?: string
                     <span
                       className={`badge-center absolute -top-1.5 -end-1.5 min-w-4 rounded-full px-1 text-[10px] font-bold leading-4 ring-2 ${
                         active
-                          ? "bg-zinc-800 text-white ring-orange-300 dark:bg-zinc-900 dark:ring-orange-300/50"
+                          ? "bg-white text-orange-500 ring-orange-300 dark:bg-zinc-100 dark:text-orange-600 dark:ring-orange-300/50"
                           : "bg-brand text-white ring-white dark:ring-zinc-900"
                       }`}
                     >
