@@ -300,7 +300,7 @@ export function AdminSupplierApplicationsListPanel({
       className: isPendingList
         ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[10%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center`
         : `max-lg:w-[22%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-center lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap ${
-            isPartnersList ? "lg:w-[8.5rem] lg:!px-2" : "lg:w-[16%]"
+            isPartnersList ? "lg:w-[6.5rem] lg:!px-2" : "lg:w-[16%]"
           }`,
       render: (row) => activityCell(row),
     });
