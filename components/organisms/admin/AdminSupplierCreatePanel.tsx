@@ -507,8 +507,10 @@ export function AdminSupplierCreatePanel({
               />
             </div>
 
-            {/* ردیف دوم: هر فیلد ۳fr */}
-            <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-3 lg:grid-cols-[3fr_3fr_3fr]">
+            {/* ردیف دوم: نام فروشگاه ۴٫۵fr (۱٫۵fr آزادشدهٔ زمینه همکاری) ·
+                زمینه همکاری ۱٫۵fr (نصف قبل) · ایمیل ۲٫۶۷fr تا دقیقاً هم‌عرض دو
+                فیلد بالای خودش در ردیف اول (کد اقتصادی ۲ + تلفن اضطراری ۲ از ۱۳fr) باشد */}
+            <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-3 lg:grid-cols-[4.5fr_1.5fr_2.67fr]">
               <Input
                 label={t("admin.shopName")}
                 value={shopName}
