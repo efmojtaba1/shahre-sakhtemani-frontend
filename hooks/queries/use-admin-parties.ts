@@ -38,6 +38,8 @@ export type AdminParty = {
 
 export type PartyInput = {
   name: string;
+  /** نام فروشگاه روی پروفایل تامین‌کننده متصل به این طرف حساب ذخیره می‌شود */
+  shop_name?: string;
   mobile?: string;
   national_id?: string;
   economic_code?: string;

@@ -51,6 +51,7 @@ function formatCardNumber(digits: string): string {
 
 type FormState = {
   name: string;
+  shop_name: string;
   mobile: string;
   business_phone: string;
   national_id: string;
@@ -67,6 +68,7 @@ type FormState = {
 
 const EMPTY_FORM: FormState = {
   name: "",
+  shop_name: "",
   mobile: "",
   business_phone: "",
   national_id: "",
@@ -103,6 +105,7 @@ export function PartyFormPanel({
   const initialForm: FormState = party
     ? {
         name: party.name ?? "",
+        shop_name: party.shop_name ?? "",
         mobile: party.mobile ?? "",
         business_phone: party.business_phone ?? "",
         national_id: party.national_id ?? "",
@@ -160,6 +163,7 @@ export function PartyFormPanel({
               : {}),
             ...(form.bank_card_number.trim() ? { bank_card_number: form.bank_card_number.trim() } : {}),
             ...(form.bank_iban.trim() ? { bank_iban: `IR${form.bank_iban.trim()}` } : {}),
+            ...(isEdit && form.shop_name.trim() ? { shop_name: form.shop_name.trim() } : {}),
             ...(form.postal_code.trim() ? { postal_code: form.postal_code.trim() } : {}),
             ...(form.email.trim() ? { email: form.email.trim() } : {}),
             ...(isEdit ? { is_active: form.is_active } : {}),
@@ -220,9 +224,10 @@ export function PartyFormPanel({
                 <Input
                   id="party-form-shop-name"
                   label="نام فروشگاه"
-                  value={party?.shop_name ?? ""}
-                  readOnly
+                  value={form.shop_name}
+                  readOnly={!isEdit || !party?.supplier_id}
                   placeholder="—"
+                  onChange={(e) => setField("shop_name", e.target.value)}
                 />
                 <Input
                   id="party-form-national-id"
