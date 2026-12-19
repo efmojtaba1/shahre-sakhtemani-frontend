@@ -766,6 +766,40 @@ function AdminUserCreatePanelForm({
   }
   const showDocError = false; // مدارک در ایجاد کاربر اختیاری‌اند
 
+  /** فیلد نقش — در ردیف اول برای مدیر/کاربر عادی و در ردیف بانک برای همکاری */
+  const roleField = (
+    <>
+                  {/* نقش — لیست پایین‌افتادنی در هر دو حالت (ایجاد و ویرایش)؛
+                      در ویرایش هم نقش‌های تعریف‌شده انتخاب‌شدنی است و با ذخیره
+                      به بک‌اند می‌رود. رکورد مدیر ارشد قابل ویرایش نیست. */}
+                  {lockRole || isSuperAdminRole ? (
+                    <Input
+                      label={t("admin.role")}
+                      value={adminUserRoleLabel(isEditing ? editUser?.role ?? role : "user", t)}
+                      readOnly
+                      disabled={isSuperAdminRole}
+                      className={`${ADMIN_USER_CREATE_FIELD_BORDER_CLASS} ${
+                        isSuperAdminRole ? "cursor-not-allowed opacity-60" : ""
+                      }`}
+                    />
+                  ) : (
+                    <SearchableSelect
+                      label={t("admin.role")}
+                      options={roleOptions}
+                      value={roleOptions.find((o) => o.id === role)?.name ?? adminUserRoleLabel(role, t)}
+                      selectedId={role}
+                      onChange={(_n, id) => {
+                        const nextRole = typeof id === "string" ? id : "user";
+                        setRole(nextRole);
+                        setDocuments({});
+                        if (fieldErrors.shop_name) clearFieldError("shop_name");
+                      }}
+                      required={!isEditing}
+                    />
+                  )}
+    </>
+  );
+
   return (
     <form
       ref={formRef}
@@ -820,6 +854,7 @@ function AdminUserCreatePanelForm({
                 onChange={(e) => setName(e.target.value)}
                 data-field="name"
               />
+              {isPartnerRole && shopNameField(!isEditing)}
               <Input
                 data-field="mobile"
                 label={t("admin.mobile")}
@@ -862,50 +897,23 @@ function AdminUserCreatePanelForm({
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
               {!isPlainUserRole && secondaryPhoneField}
-              {/* نقش — لیست پایین‌افتادنی در هر دو حالت (ایجاد و ویرایش)؛
-                  در ویرایش هم نقش‌های تعریف‌شده انتخاب‌شدنی است و با ذخیره
-                  به بک‌اند می‌رود. رکورد مدیر ارشد قابل ویرایش نیست. */}
-              {lockRole || isSuperAdminRole ? (
-                <Input
-                  label={t("admin.role")}
-                  value={adminUserRoleLabel(isEditing ? editUser?.role ?? role : "user", t)}
-                  readOnly
-                  disabled={isSuperAdminRole}
-                  className={`${ADMIN_USER_CREATE_FIELD_BORDER_CLASS} ${
-                    isSuperAdminRole ? "cursor-not-allowed opacity-60" : ""
-                  }`}
-                />
-              ) : (
-                <SearchableSelect
-                  label={t("admin.role")}
-                  options={roleOptions}
-                  value={roleOptions.find((o) => o.id === role)?.name ?? adminUserRoleLabel(role, t)}
-                  selectedId={role}
-                  onChange={(_n, id) => {
-                    const nextRole = typeof id === "string" ? id : "user";
-                    setRole(nextRole);
-                    setDocuments({});
-                    if (fieldErrors.shop_name) clearFieldError("shop_name");
-                  }}
-                  required={!isEditing}
-                />
-              )}
+              {!isPartnerRole && roleField}
               {/* ایمیل فقط در ردیف اول کاربر عادی؛ در نقش‌های همکاری ایمیل به
                   ردیف سوم می‌رود و تلفن اضطراری جایش می‌آید */}
               {isPlainUserRole && emailField}
             </div>
 
-            {/* اطلاعات بانکی: برای نقش‌های همکاری اول نام فروشگاه ۳fr؛
-                نام بانک ۳fr (لیست بازشوندهٔ قابل جستجو و تایپ آزاد)،
-                نام صاحب حساب ۳fr، شماره کارت ۴fr، شماره شبا ۵fr */}
+            {/* اطلاعات بانکی: برای نقش‌های همکاری اول نقش ۲٫۵fr؛ نام بانک
+                ۳٫۵fr (لیست بازشوندهٔ قابل جستجو و تایپ آزاد)، نام صاحب حساب
+                ۳fr، شماره کارت ۴fr، شماره شبا ۵fr */}
             <div
               className={
                 isPartnerRole
-                  ? "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_3fr_4fr_5fr]"
+                  ? "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[2.5fr_3.5fr_3fr_4fr_5fr]"
                   : USER_CREATE_ROW_BANK_CLASS
               }
             >
-              {isPartnerRole && shopNameField(!isEditing)}
+              {isPartnerRole && roleField}
               <SearchableSelect
                 label="نام بانک"
                 placeholder="انتخاب یا تایپ نام بانک"
