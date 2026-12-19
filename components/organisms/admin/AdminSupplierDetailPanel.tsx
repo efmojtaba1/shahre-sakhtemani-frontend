@@ -468,7 +468,7 @@ export function AdminSupplierDetailPanel({
         </div>
 
         {/* مدارک (آپلود/مشاهده) در پایین فرم */}
-        <div className={`mt-3 shrink-0 border-t pt-3 ${DIVIDER_CLASS}`}>
+        <div className="mt-2 shrink-0">
           <div className="grid gap-2 sm:grid-cols-2">
             <AdminSupplierDocumentActions
               doc={national}

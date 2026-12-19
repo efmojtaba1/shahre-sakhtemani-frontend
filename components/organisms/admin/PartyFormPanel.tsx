@@ -181,7 +181,7 @@ export function PartyFormPanel({
         submit();
       }}
       noValidate
-      className={`${ADMIN_USER_FORM_FILL_CLASS} admin-form-40`}
+      className={ADMIN_USER_FORM_FILL_CLASS}
     >
       <div className="flex shrink-0 items-center justify-between gap-3">
         <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
@@ -194,7 +194,7 @@ export function PartyFormPanel({
       </div>
 
       <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
-        <div className={`${ADMIN_USER_CREATE_INNER_CLASS} admin-form-40-body`}>
+        <div className={ADMIN_USER_CREATE_INNER_CLASS}>
           {extended ? (
             <div className={ADMIN_USER_SCROLL_BODY_CLASS}>
               {/* ردیف ۱: نام ۴fr — کد ملی، کد اقتصادی، موبایل و تلفن ثابت هر کدام ۲fr */}

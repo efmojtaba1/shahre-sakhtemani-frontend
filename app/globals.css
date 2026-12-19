@@ -262,10 +262,6 @@ body {
 }
 /* فرم‌های مشاهده (همکار/کاربر): فشرده‌سازی فاصله‌ها تا همهٔ ردیف‌ها بدون
    اسکرول و بدون بریده‌شدن دیده شوند؛ ارتفاع فیلد همان ۴۰px می‌ماند. */
-.admin-detail-tight [class*="gap-"],
-.admin-detail-tight.admin-user-detail-compact {
-  gap: 3px !important;
-}
 .admin-detail-tight .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   margin-top: 2px !important;
 }
