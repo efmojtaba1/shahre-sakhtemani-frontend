@@ -246,8 +246,8 @@ function PartyViewPanel({
               />
             </div>
 
-            {/* ردیف ۳: استان، شهر و کد پستی */}
-            <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-3">
+            {/* ردیف ۳: استان ۳fr، شهر ۳fr، کد پستی ۲fr، ایمیل ۴fr */}
+            <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4fr]">
               <Input
                 label="استان"
                 value={text(party.province)}
@@ -271,6 +271,14 @@ function PartyViewPanel({
                 contentCenter={centered}
                 className={`${READONLY_FIELD_CLASS} ${centered ? "text-center" : ""}`}
                 inputClassName={centered ? "text-center" : ""}
+              />
+              <Input
+                label="ایمیل"
+                value={text(party.email)}
+                readOnly
+                dir="ltr"
+                fillHeight
+                className={READONLY_FIELD_CLASS}
               />
             </div>
 

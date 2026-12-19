@@ -61,6 +61,7 @@ type FormState = {
   bank_card_number: string;
   bank_iban: string;
   postal_code: string;
+  email: string;
   is_active: boolean;
 };
 
@@ -76,6 +77,7 @@ const EMPTY_FORM: FormState = {
   bank_card_number: "",
   bank_iban: "",
   postal_code: "",
+  email: "",
   is_active: true,
 };
 
@@ -111,6 +113,7 @@ export function PartyFormPanel({
         bank_card_number: party.bank_details?.card_number ?? "",
         bank_iban: (party.bank_details?.iban ?? "").toUpperCase().replace(/^IR/, "").replace(/\D/g, "").slice(0, 24),
         postal_code: party.postal_code ?? "",
+        email: party.email ?? "",
         is_active: party.is_active ?? true,
       }
     : { ...EMPTY_FORM, name: initialName ?? "" };
@@ -158,6 +161,7 @@ export function PartyFormPanel({
             ...(form.bank_card_number.trim() ? { bank_card_number: form.bank_card_number.trim() } : {}),
             ...(form.bank_iban.trim() ? { bank_iban: `IR${form.bank_iban.trim()}` } : {}),
             ...(form.postal_code.trim() ? { postal_code: form.postal_code.trim() } : {}),
+            ...(form.email.trim() ? { email: form.email.trim() } : {}),
             ...(isEdit ? { is_active: form.is_active } : {}),
           }
         : {}),
@@ -315,32 +319,40 @@ export function PartyFormPanel({
                 />
               </div>
 
-              {/* ردیف ۳: استان، شهر و کد پستی هر کدام ۴fr */}
-              <ProvinceCityFields
-                value={location}
-                onChange={setLocation}
-                className="shrink-0 gap-2"
-                rowBreakpoint="lg"
-                cityAllowCustom={false}
-                trailingField={
-                  <Input
-                    id="party-form-postal-code"
-                    label="کد پستی"
-                    dir="ltr"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={ensureDigitsForLocale(form.postal_code, locale)}
-                    onChange={(e) =>
-                      setField(
-                        "postal_code",
-                        normalizeAmountDigits(e.target.value)
-                          .replace(/[^\d]/g, "")
-                          .slice(0, 10)
-                      )
-                    }
-                  />
-                }
-              />
+              {/* ردیف ۳: استان ۳fr، شهر ۳fr، کد پستی ۲fr، ایمیل ۴fr */}
+              <div className="grid shrink-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4fr]">
+                <ProvinceCityFields
+                  value={location}
+                  onChange={setLocation}
+                  renderInline
+                  cityAllowCustom={false}
+                />
+                <Input
+                  id="party-form-postal-code"
+                  label="کد پستی"
+                  dir="ltr"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={ensureDigitsForLocale(form.postal_code, locale)}
+                  onChange={(e) =>
+                    setField(
+                      "postal_code",
+                      normalizeAmountDigits(e.target.value)
+                        .replace(/[^\d]/g, "")
+                        .slice(0, 10)
+                    )
+                  }
+                />
+                <Input
+                  id="party-form-email"
+                  label="ایمیل"
+                  dir="ltr"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={form.email}
+                  onChange={(e) => setField("email", e.target.value)}
+                />
+              </div>
 
               {/* ردیف ۴: آدرس — ارتفاع مثل فیلد آدرس فرم همکار */}
               <div className="shrink-0 space-y-1">
