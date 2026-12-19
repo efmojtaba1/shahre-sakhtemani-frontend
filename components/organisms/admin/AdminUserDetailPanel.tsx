@@ -274,15 +274,9 @@ export function AdminUserDetailPanel({
         )}
 
         <div className={`${ADMIN_USER_SCROLL_BODY_CLASS} admin-form-42 gap-1.5 ${hasDocumentActions ? "admin-user-detail-compact" : ""}`}>
-          {/* ردیف اول: برای نقش‌های همکاری نام فروشگاه (به‌جای نام) و بقیه مثل
-              فرم مشاهده طرف حساب ۴fr/۲fr؛ برای مدیر و کاربر عادی نام کامل */}
-          <div
-            className={
-              isPartnerRole
-                ? "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]"
-                : "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr]"
-            }
-          >
+          {/* ردیف اول: نام (برای نقش‌های همکاری نام فروشگاه) ۴fr و بقیه ۲fr
+              مثل فرم مشاهده طرف حساب؛ تلفن اضطراری آخر این ردیف */}
+          <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]">
             {isPartnerRole ? (
               <Input
                 label={t("admin.shopName")}
@@ -331,18 +325,7 @@ export function AdminUserDetailPanel({
               fillHeight
               className={READONLY_FIELD_CLASS}
             />
-            {isPartnerRole ? (
-              secondaryPhoneInput
-            ) : (
-              <Input
-                label={t("admin.email")}
-                value={displayValue(user.email)}
-                readOnly
-                dir="ltr"
-                fillHeight
-                className={READONLY_FIELD_CLASS}
-              />
-            )}
+            {secondaryPhoneInput}
           </div>
 
           {/* ردیف دوم: اطلاعات بانکی — هم‌چیدمان با ردیف بانک فرم طرف حساب */}
@@ -397,15 +380,8 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          {/* ردیف سوم: استان · شهر · کد پستی · (همکاری: ایمیل ۴ / بقیه: تماس
-              اضطراری) · کیف پول */}
-          <div
-            className={
-              isPartnerRole
-                ? "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4fr_3fr]"
-                : "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_3fr_3fr_3fr]"
-            }
-          >
+          {/* ردیف سوم: استان ۳ · شهر ۳ · کد پستی ۲ · ایمیل ۴ · کیف پول ۳ */}
+          <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4fr_3fr]">
             <Input
               label={t("address.province")}
               value={displayValue(user.province)}
@@ -430,18 +406,14 @@ export function AdminUserDetailPanel({
               className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
               inputClassName={locale === "fa" ? "text-center" : ""}
             />
-            {isPartnerRole ? (
-              <Input
-                label={t("admin.email")}
-                value={displayValue(user.email)}
-                readOnly
-                dir="ltr"
-                fillHeight
-                className={READONLY_FIELD_CLASS}
-              />
-            ) : (
-              secondaryPhoneInput
-            )}
+            <Input
+              label={t("admin.email")}
+              value={displayValue(user.email)}
+              readOnly
+              dir="ltr"
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
             {/* موجودی کیف پول در همین ردیف می ماند چون ردیف دیگری ندارد */}
             <Input
               label={`${t("admin.userWalletBalance")} (${unitLabel})`}
