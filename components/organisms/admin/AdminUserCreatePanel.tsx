@@ -834,7 +834,7 @@ function AdminUserCreatePanelForm({
             <div
               className={
                 isPartnerRole
-                  ? "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_2fr_2fr]"
+                  ? "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3.3fr_3.3fr_1.8fr_1.8fr_1.8fr]"
                   : "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]"
               }
             >
