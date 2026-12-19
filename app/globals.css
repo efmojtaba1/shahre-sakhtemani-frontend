@@ -308,8 +308,8 @@ body {
   line-height: 1.1 !important;
 }
 .admin-detail-address-2 textarea {
-  height: 3.4rem !important;
-  max-height: 3.4rem !important;
+  height: 4rem !important;
+  max-height: 4rem !important;
 }
 
 /* ── کرسر pointer برای همه عناصر تعاملی (Tailwind v4 روی preflight دکمه‌ها را default کرده) ── */
