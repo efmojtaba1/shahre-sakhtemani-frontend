@@ -861,7 +861,7 @@ function AdminUserCreatePanelForm({
                 }
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
-              {!isPlainUserRole && !isPartnerRole && secondaryPhoneField}
+              {!isPlainUserRole && secondaryPhoneField}
               {/* نقش — لیست پایین‌افتادنی در هر دو حالت (ایجاد و ویرایش)؛
                   در ویرایش هم نقش‌های تعریف‌شده انتخاب‌شدنی است و با ذخیره
                   به بک‌اند می‌رود. رکورد مدیر ارشد قابل ویرایش نیست. */}
@@ -890,8 +890,9 @@ function AdminUserCreatePanelForm({
                   required={!isEditing}
                 />
               )}
-              {/* ایمیل در ردیف اول کنار نقش — در کاربر عادی و نقش‌های همکاری */}
-              {(isPlainUserRole || isPartnerRole) && emailField}
+              {/* ایمیل فقط در ردیف اول کاربر عادی؛ در نقش‌های همکاری ایمیل به
+                  ردیف سوم می‌رود و تلفن اضطراری جایش می‌آید */}
+              {isPlainUserRole && emailField}
             </div>
 
             {/* اطلاعات بانکی: برای نقش‌های همکاری اول نام فروشگاه ۳fr؛
@@ -940,7 +941,8 @@ function AdminUserCreatePanelForm({
             </div>
 
             {/* نقش‌های غیر از کاربر عادی — ردیف سوم (همکار): استان ۳ · شهر ۳ ·
-                کد پستی ۲ · تماس اضطراری ۲؛ بقیهٔ نقش‌ها: استان · شهر · کد پستی · ایمیل.
+                کد پستی ۲ · ایمیل ۴ (هم‌اندازهٔ فرم طرف حساب)؛ مدیر: استان · شهر ·
+                کد پستی · ایمیل.
                 رمز عبور عمداً در این فرم نیست: هویت ورود موبایل + OTP است و
                 کاربر خودش از پروفایل رمز می‌گذارد؛ ادمین دانستن رمز کاربر
                 سود عملیاتی ندارد و فقط حفرهٔ امنیتی است. */}
@@ -969,7 +971,7 @@ function AdminUserCreatePanelForm({
               <div
                 className={
                   isPartnerRole
-                    ? "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_2fr]"
+                    ? "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4fr]"
                     : "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[2fr_2fr_2fr_3fr]"
                 }
               >
@@ -986,7 +988,7 @@ function AdminUserCreatePanelForm({
                   requiredStars={false}
                 />
                 {postalCodeField}
-                {isPartnerRole ? secondaryPhoneField : emailField}
+                {emailField}
               </div>
             )}
 
