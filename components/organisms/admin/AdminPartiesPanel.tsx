@@ -74,7 +74,7 @@ const READONLY_FIELD_CLASS =
   "cursor-default caret-transparent select-text !bg-transparent focus:ring-0 dark:!bg-transparent";
 /** آدرس در فرم مشاهده — textarea تا متن از خط اول شروع شود، نه وسط کادر */
 const READONLY_TEXTAREA_CLASS =
-  "w-full min-h-0 flex-1 resize-none overflow-y-auto rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none transition-all cursor-default select-text !bg-transparent focus:ring-0 dark:border-white/20 dark:text-white dark:!bg-transparent";
+  "w-full min-h-0 flex-1 max-h-20 resize-none overflow-y-auto rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none transition-all cursor-default select-text !bg-transparent focus:ring-0 dark:border-white/20 dark:text-white dark:!bg-transparent";
 /** اندازهٔ بج وضعیت — همان بج فرم مشاهده اطلاعات کاربر */
 const STATUS_BADGE_ACTION_SIZE_CLASS = "!rounded-xl !px-3 !py-2 !text-sm !leading-none";
 
