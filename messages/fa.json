@@ -1030,7 +1030,7 @@
       "variantCreditPrice": "قیمت اعتباری",
     "variantWholesalePrice": "قیمت عمده",
       "stockPlaceholder": "50",
-      "warehouseSku": "شماره انبارداری (SKU)",
+      "warehouseSku": "شماره انبارداری",
       "warehouseSkuMobile": "شماره انبارداری",
       "warehouseSkuPlaceholder": "SKU-001",
       "addVariant": "ثبت تنوع جدید",
