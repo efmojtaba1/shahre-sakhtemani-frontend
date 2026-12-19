@@ -428,9 +428,9 @@ export function AdminSupplierCreatePanel({
       <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
         <div className={`${ADMIN_USER_CREATE_INNER_CLASS} admin-form-40-body`}>
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
-            {/* ردیف اول: نام کامل ۴fr · موبایل ۳fr · کد ملی، کد اقتصادی و
-                تماس اضطراری هر کدام ۲fr */}
-            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[4fr_3fr_2fr_2fr_2fr]">
+            {/* ردیف اول: نام کامل ۵fr · موبایل، کد ملی، کد اقتصادی و تماس
+                اضطراری هر کدام ۲fr */}
+            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[5fr_2fr_2fr_2fr_2fr]">
               <Input
                 label={t("checkout.fullName")}
                 value={fullName}
