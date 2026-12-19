@@ -30,6 +30,11 @@ interface ProvinceCityFieldsProps {
    * وگرنه نام تایپ‌شده شناسه ندارد و ذخیره با خطای «شهر» رد می‌شود.
    */
   cityAllowCustom?: boolean;
+  /**
+   * بدون رَپر گرید: استان و شهر (و فیلد سوم) به‌عنوان آیتم‌های گریدِ والد
+   * رندر می‌شوند تا بتوان در یک ردیف دلخواه کنار فیلدهای دیگر چید.
+   */
+  renderInline?: boolean;
 }
 
 async function fetchProvinces(q?: string, locale = "fa"): Promise<IranProvince[]> {
@@ -71,6 +76,7 @@ export function ProvinceCityFields({
   rowBreakpoint = "sm",
   requiredStars = true,
   cityAllowCustom = true,
+  renderInline = false,
 }: ProvinceCityFieldsProps) {
   const { t, locale } = useLocale();
   const [provinces, setProvinces] = useState<IranProvince[]>([]);
@@ -184,10 +190,8 @@ export function ProvinceCityFields({
         ? "sm:grid-cols-3"
         : "sm:grid-cols-2";
 
-  return (
-    <div
-      className={`grid grid-cols-1 items-start ${className || "gap-4"} ${rowGridClass}`.trim()}
-    >
+  const fields = (
+    <>
       <SearchableSelect
         menuVariant={menuVariant}
         label={t("address.province")}
@@ -231,6 +235,16 @@ export function ProvinceCityFields({
       ) : (
         trailingField
       )}
+    </>
+  );
+
+  if (renderInline) return fields;
+
+  return (
+    <div
+      className={`grid grid-cols-1 items-start ${className || "gap-4"} ${rowGridClass}`.trim()}
+    >
+      {fields}
     </div>
   );
 }

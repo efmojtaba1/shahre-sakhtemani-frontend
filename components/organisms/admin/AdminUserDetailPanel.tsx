@@ -279,7 +279,7 @@ export function AdminUserDetailPanel({
           <div
             className={
               isPartnerRole
-                ? "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]"
+                ? "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr]"
                 : "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr]"
             }
           >
@@ -314,7 +314,6 @@ export function AdminUserDetailPanel({
               className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
               inputClassName={locale === "fa" ? "text-center" : ""}
             />
-            {isPartnerRole && secondaryPhoneInput}
             <Input
               label={t("admin.role")}
               value={roleLabel}
@@ -322,20 +321,35 @@ export function AdminUserDetailPanel({
               fillHeight
               className={READONLY_FIELD_CLASS}
             />
-            {!isPartnerRole && (
+            <Input
+              label={t("admin.email")}
+              value={displayValue(user.email)}
+              readOnly
+              dir="ltr"
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+          </div>
+
+          {/* اطلاعات بانکی — هم‌چیدمان با ردیف بانک فرم طرف حساب/همکار */}
+          {/* ردیف دوم (همکار یا تامین کننده): نام فروشگاه ۳ · بانک ۳ · صاحب حساب ۳ ·
+              کارت ۴ · شبا ۵ */}
+          <div
+            className={
+              isPartnerRole
+                ? "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_3fr_4fr_5fr]"
+                : "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]"
+            }
+          >
+            {isPartnerRole && (
               <Input
-                label={t("admin.email")}
-                value={displayValue(user.email)}
+                label={t("admin.shopName")}
+                value={displayValue(user.shop_name)}
                 readOnly
-                dir="ltr"
                 fillHeight
                 className={READONLY_FIELD_CLASS}
               />
             )}
-          </div>
-
-          {/* اطلاعات بانکی — هم‌چیدمان با ردیف بانک فرم طرف حساب/همکار */}
-          <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]">
             <Input
               label="نام بانک"
               value={displayValue(user.bank_details?.bank_name ?? undefined)}
@@ -386,17 +400,10 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          {/* ردیف سوم (همکار یا تامین کننده): نام فروشگاه ۳ · استان ۲ · شهر ۲ ·
-              کد پستی ۲ · ایمیل ۳ · موجودی کیف پول ۲ */}
+          {/* ردیف سوم (همکار یا تامین کننده): استان ۳ · شهر ۳ · کد پستی ۲ ·
+              تماس اضطراری ۲ · موجودی کیف پول ۳ */}
           {isPartnerRole && (
-            <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr_2fr]">
-              <Input
-                label={t("admin.shopName")}
-                value={displayValue(user.shop_name)}
-                readOnly
-                fillHeight
-                className={READONLY_FIELD_CLASS}
-              />
+            <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_2fr_3fr]">
               <Input
                 label={t("address.province")}
                 value={displayValue(user.province)}
@@ -421,14 +428,7 @@ export function AdminUserDetailPanel({
                 className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
                 inputClassName={locale === "fa" ? "text-center" : ""}
               />
-              <Input
-                label={t("admin.email")}
-                value={displayValue(user.email)}
-                readOnly
-                dir="ltr"
-                fillHeight
-                className={READONLY_FIELD_CLASS}
-              />
+              {secondaryPhoneInput}
               {/* موجودی کیف پول در همین ردیف می ماند چون ردیف دیگری ندارد */}
               <Input
                 label={`${t("admin.userWalletBalance")} (${unitLabel})`}

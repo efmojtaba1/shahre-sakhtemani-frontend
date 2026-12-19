@@ -169,17 +169,6 @@ function mapCreateError(
  */
 const USER_CREATE_ROW_IDENTITY_COMPACT_CLASS =
   "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr]";
-/**
- * نقش‌های دارای نام فروشگاه (فروشنده/تامین‌کننده) — ردیف اول در ایجاد و ویرایش:
- * نام ۴ · موبایل ۴ · کد ملی ۴ · نقش ۴ (ایمیل به ردیف دوم می‌رود).
- */
-const USER_CREATE_ROW_IDENTITY_PARTNER_CLASS =
-  "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[repeat(4,4fr)]";
-/**
- * ردیف دوم نقش‌های همکاری — نام فروشگاه ۶ · ایمیل ۳ · شماره تماس اضطراری ۳.
- */
-const USER_CREATE_ROW_PARTNER_CLASS =
-  "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[6fr_3fr_3fr]";
 /** ردیف دکمه‌های آپلود مدارک — یک ردیف؛ تعداد ستون‌ها inline style بر اساس تعداد دکمه */
 const USER_CREATE_DOC_BUTTONS_CLASS = "grid shrink-0 items-stretch gap-2";
 const addressFieldClass = ADMIN_USER_CREATE_USER_ADDRESS_CLASS;
@@ -297,6 +286,8 @@ function AdminUserCreatePanelForm({
    * فروشنده/تامین‌کننده. در ویرایش هم همین نقش‌ها چیدمان دو-ردیفی می‌گیرند.
    */
   const isPartnerRole = role === "seller" || role === "supplier";
+  /** نقش «کاربر عادی» — فقط برای این نقش چیدمان قبلی می‌ماند */
+  const isPlainUserRole = role === "user" || role === "customer";
   /** مدارک انتخاب‌شده به تفکیک نوع */
   const [documents, setDocuments] = useState<Record<string, File>>({});
 
@@ -472,6 +463,14 @@ function AdminUserCreatePanelForm({
       if (input.current) input.current.value = "";
     });
   }
+
+  /** تغییر استان/شهر در همهٔ ردیف‌ها یکسان است */
+  const onLocationChange = (next: ProvinceCityValue) => {
+    setLocation(next);
+    // انتخاب/تغییر استان یا شهر، خطای همان فیلدها را پاک می‌کند
+    if (next.provinceId) clearFieldError("province");
+    if (next.cityId) clearFieldError("city");
+  };
 
   const postalCodeField = (
     <Input
@@ -804,9 +803,11 @@ function AdminUserCreatePanelForm({
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
             <div
               className={
-                isPartnerRole
-                  ? USER_CREATE_ROW_IDENTITY_PARTNER_CLASS
-                  : USER_CREATE_ROW_IDENTITY_COMPACT_CLASS
+                isPlainUserRole
+                  ? USER_CREATE_ROW_IDENTITY_COMPACT_CLASS
+                  : isPartnerRole
+                    ? "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr]"
+                    : "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]"
               }
             >
               <Input
@@ -860,6 +861,7 @@ function AdminUserCreatePanelForm({
                 }
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
+              {!isPlainUserRole && !isPartnerRole && secondaryPhoneField}
               {/* نقش — لیست پایین‌افتادنی در هر دو حالت (ایجاد و ویرایش)؛
                   در ویرایش هم نقش‌های تعریف‌شده انتخاب‌شدنی است و با ذخیره
                   به بک‌اند می‌رود. رکورد مدیر ارشد قابل ویرایش نیست. */}
@@ -888,14 +890,21 @@ function AdminUserCreatePanelForm({
                   required={!isEditing}
                 />
               )}
-              {/* ایمیل در ردیف اول کنار نقش — همان چیدمان ویرایش کاربر عادی.
-                  در نقش‌های همکاری به ردیف دوم می‌رود (کنار نام فروشگاه). */}
-              {!isPartnerRole && emailField}
+              {/* ایمیل در ردیف اول کنار نقش — در کاربر عادی و نقش‌های همکاری */}
+              {(isPlainUserRole || isPartnerRole) && emailField}
             </div>
 
-            {/* اطلاعات بانکی: نام بانک ۳fr (لیست بازشوندهٔ قابل جستجو و تایپ آزاد)،
-                نام صاحب حساب ۳fr، شماره کارت ۴fr، شماره شبا ۴fr */}
-            <div className={USER_CREATE_ROW_BANK_CLASS}>
+            {/* اطلاعات بانکی: برای نقش‌های همکاری اول نام فروشگاه ۳fr؛
+                نام بانک ۳fr (لیست بازشوندهٔ قابل جستجو و تایپ آزاد)،
+                نام صاحب حساب ۳fr، شماره کارت ۴fr، شماره شبا ۵fr */}
+            <div
+              className={
+                isPartnerRole
+                  ? "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_3fr_4fr_5fr]"
+                  : USER_CREATE_ROW_BANK_CLASS
+              }
+            >
+              {isPartnerRole && shopNameField(!isEditing)}
               <SearchableSelect
                 label="نام بانک"
                 placeholder="انتخاب یا تایپ نام بانک"
@@ -930,59 +939,56 @@ function AdminUserCreatePanelForm({
               />
             </div>
 
-            {/* نقش‌های همکاری (فروشنده/تامین‌کننده) — ردیف دوم:
-                نام فروشگاه ۶ · ایمیل ۳ · شماره تماس اضطراری ۳.
+            {/* نقش‌های غیر از کاربر عادی — ردیف سوم (همکار): استان ۳ · شهر ۳ ·
+                کد پستی ۲ · تماس اضطراری ۲؛ بقیهٔ نقش‌ها: استان · شهر · کد پستی · ایمیل.
                 رمز عبور عمداً در این فرم نیست: هویت ورود موبایل + OTP است و
                 کاربر خودش از پروفایل رمز می‌گذارد؛ ادمین دانستن رمز کاربر
                 سود عملیاتی ندارد و فقط حفرهٔ امنیتی است. */}
-            {isPartnerRole && (
-              <div className={USER_CREATE_ROW_PARTNER_CLASS}>
-                {shopNameField(!isEditing)}
-                {emailField}
-                {secondaryPhoneField}
-              </div>
-            )}
-
-            <ProvinceCityFields
-              value={location}
-              onChange={(next) => {
-                setLocation(next);
-                // انتخاب/تغییر استان یا شهر، خطای همان فیلدها را پاک می‌کند
-                if (next.provinceId) clearFieldError("province");
-                if (next.cityId) clearFieldError("city");
-              }}
-              className={`admin-user-location-row shrink-0 gap-2${
-                isPartnerRole
-                  ? " admin-user-location-row--partner-edit"
-                  : " admin-user-location-row--with-phone"
-              }`}
-              // نقش همکاری: استان/شهر/کد پستی سه ستون هم‌عرض (۴fr) و تماس اضطراری
-              // در ردیف دوم. بقیهٔ نقش‌ها: چهار ستون با تماس اضطراری کنار کد پستی
-              // — همان چیدمان ویرایش کاربر عادی.
-              trailingFieldClassName=""
-              rowBreakpoint="sm"
-              provinceError={fieldErrors.province}
-              cityError={fieldErrors.city}
-              inlineErrors
-              // فرم ویرایش کاربر شناسهٔ شهر می‌فرستد (city_id) — شهر باید از
-              // فهرست انتخاب شود، نه تایپ آزاد.
-              cityAllowCustom={!isEditing}
-              onProvinceErrorDismiss={() => clearFieldError("province")}
-              onCityErrorDismiss={() => clearFieldError("city")}
-              requiredStars={false}
-              trailingField={
-                isPartnerRole ? (
-                  postalCodeField
-                ) : (
-                  /* نقش‌های بدون نام فروشگاه — کد پستی و شماره تماس دوم، هرکدام
-                     یک خانهٔ جدا تا هم‌عرض استان/شهر بمانند. */
+            {isPlainUserRole ? (
+              <ProvinceCityFields
+                value={location}
+                onChange={onLocationChange}
+                className="admin-user-location-row admin-user-location-row--with-phone shrink-0 gap-2"
+                trailingFieldClassName=""
+                rowBreakpoint="sm"
+                provinceError={fieldErrors.province}
+                cityError={fieldErrors.city}
+                inlineErrors
+                cityAllowCustom={!isEditing}
+                onProvinceErrorDismiss={() => clearFieldError("province")}
+                onCityErrorDismiss={() => clearFieldError("city")}
+                requiredStars={false}
+                trailingField={
                   <>
                     {postalCodeField}
                     {secondaryPhoneField}
                   </>
-                )
-              }
-            />
+                }
+              />
+            ) : (
+              <div
+                className={
+                  isPartnerRole
+                    ? "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_2fr]"
+                    : "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[2fr_2fr_2fr_3fr]"
+                }
+              >
+                <ProvinceCityFields
+                  value={location}
+                  onChange={onLocationChange}
+                  renderInline
+                  provinceError={fieldErrors.province}
+                  cityError={fieldErrors.city}
+                  inlineErrors
+                  cityAllowCustom={!isEditing}
+                  onProvinceErrorDismiss={() => clearFieldError("province")}
+                  onCityErrorDismiss={() => clearFieldError("city")}
+                  requiredStars={false}
+                />
+                {postalCodeField}
+                {isPartnerRole ? secondaryPhoneField : emailField}
+              </div>
+            )}
 
             {/* آدرس ارتفاع ثابت دارد؛ wrapper هم shrink-0 است تا فضای باقی‌ماندهٔ
                 پنل را نبلعد و دکمه‌های مدارک و ثبت در همهٔ نقش‌ها کامل دیده شوند */}
