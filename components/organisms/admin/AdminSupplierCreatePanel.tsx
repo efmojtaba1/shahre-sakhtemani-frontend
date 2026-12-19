@@ -430,7 +430,7 @@ export function AdminSupplierCreatePanel({
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
             {/* ردیف اول: نام کامل ۵fr · کد اقتصادی ۲٫۶fr (۱۴ رقم کامل دیده شود) ·
                 موبایل، کد ملی و تماس اضطراری هر کدام ۱٫۸fr */}
-            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[4.2fr_2fr_2fr_2.6fr_2fr]">
+            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[5.2fr_1.8fr_1.8fr_2.2fr_1.8fr]">
               <Input
                 label={t("checkout.fullName")}
                 value={fullName}

@@ -205,9 +205,9 @@ export function PartyFormPanel({
         <div className={ADMIN_USER_CREATE_INNER_CLASS}>
           {extended ? (
             <div className={ADMIN_USER_SCROLL_BODY_CLASS}>
-              {/* ردیف ۱: نام طرف حساب ۳fr · نام فروشگاه ۳fr · کد ملی ۱٫۷ ·
-                  کد اقتصادی ۲٫۶ (کد ۱۴ رقمی کامل دیده شود) · موبایل ۱٫۷fr */}
-              <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[2.7fr_2.7fr_2fr_2.6fr_2fr]">
+              {/* ردیف ۱: نام طرف حساب ۳٫۲fr · نام فروشگاه ۳٫۲fr · کد ملی ۱٫۸ ·
+                  کد اقتصادی ۲٫۲ (کد ۱۴ رقمی کامل دیده شود) · موبایل ۱٫۸fr */}
+              <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[3.2fr_3.2fr_1.8fr_2.2fr_1.8fr]">
                 <Input
                   id="party-form-name"
                   label="نام طرف حساب"

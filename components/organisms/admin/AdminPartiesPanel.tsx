@@ -149,9 +149,9 @@ function PartyViewPanel({
           </div>
 
           <div className={ADMIN_USER_SCROLL_BODY_CLASS}>
-            {/* ردیف ۱: نام فروشگاه ۳٫۴۱fr · کد ملی، موبایل و تلفن اضطراری هر کدام ۲fr ·
-                کد اقتصادی ۲٫۶fr (۱۴ رقم کامل دیده شود) */}
-            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[3.41fr_2fr_2.6fr_2fr_2fr]">
+            {/* ردیف ۱: نام فروشگاه ۴٫۴۱fr · کد ملی، موبایل و تلفن اضطراری هر کدام ۱٫۸fr ·
+                کد اقتصادی ۲٫۲fr (۱۴ رقم کامل دیده شود) */}
+            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[4.41fr_1.8fr_2.2fr_1.8fr_1.8fr]">
               <Input
                 label="نام فروشگاه"
                 value={text(party.shop_name?.trim() || party.name)}
