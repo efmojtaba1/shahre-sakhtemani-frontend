@@ -152,8 +152,8 @@ function PartyViewPanel({
             {/* ردیف ۱: نام ۴fr — کد ملی، کد اقتصادی، موبایل و تلفن ثابت هر کدام ۲fr */}
             <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]">
               <Input
-                label="نام طرف حساب"
-                value={text(party.name)}
+                label="نام فروشگاه"
+                value={text(party.shop_name?.trim() || party.name)}
                 readOnly
                 fillHeight
                 className={READONLY_FIELD_CLASS}

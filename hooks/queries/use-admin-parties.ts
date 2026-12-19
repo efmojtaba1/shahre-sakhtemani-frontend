@@ -31,6 +31,8 @@ export type AdminParty = {
   is_active?: boolean;
   /** پروفایل تامین‌کننده‌ای که به این طرف حساب وصل است */
   supplier_id?: number | null;
+  /** نام فروشگاه همان تامین‌کننده (اگر پروفایل داشته باشد) */
+  shop_name?: string | null;
   created_at?: string | null;
 };
 
