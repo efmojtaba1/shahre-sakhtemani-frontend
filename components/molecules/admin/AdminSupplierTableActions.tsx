@@ -48,7 +48,7 @@ export function AdminSupplierTableActions({
   /* ترتیب و استایل دکمه‌ها مثل ستون عملیات فرم کاربران: ویرایش · مشاهده · عملیات وضعیت */
   const buttonGrow =
     fillColumn && compactMobile
-      ? "lg:admin-action-btn--grow max-lg:admin-action-btn--shrink"
+      ? "lg:flex-1 lg:min-w-0 max-lg:shrink-0"
       : adminActionGrowClass(fillColumn);
   // در لیست همکاران همان فشرده‌سازی موبایل فرم کاربران اعمال می‌شود تا هندسهٔ
   // ستون عملیات دو فرم یکی باشد
