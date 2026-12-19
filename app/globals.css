@@ -200,26 +200,6 @@ body {
 }
 
 @media (min-width: 640px) {
-  .admin-user-detail-partner-row {
-    grid-template-columns: 4fr 3fr 3fr 2fr !important;
-  }
-
-  .admin-user-detail-partner-row > :first-child {
-    grid-column: 1;
-  }
-
-  .admin-user-detail-partner-row > :nth-child(2) {
-    grid-column: 2;
-  }
-
-  .admin-user-detail-partner-row > :nth-child(3) {
-    grid-column: 3;
-  }
-
-  .admin-user-detail-partner-row > :nth-child(4) {
-    grid-column: 4;
-  }
-
   /* کاربر/مدیر/پیک (ایجاد و ویرایش) — استان · شهر · کد پستی · تلفن ثابت/اضطراری
      چهار ستون هم‌عرض. بدون چهارستونه‌بودن، فیلد تلفن در ستون ۰.۵fr می‌افتد و
      برچسبش دوخطی می‌شود (قانون: هیچ برچسبی دوخطی نشود). */
@@ -231,12 +211,6 @@ body {
      هم‌عرض (۴fr)؛ تلفن ثابت/اضطراری در ردیف دوم کنار فروشگاه و ایمیل است. */
   .admin-user-location-row.admin-user-location-row--partner-edit {
     grid-template-columns: repeat(3, 4fr) !important;
-  }
-
-  /* فرم مشاهده کاربر — ردیف نقش/ایمیل/کیف پول/نام فروشگاه چهارستونه.
-     نقش و کیف پول کوتاه‌اند و نام فروشگاه پهن‌ترین متن را دارد. */
-  .admin-user-detail-info-row {
-    grid-template-columns: 3fr 4fr 3fr 4fr !important;
   }
 }
 
@@ -288,8 +262,9 @@ body {
 }
 /* فرم‌های مشاهده (همکار/کاربر): فشرده‌سازی فاصله‌ها تا همهٔ ردیف‌ها بدون
    اسکرول و بدون بریده‌شدن دیده شوند؛ ارتفاع فیلد همان ۴۰px می‌ماند. */
-.admin-detail-tight [class*="gap-"] {
-  gap: 4px !important;
+.admin-detail-tight [class*="gap-"],
+.admin-detail-tight.admin-user-detail-compact {
+  gap: 3px !important;
 }
 .admin-detail-tight .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   margin-top: 2px !important;

@@ -26,7 +26,6 @@ function formatCardNumber(digits: string): string {
   return digits.replace(/(\d{4})(?=\d)/g, "$1 - ");
 }
 import {
-  ADMIN_USER_CREATE_GRID_3_CLASS,
   ADMIN_USER_DIVIDER_CLASS,
   ADMIN_USER_FORM_FILL_CLASS,
   ADMIN_USER_PANEL_CLASS,
@@ -255,8 +254,15 @@ export function AdminUserDetailPanel({
         )}
 
         <div className={`${ADMIN_USER_SCROLL_BODY_CLASS} admin-form-40 admin-detail-tight gap-1.5 ${hasDocumentActions ? "admin-user-detail-compact" : ""}`}>
-          {/* موبایل: نام تمام‌عرض، موبایل/کد ملی/تماس اضطراری — دسکتاپ: چهارستون */}
-          <div className="grid shrink-0 items-stretch grid-cols-2 gap-2 sm:grid-cols-4">
+          {/* ردیف اول: نام، موبایل، کد ملی، نقش و (برای نقش‌های غیرهمکاری)
+              ایمیل — همان چیدمان و همان عرض ستون‌های فرم ویرایش کاربر */}
+          <div
+            className={
+              isPartnerRole
+                ? "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[repeat(4,4fr)]"
+                : "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr]"
+            }
+          >
             <Input
               label={t("checkout.fullName")}
               value={displayValue(user.name)}
@@ -288,25 +294,27 @@ export function AdminUserDetailPanel({
               className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
               inputClassName={locale === "fa" ? "text-center" : ""}
             />
-            {/* شماره تماس اضطراری — اختیاری؛ خالی یعنی ثبت نشده */}
             <Input
-              label={t("admin.secondaryPhone")}
-              value={
-                user.secondary_phone?.trim()
-                  ? formatMobileForDisplay(user.secondary_phone, locale)
-                  : "—"
-              }
+              label={t("admin.role")}
+              value={roleLabel}
               readOnly
-              dir="ltr"
               fillHeight
-              contentCenter={locale === "fa"}
-              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
-              inputClassName={locale === "fa" ? "text-center" : ""}
+              className={READONLY_FIELD_CLASS}
             />
+            {!isPartnerRole && (
+              <Input
+                label={t("admin.email")}
+                value={displayValue(user.email)}
+                readOnly
+                dir="ltr"
+                fillHeight
+                className={READONLY_FIELD_CLASS}
+              />
+            )}
           </div>
 
           {/* اطلاعات بانکی — هم‌چیدمان با ردیف بانک فرم طرف حساب/همکار */}
-          <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]">
+          <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_4fr_4fr]">
             <Input
               label="نام بانک"
               value={displayValue(user.bank_details?.bank_name ?? undefined)}
@@ -357,23 +365,91 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          {/* نقش / ایمیل / کیف پول — سه‌ستونه، همان چیدمان مدیر ارشد */}
-          <div className={ADMIN_USER_CREATE_GRID_3_CLASS}>
+          {/* ردیف سوم نقش‌های همکاری (فروشنده/تامین‌کننده): نام فروشگاه ۶ ·
+              ایمیل ۳ · تماس اضطراری ۳ — همان چیدمان فرم ویرایش */}
+          {isPartnerRole && (
+            <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[6fr_3fr_3fr]">
+              <Input
+                label={t("admin.shopName")}
+                value={displayValue(user.shop_name)}
+                readOnly
+                fillHeight
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label={t("admin.email")}
+                value={displayValue(user.email)}
+                readOnly
+                dir="ltr"
+                fillHeight
+                className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label={t("admin.secondaryPhone")}
+                value={
+                  user.secondary_phone?.trim()
+                    ? formatMobileForDisplay(user.secondary_phone, locale)
+                    : "—"
+                }
+                readOnly
+                dir="ltr"
+                fillHeight
+                contentCenter={locale === "fa"}
+                className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+                inputClassName={locale === "fa" ? "text-center" : ""}
+              />
+            </div>
+          )}
+
+          {/* ردیف چهارم: استان · شهر · کد پستی · (تماس اضطراری برای نقش‌های
+              غیرهمکاری) · موجودی کیف پول */}
+          <div
+            className={
+              isPartnerRole
+                ? "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_3fr_3fr]"
+                : "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_3fr_3fr_3fr]"
+            }
+          >
             <Input
-              label={t("admin.role")}
-              value={roleLabel}
+              label={t("address.province")}
+              value={displayValue(user.province)}
               readOnly
               fillHeight
-              className={`${READONLY_FIELD_CLASS}`}
+              className={READONLY_FIELD_CLASS}
             />
             <Input
-              label={t("admin.email")}
-              value={displayValue(user.email)}
+              label={t("address.city")}
+              value={displayValue(user.city)}
+              readOnly
+              fillHeight
+              className={READONLY_FIELD_CLASS}
+            />
+            <Input
+              label={t("admin.postalCode")}
+              value={displayedPostalCode}
               readOnly
               dir="ltr"
               fillHeight
-              className={`${READONLY_FIELD_CLASS}`}
+              contentCenter={locale === "fa"}
+              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+              inputClassName={locale === "fa" ? "text-center" : ""}
             />
+            {!isPartnerRole && (
+              <Input
+                label={t("admin.secondaryPhone")}
+                value={
+                  user.secondary_phone?.trim()
+                    ? formatMobileForDisplay(user.secondary_phone, locale)
+                    : "—"
+                }
+                readOnly
+                dir="ltr"
+                fillHeight
+                contentCenter={locale === "fa"}
+                className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
+                inputClassName={locale === "fa" ? "text-center" : ""}
+              />
+            )}
             {/*
               واحد پول از داخل فیلد به لیبل منتقل شده — همان الگوی ستون مبلغ
               در لیست سفارشات: «موجودی کیف پول (تومان)». واحد از `unitLabel`
@@ -390,47 +466,6 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          <div
-            className={
-              isPartnerRole
-                ? "admin-user-detail-partner-row grid shrink-0 items-stretch gap-2"
-                : ADMIN_USER_CREATE_GRID_3_CLASS
-            }
-          >
-            {isPartnerRole && (
-              <Input
-                label={t("admin.shopName")}
-                value={displayValue(user.shop_name)}
-                readOnly
-                fillHeight
-                className={`${READONLY_FIELD_CLASS}`}
-              />
-            )}
-            <Input
-              label={t("address.province")}
-              value={displayValue(user.province)}
-              readOnly
-              fillHeight
-              className={`${READONLY_FIELD_CLASS}`}
-            />
-            <Input
-              label={t("address.city")}
-              value={displayValue(user.city)}
-              readOnly
-              fillHeight
-              className={`${READONLY_FIELD_CLASS}`}
-            />
-            <Input
-              label={t("admin.postalCode")}
-              value={displayedPostalCode}
-              readOnly
-              dir="ltr"
-              fillHeight
-              contentCenter={locale === "fa"}
-              className={`${READONLY_FIELD_CLASS} ${locale === "fa" ? "text-center" : ""}`}
-              inputClassName={locale === "fa" ? "text-center" : ""}
-            />
-          </div>
 
           <div
             className={`flex min-h-0 flex-col space-y-1 ${
