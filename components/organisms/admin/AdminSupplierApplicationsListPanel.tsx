@@ -296,7 +296,7 @@ export function AdminSupplierApplicationsListPanel({
     base.push({
       key: "cooperation",
       header: t("admin.activityField"),
-      align: isPendingList ? "center" : "start",
+      align: isPendingList || isPartnersList ? "center" : "start",
       className: isPendingList
         ? `${PENDING_MOBILE_TRIPLE_COL} lg:w-[10%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:text-center`
         : `max-lg:w-[22%] max-lg:min-w-0 max-lg:px-1.5 max-lg:text-center lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap ${
