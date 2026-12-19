@@ -772,7 +772,7 @@ function AdminUserCreatePanelForm({
       ref={formRef}
       onSubmit={handleSubmit}
       noValidate
-      className={`${ADMIN_USER_FORM_FILL_CLASS} admin-form-40 ${
+      className={`${ADMIN_USER_FORM_FILL_CLASS} admin-form-40 admin-detail-tight ${
         showDocumentUploads ? "admin-form-40-tight-address" : ""
       }`}
     >

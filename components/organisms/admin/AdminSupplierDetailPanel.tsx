@@ -318,7 +318,7 @@ export function AdminSupplierDetailPanel({
           </div>
         </div>
 
-        <div className="admin-form-40 admin-detail-tight flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden">
+        <div className="admin-form-40 admin-detail-tight admin-detail-address-2 flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden">
           <div className="flex shrink-0 flex-col gap-2.5">
             {/* ردیف اول هویت همکار: نام فروشگاه ۴ · زمینه همکاری ۳ · موبایل ۲ ·
                 کد ملی ۲ · تماس اضطراری ۲ — نام کامل بالای فرم نمایش داده می‌شود */}

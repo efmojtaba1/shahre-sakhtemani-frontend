@@ -288,16 +288,13 @@ body {
 }
 /* فرم کاربر وقتی دکمه‌های مدارک هم دیده می‌شوند (فضای کمتر): آدرس حداقل دو
    خط می‌شود و فاصله‌ها یک پله بیشتر فشرده تا همهٔ ردیف‌ها و دکمه‌ها جا شوند. */
-.admin-form-40-tight-address textarea {
-  height: 2.75rem !important;
-}
 .admin-form-40-tight-address [class*="gap-"] {
-  gap: 4px !important;
+  gap: 3px !important;
 }
 .admin-form-40-tight-address.admin-form-40-body,
 .admin-form-40-tight-address .admin-form-40-body {
-  padding-top: 8px !important;
-  padding-bottom: 8px !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
 }
 /* فرم‌های مشاهده (همکار/کاربر): فشرده‌سازی فاصله‌ها تا همهٔ ردیف‌ها بدون
    اسکرول و بدون بریده‌شدن دیده شوند؛ ارتفاع فیلد همان ۴۰px می‌ماند. */
@@ -310,7 +307,7 @@ body {
 .admin-detail-tight label {
   line-height: 1.1 !important;
 }
-.admin-detail-tight textarea {
+.admin-detail-address-2 textarea {
   height: 3.4rem !important;
   max-height: 3.4rem !important;
 }
