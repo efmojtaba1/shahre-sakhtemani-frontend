@@ -48,7 +48,7 @@ export function AdminSupplierTableActions({
   /* ترتیب و استایل دکمه‌ها مثل ستون عملیات فرم کاربران: ویرایش · مشاهده · عملیات وضعیت */
   const buttonGrow =
     fillColumn && compactMobile
-      ? "lg:flex-1 lg:min-w-0 max-lg:shrink-0"
+      ? "max-lg:shrink-0"
       : adminActionGrowClass(fillColumn);
   // در لیست همکاران همان فشرده‌سازی موبایل فرم کاربران اعمال می‌شود تا هندسهٔ
   // ستون عملیات دو فرم یکی باشد
@@ -59,7 +59,7 @@ export function AdminSupplierTableActions({
   // دقیقاً همان چیدمان ستون عملیات فرم کاربران
   const rowClass = isPartnersListDesktopCenter
     ? // متن دکمه‌ها هرگز دوخطی نشود (ستون عملیات باریک می‌شود ولی لیبل نمی‌شکند)
-      `${adminTableActionsRowClass(true, true, true, 3)} lg:whitespace-nowrap`
+      `${adminTableActionsRowClass(true, true, true, 3)} lg:justify-end lg:whitespace-nowrap`
     : mobileAlignEnd && compactMobile
       ? "flex w-full flex-wrap items-center justify-center gap-2 max-lg:justify-end max-lg:gap-1.5"
       : adminTableActionsRowClass(fillColumn, compactMobile);
