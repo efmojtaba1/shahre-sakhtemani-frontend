@@ -167,8 +167,6 @@ function mapCreateError(
  * `grid-cols-4` بدون نسبت هر چهار فیلد را هم‌عرض می‌کرد و موبایل/کد ملی
  * بیش از نیاز پهن می‌شدند. در عرض‌های کوچک دو ستونه می‌شود تا فیلدها له نشوند.
  */
-const USER_CREATE_ROW_IDENTITY_COMPACT_CLASS =
-  "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr]";
 /** ردیف دکمه‌های آپلود مدارک — یک ردیف؛ تعداد ستون‌ها inline style بر اساس تعداد دکمه */
 const USER_CREATE_DOC_BUTTONS_CLASS = "grid shrink-0 items-stretch gap-2";
 const addressFieldClass = ADMIN_USER_CREATE_USER_ADDRESS_CLASS;
@@ -286,8 +284,6 @@ function AdminUserCreatePanelForm({
    * فروشنده/تامین‌کننده. در ویرایش هم همین نقش‌ها چیدمان دو-ردیفی می‌گیرند.
    */
   const isPartnerRole = role === "seller" || role === "supplier";
-  /** نقش «کاربر عادی» — فقط برای این نقش چیدمان قبلی می‌ماند */
-  const isPlainUserRole = role === "user" || role === "customer";
   /** مدارک انتخاب‌شده به تفکیک نوع */
   const [documents, setDocuments] = useState<Record<string, File>>({});
 
@@ -837,11 +833,9 @@ function AdminUserCreatePanelForm({
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
             <div
               className={
-                isPlainUserRole
-                  ? USER_CREATE_ROW_IDENTITY_COMPACT_CLASS
-                  : isPartnerRole
-                    ? "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_2fr_2fr]"
-                    : "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]"
+                isPartnerRole
+                  ? "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_2fr_2fr]"
+                  : "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]"
               }
             >
               <Input
@@ -896,11 +890,8 @@ function AdminUserCreatePanelForm({
                 }
                 className={ADMIN_USER_CREATE_FIELD_BORDER_CLASS}
               />
-              {!isPlainUserRole && secondaryPhoneField}
+              {secondaryPhoneField}
               {!isPartnerRole && roleField}
-              {/* ایمیل فقط در ردیف اول کاربر عادی؛ در نقش‌های همکاری ایمیل به
-                  ردیف سوم می‌رود و تلفن اضطراری جایش می‌آید */}
-              {isPlainUserRole && emailField}
             </div>
 
             {/* اطلاعات بانکی: برای نقش‌های همکاری اول نقش ۲٫۵fr؛ نام بانک
@@ -953,13 +944,11 @@ function AdminUserCreatePanelForm({
                 رمز عبور عمداً در این فرم نیست: هویت ورود موبایل + OTP است و
                 کاربر خودش از پروفایل رمز می‌گذارد؛ ادمین دانستن رمز کاربر
                 سود عملیاتی ندارد و فقط حفرهٔ امنیتی است. */}
-            {isPlainUserRole ? (
+            <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4fr]">
               <ProvinceCityFields
                 value={location}
                 onChange={onLocationChange}
-                className="admin-user-location-row admin-user-location-row--with-phone shrink-0 gap-2"
-                trailingFieldClassName=""
-                rowBreakpoint="sm"
+                renderInline
                 provinceError={fieldErrors.province}
                 cityError={fieldErrors.city}
                 inlineErrors
@@ -967,31 +956,10 @@ function AdminUserCreatePanelForm({
                 onProvinceErrorDismiss={() => clearFieldError("province")}
                 onCityErrorDismiss={() => clearFieldError("city")}
                 requiredStars={false}
-                trailingField={
-                  <>
-                    {postalCodeField}
-                    {secondaryPhoneField}
-                  </>
-                }
               />
-            ) : (
-              <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4fr]">
-                <ProvinceCityFields
-                  value={location}
-                  onChange={onLocationChange}
-                  renderInline
-                  provinceError={fieldErrors.province}
-                  cityError={fieldErrors.city}
-                  inlineErrors
-                  cityAllowCustom={!isEditing}
-                  onProvinceErrorDismiss={() => clearFieldError("province")}
-                  onCityErrorDismiss={() => clearFieldError("city")}
-                  requiredStars={false}
-                />
-                {postalCodeField}
-                {emailField}
-              </div>
-            )}
+              {postalCodeField}
+              {emailField}
+            </div>
 
             {/* آدرس ارتفاع ثابت دارد؛ wrapper هم shrink-0 است تا فضای باقی‌ماندهٔ
                 پنل را نبلعد و دکمه‌های مدارک و ثبت در همهٔ نقش‌ها کامل دیده شوند */}
