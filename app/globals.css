@@ -260,6 +260,15 @@ body {
   padding-top: 10px !important;
   padding-bottom: 10px !important;
 }
+/* فرم مشاهده کاربر: ارتفاع فیلدها همان ۴۲px استاندارد فرم‌های ادمین
+   (Input فرم مشاهده به‌طور پیش‌فرض h-11 یعنی ۴۴px است). */
+.admin-form-42 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  height: 42px !important;
+  min-height: 42px !important;
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
+}
+
 /* فرم‌های مشاهده (همکار/کاربر): فشرده‌سازی فاصله‌ها تا همهٔ ردیف‌ها بدون
    اسکرول و بدون بریده‌شدن دیده شوند؛ ارتفاع فیلد همان ۴۰px می‌ماند. */
 .admin-detail-tight .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {

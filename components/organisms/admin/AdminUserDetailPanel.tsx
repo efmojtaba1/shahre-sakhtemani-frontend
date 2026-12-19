@@ -50,7 +50,7 @@ const READONLY_FIELD_CLASS =
  * دکمه‌های پایین یا بیرون می‌زدند یا فرم اسکرول می‌خورد. حالا ارتفاع ثابت است
  * و باقی فضا آزاد می‌ماند تا دکمه‌های مدارک و ثبت همیشه کامل دیده شوند.
  */
-const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} h-14 w-full shrink-0 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
+const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} h-16 w-full shrink-0 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
 
 /**
  * اندازهٔ بج وضعیت — دقیقاً همان بج فرم مشاهده اطلاعات همکار
@@ -253,7 +253,7 @@ export function AdminUserDetailPanel({
           <p className="mb-3 shrink-0 text-sm font-dana text-red-500">{statusError}</p>
         )}
 
-        <div className={`${ADMIN_USER_SCROLL_BODY_CLASS} admin-form-40 admin-detail-tight gap-1.5 ${hasDocumentActions ? "admin-user-detail-compact" : ""}`}>
+        <div className={`${ADMIN_USER_SCROLL_BODY_CLASS} admin-form-42 gap-1.5 ${hasDocumentActions ? "admin-user-detail-compact" : ""}`}>
           {/* ردیف اول: نام، موبایل، کد ملی، نقش و (برای نقش‌های غیرهمکاری)
               ایمیل — همان چیدمان و همان عرض ستون‌های فرم ویرایش کاربر */}
           <div

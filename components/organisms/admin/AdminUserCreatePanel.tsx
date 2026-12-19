@@ -772,7 +772,7 @@ function AdminUserCreatePanelForm({
       ref={formRef}
       onSubmit={handleSubmit}
       noValidate
-      className={`${ADMIN_USER_FORM_FILL_CLASS} admin-form-40`}
+      className={ADMIN_USER_FORM_FILL_CLASS}
     >
       <div className="flex shrink-0 items-center justify-between gap-3">
         <h1 className="font-dana-demibold text-lg text-zinc-700 dark:text-white">
