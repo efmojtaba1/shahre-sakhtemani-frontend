@@ -320,8 +320,8 @@ export function AdminSupplierDetailPanel({
 
         <div className="admin-form-40 admin-detail-tight admin-detail-address-2 flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden">
           <div className="flex shrink-0 flex-col gap-2.5">
-            {/* ردیف اول هویت همکار: نام فروشگاه ۴ · کد اقتصادی ۲ (هم‌اندازهٔ فرم
-                مشاهده طرف حساب) · موبایل ۲ · کد ملی ۲ · تماس اضطراری ۲ */}
+            {/* ردیف اول هویت همکار: نام فروشگاه ۴ · موبایل ۲ · کد اقتصادی ۲
+                (هم‌اندازهٔ فرم مشاهده طرف حساب) · کد ملی ۲ · تماس اضطراری ۲ */}
             <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]">
               <Input
                 label={t("admin.shopName")}
@@ -330,8 +330,12 @@ export function AdminSupplierDetailPanel({
                 className={READONLY_FIELD_CLASS}
               />
               <Input
-                label={t("admin.economicCode")}
-                value={displayValue(app.economic_code)}
+                label={t("admin.mobile")}
+                value={
+                  app.mobile?.trim()
+                    ? formatMobileForDisplay(app.mobile, locale)
+                    : "—"
+                }
                 readOnly
                 dir="ltr"
                 contentCenter={locale === "fa"}
@@ -339,12 +343,8 @@ export function AdminSupplierDetailPanel({
                 inputClassName={locale === "fa" ? "text-center" : ""}
               />
               <Input
-                label={t("admin.mobile")}
-                value={
-                  app.mobile?.trim()
-                    ? formatMobileForDisplay(app.mobile, locale)
-                    : "—"
-                }
+                label={t("admin.economicCode")}
+                value={displayValue(app.economic_code)}
                 readOnly
                 dir="ltr"
                 contentCenter={locale === "fa"}
