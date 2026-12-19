@@ -941,8 +941,9 @@ function AdminUserCreatePanelForm({
             </div>
 
             {/* نقش‌های غیر از کاربر عادی — ردیف سوم (همکار): استان ۳ · شهر ۳ ·
-                کد پستی ۲ · ایمیل ۴ (هم‌اندازهٔ فرم طرف حساب)؛ مدیر: استان · شهر ·
-                کد پستی · ایمیل.
+                کد پستی ۲ · ایمیل ۴ (هم‌اندازهٔ فرم طرف حساب)؛ مدیر: کد پستی
+                ۱٫۵fr (هم‌عرض موبایل/کد ملی ردیف اول) و ۰٫۵fr آزادشده نصف‌نصف
+                به استان و شهر (۲٫۲۵fr) · ایمیل ۳fr.
                 رمز عبور عمداً در این فرم نیست: هویت ورود موبایل + OTP است و
                 کاربر خودش از پروفایل رمز می‌گذارد؛ ادمین دانستن رمز کاربر
                 سود عملیاتی ندارد و فقط حفرهٔ امنیتی است. */}
@@ -972,7 +973,7 @@ function AdminUserCreatePanelForm({
                 className={
                   isPartnerRole
                     ? "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4fr]"
-                    : "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[2fr_2fr_2fr_3fr]"
+                    : "grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[2.25fr_2.25fr_1.5fr_3fr]"
                 }
               >
                 <ProvinceCityFields
