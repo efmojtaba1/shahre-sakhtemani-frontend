@@ -907,7 +907,7 @@ function AdminUserCreatePanelForm({
               {isPartnerRole && roleField}
               <SearchableSelect
                 label="نام بانک"
-                placeholder="انتخاب یا تایپ نام بانک"
+                placeholder="انتخاب یا تایپ کنید"
                 searchPlaceholder="جستجوی بانک…"
                 options={BANK_OPTIONS}
                 value={bankName}
