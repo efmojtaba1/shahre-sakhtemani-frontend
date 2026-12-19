@@ -163,8 +163,6 @@ export function AdminUserDetailPanel({
   const registeredParts = t("admin.userRegisteredDate").split("{date}");
   const roleLabel = user.role_label?.trim() || adminUserRoleLabel(user.role, t);
   const isPartnerRole = user.role === "seller" || user.role === "supplier";
-  /** نقش «کاربر عادی» — فقط برای این نقش چیدمان قبلی می‌ماند */
-  const isPlainUserRole = user.role === "user" || user.role === "customer";
   // مدارک آپلودشده ممکن است برای نقش‌های دیگری مثل مدیر هم وجود داشته باشد.
   // مدیر ارشد صاحب فروشگاه/سایت است؛ دکمه‌های مدارک در پایین فرم برای او
   // نمایش داده نمی‌شوند (نه مدارک آپلودشده و نه خانه‌های غیرفعال مورد انتظار).
