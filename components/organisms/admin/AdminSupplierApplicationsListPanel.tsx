@@ -333,7 +333,7 @@ export function AdminSupplierApplicationsListPanel({
         className: isPendingList
           ? `${PENDING_MOBILE_TRIPLE_COL} max-lg:whitespace-nowrap lg:w-[12%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap`
           : kind === "approved-partners"
-            ? "max-lg:w-[12%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1.5 lg:w-[6rem] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:!px-2"
+            ? "max-lg:w-[12%] max-lg:min-w-0 max-lg:overflow-hidden max-lg:whitespace-nowrap max-lg:px-1.5 lg:w-[5rem] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:!px-1.5"
             : "max-lg:px-2 max-lg:whitespace-nowrap",
         render: (row) => {
           const displayStatus = supplierApplicationDisplayStatus(row);
