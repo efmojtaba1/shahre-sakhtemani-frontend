@@ -380,8 +380,9 @@ export function AdminUserDetailPanel({
             />
           </div>
 
-          {/* ردیف سوم: استان ۳ · شهر ۳ · کد پستی ۲ · ایمیل ۴ · کیف پول ۳ */}
-          <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4fr_3fr]">
+          {/* ردیف سوم: استان ۳ · شهر ۳ · کد پستی ۲ · ایمیل ۴٫۵ · کیف پول ۲٫۵
+              (کیف پول فقط به اندازهٔ لیبل خودش؛ فضای آزادشده سهم ایمیل شد) */}
+          <div className="grid shrink-0 items-stretch gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_4.5fr_2.5fr]">
             <Input
               label={t("address.province")}
               value={displayValue(user.province)}
@@ -421,7 +422,7 @@ export function AdminUserDetailPanel({
               readOnly
               fillHeight
               contentCenter
-              className={`${READONLY_FIELD_CLASS} tabular-nums text-center`}
+              className={`${READONLY_FIELD_CLASS} tabular-nums text-center [&>label]:whitespace-nowrap`}
               inputClassName="text-center"
             />
           </div>
