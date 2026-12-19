@@ -124,9 +124,6 @@ export function AdminSupplierCreatePanel({
 
   const [fullName, setFullName] = useState(editSupplier?.full_name ?? "");
   const [nationalId, setNationalId] = useState(editSupplier?.national_id ?? "");
-  const [economicCodeValue, setEconomicCodeValue] = useState(
-    editSupplier?.economic_code ?? ""
-  );
   const [shopName, setShopName] = useState(editSupplier?.shop_name ?? "");
   const [cooperationRoleId, setCooperationRoleId] = useState<number | null>(
     editSupplier?.cooperation_role_id ?? null
@@ -316,7 +313,6 @@ export function AdminSupplierCreatePanel({
           city: location.cityName.trim(),
           postal_code: postalCode.trim() || undefined,
           address: streetAddress.trim(),
-          economic_code: economicCodeValue.trim() || undefined,
           bank_name: bankName.trim() || undefined,
           bank_account_name: bankAccountName.trim() || undefined,
           bank_card_number: bankCard.trim() || undefined,
@@ -342,7 +338,6 @@ export function AdminSupplierCreatePanel({
           city_id: location.cityId ?? undefined,
           postal_code: postalCode.trim() || undefined,
           address: streetAddress.trim(),
-          economic_code: economicCodeValue.trim() || undefined,
           bank_name: bankName.trim() || undefined,
           bank_account_name: bankAccountName.trim() || undefined,
           bank_card_number: bankCard.trim() || undefined,
@@ -428,8 +423,9 @@ export function AdminSupplierCreatePanel({
       <div className={ADMIN_USER_PANEL_CLASS} data-field-menu-boundary>
         <div className={`${ADMIN_USER_CREATE_INNER_CLASS} admin-form-40-body`}>
           <div className={ADMIN_USER_CREATE_USER_BODY_CLASS}>
-            {/* ردیف اول: هر فیلد ۳fr — نام کامل، موبایل، کد ملی، کد اقتصادی و در انتها تماس اضطراری */}
-            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[3fr_3fr_3fr_3fr_3fr]">
+            {/* ردیف اول: هم‌اندازهٔ فرم مشاهده همکار ۴fr/۳fr/۲fr/۲fr/۲fr —
+                نام کامل، موبایل، کد ملی و تماس اضطراری */}
+            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[4fr_3fr_2fr_2fr_2fr]">
               <Input
                 label={t("checkout.fullName")}
                 value={fullName}
@@ -472,21 +468,6 @@ export function AdminSupplierCreatePanel({
                 onChange={(e) =>
                   setNationalId(
                     digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 10)
-                  )
-                }
-              />
-              <Input
-                data-field="economic_code"
-                label="کد اقتصادی"
-                value={economicCodeValue}
-                dir="ltr"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                contentCenter={locale === "fa"}
-                inputClassName={locale === "fa" ? "text-center" : ""}
-                onChange={(e) =>
-                  setEconomicCodeValue(
-                    digitsOnly(normalizeAmountDigits(e.target.value)).slice(0, 14)
                   )
                 }
               />
