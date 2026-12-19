@@ -840,7 +840,7 @@ function AdminUserCreatePanelForm({
                 isPlainUserRole
                   ? USER_CREATE_ROW_IDENTITY_COMPACT_CLASS
                   : isPartnerRole
-                    ? "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_2fr_2fr_2fr_3fr]"
+                    ? "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[3fr_3fr_2fr_2fr_2fr]"
                     : "grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]"
               }
             >
