@@ -266,7 +266,7 @@ export function AdminSupplierApplicationsListPanel({
         className: isPendingList
           ? "hidden lg:table-cell lg:w-[17%] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-3"
           : `hidden lg:table-cell lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-2 ${
-              isPartnersList ? "lg:w-[8rem]" : "lg:w-[15%]"
+              isPartnersList ? "lg:w-auto" : "lg:w-[15%]"
             }`,
         render: (row) => (
           <span
