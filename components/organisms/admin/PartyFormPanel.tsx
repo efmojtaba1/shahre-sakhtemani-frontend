@@ -207,7 +207,7 @@ export function PartyFormPanel({
             <div className={ADMIN_USER_SCROLL_BODY_CLASS}>
               {/* ردیف ۱: نام طرف حساب ۳٫۲fr · نام فروشگاه ۳٫۲fr · کد ملی ۱٫۸ ·
                   کد اقتصادی ۲٫۲ (کد ۱۴ رقمی کامل دیده شود) · موبایل ۱٫۸fr */}
-              <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[3.2fr_3.2fr_1.8fr_2.2fr_1.8fr]">
+              <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[3.2fr_3.2fr_1.8fr_1.8fr_2.2fr]">
                 <Input
                   id="party-form-name"
                   label="نام طرف حساب"
@@ -228,6 +228,19 @@ export function PartyFormPanel({
                   readOnly={!isEdit || !party?.supplier_id}
                   placeholder="—"
                   onChange={(e) => setField("shop_name", e.target.value)}
+                />
+                <Input
+                  id="party-form-mobile"
+                  label="شماره موبایل"
+                  autoFocus={firstEmptyField === "mobile"}
+                  dir="ltr"
+                  inputMode="tel"
+                  contentCenter={locale === "fa"}
+                  inputClassName={locale === "fa" ? "text-center" : ""}
+                  value={phoneDisplayValue(form.mobile, locale)}
+                  onChange={(e) =>
+                    setField("mobile", applyGroupedPhoneDisplay(e.currentTarget, locale).digits)
+                  }
                 />
                 <Input
                   id="party-form-national-id"
@@ -252,19 +265,6 @@ export function PartyFormPanel({
                   value={ensureDigitsForLocale(form.economic_code, locale)}
                   onChange={(e) =>
                     setField("economic_code", normalizeAmountDigits(e.target.value).replace(/[^\d]/g, ""))
-                  }
-                />
-                <Input
-                  id="party-form-mobile"
-                  label="شماره موبایل"
-                  autoFocus={firstEmptyField === "mobile"}
-                  dir="ltr"
-                  inputMode="tel"
-                  contentCenter={locale === "fa"}
-                  inputClassName={locale === "fa" ? "text-center" : ""}
-                  value={phoneDisplayValue(form.mobile, locale)}
-                  onChange={(e) =>
-                    setField("mobile", applyGroupedPhoneDisplay(e.currentTarget, locale).digits)
                   }
                 />
               </div>

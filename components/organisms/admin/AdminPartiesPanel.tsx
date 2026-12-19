@@ -149,15 +149,29 @@ function PartyViewPanel({
           </div>
 
           <div className={ADMIN_USER_SCROLL_BODY_CLASS}>
-            {/* ردیف ۱: نام فروشگاه ۴٫۴۱fr · کد ملی، موبایل و تلفن اضطراری هر کدام ۱٫۸fr ·
+            {/* ردیف ۱: نام فروشگاه ۴٫۴۱fr · موبایل، کد ملی و تلفن اضطراری هر کدام ۱٫۸fr ·
                 کد اقتصادی ۲٫۲fr (۱۴ رقم کامل دیده شود) */}
-            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[4.41fr_1.8fr_2.2fr_1.8fr_1.8fr]">
+            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 lg:grid-cols-[4.41fr_1.8fr_1.8fr_2.2fr_1.8fr]">
               <Input
                 label="نام فروشگاه"
                 value={text(party.shop_name?.trim() || party.name)}
                 readOnly
                 fillHeight
                 className={READONLY_FIELD_CLASS}
+              />
+              <Input
+                label="شماره موبایل"
+                value={
+                  party.mobile?.trim()
+                    ? formatMobileForDisplay(party.mobile, locale)
+                    : "—"
+                }
+                readOnly
+                dir="ltr"
+                fillHeight
+                contentCenter={centered}
+                className={`${READONLY_FIELD_CLASS} ${centered ? "text-center" : ""}`}
+                inputClassName={centered ? "text-center" : ""}
               />
               <Input
                 label="کد ملی"
@@ -172,20 +186,6 @@ function PartyViewPanel({
               <Input
                 label="کد اقتصادی"
                 value={num(party.economic_code)}
-                readOnly
-                dir="ltr"
-                fillHeight
-                contentCenter={centered}
-                className={`${READONLY_FIELD_CLASS} ${centered ? "text-center" : ""}`}
-                inputClassName={centered ? "text-center" : ""}
-              />
-              <Input
-                label="شماره موبایل"
-                value={
-                  party.mobile?.trim()
-                    ? formatMobileForDisplay(party.mobile, locale)
-                    : "—"
-                }
                 readOnly
                 dir="ltr"
                 fillHeight
