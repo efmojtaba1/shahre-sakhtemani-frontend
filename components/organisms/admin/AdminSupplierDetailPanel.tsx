@@ -322,7 +322,7 @@ export function AdminSupplierDetailPanel({
           <div className="flex shrink-0 flex-col gap-2.5">
             {/* ردیف اول هویت همکار: نام فروشگاه ۴ · موبایل ۱٫۸ · کد اقتصادی ۲٫۶
                 (۱۴ رقم کامل دیده شود) · کد ملی ۱٫۸ · تماس اضطراری ۱٫۸ */}
-            <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4.4fr_1.8fr_2.2fr_1.8fr_1.8fr]">
+            <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4.4fr_1.8fr_1.8fr_2.2fr_1.8fr]">
               <Input
                 label={t("admin.shopName")}
                 value={displayValue(app.shop_name)}
@@ -343,8 +343,8 @@ export function AdminSupplierDetailPanel({
                 inputClassName={locale === "fa" ? "text-center" : ""}
               />
               <Input
-                label={t("admin.economicCode")}
-                value={displayValue(app.economic_code)}
+                label={t("admin.nationalId")}
+                value={displayedNationalCode}
                 readOnly
                 dir="ltr"
                 contentCenter={locale === "fa"}
@@ -352,8 +352,8 @@ export function AdminSupplierDetailPanel({
                 inputClassName={locale === "fa" ? "text-center" : ""}
               />
               <Input
-                label={t("admin.nationalId")}
-                value={displayedNationalCode}
+                label={t("admin.economicCode")}
+                value={displayValue(app.economic_code)}
                 readOnly
                 dir="ltr"
                 contentCenter={locale === "fa"}
