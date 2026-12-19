@@ -389,7 +389,7 @@ export function AdminPartiesPanel() {
         header: "کد اقتصادی",
         align: "center",
         className:
-          "hidden lg:table-cell lg:w-[5.5rem] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-3 lg:text-center",
+          "hidden lg:table-cell lg:w-[9rem] lg:min-w-0 lg:overflow-hidden lg:whitespace-nowrap lg:px-4 lg:text-center",
         render: (row) => (
           <span dir="ltr" className={LTR_CELL_CLASS}>
             {row.economic_code ? ensureDigitsForLocale(row.economic_code, locale) : "—"}
@@ -400,7 +400,7 @@ export function AdminPartiesPanel() {
         key: "status",
         header: "وضعیت",
         align: "center",
-        className: "hidden lg:table-cell lg:w-[5.5rem] lg:px-3 lg:text-center",
+        className: "hidden lg:table-cell lg:w-[5.5rem] lg:px-4 lg:text-center",
         render: (row) => (
           <StatusBadge
             status={row.is_active === false ? "inactive" : "active"}
