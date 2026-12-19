@@ -320,9 +320,9 @@ export function AdminSupplierDetailPanel({
 
         <div className="admin-form-40 admin-detail-tight admin-detail-address-2 flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden">
           <div className="flex shrink-0 flex-col gap-2.5">
-            {/* ردیف اول هویت همکار: نام فروشگاه ۴ · موبایل ۲ · کد اقتصادی ۲
-                (هم‌اندازهٔ فرم مشاهده طرف حساب) · کد ملی ۲ · تماس اضطراری ۲ */}
-            <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4fr_2fr_2fr_2fr_2fr]">
+            {/* ردیف اول هویت همکار: نام فروشگاه ۴ · موبایل ۱٫۸ · کد اقتصادی ۲٫۶
+                (۱۴ رقم کامل دیده شود) · کد ملی ۱٫۸ · تماس اضطراری ۱٫۸ */}
+            <div className="grid shrink-0 items-stretch gap-2 grid-cols-2 lg:grid-cols-[4fr_1.8fr_2.6fr_1.8fr_1.8fr]">
               <Input
                 label={t("admin.shopName")}
                 value={displayValue(app.shop_name)}
