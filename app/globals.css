@@ -299,6 +299,21 @@ body {
   padding-top: 8px !important;
   padding-bottom: 8px !important;
 }
+/* فرم‌های مشاهده (همکار/کاربر): فشرده‌سازی فاصله‌ها تا همهٔ ردیف‌ها بدون
+   اسکرول و بدون بریده‌شدن دیده شوند؛ ارتفاع فیلد همان ۴۰px می‌ماند. */
+.admin-detail-tight [class*="gap-"] {
+  gap: 4px !important;
+}
+.admin-detail-tight .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 2px !important;
+}
+.admin-detail-tight label {
+  line-height: 1.1 !important;
+}
+.admin-detail-tight textarea {
+  height: 3.4rem !important;
+  max-height: 3.4rem !important;
+}
 
 /* ── کرسر pointer برای همه عناصر تعاملی (Tailwind v4 روی preflight دکمه‌ها را default کرده) ── */
 /* دقیقاً مثل کافیشاپ: ارتفاع مرجع پنل — فرم محصول (lg:h-[var(...)]) و سایدبار

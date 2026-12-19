@@ -266,7 +266,7 @@ export function AdminSupplierDetailPanel({
         />
       </div>
 
-      <div className={`${PANEL_CLASS} p-4 sm:p-5`}>
+      <div className={`${PANEL_CLASS} p-3`}>
         <div
           className={`mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b pb-3 ${DIVIDER_CLASS}`}
         >
@@ -318,7 +318,7 @@ export function AdminSupplierDetailPanel({
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden">
+        <div className="admin-form-40 admin-detail-tight flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden">
           <div className="flex shrink-0 flex-col gap-2.5">
             {/* ردیف اول هویت همکار: نام فروشگاه ۴ · زمینه همکاری ۳ · موبایل ۲ ·
                 کد ملی ۲ · تماس اضطراری ۲ — نام کامل بالای فرم نمایش داده می‌شود */}
