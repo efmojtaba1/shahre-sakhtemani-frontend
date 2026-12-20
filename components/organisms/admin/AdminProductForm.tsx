@@ -417,6 +417,9 @@ export function AdminProductForm({
               quantity?: number;
               reorder_point?: number;
               weight?: number;
+              length_cm?: number | null;
+              width_cm?: number | null;
+              height_cm?: number | null;
             }>;
             if (vars.length) {
               return vars.map((v) => ({
@@ -433,6 +436,9 @@ export function AdminProductForm({
                 stock: Number(v.quantity ?? product.stock ?? 0) || 0,
                 reorder_point: Number(v.reorder_point ?? 0) || 0,
                 weight: Number(v.weight ?? 0) || 0,
+                length_cm: v.length_cm != null ? Number(v.length_cm) || null : null,
+                width_cm: v.width_cm != null ? Number(v.width_cm) || null : null,
+                height_cm: v.height_cm != null ? Number(v.height_cm) || null : null,
                 attribute_values: {},
               }));
             }
@@ -2055,6 +2061,80 @@ export function AdminProductForm({
                       </button>
                     }
                   />
+                </div>
+              </div>
+              {/* وزن و ابعاد بسته هر تنوع — مبنای هزینه ارسال؛ وزن حجمی خودکار محاسبه می‌شود */}
+              <div className="shrink-0 rounded-2xl border border-gray-100 p-2 dark:border-white/10">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
+                  <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+                    {t("admin.catalog.packageDims")}
+                  </span>
+                  <span className="text-xs font-dana text-gray-400 dark:text-gray-500">
+                    {t("admin.catalog.packageDimsHint")}
+                  </span>
+                </div>
+                <div className="dropdown-scroll max-h-44 space-y-1.5 overflow-y-auto pe-1">
+                  {variants.map((row, vi) => {
+                    const volumetric =
+                      ((row.length_cm ?? 0) * (row.width_cm ?? 0) * (row.height_cm ?? 0)) / 6000;
+                    const numeric = (raw: string) =>
+                      Number(normalizeAmountDigits(raw).replace(/\D/g, "")) || 0;
+                    return (
+                      <div
+                        key={vi}
+                        className="grid grid-cols-2 items-end gap-1.5 lg:grid-cols-[1.1fr_repeat(4,minmax(0,1fr))_auto]"
+                      >
+                        <span
+                          className="truncate pb-2 text-xs font-dana text-gray-500 dark:text-gray-400"
+                          title={row.sku || undefined}
+                        >
+                          {row.sku ||
+                            `${t("admin.catalog.variantNumber")} ${ensureDigitsForLocale(String(vi + 1), locale)}`}
+                        </span>
+                        <Input
+                          label={vi === 0 ? t("admin.catalog.variantWeight") : ""}
+                          hideLabel={vi !== 0}
+                          dir="ltr"
+                          type="text"
+                          inputMode="numeric"
+                          className={VARIANT_NUMERIC_CENTER_CLASS}
+                          value={
+                            (row.weight ?? 0) === 0
+                              ? ""
+                              : ensureDigitsForLocale(String(row.weight ?? 0), locale)
+                          }
+                          onChange={(e) => updateVariant(vi, { weight: numeric(e.target.value) })}
+                        />
+                        {(
+                          [
+                            ["length_cm", "admin.catalog.packageLength"],
+                            ["width_cm", "admin.catalog.packageWidth"],
+                            ["height_cm", "admin.catalog.packageHeight"],
+                          ] as const
+                        ).map(([key, labelKey]) => (
+                          <Input
+                            key={key}
+                            label={vi === 0 ? t(labelKey) : ""}
+                            hideLabel={vi !== 0}
+                            dir="ltr"
+                            type="text"
+                            inputMode="numeric"
+                            className={VARIANT_NUMERIC_CENTER_CLASS}
+                            value={
+                              row[key] == null || row[key] === 0
+                                ? ""
+                                : ensureDigitsForLocale(String(row[key]), locale)
+                            }
+                            onChange={(e) => updateVariant(vi, { [key]: numeric(e.target.value) || null })}
+                          />
+                        ))}
+                        <span className="whitespace-nowrap pb-2 text-xs font-dana text-gray-400 dark:text-gray-500">
+                          {t("admin.catalog.volumetricWeight")}:{" "}
+                          {ensureDigitsForLocale(volumetric > 0 ? volumetric.toFixed(1) : "0", locale)}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
               <div

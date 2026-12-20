@@ -112,6 +112,73 @@ function ShipmentReshipAction({ shipmentId }: { shipmentId: number }) {
   );
 }
 
+/** عملیات درگاه شرکت حمل برای یک مرسوله: ثبت، رهگیری، برچسب و لغو. */
+function ShipmentCarrierActions({ shipmentId }: { shipmentId: number }) {
+  const qc = useQueryClient();
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["admin"] });
+  const book = useMutation({
+    mutationFn: () => adminExtrasApi.shipments.book(shipmentId),
+    onSuccess: () => {
+      toast.success("مرسوله در شرکت حمل ثبت شد");
+      invalidate();
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  });
+  const refresh = useMutation({
+    mutationFn: () => adminExtrasApi.shipments.refreshTracking(shipmentId),
+    onSuccess: () => {
+      toast.success("رهگیری به‌روز شد");
+      invalidate();
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  });
+  const cancel = useMutation({
+    mutationFn: () => adminExtrasApi.shipments.cancelCarrier(shipmentId),
+    onSuccess: (res) => {
+      toast.success((res as { message?: string })?.message ?? "بوکینگ کریر لغو شد");
+      invalidate();
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  });
+
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <button
+        type="button"
+        disabled={book.isPending}
+        onClick={() => book.mutate()}
+        className={`${ADMIN_ACTION_NEUTRAL} h-9 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px]`}
+      >
+        {book.isPending ? "..." : "ثبت در شرکت حمل"}
+      </button>
+      <button
+        type="button"
+        disabled={refresh.isPending}
+        onClick={() => refresh.mutate()}
+        className={`${ADMIN_ACTION_NEUTRAL} h-9 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px]`}
+      >
+        {refresh.isPending ? "..." : "رهگیری"}
+      </button>
+      <a
+        href={adminExtrasApi.shipments.labelUrl(shipmentId)}
+        target="_blank"
+        rel="noreferrer"
+        className={`${ADMIN_ACTION_NEUTRAL} flex h-9 items-center max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px]`}
+      >
+        برچسب
+      </a>
+      <button
+        type="button"
+        disabled={cancel.isPending}
+        onClick={() => cancel.mutate()}
+        className={`${ADMIN_ACTION_NEUTRAL} h-9 max-lg:px-1.5 max-lg:py-1 max-lg:text-[11px]`}
+      >
+        {cancel.isPending ? "..." : "لغو کریر"}
+      </button>
+    </div>
+  );
+}
+
 function ShipmentStatusAction({ shipmentId, current }: { shipmentId: number; current: string }) {
   const qc = useQueryClient();
   const update = useMutation({
@@ -279,6 +346,7 @@ export function SupplierShipmentsStatusTable({
             {row.shipment_id && RESHIPPABLE_STATUSES.has(row.status) ? (
               <ShipmentReshipAction shipmentId={row.shipment_id} />
             ) : null}
+            {row.shipment_id ? <ShipmentCarrierActions shipmentId={row.shipment_id} /> : null}
           </div>
         ),
       },

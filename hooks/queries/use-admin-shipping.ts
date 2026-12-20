@@ -27,6 +27,8 @@ export interface AdminShippingMethod {
   type_label: string | null;
   base_cost: number;
   max_weight: number | null;
+  /** سرویس شرکت حمل متصل به این روش (اختیاری) */
+  carrier_service_id: number | null;
   is_active: boolean;
   routes_count: number;
   translations: { locale: string; name: string | null; description: string | null }[];
@@ -46,6 +48,7 @@ export interface AdminShippingMethodInput {
   type: string;
   base_cost?: number | null;
   max_weight?: number | null;
+  carrier_service_id?: number | null;
   is_active?: boolean;
   fa: AdminShippingMethodTranslation;
   en?: AdminShippingMethodTranslation;
@@ -65,6 +68,12 @@ export interface AdminShippingRoute {
   free_over_amount: number | null;
   max_weight_limit: number | null;
   estimated_days: number | null;
+  /** تعرفه‌های حمل سنگین/فله */
+  price_per_km: number;
+  price_per_ton: number;
+  min_charge: number;
+  loading_fee: number;
+  floor_fee: number;
 }
 
 export type AdminShippingRouteInput = Omit<AdminShippingRoute, "id" | "shipping_method_name" | "from_city_name" | "to_city_name">;

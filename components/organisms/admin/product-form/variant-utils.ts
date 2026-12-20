@@ -1,7 +1,19 @@
 import type { AdminProductVariantDraft } from "@/types/admin-product-catalog";
 
 export function newVariantRow(): AdminProductVariantDraft {
-  return { sku: "", price: 0, credit_price: null, wholesale_price: null, stock: 0, reorder_point: 0, weight: 0, attribute_values: {} };
+  return {
+    sku: "",
+    price: 0,
+    credit_price: null,
+    wholesale_price: null,
+    stock: 0,
+    reorder_point: 0,
+    weight: 0,
+    length_cm: null,
+    width_cm: null,
+    height_cm: null,
+    attribute_values: {},
+  };
 }
 
 export const VARIANT_ROW_CLASS =

@@ -11,6 +11,10 @@ export interface AdminProductVariantDraft {
   reorder_point?: number;
   /** وزن تنوع به گرم — مبنای محاسبه هزینه ارسال */
   weight?: number;
+  /** ابعاد بسته به سانتی‌متر — مبنای وزن حجمی (طول×عرض×ارتفاع÷۶۰۰۰) */
+  length_cm?: number | null;
+  width_cm?: number | null;
+  height_cm?: number | null;
   /** attributeId → valueId */
   attribute_values: Record<number, number>;
 }

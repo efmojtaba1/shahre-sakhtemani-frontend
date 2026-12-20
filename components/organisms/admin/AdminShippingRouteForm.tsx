@@ -49,6 +49,12 @@ type RouteForm = {
   free_over_amount: number;
   max_weight_limit: string;
   estimated_days: string;
+  /** تعرفه‌های حمل سنگین/فله و خدمات بارگیری */
+  price_per_km: number;
+  price_per_ton: number;
+  min_charge: number;
+  loading_fee: number;
+  floor_fee: number;
 };
 
 const EMPTY_FORM: RouteForm = {
@@ -60,6 +66,11 @@ const EMPTY_FORM: RouteForm = {
   free_over_amount: 0,
   max_weight_limit: "",
   estimated_days: "",
+  price_per_km: 0,
+  price_per_ton: 0,
+  min_charge: 0,
+  loading_fee: 0,
+  floor_fee: 0,
 };
 
 function formFromRoute(route: AdminShippingRoute): RouteForm {
@@ -72,6 +83,11 @@ function formFromRoute(route: AdminShippingRoute): RouteForm {
     free_over_amount: route.free_over_amount ?? 0,
     max_weight_limit: route.max_weight_limit === null ? "" : String(route.max_weight_limit),
     estimated_days: route.estimated_days === null ? "" : String(route.estimated_days),
+    price_per_km: route.price_per_km ?? 0,
+    price_per_ton: route.price_per_ton ?? 0,
+    min_charge: route.min_charge ?? 0,
+    loading_fee: route.loading_fee ?? 0,
+    floor_fee: route.floor_fee ?? 0,
   };
 }
 
@@ -130,6 +146,11 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
       free_over_amount: value.free_over_amount > 0 ? value.free_over_amount : null,
       max_weight_limit: optional(value.max_weight_limit),
       estimated_days: optional(value.estimated_days),
+      price_per_km: value.price_per_km,
+      price_per_ton: value.price_per_ton,
+      min_charge: value.min_charge,
+      loading_fee: value.loading_fee,
+      floor_fee: value.floor_fee,
     };
   }
 
@@ -274,6 +295,39 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
               compactNumbers
               fillHeight
             />
+
+            {/* تعرفه‌های حمل سنگین/فله: تناژ، مسافت، حداقل کرایه و خدمات بارگیری.
+                برای ارسال سبک صفر می‌مانند و در فرمول قیمت اثری ندارند. */}
+            <div className="lg:col-span-2">
+              <p className="mb-1.5 text-sm font-dana-medium text-zinc-700 dark:text-white">
+                {t("admin.shipping.heavyTariffs")}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {(
+                  [
+                    ["price_per_ton", "admin.shipping.pricePerTon"],
+                    ["price_per_km", "admin.shipping.pricePerKm"],
+                    ["min_charge", "admin.shipping.minCharge"],
+                    ["loading_fee", "admin.shipping.loadingFee"],
+                    ["floor_fee", "admin.shipping.floorFee"],
+                  ] as const
+                ).map(([key, labelKey]) => (
+                  <MoneyInput
+                    key={key}
+                    label={t(labelKey)}
+                    value={value[key]}
+                    onChange={(next) => setField(key, next)}
+                    labelAlign="start"
+                    compact
+                    showUnitAdornment={false}
+                    placeholder={t("common.moneyPlaceholderNoUnit")}
+                  />
+                ))}
+              </div>
+              <p className="mt-1 text-xs font-dana text-gray-400 dark:text-gray-500">
+                {t("admin.shipping.heavyTariffsHint")}
+              </p>
+            </div>
           </div>
 
           {sameCity && (

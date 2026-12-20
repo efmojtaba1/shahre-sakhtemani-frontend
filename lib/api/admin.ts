@@ -113,6 +113,17 @@ export const adminExtrasApi = {
     /** ارسال دوبارهٔ مرسولهٔ گم/مرجوع — مرسولهٔ جایگزین می‌سازد */
     reship: (id: number) =>
       api.post(`/admin/shipments/${id}/reship`).then((r) => r.data),
+    /** ثبت مرسوله نزد شرکت حمل (بدون سرویس = سرویس متصل به روش ارسال) */
+    book: (id: number, payload: Record<string, unknown> = {}) =>
+      api.post(`/admin/shipments/${id}/book`, payload).then((r) => r.data),
+    /** لغو بوکینگ نزد شرکت حمل */
+    cancelCarrier: (id: number) =>
+      api.post(`/admin/shipments/${id}/cancel-carrier`).then((r) => r.data),
+    /** دریافت آخرین وضعیت از شرکت حمل */
+    refreshTracking: (id: number) =>
+      api.post(`/admin/shipments/${id}/refresh-tracking`).then((r) => r.data),
+    /** برچسب ارسال (فایل) */
+    labelUrl: (id: number) => `/backend/admin/shipments/${id}/label`,
   },
   attributes: {
     list: () => api.get("/admin/attributes").then((r) => r.data),
