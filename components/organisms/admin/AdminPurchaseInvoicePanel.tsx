@@ -161,6 +161,8 @@ export function AdminPurchaseInvoicePanel({
   const [economicCode, setEconomicCode] = useState("");
   const [partyId, setPartyId] = useState<number | null>(null);
   const [partyOpen, setPartyOpen] = useState(false);
+  /** گزینهٔ فعال dropdown طرف حساب برای ناوبری با کلید جهت‌دار — -۱ یعنی هیچ‌کدام */
+  const [activePartyIndex, setActivePartyIndex] = useState(-1);
   // مودال ثبت/ویرایش طرف حساب (party = ویرایش، null = ثبت جدید)
   const [partyModal, setPartyModal] = useState<{
     open: boolean;
@@ -362,6 +364,43 @@ export function AdminPurchaseInvoicePanel({
     });
     setEconomicCode(item.economic_code ?? "");
     setPartyOpen(false);
+    setActivePartyIndex(-1);
+  };
+
+  // ── ناوبری dropdown طرف حساب با کیبورد (مثل فرم فروش حضوری) ──
+  // ردیف «طرف حساب جدید» آخرین گزینه است و فقط وقتی نامی در لیست پیدا نشود نمایش داده می‌شود.
+  const partyCreateVisible = partyQuery !== "" && filteredParties.length === 0;
+  const partyOptionCount = filteredParties.length + (partyCreateVisible ? 1 : 0);
+  const openPartyCreate = () => {
+    setPartyModal({ open: true, party: null, initialName: party.name.trim() });
+    setPartyOpen(false);
+    setActivePartyIndex(-1);
+  };
+  const handlePartyNameKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setPartyOpen(true);
+      setActivePartyIndex((index) => Math.min(index + 1, Math.max(partyOptionCount - 1, 0)));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActivePartyIndex((index) => (index <= 0 ? partyOptionCount - 1 : index - 1));
+    } else if (event.key === "Enter") {
+      if (partyOpen && partyOptionCount > 0) {
+        event.preventDefault();
+        const index = activePartyIndex;
+        if (index >= 0 && index < filteredParties.length) pickParty(filteredParties[index]);
+        else if (partyCreateVisible && index === filteredParties.length) openPartyCreate();
+        else if (filteredParties.length > 0) pickParty(filteredParties[0]);
+        else if (partyCreateVisible) openPartyCreate();
+      } else if (partyCreateVisible) {
+        // dropdown بعد از blur بسته شده ولی نام تایپ‌شده در لیست نیست
+        event.preventDefault();
+        openPartyCreate();
+      }
+    } else if (event.key === "Escape") {
+      setPartyOpen(false);
+      setActivePartyIndex(-1);
+    }
   };
 
   // ── عملیات سبد (همان امضای PosCartTable) ──
@@ -738,8 +777,10 @@ export function AdminPurchaseInvoicePanel({
                 }
                 onFocus={() => setPartyOpen(true)}
                 onBlur={() => setTimeout(() => setPartyOpen(false), 120)}
+                onKeyDown={handlePartyNameKeyDown}
                 onChange={(e) => {
                   const name = e.target.value;
+                  setActivePartyIndex(-1);
                   // با پاک شدن کامل نام، مشخصات طرف حساب قبلی هم پاک می‌شود
                   setParty((pr) =>
                     name.trim() === ""
@@ -754,13 +795,16 @@ export function AdminPurchaseInvoicePanel({
               {partyOpen && (
                 <div className="scrollbar-ghost absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
                   {filteredParties.length > 0 ? (
-                    filteredParties.map((item) => (
+                    filteredParties.map((item, index) => (
                       <button
                         key={item.id}
                         type="button"
                         onMouseDown={(event) => event.preventDefault()}
+                        onMouseEnter={() => setActivePartyIndex(index)}
                         onClick={() => pickParty(item)}
-                        className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition hover:bg-gray-50 dark:hover:bg-white/5"
+                        className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-start transition hover:bg-gray-50 dark:hover:bg-white/5 ${
+                          index === activePartyIndex ? "bg-gray-50 dark:bg-white/5" : ""
+                        }`}
                       >
                         <span className="font-dana-medium text-sm text-zinc-800 dark:text-white">
                           {item.name || `#${item.id}`}
@@ -775,15 +819,17 @@ export function AdminPurchaseInvoicePanel({
                       طرف حسابی با این نام پیدا نشد.
                     </p>
                   ) : null}
-                  {partyQuery.trim() !== "" && filteredParties.length === 0 ? (
+                  {partyCreateVisible ? (
                     <button
                       type="button"
                       onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => {
-                        setPartyModal({ open: true, party: null, initialName: party.name.trim() });
-                        setPartyOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-orange-500 transition hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10"
+                      onMouseEnter={() => setActivePartyIndex(filteredParties.length)}
+                      onClick={openPartyCreate}
+                      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-orange-500 transition hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10 ${
+                        activePartyIndex === filteredParties.length
+                          ? "bg-orange-50 dark:bg-orange-500/10"
+                          : ""
+                      }`}
                     >
                       <Icon name="plus" className="h-4 w-4 shrink-0" />
                       <span className="whitespace-nowrap font-dana-medium text-sm">
