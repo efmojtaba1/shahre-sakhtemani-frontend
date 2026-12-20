@@ -39,6 +39,8 @@ export interface PartyFormPanelProps {
   extended?: boolean;
   /** متن دکمهٔ پایین فرم — در فرم فاکتور خرید «و ادامه ثبت فاکتور خرید» اضافه می‌شود */
   submitLabel?: string;
+  /** دکمهٔ انصراف پایین فرم — وقتی دکمهٔ بازگشت بالای فرم به همان صفحه برمی‌گردد، لازم نیست */
+  showCancel?: boolean;
 }
 
 /** گزینه‌های فیلد بانک — قابل جستجو و تایپ نام دلخواه */
@@ -97,6 +99,7 @@ export function PartyFormPanel({
   initialName,
   extended = false,
   submitLabel,
+  showCancel = true,
 }: PartyFormPanelProps) {
   const { locale } = useLocale();
   const create = useCreateParty();
@@ -471,13 +474,15 @@ export function PartyFormPanel({
                 ? "در حال ذخیره…"
                 : submitLabel ?? (isEdit ? "ذخیره تغییرات" : "ثبت طرف حساب")}
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
-            >
-              انصراف
-            </button>
+            {showCancel && (
+              <button
+                type="button"
+                onClick={onClose}
+                className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
+              >
+                انصراف
+              </button>
+            )}
           </div>
         </div>
       </div>

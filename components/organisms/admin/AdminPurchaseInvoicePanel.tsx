@@ -686,6 +686,7 @@ export function AdminPurchaseInvoicePanel({
           party={partyModal.party}
           initialName={partyModal.initialName}
           extended
+          showCancel={false}
           submitLabel={
             partyModal.party
               ? "ذخیره تغییرات و ادامه ثبت فاکتور خرید"
