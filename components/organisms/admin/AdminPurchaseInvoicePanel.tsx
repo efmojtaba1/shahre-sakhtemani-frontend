@@ -1252,8 +1252,10 @@ export function AdminPurchaseInvoicePanel({
                 hideLabel
                 dir="ltr"
                 readOnly
+                tabIndex={-1}
+                onFocus={(event) => event.currentTarget.blur()}
                 contentCenter
-                inputClassName="h-[34px] py-1.5 text-center text-lg max-lg:h-[42px] max-lg:text-lg"
+                inputClassName="h-[34px] cursor-pointer select-none py-1.5 text-center text-lg caret-transparent max-lg:h-[42px] max-lg:text-lg"
                 value={
                   partyId === null
                     ? ""
