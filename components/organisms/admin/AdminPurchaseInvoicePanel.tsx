@@ -292,7 +292,7 @@ export function AdminPurchaseInvoicePanel({
           // ردیف‌های اضافه در فاکتور اعتباری پیش‌فرض «چک» هستند
           method: saleType === "credit" ? "cheque" : PURCHASE_METHODS.cash[0].value,
           // مبلغ ردیف جدید = باقی‌مانده تا مبلغ قابل پرداخت (مثل POS)
-          amount: Math.max(0, Math.round(paymentTarget - paid)),
+          amount: Math.max(0, Math.round(effectivePaymentTarget - paid)),
           reference: "",
           saleType,
         },
@@ -302,30 +302,29 @@ export function AdminPurchaseInvoicePanel({
     if (patch.amount !== undefined) {
       // ویرایش دستی مبلغ یعنی دیگر با مبلغ قابل پرداخت هم‌گام نشود
       setPaymentAmountEdited(true);
-      // ردیابی بدهی اضافه‌شده بعد از ویرایش دستی مبلغ دیگر معتبر نیست
-      setAddedPartyBalance(0);
+      // فقط ویرایش خود ردیف اول ردیابی بدهی را بی‌اعتبار می‌کند؛ ویرایش ردیف‌های
+      // دیگر فقط توزیع است و نباید بدهی اضافه‌شده را از ردیف اول بردارد
+      if (idx === 0) setAddedPartyBalance(0);
     }
     setPaymentRows(
       (rows) =>
         applyPaymentRowUpdate(rows, idx, patch, {
           isPayoutMode: false,
           overpayAmount: 0,
-          paymentTarget,
+          paymentTarget: effectivePaymentTarget,
           autoRemainderPaymentIndex: null,
           showMobileSubmitModal: false,
         }).rows
     );
   };
   const removePaymentRow = (idx: number) => {
-    // مبلغ ردیف اول از نو حساب می‌شود؛ ردیابی بدهی اضافه‌شده بی‌اعتبار است
-    setAddedPartyBalance(0);
     setPaymentRows((rows) => {
       const next = rows.filter((_, i) => i !== idx);
       if (next.length === 0) return next;
       // مبلغ ردیف اول = باقی‌مانده تا مبلغ قابل پرداخت؛ با حذف ردیف، مبلغش به ردیف اول برمی‌گردد
       const others = next.slice(1).reduce((sum, row) => sum + (row.amount || 0), 0);
       return next.map((row, i) =>
-        i === 0 ? { ...row, amount: Math.max(0, Math.round(paymentTarget - others)) } : row
+        i === 0 ? { ...row, amount: Math.max(0, Math.round(effectivePaymentTarget - others)) } : row
       );
     });
   };
