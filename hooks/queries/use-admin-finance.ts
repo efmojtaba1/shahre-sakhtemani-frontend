@@ -13,6 +13,7 @@ import type {
   Paginated,
   PosShiftRow,
   ProformaRow,
+  PurchaseOrderDetail,
   PurchaseOrderRow,
   StockCountRow,
   StockMovementRow,
@@ -784,53 +785,56 @@ export function useCreateProforma() {
   });
 }
 
+/** بدنهٔ ثبت/ویرایش فاکتور خرید (اقلام، پرداخت‌ها و اطلاعات فاکتور) */
+export interface PurchaseOrderPayload {
+  /** طرف حساب فاکتور (پایه جدید) */
+  party_id?: number;
+  /** سازگاری با فرم‌های قدیمی */
+  supplier_id?: number;
+  expected_at?: string;
+  notes?: string;
+  /** ثبت سند و رسید انبار در همان درخواست (افزایش فوری موجودی) */
+  receive_now?: boolean;
+  payment_type?: "cash" | "credit";
+  payment_method?: "cash" | "pos" | "card_to_card" | "online";
+  paid_amount?: number;
+  discount_amount?: number;
+  shipping_amount?: number;
+  tax_amount?: number;
+  invoice_number?: string;
+  invoice_date?: string;
+  due_at?: string;
+  /** ردیف‌های پرداخت با نوع خرید و سررسید هر ردیف */
+  payments?: {
+    method: "cash" | "pos" | "card_to_card" | "online" | "cheque" | "credit";
+    amount?: number;
+    payment_type?: "cash" | "credit";
+    due_at?: string;
+    reference?: string;
+    /** مشخصات چک */
+    bank_name?: string;
+    sayad_id?: string;
+    /** شماره سری چک */
+    serial_number?: string;
+    /** ۴ رقم آخر کارت مبدأ (کارت به کارت) */
+    card_last4?: string;
+  }[];
+  /** انبار مقصد فاکتور و اطلاعات حمل */
+  warehouse_id?: number;
+  waybill_number?: string;
+  vehicle_plate?: string;
+  items: {
+    product_variation_id: number;
+    quantity: number;
+    unit_cost: number;
+    discount_amount?: number;
+  }[];
+}
+
 export function useCreatePurchaseOrder() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: {
-      /** طرف حساب فاکتور (پایه جدید) */
-      party_id?: number;
-      /** سازگاری با فرم‌های قدیمی */
-      supplier_id?: number;
-      expected_at?: string;
-      notes?: string;
-      /** ثبت سند و رسید انبار در همان درخواست (افزایش فوری موجودی) */
-      receive_now?: boolean;
-      payment_type?: "cash" | "credit";
-      payment_method?: "cash" | "pos" | "card_to_card" | "online";
-      paid_amount?: number;
-      discount_amount?: number;
-      shipping_amount?: number;
-      tax_amount?: number;
-      invoice_number?: string;
-      invoice_date?: string;
-      due_at?: string;
-      /** ردیف‌های پرداخت با نوع خرید و سررسید هر ردیف */
-      payments?: {
-        method: "cash" | "pos" | "card_to_card" | "online" | "cheque" | "credit";
-        amount?: number;
-        payment_type?: "cash" | "credit";
-        due_at?: string;
-        reference?: string;
-        /** مشخصات چک */
-        bank_name?: string;
-        sayad_id?: string;
-        /** شماره سری چک */
-        serial_number?: string;
-        /** ۴ رقم آخر کارت مبدأ (کارت به کارت) */
-        card_last4?: string;
-      }[];
-      /** انبار مقصد فاکتور و اطلاعات حمل */
-      warehouse_id?: number;
-      waybill_number?: string;
-      vehicle_plate?: string;
-      items: {
-        product_variation_id: number;
-        quantity: number;
-        unit_cost: number;
-        discount_amount?: number;
-      }[];
-    }) => {
+    mutationFn: async (payload: PurchaseOrderPayload) => {
       const res = await queryFetch<{ data: PurchaseOrderRow }>(
         "/backend/admin/purchase-orders",
         {
@@ -846,6 +850,43 @@ export function useCreatePurchaseOrder() {
       // رسید انبار موجودی/بهای میانگین را تغییر می‌دهد
       qc.invalidateQueries({ queryKey: ["admin", "products"] });
       qc.invalidateQueries({ queryKey: ["admin", "inventory"] });
+    },
+  });
+}
+
+/** جزئیات یک فاکتور خرید (اقلام، پرداخت‌ها و طرف حساب) */
+export function usePurchaseOrderDetail(id: number | null) {
+  return useQuery({
+    queryKey: queryKeys.admin.purchaseOrder(id ?? "none"),
+    queryFn: async () => {
+      const res = await queryFetch<{ data: PurchaseOrderDetail }>(
+        `/backend/admin/purchase-orders/${id}`
+      );
+      return res.data;
+    },
+    enabled: id !== null,
+    staleTime: 10 * 1000,
+  });
+}
+
+/** ویرایش فاکتور خرید پیش‌نویس: اقلام و ردیف‌های پرداخت جایگزین می‌شوند */
+export function useUpdatePurchaseOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { id: number; payload: PurchaseOrderPayload }) => {
+      const res = await queryFetch<{ data: PurchaseOrderRow }>(
+        `/backend/admin/purchase-orders/${vars.id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(vars.payload),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: queryKeys.admin.purchaseOrders() });
+      qc.invalidateQueries({ queryKey: queryKeys.admin.purchaseOrder(vars.id) });
     },
   });
 }

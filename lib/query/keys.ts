@@ -107,6 +107,7 @@ export const queryKeys = {
     },
     proformas: () => ["admin", "proformas"] as const,
     purchaseOrders: () => ["admin", "purchaseOrders"] as const,
+    purchaseOrder: (id: number | string) => ["admin", "purchaseOrders", "detail", id] as const,
     bankAccounts: () => ["admin", "bankAccounts"] as const,
     bankTransactions: (accountId: number | string) =>
       ["admin", "bankTransactions", accountId] as const,

@@ -1,10 +1,11 @@
 "use client";
 
+import { Icon } from "@/components/atoms/Icon";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import type { PurchaseOrderRow } from "@/types/admin-accounting";
 
 /** بج وضعیت فاکتور خرید */
-const STATUS_BADGES: Record<string, { label: string; cls: string }> = {
+export const PURCHASE_STATUS_BADGES: Record<string, { label: string; cls: string }> = {
   draft: { label: "پیش‌نویس", cls: "bg-gray-50 text-gray-500 dark:bg-zinc-700 dark:text-gray-300" },
   approved: { label: "تأییدشده", cls: "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" },
   received: { label: "دریافت‌شده", cls: "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300" },
@@ -21,6 +22,12 @@ export interface PurchaseInvoicesModalProps {
   t: (key: string) => string;
   formatMoney: (amount: number) => string;
   formatDateTime: (value: string | Date) => string;
+  /** مشاهدهٔ جزئیات فاکتور */
+  onView?: (order: PurchaseOrderRow) => void;
+  /** ویرایش فاکتور پیش‌نویس */
+  onEdit?: (order: PurchaseOrderRow) => void;
+  /** چاپ فاکتور */
+  onPrint?: (order: PurchaseOrderRow) => void;
 }
 
 /**
@@ -36,6 +43,9 @@ export function PurchaseInvoicesModal({
   t,
   formatMoney,
   formatDateTime,
+  onView,
+  onEdit,
+  onPrint,
 }: PurchaseInvoicesModalProps) {
   if (!open) return null;
 
@@ -74,7 +84,7 @@ export function PurchaseInvoicesModal({
             )}
             <div className="flex flex-col gap-2">
               {invoices.map((order) => {
-                const badge = STATUS_BADGES[order.status] ?? {
+                const badge = PURCHASE_STATUS_BADGES[order.status] ?? {
                   label: order.status,
                   cls: "bg-gray-50 text-gray-500 dark:bg-zinc-700 dark:text-gray-300",
                 };
@@ -100,6 +110,41 @@ export function PurchaseInvoicesModal({
                       <span className={`badge-center rounded-md px-1.5 py-0.5 text-[11px] ${badge.cls}`}>
                         {badge.label}
                       </span>
+                      <div className="flex items-center gap-1 border-r border-gray-100 pr-2 dark:border-white/10">
+                        {onView && (
+                          <button
+                            type="button"
+                            onClick={() => onView(order)}
+                            className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-50 hover:text-zinc-700 dark:hover:bg-white/5 dark:hover:text-white"
+                            title="مشاهده"
+                            aria-label="مشاهده"
+                          >
+                            <Icon name="eye" className="h-4 w-4" />
+                          </button>
+                        )}
+                        {onEdit && order.status === "draft" && (
+                          <button
+                            type="button"
+                            onClick={() => onEdit(order)}
+                            className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-50 hover:text-zinc-700 dark:hover:bg-white/5 dark:hover:text-white"
+                            title="ویرایش"
+                            aria-label="ویرایش"
+                          >
+                            <Icon name="pencil-square" className="h-4 w-4" />
+                          </button>
+                        )}
+                        {onPrint && (
+                          <button
+                            type="button"
+                            onClick={() => onPrint(order)}
+                            className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-50 hover:text-zinc-700 dark:hover:bg-white/5 dark:hover:text-white"
+                            title="چاپ"
+                            aria-label="چاپ"
+                          >
+                            <Icon name="printer" className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );

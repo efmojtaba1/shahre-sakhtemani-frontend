@@ -1381,6 +1381,36 @@ html.dark .admin-finance-ui textarea:focus {
   }
 }
 
+/* ── چاپ فاکتور خرید ──
+   همان روش فاکتور فروش: با باز بودن مودال جزئیات، body کلاس
+   purchase-invoice-printing می‌گیرد و فقط برگهٔ فاکتور خرید چاپ می‌شود. */
+@media print {
+  body.purchase-invoice-printing * {
+    visibility: hidden;
+  }
+  body.purchase-invoice-printing .purchase-invoice-print-root,
+  body.purchase-invoice-printing .purchase-invoice-print-root * {
+    visibility: visible;
+  }
+  body.purchase-invoice-printing .purchase-invoice-print-root {
+    position: static !important;
+    inset: auto !important;
+    max-height: none !important;
+    background: #fff !important;
+    color: #000 !important;
+    padding: 0 !important;
+    display: block !important;
+    box-shadow: none !important;
+  }
+  body.purchase-invoice-printing .purchase-invoice-print-root > div {
+    max-width: none !important;
+    max-height: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+}
+
 /* ── ادیتور مقاله (TipTap) و بدنهٔ HTML بلاگ ──
    تگ‌های خروجی ادیتور محدودند (H2/H3، پاراگراف، لیست، نقل‌قول، بولد/ایتالیک،
    لینک)؛ اینجا فقط تایپوگرافی همان‌ها تنظیم می‌شود. */

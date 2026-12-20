@@ -167,7 +167,13 @@ export interface PurchaseOrderRow {
   created_at: string;
   supplier?: { id: number; name?: string } | null;
   /** طرف حساب فاکتور (جدید) */
-  party?: { id: number; name?: string } | null;
+  party?: {
+    id: number;
+    name?: string;
+    mobile?: string | null;
+    national_id?: string | null;
+    economic_code?: string | null;
+  } | null;
   party_id?: number | null;
   supplier_id?: number | null;
   /** انبار مقصد فاکتور — همکار می‌تواند چند انبار داشته باشد */
@@ -186,6 +192,34 @@ export interface PurchasePaymentRow {
   reference: string | null;
   paid_at: string | null;
   note?: string | null;
+  /** نوع ردیف: نقدی (تسویه‌شده) یا اعتباری (چک/امانی) */
+  payment_type?: "cash" | "credit" | string | null;
+  due_at?: string | null;
+  bank_name?: string | null;
+  sayad_id?: string | null;
+  serial_number?: string | null;
+  card_last4?: string | null;
+}
+
+/** ردیف کالای فاکتور خرید (در جزئیات فاکتور از show برمی‌گردد) */
+export interface PurchaseOrderItemRow {
+  id: number;
+  product_id: number;
+  product_variation_id: number;
+  quantity_ordered: number;
+  quantity_received: number;
+  unit_cost: number;
+  discount_amount: number;
+  total_cost: number;
+  product_name: string | null;
+  variation_name: string | null;
+}
+
+/** جزئیات کامل فاکتور خرید: GET purchase-orders/{id} */
+export interface PurchaseOrderDetail extends PurchaseOrderRow {
+  items: PurchaseOrderItemRow[];
+  notes?: string | null;
+  updated_at?: string | null;
 }
 
 // ─── بانک و تطبیق (فاز ۶) ───

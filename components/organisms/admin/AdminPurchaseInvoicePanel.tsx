@@ -22,14 +22,18 @@ import type { AdminParty } from "@/hooks/queries/use-admin-parties";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 import {
   useCreatePurchaseOrder,
+  usePurchaseOrderDetail,
   usePurchaseOrders,
+  useUpdatePurchaseOrder,
   useWarehouses,
 } from "@/hooks/queries/use-admin-finance";
+import type { PurchaseOrderPayload } from "@/hooks/queries/use-admin-finance";
 import { PosCartTable } from "./admin-pos/PosCartTable";
 import { PosPaymentsEditor } from "./admin-pos/PosPaymentsEditor";
 import { PosInvoicesTabButton } from "./admin-pos/PosInvoicesTabButton";
 import { PosSearchResults } from "./admin-pos/PosSearchResults";
 import { PurchaseInvoicesModal } from "./PurchaseInvoicesModal";
+import { PurchaseInvoiceDetailModal } from "./PurchaseInvoiceDetailModal";
 import { PurchasePaymentDetailsModal } from "./PurchasePaymentDetailsModal";
 import type { PurchaseDetailRow } from "./PurchasePaymentDetailsModal";
 import { toast } from "react-toastify";
@@ -115,6 +119,25 @@ export function AdminPurchaseInvoicePanel({
   const [showInvoicesForm, setShowInvoicesForm] = useState(false);
   const [invoicesSearch, setInvoicesSearch] = useState("");
   const { data: purchaseOrders } = usePurchaseOrders();
+  // مودال جزئیات/چاپ و ویرایش فاکتور خرید از لیست «فاکتورهای امروز»
+  const [viewOrderId, setViewOrderId] = useState<number | null>(null);
+  const [autoPrint, setAutoPrint] = useState(false);
+  const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
+  const editingQuery = usePurchaseOrderDetail(editingOrderId);
+  // فاکتوری که یک بار در فرم ریخته شده تا رفرش دوباره آن را بازنویسی نکند
+  const prefilledOrderRef = useRef<number | null>(null);
+  /** ویرایش فاکتور از لیست: مودال بسته و فرم با داده‌های فاکتور پر می‌شود */
+  const startEditOrder = (id: number) => {
+    prefilledOrderRef.current = null;
+    setShowInvoicesForm(false);
+    setViewOrderId(null);
+    setEditingOrderId(id);
+  };
+  /** چاپ مستقیم از لیست: جزئیات باز می‌شود و بعد از رسیدن داده، خودش چاپ می‌کند */
+  const startPrintOrder = (id: number) => {
+    setViewOrderId(id);
+    setAutoPrint(true);
+  };
   // تاریخ امروز به وقت تهران — created_at هم با همان تایم‌زون ذخیره می‌شود
   const todayTehran = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(
     new Date()
@@ -206,6 +229,7 @@ export function AdminPurchaseInvoicePanel({
   const [editReasonSuggestionsOpen, setEditReasonSuggestionsOpen] = useState(false);
 
   const create = useCreatePurchaseOrder();
+  const update = useUpdatePurchaseOrder();
 
   // ── انبار مقصد: انبارهای خودمان + انبارهای فروشندگانی که پنل فروش دارند ──
   // کالای خریداری‌شده در انبار ما نگه‌داری می‌شود؛ فروشنده‌ای هم که با پنل ما
@@ -343,6 +367,65 @@ export function AdminPurchaseInvoicePanel({
     if (delta === 0) return;
     setPaymentRows((rows) => applyTargetDelta(rows, delta));
   }, [effectivePaymentTarget]);
+
+  // ── ویرایش فاکتور خرید: فرم با اقلام و پرداخت‌های فاکتور پیش‌نویس پر می‌شود ──
+  useEffect(() => {
+    const order = editingQuery.data;
+    if (!order || editingOrderId === null || prefilledOrderRef.current === order.id) return;
+    prefilledOrderRef.current = order.id;
+
+    const nextCart: PosCartItem[] = order.items.map((item) => ({
+      variationId: item.product_variation_id,
+      productId: item.product_id,
+      name: item.product_name ?? "",
+      variationName: item.variation_name ?? "",
+      unitLabel: null,
+      price: item.unit_cost,
+      creditPrice: null,
+      maxQty: 100000,
+      isCreditSale: false,
+      qty: item.quantity_ordered,
+      discount: item.discount_amount,
+      discountType: "amount",
+      unitPrice: item.unit_cost,
+    }));
+    const loadedRows: PaymentRow[] = (order.payments ?? []).map((row) => ({
+      method: row.method as PosPaymentMethod,
+      amount: row.amount,
+      reference: row.reference ?? "",
+      saleType: row.payment_type === "credit" ? "credit" : "cash",
+      dueDate: row.due_at ?? "",
+      bankName: row.bank_name ?? "",
+      sayadId: row.sayad_id ?? "",
+      chequeSerial: row.serial_number ?? "",
+      cardLast4: row.card_last4 ?? "",
+    }));
+    const nextRows: PaymentRow[] =
+      loadedRows.length > 0 ? loadedRows : [{ method: "pos", amount: 0, reference: "" }];
+
+    setCart(nextCart);
+    setQtyDrafts({});
+    setAmountDrafts({});
+    setPaymentRows(nextRows);
+    setPartyId(order.party_id ?? null);
+    setParty({
+      name: order.party?.name ?? order.supplier?.name ?? "",
+      phone: order.party?.mobile ?? "",
+      nationalCode: order.party?.national_id ?? "",
+    });
+    setEconomicCode(order.party?.economic_code ?? "");
+    // نوع خرید ردیف اول از خود ردیف اول (نه فقط نوع کلی فاکتور)
+    setSaleType(nextRows[0]?.saleType ?? (order.payment_type === "credit" ? "credit" : "cash"));
+    setInvoiceNumber(order.invoice_number ?? "");
+    setWarehouseId(order.warehouse_id ? String(order.warehouse_id) : "");
+    setDueDate(order.due_at ?? "");
+    setPaymentDate(order.invoice_date ?? new Date().toISOString().slice(0, 10));
+    setInvoiceNote(order.notes ?? "");
+    setAddedPartyBalance(0);
+    setError("");
+    // مبلغ هدف جدید از قبل ثبت می‌شود تا effect توزیع اختلاف، ردیف‌های فاکتور را به‌هم نریزد
+    previousPaymentTargetRef.current = computePosCartTotals(nextCart, nextRows, 0).final;
+  }, [editingQuery.data, editingOrderId]);
 
   // جستجوی طرف حساب در فهرست تامین‌کنندگان
   const partyQuery = party.name.trim();
@@ -579,6 +662,8 @@ export function AdminPurchaseInvoicePanel({
     setDetailsOpen(false);
     setDetailsError("");
     setInvoiceNote("");
+    setEditingOrderId(null);
+    prefilledOrderRef.current = null;
   };
 
   /** ردیف‌هایی که پیش از ثبت به اطلاعات تکمیلی نیاز دارند (چک/کارت‌به‌کارت) */
@@ -635,63 +720,86 @@ export function AdminPurchaseInvoicePanel({
     const settled = paymentRows.filter((row) => SETTLED_METHODS.has(row.method));
     const paidAmount = settled.reduce((sum, row) => sum + (row.amount || 0), 0);
     const firstMethod = settled[0]?.method;
+    const payload: PurchaseOrderPayload = {
+      party_id: partyId,
+      payment_type: invoiceType,
+      ...(paidAmount > 0 && firstMethod
+        ? {
+            payment_method: firstMethod === "pos" ? "pos" : firstMethod === "card_to_card" ? "card_to_card" : "cash",
+            paid_amount: paidAmount,
+          }
+        : {}),
+      ...(invoiceNumber.trim() ? { invoice_number: invoiceNumber.trim() } : {}),
+      ...(warehouseId ? { warehouse_id: Number(warehouseId) } : {}),
+      // تاریخ فاکتور: نقدی = تاریخ پرداخت، اعتباری = امروز (فیلد جداگانه‌ای در فرم نیست)
+      invoice_date: invoiceType === "cash" ? paymentDate : todayTehran,
+      // ردیف‌های پرداخت جداگانه (نوع خرید و سررسید هر ردیف در purchase_payments ذخیره می‌شود)
+      ...(invoiceNote.trim() ? { notes: invoiceNote.trim() } : {}),
+      payments: paymentRows.map((row, idx) => {
+        const rowType = rowSaleType(row, idx);
+        const rowDue = idx === 0 ? dueDate : row.dueDate;
+        return {
+          // فرم خرید فقط روش‌های pos/cash/card_to_card/credit/cheque را می‌سازد
+          method: row.method as "cash" | "pos" | "card_to_card" | "cheque" | "credit",
+          amount: row.amount || 0,
+          payment_type: rowType,
+          ...(rowType === "credit" && rowDue ? { due_at: rowDue } : {}),
+          ...(row.reference ? { reference: row.reference } : {}),
+          // نام بانک برای چک و کارت به کارت؛ صیاد و شماره سری فقط برای چک (تاریخ چک همان due_at است)
+          ...((row.method === "cheque" || row.method === "card_to_card") && row.bankName?.trim()
+            ? { bank_name: row.bankName.trim() }
+            : {}),
+          ...(row.method === "cheque" && row.sayadId?.trim()
+            ? { sayad_id: row.sayadId.trim() }
+            : {}),
+          ...(row.method === "cheque" && row.chequeSerial?.trim()
+            ? { serial_number: row.chequeSerial.trim() }
+            : {}),
+          ...(row.method === "card_to_card" && row.cardLast4?.trim()
+            ? { card_last4: row.cardLast4.trim() }
+            : {}),
+        };
+      }),
+      ...(invoiceType === "credit" && earliestDueDate ? { due_at: earliestDueDate } : {}),
+      // فیلدهایی که فرم ویرایش ندارد از فاکتور فعلی نگه داشته می‌شوند تا با ذخیره صفر نشوند
+      ...(editingOrderId !== null && editingQuery.data
+        ? {
+            expected_at: editingQuery.data.expected_at ?? undefined,
+            waybill_number: editingQuery.data.waybill_number ?? undefined,
+            vehicle_plate: editingQuery.data.vehicle_plate ?? undefined,
+            discount_amount: editingQuery.data.discount_amount,
+            shipping_amount: editingQuery.data.shipping_amount,
+            tax_amount: editingQuery.data.tax_amount,
+          }
+        : {}),
+      items: cart.map((i) => ({
+        product_variation_id: i.variationId,
+        quantity: i.qty,
+        unit_cost: i.unitPrice,
+        discount_amount: rowDiscount(i),
+      })),
+    };
+    const onError = (e: Error) => {
+      setError(e.message);
+      setDetailsError(e.message);
+    };
+    if (editingOrderId !== null) {
+      // ویرایش پیش‌نویس: رسید انبار و سند دوباره زده نمی‌شوند
+      update.mutate(
+        { id: editingOrderId, payload },
+        {
+          onSuccess: () => {
+            resetForm();
+            toast.success("فاکتور خرید ویرایش شد.");
+          },
+          onError,
+        }
+      );
+      return;
+    }
     create.mutate(
-      {
-        party_id: partyId,
-        receive_now: true,
-        payment_type: invoiceType,
-        ...(paidAmount > 0 && firstMethod
-          ? {
-              payment_method: firstMethod === "pos" ? "pos" : firstMethod === "card_to_card" ? "card_to_card" : "cash",
-              paid_amount: paidAmount,
-            }
-          : {}),
-        ...(invoiceNumber.trim() ? { invoice_number: invoiceNumber.trim() } : {}),
-        ...(warehouseId ? { warehouse_id: Number(warehouseId) } : {}),
-        // تاریخ فاکتور: نقدی = تاریخ پرداخت، اعتباری = امروز (فیلد جداگانه‌ای در فرم نیست)
-        invoice_date: invoiceType === "cash" ? paymentDate : todayTehran,
-        // ردیف‌های پرداخت جداگانه (نوع خرید و سررسید هر ردیف در purchase_payments ذخیره می‌شود)
-        ...(invoiceNote.trim() ? { notes: invoiceNote.trim() } : {}),
-        payments: paymentRows.map((row, idx) => {
-          const rowType = rowSaleType(row, idx);
-          const rowDue = idx === 0 ? dueDate : row.dueDate;
-          return {
-            // فرم خرید فقط روش‌های pos/cash/card_to_card/credit/cheque را می‌سازد
-            method: row.method as "cash" | "pos" | "card_to_card" | "cheque" | "credit",
-            amount: row.amount || 0,
-            payment_type: rowType,
-            ...(rowType === "credit" && rowDue ? { due_at: rowDue } : {}),
-            ...(row.reference ? { reference: row.reference } : {}),
-            // نام بانک برای چک و کارت به کارت؛ صیاد و شماره سری فقط برای چک (تاریخ چک همان due_at است)
-            ...((row.method === "cheque" || row.method === "card_to_card") && row.bankName?.trim()
-              ? { bank_name: row.bankName.trim() }
-              : {}),
-            ...(row.method === "cheque" && row.sayadId?.trim()
-              ? { sayad_id: row.sayadId.trim() }
-              : {}),
-            ...(row.method === "cheque" && row.chequeSerial?.trim()
-              ? { serial_number: row.chequeSerial.trim() }
-              : {}),
-            ...(row.method === "card_to_card" && row.cardLast4?.trim()
-              ? { card_last4: row.cardLast4.trim() }
-              : {}),
-          };
-        }),
-        ...(invoiceType === "credit" && earliestDueDate ? { due_at: earliestDueDate } : {}),
-        items: cart.map((i) => ({
-          product_variation_id: i.variationId,
-          quantity: i.qty,
-          unit_cost: i.unitPrice,
-          discount_amount: rowDiscount(i),
-        })),
-      },
-      {
-        onSuccess: () => resetForm(),
-        onError: (e: Error) => {
-          setError(e.message);
-          setDetailsError(e.message);
-        },
-      }
+      { ...payload, receive_now: true },
+      { onSuccess: () => resetForm(), onError }
     );
   };
 
@@ -1297,27 +1405,33 @@ export function AdminPurchaseInvoicePanel({
 
       {error && <p className="shrink-0 text-xs font-dana text-red-500">{error}</p>}
 
+      {editingOrderId !== null && (
+        <p className="shrink-0 text-xs font-dana text-amber-600">
+          در حال ویرایش {editingQuery.data?.purchase_number ?? "فاکتور"} — با ذخیره، اقلام و ردیف‌های پرداخت قبلی جایگزین می‌شوند.
+        </p>
+      )}
+
       {/* ── دکمه ثبت ── */}
       <div className="shrink-0">
         <div className="flex gap-2">
           <button
             type="button"
-            disabled={create.isPending || cart.length === 0}
+            disabled={create.isPending || update.isPending || cart.length === 0}
             onClick={submit}
             className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} whitespace-nowrap`}
           >
-            {create.isPending ? (
+            {create.isPending || update.isPending ? (
               "در حال ثبت…"
             ) : (
               <>
-                ثبت فاکتور خرید
+                {editingOrderId !== null ? "ذخیره تغییرات" : "ثبت فاکتور خرید"}
                 <Icon name="pos-terminal" viewBox="0 0 512 450" className="h-[18px] w-[21px] shrink-0" />
               </>
             )}
           </button>
           <button
             type="button"
-            disabled={create.isPending}
+            disabled={create.isPending || update.isPending}
             onClick={() => {
               resetForm();
               onCancel?.();
@@ -1336,7 +1450,7 @@ export function AdminPurchaseInvoicePanel({
         note={invoiceNote}
         onNoteChange={setInvoiceNote}
         error={detailsError}
-        submitting={create.isPending}
+        submitting={create.isPending || update.isPending}
         onConfirm={confirmPaymentDetails}
         onClose={() => setDetailsOpen(false)}
         formatMoney={formatMoney}
@@ -1349,6 +1463,21 @@ export function AdminPurchaseInvoicePanel({
         onSearchChange={setInvoicesSearch}
         invoices={filteredPurchaseInvoices}
         t={t}
+        formatMoney={formatMoney}
+        formatDateTime={formatDateTime}
+        onView={(order) => setViewOrderId(order.id)}
+        onEdit={(order) => startEditOrder(order.id)}
+        onPrint={(order) => startPrintOrder(order.id)}
+      />
+
+      <PurchaseInvoiceDetailModal
+        orderId={viewOrderId}
+        autoPrint={autoPrint}
+        onClose={() => {
+          setViewOrderId(null);
+          setAutoPrint(false);
+        }}
+        onEdit={(order) => startEditOrder(order.id)}
         formatMoney={formatMoney}
         formatDateTime={formatDateTime}
       />
