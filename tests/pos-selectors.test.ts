@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   appendPaymentRow,
   applyPaymentRowUpdate,
+  applyTargetDelta,
   computePosCartTotals,
   filterPosCustomerResults,
   filterPosSearchResults,
@@ -329,5 +330,32 @@ describe("removePaymentRowAt", () => {
   it("keeps the only row", () => {
     const rows = [row("pos", 400)];
     expect(removePaymentRowAt(rows, 0)).toBe(rows);
+  });
+});
+
+describe("applyTargetDelta", () => {
+  const rows = (): PaymentRow[] => [
+    { method: "pos", amount: 100_000, reference: "" },
+    { method: "cash", amount: 50_000, reference: "" },
+  ];
+
+  it("افزایش مبلغ هدف به ردیف اول می‌نشیند و مبلغ دستی بقیه دست نمی‌خورد", () => {
+    const next = applyTargetDelta(rows(), 30_000);
+    expect(next.map((r) => r.amount)).toEqual([130_000, 50_000]);
+  });
+
+  it("کاهش مبلغ هدف وقتی ردیف اول صفر شد به ردیف بعدی سرریز می‌شود", () => {
+    const next = applyTargetDelta(rows(), -130_000);
+    expect(next.map((r) => r.amount)).toEqual([0, 20_000]);
+  });
+
+  it("بدون تغییر، همان آرایه برمی‌گردد", () => {
+    const input = rows();
+    expect(applyTargetDelta(input, 0)).toBe(input);
+  });
+
+  it("کاهش بیشتر از جمع ردیف‌ها مبلغ منفی نمی‌سازد", () => {
+    const next = applyTargetDelta(rows(), -500_000);
+    expect(next.map((r) => r.amount)).toEqual([0, 0]);
   });
 });

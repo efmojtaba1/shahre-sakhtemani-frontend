@@ -36,7 +36,11 @@ import { toast } from "react-toastify";
 import { PosCustomerPhoneField } from "./admin-pos/PosCustomerPhoneField";
 import { PosNationalCodeInput, PosSummaryInner } from "./admin-pos/PosFormSections";
 import type { PosCustomer } from "./admin-pos/PosFormSections";
-import { applyPaymentRowUpdate, computePosCartTotals } from "./admin-pos/pos-selectors";
+import {
+  applyPaymentRowUpdate,
+  applyTargetDelta,
+  computePosCartTotals,
+} from "./admin-pos/pos-selectors";
 import { applyNumericDigitDisplay, parseUnitPrice } from "./admin-pos/pos-format";
 import type { PaymentRow } from "./admin-pos/pos-types";
 import type { PosCartItem, PosPaymentMethod, PosProductVariation, PosSearchProduct } from "@/types/pos";
@@ -195,8 +199,6 @@ export function AdminPurchaseInvoicePanel({
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
     { method: "pos", amount: 0, reference: "" },
   ]);
-  // تا وقتی کاربر مبلغ را دستی عوض نکرده، مبلغ ردیف اول با مبلغ قابل پرداخت هم‌گام می‌ماند
-  const [paymentAmountEdited, setPaymentAmountEdited] = useState(false);
   // مبلغی از بدهی قبلی طرف حساب که با کلیک روی آن به پرداختی اضافه شده (کلیک دوباره برمی‌گرداند)
   const [addedPartyBalance, setAddedPartyBalance] = useState(0);
   const [paymentMethodDropdownIndex, setPaymentMethodDropdownIndex] = useState<number | null>(null);
@@ -244,15 +246,13 @@ export function AdminPurchaseInvoicePanel({
     idx === 0 ? saleType : (row.saleType ?? saleType);
   const partyBalance = balanceQuery.data?.balance ?? 0;
 
-  /** بدهی اضافه‌شده قبلی را از مبلغ ردیف اول برمی‌گرداند (طرف حساب عوض شده) */
+  /**
+   * بدهی اضافه‌شده را برمی‌گرداند (طرف حساب عوض شده). از ردیف‌ها دستی کم نکن:
+   * با صفر شدن، مبلغ هدف کمتر می‌شود و effect هم‌گام‌سازی خودش اختلاف را از ردیف‌ها برمی‌دارد
+   * (وگرنه دو بار کم می‌شود).
+   */
   const dropAddedPartyBalance = () => {
-    if (addedPartyBalance === 0) return;
-    setPaymentRows((rows) =>
-      rows.map((row, i) =>
-        i === 0 ? { ...row, amount: Math.max(0, (row.amount || 0) - addedPartyBalance) } : row
-      )
-    );
-    setAddedPartyBalance(0);
+    if (addedPartyBalance !== 0) setAddedPartyBalance(0);
   };
 
   /**
@@ -261,19 +261,8 @@ export function AdminPurchaseInvoicePanel({
    */
   const togglePartyBalance = () => {
     if (partyId === null || partyBalance <= 0) return;
-    const isAdded = addedPartyBalance > 0;
-    // اگر مبلغ دستی عوض شده، effect دیگر هم‌گام نمی‌کند و همین‌جا کم/زیاد می‌شود
-    if (paymentAmountEdited) {
-      const delta = isAdded ? -addedPartyBalance : partyBalance;
-      setPaymentRows((rows) =>
-        rows.map((row, i) =>
-          i === 0 ? { ...row, amount: Math.max(0, (row.amount || 0) + delta) } : row
-        )
-      );
-    }
-    // در حالت خودکار، مبلغ موثر عوض می‌شود و effect ردیف اول را از نو می‌نویسد؛
-    // این‌طور با اضافه/کم شدن محصول هم مبلغ هم‌گام می‌ماند.
-    setAddedPartyBalance(isAdded ? 0 : partyBalance);
+    // فقط مبلغ هدف را عوض کن؛ effect هم‌گام‌سازی همان اختلاف را به ردیف‌های پرداخت می‌دهد
+    setAddedPartyBalance(addedPartyBalance > 0 ? 0 : partyBalance);
   };
 
   const setAmountDraft = (key: string, value: string | undefined) =>
@@ -299,13 +288,6 @@ export function AdminPurchaseInvoicePanel({
       ];
     });
   const updatePaymentRow = (idx: number, patch: Partial<PaymentRow>) => {
-    if (patch.amount !== undefined) {
-      // ویرایش دستی مبلغ یعنی دیگر با مبلغ قابل پرداخت هم‌گام نشود
-      setPaymentAmountEdited(true);
-      // فقط ویرایش خود ردیف اول ردیابی بدهی را بی‌اعتبار می‌کند؛ ویرایش ردیف‌های
-      // دیگر فقط توزیع است و نباید بدهی اضافه‌شده را از ردیف اول بردارد
-      if (idx === 0) setAddedPartyBalance(0);
-    }
     setPaymentRows(
       (rows) =>
         applyPaymentRowUpdate(rows, idx, patch, {
@@ -351,16 +333,16 @@ export function AdminPurchaseInvoicePanel({
     });
   };
 
-  // مبلغ ردیف اول مثل POS خودکار پر می‌شود: تا وقتی کاربر مبلغی را دستی عوض نکرده،
-  // با مبلغ قابل پرداخت محاسبه‌شده از سبد هم‌گام است (نقدی = مبلغ پرداختی، اعتباری = مبلغ چک).
-  /* eslint-disable react-hooks/set-state-in-effect -- هم‌گام‌سازی یک‌طرفه با محاسبه سبد (همان الگوی POS) */
+  // با هر تغییر مبلغ هدف (سبد، تعداد، بدهی اضافه‌شده) فقط «اختلاف» روی ردیف‌ها
+  // توزیع می‌شود: مبلغ دستی کاربر پاک نمی‌شود ولی جمع ردیف‌ها همیشه متعادل می‌ماند.
+  const previousPaymentTargetRef = useRef(effectivePaymentTarget);
   useEffect(() => {
-    if (paymentAmountEdited) return;
-    setPaymentRows((rows) =>
-      rows.map((row, index) => (index === 0 ? { ...row, amount: effectivePaymentTarget } : row))
-    );
-  }, [effectivePaymentTarget, paymentAmountEdited]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+    const previous = previousPaymentTargetRef.current;
+    previousPaymentTargetRef.current = effectivePaymentTarget;
+    const delta = effectivePaymentTarget - previous;
+    if (delta === 0) return;
+    setPaymentRows((rows) => applyTargetDelta(rows, delta));
+  }, [effectivePaymentTarget]);
 
   // جستجوی طرف حساب در فهرست تامین‌کنندگان
   const partyQuery = party.name.trim();
@@ -443,6 +425,7 @@ export function AdminPurchaseInvoicePanel({
   };
 
   const pickParty = (item: PartyOption) => {
+    dropAddedPartyBalance();
     setPartyId(item.id);
     setParty({
       name: item.name || `#${item.id}`,
@@ -592,7 +575,6 @@ export function AdminPurchaseInvoicePanel({
     setWarehouseId("");
     setDueDate("");
     setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
-    setPaymentAmountEdited(false);
     setAddedPartyBalance(0);
     setDetailsOpen(false);
     setDetailsError("");

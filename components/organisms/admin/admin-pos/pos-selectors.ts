@@ -221,6 +221,22 @@ export function applyPaymentRowUpdate(
   return { rows: next, pushedCashRow };
 }
 
+/**
+ * توزیع اختلاف مبلغ هدف روی ردیف‌های پرداخت: اول ردیف اول، و اگر مبلغش صفر شد
+ * بقیهٔ اختلاف به ردیف بعدی. مبلغ دستی کاربر پاک نمی‌شود، فقط جابه‌جا می‌شود.
+ */
+export function applyTargetDelta(rows: PaymentRow[], delta: number): PaymentRow[] {
+  if (delta === 0) return rows;
+  let remaining = delta;
+  return rows.map((row) => {
+    if (remaining === 0) return row;
+    const amount = row.amount || 0;
+    const next = Math.max(0, amount + remaining);
+    remaining -= next - amount;
+    return { ...row, amount: next };
+  });
+}
+
 /** ردیف پرداخت جدید با مبلغ باقی‌مانده تا هدف */
 export function appendPaymentRow(rows: PaymentRow[], targetAmount: number): PaymentRow[] {
   const paid = rows.reduce((sum, row) => sum + (row.amount || 0), 0);
