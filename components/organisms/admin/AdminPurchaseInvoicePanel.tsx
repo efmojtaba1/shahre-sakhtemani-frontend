@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/atoms/Input";
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
@@ -1242,7 +1243,7 @@ export function AdminPurchaseInvoicePanel({
                 ]}
               />
             </div>
-            <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-2.5 md:pe-1 md:pt-0">
+            <div className="relative min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-2.5 md:pe-1 md:pt-0">
               <span className="mb-1 block whitespace-nowrap text-center text-sm font-dana-medium text-zinc-700 dark:text-white">
                 بدهی قبلی
               </span>
@@ -1257,11 +1258,9 @@ export function AdminPurchaseInvoicePanel({
                 contentCenter
                 inputClassName="h-[34px] cursor-pointer select-none py-1.5 text-center text-lg caret-transparent max-lg:h-[42px] max-lg:text-lg"
                 value={
-                  partyId === null
+                  partyId === null || balanceQuery.isLoading
                     ? ""
-                    : balanceQuery.isLoading
-                      ? "…"
-                      : formatMoneyNoUnit(Math.max(0, partyBalance - addedPartyBalance))
+                    : formatMoneyNoUnit(Math.max(0, partyBalance - addedPartyBalance))
                 }
                 onClick={togglePartyBalance}
                 title={
@@ -1279,6 +1278,18 @@ export function AdminPurchaseInvoicePanel({
                       : ""
                 }
               />
+              {partyId !== null && balanceQuery.isLoading && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 bottom-0 flex h-[34px] items-center justify-center max-lg:h-[42px]"
+                >
+                  <AdminLoadingState
+                    variant="dots"
+                    dotsSize="medium"
+                    className="min-h-0! w-auto"
+                  />
+                </span>
+              )}
             </div>
             <div className="min-w-0 border-t border-gray-100 pt-2 dark:border-white/10 max-lg:border-t-0 max-lg:pt-0 md:border-s md:border-t-0 md:ps-2.5 md:pt-0">
               <div className="whitespace-nowrap">

@@ -78,6 +78,8 @@ interface AdminLoadingStateProps {
   variant?: AdminLoadingVariant;
   /** متنLoading همانند سایر لودینگها قابلخاموششدن است */
   className?: string;
+  /** اندازه سه‌نقطه — پیش‌فرض small برای دکمه‌ها؛ داخل فیلد بلندتر medium */
+  dotsSize?: "small" | "medium" | "large";
 }
 
 /**
@@ -88,6 +90,7 @@ interface AdminLoadingStateProps {
 export function AdminLoadingState({
   variant = "orbit",
   className = "",
+  dotsSize = "small",
 }: AdminLoadingStateProps) {
   // رنگ کهربایی مشترک همهٔ لودینگ‌ها — lib/loading-indicator
   const color = loaderColor();
@@ -112,7 +115,7 @@ export function AdminLoadingState({
       {variant === "orbit" ? (
         <OrbitProgress {...shared} />
       ) : (
-        <ThreeDot {...shared} size="small" />
+        <ThreeDot {...shared} size={dotsSize} />
       )}
     </div>
   );
