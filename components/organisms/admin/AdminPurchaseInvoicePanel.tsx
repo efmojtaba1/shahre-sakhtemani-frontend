@@ -196,6 +196,8 @@ export function AdminPurchaseInvoicePanel({
   ]);
   // تا وقتی کاربر مبلغ را دستی عوض نکرده، مبلغ ردیف اول با مبلغ قابل پرداخت هم‌گام می‌ماند
   const [paymentAmountEdited, setPaymentAmountEdited] = useState(false);
+  // مبلغی از بدهی قبلی طرف حساب که با کلیک روی آن به پرداختی اضافه شده (کلیک دوباره برمی‌گرداند)
+  const [addedPartyBalance, setAddedPartyBalance] = useState(0);
   const [paymentMethodDropdownIndex, setPaymentMethodDropdownIndex] = useState<number | null>(null);
   const [editReason, setEditReason] = useState("");
   const [editReasonSuggestionsOpen, setEditReasonSuggestionsOpen] = useState(false);
@@ -239,6 +241,35 @@ export function AdminPurchaseInvoicePanel({
     idx === 0 ? saleType : (row.saleType ?? saleType);
   const partyBalance = balanceQuery.data?.balance ?? 0;
 
+  /** بدهی اضافه‌شده قبلی را از مبلغ ردیف اول برمی‌گرداند (طرف حساب عوض شده) */
+  const dropAddedPartyBalance = () => {
+    if (addedPartyBalance === 0) return;
+    setPaymentRows((rows) =>
+      rows.map((row, i) =>
+        i === 0 ? { ...row, amount: Math.max(0, (row.amount || 0) - addedPartyBalance) } : row
+      )
+    );
+    setAddedPartyBalance(0);
+  };
+
+  /**
+   * کلیک روی مبلغ بدهی قبلی: همان مبلغ به ردیف اول پرداخت اضافه می‌شود تا با
+   * فاکتور فعلی تسویه شود؛ کلیک دوباره برمی‌گرداند تا دو بار اضافه نشود.
+   */
+  const togglePartyBalance = () => {
+    if (partyId === null || partyBalance <= 0) return;
+    const isAdded = addedPartyBalance > 0;
+    const delta = isAdded ? -addedPartyBalance : partyBalance;
+    setPaymentRows((rows) =>
+      rows.map((row, i) =>
+        i === 0 ? { ...row, amount: Math.max(0, (row.amount || 0) + delta) } : row
+      )
+    );
+    setAddedPartyBalance(isAdded ? 0 : partyBalance);
+    // مبلغ دستی شده؛ همگام‌سازی خودکار آن را بازنویسی نکند
+    setPaymentAmountEdited(true);
+  };
+
   const setAmountDraft = (key: string, value: string | undefined) =>
     setAmountDrafts((d) => {
       const next = { ...d };
@@ -262,8 +293,12 @@ export function AdminPurchaseInvoicePanel({
       ];
     });
   const updatePaymentRow = (idx: number, patch: Partial<PaymentRow>) => {
-    // ویرایش دستی مبلغ یعنی دیگر با مبلغ قابل پرداخت هم‌گام نشود
-    if (patch.amount !== undefined) setPaymentAmountEdited(true);
+    if (patch.amount !== undefined) {
+      // ویرایش دستی مبلغ یعنی دیگر با مبلغ قابل پرداخت هم‌گام نشود
+      setPaymentAmountEdited(true);
+      // ردیابی بدهی اضافه‌شده بعد از ویرایش دستی مبلغ دیگر معتبر نیست
+      setAddedPartyBalance(0);
+    }
     setPaymentRows(
       (rows) =>
         applyPaymentRowUpdate(rows, idx, patch, {
@@ -275,8 +310,19 @@ export function AdminPurchaseInvoicePanel({
         }).rows
     );
   };
-  const removePaymentRow = (idx: number) =>
-    setPaymentRows((rows) => rows.filter((_, i) => i !== idx));
+  const removePaymentRow = (idx: number) => {
+    // مبلغ ردیف اول از نو حساب می‌شود؛ ردیابی بدهی اضافه‌شده بی‌اعتبار است
+    setAddedPartyBalance(0);
+    setPaymentRows((rows) => {
+      const next = rows.filter((_, i) => i !== idx);
+      if (next.length === 0) return next;
+      // مبلغ ردیف اول = باقی‌مانده تا مبلغ قابل پرداخت؛ با حذف ردیف، مبلغش به ردیف اول برمی‌گردد
+      const others = next.slice(1).reduce((sum, row) => sum + (row.amount || 0), 0);
+      return next.map((row, i) =>
+        i === 0 ? { ...row, amount: Math.max(0, Math.round(paymentTarget - others)) } : row
+      );
+    });
+  };
 
   // با تغییر نوع خرید، روش‌های نامعتبر ردیف‌های پرداخت به روش معتبر تبدیل می‌شوند
   const changeSaleType = (next: SaleType) => {
@@ -305,6 +351,7 @@ export function AdminPurchaseInvoicePanel({
   /* eslint-disable react-hooks/set-state-in-effect -- هم‌گام‌سازی یک‌طرفه با محاسبه سبد (همان الگوی POS) */
   useEffect(() => {
     if (paymentAmountEdited) return;
+    setAddedPartyBalance(0);
     setPaymentRows((rows) =>
       rows.map((row, index) => (index === 0 ? { ...row, amount: paymentTarget } : row))
     );
@@ -360,6 +407,8 @@ export function AdminPurchaseInvoicePanel({
     keep: { phone?: boolean; nationalCode?: boolean; economicCode?: boolean } = {}
   ) => {
     const name = item.name || `#${item.id}`;
+    // بدهی طرف حساب قبلی از مبلغ پرداختی برداشته می‌شود
+    dropAddedPartyBalance();
     setPartyId(item.id);
     setParty((prev) => ({
       name,
@@ -540,6 +589,7 @@ export function AdminPurchaseInvoicePanel({
     setDueDate("");
     setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
     setPaymentAmountEdited(false);
+    setAddedPartyBalance(0);
     setDetailsOpen(false);
     setDetailsError("");
     setInvoiceNote("");
@@ -821,6 +871,7 @@ export function AdminPurchaseInvoicePanel({
                       : { ...pr, name },
                   );
                   if (name.trim() === "") setEconomicCode("");
+                  dropAddedPartyBalance();
                   setPartyId(null);
                   setPartyOpen(true);
                 }}
@@ -1202,8 +1253,20 @@ export function AdminPurchaseInvoicePanel({
                 value={
                   partyId === null ? "" : balanceQuery.isLoading ? "…" : formatMoneyNoUnit(partyBalance)
                 }
+                onClick={togglePartyBalance}
+                title={
+                  partyId !== null && partyBalance > 0
+                    ? addedPartyBalance > 0
+                      ? "حذف بدهی قبلی از مبلغ پرداختی"
+                      : "افزودن بدهی قبلی به مبلغ پرداختی"
+                    : undefined
+                }
                 className={
-                  partyId !== null && partyBalance > 0 ? "!text-amber-600 dark:!text-amber-400" : ""
+                  addedPartyBalance > 0
+                    ? "cursor-pointer !text-emerald-600 dark:!text-emerald-400"
+                    : partyId !== null && partyBalance > 0
+                      ? "cursor-pointer !text-amber-600 dark:!text-amber-400"
+                      : ""
                 }
               />
             </div>
