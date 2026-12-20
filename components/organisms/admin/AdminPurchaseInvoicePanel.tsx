@@ -232,6 +232,8 @@ export function AdminPurchaseInvoicePanel({
   );
   // مبلغ قابل پرداخت فاکتور خرید: مبلغ دقیق سبد (بدون رند هزارگان پرداخت نقدی فروش)
   const paymentTarget = cartTotals.final;
+  // مبلغ موثر ردیف اول = قابل پرداخت + بدهی قبلی که با کلیک روی آن اضافه شده
+  const effectivePaymentTarget = paymentTarget + addedPartyBalance;
   const isMobileViewport = false;
 
   // بدهی قبلی طرف حساب در بخش جمع‌بندی
@@ -259,15 +261,18 @@ export function AdminPurchaseInvoicePanel({
   const togglePartyBalance = () => {
     if (partyId === null || partyBalance <= 0) return;
     const isAdded = addedPartyBalance > 0;
-    const delta = isAdded ? -addedPartyBalance : partyBalance;
-    setPaymentRows((rows) =>
-      rows.map((row, i) =>
-        i === 0 ? { ...row, amount: Math.max(0, (row.amount || 0) + delta) } : row
-      )
-    );
+    // اگر مبلغ دستی عوض شده، effect دیگر هم‌گام نمی‌کند و همین‌جا کم/زیاد می‌شود
+    if (paymentAmountEdited) {
+      const delta = isAdded ? -addedPartyBalance : partyBalance;
+      setPaymentRows((rows) =>
+        rows.map((row, i) =>
+          i === 0 ? { ...row, amount: Math.max(0, (row.amount || 0) + delta) } : row
+        )
+      );
+    }
+    // در حالت خودکار، مبلغ موثر عوض می‌شود و effect ردیف اول را از نو می‌نویسد؛
+    // این‌طور با اضافه/کم شدن محصول هم مبلغ هم‌گام می‌ماند.
     setAddedPartyBalance(isAdded ? 0 : partyBalance);
-    // مبلغ دستی شده؛ همگام‌سازی خودکار آن را بازنویسی نکند
-    setPaymentAmountEdited(true);
   };
 
   const setAmountDraft = (key: string, value: string | undefined) =>
@@ -351,11 +356,10 @@ export function AdminPurchaseInvoicePanel({
   /* eslint-disable react-hooks/set-state-in-effect -- هم‌گام‌سازی یک‌طرفه با محاسبه سبد (همان الگوی POS) */
   useEffect(() => {
     if (paymentAmountEdited) return;
-    setAddedPartyBalance(0);
     setPaymentRows((rows) =>
-      rows.map((row, index) => (index === 0 ? { ...row, amount: paymentTarget } : row))
+      rows.map((row, index) => (index === 0 ? { ...row, amount: effectivePaymentTarget } : row))
     );
-  }, [paymentTarget, paymentAmountEdited]);
+  }, [effectivePaymentTarget, paymentAmountEdited]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // جستجوی طرف حساب در فهرست تامین‌کنندگان
@@ -1251,7 +1255,11 @@ export function AdminPurchaseInvoicePanel({
                 contentCenter
                 inputClassName="h-[34px] py-1.5 text-center text-lg max-lg:h-[42px] max-lg:text-lg"
                 value={
-                  partyId === null ? "" : balanceQuery.isLoading ? "…" : formatMoneyNoUnit(partyBalance)
+                  partyId === null
+                    ? ""
+                    : balanceQuery.isLoading
+                      ? "…"
+                      : formatMoneyNoUnit(Math.max(0, partyBalance - addedPartyBalance))
                 }
                 onClick={togglePartyBalance}
                 title={
