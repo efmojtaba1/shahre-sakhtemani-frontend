@@ -73,19 +73,26 @@ export function buildCatalogPayload({
       image_alts,
       main_image_index: mainIdx,
       fixed_attribute_values: fixedValues,
-      variants: variants.map((v) => ({
-        ...v,
-        price: Number(v.price) || 0,
-        credit_price:
-          creditSale && Number(v.credit_price ?? 0) > 0
-            ? Number(v.credit_price)
-            : null,
-        wholesale_price:
-          saleType === "wholesale" && Number(v.wholesale_price ?? 0) > 0
-            ? Number(v.wholesale_price)
-            : null,
-        stock: Number(v.stock) || 0,
-      })),
+      variants: variants.map((v) => {
+        // weight_unit فقط واحد نمایش در فرم است و در payload نمی‌رود
+        const row = { ...v };
+        delete row.weight_unit;
+        return {
+          ...row,
+          cost_price:
+            Number(v.cost_price ?? 0) > 0 ? Number(v.cost_price) : null,
+          price: Number(v.price) || 0,
+          credit_price:
+            creditSale && Number(v.credit_price ?? 0) > 0
+              ? Number(v.credit_price)
+              : null,
+          wholesale_price:
+            saleType === "wholesale" && Number(v.wholesale_price ?? 0) > 0
+              ? Number(v.wholesale_price)
+              : null,
+          stock: Number(v.stock) || 0,
+        };
+      }),
       shipping: {
         // شناسه shipping_methods — همان چیزی که ShippingService::quote اجرا می‌کند
         shipping_method_ids: shippingRuleIds,

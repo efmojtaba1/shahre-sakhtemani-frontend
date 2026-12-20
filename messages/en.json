@@ -1145,7 +1145,12 @@
         "shipping_rules": "Shipping methods & routes"
       },
       "reorderPoint": "Reorder point",
-      "variantWeight": "Weight (g)",
+      "variantWeight": "Weight",
+      "weightUnit": "Weight unit",
+      "weightUnitGram": "Gram",
+      "weightUnitKilogram": "Kilogram",
+      "weightUnitTon": "Ton",
+      "variantCostPrice": "Purchase price",
       "packageDims": "Package weight & dimensions",
       "packageDimsHint": "Volumetric weight = L×W×H÷6000",
       "packageLength": "Length (cm)",

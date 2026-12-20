@@ -1,7 +1,12 @@
 /** تنوع محصول در ویزارد ایجاد */
+/** واحد نمایش وزن در فرم — مقدار ذخیره‌شده همیشه گرم است */
+export type AdminWeightUnit = "g" | "kg" | "t";
+
 export interface AdminProductVariantDraft {
   sku: string;
   price: number;
+  /** قیمت خرید تنوع — بهای تمام‌شده؛ در ستون cost_price ذخیره می‌شود */
+  cost_price?: number | null;
   /** قیمت اعتباری/نسیه این تنوع — فقط وقتی فروش اعتباری فعال باشد */
   credit_price?: number | null;
   /** قیمت عمده این تنوع — فقط وقتی نوع فروش «عمده» باشد */
@@ -11,6 +16,8 @@ export interface AdminProductVariantDraft {
   reorder_point?: number;
   /** وزن تنوع به گرم — مبنای محاسبه هزینه ارسال */
   weight?: number;
+  /** واحد نمایش وزن در فرم (فقط UI) — مقدار weight همیشه گرم می‌ماند */
+  weight_unit?: AdminWeightUnit;
   /** ابعاد بسته به سانتی‌متر — مبنای وزن حجمی (طول×عرض×ارتفاع÷۶۰۰۰) */
   length_cm?: number | null;
   width_cm?: number | null;

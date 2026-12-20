@@ -21,6 +21,7 @@ import { Textarea } from "@/components/atoms/Textarea";
 import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail";
 import { SearchableMultiSelect } from "@/components/molecules/SearchableMultiSelect";
 import { SearchableSelect } from "@/components/molecules/SearchableSelect";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 import { normalizeFixedAttributeValues } from "@/lib/admin-fixed-attribute-values";
 import { shippingClassAllowsMethodType } from "@/lib/product-shipping-class";
 import {
@@ -64,6 +65,7 @@ import {
 import type {
   AdminProductShippingMapZone,
   AdminProductVariantDraft,
+  AdminWeightUnit,
 } from "@/types/admin-product-catalog";
 import { deleteImage, uploadImage } from "@/lib/upload/client";
 import { prepareImageForUpload } from "@/lib/upload/prepare-image-client";
@@ -105,6 +107,56 @@ import { FORM_FIELD_LABEL_CLASS, LABEL_TO_FIELD_CLASS, PRODUCT_TAB_ACTIVE_CLASS,
  * «انتخاب به‌عنوان اصلی» ظاهر می‌شود؛ با کلیک، تصویر با انیمیشن در باکس
  * اصلی می‌نشیند و تصویر اصلی قبلی به گالری برمی‌گردد (با انیمیشن pop).
  */
+/** ضریب تبدیل واحد وزن به گرم — مقدار ذخیره‌شده در draft همیشه گرم است */
+const WEIGHT_UNIT_FACTOR: Record<AdminWeightUnit, number> = {
+  g: 1,
+  kg: 1_000,
+  t: 1_000_000,
+};
+
+const WEIGHT_UNIT_OPTIONS: AdminWeightUnit[] = ["g", "kg", "t"];
+
+const WEIGHT_UNIT_LABEL_KEY: Record<AdminWeightUnit, string> = {
+  g: "admin.catalog.weightUnitGram",
+  kg: "admin.catalog.weightUnitKilogram",
+  t: "admin.catalog.weightUnitTon",
+};
+
+const WEIGHT_UNIT_SYMBOL: Record<AdminWeightUnit, string> = {
+  g: "g",
+  kg: "kg",
+  t: "t",
+};
+
+/** واحد پیشنهادی برای نمایش یک وزن ذخیره‌شده (گرم) */
+function inferWeightUnit(grams: number): AdminWeightUnit {
+  if (grams >= WEIGHT_UNIT_FACTOR.t) return "t";
+  if (grams >= WEIGHT_UNIT_FACTOR.kg) return "kg";
+  return "g";
+}
+
+/** گرم → عدد نمایشی در واحد انتخاب‌شده (حداکثر سه رقم اعشار) */
+function gramsToDisplay(grams: number, unit: AdminWeightUnit): string {
+  const value = grams / WEIGHT_UNIT_FACTOR[unit];
+  return String(Math.round(value * 1000) / 1000);
+}
+
+/** مقدار تایپ‌شده در واحد انتخاب‌شده → گرم؛ فقط رقم و یک جداکنندهٔ اعشار */
+function displayToGrams(raw: string, unit: AdminWeightUnit): number {
+  const latin = normalizeAmountDigits(raw)
+    .replace(/٫/g, ".")
+    .replace(/[^\d.]/g, "");
+  const dot = latin.indexOf(".");
+  const clean =
+    dot === -1
+      ? latin
+      : latin.slice(0, dot + 1) + latin.slice(dot + 1).replace(/\./g, "");
+  const value = Number.parseFloat(clean);
+  return Number.isFinite(value)
+    ? Math.round(value * WEIGHT_UNIT_FACTOR[unit])
+    : 0;
+}
+
 interface AdminProductFormProps {
   mode: "create" | "edit";
   productId?: string;
@@ -402,10 +454,18 @@ export function AdminProductForm({
     setVariants(
       skipFieldHydration
         ? (restoredDraft?.variants?.length
-            ? restoredDraft.variants
+            ? restoredDraft.variants.map((v) => ({
+                ...v,
+                weight_unit:
+                  v.weight_unit ?? inferWeightUnit(Number(v.weight ?? 0)),
+              }))
             : [newVariantRow()])
         : extra?.variants?.length
-          ? extra.variants.map((v) => ({ ...v }))
+          ? extra.variants.map((v) => ({
+              ...v,
+              weight_unit:
+                v.weight_unit ?? inferWeightUnit(Number(v.weight ?? 0)),
+            }))
           : (() => {
             // بک‌اند product تخت ندارد؛ از variations/price_summary بساز
             const vars = (product.variations ?? []) as Array<{
@@ -413,6 +473,7 @@ export function AdminProductForm({
               price?: number;
               credit_price?: number | null;
               wholesale_price?: number | null;
+              cost_price?: number | null;
               final_price?: number;
               quantity?: number;
               reorder_point?: number;
@@ -425,6 +486,8 @@ export function AdminProductForm({
               return vars.map((v) => ({
                 sku: v.sku ?? "",
                 price: Number(v.final_price ?? v.price ?? product.price_summary?.currency_toman?.min_price ?? 0) || 0,
+                cost_price:
+                  v.cost_price != null ? Number(v.cost_price) || null : null,
                 credit_price:
                   v.credit_price != null
                     ? Number(v.credit_price) || null
@@ -436,6 +499,7 @@ export function AdminProductForm({
                 stock: Number(v.quantity ?? product.stock ?? 0) || 0,
                 reorder_point: Number(v.reorder_point ?? 0) || 0,
                 weight: Number(v.weight ?? 0) || 0,
+                weight_unit: inferWeightUnit(Number(v.weight ?? 0)),
                 length_cm: v.length_cm != null ? Number(v.length_cm) || null : null,
                 width_cm: v.width_cm != null ? Number(v.width_cm) || null : null,
                 height_cm: v.height_cm != null ? Number(v.height_cm) || null : null,
@@ -1648,6 +1712,7 @@ export function AdminProductForm({
                     ["--variant-grid-template" as string]: [
                       `repeat(${variantAttrs.length}, minmax(0, 1fr))`,
                       "minmax(0, 1fr)", // SKU
+                      "minmax(min-content, 0.98fr)", // قیمت خرید
                       "minmax(min-content, 0.98fr)", // قیمت
                       ...(saleType === "wholesale"
                         ? ["minmax(min-content, 0.98fr)"]
@@ -1657,7 +1722,6 @@ export function AdminProductForm({
                         : []), // قیمت اعتباری
                       "minmax(min-content, 0.67fr)", // موجودی
                       "minmax(min-content, 0.67fr)", // نقطه سفارش — هم‌عرض موجودی
-                      "minmax(min-content, 0.67fr)", // وزن (کیلوگرم)
                       "auto", // سطل حذف
                     ].join(" "),
                   } as React.CSSProperties
@@ -1736,6 +1800,24 @@ export function AdminProductForm({
                       vi === pendingVariantIndex && showPendingVariantErrors
                     }
                     onErrorDismiss={() => setShowPendingVariantErrors(false)}
+                  />
+                </div>
+                <div
+                  className={`${VARIANT_FIELD_CLASS} ${VARIANT_LABEL_NOWRAP_CLASS}`}
+                >
+                  <MoneyInput
+                    label={vi === 0 ? t("admin.catalog.variantCostPrice") : ""}
+                    hideLabel={vi !== 0}
+                    placeholder=""
+                    showUnitAdornment={false}
+                    compact
+                    className={VARIANT_NUMERIC_CENTER_CLASS}
+                    value={row.cost_price ?? 0}
+                    onChange={(price) =>
+                      updateVariant(vi, {
+                        cost_price: price > 0 ? price : null,
+                      })
+                    }
                   />
                 </div>
                 <div
@@ -1883,36 +1965,6 @@ export function AdminProductForm({
                       updateVariant(vi, {
                         // ارقام فارسی/عربی به لاتین نرمال می‌شود؛ state همیشه لاتین
                         reorder_point: Math.max(
-                          0,
-                          Number(
-                            normalizeAmountDigits(e.target.value).replace(
-                              /\D/g,
-                              ""
-                            )
-                          ) || 0
-                        ),
-                      })
-                    }
-                  />
-                </div>
-                <div
-                  className={`${VARIANT_NARROW_FIELD_CLASS} ${VARIANT_LABEL_NOWRAP_CLASS}`}
-                >
-                  <Input
-                    label={vi === 0 ? t("admin.catalog.variantWeight") : ""}
-                    hideLabel={vi !== 0}
-                    dir="ltr"
-                    type="text"
-                    inputMode="numeric"
-                    className={VARIANT_NUMERIC_CENTER_CLASS}
-                    value={
-                      (row.weight ?? 0) === 0
-                        ? ""
-                        : ensureDigitsForLocale(String(row.weight ?? 0), locale)
-                    }
-                    onChange={(e) =>
-                      updateVariant(vi, {
-                        weight: Math.max(
                           0,
                           Number(
                             normalizeAmountDigits(e.target.value).replace(
@@ -2079,31 +2131,75 @@ export function AdminProductForm({
                       ((row.length_cm ?? 0) * (row.width_cm ?? 0) * (row.height_cm ?? 0)) / 6000;
                     const numeric = (raw: string) =>
                       Number(normalizeAmountDigits(raw).replace(/\D/g, "")) || 0;
+                    const unit =
+                      row.weight_unit ?? inferWeightUnit(row.weight ?? 0);
+                    // نام کامل محصول = نام محصول + مقادیر ویژگی‌های انتخاب‌شدهٔ همین تنوع
+                    const fullName = [
+                      name.trim(),
+                      ...variantAttrs.map((attr) => {
+                        const valId = row.attribute_values[attr.id];
+                        return (
+                          valueOptions(attr.id, valueMap).find((o) => o.id === valId)
+                            ?.name ?? ""
+                        );
+                      }),
+                    ]
+                      .filter(Boolean)
+                      .join(" ");
                     return (
                       <div
                         key={vi}
-                        className="grid grid-cols-2 items-end gap-1.5 lg:grid-cols-[1.1fr_repeat(4,minmax(0,1fr))_auto]"
+                        className="grid grid-cols-2 items-end gap-1.5 lg:grid-cols-[1.6fr_1.1fr_repeat(3,minmax(0,1fr))_1fr]"
                       >
-                        <span
-                          className="truncate pb-2 text-xs font-dana text-gray-500 dark:text-gray-400"
-                          title={row.sku || undefined}
-                        >
-                          {row.sku ||
-                            `${t("admin.catalog.variantNumber")} ${ensureDigitsForLocale(String(vi + 1), locale)}`}
-                        </span>
+                        <div className="col-span-2 min-w-0 lg:col-span-1">
+                          <Input
+                            label={vi === 0 ? t("admin.catalog.productName") : ""}
+                            hideLabel={vi !== 0}
+                            value={fullName}
+                            readOnly
+                            title={fullName}
+                            className="text-xs text-gray-500 dark:text-gray-400"
+                          />
+                        </div>
                         <Input
                           label={vi === 0 ? t("admin.catalog.variantWeight") : ""}
                           hideLabel={vi !== 0}
                           dir="ltr"
                           type="text"
-                          inputMode="numeric"
+                          inputMode="decimal"
                           className={VARIANT_NUMERIC_CENTER_CLASS}
                           value={
                             (row.weight ?? 0) === 0
                               ? ""
-                              : ensureDigitsForLocale(String(row.weight ?? 0), locale)
+                              : ensureDigitsForLocale(
+                                  gramsToDisplay(row.weight ?? 0, unit),
+                                  locale
+                                )
                           }
-                          onChange={(e) => updateVariant(vi, { weight: numeric(e.target.value) })}
+                          onChange={(e) =>
+                            updateVariant(vi, {
+                              weight: displayToGrams(e.target.value, unit),
+                            })
+                          }
+                          trailingSlotPosition="right"
+                          trailingSlot={
+                            <SelectMenu
+                              value={unit}
+                              options={WEIGHT_UNIT_OPTIONS.map((u) => ({
+                                value: u,
+                                label: t(WEIGHT_UNIT_LABEL_KEY[u]),
+                              }))}
+                              onChange={(u) =>
+                                updateVariant(vi, {
+                                  weight_unit: u as AdminWeightUnit,
+                                })
+                              }
+                              listMinWidth={88}
+                              triggerLabel={WEIGHT_UNIT_SYMBOL[unit]}
+                              ariaLabel={t("admin.catalog.weightUnit")}
+                              className="h-6 rounded-md px-1 text-[11px] font-dana text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/10"
+                            />
+                          }
                         />
                         {(
                           [
@@ -2128,10 +2224,17 @@ export function AdminProductForm({
                             onChange={(e) => updateVariant(vi, { [key]: numeric(e.target.value) || null })}
                           />
                         ))}
-                        <span className="whitespace-nowrap pb-2 text-xs font-dana text-gray-400 dark:text-gray-500">
-                          {t("admin.catalog.volumetricWeight")}:{" "}
-                          {ensureDigitsForLocale(volumetric > 0 ? volumetric.toFixed(1) : "0", locale)}
-                        </span>
+                        <Input
+                          label={vi === 0 ? t("admin.catalog.volumetricWeight") : ""}
+                          hideLabel={vi !== 0}
+                          dir="ltr"
+                          value={ensureDigitsForLocale(
+                            volumetric > 0 ? volumetric.toFixed(1) : "0",
+                            locale
+                          )}
+                          readOnly
+                          className="text-xs text-gray-500 dark:text-gray-400"
+                        />
                       </div>
                     );
                   })}

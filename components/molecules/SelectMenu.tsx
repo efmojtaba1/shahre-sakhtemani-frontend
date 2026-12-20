@@ -42,6 +42,10 @@ interface SelectMenuProps {
    * top: همیشه به سمت بالا (مثل بخش جمع بندی پایین صفحه).
    */
   placement?: "auto" | "top" | "bottom";
+  /** حداقل عرض لیست بازشونده (px) — وقتی تریگر باریک است تا گزینه‌ها بریده نشوند */
+  listMinWidth?: number;
+  /** متن تریگر وقتی با لیبل گزینهٔ انتخاب‌شده متفاوت است (مثلاً نماد کوتاه واحد) */
+  triggerLabel?: ReactNode;
 }
 
 interface ListPosition {
@@ -73,6 +77,8 @@ export function SelectMenu({
   className = "",
   listClassName = "",
   placement = "auto",
+  listMinWidth,
+  triggerLabel,
 }: SelectMenuProps) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -224,7 +230,7 @@ export function SelectMenu({
         className={`flex items-center justify-between gap-1 text-start ${className}`}
       >
         <span className="min-w-0 truncate">
-          {options[selectedIndex]?.label ?? (
+          {triggerLabel ?? options[selectedIndex]?.label ?? (
             <span className="text-gray-400 dark:text-gray-500">{placeholder}</span>
           )}
         </span>
@@ -250,7 +256,7 @@ export function SelectMenu({
                 top: position.top,
                 bottom: position.bottom,
                 left: position.left,
-                width: position.width,
+                width: Math.max(position.width, listMinWidth ?? 0),
                 maxHeight: position.maxHeight,
               }}
             >

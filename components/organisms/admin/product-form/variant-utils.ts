@@ -4,11 +4,13 @@ export function newVariantRow(): AdminProductVariantDraft {
   return {
     sku: "",
     price: 0,
+    cost_price: null,
     credit_price: null,
     wholesale_price: null,
     stock: 0,
     reorder_point: 0,
     weight: 0,
+    weight_unit: "kg",
     length_cm: null,
     width_cm: null,
     height_cm: null,

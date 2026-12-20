@@ -1145,7 +1145,12 @@
         "shipping_rules": "روش‌ها و مسیرهای ارسال"
       },
       "reorderPoint": "نقطه سفارش",
-      "variantWeight": "وزن (گرم)",
+      "variantWeight": "وزن",
+      "weightUnit": "واحد وزن",
+      "weightUnitGram": "گرم",
+      "weightUnitKilogram": "کیلوگرم",
+      "weightUnitTon": "تن",
+      "variantCostPrice": "قیمت خرید",
       "packageDims": "وزن و ابعاد بسته",
       "packageDimsHint": "وزن حجمی = طول×عرض×ارتفاع÷۶۰۰۰",
       "packageLength": "طول (cm)",
