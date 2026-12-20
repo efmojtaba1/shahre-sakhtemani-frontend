@@ -35,7 +35,7 @@ import { toast } from "react-toastify";
 import { PosCustomerPhoneField } from "./admin-pos/PosCustomerPhoneField";
 import { PosNationalCodeInput, PosSummaryInner } from "./admin-pos/PosFormSections";
 import type { PosCustomer } from "./admin-pos/PosFormSections";
-import { computePosCartTotals } from "./admin-pos/pos-selectors";
+import { applyPaymentRowUpdate, computePosCartTotals } from "./admin-pos/pos-selectors";
 import { applyNumericDigitDisplay, parseUnitPrice } from "./admin-pos/pos-format";
 import type { PaymentRow } from "./admin-pos/pos-types";
 import type { PosCartItem, PosPaymentMethod, PosProductVariation, PosSearchProduct } from "@/types/pos";
@@ -194,6 +194,8 @@ export function AdminPurchaseInvoicePanel({
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
     { method: "pos", amount: 0, reference: "" },
   ]);
+  // تا وقتی کاربر مبلغ را دستی عوض نکرده، مبلغ ردیف اول با مبلغ قابل پرداخت هم‌گام می‌ماند
+  const [paymentAmountEdited, setPaymentAmountEdited] = useState(false);
   const [paymentMethodDropdownIndex, setPaymentMethodDropdownIndex] = useState<number | null>(null);
   const [editReason, setEditReason] = useState("");
   const [editReasonSuggestionsOpen, setEditReasonSuggestionsOpen] = useState(false);
@@ -222,7 +224,12 @@ export function AdminPurchaseInvoicePanel({
         })),
     [warehousesQuery.data]
   );
-  const cartTotals = useMemo(() => computePosCartTotals(cart, [], 0), [cart]);
+  const cartTotals = useMemo(
+    () => computePosCartTotals(cart, paymentRows, 0),
+    [cart, paymentRows]
+  );
+  // مبلغ قابل پرداخت فاکتور خرید: مبلغ دقیق سبد (بدون رند هزارگان پرداخت نقدی فروش)
+  const paymentTarget = cartTotals.final;
   const isMobileViewport = false;
 
   // بدهی قبلی طرف حساب در بخش جمع‌بندی
@@ -240,18 +247,34 @@ export function AdminPurchaseInvoicePanel({
       return next;
     });
   const addPaymentRow = () =>
-    setPaymentRows((rows) => [
-      ...rows,
-      {
-        // ردیف‌های اضافه در فاکتور اعتباری پیش‌فرض «چک» هستند
-        method: saleType === "credit" ? "cheque" : PURCHASE_METHODS.cash[0].value,
-        amount: 0,
-        reference: "",
-        saleType,
-      },
-    ]);
-  const updatePaymentRow = (idx: number, patch: Partial<PaymentRow>) =>
-    setPaymentRows((rows) => rows.map((row, i) => (i === idx ? { ...row, ...patch } : row)));
+    setPaymentRows((rows) => {
+      const paid = rows.reduce((sum, row) => sum + (row.amount || 0), 0);
+      return [
+        ...rows,
+        {
+          // ردیف‌های اضافه در فاکتور اعتباری پیش‌فرض «چک» هستند
+          method: saleType === "credit" ? "cheque" : PURCHASE_METHODS.cash[0].value,
+          // مبلغ ردیف جدید = باقی‌مانده تا مبلغ قابل پرداخت (مثل POS)
+          amount: Math.max(0, Math.round(paymentTarget - paid)),
+          reference: "",
+          saleType,
+        },
+      ];
+    });
+  const updatePaymentRow = (idx: number, patch: Partial<PaymentRow>) => {
+    // ویرایش دستی مبلغ یعنی دیگر با مبلغ قابل پرداخت هم‌گام نشود
+    if (patch.amount !== undefined) setPaymentAmountEdited(true);
+    setPaymentRows(
+      (rows) =>
+        applyPaymentRowUpdate(rows, idx, patch, {
+          isPayoutMode: false,
+          overpayAmount: 0,
+          paymentTarget,
+          autoRemainderPaymentIndex: null,
+          showMobileSubmitModal: false,
+        }).rows
+    );
+  };
   const removePaymentRow = (idx: number) =>
     setPaymentRows((rows) => rows.filter((_, i) => i !== idx));
 
@@ -276,6 +299,17 @@ export function AdminPurchaseInvoicePanel({
         : { method: next === "credit" ? "cheque" : allowed[0] }),
     });
   };
+
+  // مبلغ ردیف اول مثل POS خودکار پر می‌شود: تا وقتی کاربر مبلغی را دستی عوض نکرده،
+  // با مبلغ قابل پرداخت محاسبه‌شده از سبد هم‌گام است (نقدی = مبلغ پرداختی، اعتباری = مبلغ چک).
+  /* eslint-disable react-hooks/set-state-in-effect -- هم‌گام‌سازی یک‌طرفه با محاسبه سبد (همان الگوی POS) */
+  useEffect(() => {
+    if (paymentAmountEdited) return;
+    setPaymentRows((rows) =>
+      rows.map((row, index) => (index === 0 ? { ...row, amount: paymentTarget } : row))
+    );
+  }, [paymentTarget, paymentAmountEdited]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // جستجوی طرف حساب در فهرست تامین‌کنندگان
   const partyQuery = party.name.trim();
@@ -505,6 +539,7 @@ export function AdminPurchaseInvoicePanel({
     setWarehouseId("");
     setDueDate("");
     setPaymentRows([{ method: "pos", amount: 0, reference: "" }]);
+    setPaymentAmountEdited(false);
     setDetailsOpen(false);
     setDetailsError("");
     setInvoiceNote("");
@@ -553,7 +588,6 @@ export function AdminPurchaseInvoicePanel({
 
   const createOrder = () => {
     if (partyId === null) return; // submit() قبلاً چک کرده است
-    const discount = cart.reduce((sum, i) => sum + rowDiscount(i), 0);
     const invoiceType: SaleType = paymentRows.some((row, idx) => rowSaleType(row, idx) === "credit")
       ? "credit"
       : "cash";
@@ -576,7 +610,6 @@ export function AdminPurchaseInvoicePanel({
               paid_amount: paidAmount,
             }
           : {}),
-        discount_amount: discount,
         ...(invoiceNumber.trim() ? { invoice_number: invoiceNumber.trim() } : {}),
         ...(warehouseId ? { warehouse_id: Number(warehouseId) } : {}),
         // تاریخ فاکتور: نقدی = تاریخ پرداخت، اعتباری = امروز (فیلد جداگانه‌ای در فرم نیست)
@@ -1188,7 +1221,7 @@ export function AdminPurchaseInvoicePanel({
                   locale={locale}
                   originalPaid={0}
                   overpayAmount={0}
-                  paymentTarget={0}
+                  paymentTarget={paymentTarget}
                   t={t}
                 />
               </div>
