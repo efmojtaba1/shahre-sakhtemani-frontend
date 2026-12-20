@@ -116,7 +116,7 @@ export function AdminSupplierOriginCitiesSection({
       header: t("admin.shipping.originsCity"),
       align: "center" as const,
       render: (supplier: AdminSupplierOrigin) => (
-        <div className="mx-auto w-[13rem] max-w-full max-lg:w-[9.5rem]">
+        <div className="mx-auto w-[10.5rem] max-w-full max-lg:w-[8rem]">
           <AdminCityPicker
             label=""
             value={cityOf(supplier)}
@@ -134,7 +134,8 @@ export function AdminSupplierOriginCitiesSection({
       key: "status",
       header: t("admin.shipping.columnStatus"),
       align: "center" as const,
-      className: "whitespace-nowrap",
+      // پدینگ افقی کمتر تا فضای لازم به ستون عملیات برسد
+      className: "whitespace-nowrap px-2!",
       render: (supplier: AdminSupplierOrigin) =>
         supplier.status ? (
           <StatusBadge
@@ -150,7 +151,7 @@ export function AdminSupplierOriginCitiesSection({
       header: t("admin.shipping.columnActions"),
       align: "center" as const,
       // عرض صریح تا DataTable ستون عملیات را ۲۸٪ عرض جدول نبندد
-      className: "w-[9rem] whitespace-nowrap",
+      className: "w-[10.5rem] whitespace-nowrap lg:min-w-[10.5rem]",
       render: (supplier: AdminSupplierOrigin) => (
         <div className="flex justify-center">
           <button
