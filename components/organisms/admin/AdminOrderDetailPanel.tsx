@@ -56,8 +56,11 @@ const TAB_CONTENT_CLASS =
 const TAB_PANEL_CLASS = "flex min-h-0 flex-1 flex-col gap-2.5";
 const READONLY_FIELD_CLASS =
   "cursor-default !bg-transparent focus:ring-0 dark:!bg-transparent";
-const READONLY_TEXTAREA_CLASS = `${READONLY_FIELD_CLASS} w-full min-h-0 flex-1 resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
+const READONLY_TEXTAREA_BASE_CLASS = `${READONLY_FIELD_CLASS} w-full resize-none rounded-xl border border-gray-200 px-4 py-2 text-sm leading-snug font-dana text-zinc-700 outline-none dark:border-white/20 dark:text-white`;
+const READONLY_TEXTAREA_CLASS = `${READONLY_TEXTAREA_BASE_CLASS} min-h-0 flex-1`;
 const SUPPLIER_TEXTAREA_CLASS = `${READONLY_TEXTAREA_CLASS} max-h-[4.75rem]`;
+// ارتفاع آدرس ثابت است تا با تمام‌صفحه شدن فرم یا بزرگ‌تر شدن مانیتور کشیده نشود
+const ADDRESS_TEXTAREA_CLASS = `${READONLY_TEXTAREA_BASE_CLASS} h-20 shrink-0`;
 
 const TAB_ACTIVE_CLASS = "bg-orange-300 text-zinc-800 dark:text-zinc-900";
 const TAB_IDLE_CLASS =
@@ -704,14 +707,14 @@ export function AdminOrderDetailPanel({
                   className={READONLY_FIELD_CLASS}
                 />
               </div>
-              <div className="flex min-h-0 flex-1 flex-col space-y-1">
+              <div className="flex shrink-0 flex-col space-y-1">
                 <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
                   {t("admin.shippingAddress")}
                 </label>
                 <textarea
                   readOnly
                   value={displayValue(order.shipping_address)}
-                  className={READONLY_TEXTAREA_CLASS}
+                  className={ADDRESS_TEXTAREA_CLASS}
                 />
               </div>
             </div>
