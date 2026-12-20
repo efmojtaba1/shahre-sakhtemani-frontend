@@ -77,7 +77,7 @@ export function AdminSupplierOriginCitiesSection({
       header: t("admin.shipping.originsSupplier"),
       align: "start" as const,
       // نام فروشگاه بلند جدول را پهن نکند؛ در ستون عملیات همیشه دکمه‌ها دیده شوند
-      className: "max-w-[13rem] truncate",
+      className: "max-w-[11rem] truncate",
       render: (supplier: AdminSupplierOrigin) => (
         <span className="block truncate font-dana-medium text-zinc-700 dark:text-white">
           {supplier.shop_name ?? "—"}
@@ -88,7 +88,7 @@ export function AdminSupplierOriginCitiesSection({
       key: "partner",
       header: t("admin.shipping.originsPartner"),
       align: "center" as const,
-      className: "whitespace-nowrap max-lg:hidden",
+      className: "whitespace-nowrap",
       render: (supplier: AdminSupplierOrigin) => (
         <span className="text-zinc-600 dark:text-zinc-300">{supplier.full_name ?? "—"}</span>
       ),
@@ -97,7 +97,7 @@ export function AdminSupplierOriginCitiesSection({
       key: "mobile",
       header: t("admin.shipping.originsMobile"),
       align: "center" as const,
-      className: "whitespace-nowrap max-lg:hidden",
+      className: "whitespace-nowrap",
       render: (supplier: AdminSupplierOrigin) => (
         <span dir="ltr" className="tabular-nums">
           {supplier.mobile ? ensureDigitsForLocale(supplier.mobile, locale) : "—"}
@@ -108,7 +108,7 @@ export function AdminSupplierOriginCitiesSection({
       key: "province",
       header: t("admin.shipping.originsProvince"),
       align: "center" as const,
-      className: "whitespace-nowrap max-lg:hidden",
+      className: "whitespace-nowrap",
       render: (supplier: AdminSupplierOrigin) => supplier.province ?? "—",
     },
     {
@@ -116,7 +116,7 @@ export function AdminSupplierOriginCitiesSection({
       header: t("admin.shipping.originsCity"),
       align: "center" as const,
       render: (supplier: AdminSupplierOrigin) => (
-        <div className="mx-auto w-[16rem] max-w-full max-lg:w-[11rem]">
+        <div className="mx-auto w-[13rem] max-w-full max-lg:w-[9.5rem]">
           <AdminCityPicker
             label=""
             value={cityOf(supplier)}
@@ -134,7 +134,7 @@ export function AdminSupplierOriginCitiesSection({
       key: "status",
       header: t("admin.shipping.columnStatus"),
       align: "center" as const,
-      className: "whitespace-nowrap max-lg:hidden",
+      className: "whitespace-nowrap",
       render: (supplier: AdminSupplierOrigin) =>
         supplier.status ? (
           <StatusBadge
