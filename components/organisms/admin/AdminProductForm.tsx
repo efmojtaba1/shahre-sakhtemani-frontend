@@ -2121,9 +2121,6 @@ export function AdminProductForm({
                   <span className="text-sm font-dana-medium text-zinc-700 dark:text-white">
                     {t("admin.catalog.packageDims")}
                   </span>
-                  <span className="text-xs font-dana text-gray-400 dark:text-gray-500">
-                    {t("admin.catalog.packageDimsHint")}
-                  </span>
                 </div>
                 <div className="dropdown-scroll max-h-44 space-y-1.5 overflow-y-auto pe-1">
                   {variants.map((row, vi) => {
@@ -2167,7 +2164,9 @@ export function AdminProductForm({
                           dir="ltr"
                           type="text"
                           inputMode="decimal"
-                          className={VARIANT_NUMERIC_CENTER_CLASS}
+                          className={`${VARIANT_NUMERIC_CENTER_CLASS} ${
+                            dir === "rtl" ? "ps-10" : ""
+                          }`}
                           value={
                             (row.weight ?? 0) === 0
                               ? ""
@@ -2181,7 +2180,7 @@ export function AdminProductForm({
                               weight: displayToGrams(e.target.value, unit),
                             })
                           }
-                          trailingSlotPosition="right"
+                          trailingSlotPosition={dir === "rtl" ? "end" : "right"}
                           trailingSlot={
                             <SelectMenu
                               value={unit}
@@ -2233,7 +2232,7 @@ export function AdminProductForm({
                             locale
                           )}
                           readOnly
-                          className="text-xs text-gray-500 dark:text-gray-400"
+                          className={`${VARIANT_NUMERIC_CENTER_CLASS} text-xs text-gray-500 dark:text-gray-400`}
                         />
                       </div>
                     );
