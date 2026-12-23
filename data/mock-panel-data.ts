@@ -966,7 +966,7 @@ export interface CatalogReadiness {
   categories: number;
   attributes: number;
   attribute_values: number;
-  shipping_rules: number;
+  shipping_tariffs: number;
   ready: boolean;
 }
 

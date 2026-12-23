@@ -27,9 +27,9 @@ export interface AdminShippingMethod {
   type_label: string | null;
   base_cost: number;
   max_weight: number | null;
-  /** سرویس شرکت حمل متصل به این روش (اختیاری) */
   is_active: boolean;
-  routes_count: number;
+  /** تعداد پله‌های کارت تعرفهٔ مسافتی این روش */
+  tariffs_count: number;
   translations: { locale: string; name: string | null; description: string | null }[];
   fa: AdminShippingMethodTranslation;
   en: AdminShippingMethodTranslation;
@@ -53,36 +53,54 @@ export interface AdminShippingMethodInput {
   ar?: AdminShippingMethodTranslation;
 }
 
-export interface AdminShippingRoute {
+/**
+ * یک پله از «کارت تعرفهٔ مسافتی» روش ارسال — جایگزین مسیرهای شهر×شهر.
+ *
+ * هر پله یک بازهٔ فاصله (کیلومتر) با نرخ‌های پایه/کیلومتر/کیلوگرم/تن است.
+ * `supplier_id = null` یعنی تعرفهٔ پیش‌فرض پلتفرم.
+ */
+export interface AdminShippingTariff {
   id: number;
   shipping_method_id: number;
   shipping_method_name: string | null;
-  /** null = نرخ پیش‌فرض پلتفرم؛ پرشده = نرخ اختصاصی همان تأمین‌کننده (فاز ۶) */
   supplier_id: number | null;
   supplier_name: string | null;
-  from_city_id: number;
-  from_city_name: string | null;
-  to_city_id: number;
-  to_city_name: string | null;
+  min_km: number;
+  max_km: number | null;
+  band_label: string;
   base_price: number;
-  price_per_kg: number;
-  free_over_amount: number | null;
-  max_weight_limit: number | null;
-  estimated_days: number | null;
-  /** تعرفه‌های حمل سنگین/فله */
   price_per_km: number;
+  price_per_kg: number;
   price_per_ton: number;
   min_charge: number;
   loading_fee: number;
   floor_fee: number;
+  max_weight_limit: number | null;
+  free_over_amount: number | null;
+  estimated_days: number | null;
+  is_active: boolean;
 }
 
-export type AdminShippingRouteInput = Omit<
-  AdminShippingRoute,
-  "id" | "shipping_method_name" | "from_city_name" | "to_city_name" | "supplier_name"
->;
+/** شکل ورودی ایجاد/ویرایش پلهٔ تعرفه */
+export interface AdminShippingTariffInput {
+  shipping_method_id: number;
+  supplier_id: number | null;
+  min_km: number;
+  max_km: number | null;
+  base_price: number;
+  price_per_km: number;
+  price_per_kg: number;
+  price_per_ton: number;
+  min_charge: number;
+  loading_fee: number;
+  floor_fee: number;
+  max_weight_limit: number | null;
+  free_over_amount: number | null;
+  estimated_days: number | null;
+  is_active: boolean;
+}
 
-const SHIPPING_ROUTES_KEY = ["admin", "shippingRoutes"] as const;
+const SHIPPING_TARIFFS_KEY = ["admin", "shippingTariffs"] as const;
 
 export interface AdminLocationOption {
   id: number;
@@ -140,6 +158,7 @@ export function useCreateShippingMethod() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: SHIPPING_METHODS_KEY });
       qc.invalidateQueries({ queryKey: ["admin", "shippingMethodsSelectable"] });
+      qc.invalidateQueries({ queryKey: SHIPPING_TARIFFS_KEY });
     },
   });
 }
@@ -156,7 +175,7 @@ export function useUpdateShippingMethod() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: SHIPPING_METHODS_KEY });
       qc.invalidateQueries({ queryKey: ["admin", "shippingMethodsSelectable"] });
-      qc.invalidateQueries({ queryKey: SHIPPING_ROUTES_KEY });
+      qc.invalidateQueries({ queryKey: SHIPPING_TARIFFS_KEY });
     },
   });
 }
@@ -172,15 +191,13 @@ export function useDeleteShippingMethod() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: SHIPPING_METHODS_KEY });
       qc.invalidateQueries({ queryKey: ["admin", "shippingMethodsSelectable"] });
-      qc.invalidateQueries({ queryKey: SHIPPING_ROUTES_KEY });
+      qc.invalidateQueries({ queryKey: SHIPPING_TARIFFS_KEY });
     },
   });
 }
 
 /**
  * روش‌های ارسال قابل انتخاب برای محصول (تب ۵ فرم محصول).
- * منبع: همان shipping_methods واقعی که ShippingService::quote اجرا می‌کند —
- * نه جدول مردهٔ admin_shipping_rules.
  */
 export interface SelectableShippingMethod {
   id: number;
@@ -188,7 +205,7 @@ export interface SelectableShippingMethod {
   name: string;
   description: string | null;
   type: string | null;
-  routes_count: number;
+  tariffs_count: number;
   min_base_price: number | null;
   max_base_price: number | null;
   min_estimated_days: number | null;
@@ -207,42 +224,52 @@ export function useSelectableShippingMethods(supplierId?: number | null) {
   });
 }
 
-export function useAdminShippingRoutes() {
+/* ── کارت تعرفهٔ مسافتی ──────────────────────────────────────────── */
+
+export function useAdminShippingTariffs(params?: { methodId?: number | null }) {
+  const methodId = params?.methodId ?? null;
   return useQuery({
-    queryKey: SHIPPING_ROUTES_KEY,
+    queryKey: [...SHIPPING_TARIFFS_KEY, methodId] as const,
     queryFn: () =>
-      queryFetch<{ data: AdminShippingRoute[] }>("/backend/admin/shipping-routes").then((r) => r.data),
-    // لیست سنگین است (همه مسیرها یکجا)؛ پنج دقیقه تازه بماند تا رفت وآمد بین
-    // تب ها درخواست تازه نزند. هر ذخیره/حذف روش یا مسیر همین کش را invalidate می کند.
-    staleTime: 5 * 60_000,
+      queryFetch<{ data: AdminShippingTariff[] }>(
+        `/backend/admin/shipping-tariffs${methodId ? `?method_id=${methodId}` : ""}`
+      ).then((r) => r.data ?? []),
+    staleTime: 60_000,
   });
 }
 
-export function useSaveShippingRoute() {
+export function useSaveShippingTariff() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id: number | null; body: AdminShippingRouteInput }) =>
-      queryFetch<{ data: AdminShippingRoute }>(
-        id ? `/backend/admin/shipping-routes/${id}` : "/backend/admin/shipping-routes",
+    mutationFn: ({ id, body }: { id: number | null; body: AdminShippingTariffInput }) =>
+      queryFetch<{ data: AdminShippingTariff }>(
+        id ? `/backend/admin/shipping-tariffs/${id}` : "/backend/admin/shipping-tariffs",
         {
           method: id ? "PATCH" : "POST",
           body: JSON.stringify(body),
           timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
         }
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: SHIPPING_ROUTES_KEY }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: SHIPPING_TARIFFS_KEY });
+      qc.invalidateQueries({ queryKey: SHIPPING_METHODS_KEY });
+      qc.invalidateQueries({ queryKey: ["admin", "shippingMethodsSelectable"] });
+    },
   });
 }
 
-export function useDeleteShippingRoute() {
+export function useDeleteShippingTariff() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      queryFetch<{ message: string }>(`/backend/admin/shipping-routes/${id}`, {
+      queryFetch<{ message: string }>(`/backend/admin/shipping-tariffs/${id}`, {
         method: "DELETE",
         timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: SHIPPING_ROUTES_KEY }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: SHIPPING_TARIFFS_KEY });
+      qc.invalidateQueries({ queryKey: SHIPPING_METHODS_KEY });
+    },
   });
 }
 
@@ -287,7 +314,7 @@ export function useUpdateSupplierCity() {
   });
 }
 
-/** گزینهٔ انتخاب تأمین‌کننده در فرم نرخ اختصاصی مسیر ارسال */
+/** گزینهٔ انتخاب تأمین‌کننده در فرم تعرفهٔ اختصاصی */
 export interface AdminSupplierOption {
   id: number;
   shop_name: string | null;
@@ -298,7 +325,7 @@ export function useAdminSupplierOptions() {
     queryKey: ["admin", "supplierOptions"] as const,
     queryFn: () =>
       queryFetch<{ data: AdminSupplierOption[] }>(
-        // اندپوینت سبک مخصوص انتخابگر نرخ اختصاصی: همهٔ تأمین‌کننده‌ها (بدون صفحه‌بندی
+        // اندپوینت سبک مخصوص انتخابگر تعرفهٔ اختصاصی: همهٔ تأمین‌کننده‌ها (بدون صفحه‌بندی
         // ۱۰۰تایی که فروشنده‌های بعدی را از انتخابگر حذف می‌کرد)
         "/backend/admin/shipping-suppliers"
       ).then((r) => r.data ?? []),

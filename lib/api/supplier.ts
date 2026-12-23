@@ -83,7 +83,7 @@ export interface SupplierShippingMethod {
   code: string;
   name: string;
   type?: string | null;
-  routes_count: number;
+  tariffs_count: number;
   min_base_price?: number | string | null;
 }
 

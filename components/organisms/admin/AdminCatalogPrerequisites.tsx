@@ -15,10 +15,10 @@ const STEPS = [
     countKey: "attribute_values" as const,
   },
   {
-    // «قوانین ارسال» بازنشسته شد؛ تنها منبع معتبر هزینه، مسیرهای ارسال است.
+    // تنها منبع معتبر هزینهٔ ارسال، «کارت تعرفهٔ مسافتی» روش‌هاست (shipping_tariffs).
     key: "shipping_rules",
     href: "/admin/shipping-routes",
-    countKey: "shipping_rules" as const,
+    countKey: "shipping_tariffs" as const,
   },
 ] as const;
 

@@ -207,8 +207,8 @@ export default function SupplierProductsPage() {
                           }`}
                         >
                           {m.name}
-                          {m.routes_count === 0 && (
-                            <span className="ms-1 text-[10px] text-warning">بدون مسیر</span>
+                          {m.tariffs_count === 0 && (
+                            <span className="ms-1 text-[10px] text-warning">بدون تعرفه</span>
                           )}
                         </button>
                       );

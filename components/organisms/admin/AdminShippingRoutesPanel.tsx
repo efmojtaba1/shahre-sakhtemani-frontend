@@ -16,12 +16,12 @@ import { AdminSupplierOriginCitiesSection } from "@/components/organisms/admin/A
 import {
   shippingMethodName,
   useAdminShippingMethods,
-  useAdminShippingRoutes,
+  useAdminShippingTariffs,
   useDeleteShippingMethod,
-  useDeleteShippingRoute,
+  useDeleteShippingTariff,
   useUpdateShippingMethod,
   type AdminShippingMethod,
-  type AdminShippingRoute,
+  type AdminShippingTariff,
 } from "@/hooks/queries/use-admin-shipping";
 import { ADMIN_MOBILE_FIXED_VIEW_CLASS, ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
@@ -33,7 +33,7 @@ import {
 } from "@/lib/i18n/format";
 
 /** تب‌های صفحهٔ ارسال: کاتالوگ روش‌ها + مسیرهای بین شهرها + شهر انبار تامین‌کنندگان */
-type ShippingTab = "methods" | "routes" | "origins";
+type ShippingTab = "methods" | "tariffs" | "origins";
 
 /** استایل تب‌ها هم‌رنگ تب‌های فرم محصول است */
 const TAB_CLASS = "min-w-0 flex-[1_1_auto] cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-xl px-2 py-1.5 text-center text-xs font-dana-medium transition-all lg:text-sm";
@@ -43,7 +43,7 @@ const TAB_IDLE_CLASS = "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gra
 /** تب‌های صفحه — ترتیب نمایش روش‌ها، مسیرها، شهر انبار تامین‌کنندگان */
 const SHIPPING_TABS: { id: ShippingTab; labelKey: string }[] = [
   { id: "methods", labelKey: "admin.shipping.tabMethods" },
-  { id: "routes", labelKey: "admin.shipping.tabRoutes" },
+  { id: "tariffs", labelKey: "admin.shipping.tabRoutes" },
   { id: "origins", labelKey: "admin.shipping.tabOrigins" },
 ];
 
@@ -69,7 +69,7 @@ export function AdminShippingRoutesPanel() {
   const searchParams = useSearchParams();
   const paramTab = searchParams.get("tab");
   const [tab, setTab] = useState<ShippingTab>(
-    paramTab === "routes" ? "routes" : paramTab === "origins" ? "origins" : "methods"
+    paramTab === "tariffs" ? "tariffs" : paramTab === "origins" ? "origins" : "methods"
   );
   const [search, setSearch] = useState("");
   const returnTo = searchParams.get("returnTo");
@@ -105,8 +105,8 @@ export function AdminShippingRoutesPanel() {
               <span>{t("admin.shipping.newMethod")}</span>
             </Link>
           )}
-          {tab === "routes" && (
-            <Link href={`/admin/shipping-routes/routes/new${backQuery}`} className={ACTION_LINK_CLASS}>
+          {tab === "tariffs" && (
+            <Link href={`/admin/shipping-routes/tariffs/new${backQuery}`} className={ACTION_LINK_CLASS}>
               <Icon name="plus" className="h-4 w-4 shrink-0" />
               <span>{t("admin.shipping.newRoute")}</span>
             </Link>
@@ -131,7 +131,7 @@ export function AdminShippingRoutesPanel() {
           placeholder={
             tab === "methods"
               ? t("admin.shipping.searchMethodsPlaceholder")
-              : tab === "routes"
+              : tab === "tariffs"
                 ? t("admin.shipping.searchRoutesPlaceholder")
                 : t("admin.shipping.searchOriginsPlaceholder")
           }
@@ -158,7 +158,7 @@ export function AdminShippingRoutesPanel() {
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {tab === "methods" && <ShippingMethodsList search={search} backQuery={backQuery} />}
-        {tab === "routes" && <ShippingRoutesList search={search} backQuery={backQuery} />}
+        {tab === "tariffs" && <ShippingTariffsList search={search} backQuery={backQuery} />}
         {tab === "origins" && (
           <AdminSupplierOriginCitiesSection embedded search={search} />
         )}
@@ -280,12 +280,12 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
       ),
     },
     {
-      key: "routes_count",
+      key: "tariffs_count",
       header: t("admin.shipping.columnRoutes"),
       align: "center" as const,
       className: "whitespace-nowrap",
       render: (method: AdminShippingMethod) => (
-        <span className="tabular-nums">{ensureDigitsForLocale(String(method.routes_count), locale)}</span>
+        <span className="tabular-nums">{ensureDigitsForLocale(String(method.tariffs_count), locale)}</span>
       ),
     },
     {
@@ -361,35 +361,36 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
   );
 }
 
-/** فهرست مسیرهای ارسال — جستجو روی روش، مبدا و مقصد */
-function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: string }) {
+/** فهرست پله‌های «کارت تعرفهٔ مسافتی» — جستجو روی روش، تأمین‌کننده و بازهٔ فاصله */
+function ShippingTariffsList({ search, backQuery }: { search: string; backQuery: string }) {
   const { t, locale } = useLocale();
   const router = useRouter();
-  const { data: routes = [], isLoading, isError } = useAdminShippingRoutes();
-  const remove = useDeleteShippingRoute();
+  const { data: tariffs = [], isLoading, isError, refetch } = useAdminShippingTariffs();
+  const remove = useDeleteShippingTariff();
   const platformDefaultLabel = t("admin.shipping.platformDefault");
 
   const filtered = useMemo(() => {
     // ارقام فارسی/عربی جستجو نرمال می‌شود تا جستجوی «۱۲۰۰۰۰» قیمت لاتین را هم پیدا کند
     const term = normalizeAmountDigits(search.trim().toLowerCase());
-    if (!term) return routes;
-    return routes.filter((route) =>
+    if (!term) return tariffs;
+    return tariffs.filter((tariff) =>
       [
-        route.shipping_method_name,
-        route.supplier_name ?? platformDefaultLabel,
-        route.from_city_name,
-        route.to_city_name,
-        String(route.base_price),
+        tariff.shipping_method_name,
+        tariff.supplier_name ?? platformDefaultLabel,
+        tariff.band_label,
+        String(tariff.min_km),
+        String(tariff.max_km ?? ""),
+        String(tariff.base_price),
       ]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term))
     );
-  }, [routes, search, platformDefaultLabel]);
+  }, [tariffs, search, platformDefaultLabel]);
 
-  async function handleDelete(route: AdminShippingRoute) {
+  async function handleDelete(tariff: AdminShippingTariff) {
     if (!window.confirm(t("admin.shipping.confirmDeleteRoute"))) return;
     try {
-      await remove.mutateAsync(route.id);
+      await remove.mutateAsync(tariff.id);
       toast.success(t("admin.shipping.routeDeleted"));
     } catch (err) {
       toast.error(toApiError(err).message);
@@ -397,7 +398,16 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
   }
 
   if (isLoading) return <AdminLoadingState className="flex-1" />;
-  if (isError) return <p className="font-dana text-red-500">{t("admin.shipping.routeLoadError")}</p>;
+  if (isError) {
+    return (
+      <div className="space-y-3">
+        <p className="font-dana text-red-500">{t("admin.shipping.routeLoadError")}</p>
+        <button type="button" onClick={() => refetch()} className={ADMIN_SECONDARY_ACTION_CLASS}>
+          {t("admin.shipping.retry")}
+        </button>
+      </div>
+    );
+  }
 
   const columns = [
     {
@@ -405,41 +415,41 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       header: t("admin.shipping.colMethod"),
       align: "start" as const,
       className: "whitespace-nowrap",
-      render: (route: AdminShippingRoute) => route.shipping_method_name ?? "—",
+      render: (tariff: AdminShippingTariff) => tariff.shipping_method_name ?? "—",
     },
     {
       key: "supplier",
       header: t("admin.shipping.colSupplier"),
       align: "center" as const,
       className: "whitespace-nowrap",
-      render: (route: AdminShippingRoute) =>
-        route.supplier_name ?? (
-          <span className="text-zinc-400 dark:text-zinc-500">
-            {t("admin.shipping.platformDefault")}
-          </span>
+      render: (tariff: AdminShippingTariff) =>
+        tariff.supplier_name ?? (
+          <span className="text-zinc-400 dark:text-zinc-500">{platformDefaultLabel}</span>
         ),
     },
     {
-      key: "from",
-      header: t("admin.shipping.colFrom"),
+      key: "band",
+      header: t("admin.shipping.colBand"),
       align: "center" as const,
       className: "whitespace-nowrap",
-      render: (route: AdminShippingRoute) => route.from_city_name ?? "—",
-    },
-    {
-      key: "to",
-      header: t("admin.shipping.colTo"),
-      align: "center" as const,
-      className: "whitespace-nowrap",
-      render: (route: AdminShippingRoute) => route.to_city_name ?? "—",
+      render: (tariff: AdminShippingTariff) => tariff.band_label,
     },
     {
       key: "base_price",
       header: t("admin.shipping.colBasePrice"),
       align: "center" as const,
       className: "whitespace-nowrap",
-      render: (route: AdminShippingRoute) => (
-        <span className="tabular-nums">{formatAmountDigits(route.base_price, locale)}</span>
+      render: (tariff: AdminShippingTariff) => (
+        <span className="tabular-nums">{formatAmountDigits(tariff.base_price, locale)}</span>
+      ),
+    },
+    {
+      key: "per_km",
+      header: t("admin.shipping.colPerKm"),
+      align: "center" as const,
+      className: "whitespace-nowrap max-lg:hidden",
+      render: (tariff: AdminShippingTariff) => (
+        <span className="tabular-nums">{formatAmountDigits(tariff.price_per_km, locale)}</span>
       ),
     },
     {
@@ -447,34 +457,26 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       header: t("admin.shipping.colPerKg"),
       align: "center" as const,
       className: "whitespace-nowrap max-lg:hidden",
-      render: (route: AdminShippingRoute) => (
-        <span className="tabular-nums">{formatAmountDigits(route.price_per_kg, locale)}</span>
+      render: (tariff: AdminShippingTariff) => (
+        <span className="tabular-nums">{formatAmountDigits(tariff.price_per_kg, locale)}</span>
       ),
     },
     {
-      key: "free_over",
-      header: t("admin.shipping.colFreeOver"),
+      key: "per_ton",
+      header: t("admin.shipping.colPerTon"),
       align: "center" as const,
       className: "whitespace-nowrap max-lg:hidden",
-      render: (route: AdminShippingRoute) => (
-        <span className="tabular-nums">
-          {route.free_over_amount === null
-            ? "—"
-            : formatAmountDigits(route.free_over_amount, locale)}
-        </span>
+      render: (tariff: AdminShippingTariff) => (
+        <span className="tabular-nums">{formatAmountDigits(tariff.price_per_ton, locale)}</span>
       ),
     },
     {
-      key: "max_weight",
-      header: t("admin.shipping.colMaxWeight"),
+      key: "min_charge",
+      header: t("admin.shipping.colMinCharge"),
       align: "center" as const,
       className: "whitespace-nowrap max-lg:hidden",
-      render: (route: AdminShippingRoute) => (
-        <span className="tabular-nums">
-          {route.max_weight_limit === null
-            ? "—"
-            : ensureDigitsForLocale(String(route.max_weight_limit), locale)}
-        </span>
+      render: (tariff: AdminShippingTariff) => (
+        <span className="tabular-nums">{formatAmountDigits(tariff.min_charge, locale)}</span>
       ),
     },
     {
@@ -482,11 +484,11 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       header: t("admin.shipping.colDays"),
       align: "center" as const,
       className: "whitespace-nowrap max-lg:hidden",
-      render: (route: AdminShippingRoute) => (
+      render: (tariff: AdminShippingTariff) => (
         <span className="tabular-nums">
-          {route.estimated_days === null
+          {tariff.estimated_days === null
             ? "—"
-            : ensureDigitsForLocale(String(route.estimated_days), locale)}
+            : ensureDigitsForLocale(String(tariff.estimated_days), locale)}
         </span>
       ),
     },
@@ -494,20 +496,15 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       key: "actions",
       header: t("admin.shipping.columnActions"),
       align: "center" as const,
-      // عرض ثابت + min-width: در چیدمان خودکار جدول، width تنها یک پیشنهاد است
-      // و ستون می‌تواند باریک‌تر شود و دکمه‌ها از پدینگ ۲۰px بیرون بزنند.
-      // پدینگ پیش‌فرض سلول (۲۰px هر طرف) حفظ می‌شود و عرض ستون طوری بزرگ‌تر
-      // شده که اندازهٔ دکمه‌ها تغییر نکند.
       className: "w-[11.5rem] min-w-[11.5rem] max-lg:w-[11rem] max-lg:min-w-[11rem]",
-      render: (route: AdminShippingRoute) => (
-        // nowrap در خود ردیف دکمه‌هاست؛ min-w حذف شد تا ردیف از سلول بیرون نزند
+      render: (tariff: AdminShippingTariff) => (
         <div className="flex w-full min-w-0 justify-center">
           <AdminCatalogTableActions
             isEditing={false}
             onSave={() => {}}
             onCancel={() => {}}
-            onEdit={() => router.push(`/admin/shipping-routes/routes/${route.id}/edit${backQuery}`)}
-            onDelete={() => void handleDelete(route)}
+            onEdit={() => router.push(`/admin/shipping-routes/tariffs/${tariff.id}/edit${backQuery}`)}
+            onDelete={() => void handleDelete(tariff)}
             stopRowClick
             compactMobile
             nowrap
@@ -517,8 +514,6 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
     },
   ];
 
-  // عیناً مثل فهرست روش‌ها: جدول با هدر، ریل اسکرول بیرونی و پرکردن ارتفاع؛
-  // در حالت خالی هم هدر ستون‌ها می‌ماند
   return (
     <AdminListWithScrollbarRail
       contentKey={`${search}-${filtered.length}`}
