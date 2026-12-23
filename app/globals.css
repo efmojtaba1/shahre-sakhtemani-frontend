@@ -1411,6 +1411,35 @@ html.dark .admin-finance-ui textarea:focus {
   }
 }
 
+/* ── چاپ سند تحویل بار (مانیفست) ──
+   با باز بودن مودال سند، body کلاس manifest-printing می‌گیرد و فقط برگهٔ سند
+   چاپ می‌شود (همان روش فاکتور فروش/خرید). */
+@media print {
+  body.manifest-printing * {
+    visibility: hidden;
+  }
+  body.manifest-printing .manifest-print-root,
+  body.manifest-printing .manifest-print-root * {
+    visibility: visible;
+  }
+  body.manifest-printing .manifest-print-root {
+    position: static !important;
+    inset: auto !important;
+    background: #fff !important;
+    color: #000 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  body.manifest-printing .manifest-print-root > div {
+    max-width: none !important;
+    max-height: none !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+}
+
 /* ── ادیتور مقاله (TipTap) و بدنهٔ HTML بلاگ ──
    تگ‌های خروجی ادیتور محدودند (H2/H3، پاراگراف، لیست، نقل‌قول، بولد/ایتالیک،
    لینک)؛ اینجا فقط تایپوگرافی همان‌ها تنظیم می‌شود. */

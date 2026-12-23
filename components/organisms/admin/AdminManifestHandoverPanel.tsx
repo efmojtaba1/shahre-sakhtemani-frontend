@@ -1,0 +1,927 @@
+"use client";
+
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { toast } from "react-toastify";
+import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
+import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import {
+  ADMIN_MOBILE_FIXED_VIEW_CLASS,
+  ADMIN_SIDEBAR_MATCH_STACK_CLASS,
+} from "@/lib/admin-panel-layout";
+import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { toApiError } from "@/lib/api/client";
+import { ensureDigitsForLocale, formatAmountDigits } from "@/lib/i18n/format";
+import {
+  useAdminManifests,
+  useAdminManifestDetail,
+  useHandoverManifest,
+  useReadyShipments,
+  type AdminManifest,
+  type AdminReadyShipment,
+} from "@/hooks/queries/use-admin-manifests";
+
+/**
+ * «تحویل به باربری» — سند تحویل بار (مانیفست).
+ *
+ * دو تب: «مرسوله‌های آماده» (فیلتر + انتخاب گروهی + ثبت نام باربری/بارنامه) و
+ * «سندهای تحویل» (سابقه + برگهٔ چاپی). ثبت تحویل همان وضعیت shipped را روی
+ * همهٔ مرسوله‌های انتخاب‌شده می‌نشاند و سند را برای پیگیری گم/مرجوع نگه می‌دارد.
+ */
+
+type Tab = "ready" | "manifests";
+
+/** ردیف جدول به `id` نیاز دارد؛ شناسهٔ ردیف همان شناسهٔ مرسوله است. */
+type ReadyRow = AdminReadyShipment & { id: number };
+
+const CARD = "rounded-2xl border border-gray-100 p-3 dark:border-white/10";
+const FIELD =
+  "h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";
+const LABEL = "text-xs font-dana text-zinc-500 dark:text-zinc-400";
+const PRIMARY =
+  "h-11 cursor-pointer rounded-xl bg-orange-500 px-4 text-sm font-dana text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50";
+
+const TAB_CLASS =
+  "min-w-0 flex-1 cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-xl px-2 py-1.5 text-center text-xs font-dana-medium transition-all lg:text-sm";
+const TAB_ACTIVE_CLASS = "bg-orange-300 text-zinc-800 dark:text-zinc-900";
+const TAB_IDLE_CLASS = "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "ready", label: "مرسوله‌های آماده" },
+  { id: "manifests", label: "سندهای تحویل" },
+];
+
+export function AdminManifestHandoverPanel() {
+  const [tab, setTab] = useState<Tab>("ready");
+  const [openManifestId, setOpenManifestId] = useState<number | null>(null);
+
+  return (
+    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+            تحویل به باربری
+          </h2>
+          <p className="mt-1 text-xs font-dana text-zinc-500 dark:text-zinc-400">
+            بار تحویلی به شرکت حمل را یک‌جا «خارج از انبار» کنید و سند تحویل (مانیفست) بگیرید.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1.5">
+        {TABS.map((item, index) => (
+          <span key={item.id} className="flex min-w-0 flex-1 items-center gap-1.5">
+            {index > 0 && (
+              <span className="h-4 w-px shrink-0 bg-gray-200 dark:bg-white/10" aria-hidden />
+            )}
+            <button
+              type="button"
+              onClick={() => setTab(item.id)}
+              aria-pressed={tab === item.id}
+              className={`${TAB_CLASS} ${tab === item.id ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS}`}
+            >
+              {item.label}
+            </button>
+          </span>
+        ))}
+      </div>
+
+      {tab === "ready" ? (
+        <ReadyTab
+          onDone={(manifestId) => {
+            setOpenManifestId(manifestId);
+            setTab("manifests");
+          }}
+        />
+      ) : (
+        <ManifestsTab
+          openManifestId={openManifestId}
+          onOpen={(id) => setOpenManifestId(id)}
+        />
+      )}
+
+      {openManifestId !== null && (
+        <ManifestPrintModal
+          manifestId={openManifestId}
+          onClose={() => setOpenManifestId(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ───────────────────────── تب ۱: مرسوله‌های آماده ───────────────────────── */
+
+function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
+  const { locale, formatDate } = useLocale();
+
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Record<number, boolean>>({});
+  const [carrierName, setCarrierName] = useState("");
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [driverName, setDriverName] = useState("");
+  const [driverPhone, setDriverPhone] = useState("");
+  const [note, setNote] = useState("");
+  const [formError, setFormError] = useState("");
+  const [skipped, setSkipped] = useState<{ shipment_id: number; reason: string }[]>([]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const { data, isLoading, isError, refetch } = useReadyShipments({ page, search });
+  const rows: ReadyRow[] = useMemo(
+    () => (data?.data ?? []).map((row) => ({ ...row, id: row.shipment_id })),
+    [data]
+  );
+  const meta = data?.meta;
+  const lastPage = meta?.last_page ?? 1;
+  const total = meta?.total ?? rows.length;
+
+  // با تغییر جستجو/صفحه انتخاب‌ها پاک می‌شوند تا بارِ نامرئی ثبت نشود
+  useEffect(() => {
+    setSelected({});
+  }, [search, page]);
+
+  const handover = useHandoverManifest();
+
+  const selectedRows = useMemo(
+    () => rows.filter((row) => selected[row.shipment_id]),
+    [rows, selected]
+  );
+  const selectedCount = selectedRows.length;
+  const selectedWeight = selectedRows.reduce((sum, row) => sum + (row.weight_kg ?? 0), 0);
+
+  function toggle(shipmentId: number) {
+    setSelected((prev) => {
+      const next = { ...prev };
+      if (next[shipmentId]) delete next[shipmentId];
+      else next[shipmentId] = true;
+      return next;
+    });
+  }
+
+  function toggleAll() {
+    setSelected((prev) => {
+      const allSelected = rows.length > 0 && rows.every((row) => prev[row.shipment_id]);
+      if (allSelected) return {};
+      const next: Record<number, boolean> = {};
+      rows.forEach((row) => {
+        next[row.shipment_id] = true;
+      });
+      return next;
+    });
+  }
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setFormError("");
+    setSkipped([]);
+
+    if (selectedCount === 0) {
+      setFormError("حداقل یک مرسوله را انتخاب کنید.");
+      return;
+    }
+    if (!carrierName.trim()) {
+      setFormError("نام شرکت حمل (باربری/پست) را وارد کنید.");
+      return;
+    }
+    if (driverPhone.trim() && !/^09\d{9}$/.test(driverPhone.trim())) {
+      setFormError("شماره همراه راننده باید ۱۱ رقم و با ۰۹ شروع شود.");
+      return;
+    }
+
+    try {
+      const result = await handover.mutateAsync({
+        shipment_ids: selectedRows.map((row) => row.shipment_id),
+        carrier_name: carrierName.trim(),
+        tracking_number: trackingNumber.trim() || null,
+        driver_name: driverName.trim() || null,
+        driver_phone: driverPhone.trim() || null,
+        note: note.trim() || null,
+      });
+
+      toast.success(result.message);
+      setSelected({});
+      setTrackingNumber("");
+      setNote("");
+
+      if (result.skipped.length > 0) {
+        setSkipped(result.skipped);
+        toast.warning(`${result.skipped.length} مرسوله تحویل نشد — دلیلش پایین فهرست آمده است.`);
+        return;
+      }
+
+      onDone(result.data.id);
+    } catch (err) {
+      const message = toApiError(err).message;
+      setFormError(message);
+      toast.error(message);
+    }
+  }
+
+  const columns: DataTableColumn<ReadyRow>[] = useMemo(
+    () => [
+      {
+        key: "select",
+        header: (
+          <input
+            type="checkbox"
+            aria-label="انتخاب همهٔ مرسوله‌های این صفحه"
+            checked={rows.length > 0 && selectedCount === rows.length}
+            onChange={toggleAll}
+            className="h-4 w-4 cursor-pointer accent-orange-500"
+          />
+        ),
+        align: "center",
+        className: "w-10",
+        render: (row) => (
+          <input
+            type="checkbox"
+            aria-label={`انتخاب مرسوله ${row.tracking_code ?? row.shipment_id}`}
+            checked={Boolean(selected[row.shipment_id])}
+            onChange={() => toggle(row.shipment_id)}
+            onClick={(e) => e.stopPropagation()}
+            className="h-4 w-4 cursor-pointer accent-orange-500"
+          />
+        ),
+      },
+      {
+        key: "tracking_code",
+        header: "کد مرسوله",
+        align: "start",
+        className: "whitespace-nowrap",
+        render: (row) => (
+          <span className="num text-xs font-dana-medium text-zinc-700 dark:text-white" dir="ltr">
+            {row.tracking_code ?? `#${row.shipment_id}`}
+          </span>
+        ),
+      },
+      {
+        key: "order",
+        header: "سفارش",
+        align: "center",
+        className: "whitespace-nowrap",
+        render: (row) => <span className="num text-xs">{row.order_number ?? "—"}</span>,
+      },
+      {
+        key: "receiver",
+        header: "گیرنده",
+        align: "start",
+        className: "min-w-[11rem]",
+        render: (row) => (
+          <div className="flex flex-col gap-0.5 text-xs">
+            <span className="text-zinc-700 dark:text-white">{row.receiver_name ?? "—"}</span>
+            {row.receiver_phone && (
+              <span className="num text-zinc-400 dark:text-zinc-500" dir="ltr">
+                {row.receiver_phone}
+              </span>
+            )}
+          </div>
+        ),
+      },
+      {
+        key: "destination",
+        header: "مقصد",
+        align: "center",
+        className: "whitespace-nowrap",
+        render: (row) => <span className="text-xs">{row.shipping_city ?? "—"}</span>,
+      },
+      {
+        key: "supplier",
+        header: "فروشنده",
+        align: "start",
+        className: "min-w-[9rem] max-lg:hidden",
+        render: (row) => (
+          <div className="flex flex-col gap-0.5 text-xs">
+            <span>{row.supplier_name ?? "—"}</span>
+            {row.origin_city && (
+              <span className="text-zinc-400 dark:text-zinc-500">مبدأ: {row.origin_city}</span>
+            )}
+          </div>
+        ),
+      },
+      {
+        key: "weight",
+        header: "وزن (کیلوگرم)",
+        align: "center",
+        className: "whitespace-nowrap",
+        render: (row) => (
+          <span className="tabular-nums text-xs">
+            {ensureDigitsForLocale(String(row.weight_kg ?? 0), locale)}
+          </span>
+        ),
+      },
+      {
+        key: "cost",
+        header: "کرایه (تومان)",
+        align: "center",
+        className: "whitespace-nowrap",
+        render: (row) => (
+          <span className="tabular-nums text-xs">
+            {formatAmountDigits(row.shipping_cost ?? 0, locale)}
+          </span>
+        ),
+      },
+      {
+        key: "status",
+        header: "وضعیت",
+        align: "center",
+        className: "whitespace-nowrap",
+        render: (row) => (
+          <div className="flex flex-col items-center gap-0.5 text-[11px]">
+            <span className="text-zinc-600 dark:text-zinc-300">{row.status_label ?? "—"}</span>
+            <span className="text-zinc-400 dark:text-zinc-500">
+              {row.created_at ? formatDate(row.created_at) : "—"}
+            </span>
+          </div>
+        ),
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- toggle/toggleAll فقط از rows/selected می‌خوانند
+    [rows, selected, selectedCount, locale, formatDate]
+  );
+
+  return (
+    <>
+      <div className="shrink-0">
+        <AdminPanelSearchBar
+          value={searchInput}
+          onChange={setSearchInput}
+          placeholder="جستجو: کد مرسوله، شماره سفارش، نام یا تلفن گیرنده"
+        />
+      </div>
+
+      <form onSubmit={(e) => void handleSubmit(e)} className={`${CARD} shrink-0 space-y-3`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-dana text-zinc-600 dark:text-zinc-300">
+            {selectedCount > 0 ? (
+              <>
+                <span className="font-dana-medium text-orange-600 dark:text-orange-300">
+                  {ensureDigitsForLocale(String(selectedCount), locale)} مرسوله
+                </span>{" "}
+                انتخاب شده — جمع وزن{" "}
+                <span className="tabular-nums">
+                  {ensureDigitsForLocale(String(Math.round(selectedWeight * 100) / 100), locale)}
+                </span>{" "}
+                کیلوگرم
+              </>
+            ) : (
+              "برای ساخت سند، مرسوله‌های همین بار را از جدول انتخاب کنید."
+            )}
+          </span>
+          {selectedCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelected({})}
+              className={`${ADMIN_SECONDARY_ACTION_CLASS} !h-8 text-xs`}
+            >
+              پاک کردن انتخاب
+            </button>
+          )}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="flex flex-col gap-1.5">
+            <span className={LABEL}>شرکت حمل (باربری/پست) *</span>
+            <input
+              value={carrierName}
+              onChange={(e) => setCarrierName(e.target.value)}
+              placeholder="مثلاً باربری تهران"
+              className={FIELD}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className={LABEL}>شماره بارنامه (مشترک بار)</span>
+            <input
+              value={trackingNumber}
+              onChange={(e) => setTrackingNumber(e.target.value)}
+              dir="ltr"
+              className={`${FIELD} num`}
+              placeholder="اختیاری"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className={LABEL}>نام راننده</span>
+            <input
+              value={driverName}
+              onChange={(e) => setDriverName(e.target.value)}
+              className={FIELD}
+              placeholder="اختیاری"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className={LABEL}>تلفن راننده</span>
+            <input
+              value={driverPhone}
+              onChange={(e) => setDriverPhone(e.target.value)}
+              dir="ltr"
+              inputMode="tel"
+              className={`${FIELD} num`}
+              placeholder="09xxxxxxxxx"
+            />
+          </label>
+        </div>
+
+        <label className="flex flex-col gap-1.5">
+          <span className={LABEL}>یادداشت سند</span>
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className={FIELD}
+            placeholder="اختیاری — مثلاً «بار سیمان، تخلیه با جرثقیل»"
+          />
+        </label>
+
+        {formError && <p className="text-xs font-dana text-red-500">{formError}</p>}
+
+        {skipped.length > 0 && (
+          <ul className="space-y-1 rounded-xl bg-amber-50 p-2 text-xs leading-6 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+            {skipped.map((item) => (
+              <li key={item.shipment_id}>
+                مرسوله #{ensureDigitsForLocale(String(item.shipment_id), locale)}: {item.reason}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="submit"
+            disabled={handover.isPending || selectedCount === 0}
+            className={PRIMARY}
+          >
+            {handover.isPending ? "در حال ثبت…" : "ثبت تحویل و ساخت سند"}
+          </button>
+          <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+            با ثبت، وضعیت همهٔ مرسوله‌های انتخابی «خارج شده از انبار» می‌شود و پیامک ارسال برای مشتری می‌رود.
+          </span>
+        </div>
+      </form>
+
+      {isLoading ? (
+        <AdminLoadingState className="flex-1" />
+      ) : isError ? (
+        <div className="space-y-3">
+          <p className="font-dana text-red-500">خطا در دریافت مرسوله‌های آماده.</p>
+          <button type="button" onClick={() => void refetch()} className={ADMIN_SECONDARY_ACTION_CLASS}>
+            تلاش دوباره
+          </button>
+        </div>
+      ) : (
+        <AdminListWithScrollbarRail
+          contentKey={`${search}-${page}-${rows.length}-${rows[0]?.shipment_id ?? 0}`}
+          scrollableX
+          snapOnMobile
+        >
+          <DataTable
+            columns={columns}
+            data={rows}
+            dir="rtl"
+            scrollable={false}
+            stickyHeader
+            keepHeaderWhenEmpty
+            onRowClick={(row) => toggle(row.shipment_id)}
+            emptyMessage={
+              search.trim()
+                ? "مرسوله‌ای با این جستجو پیدا نشد."
+                : "مرسوله‌ای آمادهٔ تحویل به باربری نیست."
+            }
+            fillHeightWhenEmpty
+            wrapperClassName="rounded-none border-0"
+            tableClassName="min-w-full"
+          />
+        </AdminListWithScrollbarRail>
+      )}
+
+      {!isLoading && !isError && lastPage > 1 && (
+        <div className="flex shrink-0 items-center gap-3 text-sm font-dana">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
+          >
+            قبلی
+          </button>
+          <span className="text-zinc-500">
+            صفحه {ensureDigitsForLocale(String(page), locale)} از{" "}
+            {ensureDigitsForLocale(String(lastPage), locale)} —{" "}
+            {ensureDigitsForLocale(String(total), locale)} مرسوله
+          </span>
+          <button
+            type="button"
+            disabled={page >= lastPage}
+            onClick={() => setPage((p) => p + 1)}
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
+          >
+            بعدی
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ───────────────────────── تب ۲: سندهای تحویل ───────────────────────── */
+
+function ManifestsTab({
+  openManifestId,
+  onOpen,
+}: {
+  openManifestId: number | null;
+  onOpen: (id: number) => void;
+}) {
+  const { locale, formatDate } = useLocale();
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const { data, isLoading, isError, refetch } = useAdminManifests({ page, search });
+  const rows = data?.data ?? [];
+  const meta = data?.meta;
+  const lastPage = meta?.last_page ?? 1;
+  const total = meta?.total ?? rows.length;
+
+  const columns: DataTableColumn<AdminManifest>[] = useMemo(
+    () => [
+      {
+        key: "number",
+        header: "شماره سند",
+        align: "start",
+        className: "whitespace-nowrap",
+        render: (row) => (
+          <span className="num text-xs font-dana-medium text-zinc-700 dark:text-white" dir="ltr">
+            {row.number}
+          </span>
+        ),
+      },
+      {
+        key: "carrier",
+        header: "شرکت حمل",
+        align: "start",
+        className: "min-w-[10rem]",
+        render: (row) => (
+          <div className="flex flex-col gap-0.5 text-xs">
+            <span className="text-zinc-700 dark:text-white">{row.carrier_name}</span>
+            {row.tracking_number && (
+              <span className="num text-zinc-400 dark:text-zinc-500" dir="ltr">
+                بارنامه {row.tracking_number}
+              </span>
+            )}
+          </div>
+        ),
+      },
+      {
+        key: "driver",
+        header: "راننده",
+        align: "start",
+        className: "min-w-[8rem] max-lg:hidden",
+        render: (row) => (
+          <div className="flex flex-col gap-0.5 text-xs">
+            <span>{row.driver_name ?? "—"}</span>
+            {row.driver_phone && (
+              <span className="num text-zinc-400 dark:text-zinc-500" dir="ltr">
+                {row.driver_phone}
+              </span>
+            )}
+          </div>
+        ),
+      },
+      {
+        key: "count",
+        header: "تعداد مرسوله",
+        align: "center",
+        className: "whitespace-nowrap",
+        render: (row) => (
+          <span className="tabular-nums text-xs">
+            {ensureDigitsForLocale(String(row.shipment_count), locale)}
+          </span>
+        ),
+      },
+      {
+        key: "weight",
+        header: "وزن (کیلوگرم)",
+        align: "center",
+        className: "whitespace-nowrap",
+        render: (row) => (
+          <span className="tabular-nums text-xs">
+            {ensureDigitsForLocale(String(row.total_weight_kg), locale)}
+          </span>
+        ),
+      },
+      {
+        key: "cost",
+        header: "جمع کرایه",
+        align: "center",
+        className: "whitespace-nowrap",
+        render: (row) => (
+          <span className="tabular-nums text-xs">
+            {formatAmountDigits(row.total_cost, locale)}
+          </span>
+        ),
+      },
+      {
+        key: "handed_over_at",
+        header: "تاریخ تحویل",
+        align: "center",
+        className: "whitespace-nowrap",
+        render: (row) => (
+          <div className="flex flex-col items-center gap-0.5 text-xs">
+            <span>{row.handed_over_at ? formatDate(row.handed_over_at) : "—"}</span>
+            {row.creator_name && (
+              <span className="text-zinc-400 dark:text-zinc-500">{row.creator_name}</span>
+            )}
+          </div>
+        ),
+      },
+      {
+        key: "actions",
+        header: "برگهٔ سند",
+        align: "center",
+        className: "w-[9rem] min-w-[9rem]",
+        render: (row) => (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen(row.id);
+            }}
+            className="rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-dana-medium text-white hover:bg-orange-600"
+          >
+            مشاهده و چاپ
+          </button>
+        ),
+      },
+    ],
+    [locale, formatDate, onOpen]
+  );
+
+  return (
+    <>
+      <div className="shrink-0">
+        <AdminPanelSearchBar
+          value={searchInput}
+          onChange={setSearchInput}
+          placeholder="جستجو: شماره سند، شرکت حمل یا شماره بارنامه"
+        />
+      </div>
+
+      {isLoading ? (
+        <AdminLoadingState className="flex-1" />
+      ) : isError ? (
+        <div className="space-y-3">
+          <p className="font-dana text-red-500">خطا در دریافت سندهای تحویل.</p>
+          <button type="button" onClick={() => void refetch()} className={ADMIN_SECONDARY_ACTION_CLASS}>
+            تلاش دوباره
+          </button>
+        </div>
+      ) : (
+        <AdminListWithScrollbarRail
+          contentKey={`${search}-${page}-${rows.length}-${openManifestId ?? 0}`}
+          scrollableX
+          snapOnMobile
+        >
+          <DataTable
+            columns={columns}
+            data={rows}
+            dir="rtl"
+            scrollable={false}
+            stickyHeader
+            keepHeaderWhenEmpty
+            onRowClick={(row) => onOpen(row.id)}
+            emptyMessage={
+              search.trim() ? "سندی با این جستجو پیدا نشد." : "هنوز سند تحویلی ساخته نشده است."
+            }
+            fillHeightWhenEmpty
+            wrapperClassName="rounded-none border-0"
+            tableClassName="min-w-full"
+          />
+        </AdminListWithScrollbarRail>
+      )}
+
+      {!isLoading && !isError && lastPage > 1 && (
+        <div className="flex shrink-0 items-center gap-3 text-sm font-dana">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
+          >
+            قبلی
+          </button>
+          <span className="text-zinc-500">
+            صفحه {ensureDigitsForLocale(String(page), locale)} از{" "}
+            {ensureDigitsForLocale(String(lastPage), locale)} —{" "}
+            {ensureDigitsForLocale(String(total), locale)} سند
+          </span>
+          <button
+            type="button"
+            disabled={page >= lastPage}
+            onClick={() => setPage((p) => p + 1)}
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
+          >
+            بعدی
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ───────────────────────── برگهٔ چاپی سند ───────────────────────── */
+
+function ManifestPrintModal({
+  manifestId,
+  onClose,
+}: {
+  manifestId: number;
+  onClose: () => void;
+}) {
+  const { locale, formatDateTime } = useLocale();
+  const { data, isLoading, isError, refetch } = useAdminManifestDetail(manifestId);
+  const manifest = data?.data;
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    document.body.classList.add("manifest-printing");
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.classList.remove("manifest-printing");
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="manifest-print-root fixed inset-0 z-[300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px] print:static print:bg-white print:p-0"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        dir="rtl"
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-900"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-100 px-4 py-3 print:hidden dark:border-white/10">
+          <h3 className="min-w-0 truncate font-dana-demibold text-sm text-zinc-700 dark:text-white">
+            سند تحویل بار {manifest?.number ?? ""}
+          </h3>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              disabled={!manifest}
+              className={PRIMARY}
+            >
+              چاپ سند
+            </button>
+            <button type="button" onClick={onClose} className={ADMIN_SECONDARY_ACTION_CLASS}>
+              بستن
+            </button>
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-auto p-4">
+          {isLoading ? (
+            <AdminLoadingState />
+          ) : isError || !manifest ? (
+            <div className="space-y-3">
+              <p className="font-dana text-red-500">خطا در دریافت سند.</p>
+              <button type="button" onClick={() => void refetch()} className={ADMIN_SECONDARY_ACTION_CLASS}>
+                تلاش دوباره
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4 text-zinc-800">
+              <div className="text-center">
+                <h4 className="text-base font-morabba-medium">سند تحویل بار به شرکت حمل</h4>
+                <p className="num mt-1 text-xs text-zinc-500" dir="ltr">
+                  {manifest.number}
+                </p>
+              </div>
+
+              <div className="grid gap-2 text-xs sm:grid-cols-3">
+                <InfoCell label="شرکت حمل" value={manifest.carrier_name} />
+                <InfoCell label="شماره بارنامه" value={manifest.tracking_number ?? "—"} ltr />
+                <InfoCell
+                  label="تاریخ تحویل"
+                  value={manifest.handed_over_at ? formatDateTime(manifest.handed_over_at) : "—"}
+                />
+                <InfoCell label="راننده" value={manifest.driver_name ?? "—"} />
+                <InfoCell label="تلفن راننده" value={manifest.driver_phone ?? "—"} ltr />
+                <InfoCell label="ثبت‌کننده" value={manifest.creator_name ?? "—"} />
+              </div>
+
+              {manifest.note && (
+                <p className="rounded-xl bg-gray-50 p-2 text-xs leading-6 text-zinc-600 dark:bg-white/5 dark:text-zinc-300">
+                  یادداشت: {manifest.note}
+                </p>
+              )}
+
+              <div className="overflow-x-auto rounded-xl border border-gray-200">
+                <table className="w-full text-xs">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-2 py-2 text-right">#</th>
+                      <th className="px-2 py-2 text-right">کد مرسوله</th>
+                      <th className="px-2 py-2 text-right">سفارش</th>
+                      <th className="px-2 py-2 text-right">گیرنده</th>
+                      <th className="px-2 py-2 text-right">مقصد</th>
+                      <th className="px-2 py-2 text-center">وزن (kg)</th>
+                      <th className="px-2 py-2 text-center">کرایه (تومان)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {manifest.shipments.map((shipment, index) => (
+                      <tr key={shipment.shipment_id} className="border-t border-gray-100">
+                        <td className="num px-2 py-2">
+                          {ensureDigitsForLocale(String(index + 1), locale)}
+                        </td>
+                        <td className="num px-2 py-2" dir="ltr">
+                          {shipment.tracking_code ?? `#${shipment.shipment_id}`}
+                        </td>
+                        <td className="num px-2 py-2">{shipment.order_number ?? "—"}</td>
+                        <td className="px-2 py-2">
+                          {shipment.receiver_name ?? "—"}
+                          {shipment.receiver_phone && (
+                            <span className="num block text-[10px] text-zinc-500" dir="ltr">
+                              {shipment.receiver_phone}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-2 py-2">{shipment.shipping_city ?? "—"}</td>
+                        <td className="num px-2 py-2 text-center">
+                          {ensureDigitsForLocale(String(shipment.weight_kg), locale)}
+                        </td>
+                        <td className="num px-2 py-2 text-center">
+                          {formatAmountDigits(shipment.cost, locale)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="bg-gray-50 font-dana-medium">
+                    <tr className="border-t border-gray-200">
+                      <td className="px-2 py-2 text-center" colSpan={5}>
+                        جمع ({ensureDigitsForLocale(String(manifest.shipment_count), locale)} مرسوله)
+                      </td>
+                      <td className="num px-2 py-2 text-center">
+                        {ensureDigitsForLocale(String(manifest.total_weight_kg), locale)}
+                      </td>
+                      <td className="num px-2 py-2 text-center">
+                        {formatAmountDigits(manifest.total_cost, locale)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <div className="grid gap-3 pt-6 text-xs sm:grid-cols-2">
+                <div className="border-t border-dashed border-gray-300 pt-2 text-center text-zinc-500">
+                  امضا و مهر تحویل‌دهنده (انبار)
+                </div>
+                <div className="border-t border-dashed border-gray-300 pt-2 text-center text-zinc-500">
+                  امضا و مهر تحویل‌گیرنده (شرکت حمل)
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InfoCell({ label, value, ltr }: { label: string; value: string; ltr?: boolean }) {
+  return (
+    <div className="rounded-xl bg-gray-50 px-3 py-2">
+      <span className="block text-[10px] text-zinc-500">{label}</span>
+      <span className={`block text-xs text-zinc-800 ${ltr ? "num" : ""}`} dir={ltr ? "ltr" : undefined}>
+        {value}
+      </span>
+    </div>
+  );
+}
