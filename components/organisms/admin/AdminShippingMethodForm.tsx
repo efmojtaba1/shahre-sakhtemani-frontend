@@ -9,7 +9,6 @@ import { Input } from "@/components/atoms/Input";
 import { MoneyInput } from "@/components/atoms/MoneyInput";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { useCarrierServices } from "@/hooks/queries/use-admin-carriers";
 import {
   useAdminShippingMethods,
   useCreateShippingMethod,
@@ -68,7 +67,6 @@ type MethodForm = {
   type: string;
   base_cost: number;
   max_weight: string;
-  carrier_service_id: string;
   is_active: boolean;
   fa_name: string;
   fa_description: string;
@@ -80,7 +78,6 @@ const EMPTY_FORM: MethodForm = {
   type: "",
   base_cost: 0,
   max_weight: "",
-  carrier_service_id: "",
   is_active: true,
   fa_name: "",
   fa_description: "",
@@ -93,7 +90,6 @@ function formFromMethod(method: AdminShippingMethod): MethodForm {
     type: method.type ?? "",
     base_cost: method.base_cost ?? 0,
     max_weight: method.max_weight === null ? "" : String(method.max_weight),
-    carrier_service_id: method.carrier_service_id === null ? "" : String(method.carrier_service_id),
     is_active: method.is_active,
     fa_name: method.fa?.name ?? "",
     fa_description: method.fa?.description ?? "",
@@ -119,7 +115,6 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
   const types = data?.types ?? [];
   const existing = data?.methods.find((method) => method.id === methodId) ?? null;
 
-  const { data: carrierServices = [] } = useCarrierServices();
   const create = useCreateShippingMethod();
   const update = useUpdateShippingMethod();
 
@@ -148,7 +143,6 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
       type: value.type,
       base_cost: value.base_cost,
       max_weight: value.max_weight.trim() === "" ? null : Number(value.max_weight),
-      carrier_service_id: value.carrier_service_id ? Number(value.carrier_service_id) : null,
       is_active: value.is_active,
       fa: { name: value.fa_name.trim(), description: value.fa_description.trim() || null },
       en: { name: value.en_name.trim() || null, description: null },
@@ -240,26 +234,6 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
                     value: type.value,
                     label: shippingTypeLabel(t, type.value, type.label),
                   })),
-                ]}
-              />
-            </label>
-
-            {/* درگاه شرکت حمل: اگر انتخاب شود، بوکینگ مرسولات این روش از همین
-                سرویس استفاده می‌کند؛ خالی یعنی ارسال دستی. */}
-            <label className="flex flex-col gap-1.5">
-              <span className={FIELD_LABEL_CLASS}>{t("admin.shipping.carrierService")}</span>
-              <SelectMenu
-                value={value.carrier_service_id}
-                onChange={(next) => setField("carrier_service_id", next)}
-                className={SELECT_CLASS}
-                options={[
-                  { value: "", label: t("admin.shipping.carrierServiceNone") },
-                  ...carrierServices
-                    .filter((service) => service.is_active)
-                    .map((service) => ({
-                      value: String(service.id),
-                      label: `${service.account_name} — ${service.name}`,
-                    })),
                 ]}
               />
             </label>
