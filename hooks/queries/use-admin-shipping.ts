@@ -273,44 +273,99 @@ export function useDeleteShippingTariff() {
   });
 }
 
-export interface AdminSupplierOrigin {
+/** یک ردیف انبار در پنل ادمین */
+export interface AdminWarehouseRow {
   id: number;
-  shop_name: string | null;
+  supplier_id: number | null;
+  supplier_name: string | null;
+  name: string;
+  address: string | null;
   city_id: number | null;
-  /** اطلاعات نمایشی تامین‌کننده در فهرست شهر انبار (از همان پاسخ /admin/suppliers) */
-  full_name?: string | null;
-  mobile?: string | null;
-  province?: string | null;
-  status?: { id: number; label: string; color?: string } | null;
-  status_key?: string | null;
+  province_id: number | null;
+  city_name: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  delivery_radius_km: number | null;
+  has_coords: boolean;
+  is_default: boolean;
+  status: number;
 }
 
-/** لیست تامین‌کنندگان با شهر انبار — جستجو روی سرور (نام فروشگاه/موبایل/نام/ایمیل) */
-export function useAdminSupplierOrigins(page: number, search = "") {
-  const term = search.trim();
+/** انبارهای یک فروشنده (فقط‌خواندنی برای ادمین) */
+export interface AdminSupplierWarehouseOverview {
+  id: number;
+  name: string;
+  is_platform_store: boolean;
+  city_id: number | null;
+  city_name: string | null;
+  ready: boolean;
+  warehouses: {
+    id: number;
+    name: string;
+    city_id: number | null;
+    city_name: string | null;
+    is_default: boolean;
+    has_coords: boolean;
+  }[];
+}
+
+export interface AdminShippingWarehouses {
+  platform: AdminWarehouseRow[];
+  suppliers: AdminSupplierWarehouseOverview[];
+}
+
+export interface AdminWarehousePayload {
+  name: string;
+  city_id: number | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  delivery_radius_km: number | null;
+  is_default: boolean;
+}
+
+const ADMIN_WAREHOUSES_KEY = ["admin", "warehouses"] as const;
+
+/**
+ * نمای «انبارهای ارسال»: انبار فروشگاه شهر ساختمانی (قابل ویرایش) + انبارهای
+ * فروشندگان (فقط‌خواندنی). شهر انبار فروشنده را خودِ فروشنده در پنلش ثبت می‌کند.
+ */
+export function useAdminShippingWarehouses() {
   return useQuery({
-    queryKey: ["admin", "supplierOrigins", page, term] as const,
-    queryFn: () => {
-      const query = new URLSearchParams({ page: String(page) });
-      if (term) query.set("search", term);
-      return queryFetch<{
-        data: AdminSupplierOrigin[];
-        meta: { current_page: number; last_page: number };
-      }>(`/backend/admin/suppliers?${query.toString()}`);
-    },
+    queryKey: ADMIN_WAREHOUSES_KEY,
+    queryFn: () =>
+      queryFetch<{ data: AdminShippingWarehouses }>("/backend/admin/shipping-warehouses").then(
+        (r) => r.data ?? { platform: [], suppliers: [] }
+      ),
+    staleTime: 30_000,
   });
 }
 
-export function useUpdateSupplierCity() {
+export function useSaveAdminWarehouse() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ supplierId, cityId }: { supplierId: number; cityId: number }) =>
-      queryFetch<{ message: string }>(`/backend/admin/suppliers/${supplierId}/city`, {
-        method: "PATCH",
-        body: JSON.stringify({ city_id: cityId }),
+    mutationFn: ({ id, body }: { id: number | null; body: AdminWarehousePayload }) =>
+      queryFetch<{ data: AdminWarehouseRow }>(
+        id ? `/backend/admin/warehouses/${id}` : "/backend/admin/warehouses",
+        {
+          method: id ? "PATCH" : "POST",
+          body: JSON.stringify(body),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ADMIN_WAREHOUSES_KEY }),
+  });
+}
+
+export function useDeleteAdminWarehouse() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      queryFetch<{ message: string }>(`/backend/admin/warehouses/${id}`, {
+        method: "DELETE",
         timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "supplierOrigins"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ADMIN_WAREHOUSES_KEY }),
   });
 }
 

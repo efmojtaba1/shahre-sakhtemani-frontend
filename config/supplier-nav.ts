@@ -43,7 +43,7 @@ export const SUPPLIER_NAV_GROUPS: SupplierNavGroup[] = [
     items: [
       { href: "/supplier/settings", label: "تنظیمات فروشگاه", icon: "⚙️" },
       { href: "/supplier/location", label: "موقعیت ارسال", icon: "📍" },
-      { href: "/supplier/warehouse", label: "انبار", icon: "🏭" },
+      { href: "/supplier/warehouse", label: "انبارها", icon: "🏭" },
     ],
   },
   {

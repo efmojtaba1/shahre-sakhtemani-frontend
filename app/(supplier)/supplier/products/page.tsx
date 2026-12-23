@@ -16,7 +16,7 @@ export default function SupplierProductsPage() {
   const [form, setForm] = useState({
     name: "", price: "", category_id: "", brand_id: "", description: "",
     suggested_price: "", stock: "", warehouse_code: "",
-    shipping_class: "", shipping_method_ids: [] as number[],
+    shipping_class: "", shipping_method_ids: [] as number[], warehouse_id: "",
   });
   const imageUpload = useImageUpload();
   const [err, setErr] = useState<string | null>(null);
@@ -53,6 +53,9 @@ export default function SupplierProductsPage() {
       form.shipping_method_ids.forEach((id) =>
         fd.append("shipping_method_ids[]", String(id)),
       );
+      // انبار ارسال محصول — خالی یعنی انبار پیش‌فرض تأمین‌کننده
+      const warehouseId = form.warehouse_id || (shipping?.default_warehouse_id ? String(shipping.default_warehouse_id) : "");
+      if (warehouseId) fd.append("warehouse_id", warehouseId);
       if (imageUpload.file) fd.append("image", imageUpload.file);
       return supplierApi.products.create(fd);
     },
@@ -62,7 +65,7 @@ export default function SupplierProductsPage() {
       setForm({
         name: "", price: "", category_id: "", brand_id: "", description: "",
         suggested_price: "", stock: "", warehouse_code: "",
-        shipping_class: "", shipping_method_ids: [],
+        shipping_class: "", shipping_method_ids: [], warehouse_id: "",
       });
       imageUpload.clear();
     },
@@ -120,7 +123,7 @@ export default function SupplierProductsPage() {
               href="/supplier/warehouse"
               className="rounded-xl bg-field px-4 py-2 text-xs font-bold text-ink-secondary dark:bg-zinc-800/95 dark:text-gray-300"
             >
-              انبار من
+              انبارهای من
             </Link>
             <button
               onClick={() => setShowForm((v) => !v)}
@@ -149,10 +152,10 @@ export default function SupplierProductsPage() {
             {/* ——— ارسال ——— */}
             <div className="rounded-xl border border-border-subtle p-3">
               <p className="mb-2 text-xs font-bold text-ink">ارسال این محصول</p>
-              {!shipping?.warehouse_city_id && (
+              {(shipping?.warehouses?.length ?? 0) === 0 && (
                 <p className="mb-2 rounded-lg bg-warning/10 px-3 py-2 text-[11px] text-warning">
-                  شهر انبار شما ثبت نشده — تا وقتی تنظیم نشود این محصول قیمت ارسال نمی‌گیرد.
-                  از صفحهٔ «انبار من» آن را ثبت کنید.
+                  هنوز انباری ثبت نکرده‌اید — تا وقتی حداقل یک انبار با شهر مشخص نداشته باشید این
+                  محصول قیمت ارسال نمی‌گیرد. از صفحهٔ «انبارهای من» آن را بسازید.
                 </p>
               )}
               <div className="grid gap-3 sm:grid-cols-2">
@@ -172,11 +175,20 @@ export default function SupplierProductsPage() {
                 </div>
                 <div>
                   <label className="mb-2 block text-right text-xs text-ink-secondary">
-                    شهر انبار
+                    انبار ارسال
                   </label>
-                  <div className="flex h-11 items-center rounded-xl bg-field px-4 text-sm text-ink-secondary dark:bg-zinc-800/95 dark:text-gray-300">
-                    {shipping?.warehouse_city_name ?? "ثبت نشده"}
-                  </div>
+                  <select
+                    value={form.warehouse_id || (shipping?.default_warehouse_id ? String(shipping.default_warehouse_id) : "")}
+                    onChange={(e) => setForm({ ...form, warehouse_id: e.target.value })}
+                    className="h-11 w-full rounded-xl bg-field px-4 text-sm outline-none dark:bg-zinc-800/95 dark:text-gray-200"
+                  >
+                    <option value="">انبار پیش‌فرض من</option>
+                    {(shipping?.warehouses ?? []).map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name} — {w.city_name ?? "بدون شهر"}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
               {shippingMethods.length > 0 && (

@@ -12,7 +12,7 @@ import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminCatalogTableActions } from "@/components/molecules/admin/AdminCatalogTableActions";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { AdminSupplierOriginCitiesSection } from "@/components/organisms/admin/AdminSupplierOriginCitiesSection";
+import { AdminShippingWarehousesSection } from "@/components/organisms/admin/AdminShippingWarehousesSection";
 import {
   shippingMethodName,
   useAdminShippingMethods,
@@ -160,7 +160,7 @@ export function AdminShippingRoutesPanel() {
         {tab === "methods" && <ShippingMethodsList search={search} backQuery={backQuery} />}
         {tab === "tariffs" && <ShippingTariffsList search={search} backQuery={backQuery} />}
         {tab === "origins" && (
-          <AdminSupplierOriginCitiesSection embedded search={search} />
+          <AdminShippingWarehousesSection embedded search={search} />
         )}
       </div>
     </div>

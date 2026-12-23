@@ -107,10 +107,40 @@ export interface SupplierStoreInfo {
   email: string | null;
 }
 
+/** انبارِ «من» (فروشنده) با شهر و مختصات — مبدأ محاسبهٔ کرایه */
+export interface SupplierWarehouse {
+  id: number;
+  supplier_id: number | null;
+  name: string;
+  address: string | null;
+  city_id: number | null;
+  province_id?: number | null;
+  city_name: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  delivery_radius_km: number | null;
+  has_coords?: boolean;
+  is_default: boolean;
+  status?: number;
+}
+
+export interface SupplierWarehousePayload {
+  name: string;
+  city_id: number | null;
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  delivery_radius_km?: number | null;
+  is_default?: boolean;
+}
+
 export interface SupplierShippingCatalog {
   data: SupplierShippingMethod[];
   warehouse_city_id: number | null;
   warehouse_city_name: string | null;
+  /** انبارهای خود فروشنده برای انتخاب «انبار ارسال» محصول */
+  warehouses?: { id: number; name: string; city_id: number | null; city_name: string | null; is_default: boolean; has_city: boolean }[];
+  default_warehouse_id?: number | null;
 }
 
 export interface SupplierShippingRequestList {
@@ -223,6 +253,16 @@ export const supplierApi = {
     get: () => api.get<SupplierStoreInfo>("/supplier/store-info").then((r) => r.data),
     save: (payload: { shop_name: string; business_phone?: string | null; address?: string | null }) =>
       api.patch("/supplier/store-info", payload),
+  },
+  /** انبارهای من — هر فروشنده می‌تواند چند انبار در شهرهای مختلف داشته باشد */
+  warehouses: {
+    list: () =>
+      api.get<{ data: SupplierWarehouse[] }>("/supplier/warehouses").then((r) => r.data.data ?? []),
+    create: (payload: SupplierWarehousePayload) =>
+      api.post<{ data: SupplierWarehouse }>("/supplier/warehouses", payload),
+    update: (id: number, payload: Partial<SupplierWarehousePayload>) =>
+      api.patch<{ data: SupplierWarehouse }>(`/supplier/warehouses/${id}`, payload),
+    remove: (id: number) => api.delete(`/supplier/warehouses/${id}`),
   },
   location: {
     get: () => api.get<SupplierLocation>("/supplier/location").then((r) => r.data),

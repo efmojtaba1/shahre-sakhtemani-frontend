@@ -4,16 +4,16 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { PanelShell, PanelCard } from "@/components/panel/PanelKit";
-import { supplierApi } from "@/lib/api/supplier";
+import { supplierApi, type SupplierWarehouse } from "@/lib/api/supplier";
 import { normalizeAmountDigits } from "@/lib/i18n/format";
 
 /**
- * انبار من — شهر انبار (مبدا ارسال) + موقعیت روی نقشه + آدرس.
+ * «انبارهای من» — هر فروشنده اینجا انبارهایش را تعریف می‌کند.
  *
- * چرا این صفحه لازم شد: موتور ارسال (ShippingService::quote) مبدا هر مرسوله را
- * از `suppliers.city_id` می‌خواند و اگر خالی باشد سفارش با خطای «شهر
- * تامین‌کننده تنظیم نشده» رد می‌شد. اندپوینت `POST /supplier/location` وجود
- * داشت ولی هیچ صفحه‌ای صدایش نمی‌زد، پس فروشنده راهی برای ست‌کردن نداشت.
+ * هر انبار شهر/استان، آدرس، مختصات (اختیاری) و شعاع پیک خودش را دارد. کرایهٔ
+ * هر سفارش از انبارِ محصولِ همان سفارش تا مقصد حساب می‌شود (ShippingService)،
+ * پس تا وقتی حداقل یک انبار با شهر ثبت نشده باشد محصولات فروشنده قابل سفارش
+ * نیستند. ادمین شهر انبار فروشنده را وارد نمی‌کند.
  */
 
 interface Province { id: number; name: string }
@@ -33,23 +33,41 @@ async function fetchCities(provinceId: number): Promise<City[]> {
   return json.data ?? [];
 }
 
+type FormState = {
+  id: number | null;
+  name: string;
+  provinceId: number | null;
+  cityId: number | null;
+  address: string;
+  lat: string;
+  lng: string;
+  radius: string;
+  isDefault: boolean;
+};
+
+const EMPTY_FORM: FormState = {
+  id: null,
+  name: "",
+  provinceId: null,
+  cityId: null,
+  address: "",
+  lat: "",
+  lng: "",
+  radius: "",
+  isDefault: false,
+};
+
+const field =
+  "h-11 w-full rounded-xl bg-field px-4 text-sm text-ink outline-none dark:bg-zinc-800/95 dark:text-gray-200";
+
 export default function SupplierWarehousePage() {
   const qc = useQueryClient();
 
-  const { data: location, isLoading } = useQuery({
-    queryKey: ["supplier", "location"],
-    queryFn: () => supplierApi.location.get(),
+  const { data: warehouses = [], isLoading } = useQuery({
+    queryKey: ["supplier", "warehouses"],
+    queryFn: () => supplierApi.warehouses.list(),
     retry: false,
   });
-
-  const [cityId, setCityId] = useState<number | null>(null);
-  const [provinceId, setProvinceId] = useState<number | null>(null);
-  const [address, setAddress] = useState("");
-  const [lat, setLat] = useState("");
-  const [lng, setLng] = useState("");
-  const [radius, setRadius] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
 
   const { data: provinces = [] } = useQuery({
     queryKey: ["locations", "provinces"],
@@ -57,33 +75,31 @@ export default function SupplierWarehousePage() {
     staleTime: Infinity,
   });
 
+  const [form, setForm] = useState<FormState | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
+
   const { data: cities = [] } = useQuery({
-    queryKey: ["locations", "cities", provinceId],
-    queryFn: () => fetchCities(provinceId as number),
-    enabled: provinceId !== null,
+    queryKey: ["locations", "cities", form?.provinceId],
+    queryFn: () => fetchCities(form?.provinceId as number),
+    enabled: form?.provinceId !== null && form?.provinceId !== undefined,
     staleTime: Infinity,
   });
 
-  // مقدارهای ذخیره‌شده یک‌بار در فرم بنشینند (بدون بازنویسی تایپ کاربر).
-  // همگام‌سازی در فاز رندر — همان الگوی بقیهٔ فرم‌های پروژه؛ setState داخل
-  // effect باعث رندر آبشاری و خطای lint می‌شد.
-  const [hydrated, setHydrated] = useState(false);
-  if (location && !hydrated) {
-    setHydrated(true);
-    setProvinceId(location.province_id ?? null);
-    setCityId(location.city_id);
-    setAddress(location.address ?? "");
-    setLat(location.latitude != null ? String(location.latitude) : "");
-    setLng(location.longitude != null ? String(location.longitude) : "");
-    setRadius(location.delivery_radius_km != null ? String(location.delivery_radius_km) : "");
-  }
+  const cityOptions = useMemo(() => cities.map((c) => ({ id: c.id, name: c.name })), [cities]);
+
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ["supplier", "warehouses"] });
+    qc.invalidateQueries({ queryKey: ["supplier-shipping-catalog"] });
+  };
 
   const save = useMutation({
-    mutationFn: async () => {
-      // خالی = مختصات ثبت‌شده نیست (null)؛ قبلاً ۰ ذخیره می‌شد و انبار روی «۰,۰»
-      // می‌نشست و پیک موتوری هرگز در شعاع نمی‌افتاد.
-      const latText = normalizeAmountDigits(lat.trim());
-      const lngText = normalizeAmountDigits(lng.trim());
+    mutationFn: async (f: FormState) => {
+      if (!f.name.trim()) throw new Error("نام انبار را وارد کنید.");
+      if (!f.cityId) throw new Error("شهر انبار را انتخاب کنید.");
+
+      const latText = normalizeAmountDigits(f.lat.trim());
+      const lngText = normalizeAmountDigits(f.lng.trim());
       if ((latText === "") !== (lngText === "")) {
         throw new Error("عرض و طول جغرافیایی باید با هم وارد شوند یا هر دو خالی بمانند.");
       }
@@ -92,130 +108,297 @@ export default function SupplierWarehousePage() {
       if ((latNum !== null && Number.isNaN(latNum)) || (lngNum !== null && Number.isNaN(lngNum))) {
         throw new Error("مختصات واردشده معتبر نیست.");
       }
-      if (!cityId) throw new Error("شهر انبار را انتخاب کنید.");
-      if (!address.trim()) throw new Error("آدرس انبار را وارد کنید.");
-      return supplierApi.location.save({
-        lat: latNum,
-        lng: lngNum,
-        address: address.trim(),
-        city_id: cityId,
-        delivery_radius_km: radius ? Number(normalizeAmountDigits(radius)) : null,
-      });
+      const radiusText = normalizeAmountDigits(f.radius.trim());
+
+      const payload = {
+        name: f.name.trim(),
+        city_id: f.cityId,
+        address: f.address.trim() || null,
+        latitude: latNum,
+        longitude: lngNum,
+        delivery_radius_km: radiusText === "" ? null : Number(radiusText),
+        is_default: f.isDefault,
+      };
+
+      return f.id === null
+        ? supplierApi.warehouses.create(payload)
+        : supplierApi.warehouses.update(f.id, payload);
     },
     onSuccess: () => {
       setErr(null);
-      setOk(true);
-      qc.invalidateQueries({ queryKey: ["supplier", "location"] });
-      qc.invalidateQueries({ queryKey: ["supplier-shipping-methods"] });
+      setOk("انبار ذخیره شد.");
+      setForm(null);
+      invalidate();
     },
     onError: (e: unknown) => {
-      setOk(false);
+      setOk(null);
       setErr(e instanceof Error ? e.message : "ذخیره نشد.");
     },
   });
 
-  const cityOptions = useMemo(
-    () => cities.map((c) => ({ id: c.id, name: c.name })),
-    [cities],
-  );
-  const field =
-    "h-11 w-full rounded-xl bg-field px-4 text-sm text-ink outline-none dark:bg-zinc-800/95 dark:text-gray-200";
+  const remove = useMutation({
+    mutationFn: (id: number) => supplierApi.warehouses.remove(id),
+    onSuccess: () => {
+      setErr(null);
+      setOk("انبار حذف شد.");
+      invalidate();
+    },
+    onError: (e: unknown) => {
+      setOk(null);
+      setErr(e instanceof Error ? e.message : "حذف نشد.");
+    },
+  });
+
+  const setDefault = useMutation({
+    mutationFn: (id: number) => supplierApi.warehouses.update(id, { is_default: true }),
+    onSuccess: () => {
+      setErr(null);
+      setOk("انبار پیش‌فرض تغییر کرد.");
+      invalidate();
+    },
+    onError: (e: unknown) => {
+      setOk(null);
+      setErr(e instanceof Error ? e.message : "ذخیره نشد.");
+    },
+  });
+
+  const openEdit = (w: SupplierWarehouse) => {
+    setErr(null);
+    setOk(null);
+    setForm({
+      id: w.id,
+      name: w.name,
+      provinceId: w.province_id ?? null,
+      cityId: w.city_id,
+      address: w.address ?? "",
+      lat: w.latitude != null ? String(w.latitude) : "",
+      lng: w.longitude != null ? String(w.longitude) : "",
+      radius: w.delivery_radius_km != null ? String(w.delivery_radius_km) : "",
+      isDefault: w.is_default,
+    });
+  };
+
+  const readyCount = warehouses.filter((w) => w.city_id !== null).length;
 
   return (
-    <PanelShell title="انبار من">
+    <PanelShell title="انبارهای من">
       <div className="space-y-4">
-        <PanelCard title="مبدا ارسال (شهر انبار)">
+        <PanelCard title="مبدأ ارسال (شهر انبارها)">
           <p className="mb-4 rounded-xl bg-surface-muted px-3 py-2 text-xs text-ink-secondary dark:bg-zinc-900/60 dark:text-gray-400">
-            هزینهٔ ارسال هر سفارش از این شهر تا شهر مشتری محاسبه می‌شود. تا وقتی شهر انبار
-            ثبت نشده باشد، محصولات شما قابل سفارش نیستند.
+            هر انبار شهر خودش را دارد؛ هزینهٔ ارسال هر سفارش از <b>انبار ارسال همان محصول</b>
+            تا شهر مشتری محاسبه می‌شود. می‌توانید چند انبار در شهرهای مختلف بسازید و در فرم هر
+            محصول مشخص کنید از کدام انبار ارسال شود. تا وقتی حداقل یک انبار با شهر ثبت نشده
+            باشد، محصولات شما قابل سفارش نیستند.
           </p>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-2 block text-right text-xs text-ink-secondary">استان</label>
-              <select
-                value={provinceId ?? ""}
-                onChange={(e) => {
-                  const id = e.target.value ? Number(e.target.value) : null;
-                  setProvinceId(id);
-                  setCityId(null);
+          {ok && <p className="mb-3 text-sm text-success">{ok}</p>}
+          {err && <p className="mb-3 text-sm text-danger">{err}</p>}
+
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-ink-secondary">
+              {warehouses.length === 0
+                ? "هنوز انباری ثبت نکرده‌اید."
+                : `${warehouses.length} انبار — ${readyCount} انبار با شهر مشخص`}
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setErr(null);
+                  setOk(null);
+                  setForm({ ...EMPTY_FORM, isDefault: warehouses.length === 0 });
                 }}
-                className={field}
+                className="rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white"
               >
-                <option value="">انتخاب استان</option>
-                {provinces.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-2 block text-right text-xs text-ink-secondary">شهر انبار</label>
-              <select
-                value={cityId ?? ""}
-                onChange={(e) => setCityId(e.target.value ? Number(e.target.value) : null)}
-                disabled={provinceId === null}
-                className={field}
+                + افزودن انبار
+              </button>
+              <Link
+                href="/supplier/products"
+                className="rounded-xl bg-field px-4 py-2 text-xs font-bold text-ink-secondary dark:bg-zinc-800/95"
               >
-                <option value="">انتخاب شهر</option>
-                {cityOptions.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
+                بازگشت به محصولات
+              </Link>
             </div>
           </div>
 
-          <div className="mt-3">
-            <label className="mb-2 block text-right text-xs text-ink-secondary">آدرس انبار</label>
-            <textarea
-              rows={2}
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="نشانی دقیق انبار"
-              className="w-full rounded-xl bg-field p-3 text-sm outline-none dark:bg-zinc-800/95 dark:text-gray-200"
-            />
-          </div>
-
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            <div>
-              <label className="mb-2 block text-right text-xs text-ink-secondary">عرض جغرافیایی (اختیاری)</label>
-              <input dir="ltr" inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} className={`${field} num`} placeholder="35.6892" />
+          {isLoading ? (
+            <p className="text-sm text-ink-secondary">در حال بارگذاری…</p>
+          ) : warehouses.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-soft px-4 py-6 text-center text-sm text-ink-secondary">
+              اولین انبار را بسازید تا مبدأ ارسال و کرایهٔ سفارش‌ها مشخص شود.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {warehouses.map((w) => (
+                <div
+                  key={w.id}
+                  className="rounded-xl border border-soft p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-ink dark:text-gray-100">{w.name}</span>
+                      {w.is_default && (
+                        <span className="rounded-lg bg-brand/10 px-2 py-0.5 text-[11px] font-bold text-brand">
+                          پیش‌فرض
+                        </span>
+                      )}
+                      {w.city_id === null ? (
+                        <span className="rounded-lg bg-warning/10 px-2 py-0.5 text-[11px] font-bold text-warning">
+                          شهر ثبت نشده
+                        </span>
+                      ) : (
+                        <span className="text-xs text-ink-secondary">{w.city_name}</span>
+                      )}
+                    </div>
+                    <div className="flex gap-1.5">
+                      {!w.is_default && (
+                        <button
+                          type="button"
+                          onClick={() => setDefault.mutate(w.id)}
+                          className="rounded-lg bg-field px-3 py-1.5 text-[11px] font-bold text-ink-secondary dark:bg-zinc-800/95"
+                        >
+                          پیش‌فرض کن
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openEdit(w)}
+                        className="rounded-lg bg-field px-3 py-1.5 text-[11px] font-bold text-ink-secondary dark:bg-zinc-800/95"
+                      >
+                        ویرایش
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`انبار «${w.name}» حذف شود؟`)) remove.mutate(w.id);
+                        }}
+                        className="rounded-lg bg-danger/10 px-3 py-1.5 text-[11px] font-bold text-danger"
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  </div>
+                  {w.address && (
+                    <p className="mt-2 text-xs text-ink-secondary">{w.address}</p>
+                  )}
+                  <p className="mt-1 text-[11px] text-ink-secondary/80">
+                    {w.latitude != null && w.longitude != null
+                      ? `مختصات: ${w.latitude}, ${w.longitude}`
+                      : "مختصات ثبت نشده — مرکز شهر مبنا قرار می‌گیرد"}
+                    {w.delivery_radius_km != null ? ` — شعاع پیک: ${w.delivery_radius_km} کیلومتر` : ""}
+                  </p>
+                </div>
+              ))}
             </div>
-            <div>
-              <label className="mb-2 block text-right text-xs text-ink-secondary">طول جغرافیایی (اختیاری)</label>
-              <input dir="ltr" inputMode="decimal" value={lng} onChange={(e) => setLng(e.target.value)} className={`${field} num`} placeholder="51.3890" />
-            </div>
-            <div>
-              <label className="mb-2 block text-right text-xs text-ink-secondary">شعاع ارسال (کیلومتر)</label>
-              <input dir="ltr" inputMode="numeric" value={radius} onChange={(e) => setRadius(e.target.value)} className={`${field} num`} placeholder="30" />
-            </div>
-          </div>
-
-          {err && <p className="mt-3 text-sm text-danger">{err}</p>}
-          {ok && <p className="mt-3 text-sm text-success">ذخیره شد.</p>}
-
-          <div className="mt-4 flex gap-2">
-            <button
-              type="button"
-              onClick={() => save.mutate()}
-              disabled={save.isPending || isLoading}
-              className="rounded-xl bg-brand px-5 py-2 text-xs font-bold text-white disabled:opacity-60"
-            >
-              {save.isPending ? "در حال ذخیره…" : "ذخیره"}
-            </button>
-            <Link
-              href="/supplier/products"
-              className="rounded-xl bg-field px-5 py-2 text-xs font-bold text-ink-secondary dark:bg-zinc-800/95"
-            >
-              بازگشت به محصولات
-            </Link>
-          </div>
+          )}
         </PanelCard>
+
+        {form && (
+          <PanelCard title={form.id === null ? "انبار جدید" : "ویرایش انبار"}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-2 block text-right text-xs text-ink-secondary">نام انبار</label>
+                <input
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="مثلاً انبار مرکزی"
+                  className={field}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="mb-2 block text-right text-xs text-ink-secondary">استان</label>
+                  <select
+                    value={form.provinceId ?? ""}
+                    onChange={(e) => {
+                      const id = e.target.value ? Number(e.target.value) : null;
+                      setForm({ ...form, provinceId: id, cityId: null });
+                    }}
+                    className={field}
+                  >
+                    <option value="">انتخاب استان</option>
+                    {provinces.map((p) => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-2 block text-right text-xs text-ink-secondary">شهر انبار</label>
+                  <select
+                    value={form.cityId ?? ""}
+                    onChange={(e) => setForm({ ...form, cityId: e.target.value ? Number(e.target.value) : null })}
+                    disabled={form.provinceId === null}
+                    className={field}
+                  >
+                    <option value="">انتخاب شهر</option>
+                    {cityOptions.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3">
+              <label className="mb-2 block text-right text-xs text-ink-secondary">آدرس انبار</label>
+              <textarea
+                rows={2}
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                placeholder="نشانی دقیق انبار"
+                className="w-full rounded-xl bg-field p-3 text-sm outline-none dark:bg-zinc-800/95 dark:text-gray-200"
+              />
+            </div>
+
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-2 block text-right text-xs text-ink-secondary">عرض جغرافیایی (اختیاری)</label>
+                <input dir="ltr" inputMode="decimal" value={form.lat} onChange={(e) => setForm({ ...form, lat: e.target.value })} className={`${field} num`} placeholder="35.6892" />
+              </div>
+              <div>
+                <label className="mb-2 block text-right text-xs text-ink-secondary">طول جغرافیایی (اختیاری)</label>
+                <input dir="ltr" inputMode="decimal" value={form.lng} onChange={(e) => setForm({ ...form, lng: e.target.value })} className={`${field} num`} placeholder="51.3890" />
+              </div>
+              <div>
+                <label className="mb-2 block text-right text-xs text-ink-secondary">شعاع ارسال (کیلومتر)</label>
+                <input dir="ltr" inputMode="numeric" value={form.radius} onChange={(e) => setForm({ ...form, radius: e.target.value })} className={`${field} num`} placeholder="30" />
+              </div>
+            </div>
+
+            <label className="mt-3 flex items-center gap-2 text-xs text-ink-secondary">
+              <input
+                type="checkbox"
+                checked={form.isDefault}
+                onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
+              />
+              انبار پیش‌فرض (محصولاتی که انبار مشخص ندارند از این انبار ارسال می‌شوند)
+            </label>
+
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => save.mutate(form)}
+                disabled={save.isPending}
+                className="rounded-xl bg-brand px-5 py-2 text-xs font-bold text-white disabled:opacity-60"
+              >
+                {save.isPending ? "در حال ذخیره…" : "ذخیره انبار"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setForm(null)}
+                className="rounded-xl bg-field px-5 py-2 text-xs font-bold text-ink-secondary dark:bg-zinc-800/95"
+              >
+                انصراف
+              </button>
+            </div>
+          </PanelCard>
+        )}
 
         <PanelCard title="چرا مهم است؟">
           <ul className="list-disc space-y-1 pr-5 text-xs text-ink-secondary">
-            <li>مبدا هر مرسوله = شهر انبار شما؛ مسیرهای ارسال ادمین از همین شهر شروع می‌شوند.</li>
-            <li>اگر برای شهر انبار شما مسیری تعریف نشده باشد، مشتری «هیچ روش ارسالی» می‌بیند.</li>
-            <li>تحویل حضوری فقط وقتی به مشتری پیشنهاد می‌شود که او هم‌شهر انبار شما باشد.</li>
+            <li>مبدأ هر مرسوله = شهر انبارِ محصول (یا انبار پیش‌فرض شما)؛ کرایه از همان شهر تا مقصد حساب می‌شود.</li>
+            <li>برای هر محصول می‌توانید از فرم «محصولات» انبار ارسال را انتخاب کنید.</li>
+            <li>تحویل حضوری فقط وقتی به مشتری پیشنهاد می‌شود که او هم‌شهر انبار باشد.</li>
           </ul>
         </PanelCard>
       </div>
