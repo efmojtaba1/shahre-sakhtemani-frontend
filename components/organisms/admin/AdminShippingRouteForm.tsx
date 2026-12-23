@@ -14,6 +14,7 @@ import {
   shippingMethodName,
   useAdminShippingMethods,
   useAdminShippingRoutes,
+  useAdminSupplierOptions,
   useSaveShippingRoute,
   type AdminShippingRoute,
   type AdminShippingRouteInput,
@@ -42,6 +43,8 @@ const SELECT_CLASS =
  */
 type RouteForm = {
   shipping_method_id: string;
+  /** خالی = نرخ پیش‌فرض پلتفرم؛ پرشده = نرخ اختصاصی همان تأمین‌کننده */
+  supplier_id: string;
   from_city_id: number | null;
   to_city_id: number | null;
   base_price: number;
@@ -59,6 +62,7 @@ type RouteForm = {
 
 const EMPTY_FORM: RouteForm = {
   shipping_method_id: "",
+  supplier_id: "",
   from_city_id: null,
   to_city_id: null,
   base_price: 0,
@@ -76,6 +80,7 @@ const EMPTY_FORM: RouteForm = {
 function formFromRoute(route: AdminShippingRoute): RouteForm {
   return {
     shipping_method_id: String(route.shipping_method_id),
+    supplier_id: route.supplier_id ? String(route.supplier_id) : "",
     from_city_id: route.from_city_id,
     to_city_id: route.to_city_id,
     base_price: route.base_price,
@@ -112,6 +117,7 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
   const router = useRouter();
   const { data: methodsData } = useAdminShippingMethods();
   const methods = methodsData?.methods ?? [];
+  const { data: suppliers = [] } = useAdminSupplierOptions();
   const { data: routes = [], isLoading } = useAdminShippingRoutes();
   const existing = routes.find((route) => route.id === routeId) ?? null;
   const saveRoute = useSaveShippingRoute();
@@ -133,12 +139,13 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
     if (sameCity && selectedMethod?.type && !SAME_CITY_METHOD_TYPES.includes(selectedMethod.type)) {
       return t("admin.shipping.errSameCity");
     }
-    if (!value.base_price || value.base_price <= 0) return t("admin.shipping.errBasePrice");
+    if (Number.isNaN(value.base_price) || value.base_price < 0) return t("admin.shipping.errBasePrice");
 
     const optional = (raw: string) => (raw.trim() === "" ? null : Number(raw));
 
     return {
       shipping_method_id: Number(value.shipping_method_id),
+      supplier_id: value.supplier_id ? Number(value.supplier_id) : null,
       from_city_id: value.from_city_id,
       to_city_id: value.to_city_id,
       base_price: value.base_price,
@@ -210,6 +217,22 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
                     label: `${shippingMethodName(method)}${
                       method.is_active ? "" : t("admin.shipping.inactiveSuffix")
                     }`,
+                  })),
+                ]}
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className={ADMIN_FORM_LABEL_CLASS}>{t("admin.shipping.routeSupplier")}</span>
+              <SelectMenu
+                value={value.supplier_id}
+                onChange={(next) => setField("supplier_id", next)}
+                className={SELECT_CLASS}
+                options={[
+                  { value: "", label: t("admin.shipping.platformDefault") },
+                  ...suppliers.map((supplier) => ({
+                    value: String(supplier.id),
+                    label: supplier.shop_name ?? `#${supplier.id}`,
                   })),
                 ]}
               />
@@ -329,6 +352,10 @@ export function AdminShippingRouteForm({ mode, routeId, backHref }: AdminShippin
               </p>
             </div>
           </div>
+
+          <p className="mt-2 text-xs font-dana text-gray-400 dark:text-gray-500">
+            {t("admin.shipping.supplierHint")}
+          </p>
 
           {sameCity && (
             <p className="mt-3 rounded-xl bg-orange-300/10 px-3 py-2 text-xs font-dana text-orange-600 dark:text-orange-300">

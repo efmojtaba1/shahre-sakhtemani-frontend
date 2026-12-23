@@ -2,6 +2,7 @@
  * Supplier API client — typed wrappers over /supplier endpoints (مرحله ۵).
  */
 import { api } from "@/lib/api/client";
+import type { ShippingRequest } from "@/lib/api/orders";
 
 export interface Paginated<T> {
   data: T[];
@@ -92,6 +93,8 @@ export interface SupplierLocation {
   address: string | null;
   delivery_radius_km: number | null;
   city_id: number | null;
+  /** استانِ شهر انبار — برای پیش‌انتخاب در فرم انبار */
+  province_id: number | null;
   city_name: string | null;
 }
 
@@ -108,6 +111,11 @@ export interface SupplierShippingCatalog {
   data: SupplierShippingMethod[];
   warehouse_city_id: number | null;
   warehouse_city_name: string | null;
+}
+
+export interface SupplierShippingRequestList {
+  data: ShippingRequest[];
+  meta?: { current_page: number; last_page: number; per_page: number; total: number };
 }
 
 
@@ -146,6 +154,29 @@ export const supplierApi = {
       shipmentId: number,
       payload?: { tracking_number?: string; driver_name?: string; driver_phone?: string }
     ) => api.patch(`/supplier/orders/${shipmentId}/ship`, payload ?? {}),
+  },
+  /** درخواست‌های استعلام کرایهٔ باربری مرسوله‌های این تأمین‌کننده (فاز ۴) */
+  shippingRequests: {
+    list: (params?: { status?: string; page?: number; per_page?: number }) =>
+      api
+        .get<SupplierShippingRequestList>("/supplier/shipping-requests", { params })
+        .then((r) => r.data),
+    quote: (
+      id: number,
+      payload: { quoted_cost: number; shipping_company?: string | null; note?: string | null }
+    ) =>
+      api
+        .post<{ message: string; data: ShippingRequest }>(
+          `/supplier/shipping-requests/${id}/quote`,
+          payload
+        )
+        .then((r) => r.data),
+    cancel: (id: number) =>
+      api
+        .post<{ message: string; data: ShippingRequest }>(
+          `/supplier/shipping-requests/${id}/cancel`
+        )
+        .then((r) => r.data),
   },
   settlements: {
     list: () => api.get<SupplierSettlementList>("/supplier/settlements"),
@@ -196,8 +227,9 @@ export const supplierApi = {
   location: {
     get: () => api.get<SupplierLocation>("/supplier/location").then((r) => r.data),
     save: (payload: {
-      lat: number;
-      lng: number;
+      /** null یعنی مختصات ثبت نشده — مبدأ فاصله مرکز شهر انبار می‌شود */
+      lat: number | null;
+      lng: number | null;
       address?: string;
       city_id?: number | null;
       delivery_radius_km?: number | null;

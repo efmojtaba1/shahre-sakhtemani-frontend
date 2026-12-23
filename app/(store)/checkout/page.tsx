@@ -29,11 +29,50 @@ type ShippingMethodQuote = {
   total_cost: number;
 };
 
+/** یک گروه ارسال = تأمین‌کننده × کلاس ارسال؛ هر گروه روش/کرایهٔ خودش را دارد */
+type ShippingGroupQuote = {
+  key: string;
+  supplier_id: number | null;
+  supplier_name: string | null;
+  shipping_class: string | null;
+  shipping_class_label: string | null;
+  weight_kg: number;
+  subtotal: number;
+  distance_km: number | null;
+  quote_available: boolean;
+  quote_required: boolean;
+  methods: ShippingMethodQuote[];
+};
+
 type ShippingQuoteState = {
   key: string;
-  methods: ShippingMethodQuote[];
+  groups: ShippingGroupQuote[];
   error: string | null;
 };
+
+type GroupSelection =
+  | { kind: "method"; method: ShippingMethodQuote; cost: number }
+  | { kind: "quote"; cost: 0 }
+  | { kind: "unavailable"; cost: 0 };
+
+/** انتخاب فعلی هر گروه: روش انتخاب‌شده، استعلام کرایه، یا در دسترس نبودن */
+function resolveGroupSelection(
+  group: ShippingGroupQuote,
+  chosen: Record<string, number>,
+): GroupSelection {
+  if (group.quote_required) return { kind: "quote", cost: 0 };
+  if (group.methods.length === 0) return { kind: "unavailable", cost: 0 };
+
+  const chosenId = chosen[group.key];
+  const method =
+    group.methods.find((m) => m.id === chosenId) ??
+    group.methods.reduce<ShippingMethodQuote>(
+      (cheapest, m) => (m.total_cost < cheapest.total_cost ? m : cheapest),
+      group.methods[0],
+    );
+
+  return { kind: "method", method, cost: method.total_cost };
+}
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -53,9 +92,14 @@ export default function CheckoutPage() {
   const [address, setAddress] = useState("");
   const [postal, setPostal] = useState("");
   const [slot, setSlot] = useState("");
+  /** موقعیت دقیق مشتری (اختیاری) برای شعاع/کرایهٔ پیک موتوری */
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  /** تعداد طبقهٔ بدون آسانسور مقصد (اختیاری) — مبنای «هزینهٔ هر طبقه» حمل سنگین */
+  const [floorCount, setFloorCount] = useState("");
 
-  const [selectedMethodId, setSelectedMethodId] = useState<number | null>(null);
-  /** مقصدی که انتخاب روش فعلی برایش انجام شده — با تغییر مقصد، انتخاب باطل می‌شود */
+  const [selectedMethods, setSelectedMethods] = useState<Record<string, number>>({});
+  /** مقصدی که انتخاب روش‌های فعلی برایش انجام شده — با تغییر مقصد، انتخاب‌ها باطل می‌شوند */
   const [selectedFor, setSelectedFor] = useState<string>("");
   const [quote, setQuote] = useState<ShippingQuoteState | null>(null);
 
@@ -70,6 +114,9 @@ export default function CheckoutPage() {
       ? JSON.stringify([
           province,
           city,
+          coords?.lat ?? null,
+          coords?.lng ?? null,
+          floorCount.trim() || null,
           lines.map((l) => [l.variationId, l.qty]),
         ])
       : "";
@@ -78,21 +125,26 @@ export default function CheckoutPage() {
     if (!quoteKey) return;
     let cancelled = false;
     api
-      .post<{ data: { methods: ShippingMethodQuote[] } }>("/user/shipping/quote", {
+      .post<{ data: { groups?: ShippingGroupQuote[] } }>("/user/shipping/quote", {
         items: lines.map((l) => ({ product_variation_id: l.variationId, quantity: l.qty })),
         province,
         city,
+        latitude: coords?.lat,
+        longitude: coords?.lng,
+        floor_count: floorCount.trim() ? Number(floorCount) : undefined,
       })
       .then((res) => {
-        if (!cancelled) setQuote({ key: quoteKey, methods: res.data.data.methods, error: null });
+        if (!cancelled) {
+          setQuote({ key: quoteKey, groups: res.data.data.groups ?? [], error: null });
+        }
       })
       .catch((e) => {
-        if (!cancelled) setQuote({ key: quoteKey, methods: [], error: toApiError(e).message });
+        if (!cancelled) setQuote({ key: quoteKey, groups: [], error: toApiError(e).message });
       });
     return () => {
       cancelled = true;
     };
-  }, [quoteKey, province, city, lines]);
+  }, [quoteKey, province, city, coords, floorCount, lines]);
 
   /**
    * سبدِ نسخهٔ قبل: شناسهٔ محصول را به‌عنوان کلید خرید ذخیره کرده است. یک‌بار
@@ -133,22 +185,54 @@ export default function CheckoutPage() {
   }, [legacyKey, healVariation]);
 
   const currentQuote = quote?.key === quoteKey ? quote : null;
-  const methods = currentQuote?.methods ?? [];
+  const groups = currentQuote?.groups ?? [];
 
-  // روشی که برای مقصد قبلی انتخاب شده بود نباید برای مقصد جدید معتبر بماند؛
-  // پیش‌تر همان id روی لیست جدید پیدا می‌شد و بدون تایید دوباره انتخاب می‌ماند.
-  // مقدار به‌صورت مشتق محاسبه می‌شود (بدون setState در effect) تا انتخاب کهنه
-  // حتی یک رندر هم معتبر دیده نشود.
-  const activeMethodId = selectedFor === quoteKey ? selectedMethodId : null;
-
-  const selectedMethod =
-    methods.find((m) => m.id === activeMethodId) ??
-    methods.reduce<ShippingMethodQuote | undefined>(
-      (cheapest, m) => (!cheapest || m.total_cost < cheapest.total_cost ? m : cheapest),
-      undefined,
-    );
-  const shipping = selectedMethod?.total_cost ?? 0;
+  // انتخاب‌های مقصد قبلی برای مقصد جدید معتبر نیستند؛ مقدارها به‌صورت مشتق
+  // محاسبه می‌شوند (بدون setState در effect) تا انتخاب کهنه حتی یک رندر هم
+  // معتبر دیده نشود.
+  const activeSelections = selectedFor === quoteKey ? selectedMethods : {};
+  const selections: Record<string, GroupSelection> = {};
+  for (const group of groups) {
+    selections[group.key] = resolveGroupSelection(group, activeSelections);
+  }
+  const selectionList = Object.values(selections);
+  const shipping = selectionList.reduce((sum, s) => sum + s.cost, 0);
+  const hasUnavailableGroup = selectionList.some((s) => s.kind === "unavailable");
+  const hasQuoteGroup = selectionList.some((s) => s.kind === "quote");
   const payable = Math.max(0, total() - discount + shipping);
+
+  /** موقعیت مکانی تقریبی مشتری برای محاسبهٔ کرایهٔ پیک بر اساس فاصلهٔ واقعی */
+  const locateMe = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setError("مرورگر شما از دریافت موقعیت مکانی پشتیبانی نمی‌کند.");
+      return;
+    }
+    setLocating(true);
+    setError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({
+          lat: Number(pos.coords.latitude.toFixed(5)),
+          lng: Number(pos.coords.longitude.toFixed(5)),
+        });
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        setError("دریافت موقعیت مکانی ممکن نشد؛ می‌توانید بدون آن ادامه دهید.");
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
+  };
+
+  /** نقشهٔ «کلید گروه → شناسهٔ روش» که به بک‌اند فرستاده می‌شود (گروه‌های استعلامی در آن نیستند) */
+  const buildShippingMethodsPayload = () => {
+    const payload: Record<string, number> = {};
+    for (const [key, selection] of Object.entries(selections)) {
+      if (selection.kind === "method") payload[key] = selection.method.id;
+    }
+    return payload;
+  };
 
   const applyCoupon = async () => {
     if (!coupon.trim()) return;
@@ -169,6 +253,14 @@ export default function CheckoutPage() {
       setError("سبد شما از نسخهٔ قبلی سایت است؛ لطفاً صفحه را دوباره بارگذاری کنید");
       return;
     }
+    if (!currentQuote || hasUnavailableGroup || groups.length === 0) {
+      setError(
+        !currentQuote
+          ? "هزینه ارسال هنوز محاسبه نشده است؛ چند لحظه صبر کنید."
+          : "برای یکی از مرسوله‌ها روش ارسال معتبری وجود ندارد.",
+      );
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -182,8 +274,11 @@ export default function CheckoutPage() {
         city,
         address,
         postal_code: postal || undefined,
+        latitude: coords?.lat,
+        longitude: coords?.lng,
+        floor_count: floorCount.trim() ? Number(floorCount) : undefined,
         delivery_slot: slot || undefined,
-        shipping_method_id: selectedMethod?.id,
+        shipping_methods: buildShippingMethodsPayload(),
         save_address: true,
       })).data as { order_number?: string; redirect_url?: string };
       // typed via any-cast to match backend shape
@@ -219,6 +314,12 @@ export default function CheckoutPage() {
               جهت تکمیل پرداخت به درگاه منتقل می‌شوید — در صورت عدم پرداخت، سفارش در
               بخش «سفارش‌های من» قابل پرداخت مجدد است.
             </p>
+            {hasQuoteGroup && (
+              <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
+                کرایهٔ باربری مرسولهٔ استعلامی پس از اعلام فروشنده از طریق لینک پرداخت
+                جداگانه در صفحهٔ سفارش قابل پرداخت است.
+              </p>
+            )}
             <button
               onClick={() => router.push("/account/orders")}
               className="mt-6 h-12 w-full rounded-2xl bg-brand font-bold text-white hover:bg-brand-dark"
@@ -302,6 +403,44 @@ export default function CheckoutPage() {
                   <div className="md:col-span-2">
                     <Field label="آدرس کامل" value={address} onChange={(e) => setAddress(e.target.value)} />
                   </div>
+                  {/* تعداد طبقهٔ بدون آسانسور — برای «هزینهٔ هر طبقه» در کرایهٔ کامیون/باربری */}
+                  <div className="md:col-span-2">
+                    <Field
+                      label="طبقه (بدون آسانسور، اختیاری)"
+                      dir="ltr"
+                      inputMode="numeric"
+                      value={floorCount}
+                      onChange={(e) => setFloorCount(e.target.value.replace(/[^\d]/g, ""))}
+                    />
+                  </div>
+                  {/* موقعیت مکانی اختیاری: کرایهٔ پیک موتوری با فاصلهٔ واقعی و شعاع
+                      مجاز تأمین‌کننده محاسبه می‌شود (فاز ۵). */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-field px-3 py-2 md:col-span-2">
+                    <p className="text-xs leading-5 text-ink-secondary">
+                      {coords
+                        ? "موقعیت مکانی ثبت شد — کرایهٔ پیک بر اساس فاصلهٔ واقعی محاسبه می‌شود."
+                        : "برای محاسبهٔ دقیق کرایهٔ پیک موتوری، موقعیت مکانی خود را ثبت کنید (اختیاری)."}
+                    </p>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {coords && (
+                        <button
+                          type="button"
+                          onClick={() => setCoords(null)}
+                          className="h-9 rounded-xl border border-border-subtle px-3 text-xs font-bold text-ink-secondary"
+                        >
+                          حذف موقعیت
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={locateMe}
+                        disabled={locating}
+                        className="h-9 rounded-xl bg-white px-3 text-xs font-bold text-brand disabled:opacity-60"
+                      >
+                        {locating ? "در حال دریافت..." : coords ? "به‌روزرسانی موقعیت" : "دریافت موقعیت مکانی"}
+                      </button>
+                    </div>
+                  </div>
                 </div>
                 {/* خطای مرحلهٔ آدرس باید همان‌جا دیده شود؛ قبلاً error فقط در
                     مرحلهٔ پرداخت رندر می‌شد و خطای کوپن/روش ارسال/دکمهٔ ادامه
@@ -316,36 +455,77 @@ export default function CheckoutPage() {
                   </p>
                 )}
                 {quoteKey && (
-                  <div className="mt-4">
-                    <label className="mb-2 block text-right text-sm text-ink-secondary">روش ارسال :</label>
+                  <div className="mt-4 space-y-3">
+                    <label className="block text-right text-sm text-ink-secondary">روش ارسال :</label>
                     {currentQuote === null ? (
                       <p className="text-xs text-ink-muted">در حال محاسبه هزینه ارسال...</p>
                     ) : currentQuote.error ? (
                       <p className="text-sm text-danger">{currentQuote.error}</p>
-                    ) : methods.length === 0 ? (
+                    ) : groups.length === 0 ? (
                       <p className="text-sm text-danger">
                         برای این مقصد روش ارسالی در دسترس نیست. لطفاً شهر مقصد را بررسی کنید یا با پشتیبانی تماس بگیرید.
                       </p>
                     ) : (
-                      <div className="space-y-2">
-                        {methods.map((m) => (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedMethodId(m.id);
-                              setSelectedFor(quoteKey);
-                            }}
-                            className={`flex w-full items-center justify-between rounded-xl border-2 p-3 text-xs font-bold transition-all ${selectedMethod?.id === m.id ? "border-brand bg-brand/5 text-brand" : "border-border-subtle text-ink-secondary"}`}
+                      groups.map((group) => {
+                        const selection = selections[group.key];
+                        return (
+                          <div
+                            key={group.key}
+                            className="rounded-xl border border-border-subtle p-3"
                           >
-                            <span>{m.name}</span>
-                            <span className="num">
-                              {m.total_cost === 0 ? "رایگان" : `${formatPrice(m.total_cost)} تومان`}
-                              {m.estimated_days > 0 && ` — ${m.estimated_days} روز`}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs">
+                              <span className="font-bold text-ink">
+                                {group.supplier_name ?? "فروشنده"}
+                              </span>
+                              <span className="text-ink-muted">
+                                {group.shipping_class_label ?? "مرسوله"} ·{" "}
+                                <span className="num">{group.weight_kg}</span> کیلوگرم
+                              </span>
+                            </div>
+
+                            {selection.kind === "quote" ? (
+                              <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
+                                این مرسوله نرخ ثابت ندارد؛ کرایهٔ آن پس از بررسی فروشنده اعلام
+                                می‌شود و جداگانه از طریق لینک پرداخت تسویه می‌گردد. تا پرداخت
+                                کرایه، مرسوله برای ارسال نگه داشته می‌شود.
+                              </div>
+                            ) : selection.kind === "unavailable" ? (
+                              <p className="text-sm text-danger">
+                                برای این مرسوله روش ارسالی در دسترس نیست.
+                              </p>
+                            ) : (
+                              <div className="space-y-2">
+                                {group.methods.map((m) => {
+                                  const active =
+                                    selection.kind === "method" && selection.method.id === m.id;
+                                  return (
+                                    <button
+                                      key={m.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedMethods((prev) => ({
+                                          ...prev,
+                                          [group.key]: m.id,
+                                        }));
+                                        setSelectedFor(quoteKey);
+                                      }}
+                                      className={`flex w-full items-center justify-between rounded-xl border-2 p-3 text-xs font-bold transition-all ${active ? "border-brand bg-brand/5 text-brand" : "border-border-subtle text-ink-secondary"}`}
+                                    >
+                                      <span>{m.name}</span>
+                                      <span className="num">
+                                        {m.total_cost === 0
+                                          ? "رایگان"
+                                          : `${formatPrice(m.total_cost)} تومان`}
+                                        {m.estimated_days > 0 && ` — ${m.estimated_days} روز`}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
                     )}
                   </div>
                 )}
@@ -375,7 +555,11 @@ export default function CheckoutPage() {
                       setError("سبد شما از نسخهٔ قبلی سایت است؛ لطفاً صفحه را دوباره بارگذاری کنید");
                       return;
                     }
-                    if (!selectedMethod) {
+                    if (!currentQuote) {
+                      setError("هزینه ارسال هنوز محاسبه نشده است؛ چند لحظه صبر کنید");
+                      return;
+                    }
+                    if (groups.length === 0 || hasUnavailableGroup) {
                       setError("یک روش ارسال معتبر برای شهر انتخابی وجود ندارد");
                       return;
                     }
@@ -423,6 +607,37 @@ export default function CheckoutPage() {
                   <p>{city} — {address}</p>
                 </div>
 
+                {groups.length > 0 && (
+                  <div className="mt-3 space-y-1.5 rounded-xl bg-surface-muted p-4 text-xs text-ink-secondary">
+                    <p className="font-bold text-ink">روش ارسال مرسوله‌ها</p>
+                    {groups.map((group) => {
+                      const selection = selections[group.key];
+                      return (
+                        <div
+                          key={group.key}
+                          className="flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <span>{group.supplier_name ?? "فروشنده"}</span>
+                          {selection.kind === "method" ? (
+                            <span className="num">
+                              {selection.method.name} —{" "}
+                              {selection.cost === 0
+                                ? "رایگان"
+                                : `${formatPrice(selection.cost)} تومان`}
+                            </span>
+                          ) : selection.kind === "quote" ? (
+                            <span className="font-bold text-amber-700">
+                              استعلام کرایه (پرداخت جداگانه)
+                            </span>
+                          ) : (
+                            <span className="text-danger">در دسترس نیست</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {error && <p className="mt-3 text-sm text-danger">{error}</p>}
 
                 <div className="mt-5 flex gap-3">
@@ -467,13 +682,29 @@ export default function CheckoutPage() {
                 <Row
                   label="هزینه ارسال"
                   value={
-                    !selectedMethod ? "—" : shipping === 0 ? "رایگان" : `${formatPrice(shipping)} تومان`
+                    !currentQuote
+                      ? "—"
+                      : hasUnavailableGroup
+                        ? "نامشخص"
+                        : hasQuoteGroup
+                          ? shipping > 0
+                            ? `${formatPrice(shipping)} تومان + استعلام`
+                            : "استعلام کرایه بعداً"
+                          : shipping === 0
+                            ? "رایگان"
+                            : `${formatPrice(shipping)} تومان`
                   }
                 />
                 <div className="border-t border-dashed border-brand/40 pt-2">
                   <Row label="قابل پرداخت" value={`${formatPrice(payable)} تومان`} bold />
                 </div>
               </dl>
+              {hasQuoteGroup && (
+                <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">
+                  کرایهٔ باربری مرسوله‌های استعلامی پس از اعلام فروشنده از طریق لینک پرداخت
+                  جداگانه در صفحهٔ سفارش قابل پرداخت است.
+                </p>
+              )}
             </div>
 
             {/* coupon */}

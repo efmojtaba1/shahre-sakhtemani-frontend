@@ -26,6 +26,7 @@ export const SUPPLIER_NAV_GROUPS: SupplierNavGroup[] = [
     icon: "🧾",
     items: [
       { href: "/supplier/orders", label: "سفارش‌ها", icon: "📦" },
+      { href: "/supplier/shipping-requests", label: "استعلام کرایه باربری", icon: "🚛" },
       { href: "/supplier/settlements", label: "تسویه و کیف پول", icon: "💰" },
     ],
   },

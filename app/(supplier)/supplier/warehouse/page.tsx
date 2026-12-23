@@ -70,6 +70,7 @@ export default function SupplierWarehousePage() {
   const [hydrated, setHydrated] = useState(false);
   if (location && !hydrated) {
     setHydrated(true);
+    setProvinceId(location.province_id ?? null);
     setCityId(location.city_id);
     setAddress(location.address ?? "");
     setLat(location.latitude != null ? String(location.latitude) : "");
@@ -79,8 +80,18 @@ export default function SupplierWarehousePage() {
 
   const save = useMutation({
     mutationFn: async () => {
-      const latNum = Number(normalizeAmountDigits(lat) || "0");
-      const lngNum = Number(normalizeAmountDigits(lng) || "0");
+      // خالی = مختصات ثبت‌شده نیست (null)؛ قبلاً ۰ ذخیره می‌شد و انبار روی «۰,۰»
+      // می‌نشست و پیک موتوری هرگز در شعاع نمی‌افتاد.
+      const latText = normalizeAmountDigits(lat.trim());
+      const lngText = normalizeAmountDigits(lng.trim());
+      if ((latText === "") !== (lngText === "")) {
+        throw new Error("عرض و طول جغرافیایی باید با هم وارد شوند یا هر دو خالی بمانند.");
+      }
+      const latNum = latText === "" ? null : Number(latText);
+      const lngNum = lngText === "" ? null : Number(lngText);
+      if ((latNum !== null && Number.isNaN(latNum)) || (lngNum !== null && Number.isNaN(lngNum))) {
+        throw new Error("مختصات واردشده معتبر نیست.");
+      }
       if (!cityId) throw new Error("شهر انبار را انتخاب کنید.");
       if (!address.trim()) throw new Error("آدرس انبار را وارد کنید.");
       return supplierApi.location.save({
@@ -166,11 +177,11 @@ export default function SupplierWarehousePage() {
 
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-2 block text-right text-xs text-ink-secondary">عرض جغرافیایی</label>
+              <label className="mb-2 block text-right text-xs text-ink-secondary">عرض جغرافیایی (اختیاری)</label>
               <input dir="ltr" inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} className={`${field} num`} placeholder="35.6892" />
             </div>
             <div>
-              <label className="mb-2 block text-right text-xs text-ink-secondary">طول جغرافیایی</label>
+              <label className="mb-2 block text-right text-xs text-ink-secondary">طول جغرافیایی (اختیاری)</label>
               <input dir="ltr" inputMode="decimal" value={lng} onChange={(e) => setLng(e.target.value)} className={`${field} num`} placeholder="51.3890" />
             </div>
             <div>

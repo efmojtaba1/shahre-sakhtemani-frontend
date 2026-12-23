@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { userApi } from "@/lib/api/orders";
+import { userApi, type ShippingRequest } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/design-tokens";
 import { AccountShell } from "@/features/account/AccountShell";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -48,8 +48,29 @@ export default function OrdersPage() {
     retry: false,
   });
 
+  // استعلام‌های کرایهٔ باربری باز هر سفارش — برای نشان دادن یادآوری پرداخت کرایه
+  const { data: shippingRequests = [] } = useQuery<ShippingRequest[]>({
+    queryKey: ["shipping-requests"],
+    queryFn: () => userApi.shippingRequests(),
+    retry: false,
+  });
+
   const raw = Array.isArray(data) ? data : (data?.data ?? []);
   const orders = raw.filter((o) => tab === "all" || o.status === (o as { status?: string }).status);
+
+  /** درخواست استعلام بازِ هر سفارش (در انتظار کرایه/اعلام کرایه/آماده پرداخت) */
+  const openShippingRequestByOrder = new Map<number, ShippingRequest>();
+  for (const r of shippingRequests) {
+    if (r.status === "pending" || r.status === "quoted" || r.status === "accepted") {
+      openShippingRequestByOrder.set(r.order_id, r);
+    }
+  }
+  const shippingNotice = (r: ShippingRequest) =>
+    r.is_payable
+      ? "کرایهٔ باربری آماده پرداخت است"
+      : r.status === "quoted" && r.is_past_due
+        ? "مهلت پرداخت کرایهٔ باربری گذشته است"
+        : "کرایهٔ باربری در انتظار استعلام";
 
   return (
     <AccountShell>
@@ -124,6 +145,21 @@ export default function OrdersPage() {
                 ) : null}
                 <span className="num text-ink-muted">#{o.id}</span>
               </div>
+              {(() => {
+                const req = openShippingRequestByOrder.get(o.id);
+                if (!req) return null;
+                return (
+                  <Link
+                    href={`/account/orders/${o.id}`}
+                    className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 hover:bg-amber-200"
+                  >
+                    🚛 {shippingNotice(req)}
+                    {req.quoted_cost !== null && req.is_payable
+                      ? ` — ${formatPrice(req.quoted_cost)} تومان`
+                      : ""}
+                  </Link>
+                );
+              })()}
               <Link
                 href={`/account/orders/${o.id}`}
                 className="text-xs font-bold text-brand hover:underline"

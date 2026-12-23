@@ -2,7 +2,8 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { userApi } from "@/lib/api/orders";
+import { userApi, type ShippingRequest } from "@/lib/api/orders";
+import { toApiError } from "@/lib/api/client";
 import { formatPrice } from "@/lib/design-tokens";
 import Link from "next/link";
 import { useState } from "react";
@@ -97,7 +98,19 @@ export default function OrderDetailPage() {
     retry: false,
   });
 
+  // درخواست‌های استعلام کرایهٔ باربری این سفارش (فاز ۴)
+  const { data: shippingRequests = [] } = useQuery({
+    queryKey: ["shipping-requests"],
+    queryFn: () => userApi.shippingRequests(),
+    retry: false,
+  });
+
   const order = (data?.data ?? data) as OrderDetail | undefined;
+  const orderShippingRequests = shippingRequests.filter(
+    (r) =>
+      (order?.id !== undefined && r.order_id === order.id) ||
+      (order?.order_number !== undefined && r.order_number === order.order_number),
+  );
   const status = order?.status ?? "";
   const isAbnormal = ABNORMAL_STATUSES.has(status);
   const statusIndex = isAbnormal ? -1 : Math.max(0, STATUS_STEP[status] ?? 0);
@@ -235,6 +248,9 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
+      {/* کرایهٔ باربری مرسوله‌های استعلامی: اعلام کرایه، پذیرش و لینک پرداخت */}
+      <ShippingRequestsBox requests={orderShippingRequests} />
+
       {/* live tracking map / تایم‌لاین رهگیری مرسوله */}
       <div className="mb-4">
         <TrackingMap
@@ -299,6 +315,188 @@ export default function OrderDetailPage() {
         🚚 ارسال و پیگیری سفارش — راهنمای کامل
       </Link>
     </AccountShell>
+  );
+}
+
+/** رنگ متن وضعیت درخواست استعلام کرایه */
+const SHIPPING_REQUEST_STATUS_CLASS: Record<ShippingRequest["status"], string> = {
+  pending: "text-amber-700",
+  quoted: "text-blue-700",
+  accepted: "text-blue-700",
+  paid: "text-success",
+  expired: "text-danger",
+  canceled: "text-ink-muted",
+};
+
+const shortJalaliDate = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("fa-IR");
+};
+
+/**
+ * درخواست‌های استعلام کرایهٔ باربری سفارش.
+ *
+ * مرسولهٔ سنگین/حجیم بدون نرخ ثابت با کرایهٔ صفر ثبت می‌شود؛ فروشنده/ادمین
+ * کرایه را اعلام می‌کند، مشتری می‌پذیرد و از لینک پرداخت (واریز مستقیم به کیف
+ * پول فروشنده) تسویه می‌کند. تا پرداخت کرایه، مرسوله ارسال نمی‌شود.
+ */
+function ShippingRequestsBox({ requests }: { requests: ShippingRequest[] }) {
+  const qc = useQueryClient();
+  const [acceptingId, setAcceptingId] = useState<number | null>(null);
+  const [reopeningId, setReopeningId] = useState<number | null>(null);
+  const [error, setError] = useState("");
+
+  if (requests.length === 0) return null;
+
+  /** درخواست مجدد استعلام منقضی‌شده — فروشنده دوباره کرایه را اعلام می‌کند */
+  const reopen = async (request: ShippingRequest) => {
+    setError("");
+    setReopeningId(request.id);
+    try {
+      await userApi.reopenShippingRequest(request.id);
+      await qc.invalidateQueries({ queryKey: ["shipping-requests"] });
+    } catch (e) {
+      setError(toApiError(e).message);
+    } finally {
+      setReopeningId(null);
+    }
+  };
+
+  const acceptAndPay = async (request: ShippingRequest) => {
+    const payUrl = request.pay_link?.url;
+    setError("");
+
+    if (request.status === "accepted") {
+      if (payUrl) window.location.assign(payUrl);
+      return;
+    }
+
+    setAcceptingId(request.id);
+    try {
+      const res = await userApi.acceptShippingRequest(request.id);
+      await qc.invalidateQueries({ queryKey: ["shipping-requests"] });
+      const url = res.data.pay_link?.url ?? payUrl;
+      if (url) window.location.assign(url);
+    } catch (e) {
+      setError(toApiError(e).message);
+    } finally {
+      setAcceptingId(null);
+    }
+  };
+
+  return (
+    <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-5 shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
+      <h2 className="text-sm font-bold text-ink">کرایهٔ باربری مرسوله‌های سنگین</h2>
+      <p className="mt-1 text-xs leading-6 text-ink-secondary">
+        برای مرسوله‌های سنگین یا حجیم بدون نرخ ثابت، کرایه پس از بررسی فروشنده اعلام
+        می‌شود و جداگانه از طریق لینک پرداخت تسویه می‌گردد. تا پرداخت کرایه، مرسوله
+        ارسال نمی‌شود.
+      </p>
+
+      {error && <p className="mt-2 text-xs font-bold text-danger">{error}</p>}
+
+      <ul className="mt-3 space-y-2">
+        {requests.map((r) => {
+          const payable = r.is_payable && Boolean(r.pay_link?.url);
+          const amount = r.quoted_cost ?? r.pay_link?.amount ?? 0;
+          const statusClass =
+            SHIPPING_REQUEST_STATUS_CLASS[r.status] ?? "text-ink-secondary";
+
+          return (
+            <li key={r.id} className="rounded-xl bg-white p-3 text-xs shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-ink">
+                  {r.supplier_name ? `فروشنده: ${r.supplier_name}` : "مرسولهٔ باربری"}
+                  {r.shipping_class_label ? ` — ${r.shipping_class_label}` : ""}
+                </span>
+                <span className={`font-bold ${statusClass}`}>{r.status_label}</span>
+              </div>
+
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-secondary">
+                {r.billable_weight !== null && (
+                  <span>
+                    وزن قابل پرداخت:{" "}
+                    <span className="num font-bold">{r.billable_weight}</span> کیلوگرم
+                  </span>
+                )}
+                {r.quoted_cost !== null && (
+                  <span>
+                    کرایهٔ اعلام‌شده:{" "}
+                    <span className="num font-bold">{formatPrice(r.quoted_cost)}</span> تومان
+                  </span>
+                )}
+                {r.shipping_company && <span>باربری: {r.shipping_company}</span>}
+                {r.expires_at && r.status !== "paid" && r.status !== "canceled" && (
+                  <span>مهلت: {shortJalaliDate(r.expires_at)}</span>
+                )}
+              </div>
+
+              {r.note && (
+                <p className="mt-1.5 text-ink-muted">توضیح فروشنده: {r.note}</p>
+              )}
+
+              {r.status === "pending" && (
+                <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 leading-5 text-amber-800">
+                  در انتظار اعلام کرایه توسط فروشنده — پس از اعلام، مبلغ کرایه و لینک
+                  پرداخت در همین بخش نمایش داده می‌شود.
+                </p>
+              )}
+
+              {r.status === "paid" && (
+                <p className="mt-2 rounded-lg bg-success/10 px-3 py-2 text-success">
+                  ✓ کرایه پرداخت شد
+                  {r.paid_at ? ` — ${shortJalaliDate(r.paid_at)}` : ""}
+                </p>
+              )}
+
+              {r.is_past_due && r.status !== "paid" && r.status !== "canceled" && r.status !== "expired" && (
+                <p className="mt-2 rounded-lg bg-danger/10 px-3 py-2 text-danger">
+                  مهلت این استعلام به پایان رسیده است؛ لطفاً با پشتیبانی تماس بگیرید.
+                </p>
+              )}
+
+              {r.status === "expired" && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void reopen(r)}
+                    disabled={reopeningId === r.id}
+                    className="h-9 rounded-xl bg-brand px-4 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-60"
+                  >
+                    {reopeningId === r.id ? "..." : "درخواست مجدد استعلام"}
+                  </button>
+                  <span className="text-ink-muted">
+                    مهلت استعلام تمام شده؛ با درخواست مجدد، فروشنده کرایه را دوباره اعلام می‌کند.
+                  </span>
+                </div>
+              )}
+
+              {payable && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void acceptAndPay(r)}
+                    disabled={acceptingId === r.id}
+                    className="h-9 rounded-xl bg-brand px-4 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-60"
+                  >
+                    {acceptingId === r.id
+                      ? "..."
+                      : r.status === "accepted"
+                        ? `پرداخت کرایه (${formatPrice(amount)} تومان)`
+                        : `تأیید کرایه و پرداخت (${formatPrice(amount)} تومان)`}
+                  </button>
+                  {r.status === "quoted" && (
+                    <span className="text-ink-muted">
+                      با تأیید، به صفحهٔ پرداخت منتقل می‌شوید.
+                    </span>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

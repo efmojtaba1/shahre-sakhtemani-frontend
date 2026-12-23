@@ -28,7 +28,6 @@ export interface AdminShippingMethod {
   base_cost: number;
   max_weight: number | null;
   /** سرویس شرکت حمل متصل به این روش (اختیاری) */
-  carrier_service_id: number | null;
   is_active: boolean;
   routes_count: number;
   translations: { locale: string; name: string | null; description: string | null }[];
@@ -48,7 +47,6 @@ export interface AdminShippingMethodInput {
   type: string;
   base_cost?: number | null;
   max_weight?: number | null;
-  carrier_service_id?: number | null;
   is_active?: boolean;
   fa: AdminShippingMethodTranslation;
   en?: AdminShippingMethodTranslation;
@@ -59,6 +57,9 @@ export interface AdminShippingRoute {
   id: number;
   shipping_method_id: number;
   shipping_method_name: string | null;
+  /** null = نرخ پیش‌فرض پلتفرم؛ پرشده = نرخ اختصاصی همان تأمین‌کننده (فاز ۶) */
+  supplier_id: number | null;
+  supplier_name: string | null;
   from_city_id: number;
   from_city_name: string | null;
   to_city_id: number;
@@ -76,7 +77,10 @@ export interface AdminShippingRoute {
   floor_fee: number;
 }
 
-export type AdminShippingRouteInput = Omit<AdminShippingRoute, "id" | "shipping_method_name" | "from_city_name" | "to_city_name">;
+export type AdminShippingRouteInput = Omit<
+  AdminShippingRoute,
+  "id" | "shipping_method_name" | "from_city_name" | "to_city_name" | "supplier_name"
+>;
 
 const SHIPPING_ROUTES_KEY = ["admin", "shippingRoutes"] as const;
 
@@ -280,5 +284,144 @@ export function useUpdateSupplierCity() {
         timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "supplierOrigins"] }),
+  });
+}
+
+/** گزینهٔ انتخاب تأمین‌کننده در فرم نرخ اختصاصی مسیر ارسال */
+export interface AdminSupplierOption {
+  id: number;
+  shop_name: string | null;
+}
+
+export function useAdminSupplierOptions() {
+  return useQuery({
+    queryKey: ["admin", "supplierOptions"] as const,
+    queryFn: () =>
+      queryFetch<{ data: AdminSupplierOption[] }>(
+        // اندپوینت سبک مخصوص انتخابگر نرخ اختصاصی: همهٔ تأمین‌کننده‌ها (بدون صفحه‌بندی
+        // ۱۰۰تایی که فروشنده‌های بعدی را از انتخابگر حذف می‌کرد)
+        "/backend/admin/shipping-suppliers"
+      ).then((r) => r.data ?? []),
+    staleTime: 5 * 60_000,
+  });
+}
+
+/* ── درخواست‌های استعلام کرایهٔ باربری (فاز ۴) ── */
+
+export type AdminShippingRequestStatus =
+  | "pending"
+  | "quoted"
+  | "accepted"
+  | "paid"
+  | "expired"
+  | "canceled";
+
+export interface AdminShippingRequestPayLink {
+  id: number;
+  token: string;
+  amount: number;
+  status: string;
+  url: string;
+  paid_at: string | null;
+}
+
+export interface AdminShippingRequest {
+  id: number;
+  order_id: number;
+  order_number: string | null;
+  shipment_id: number;
+  supplier_id: number | null;
+  supplier_name: string | null;
+  shipping_class: string | null;
+  shipping_class_label: string | null;
+  status: AdminShippingRequestStatus;
+  status_label: string;
+  status_color: string;
+  estimated_cost: number | null;
+  quoted_cost: number | null;
+  billable_weight: number | null;
+  volume_m3: number | null;
+  shipping_company: string | null;
+  note: string | null;
+  admin_note: string | null;
+  quoted_at: string | null;
+  accepted_at: string | null;
+  paid_at: string | null;
+  expires_at: string | null;
+  is_past_due: boolean;
+  is_payable: boolean;
+  pay_link: AdminShippingRequestPayLink | null;
+  destination: string | null;
+  receiver: { name: string | null; phone: string | null; address: string | null } | null;
+  created_at: string | null;
+}
+
+export interface AdminShippingRequestListResponse {
+  data: AdminShippingRequest[];
+  meta: { current_page: number; last_page: number; per_page: number; total: number };
+  counts: Record<string, number>;
+}
+
+const SHIPPING_REQUESTS_KEY = ["admin", "shippingRequests"] as const;
+
+export function useAdminShippingRequests(params: {
+  status?: AdminShippingRequestStatus | "";
+  search?: string;
+  page?: number;
+}) {
+  const status = params.status ?? "";
+  const search = params.search?.trim() ?? "";
+  const page = params.page ?? 1;
+  return useQuery({
+    queryKey: [...SHIPPING_REQUESTS_KEY, status, search, page] as const,
+    queryFn: () => {
+      const query = new URLSearchParams({ page: String(page) });
+      if (status) query.set("status", status);
+      if (search) query.set("search", search);
+      return queryFetch<AdminShippingRequestListResponse>(
+        `/backend/admin/shipping-requests?${query.toString()}`
+      );
+    },
+    staleTime: 30_000,
+  });
+}
+
+export interface QuoteShippingRequestInput {
+  id: number;
+  quoted_cost: number;
+  shipping_company?: string | null;
+  note?: string | null;
+  admin_note?: string | null;
+}
+
+export function useQuoteShippingRequest() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: QuoteShippingRequestInput) =>
+      queryFetch<{ message: string; data: AdminShippingRequest }>(
+        `/backend/admin/shipping-requests/${id}/quote`,
+        {
+          method: "POST",
+          body: JSON.stringify(body),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: SHIPPING_REQUESTS_KEY }),
+  });
+}
+
+export function useCancelShippingRequest() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason?: string }) =>
+      queryFetch<{ message: string; data: AdminShippingRequest }>(
+        `/backend/admin/shipping-requests/${id}/cancel`,
+        {
+          method: "POST",
+          body: JSON.stringify({ reason: reason ?? "" }),
+          timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+        }
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: SHIPPING_REQUESTS_KEY }),
   });
 }

@@ -367,6 +367,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
   const router = useRouter();
   const { data: routes = [], isLoading, isError } = useAdminShippingRoutes();
   const remove = useDeleteShippingRoute();
+  const platformDefaultLabel = t("admin.shipping.platformDefault");
 
   const filtered = useMemo(() => {
     // ارقام فارسی/عربی جستجو نرمال می‌شود تا جستجوی «۱۲۰۰۰۰» قیمت لاتین را هم پیدا کند
@@ -375,6 +376,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
     return routes.filter((route) =>
       [
         route.shipping_method_name,
+        route.supplier_name ?? platformDefaultLabel,
         route.from_city_name,
         route.to_city_name,
         String(route.base_price),
@@ -382,7 +384,7 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term))
     );
-  }, [routes, search]);
+  }, [routes, search, platformDefaultLabel]);
 
   async function handleDelete(route: AdminShippingRoute) {
     if (!window.confirm(t("admin.shipping.confirmDeleteRoute"))) return;
@@ -404,6 +406,18 @@ function ShippingRoutesList({ search, backQuery }: { search: string; backQuery: 
       align: "start" as const,
       className: "whitespace-nowrap",
       render: (route: AdminShippingRoute) => route.shipping_method_name ?? "—",
+    },
+    {
+      key: "supplier",
+      header: t("admin.shipping.colSupplier"),
+      align: "center" as const,
+      className: "whitespace-nowrap",
+      render: (route: AdminShippingRoute) =>
+        route.supplier_name ?? (
+          <span className="text-zinc-400 dark:text-zinc-500">
+            {t("admin.shipping.platformDefault")}
+          </span>
+        ),
     },
     {
       key: "from",

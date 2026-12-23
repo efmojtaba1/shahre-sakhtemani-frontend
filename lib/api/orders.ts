@@ -42,6 +42,48 @@ export const checkoutApi = {
     api.post(`/user/orders/${orderId}/pay`, { gateway }).then((r) => r.data),
 };
 
+/** لینک پرداخت کرایهٔ باربری (متعلق به کیف پول تأمین‌کننده) */
+export interface ShippingRequestPayLink {
+  id: number;
+  token: string;
+  amount: number;
+  status: string;
+  url: string;
+  paid_at: string | null;
+}
+
+/** درخواست استعلام کرایهٔ باربری — خروجی ShippingRequestResource بک‌اند */
+export interface ShippingRequest {
+  id: number;
+  order_id: number;
+  order_number: string | null;
+  shipment_id: number;
+  supplier_id: number | null;
+  supplier_name: string | null;
+  shipping_class: string | null;
+  shipping_class_label: string | null;
+  status: "pending" | "quoted" | "accepted" | "paid" | "expired" | "canceled";
+  status_label: string;
+  status_color: string;
+  estimated_cost: number | null;
+  quoted_cost: number | null;
+  billable_weight: number | null;
+  volume_m3: number | null;
+  shipping_company: string | null;
+  note: string | null;
+  admin_note: string | null;
+  quoted_at: string | null;
+  accepted_at: string | null;
+  paid_at: string | null;
+  expires_at: string | null;
+  is_past_due: boolean;
+  is_payable: boolean;
+  pay_link: ShippingRequestPayLink | null;
+  destination: string | null;
+  receiver: { name: string | null; phone: string | null; address: string | null } | null;
+  created_at: string | null;
+}
+
 export const userApi = {
   orders: () => api.get("/user/orders").then((r) => r.data),
   order: (orderNumber: string | number) =>
@@ -65,6 +107,28 @@ export const userApi = {
   ) =>
     api
       .post(`/user/orders/${orderNumber}/return-requests`, payload)
+      .then((r) => r.data),
+
+  /** درخواست‌های استعلام کرایهٔ باربری مشتری (همهٔ سفارش‌ها) */
+  shippingRequests: () =>
+    api
+      .get<{ data: ShippingRequest[] }>("/user/shipping-requests")
+      .then((r) => r.data.data ?? []),
+
+  /** پذیرش کرایهٔ اعلام‌شده — سپس پرداخت از لینک پرداخت */
+  acceptShippingRequest: (id: number) =>
+    api
+      .post<{ message: string; data: ShippingRequest }>(
+        `/user/shipping-requests/${id}/accept`,
+      )
+      .then((r) => r.data),
+
+  /** درخواست مجدد استعلام برای دریافتی که مهلتش گذشته است */
+  reopenShippingRequest: (id: number) =>
+    api
+      .post<{ message: string; data: ShippingRequest }>(
+        `/user/shipping-requests/${id}/reopen`,
+      )
       .then((r) => r.data),
 
   walletTransactions: () =>
