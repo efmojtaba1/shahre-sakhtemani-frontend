@@ -26,7 +26,7 @@ import { toApiError } from "@/lib/api/client";
 import { ensureDigitsForLocale, sanitizeNumericInput } from "@/lib/i18n/format";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
 
-const FORM_GRID_CLASS = "grid gap-2 lg:grid-cols-[4fr_4fr]";
+const FORM_GRID_CLASS = "grid gap-2 lg:grid-cols-[repeat(4,3fr)]";
 const FORM_PANEL_CLASS =
   "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 p-3 sm:p-4 dark:border-white/10";
 const FORM_BODY_CLASS = "dropdown-scroll min-h-0 flex-1 overflow-y-auto pe-1";
@@ -341,7 +341,7 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               fillHeight
             />
 
-            <div className="lg:col-span-2">
+            <div>
               <MoneyInput
                 label={t("admin.shipping.freeOver")}
                 value={value.free_over_amount}
