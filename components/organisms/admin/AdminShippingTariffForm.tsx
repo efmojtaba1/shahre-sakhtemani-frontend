@@ -267,6 +267,7 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               labelAlign="start"
               compact
               showUnitAdornment={false}
+              placeholder=""
             />
             <MoneyInput
               label={t("admin.shipping.pricePerKm")}
@@ -275,6 +276,7 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               labelAlign="start"
               compact
               showUnitAdornment={false}
+              placeholder=""
             />
             <MoneyInput
               label={t("admin.shipping.pricePerKg")}
@@ -283,6 +285,7 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               labelAlign="start"
               compact
               showUnitAdornment={false}
+              placeholder=""
             />
             <MoneyInput
               label={t("admin.shipping.pricePerTon")}
@@ -291,6 +294,7 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               labelAlign="start"
               compact
               showUnitAdornment={false}
+              placeholder=""
             />
             <MoneyInput
               label={t("admin.shipping.minCharge")}
@@ -299,6 +303,7 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               labelAlign="start"
               compact
               showUnitAdornment={false}
+              placeholder=""
             />
             <MoneyInput
               label={t("admin.shipping.loadingFee")}
@@ -307,6 +312,7 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               labelAlign="start"
               compact
               showUnitAdornment={false}
+              placeholder=""
             />
             <MoneyInput
               label={t("admin.shipping.floorFee")}
@@ -315,6 +321,7 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               labelAlign="start"
               compact
               showUnitAdornment={false}
+              placeholder=""
             />
 
             <Input
@@ -349,7 +356,7 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
                 labelAlign="start"
                 compact
                 showUnitAdornment={false}
-                placeholder={t("common.moneyPlaceholderNoUnit")}
+                placeholder=""
               />
             </div>
 
