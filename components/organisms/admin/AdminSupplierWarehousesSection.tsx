@@ -103,34 +103,21 @@ export function AdminSupplierWarehousesSection({ search = "" }: { search?: strin
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 p-3 dark:border-white/10">
-      <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-        <div>
-          <p className="text-sm font-morabba-medium text-zinc-700 dark:text-white">
-            {t("admin.shipping.supplierWarehousesTitle")}
-          </p>
-          <p className="mt-0.5 text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-            {t("admin.shipping.supplierWarehousesHint")}
-          </p>
-        </div>
-      </div>
-
-      <AdminListWithScrollbarRail
-        contentKey={`suppliers-${term}-${visibleSuppliers.length}`}
-        scrollableX
-        snapOnMobile
-      >
-        <DataTable
-          columns={supplierColumns}
-          data={visibleSuppliers}
-          dir="rtl"
-          scrollable={false}
-          keepHeaderWhenEmpty
-          emptyMessage={t("common.noData")}
-          wrapperClassName="rounded-none border-0"
-          tableClassName="min-w-full"
-        />
-      </AdminListWithScrollbarRail>
-    </div>
+    <AdminListWithScrollbarRail
+      contentKey={`suppliers-${term}-${visibleSuppliers.length}`}
+      scrollableX
+      snapOnMobile
+    >
+      <DataTable
+        columns={supplierColumns}
+        data={visibleSuppliers}
+        dir="rtl"
+        scrollable={false}
+        keepHeaderWhenEmpty
+        emptyMessage={t("common.noData")}
+        wrapperClassName="rounded-none border-0"
+        tableClassName="min-w-full"
+      />
+    </AdminListWithScrollbarRail>
   );
 }
