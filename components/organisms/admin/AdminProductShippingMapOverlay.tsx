@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { appToast } from "@/lib/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { withAuthHeader } from "@/lib/query/fetcher";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -163,7 +164,6 @@ export function AdminProductShippingMapOverlay({
   const [mapConfig, setMapConfig] = useState<NeshanMapConfig | null>(null);
   const [configLoading, setConfigLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [zoneError, setZoneError] = useState<string | null>(null);
   const [routeSummary, setRouteSummary] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
@@ -357,7 +357,6 @@ export function AdminProductShippingMapOverlay({
           drawnItems.clearLayers();
           clearRouteLayer();
           if (e.layer) drawnItems.addLayer(e.layer);
-          setZoneError(null);
           const zone = e.layer ? layerToZone(e.layer) : null;
           if (zone) void drawSampleRoute(zone);
         });
@@ -399,12 +398,12 @@ export function AdminProductShippingMapOverlay({
     if (!drawnItems) return;
     const layers = drawnItems.getLayers();
     if (layers.length === 0) {
-      setZoneError(t("admin.catalog.mapZoneRequired"));
+      appToast.error(t("admin.catalog.mapZoneRequired"));
       return;
     }
     const zone = layerToZone(layers[0]);
     if (!zone) {
-      setZoneError(t("admin.catalog.mapZoneRequired"));
+      appToast.error(t("admin.catalog.mapZoneRequired"));
       return;
     }
     onConfirm(zone);
@@ -413,7 +412,6 @@ export function AdminProductShippingMapOverlay({
   function handleClear() {
     drawnItemsRef.current?.clearLayers();
     clearRouteLayer();
-    setZoneError(null);
   }
 
   function handleLocate() {
@@ -500,20 +498,10 @@ export function AdminProductShippingMapOverlay({
             </p>
           )}
           {locationAccuracy !== null && !locationError && (
-            <p
-              className={`mt-1 text-xs font-dana ${
-                locationAccuracy > 500
-                  ? "text-amber-700 dark:text-amber-300"
-                  : "text-sky-600 dark:text-sky-300"
-              }`}
-            >
-              {locationAccuracy > 500
-                ? t("admin.catalog.mapLocationLowAccuracy", {
-                    m: Math.round(locationAccuracy),
-                  })
-                : t("admin.catalog.mapLocationAccuracy", {
-                    m: Math.round(locationAccuracy),
-                  })}
+            <p className="mt-1 text-xs font-dana text-sky-600 dark:text-sky-300">
+              {t("admin.catalog.mapLocationAccuracy", {
+                m: Math.round(locationAccuracy),
+              })}
             </p>
           )}
           {serviceHint && (
@@ -584,12 +572,6 @@ export function AdminProductShippingMapOverlay({
             <CurrentLocationIcon className={locating ? "animate-pulse" : ""} />
           </button>
         </div>
-      )}
-
-      {zoneError && (
-        <p className="shrink-0 border-t border-gray-100 px-4 py-2 text-center text-sm font-dana text-red-500 dark:border-white/10">
-          {zoneError}
-        </p>
       )}
     </div>
   );
