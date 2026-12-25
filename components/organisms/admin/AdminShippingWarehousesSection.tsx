@@ -258,7 +258,7 @@ export function AdminShippingWarehousesSection({
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       {!embedded && (
         <div className="shrink-0">
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
@@ -270,133 +270,122 @@ export function AdminShippingWarehousesSection({
         </div>
       )}
 
-      {/* انبار فروشگاه شهر ساختمانی — تنها انباری که ادمین تنظیم می‌کند */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 p-3 dark:border-white/10">
-        <div className="mb-2 shrink-0">
-          <p className="text-sm font-morabba-medium text-zinc-700 dark:text-white">
-            {t("admin.shipping.platformWarehousesTitle")}
+      {/* فرم ایجاد/ویرایش انبار — بدون کادر اضافه دور لیست */}
+      {form && (
+        <form onSubmit={submit} className="shrink-0 space-y-2 rounded-2xl border border-gray-100 p-3 dark:border-white/10">
+          <p className="text-xs font-morabba-medium text-zinc-700 dark:text-white">
+            {form.id === null ? t("admin.shipping.warehouseFormCreate") : t("admin.shipping.warehouseFormEdit")}
           </p>
-          <p className="mt-0.5 text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-            {t("admin.shipping.platformWarehousesHint")}
-          </p>
-        </div>
-
-        {form && (
-          <form onSubmit={submit} className="mb-2 shrink-0 space-y-2 rounded-xl border border-gray-100 p-3 dark:border-white/10">
-            <p className="text-xs font-morabba-medium text-zinc-700 dark:text-white">
-              {form.id === null ? t("admin.shipping.warehouseFormCreate") : t("admin.shipping.warehouseFormEdit")}
-            </p>
-            <div className="grid gap-2 lg:grid-cols-2">
-              <label className="flex flex-col gap-1">
-                <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                  {t("admin.shipping.warehouseName")}
-                </span>
-                <input
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className={INPUT_CLASS}
-                />
-              </label>
-              <div className="flex flex-col gap-1">
-                <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                  {t("admin.shipping.originsCity")}
-                </span>
-                <AdminCityPicker
-                  label=""
-                  value={form.cityId}
-                  onChange={(id) => setForm({ ...form, cityId: id })}
-                />
-              </div>
-              <label className="flex flex-col gap-1 lg:col-span-2">
-                <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                  {t("admin.shipping.warehouseAddress")}
-                </span>
-                <input
-                  value={form.address}
-                  onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  className={INPUT_CLASS}
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                  {t("admin.shipping.warehouseLat")}
-                </span>
-                <input
-                  dir="ltr"
-                  inputMode="decimal"
-                  value={form.lat}
-                  onChange={(e) => setForm({ ...form, lat: e.target.value })}
-                  className={INPUT_CLASS}
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                  {t("admin.shipping.warehouseLng")}
-                </span>
-                <input
-                  dir="ltr"
-                  inputMode="decimal"
-                  value={form.lng}
-                  onChange={(e) => setForm({ ...form, lng: e.target.value })}
-                  className={INPUT_CLASS}
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                  {t("admin.shipping.warehouseRadius")}
-                </span>
-                <input
-                  dir="ltr"
-                  inputMode="numeric"
-                  value={form.radius}
-                  onChange={(e) => setForm({ ...form, radius: e.target.value })}
-                  className={INPUT_CLASS}
-                />
-              </label>
-              <label className="flex items-center gap-2 self-end pb-2 text-xs font-dana text-zinc-600 dark:text-zinc-300">
-                <input
-                  type="checkbox"
-                  checked={form.isDefault}
-                  onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
-                />
-                {t("admin.shipping.warehouseDefaultLabel")}
-              </label>
+          <div className="grid gap-2 lg:grid-cols-2">
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                {t("admin.shipping.warehouseName")}
+              </span>
+              <input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className={INPUT_CLASS}
+              />
+            </label>
+            <div className="flex flex-col gap-1">
+              <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                {t("admin.shipping.originsCity")}
+              </span>
+              <AdminCityPicker
+                label=""
+                value={form.cityId}
+                onChange={(id) => setForm({ ...form, cityId: id })}
+              />
             </div>
+            <label className="flex flex-col gap-1 lg:col-span-2">
+              <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                {t("admin.shipping.warehouseAddress")}
+              </span>
+              <input
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                className={INPUT_CLASS}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                {t("admin.shipping.warehouseLat")}
+              </span>
+              <input
+                dir="ltr"
+                inputMode="decimal"
+                value={form.lat}
+                onChange={(e) => setForm({ ...form, lat: e.target.value })}
+                className={INPUT_CLASS}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                {t("admin.shipping.warehouseLng")}
+              </span>
+              <input
+                dir="ltr"
+                inputMode="decimal"
+                value={form.lng}
+                onChange={(e) => setForm({ ...form, lng: e.target.value })}
+                className={INPUT_CLASS}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                {t("admin.shipping.warehouseRadius")}
+              </span>
+              <input
+                dir="ltr"
+                inputMode="numeric"
+                value={form.radius}
+                onChange={(e) => setForm({ ...form, radius: e.target.value })}
+                className={INPUT_CLASS}
+              />
+            </label>
+            <label className="flex items-center gap-2 self-end pb-2 text-xs font-dana text-zinc-600 dark:text-zinc-300">
+              <input
+                type="checkbox"
+                checked={form.isDefault}
+                onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
+              />
+              {t("admin.shipping.warehouseDefaultLabel")}
+            </label>
+          </div>
 
-            {formError && <p className="text-xs font-dana text-red-500">{formError}</p>}
+          {formError && <p className="text-xs font-dana text-red-500">{formError}</p>}
 
-            <div className="flex gap-2 pt-1">
-              <button
-                type="submit"
-                disabled={saveWarehouse.isPending}
-                className="rounded-xl bg-orange-300 px-4 py-2 text-xs font-dana text-zinc-800 disabled:opacity-60 dark:bg-orange-300 dark:text-zinc-900"
-              >
-                {saveWarehouse.isPending ? t("common.saving") : t("common.save")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setForm(null)}
-                className={ADMIN_SECONDARY_ACTION_CLASS}
-              >
-                {t("common.cancel")}
-              </button>
-            </div>
-          </form>
-        )}
+          <div className="flex gap-2 pt-1">
+            <button
+              type="submit"
+              disabled={saveWarehouse.isPending}
+              className="rounded-xl bg-orange-300 px-4 py-2 text-xs font-dana text-zinc-800 disabled:opacity-60 dark:bg-orange-300 dark:text-zinc-900"
+            >
+              {saveWarehouse.isPending ? t("common.saving") : t("common.save")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setForm(null)}
+              className={ADMIN_SECONDARY_ACTION_CLASS}
+            >
+              {t("common.cancel")}
+            </button>
+          </div>
+        </form>
+      )}
 
-        <AdminListWithScrollbarRail contentKey={`platform-${term}-${visiblePlatform.length}`} scrollableX>
-          <DataTable
-            columns={platformColumns}
-            data={visiblePlatform}
-            dir="rtl"
-            scrollable={false}
-            keepHeaderWhenEmpty
-            emptyMessage={t("admin.shipping.platformWarehouseEmpty")}
-            wrapperClassName="rounded-none border-0"
-            tableClassName="min-w-full"
-          />
-        </AdminListWithScrollbarRail>
-      </div>
+      <AdminListWithScrollbarRail contentKey={`platform-${term}-${visiblePlatform.length}`} scrollableX>
+        <DataTable
+          columns={platformColumns}
+          data={visiblePlatform}
+          dir="rtl"
+          scrollable={false}
+          keepHeaderWhenEmpty
+          emptyMessage={t("admin.shipping.platformWarehouseEmpty")}
+          wrapperClassName="rounded-none border-0"
+          tableClassName="min-w-full"
+        />
+      </AdminListWithScrollbarRail>
     </div>
   );
 }
