@@ -167,7 +167,6 @@ export function AdminProductShippingMapOverlay({
   const [routeSummary, setRouteSummary] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [locationAccuracy, setLocationAccuracy] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -378,7 +377,6 @@ export function AdminProductShippingMapOverlay({
       mapRef.current = null;
       drawnItemsRef.current = null;
       setLocating(false);
-      setLocationAccuracy(null);
       setReady(false);
     };
   }, [
@@ -421,7 +419,6 @@ export function AdminProductShippingMapOverlay({
     }
     setLocating(true);
     setLocationError(null);
-    setLocationAccuracy(null);
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLocating(false);
@@ -449,7 +446,9 @@ export function AdminProductShippingMapOverlay({
             fillOpacity: 1,
           }).addTo(map),
         ];
-        setLocationAccuracy(accuracy);
+        appToast.info(
+          t("admin.catalog.mapLocationAccuracy", { m: Math.round(accuracy) })
+        );
         // زوم بر اساس دقت: موقعیت تقریبی را نباید روی یک خیابان بزرگنمایی کرد
         const zoom =
           accuracy <= 100 ? 16 : accuracy <= 500 ? 14 : accuracy <= 2000 ? 12 : 10;
@@ -495,13 +494,6 @@ export function AdminProductShippingMapOverlay({
           {locationError && (
             <p className="mt-1 text-xs font-dana text-red-500">
               {locationError}
-            </p>
-          )}
-          {locationAccuracy !== null && !locationError && (
-            <p className="mt-1 text-xs font-dana text-sky-600 dark:text-sky-300">
-              {t("admin.catalog.mapLocationAccuracy", {
-                m: Math.round(locationAccuracy),
-              })}
             </p>
           )}
           {serviceHint && (
