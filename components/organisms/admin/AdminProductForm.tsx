@@ -2165,7 +2165,7 @@ export function AdminProductForm({
                     return (
                       <div
                         key={vi}
-                        className="grid grid-cols-2 items-end gap-1.5 lg:grid-cols-[1.6fr_1.1fr_repeat(3,minmax(0,1fr))_1fr]"
+                        className="grid grid-cols-2 items-end gap-1.5 lg:grid-cols-[2.7fr_repeat(5,minmax(0,1fr))]"
                       >
                         <div className="col-span-2 min-w-0 lg:col-span-1">
                           <Input
