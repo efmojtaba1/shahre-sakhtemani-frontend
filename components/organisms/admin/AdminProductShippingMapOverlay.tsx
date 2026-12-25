@@ -65,6 +65,8 @@ export interface AdminProductShippingMapOverlayProps {
   /** مرکز شروع نقشه وقتی محدوده ای برای نمایش نیست (مثلا فقط مختصات نقطه ذخیره شده) */
   initialCenter?: { lat: number; lng: number } | null;
   onConfirm: (zone: AdminProductShippingMapZone) => void;
+  /** اگر داده شود دکمه «انصراف» هم کنار پاک کردن/ثبت محدوده نمایش داده می شود */
+  onClose?: () => void;
 }
 
 function layerToZone(layer: L.Layer): AdminProductShippingMapZone | null {
@@ -149,6 +151,7 @@ export function AdminProductShippingMapOverlay({
   initialZone,
   initialCenter,
   onConfirm,
+  onClose,
 }: AdminProductShippingMapOverlayProps) {
   const { t, locale } = useLocale();
   const mapHostRef = useRef<HTMLDivElement>(null);
@@ -520,6 +523,15 @@ export function AdminProductShippingMapOverlay({
           )}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="cursor-pointer rounded-xl border border-gray-200 px-3 py-1.5 text-xs font-dana text-zinc-600 transition hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-300"
+            >
+              {t("common.cancel")}
+            </button>
+          )}
           <button
             type="button"
             onClick={handleClear}
