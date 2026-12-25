@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "react-toastify";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
@@ -12,6 +13,7 @@ import {
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
 import { ensureDigitsForLocale, formatAmountDigits } from "@/lib/i18n/format";
 import {
@@ -36,7 +38,6 @@ type Tab = "ready" | "manifests";
 /** ردیف جدول به `id` نیاز دارد؛ شناسهٔ ردیف همان شناسهٔ مرسوله است. */
 type ReadyRow = AdminReadyShipment & { id: number };
 
-const CARD = "rounded-2xl border border-gray-100 p-3 dark:border-white/10";
 const FIELD =
   "h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";
 const LABEL = "text-xs font-dana text-zinc-500 dark:text-zinc-400";
@@ -52,6 +53,25 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "ready", label: "مرسوله‌های آماده" },
   { id: "manifests", label: "سندهای تحویل" },
 ];
+
+/** فیلدهای سند تحویل که پس از انتخاب مرسوله‌ها در مودال گرفته می‌شوند. */
+type HandoverFields = {
+  carrier_name: string;
+  tracking_number: string;
+  driver_name: string;
+  driver_phone: string;
+  note: string;
+};
+
+type HandoverFieldKey = keyof HandoverFields;
+
+const EMPTY_HANDOVER_FIELDS: HandoverFields = {
+  carrier_name: "",
+  tracking_number: "",
+  driver_name: "",
+  driver_phone: "",
+  note: "",
+};
 
 export function AdminManifestHandoverPanel() {
   const [tab, setTab] = useState<Tab>("ready");
@@ -121,11 +141,8 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Record<number, boolean>>({});
-  const [carrierName, setCarrierName] = useState("");
-  const [trackingNumber, setTrackingNumber] = useState("");
-  const [driverName, setDriverName] = useState("");
-  const [driverPhone, setDriverPhone] = useState("");
-  const [note, setNote] = useState("");
+  const [fields, setFields] = useState<HandoverFields>(EMPTY_HANDOVER_FIELDS);
+  const [fieldsOpen, setFieldsOpen] = useState(false);
   const [formError, setFormError] = useState("");
   const [skipped, setSkipped] = useState<{ shipment_id: number; reason: string }[]>([]);
 
@@ -133,6 +150,8 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
     const timer = setTimeout(() => {
       setSearch(searchInput.trim());
       setPage(1);
+      // با تغییر جستجو انتخاب‌ها پاک می‌شوند تا بارِ نامرئی ثبت نشود
+      setSelected({});
     }, 350);
     return () => clearTimeout(timer);
   }, [searchInput]);
@@ -145,11 +164,6 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
   const meta = data?.meta;
   const lastPage = meta?.last_page ?? 1;
   const total = meta?.total ?? rows.length;
-
-  // با تغییر جستجو/صفحه انتخاب‌ها پاک می‌شوند تا بارِ نامرئی ثبت نشود
-  useEffect(() => {
-    setSelected({});
-  }, [search, page]);
 
   const handover = useHandoverManifest();
 
@@ -181,8 +195,36 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
     });
   }
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  /** جابه‌جایی صفحه با پاک شدن انتخاب‌ها تا بارِ نامرئی ثبت نشود. */
+  function goToPage(next: number) {
+    setSelected({});
+    setPage(Math.max(1, next));
+  }
+
+  function setField(key: HandoverFieldKey, value: string) {
+    setFields((prev) => ({ ...prev, [key]: value }));
+  }
+
+  /** دکمهٔ پایین فرم: فیلدهای لازم سند در مودال باز می‌شوند. */
+  function openFieldsForm(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setFormError("");
+    if (selectedCount === 0) {
+      setFormError("حداقل یک مرسوله را انتخاب کنید.");
+      return;
+    }
+    setSkipped([]);
+    setFieldsOpen(true);
+  }
+
+  function closeFieldsForm() {
+    // تا پایان درخواست بسته نمی‌شود تا نتیجه (سند ساخته‌شده) گم نشود
+    if (handover.isPending) return;
+    setFieldsOpen(false);
+    setFormError("");
+  }
+
+  async function confirmHandover() {
     setFormError("");
     setSkipped([]);
 
@@ -190,11 +232,11 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
       setFormError("حداقل یک مرسوله را انتخاب کنید.");
       return;
     }
-    if (!carrierName.trim()) {
+    if (!fields.carrier_name.trim()) {
       setFormError("نام شرکت حمل (باربری/پست) را وارد کنید.");
       return;
     }
-    if (driverPhone.trim() && !/^09\d{9}$/.test(driverPhone.trim())) {
+    if (fields.driver_phone.trim() && !/^09\d{9}$/.test(fields.driver_phone.trim())) {
       setFormError("شماره همراه راننده باید ۱۱ رقم و با ۰۹ شروع شود.");
       return;
     }
@@ -202,24 +244,24 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
     try {
       const result = await handover.mutateAsync({
         shipment_ids: selectedRows.map((row) => row.shipment_id),
-        carrier_name: carrierName.trim(),
-        tracking_number: trackingNumber.trim() || null,
-        driver_name: driverName.trim() || null,
-        driver_phone: driverPhone.trim() || null,
-        note: note.trim() || null,
+        carrier_name: fields.carrier_name.trim(),
+        tracking_number: fields.tracking_number.trim() || null,
+        driver_name: fields.driver_name.trim() || null,
+        driver_phone: fields.driver_phone.trim() || null,
+        note: fields.note.trim() || null,
       });
 
       toast.success(result.message);
-      setSelected({});
-      setTrackingNumber("");
-      setNote("");
+      setFields((prev) => ({ ...prev, tracking_number: "", note: "" }));
 
       if (result.skipped.length > 0) {
         setSkipped(result.skipped);
-        toast.warning(`${result.skipped.length} مرسوله تحویل نشد — دلیلش پایین فهرست آمده است.`);
+        toast.warning(`${result.skipped.length} مرسوله تحویل نشد — دلیلش در همین پنجره آمده است.`);
         return;
       }
 
+      setSelected({});
+      setFieldsOpen(false);
       onDone(result.data.id);
     } catch (err) {
       const message = toApiError(err).message;
@@ -360,8 +402,8 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
         />
       </div>
 
-      <form onSubmit={(e) => void handleSubmit(e)} className={`${CARD} shrink-0 space-y-3`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <form onSubmit={openFieldsForm} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-dana text-zinc-600 dark:text-zinc-300">
             {selectedCount > 0 ? (
               <>
@@ -389,145 +431,269 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
           )}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="flex flex-col gap-1.5">
-            <span className={LABEL}>شرکت حمل (باربری/پست) *</span>
-            <input
-              value={carrierName}
-              onChange={(e) => setCarrierName(e.target.value)}
-              placeholder="مثلاً باربری تهران"
-              className={FIELD}
+        {isLoading ? (
+          <AdminLoadingState className="flex-1" />
+        ) : isError ? (
+          <div className="space-y-3">
+            <p className="font-dana text-red-500">خطا در دریافت مرسوله‌های آماده.</p>
+            <button type="button" onClick={() => void refetch()} className={ADMIN_SECONDARY_ACTION_CLASS}>
+              تلاش دوباره
+            </button>
+          </div>
+        ) : (
+          <AdminListWithScrollbarRail
+            contentKey={`${search}-${page}-${rows.length}-${rows[0]?.shipment_id ?? 0}`}
+            scrollableX
+            snapOnMobile
+          >
+            <DataTable
+              columns={columns}
+              data={rows}
+              dir="rtl"
+              scrollable={false}
+              stickyHeader
+              keepHeaderWhenEmpty
+              onRowClick={(row) => toggle(row.shipment_id)}
+              emptyMessage={
+                search.trim()
+                  ? "مرسوله‌ای با این جستجو پیدا نشد."
+                  : "مرسوله‌ای آمادهٔ تحویل به باربری نیست."
+              }
+              fillHeightWhenEmpty
+              wrapperClassName="rounded-none border-0"
+              tableClassName="min-w-full"
             />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className={LABEL}>شماره بارنامه (مشترک بار)</span>
-            <input
-              value={trackingNumber}
-              onChange={(e) => setTrackingNumber(e.target.value)}
-              dir="ltr"
-              className={`${FIELD} num`}
-              placeholder="اختیاری"
-            />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className={LABEL}>نام راننده</span>
-            <input
-              value={driverName}
-              onChange={(e) => setDriverName(e.target.value)}
-              className={FIELD}
-              placeholder="اختیاری"
-            />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className={LABEL}>تلفن راننده</span>
-            <input
-              value={driverPhone}
-              onChange={(e) => setDriverPhone(e.target.value)}
-              dir="ltr"
-              inputMode="tel"
-              className={`${FIELD} num`}
-              placeholder="09xxxxxxxxx"
-            />
-          </label>
-        </div>
-
-        <label className="flex flex-col gap-1.5">
-          <span className={LABEL}>یادداشت سند</span>
-          <input
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            className={FIELD}
-            placeholder="اختیاری — مثلاً «بار سیمان، تخلیه با جرثقیل»"
-          />
-        </label>
-
-        {formError && <p className="text-xs font-dana text-red-500">{formError}</p>}
-
-        {skipped.length > 0 && (
-          <ul className="space-y-1 rounded-xl bg-amber-50 p-2 text-xs leading-6 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-            {skipped.map((item) => (
-              <li key={item.shipment_id}>
-                مرسوله #{ensureDigitsForLocale(String(item.shipment_id), locale)}: {item.reason}
-              </li>
-            ))}
-          </ul>
+          </AdminListWithScrollbarRail>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        {!isLoading && !isError && lastPage > 1 && (
+          <div className="flex shrink-0 items-center gap-3 text-sm font-dana">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => goToPage(page - 1)}
+              className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
+            >
+              قبلی
+            </button>
+            <span className="text-zinc-500">
+              صفحه {ensureDigitsForLocale(String(page), locale)} از{" "}
+              {ensureDigitsForLocale(String(lastPage), locale)} —{" "}
+              {ensureDigitsForLocale(String(total), locale)} مرسوله
+            </span>
+            <button
+              type="button"
+              disabled={page >= lastPage}
+              onClick={() => goToPage(page + 1)}
+              className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
+            >
+              بعدی
+            </button>
+          </div>
+        )}
+
+        {formError && !fieldsOpen && (
+          <p className="shrink-0 text-xs font-dana text-red-500">{formError}</p>
+        )}
+
+        <div className="shrink-0">
           <button
             type="submit"
-            disabled={handover.isPending || selectedCount === 0}
-            className={PRIMARY}
+            disabled={handover.isPending}
+            className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
           >
-            {handover.isPending ? "در حال ثبت…" : "ثبت تحویل و ساخت سند"}
+            {handover.isPending ? (
+              <AdminLoadingState variant="dots" className="min-h-6" />
+            ) : (
+              "ثبت تحویل و ساخت سند"
+            )}
           </button>
-          <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-            با ثبت، وضعیت همهٔ مرسوله‌های انتخابی «خارج شده از انبار» می‌شود و پیامک ارسال برای مشتری می‌رود.
-          </span>
         </div>
       </form>
 
-      {isLoading ? (
-        <AdminLoadingState className="flex-1" />
-      ) : isError ? (
-        <div className="space-y-3">
-          <p className="font-dana text-red-500">خطا در دریافت مرسوله‌های آماده.</p>
-          <button type="button" onClick={() => void refetch()} className={ADMIN_SECONDARY_ACTION_CLASS}>
-            تلاش دوباره
-          </button>
-        </div>
-      ) : (
-        <AdminListWithScrollbarRail
-          contentKey={`${search}-${page}-${rows.length}-${rows[0]?.shipment_id ?? 0}`}
-          scrollableX
-          snapOnMobile
-        >
-          <DataTable
-            columns={columns}
-            data={rows}
-            dir="rtl"
-            scrollable={false}
-            stickyHeader
-            keepHeaderWhenEmpty
-            onRowClick={(row) => toggle(row.shipment_id)}
-            emptyMessage={
-              search.trim()
-                ? "مرسوله‌ای با این جستجو پیدا نشد."
-                : "مرسوله‌ای آمادهٔ تحویل به باربری نیست."
-            }
-            fillHeightWhenEmpty
-            wrapperClassName="rounded-none border-0"
-            tableClassName="min-w-full"
-          />
-        </AdminListWithScrollbarRail>
-      )}
-
-      {!isLoading && !isError && lastPage > 1 && (
-        <div className="flex shrink-0 items-center gap-3 text-sm font-dana">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
-          >
-            قبلی
-          </button>
-          <span className="text-zinc-500">
-            صفحه {ensureDigitsForLocale(String(page), locale)} از{" "}
-            {ensureDigitsForLocale(String(lastPage), locale)} —{" "}
-            {ensureDigitsForLocale(String(total), locale)} مرسوله
-          </span>
-          <button
-            type="button"
-            disabled={page >= lastPage}
-            onClick={() => setPage((p) => p + 1)}
-            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
-          >
-            بعدی
-          </button>
-        </div>
+      {fieldsOpen && (
+        <HandoverFieldsModal
+          selectedCount={selectedCount}
+          selectedWeight={selectedWeight}
+          fields={fields}
+          onField={setField}
+          pending={handover.isPending}
+          error={formError}
+          skipped={skipped}
+          onBack={closeFieldsForm}
+          onSubmit={() => void confirmHandover()}
+        />
       )}
     </>
+  );
+}
+
+/* ─────────────────── مودال فیلدهای سند تحویل ─────────────────── */
+
+function HandoverFieldsModal({
+  selectedCount,
+  selectedWeight,
+  fields,
+  onField,
+  pending,
+  error,
+  skipped,
+  onBack,
+  onSubmit,
+}: {
+  selectedCount: number;
+  selectedWeight: number;
+  fields: HandoverFields;
+  onField: (key: HandoverFieldKey, value: string) => void;
+  pending: boolean;
+  error: string;
+  skipped: { shipment_id: number; reason: string }[];
+  onBack: () => void;
+  onSubmit: () => void;
+}) {
+  const { locale } = useLocale();
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onBack();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onBack]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="manifest-fields-title"
+    >
+      <button
+        type="button"
+        className="absolute inset-0 bg-black/55 backdrop-blur-[1px]"
+        aria-label="بستن"
+        onClick={onBack}
+      />
+      <div
+        dir="rtl"
+        className="relative z-10 flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl dark:border-white/10 dark:bg-zinc-800"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 dark:border-white/10">
+          <div className="min-w-0">
+            <h3
+              id="manifest-fields-title"
+              className="truncate font-dana-demibold text-sm text-zinc-700 dark:text-white"
+            >
+              ثبت تحویل و ساخت سند
+            </h3>
+            <p className="truncate text-xs font-dana text-gray-400">
+              {ensureDigitsForLocale(String(selectedCount), locale)} مرسوله انتخاب شده — جمع وزن{" "}
+              {ensureDigitsForLocale(String(Math.round(selectedWeight * 100) / 100), locale)} کیلوگرم
+            </p>
+          </div>
+          <button type="button" onClick={onBack} className={ADMIN_SECONDARY_ACTION_CLASS}>
+            <AdminBackIcon />
+            <span>بازگشت</span>
+          </button>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit();
+          }}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="dropdown-scroll flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL}>شرکت حمل (باربری/پست) *</span>
+                <input
+                  value={fields.carrier_name}
+                  onChange={(e) => onField("carrier_name", e.target.value)}
+                  placeholder="مثلاً باربری تهران"
+                  className={FIELD}
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL}>شماره بارنامه (مشترک بار)</span>
+                <input
+                  value={fields.tracking_number}
+                  onChange={(e) => onField("tracking_number", e.target.value)}
+                  dir="ltr"
+                  className={`${FIELD} num`}
+                  placeholder="اختیاری"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL}>نام راننده</span>
+                <input
+                  value={fields.driver_name}
+                  onChange={(e) => onField("driver_name", e.target.value)}
+                  className={FIELD}
+                  placeholder="اختیاری"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className={LABEL}>تلفن راننده</span>
+                <input
+                  value={fields.driver_phone}
+                  onChange={(e) => onField("driver_phone", e.target.value)}
+                  dir="ltr"
+                  inputMode="tel"
+                  className={`${FIELD} num`}
+                  placeholder="09xxxxxxxxx"
+                />
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-1.5">
+              <span className={LABEL}>یادداشت سند</span>
+              <input
+                value={fields.note}
+                onChange={(e) => onField("note", e.target.value)}
+                className={FIELD}
+                placeholder="اختیاری — مثلاً «بار سیمان، تخلیه با جرثقیل»"
+              />
+            </label>
+
+            {error && <p className="text-xs font-dana text-red-500">{error}</p>}
+
+            {skipped.length > 0 && (
+              <ul className="space-y-1 rounded-xl bg-amber-50 p-2 text-xs leading-6 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+                {skipped.map((item) => (
+                  <li key={item.shipment_id}>
+                    مرسوله #{ensureDigitsForLocale(String(item.shipment_id), locale)}: {item.reason}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="shrink-0 space-y-2 border-t border-gray-100 px-4 py-3 dark:border-white/10">
+            <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
+              با ثبت، وضعیت همهٔ مرسوله‌های انتخابی «خارج شده از انبار» می‌شود و پیامک ارسال برای مشتری می‌رود.
+            </p>
+            <button
+              type="submit"
+              disabled={pending}
+              className={ADMIN_USER_CREATE_ACTION_BUTTON_CLASS}
+            >
+              {pending ? (
+                <AdminLoadingState variant="dots" className="min-h-6" />
+              ) : (
+                "ثبت تحویل و ساخت سند"
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }
 
