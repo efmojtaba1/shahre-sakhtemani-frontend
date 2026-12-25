@@ -12,6 +12,7 @@ import { useImageUpload } from "@/lib/upload/prepare-image";
 import { Field, PrimaryButton } from "@/components/auth/AuthKit";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { isValidIranMobile, normalizeIranMobile } from "@/lib/auth/validation";
+import { LocationMapPicker } from "@/components/molecules/LocationMapPicker";
 
 /**
  * درخواست همکاری فروشندگان — ریدیزاین یکپارچه با هدر سایت.
@@ -40,6 +41,8 @@ export default function SupplierRegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [nationalId, setNationalId] = useState("");
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
   const docUpload = useImageUpload();
   const docFile = docUpload.file;
 
@@ -59,8 +62,8 @@ export default function SupplierRegisterPage() {
   });
 
   const submit = async () => {
-    if (!shopName.trim() || !isValidIranMobile(phone) || !/^\d{10}$/.test(nationalId) || address.trim().length < 15 || !docFile || !location.cityId) {
-      setError("نام فروشگاه، استان/شهر، موبایل، کد ملی ۱۰ رقمی، آدرس (حداقل ۱۵ حرف) و مدارک الزامی است");
+    if (!shopName.trim() || !isValidIranMobile(phone) || !/^\d{10}$/.test(nationalId) || address.trim().length < 15 || !docFile || !location.cityId || !coords) {
+      setError("نام فروشگاه، استان/شهر، موقعیت روی نقشه، موبایل، کد ملی ۱۰ رقمی، آدرس (حداقل ۱۵ حرف) و مدارک الزامی است");
       return;
     }
     try {
@@ -69,6 +72,8 @@ export default function SupplierRegisterPage() {
       fd.append("business_phone", normalizeIranMobile(phone));
       fd.append("address", address);
       fd.append("city_id", String(location.cityId));
+      fd.append("latitude", String(coords.lat));
+      fd.append("longitude", String(coords.lng));
       fd.append("fa[shop_name]", shopName);
       if (docFile) fd.append("document_file", docFile);
       await api.post("/user/supplier-request", fd, {
@@ -202,6 +207,27 @@ export default function SupplierRegisterPage() {
                     cityAllowCustom={false}
                     requiredStars
                   />
+                  <div className="rounded-2xl bg-field p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0 text-xs text-ink-secondary">
+                        <p className="font-bold text-ink">
+                          موقعیت دقیق فروشگاه/انبار روی نقشه <span className="text-danger">*</span>
+                        </p>
+                        <p className="mt-1 num" dir="ltr">
+                          {coords
+                            ? `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`
+                            : "هنوز انتخاب نشده"}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setMapOpen(true)}
+                        className="rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white"
+                      >
+                        {coords ? "تغییر موقعیت" : "انتخاب روی نقشه"}
+                      </button>
+                    </div>
+                  </div>
                   {error && <p className="text-sm text-danger">{error}</p>}
                   <PrimaryButton onClick={() => setStep(2)} className="h-12 w-full">
                     مرحله بعد
@@ -242,6 +268,21 @@ export default function SupplierRegisterPage() {
           )}
         </div>
       </section>
+
+      {mapOpen && (
+        <LocationMapPicker
+          initial={coords}
+          onConfirm={(loc) => {
+            setCoords(loc);
+            setMapOpen(false);
+          }}
+          onClose={() => setMapOpen(false)}
+          labels={{
+            title: "موقعیت فروشگاه/انبار روی نقشه",
+            hint: "نقطهٔ دقیق انبار را انتخاب کنید",
+          }}
+        />
+      )}
     </main>
   );
 }

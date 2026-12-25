@@ -528,6 +528,7 @@
       "warehouseRadius": "Courier radius (km)",
       "warehouseLat": "Latitude (optional)",
       "warehouseLng": "Longitude (optional)",
+      "pickOnMap": "Pick on map",
       "warehouseDefaultLabel": "Default store warehouse",
       "warehouseNoCity": "No city",
       "warehouseNone": "No warehouse",

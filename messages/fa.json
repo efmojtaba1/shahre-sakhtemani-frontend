@@ -527,6 +527,7 @@
       "warehouseRadius": "شعاع پیک (کیلومتر)",
       "warehouseLat": "عرض جغرافیایی (اختیاری)",
       "warehouseLng": "طول جغرافیایی (اختیاری)",
+      "pickOnMap": "انتخاب روی نقشه",
       "warehouseDefaultLabel": "انبار پیش‌فرض فروشگاه",
       "warehouseNoCity": "شهر ثبت نشده",
       "warehouseNone": "انباری ثبت نشده",

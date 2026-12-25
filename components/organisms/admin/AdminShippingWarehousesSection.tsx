@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "react-toastify";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminCityPicker } from "@/components/molecules/admin/AdminCityPicker";
+import { AdminStoreLocationMapOverlay } from "./AdminStoreLocationMapOverlay";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -71,15 +72,24 @@ export function AdminShippingWarehousesSection({
 
   const [form, setForm] = useState<PlatformForm | null>(null);
   const [formError, setFormError] = useState("");
+  const [mapOpen, setMapOpen] = useState(false);
   // توکن دکمهٔ هدر: تغییرش (همان رندر، بدون افکت) فرم ایجاد را باز می‌کند
   const [handledAddToken, setHandledAddToken] = useState(addToken);
   if (addToken !== handledAddToken) {
     setHandledAddToken(addToken);
     setFormError("");
+    setMapOpen(false);
     setForm(EMPTY_FORM);
   }
 
   const platform = data?.platform ?? [];
+
+  // مرکز اولیهٔ نقشه: مختصات فعلی فرم (اگر معتبر باشد)
+  const mapInitial =
+    form && form.lat.trim() !== "" && form.lng.trim() !== "" &&
+    !Number.isNaN(Number(form.lat)) && !Number.isNaN(Number(form.lng))
+      ? { lat: Number(form.lat), lng: Number(form.lng) }
+      : null;
 
   const term = search.trim().toLowerCase();
   const visiblePlatform = term
@@ -92,6 +102,7 @@ export function AdminShippingWarehousesSection({
 
   function openEdit(warehouse: AdminWarehouseRow | null) {
     setFormError("");
+    setMapOpen(false);
     if (!warehouse) {
       setForm(EMPTY_FORM);
       return;
@@ -343,6 +354,15 @@ export function AdminShippingWarehousesSection({
                 className={INPUT_CLASS}
               />
             </label>
+            <div className="flex items-end pb-2">
+              <button
+                type="button"
+                onClick={() => setMapOpen(true)}
+                className={ADMIN_SECONDARY_ACTION_CLASS}
+              >
+                {t("admin.shipping.pickOnMap")}
+              </button>
+            </div>
             <label className="flex items-center gap-2 self-end pb-2 text-xs font-dana text-zinc-600 dark:text-zinc-300">
               <input
                 type="checkbox"
@@ -372,6 +392,17 @@ export function AdminShippingWarehousesSection({
             </button>
           </div>
         </form>
+      )}
+
+      {form && mapOpen && (
+        <AdminStoreLocationMapOverlay
+          initialLocation={mapInitial}
+          onConfirm={(loc) => {
+            setForm({ ...form, lat: String(loc.lat), lng: String(loc.lng) });
+            setMapOpen(false);
+          }}
+          onClose={() => setMapOpen(false)}
+        />
       )}
 
       <AdminListWithScrollbarRail contentKey={`platform-${term}-${visiblePlatform.length}`} scrollableX>

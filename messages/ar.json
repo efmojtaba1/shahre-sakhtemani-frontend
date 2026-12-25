@@ -528,6 +528,7 @@
       "warehouseRadius": "نطاق التوصيل (كم)",
       "warehouseLat": "خط العرض (اختياري)",
       "warehouseLng": "خط الطول (اختياري)",
+      "pickOnMap": "اختيار على الخريطة",
       "warehouseDefaultLabel": "المستودع الافتراضي للمتجر",
       "warehouseNoCity": "المدينة غير مسجلة",
       "warehouseNone": "لا مستودع",

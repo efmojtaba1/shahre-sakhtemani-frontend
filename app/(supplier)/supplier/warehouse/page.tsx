@@ -6,6 +6,7 @@ import Link from "next/link";
 import { PanelShell, PanelCard } from "@/components/panel/PanelKit";
 import { supplierApi, type SupplierWarehouse } from "@/lib/api/supplier";
 import { normalizeAmountDigits } from "@/lib/i18n/format";
+import { LocationMapPicker } from "@/components/molecules/LocationMapPicker";
 
 /**
  * «انبارهای من» — هر فروشنده اینجا انبارهایش را تعریف می‌کند.
@@ -78,6 +79,7 @@ export default function SupplierWarehousePage() {
   const [form, setForm] = useState<FormState | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
 
   const { data: cities = [] } = useQuery({
     queryKey: ["locations", "cities", form?.provinceId],
@@ -87,6 +89,13 @@ export default function SupplierWarehousePage() {
   });
 
   const cityOptions = useMemo(() => cities.map((c) => ({ id: c.id, name: c.name })), [cities]);
+
+  // مرکز اولیهٔ نقشه: مختصات فعلی فرم (اگر معتبر باشد)
+  const mapCoords =
+    form && form.lat.trim() !== "" && form.lng.trim() !== "" &&
+    !Number.isNaN(Number(form.lat)) && !Number.isNaN(Number(form.lng))
+      ? { lat: Number(form.lat), lng: Number(form.lng) }
+      : null;
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["supplier", "warehouses"] });
@@ -165,6 +174,7 @@ export default function SupplierWarehousePage() {
   const openEdit = (w: SupplierWarehouse) => {
     setErr(null);
     setOk(null);
+    setMapOpen(false);
     setForm({
       id: w.id,
       name: w.name,
@@ -206,6 +216,7 @@ export default function SupplierWarehousePage() {
                 onClick={() => {
                   setErr(null);
                   setOk(null);
+                  setMapOpen(false);
                   setForm({ ...EMPTY_FORM, isDefault: warehouses.length === 0 });
                 }}
                 className="rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white"
@@ -365,6 +376,14 @@ export default function SupplierWarehousePage() {
               </div>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setMapOpen(true)}
+              className="mt-3 rounded-xl bg-field px-4 py-2 text-xs font-bold text-ink-secondary dark:bg-zinc-800/95"
+            >
+              📍 انتخاب موقعیت دقیق روی نقشه
+            </button>
+
             <label className="mt-3 flex items-center gap-2 text-xs text-ink-secondary">
               <input
                 type="checkbox"
@@ -402,6 +421,21 @@ export default function SupplierWarehousePage() {
           </ul>
         </PanelCard>
       </div>
+
+      {form && mapOpen && (
+        <LocationMapPicker
+          initial={mapCoords}
+          onConfirm={(loc) => {
+            setForm({ ...form, lat: String(loc.lat), lng: String(loc.lng) });
+            setMapOpen(false);
+          }}
+          onClose={() => setMapOpen(false)}
+          labels={{
+            title: "موقعیت انبار روی نقشه",
+            hint: "نقطهٔ دقیق انبار را انتخاب کنید",
+          }}
+        />
+      )}
     </PanelShell>
   );
 }

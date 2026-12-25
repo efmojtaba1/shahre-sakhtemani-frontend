@@ -126,7 +126,8 @@ export interface SupplierWarehouse {
 
 export interface SupplierWarehousePayload {
   name: string;
-  city_id: number | null;
+  /** شهر انبار اجباری است — مبدأ محاسبهٔ کرایه */
+  city_id: number;
   address?: string | null;
   latitude?: number | null;
   longitude?: number | null;
