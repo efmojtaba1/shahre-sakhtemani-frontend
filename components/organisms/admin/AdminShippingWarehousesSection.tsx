@@ -5,14 +5,12 @@ import { toast } from "react-toastify";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminCityPicker } from "@/components/molecules/admin/AdminCityPicker";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
-import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   useAdminShippingWarehouses,
   useDeleteAdminWarehouse,
   useSaveAdminWarehouse,
-  type AdminSupplierWarehouseOverview,
   type AdminWarehouseRow,
 } from "@/hooks/queries/use-admin-shipping";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
@@ -20,12 +18,16 @@ import { toApiError } from "@/lib/api/client";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 
 /**
- * «انبارهای ارسال» در پنل ادمین.
+ * «انبارهای ارسال» پلتفرم در پنل ادمین.
  *
  * تصمیم محصول: شهر انبار فروشندگان را خودِ فروشنده در پنل خودش ثبت می‌کند و
  * ادمین دخالتی ندارد؛ ادمین فقط انبارِ «فروشگاه شهر ساختمانی» (انبار پلتفرم،
  * supplier_id = null) را با شهر، مختصات و شعاع پیک تنظیم می‌کند. انبارهای
- * فروشندگان اینجا فقط‌خواندنی‌اند تا ادمین ببیند چه کسی هنوز شهر انبار ثبت نکرده.
+ * فروشندگان در تب جداگانه (`AdminSupplierWarehousesSection`) فقط‌خواندنی‌اند.
+ *
+ * دکمهٔ «افزودن انبار» در هدر صفحه (`AdminShippingRoutesPanel`) کنار عنوان است،
+ * مثل «تعرفهٔ جدید» در تب تعرفه‌های مسافتی؛ با هر کلیک یک `addToken` جدید
+ * می‌آید و فرم ایجاد همین‌جا باز می‌شود.
  */
 
 type PlatformForm = {
@@ -56,9 +58,11 @@ const INPUT_CLASS =
 export function AdminShippingWarehousesSection({
   embedded = false,
   search = "",
+  addToken = 0,
 }: {
   embedded?: boolean;
   search?: string;
+  addToken?: number;
 } = {}) {
   const { t, locale } = useLocale();
   const { data, isLoading, isError, refetch } = useAdminShippingWarehouses();
@@ -67,18 +71,24 @@ export function AdminShippingWarehousesSection({
 
   const [form, setForm] = useState<PlatformForm | null>(null);
   const [formError, setFormError] = useState("");
+  // توکن دکمهٔ هدر: تغییرش (همان رندر، بدون افکت) فرم ایجاد را باز می‌کند
+  const [handledAddToken, setHandledAddToken] = useState(addToken);
+  if (addToken !== handledAddToken) {
+    setHandledAddToken(addToken);
+    setFormError("");
+    setForm(EMPTY_FORM);
+  }
 
   const platform = data?.platform ?? [];
-  const suppliers = data?.suppliers ?? [];
 
   const term = search.trim().toLowerCase();
-  const visibleSuppliers = term
-    ? suppliers.filter((supplier) =>
-        [supplier.name, supplier.city_name ?? "", ...supplier.warehouses.map((w) => `${w.name} ${w.city_name ?? ""}`)]
+  const visiblePlatform = term
+    ? platform.filter((warehouse) =>
+        [warehouse.name, warehouse.city_name ?? "", warehouse.address ?? ""]
           .filter(Boolean)
           .some((value) => String(value).toLowerCase().includes(term))
       )
-    : suppliers;
+    : platform;
 
   function openEdit(warehouse: AdminWarehouseRow | null) {
     setFormError("");
@@ -247,60 +257,6 @@ export function AdminShippingWarehousesSection({
     },
   ];
 
-  const supplierColumns = [
-    {
-      key: "supplier",
-      header: t("admin.shipping.originsSupplier"),
-      align: "start" as const,
-      className: "max-w-[12rem] truncate",
-      render: (supplier: AdminSupplierWarehouseOverview) => (
-        <span className="block truncate font-dana-medium text-zinc-700 dark:text-white">
-          {supplier.name}
-          {supplier.is_platform_store && (
-            <span className="ms-1 text-[11px] text-zinc-400">{t("admin.shipping.platformStoreBadge")}</span>
-          )}
-        </span>
-      ),
-    },
-    {
-      key: "warehouses",
-      header: t("admin.shipping.warehouseColumn"),
-      align: "center" as const,
-      render: (supplier: AdminSupplierWarehouseOverview) =>
-        supplier.warehouses.length === 0 ? (
-          <span className="text-zinc-400 dark:text-zinc-500">{t("admin.shipping.warehouseNone")}</span>
-        ) : (
-          <div className="flex flex-col items-center gap-1">
-            {supplier.warehouses.map((warehouse) => (
-              <span key={warehouse.id} className="text-xs text-zinc-600 dark:text-zinc-300">
-                {warehouse.name} —{" "}
-                {warehouse.city_name ?? (
-                  <span className="text-zinc-400">{t("admin.shipping.warehouseNoCity")}</span>
-                )}
-                {warehouse.is_default && (
-                  <span className="ms-1 text-[10px] text-orange-500 dark:text-orange-200">
-                    ({t("admin.shipping.platformDefaultBadge")})
-                  </span>
-                )}
-              </span>
-            ))}
-          </div>
-        ),
-    },
-    {
-      key: "status",
-      header: t("admin.shipping.columnStatus"),
-      align: "center" as const,
-      className: "whitespace-nowrap",
-      render: (supplier: AdminSupplierWarehouseOverview) =>
-        supplier.ready ? (
-          <StatusBadge status="approved" label={t("admin.shipping.warehouseReady")} />
-        ) : (
-          <StatusBadge status="pending" label={t("admin.shipping.warehouseNotReady")} />
-        ),
-    },
-  ];
-
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       {!embedded && (
@@ -315,40 +271,18 @@ export function AdminShippingWarehousesSection({
       )}
 
       {/* انبار فروشگاه شهر ساختمانی — تنها انباری که ادمین تنظیم می‌کند */}
-      <div className="shrink-0 rounded-2xl border border-gray-100 p-3 dark:border-white/10">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-sm font-morabba-medium text-zinc-700 dark:text-white">
-              {t("admin.shipping.platformWarehousesTitle")}
-            </p>
-            <p className="mt-0.5 text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-              {t("admin.shipping.platformWarehousesHint")}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => openEdit(null)}
-            className={ADMIN_SECONDARY_ACTION_CLASS}
-          >
-            {t("admin.shipping.warehouseAdd")}
-          </button>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 p-3 dark:border-white/10">
+        <div className="mb-2 shrink-0">
+          <p className="text-sm font-morabba-medium text-zinc-700 dark:text-white">
+            {t("admin.shipping.platformWarehousesTitle")}
+          </p>
+          <p className="mt-0.5 text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+            {t("admin.shipping.platformWarehousesHint")}
+          </p>
         </div>
 
-        <AdminListWithScrollbarRail contentKey={`platform-${platform.length}`} scrollableX>
-          <DataTable
-            columns={platformColumns}
-            data={platform}
-            dir="rtl"
-            scrollable={false}
-            keepHeaderWhenEmpty
-            emptyMessage={t("admin.shipping.platformWarehouseEmpty")}
-            wrapperClassName="rounded-none border-0"
-            tableClassName="min-w-full"
-          />
-        </AdminListWithScrollbarRail>
-
         {form && (
-          <form onSubmit={submit} className="mt-3 space-y-2 rounded-xl border border-gray-100 p-3 dark:border-white/10">
+          <form onSubmit={submit} className="mb-2 shrink-0 space-y-2 rounded-xl border border-gray-100 p-3 dark:border-white/10">
             <p className="text-xs font-morabba-medium text-zinc-700 dark:text-white">
               {form.id === null ? t("admin.shipping.warehouseFormCreate") : t("admin.shipping.warehouseFormEdit")}
             </p>
@@ -449,33 +383,15 @@ export function AdminShippingWarehousesSection({
             </div>
           </form>
         )}
-      </div>
 
-      {/* انبارهای فروشندگان — فقط‌خواندنی */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 p-3 dark:border-white/10">
-        <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-          <div>
-            <p className="text-sm font-morabba-medium text-zinc-700 dark:text-white">
-              {t("admin.shipping.supplierWarehousesTitle")}
-            </p>
-            <p className="mt-0.5 text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-              {t("admin.shipping.supplierWarehousesHint")}
-            </p>
-          </div>
-        </div>
-
-        <AdminListWithScrollbarRail
-          contentKey={`suppliers-${term}-${visibleSuppliers.length}`}
-          scrollableX
-          snapOnMobile
-        >
+        <AdminListWithScrollbarRail contentKey={`platform-${term}-${visiblePlatform.length}`} scrollableX>
           <DataTable
-            columns={supplierColumns}
-            data={visibleSuppliers}
+            columns={platformColumns}
+            data={visiblePlatform}
             dir="rtl"
             scrollable={false}
             keepHeaderWhenEmpty
-            emptyMessage={t("common.noData")}
+            emptyMessage={t("admin.shipping.platformWarehouseEmpty")}
             wrapperClassName="rounded-none border-0"
             tableClassName="min-w-full"
           />

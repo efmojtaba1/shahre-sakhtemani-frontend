@@ -13,6 +13,7 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { AdminCatalogTableActions } from "@/components/molecules/admin/AdminCatalogTableActions";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { AdminShippingWarehousesSection } from "@/components/organisms/admin/AdminShippingWarehousesSection";
+import { AdminSupplierWarehousesSection } from "@/components/organisms/admin/AdminSupplierWarehousesSection";
 import {
   shippingMethodName,
   useAdminShippingMethods,
@@ -32,19 +33,20 @@ import {
   normalizeAmountDigits,
 } from "@/lib/i18n/format";
 
-/** تب‌های صفحهٔ ارسال: کاتالوگ روش‌ها + مسیرهای بین شهرها + شهر انبار تامین‌کنندگان */
-type ShippingTab = "methods" | "tariffs" | "origins";
+/** تب‌های صفحهٔ ارسال: روش‌ها + تعرفه‌ها + انبارهای پلتفرم + انبارهای فروشندگان */
+type ShippingTab = "methods" | "tariffs" | "origins" | "suppliers";
 
 /** استایل تب‌ها هم‌رنگ تب‌های فرم محصول است */
 const TAB_CLASS = "min-w-0 flex-[1_1_auto] cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-xl px-2 py-1.5 text-center text-xs font-dana-medium transition-all lg:text-sm";
 const TAB_ACTIVE_CLASS = "bg-orange-300 text-zinc-800 dark:text-zinc-900";
 const TAB_IDLE_CLASS = "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
 
-/** تب‌های صفحه — ترتیب نمایش روش‌ها، مسیرها، شهر انبار تامین‌کنندگان */
+/** تب‌های صفحه — ترتیب نمایش روش‌ها، تعرفه‌ها، انبارهای پلتفرم، انبارهای فروشندگان */
 const SHIPPING_TABS: { id: ShippingTab; labelKey: string }[] = [
   { id: "methods", labelKey: "admin.shipping.tabMethods" },
   { id: "tariffs", labelKey: "admin.shipping.tabRoutes" },
   { id: "origins", labelKey: "admin.shipping.tabOrigins" },
+  { id: "suppliers", labelKey: "admin.shipping.tabSupplierWarehouses" },
 ];
 
 /** جداکنندهٔ عمودی بین تب‌ها — همان کلاس تب‌های فرم ایجاد محصول */
@@ -57,7 +59,7 @@ const ACTION_LINK_CLASS = `${ADMIN_SECONDARY_ACTION_CLASS} max-lg:gap-1 max-lg:p
 
 /**
  * صفحهٔ «روش‌ها و مسیرهای ارسال» — فهرست + تب، هم‌چیدمان با فرم ثبت محصول:
- * نوار جستجو در بالا، سه تب با جداکنندهٔ عمودی (مثل تب‌های فرم ایجاد محصول)
+ * نوار جستجو در بالا، چهار تب با جداکنندهٔ عمودی (مثل تب‌های فرم ایجاد محصول)
  * و دکمهٔ «افزودن» مخصوص تب فعال.
  *
  * فرم‌های ایجاد/ویرایش صفحهٔ جدا دارند (`methods/new`، `routes/{id}/edit`) تا
@@ -69,9 +71,17 @@ export function AdminShippingRoutesPanel() {
   const searchParams = useSearchParams();
   const paramTab = searchParams.get("tab");
   const [tab, setTab] = useState<ShippingTab>(
-    paramTab === "tariffs" ? "tariffs" : paramTab === "origins" ? "origins" : "methods"
+    paramTab === "tariffs"
+      ? "tariffs"
+      : paramTab === "origins"
+        ? "origins"
+        : paramTab === "suppliers"
+          ? "suppliers"
+          : "methods"
   );
   const [search, setSearch] = useState("");
+  // با هر کلیک روی «افزودن انبار» هدر، فرم ایجاد انبار در تب انبارها باز می‌شود
+  const [warehouseAddToken, setWarehouseAddToken] = useState(0);
   const returnTo = searchParams.get("returnTo");
 
   // تب را در آدرس نگه می‌داریم تا رفرش/بازگشت از فرم همان تب را باز کند
@@ -111,6 +121,16 @@ export function AdminShippingRoutesPanel() {
               <span>{t("admin.shipping.newRoute")}</span>
             </Link>
           )}
+          {tab === "origins" && (
+            <button
+              type="button"
+              onClick={() => setWarehouseAddToken((token) => token + 1)}
+              className={ACTION_LINK_CLASS}
+            >
+              <Icon name="plus" className="h-4 w-4 shrink-0" />
+              <span>{t("admin.shipping.warehouseAdd")}</span>
+            </button>
+          )}
           {returnTo && (
             <button
               type="button"
@@ -123,7 +143,7 @@ export function AdminShippingRoutesPanel() {
         </div>
       </div>
 
-      {/* یک نوار سرچ برای هر سه تب — در تب شهر انبار نام تامین‌کننده جستجو می‌شود */}
+      {/* یک نوار سرچ برای همهٔ تب‌ها — هر تب فهرست خودش را فیلتر می‌کند */}
       <div className="shrink-0">
         <AdminPanelSearchBar
           value={search}
@@ -133,7 +153,9 @@ export function AdminShippingRoutesPanel() {
               ? t("admin.shipping.searchMethodsPlaceholder")
               : tab === "tariffs"
                 ? t("admin.shipping.searchRoutesPlaceholder")
-                : t("admin.shipping.searchOriginsPlaceholder")
+                : tab === "origins"
+                  ? t("admin.shipping.searchWarehousesPlaceholder")
+                  : t("admin.shipping.searchOriginsPlaceholder")
           }
         />
       </div>
@@ -160,8 +182,13 @@ export function AdminShippingRoutesPanel() {
         {tab === "methods" && <ShippingMethodsList search={search} backQuery={backQuery} />}
         {tab === "tariffs" && <ShippingTariffsList search={search} backQuery={backQuery} />}
         {tab === "origins" && (
-          <AdminShippingWarehousesSection embedded search={search} />
+          <AdminShippingWarehousesSection
+            embedded
+            search={search}
+            addToken={warehouseAddToken}
+          />
         )}
+        {tab === "suppliers" && <AdminSupplierWarehousesSection search={search} />}
       </div>
     </div>
   );
