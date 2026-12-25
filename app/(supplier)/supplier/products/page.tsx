@@ -15,7 +15,7 @@ export default function SupplierProductsPage() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
     name: "", price: "", category_id: "", brand_id: "", description: "",
-    suggested_price: "", stock: "", warehouse_code: "",
+    stock: "", weight: "", length_cm: "", width_cm: "", height_cm: "",
     shipping_class: "", shipping_method_ids: [] as number[], warehouse_id: "",
   });
   const imageUpload = useImageUpload();
@@ -42,10 +42,14 @@ export default function SupplierProductsPage() {
       if (form.category_id) fd.append("category_id", form.category_id);
       if (form.brand_id) fd.append("brand_id", form.brand_id);
       fd.append("fa[description]", form.description);
-      // doc line 332: قیمت پیشنهادی فروش / موجودی / کد انبارداری / عکس
-      if (form.suggested_price) fd.append("suggested_price", form.suggested_price.replace(/,/g, ""));
+      // موجودی و وزن/ابعاد بسته: مبنای کرایهٔ کیلویی و وزن حجمی در موتور ارسال.
+      // «قیمت پیشنهادی» و «کد انبارداری» قبلاً این‌جا بودند ولی هیچ ستون یا
+      // مسیری در بک‌اند آن‌ها را ذخیره نمی‌کرد؛ حذف شدند تا فرم وعدهٔ الکی ندهد.
       if (form.stock) fd.append("stock", form.stock);
-      if (form.warehouse_code) fd.append("warehouse_code", form.warehouse_code);
+      if (form.weight) fd.append("weight", form.weight);
+      if (form.length_cm) fd.append("length_cm", form.length_cm);
+      if (form.width_cm) fd.append("width_cm", form.width_cm);
+      if (form.height_cm) fd.append("height_cm", form.height_cm);
       // کلاس ارسال و روش‌های مجاز — پیش‌تر فرم فروشنده هیچ‌کدام را نمی‌فرستاد و
       // همهٔ محصولات «بدون کلاس/بدون محدودیت» ثبت می‌شدند (موتور ارسال
       // نمی‌توانست سنگین را از سبک جدا کند). آرایه به‌صورت shipping_method_ids[] می‌رود.
@@ -64,7 +68,7 @@ export default function SupplierProductsPage() {
       setShowForm(false);
       setForm({
         name: "", price: "", category_id: "", brand_id: "", description: "",
-        suggested_price: "", stock: "", warehouse_code: "",
+        stock: "", weight: "", length_cm: "", width_cm: "", height_cm: "",
         shipping_class: "", shipping_method_ids: [], warehouse_id: "",
       });
       imageUpload.clear();
@@ -144,11 +148,18 @@ export default function SupplierProductsPage() {
               <input placeholder="شناسه دسته‌بندی" dir="ltr" inputMode="numeric" value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
             </div>
             <textarea placeholder="توضیحات" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 p-3 text-sm outline-none" />
-            <div className="grid gap-3 sm:grid-cols-3">
-              <input placeholder="قیمت پیشنهادی فروش (تومان)" dir="ltr" inputMode="numeric" value={form.suggested_price} onChange={(e) => setForm({ ...form, suggested_price: formatPriceInput(e.target.value) })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
-              <input placeholder="موجودی کالا" dir="ltr" inputMode="numeric" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
-              <input placeholder="کد انبارداری" dir="ltr" value={form.warehouse_code} onChange={(e) => setForm({ ...form, warehouse_code: e.target.value })} className="h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input placeholder="موجودی کالا" dir="ltr" inputMode="numeric" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value.replace(/[^\d]/g, "") })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
+              <input placeholder="وزن بسته (گرم)" dir="ltr" inputMode="numeric" value={form.weight} onChange={(e) => setForm({ ...form, weight: e.target.value.replace(/[^\d.]/g, "") })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
             </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <input placeholder="طول بسته (سانتی‌متر)" dir="ltr" inputMode="numeric" value={form.length_cm} onChange={(e) => setForm({ ...form, length_cm: e.target.value.replace(/[^\d.]/g, "") })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
+              <input placeholder="عرض بسته (سانتی‌متر)" dir="ltr" inputMode="numeric" value={form.width_cm} onChange={(e) => setForm({ ...form, width_cm: e.target.value.replace(/[^\d.]/g, "") })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
+              <input placeholder="ارتفاع بسته (سانتی‌متر)" dir="ltr" inputMode="numeric" value={form.height_cm} onChange={(e) => setForm({ ...form, height_cm: e.target.value.replace(/[^\d.]/g, "") })} className="num h-11 w-full rounded-xl bg-field dark:bg-zinc-800/95 dark:text-gray-200 px-4 text-sm outline-none" />
+            </div>
+            <p className="text-[11px] leading-5 text-ink-muted">
+              وزن و ابعاد بسته در محاسبهٔ کرایهٔ ارسال (کیلویی و حجمی) استفاده می‌شود.
+            </p>
             {/* ——— ارسال ——— */}
             <div className="rounded-xl border border-border-subtle p-3">
               <p className="mb-2 text-xs font-bold text-ink">ارسال این محصول</p>

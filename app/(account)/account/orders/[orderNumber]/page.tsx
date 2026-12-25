@@ -98,14 +98,16 @@ export default function OrderDetailPage() {
     retry: false,
   });
 
-  // درخواست‌های استعلام کرایهٔ باربری این سفارش (فاز ۴)
+  const order = (data?.data ?? data) as OrderDetail | undefined;
+
+  // درخواست‌های استعلام کرایهٔ باربری همین سفارش (فاز ۴) — سرور فیلتر می‌کند
+  // تا با هر بازدید، کل تاریخچهٔ استعلام‌های کاربر دانلود نشود.
   const { data: shippingRequests = [] } = useQuery({
-    queryKey: ["shipping-requests"],
-    queryFn: () => userApi.shippingRequests(),
+    queryKey: ["shipping-requests", order?.order_number],
+    queryFn: () => userApi.shippingRequests({ order_number: order!.order_number }),
+    enabled: Boolean(order?.order_number),
     retry: false,
   });
-
-  const order = (data?.data ?? data) as OrderDetail | undefined;
   const orderShippingRequests = shippingRequests.filter(
     (r) =>
       (order?.id !== undefined && r.order_id === order.id) ||

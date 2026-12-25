@@ -109,10 +109,17 @@ export const userApi = {
       .post(`/user/orders/${orderNumber}/return-requests`, payload)
       .then((r) => r.data),
 
-  /** درخواست‌های استعلام کرایهٔ باربری مشتری (همهٔ سفارش‌ها) */
-  shippingRequests: () =>
+  /**
+   * درخواست‌های استعلام کرایهٔ باربری مشتری.
+   * بدون پارامتر: آخرین ۱۰۰ درخواست؛ با order_number فقط همان سفارش.
+   */
+  shippingRequests: (params?: {
+    order_number?: string | number;
+    status?: string;
+    limit?: number;
+  }) =>
     api
-      .get<{ data: ShippingRequest[] }>("/user/shipping-requests")
+      .get<{ data: ShippingRequest[] }>("/user/shipping-requests", { params })
       .then((r) => r.data.data ?? []),
 
   /** پذیرش کرایهٔ اعلام‌شده — سپس پرداخت از لینک پرداخت */

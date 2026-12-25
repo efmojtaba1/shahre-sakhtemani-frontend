@@ -51,7 +51,13 @@ type ShippingQuoteState = {
 };
 
 type GroupSelection =
-  | { kind: "method"; method: ShippingMethodQuote; cost: number }
+  | {
+      kind: "method";
+      method: ShippingMethodQuote;
+      cost: number;
+      /** روش انتخاب‌شدهٔ قبلی دیگر در فهرست این گروه نیست (تعرفه/مسیر عوض شده) */
+      stale?: boolean;
+    }
   | { kind: "quote"; cost: 0 }
   | { kind: "unavailable"; cost: 0 };
 
@@ -64,14 +70,17 @@ function resolveGroupSelection(
   if (group.methods.length === 0) return { kind: "unavailable", cost: 0 };
 
   const chosenId = chosen[group.key];
+  const chosenMethod = chosenId ? group.methods.find((m) => m.id === chosenId) : undefined;
   const method =
-    group.methods.find((m) => m.id === chosenId) ??
+    chosenMethod ??
     group.methods.reduce<ShippingMethodQuote>(
       (cheapest, m) => (m.total_cost < cheapest.total_cost ? m : cheapest),
       group.methods[0],
     );
 
-  return { kind: "method", method, cost: method.total_cost };
+  // انتخاب قبلی معتبر نبوده و ارزان‌ترین اعمال شده؛ به کاربر گفته می‌شود
+  // تا فکر نکند همان روشی که کلیک کرده هنوز فعال است.
+  return { kind: "method", method, cost: method.total_cost, stale: Boolean(chosenId && !chosenMethod) };
 }
 
 export default function CheckoutPage() {
@@ -501,6 +510,12 @@ export default function CheckoutPage() {
                               </p>
                             ) : (
                               <div className="space-y-2">
+                                {selection.stale && (
+                                  <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
+                                    روش انتخابی قبلی شما برای این مرسوله دیگر در دسترس نیست؛
+                                    گزینهٔ «{selection.method.name}» اعمال شد.
+                                  </p>
+                                )}
                                 {group.methods.map((m) => {
                                   const active =
                                     selection.kind === "method" && selection.method.id === m.id;
