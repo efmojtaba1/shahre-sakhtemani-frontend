@@ -111,6 +111,9 @@ export function AdminOrdersPanel({
 
   // تب از پارامتر URL وقتی جزئیات باز است — حین رندر (جایگزین useEffect)
   const tabParam = searchParams.get("tab");
+  // زیرتب اصلاح/مرجوعی از URL (deep-link از فهرست مرجوعی ها): ?sub=refund
+  const adjustmentViewParam: "adjustment" | "refund" =
+    searchParams.get("sub") === "refund" ? "refund" : "adjustment";
   const urlTab = selectedOrderNumber
     ? parseAdminOrderDetailTab(tabParam)
     : undefined;
@@ -520,6 +523,7 @@ export function AdminOrdersPanel({
           orderNumber={selectedOrderNumber}
           onBack={closeDetail}
           initialTab={detailTab}
+          initialAdjustmentView={adjustmentViewParam}
           supplierId={selectedSupplierId}
         />
       </div>

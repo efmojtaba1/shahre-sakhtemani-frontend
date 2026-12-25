@@ -174,6 +174,8 @@ interface AdminOrderDetailPanelProps {
   variant?: "order" | "shipment";
   /** تب اولیه هنگام باز شدن جزئیات */
   initialTab?: AdminOrderDetailTabId;
+  /** زیرتب اولیه تب اصلاح/مرجوعی: adjustment (اصلاحیه) یا refund (مرجوعی) */
+  initialAdjustmentView?: "adjustment" | "refund";
   /** شناسه تأمین‌کننده مرسوله — برای تب مشخصات تأمین‌کننده */
   supplierId?: number | null;
 }
@@ -186,6 +188,7 @@ export function AdminOrderDetailPanel({
   profileTitleShortKey = "admin.orderProfileTitleShort",
   variant = "order",
   initialTab,
+  initialAdjustmentView,
   supplierId,
 }: AdminOrderDetailPanelProps) {
   const { t, formatDate, locale } = useLocale();
@@ -212,7 +215,7 @@ export function AdminOrderDetailPanel({
    * دکمهٔ بالای فرم و لیست نمایش‌داده‌شده هر دو با همین مقدار عوض می‌شوند.
    */
   const [adjustmentView, setAdjustmentView] = useState<"adjustment" | "refund">(
-    "adjustment"
+    initialAdjustmentView ?? "adjustment"
   );
   const [resolvedSupplierId, setResolvedSupplierId] = useState<number | null>(
     supplierId ?? null
@@ -230,6 +233,27 @@ export function AdminOrderDetailPanel({
     onBack();
   }
 
+  /** آدرس تب فعلی؛ زیرتب مرجوعی با ?sub=refund در URL میماند تا deep-link شود */
+  const buildTabUrl = useCallback(
+    (tab: AdminOrderDetailTabId, view: "adjustment" | "refund" = "adjustment") => {
+      if (tab === "customer") return pathname;
+      const params = new URLSearchParams({ tab });
+      if (tab === "adjustments" && view === "refund") params.set("sub", "refund");
+      return `${pathname}?${params.toString()}`;
+    },
+    [pathname]
+  );
+
+  /** تغییر زیرتب اصلاحیه/مرجوعی + همگامسازی URL */
+  const changeAdjustmentView = useCallback(
+    (view: "adjustment" | "refund") => {
+      setAdjustmentView(view);
+      if (!shouldSyncTabUrl) return;
+      router.replace(buildTabUrl("adjustments", view), { scroll: false });
+    },
+    [buildTabUrl, router, shouldSyncTabUrl]
+  );
+
   const changeTab = useCallback(
     (tab: AdminOrderDetailTabId) => {
       // با تغییر تب، نمای درجای تامین‌کننده بسته می‌شود تا دکمهٔ بازگشت هدر
@@ -237,15 +261,11 @@ export function AdminOrderDetailPanel({
       setSupplierView(null);
       setActiveTab(tab);
       if (!shouldSyncTabUrl) return;
-      const url =
-        tab !== "customer"
-          ? `${pathname}?tab=${encodeURIComponent(tab)}`
-          : pathname;
-      router.replace(url, { scroll: false });
+      router.replace(buildTabUrl(tab, adjustmentView), { scroll: false });
     },
     // setSupplierView (setter پایدار) هم داخل callback صدا زده می‌شود؛
     // لحاظ‌کردنش در وابستگی‌ها، شرط react-hooks/preserve-manual-memoization را راضی می‌کند
-    [pathname, router, shouldSyncTabUrl, setSupplierView]
+    [adjustmentView, buildTabUrl, router, shouldSyncTabUrl, setSupplierView]
   );
 
   // تب اولیه/نرمال‌سازی حین رندر (جایگزین useEffect) — ناوبری URL در effect جدا می‌ماند
@@ -259,12 +279,35 @@ export function AdminOrderDetailPanel({
     setActiveTab(initialResolvedTab);
   }
 
+  // زیرتب اصلاح/مرجوعی از prop جدا همگام میشود؛ عوض شدنش نباید تب اصلی را
+  // ریست کند (مثلا وقتی کاربر از تب اصلاح/مرجوعی به تب دیگری رفته است).
+  const resolvedAdjustmentView = initialAdjustmentView ?? "adjustment";
+  const [prevAdjustmentViewKey, setPrevAdjustmentViewKey] = useState<string | null>(
+    null
+  );
+  const adjustmentViewKey = `${orderNumber}|${resolvedAdjustmentView}`;
+  if (adjustmentViewKey !== prevAdjustmentViewKey) {
+    setPrevAdjustmentViewKey(adjustmentViewKey);
+    setAdjustmentView(resolvedAdjustmentView);
+  }
+
   useEffect(() => {
     if (!shouldSyncTabUrl || initialResolvedTab === "customer") return;
-    router.replace(`${pathname}?tab=${encodeURIComponent(initialResolvedTab)}`, {
+    // اگر کاربر خودش تب را عوض کرده، prop والد ممکن است هنوز تب قبلی را داشته
+    // باشد؛ نباید URL را به تب قدیمی برگردانیم.
+    if (activeTab !== initialResolvedTab) return;
+    router.replace(buildTabUrl(initialResolvedTab, resolvedAdjustmentView), {
       scroll: false,
     });
-  }, [orderNumber, initialResolvedTab, pathname, router, shouldSyncTabUrl]);
+  }, [
+    activeTab,
+    orderNumber,
+    initialResolvedTab,
+    resolvedAdjustmentView,
+    buildTabUrl,
+    router,
+    shouldSyncTabUrl,
+  ]);
 
   // همگام‌سازی resolvedSupplierId از prop — حین رندر (جایگزین useEffect)
   const [prevSupplierProp, setPrevSupplierProp] = useState<{
@@ -810,7 +853,7 @@ export function AdminOrderDetailPanel({
                     type="button"
                     role="tab"
                     aria-selected={adjustmentView === sub.id}
-                    onClick={() => setAdjustmentView(sub.id)}
+                    onClick={() => changeAdjustmentView(sub.id)}
                     className={`flex-1 cursor-pointer rounded-xl px-3 py-2 font-dana-medium transition-all text-sm max-lg:px-2 max-lg:py-1.5 max-lg:text-xs max-lg:leading-tight ${
                       adjustmentView === sub.id ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS
                     }`}

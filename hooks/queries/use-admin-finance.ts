@@ -612,15 +612,16 @@ export function useOrderItemsForRefund(orderNumber: string) {
 }
 
 /**
- * صف سراسری درخواست‌های مرجوعی/تعویض در انتظار بررسی.
- * پیش‌تر endpoint ساخته شده بود ولی هیچ‌جای UI آن را نمی‌خواند و درخواست‌ها
- * فقط با باز کردن تک‌تک سفارش‌ها دیده می‌شدند.
+ * فهرست سراسری همه مرجوعی ها/تعویض ها (همه وضعیت ها) برای صفحه مدیریت.
+ * فیلتر وضعیت و نوع در UI روی همین ردیف ها انجام می شود.
  */
-export function usePendingRefunds() {
+export function useAdminRefunds() {
   return useQuery({
-    queryKey: ["admin", "refunds", "pending"],
+    queryKey: ["admin", "refunds", "all"],
     queryFn: async () => {
-      const res = await queryFetch<{ data: RefundRow[] }>("/backend/admin/refunds/pending");
+      const res = await queryFetch<{ data: RefundRow[] }>(
+        "/backend/admin/refunds?per_page=200"
+      );
       return res.data ?? [];
     },
     staleTime: 30 * 1000,

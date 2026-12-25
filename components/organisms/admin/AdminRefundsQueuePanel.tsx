@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminPanelSearchStatusFilters } from "@/components/molecules/admin/AdminPanelSearchStatusFilters";
@@ -10,9 +11,10 @@ import { ADMIN_FINANCE_UI_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SIDEBAR_MATCH_STACK_CLASS } from "@/lib/admin-panel-layout";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { formatIntegerDigits } from "@/lib/i18n/format";
+import { refundStatusLabel, refundStatusToneClass } from "@/lib/refund-status";
 import {
+  useAdminRefunds,
   useApprovePendingRefund,
-  usePendingRefunds,
   useRejectPendingRefund,
   type RefundRow,
 } from "@/hooks/queries/use-admin-finance";
@@ -21,34 +23,51 @@ import {
 type RefundKindFilter = "all" | "refund" | "exchange";
 const REFUND_KIND_FILTERS: readonly RefundKindFilter[] = ["all", "refund", "exchange"];
 
+/** فیلتر وضعیت — این فهرست همه وضعیت ها را دارد، نه فقط در انتظار */
+type RefundStatusFilter = "all" | "requested" | "processed" | "rejected";
+const REFUND_STATUS_FILTERS: readonly RefundStatusFilter[] = [
+  "all",
+  "requested",
+  "processed",
+  "rejected",
+];
+
 function refundKindLabel(filter: RefundKindFilter): string {
   if (filter === "refund") return "استرداد وجه";
   if (filter === "exchange") return "تعویض کالا";
   return "همه";
 }
 
+function refundStatusFilterLabel(filter: RefundStatusFilter): string {
+  return filter === "all" ? "همه وضعیت ها" : refundStatusLabel(filter);
+}
+
 /**
- * صف سراسری درخواست‌های مرجوعی/تعویض مشتری.
- * ادمین از این صفحه بدون باز کردن تک‌تک سفارش‌ها تایید/رد می‌کند.
+ * فهرست سراسری درخواست های مرجوعی/تعویض مشتری (همه وضعیت ها).
+ * کلیک روی هر ردیف فرم مشاهده سفارش را روی تب «اصلاح و مرجوعی» و زیرتب
+ * «مرجوعی» باز می کند تا ادیت همان جا انجام شود؛ تایید/رد سریع هم از همین
+ * جدول در دسترس است.
  */
 export function AdminRefundsQueuePanel() {
+  const router = useRouter();
   const { formatDateTime, locale } = useLocale();
-  const { data: refunds = [], isLoading } = usePendingRefunds();
+  const { data: refunds = [], isLoading } = useAdminRefunds();
   const approve = useApprovePendingRefund();
   const reject = useRejectPendingRefund();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [kindFilter, setKindFilter] = useState<RefundKindFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<RefundStatusFilter>("all");
   const [rejectingId, setRejectingId] = useState<number | null>(null);
   const [rejectNote, setRejectNote] = useState("");
   const [actionError, setActionError] = useState("");
 
-  // جستجو در شماره سفارش، نام/موبایل مشتری و علت؛ فیلتر نوع هم روی همان ردیف‌ها
+  // جستجو در شماره سفارش، نام/موبایل مشتری و علت؛ فیلتر نوع و وضعیت هم روی همان ردیف ها
   const filteredRefunds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return refunds.filter((r) => {
-      if (kindFilter === "exchange" && r.kind !== "exchange") return false;
-      if (kindFilter === "refund" && r.kind === "exchange") return false;
+      if (kindFilter !== "all" && (r.kind ?? "refund") !== kindFilter) return false;
+      if (statusFilter !== "all" && r.status !== statusFilter) return false;
       if (!q) return true;
       const customer = r.user
         ? `${r.user.first_name ?? ""} ${r.user.last_name ?? ""} ${r.user.phone ?? ""}`
@@ -58,16 +77,33 @@ export function AdminRefundsQueuePanel() {
         .toLowerCase()
         .includes(q);
     });
-  }, [refunds, kindFilter, searchQuery]);
+  }, [refunds, kindFilter, statusFilter, searchQuery]);
+
+  /** رفتن به فرم سفارش با تب اصلاح/مرجوعی و زیرتب مرجوعی */
+  const openOrderRefundTab = (r: RefundRow) => {
+    const orderNumber = r.order?.order_number;
+    if (!orderNumber) return;
+    router.push(
+      `/admin/orders/${encodeURIComponent(orderNumber)}?tab=adjustments&sub=refund`
+    );
+  };
 
   const columns = [
     {
       key: "order",
       header: "سفارش",
       render: (r: RefundRow) => (
-        <span className="num text-xs font-bold" dir="ltr">
+        <button
+          type="button"
+          dir="ltr"
+          onClick={(e) => {
+            e.stopPropagation();
+            openOrderRefundTab(r);
+          }}
+          className="num cursor-pointer text-xs font-bold text-orange-500 hover:underline"
+        >
           {r.order?.order_number ?? `#${r.order_id}`}
-        </span>
+        </button>
       ),
     },
     {
@@ -96,12 +132,35 @@ export function AdminRefundsQueuePanel() {
     },
     { key: "reason", header: "علت", render: (r: RefundRow) => r.reason ?? "—" },
     {
+      key: "status",
+      header: "وضعیت",
+      render: (r: RefundRow) => (
+        <span className={`text-xs font-bold ${refundStatusToneClass(r.status)}`}>
+          {r.kind === "exchange" ? "تعویض — " : ""}
+          {refundStatusLabel(r.status)}
+          {r.payout_status === "pending" && (
+            <span className="block text-[11px] font-normal text-amber-500">
+              در انتظار واریز به مشتری
+            </span>
+          )}
+          {r.payout_status === "paid" && (
+            <span className="block text-[11px] font-normal text-emerald-600">
+              واریز شد{r.payout_reference ? ` (${r.payout_reference})` : ""}
+            </span>
+          )}
+        </span>
+      ),
+    },
+    {
       key: "actions",
       header: "عملیات",
-      render: (r: RefundRow) => {
-        if (rejectingId === r.id) {
-          return (
-            <div className="flex flex-col gap-1">
+      render: (r: RefundRow) => (
+        // کلیک دکمه ها نباید ردیف را باز کند
+        <div className="flex flex-col gap-1" onClick={(e) => e.stopPropagation()}>
+          {r.status !== "requested" ? (
+            <span className="text-xs text-zinc-400">—</span>
+          ) : rejectingId === r.id ? (
+            <>
               <input
                 type="text"
                 value={rejectNote}
@@ -140,36 +199,34 @@ export function AdminRefundsQueuePanel() {
                   انصراف
                 </button>
               </div>
-            </div>
-          );
-        }
-
-        return (
-          <div className="flex flex-col gap-1">
-            <button
-              type="button"
-              disabled={approve.isPending}
-              onClick={() => {
-                setActionError("");
-                approve.mutate(r.id, { onError: (e: Error) => setActionError(e.message) });
-              }}
-              className="rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white disabled:opacity-60"
-            >
-              {approve.isPending ? "..." : r.kind === "exchange" ? "تایید تعویض" : "تایید و استرداد"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setRejectingId(r.id);
-                setRejectNote("");
-              }}
-              className="rounded-lg border border-red-300 px-2 py-1 text-xs font-bold text-red-500"
-            >
-              رد
-            </button>
-          </div>
-        );
-      },
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={approve.isPending}
+                onClick={() => {
+                  setActionError("");
+                  approve.mutate(r.id, { onError: (e: Error) => setActionError(e.message) });
+                }}
+                className="rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white disabled:opacity-60"
+              >
+                {approve.isPending ? "..." : r.kind === "exchange" ? "تایید تعویض" : "تایید و استرداد"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRejectingId(r.id);
+                  setRejectNote("");
+                }}
+                className="rounded-lg border border-red-300 px-2 py-1 text-xs font-bold text-red-500"
+              >
+                رد
+              </button>
+            </>
+          )}
+        </div>
+      ),
     },
     {
       key: "date",
@@ -200,18 +257,28 @@ export function AdminRefundsQueuePanel() {
           />
         }
       />
+      <div className="flex flex-wrap items-center gap-1.5">
+        <AdminPanelSearchStatusFilters
+          filters={REFUND_STATUS_FILTERS}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          getLabel={refundStatusFilterLabel}
+          ariaLabel="وضعیت درخواست"
+        />
+      </div>
       {actionError && <p className="text-xs font-dana text-red-500">{actionError}</p>}
       {isLoading ? (
         <AdminLoadingState className="flex-1" />
       ) : (
-        <AdminListWithScrollbarRail contentKey={`pending-refunds-${kindFilter}-${searchQuery}-${filteredRefunds.length}`}>
+        <AdminListWithScrollbarRail contentKey={`refunds-${kindFilter}-${statusFilter}-${searchQuery}-${filteredRefunds.length}`}>
           <DataTable<RefundRow>
             columns={columns}
             data={filteredRefunds}
-            emptyMessage="درخواست مرجوعی در انتظاری وجود ندارد."
+            emptyMessage="درخواست مرجوعی با این فیلترها وجود ندارد."
             wrapperClassName="rounded-none border-0"
             scrollable={false}
             stickyHeader
+            onRowClick={openOrderRefundTab}
           />
         </AdminListWithScrollbarRail>
       )}

@@ -8,6 +8,7 @@ import { Button } from "@/components/atoms/Button";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { ADMIN_FINANCE_UI_CLASS } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { refundStatusLabel } from "@/lib/refund-status";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { formatIntegerDigits, normalizeNumberSeparators } from "@/lib/i18n/format";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
@@ -178,12 +179,6 @@ export function AdminRefundCreateModal({
  * لیست مرجوعی‌های سفارش — در تب اصلاحیه‌های فرم مشاهدهٔ سفارش، زیر لیست اصلاحیه‌ها.
  * ثبت مرجوعی از مودال AdminRefundCreateModal (دکمهٔ «ثبت مرجوعی» هدر) انجام می‌شود.
  */
-const REFUND_STATUS_LABELS: Record<string, string> = {
-  requested: "در انتظار بررسی",
-  processed: "تایید و استرداد شد",
-  rejected: "رد شد",
-};
-
 export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
   const { formatDateTime, locale } = useLocale();
   const { formatMoney } = useCurrency();
@@ -236,7 +231,7 @@ export function AdminRefundsPanel({ orderNumber }: { orderNumber: string }) {
           }
         >
           {r.kind === "exchange" ? "تعویض — " : ""}
-          {REFUND_STATUS_LABELS[r.status] ?? r.status}
+          {refundStatusLabel(r.status)}
           {r.payout_status === "pending" && (
             <span className="block text-[11px] font-normal text-amber-500">در انتظار واریز به مشتری</span>
           )}
