@@ -124,25 +124,31 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!quoteKey) return;
     let cancelled = false;
-    api
-      .post<{ data: { groups?: ShippingGroupQuote[] } }>("/user/shipping/quote", {
-        items: lines.map((l) => ({ product_variation_id: l.variationId, quantity: l.qty })),
-        province,
-        city,
-        latitude: coords?.lat,
-        longitude: coords?.lng,
-        floor_count: floorCount.trim() ? Number(floorCount) : undefined,
-      })
-      .then((res) => {
-        if (!cancelled) {
-          setQuote({ key: quoteKey, groups: res.data.data.groups ?? [], error: null });
-        }
-      })
-      .catch((e) => {
-        if (!cancelled) setQuote({ key: quoteKey, groups: [], error: toApiError(e).message });
-      });
+    // debounce کوتاه: تایپ تعداد طبقات یا تغییر سبد نباید برای هر کاراکتر یک
+    // استعلام کامل (محاسبهٔ مسیر/تعرفه) به سرور بفرستد.
+    const timer = setTimeout(() => {
+      api
+        .post<{ data: { groups?: ShippingGroupQuote[] } }>("/user/shipping/quote", {
+          items: lines.map((l) => ({ product_variation_id: l.variationId, quantity: l.qty })),
+          province,
+          city,
+          latitude: coords?.lat,
+          longitude: coords?.lng,
+          floor_count: floorCount.trim() ? Number(floorCount) : undefined,
+        })
+        .then((res) => {
+          if (!cancelled) {
+            setQuote({ key: quoteKey, groups: res.data.data.groups ?? [], error: null });
+          }
+        })
+        .catch((e) => {
+          if (!cancelled) setQuote({ key: quoteKey, groups: [], error: toApiError(e).message });
+        });
+    }, 350);
+
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [quoteKey, province, city, coords, floorCount, lines]);
 
