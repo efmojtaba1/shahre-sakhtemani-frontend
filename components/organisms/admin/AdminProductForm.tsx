@@ -8,7 +8,9 @@ import {
   useMemo,
   useRef,
   useState,
+  type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SaveIcon } from "@/components/atoms/icons/SaveIcon";
@@ -166,6 +168,8 @@ interface AdminProductFormProps {
   onMapPickerOpenChange?: (open: boolean) => void;
   /** گزارش وضعیت دکمهٔ ذخیرهٔ هدر (غیرفعال/در حال ذخیره) به پنل والد */
   onSaveStateChange?: (state: { disabled: boolean; pending: boolean }) => void;
+  /** ریشه پنل (بوردر کلی): نقشه داخل همین ریشه رندر می شود تا کل فضای آن را بگیرد */
+  overlayHostRef?: RefObject<HTMLElement | null>;
 }
 
 export function AdminProductForm({
@@ -175,6 +179,7 @@ export function AdminProductForm({
   mapPickerOpen: mapPickerOpenProp,
   onMapPickerOpenChange,
   onSaveStateChange,
+  overlayHostRef,
 }: AdminProductFormProps) {
   const isEdit = mode === "edit";
   const isMobileView = useIsMobileView();
@@ -316,6 +321,8 @@ export function AdminProductForm({
     );
   const [mapPickerOpenInternal, setMapPickerOpenInternal] = useState(false);
   const mapPickerOpen = mapPickerOpenProp ?? mapPickerOpenInternal;
+  // ریشه پنل والد؛ اگر نبود نقشه همان جای فرم باز می شود
+  const mapPortalHost = overlayHostRef?.current ?? null;
   const setMapPickerOpen = useCallback(
     (open: boolean) => {
       if (mapPickerOpenProp === undefined) setMapPickerOpenInternal(open);
@@ -1266,6 +1273,28 @@ export function AdminProductForm({
   if (isEdit && productLoading && !product) {
     return <AdminLoadingState className="flex-1" />;
   }
+
+  // نقشه انتخاب محدوده ارسال: با تایید محدوده بسته می شود و به فرم برمی گردیم.
+  const shippingMapOverlay =
+    mapPickerOpen && !catalogFormLocked ? (
+      <AdminProductShippingMapOverlay
+        initialZone={shippingMapZone}
+        onClose={() => setMapPickerOpen(false)}
+        onConfirm={(zone) => {
+          setShippingMapZone(zone);
+          setShippingScope("map");
+          setMapPickerOpen(false);
+          // دو خطی: خط اول تأیید ثبت محدوده، خط دوم خلاصهٔ خود محدوده
+          appToast.success(
+            <>
+              {t("admin.catalog.mapZoneSet")}
+              <br />
+              {formatShippingMapZoneSummary(zone, t, locale)}
+            </>
+          );
+        }}
+      />
+    ) : null;
 
   return (
     <>
@@ -2500,24 +2529,9 @@ export function AdminProductForm({
         </div>
         </div>
         )}
-        {mapPickerOpen && !catalogFormLocked && (
-          <AdminProductShippingMapOverlay
-            initialZone={shippingMapZone}
-            onConfirm={(zone) => {
-              setShippingMapZone(zone);
-              setShippingScope("map");
-              setMapPickerOpen(false);
-              // دو خطی: خط اول تأیید ثبت محدوده، خط دوم خلاصهٔ خود محدوده
-              appToast.success(
-                <>
-                  {t("admin.catalog.mapZoneSet")}
-                  <br />
-                  {formatShippingMapZoneSummary(zone, t, locale)}
-                </>
-              );
-            }}
-          />
-        )}
+        {shippingMapOverlay && mapPortalHost
+          ? createPortal(shippingMapOverlay, mapPortalHost)
+          : shippingMapOverlay}
 
       </div>
       {/* بزرگنمایی تصویر انتخاب‌شده */}
