@@ -329,7 +329,7 @@ export function AdminFlashSalesPanel() {
         align: "center" as const,
         // مبلغ در موبایل نباید بشکند؛ شکستن، ردیف را دوخطی و بلندتر از بقیه فرم‌ها می‌کرد
         className:
-          "max-lg:w-[24%] max-lg:min-w-0 max-lg:whitespace-nowrap max-lg:px-1 max-lg:text-xs lg:w-0 lg:whitespace-nowrap lg:px-4",
+          "max-lg:w-[24%] max-lg:min-w-0 max-lg:whitespace-nowrap max-lg:px-1 max-lg:py-2! max-lg:text-xs lg:w-0 lg:whitespace-nowrap lg:px-4",
         render: (row: AdminProductRow) => {
           const sale = resolveFlashSaleForProduct(flashSales, row.name);
           if (!sale) {
@@ -363,7 +363,7 @@ export function AdminFlashSalesPanel() {
           </>
         ),
         align: "center" as const,
-        className: "max-lg:w-[28%] max-lg:min-w-0 max-lg:px-1 lg:w-0 lg:whitespace-nowrap lg:px-4",
+        className: "max-lg:w-[28%] max-lg:min-w-0 max-lg:px-1 max-lg:py-2! lg:w-0 lg:whitespace-nowrap lg:px-4",
         render: (row: AdminProductRow) => {
           const sale = resolveFlashSaleForProduct(flashSales, row.name);
           if (!sale) {
@@ -417,7 +417,7 @@ export function AdminFlashSalesPanel() {
         key: "actions",
         header: t("common.actions"),
         align: "center" as const,
-        className: "max-lg:w-0 max-lg:max-w-0 max-lg:min-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px] lg:w-[7rem] lg:min-w-[7rem] lg:max-w-[7rem] lg:overflow-hidden lg:whitespace-nowrap",
+        className: "max-lg:w-0 max-lg:max-w-0 max-lg:min-w-0 max-lg:p-0 max-lg:overflow-hidden max-lg:border-0 max-lg:leading-[0] max-lg:text-[0px] lg:w-[7rem] lg:min-w-[7rem] lg:max-w-[7rem] lg:overflow-hidden lg:py-3! lg:whitespace-nowrap",
         render: (row: AdminProductRow) => {
           const hasSale = hasFlashSaleForProduct(flashSales, row.name);
           const actionTitle = hasSale
