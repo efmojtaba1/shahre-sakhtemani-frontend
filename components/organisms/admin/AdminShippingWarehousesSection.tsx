@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "react-toastify";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminCityPicker } from "@/components/molecules/admin/AdminCityPicker";
@@ -65,10 +66,13 @@ export function AdminShippingWarehousesSection({
   embedded = false,
   search = "",
   addToken = 0,
+  overlayHostRef,
 }: {
   embedded?: boolean;
   search?: string;
   addToken?: number;
+  /** ریشه پنل: نقشه داخل همین ریشه رندر می شود تا کل فضای داخل بوردر را بگیرد */
+  overlayHostRef?: RefObject<HTMLElement | null>;
 } = {}) {
   const { t, locale } = useLocale();
   const { data, isLoading, isError, refetch } = useAdminShippingWarehouses();
@@ -78,6 +82,7 @@ export function AdminShippingWarehousesSection({
   const [form, setForm] = useState<PlatformForm | null>(null);
   const [formError, setFormError] = useState("");
   const [mapOpen, setMapOpen] = useState(false);
+  const [mapPortalHost, setMapPortalHost] = useState<HTMLElement | null>(null);
   // توکن دکمهٔ هدر: تغییرش (همان رندر، بدون افکت) فرم ایجاد را باز می‌کند
   const [handledAddToken, setHandledAddToken] = useState(addToken);
   if (addToken !== handledAddToken) {
@@ -204,6 +209,33 @@ export function AdminShippingWarehousesSection({
     );
   }
 
+  // نقشه محدوده پیک: داخل ریشه پنل رندر می شود تا عنوان/سرچ/تب ها/فهرست زیرش
+  // پنهان شوند و فقط بوردر بیرونی بماند؛ بدون میزبان، همان جای بخش باز می شود.
+  const zoneMapOverlay =
+    form && mapOpen ? (
+      <AdminProductShippingMapOverlay
+        initialZone={mapStart?.zone ?? null}
+        initialCenter={mapStart?.center ?? null}
+        onClose={() => setMapOpen(false)}
+        onConfirm={(zone) => {
+          const center = getShippingMapZoneCenter(zone);
+          // موجودیت انبار فقط شعاع (کیلومتر) ذخیره می کند: دایره = شعاع خودش،
+          // چندضلعی = شعاع دایره پوشاننده حول مرکز.
+          const radiusKm = Math.min(
+            10_000,
+            Math.max(0.01, Math.round(getShippingMapZoneRadiusMeters(zone) / 10) / 100)
+          );
+          setForm({
+            ...form,
+            lat: String(Number(center.lat.toFixed(6))),
+            lng: String(Number(center.lng.toFixed(6))),
+            radius: String(radiusKm),
+          });
+          setMapOpen(false);
+        }}
+      />
+    ) : null;
+
   const platformColumns = [
     {
       key: "name",
@@ -285,7 +317,7 @@ export function AdminShippingWarehousesSection({
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
+    <div className="relative flex min-h-0 flex-1 flex-col gap-2">
       {!embedded && (
         <div className="shrink-0">
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
@@ -376,7 +408,10 @@ export function AdminShippingWarehousesSection({
             <div className="flex items-end pb-2">
               <button
                 type="button"
-                onClick={() => setMapOpen(true)}
+                onClick={() => {
+                  setMapPortalHost(overlayHostRef?.current ?? null);
+                  setMapOpen(true);
+                }}
                 className={ADMIN_SECONDARY_ACTION_CLASS}
               >
                 {t("admin.shipping.pickOnMap")}
@@ -412,32 +447,6 @@ export function AdminShippingWarehousesSection({
           </div>
 
 
-          {/* نقشه تمام فضای داخل بوردر فرم را می گیرد (absolute inset-0 روی فرم)؛
-              رسم چندضلعی/دایره، پاک کردن و ثبت محدوده مثل فرم محصولات. بعد از ثبت
-              محدوده بسته می شود و همان فرم/تب دوباره دیده می شود. */}
-          {mapOpen && (
-            <AdminProductShippingMapOverlay
-              initialZone={mapStart?.zone ?? null}
-              initialCenter={mapStart?.center ?? null}
-              onClose={() => setMapOpen(false)}
-              onConfirm={(zone) => {
-                const center = getShippingMapZoneCenter(zone);
-                // موجودیت انبار فقط شعاع (کیلومتر) ذخیره می کند: دایره = شعاع خودش،
-                // چندضلعی = شعاع دایره پوشاننده حول مرکز.
-                const radiusKm = Math.min(
-                  10_000,
-                  Math.max(0.01, Math.round(getShippingMapZoneRadiusMeters(zone) / 10) / 100)
-                );
-                setForm({
-                  ...form,
-                  lat: String(Number(center.lat.toFixed(6))),
-                  lng: String(Number(center.lng.toFixed(6))),
-                  radius: String(radiusKm),
-                });
-                setMapOpen(false);
-              }}
-            />
-          )}
         </form>
       )}
 
@@ -453,6 +462,10 @@ export function AdminShippingWarehousesSection({
           tableClassName="min-w-full"
         />
       </AdminListWithScrollbarRail>
+
+      {zoneMapOverlay && mapPortalHost
+        ? createPortal(zoneMapOverlay, mapPortalHost)
+        : zoneMapOverlay}
     </div>
   );
 }

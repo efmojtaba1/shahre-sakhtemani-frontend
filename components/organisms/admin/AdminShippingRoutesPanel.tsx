@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import Link from "next/link";
@@ -82,6 +82,9 @@ export function AdminShippingRoutesPanel() {
   const [search, setSearch] = useState("");
   // با هر کلیک روی «افزودن انبار» هدر، فرم ایجاد انبار در تب انبارها باز می‌شود
   const [warehouseAddToken, setWarehouseAddToken] = useState(0);
+  // ریشه همین کارت بوردر دار: نقشه انبار داخل همین ریشه رندر می شود تا کل فضای
+  // داخل بوردر را بگیرد (عنوان، سرچ، تب ها و فهرست زیرش پنهان شوند)
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const returnTo = searchParams.get("returnTo");
 
   // تب را در آدرس نگه می‌داریم تا رفرش/بازگشت از فرم همان تب را باز کند
@@ -97,7 +100,10 @@ export function AdminShippingRoutesPanel() {
   const backQuery = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "";
 
   return (
-    <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+    <div
+      ref={panelRef}
+      className={`relative ${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}
+    >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
@@ -186,6 +192,7 @@ export function AdminShippingRoutesPanel() {
             embedded
             search={search}
             addToken={warehouseAddToken}
+            overlayHostRef={panelRef}
           />
         )}
         {tab === "suppliers" && <AdminSupplierWarehousesSection search={search} />}
