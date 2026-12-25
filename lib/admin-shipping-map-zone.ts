@@ -34,6 +34,32 @@ export function getShippingMapZoneCenter(
   return { lat: lat / n, lng: lng / n };
 }
 
+/** فاصله دو نقطه روی کره (متر) */
+function haversineMeters(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 6_371_000;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const s =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+
+/**
+ * شعاع دایره پوشاننده محدوده حول نقطه نماینده (متر):
+ * برای دایره همان radius_m و برای چندضلعی بیشترین فاصله رئوس از میانگین.
+ * وقتی موجودیت فقط یک شعاع ذخیره می کند (مثل شعاع پیک انبار) از این استفاده کن.
+ */
+export function getShippingMapZoneRadiusMeters(zone: AdminProductShippingMapZone): number {
+  if (zone.type === "circle") return zone.radius_m;
+  const center = getShippingMapZoneCenter(zone);
+  return zone.coordinates.reduce(
+    (max, [lng, lat]) => Math.max(max, haversineMeters(center, { lat, lng })),
+    0
+  );
+}
+
 export function formatShippingMapZoneSummary(
   zone: AdminProductShippingMapZone,
   t: (key: string, vars?: Record<string, string | number>) => string,

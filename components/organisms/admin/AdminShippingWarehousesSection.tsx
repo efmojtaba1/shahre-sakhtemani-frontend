@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "react-toastify";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminCityPicker } from "@/components/molecules/admin/AdminCityPicker";
-import { AdminStoreLocationMapOverlay } from "./AdminStoreLocationMapOverlay";
+import { AdminProductShippingMapOverlay } from "./AdminProductShippingMapOverlay";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -17,6 +17,11 @@ import {
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { toApiError } from "@/lib/api/client";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
+import {
+  getShippingMapZoneCenter,
+  getShippingMapZoneRadiusMeters,
+} from "@/lib/admin-shipping-map-zone";
+import type { AdminProductShippingMapZone } from "@/types/admin-product-catalog";
 
 /**
  * «انبارهای ارسال» پلتفرم در پنل ادمین.
@@ -84,12 +89,23 @@ export function AdminShippingWarehousesSection({
 
   const platform = data?.platform ?? [];
 
-  // مرکز اولیهٔ نقشه: مختصات فعلی فرم (اگر معتبر باشد)
-  const mapInitial =
-    form && form.lat.trim() !== "" && form.lng.trim() !== "" &&
-    !Number.isNaN(Number(form.lat)) && !Number.isNaN(Number(form.lng))
-      ? { lat: Number(form.lat), lng: Number(form.lng) }
-      : null;
+  // محدوده/مرکز اولیه نقشه از مختصات و شعاع فعلی فرم؛ با هویت پایدار (useMemo)
+  // تا هر رندر دوباره نقشه را نسازد.
+  const mapStart = useMemo(() => {
+    if (!form) return null;
+    const lat = Number(form.lat);
+    const lng = Number(form.lng);
+    const hasCoords =
+      form.lat.trim() !== "" && form.lng.trim() !== "" &&
+      Number.isFinite(lat) && Number.isFinite(lng);
+    if (!hasCoords) return null;
+    const radiusKm = Number(form.radius);
+    const zone: AdminProductShippingMapZone | null =
+      form.radius.trim() !== "" && Number.isFinite(radiusKm) && radiusKm > 0
+        ? { type: "circle", center: [lng, lat], radius_m: radiusKm * 1000 }
+        : null;
+    return { zone, center: { lat, lng } };
+  }, [form]);
 
   const term = search.trim().toLowerCase();
   const visiblePlatform = term
@@ -283,7 +299,10 @@ export function AdminShippingWarehousesSection({
 
       {/* فرم ایجاد/ویرایش انبار — بدون کادر اضافه دور لیست */}
       {form && (
-        <form onSubmit={submit} className="shrink-0 space-y-2 rounded-2xl border border-gray-100 p-3 dark:border-white/10">
+        <form
+          onSubmit={submit}
+          className="relative shrink-0 space-y-2 rounded-2xl border border-gray-100 p-3 dark:border-white/10"
+        >
           <p className="text-xs font-morabba-medium text-zinc-700 dark:text-white">
             {form.id === null ? t("admin.shipping.warehouseFormCreate") : t("admin.shipping.warehouseFormEdit")}
           </p>
@@ -391,18 +410,32 @@ export function AdminShippingWarehousesSection({
               {t("common.cancel")}
             </button>
           </div>
-        </form>
-      )}
 
-      {form && mapOpen && (
-        <AdminStoreLocationMapOverlay
-          initialLocation={mapInitial}
-          onConfirm={(loc) => {
-            setForm({ ...form, lat: String(loc.lat), lng: String(loc.lng) });
-            setMapOpen(false);
-          }}
-          onClose={() => setMapOpen(false)}
-        />
+          {/* نقشه به اندازه خود فرم باز می شود (absolute inset-0 داخل فرم)؛ رسم
+              چندضلعی/دایره، پاک کردن و ثبت محدوده مثل فرم محصولات. */}
+          {mapOpen && (
+            <AdminProductShippingMapOverlay
+              initialZone={mapStart?.zone ?? null}
+              initialCenter={mapStart?.center ?? null}
+              onConfirm={(zone) => {
+                const center = getShippingMapZoneCenter(zone);
+                // موجودیت انبار فقط شعاع (کیلومتر) ذخیره می کند: دایره = شعاع خودش،
+                // چندضلعی = شعاع دایره پوشاننده حول مرکز.
+                const radiusKm = Math.min(
+                  10_000,
+                  Math.max(0.01, Math.round(getShippingMapZoneRadiusMeters(zone) / 10) / 100)
+                );
+                setForm({
+                  ...form,
+                  lat: String(Number(center.lat.toFixed(6))),
+                  lng: String(Number(center.lng.toFixed(6))),
+                  radius: String(radiusKm),
+                });
+                setMapOpen(false);
+              }}
+            />
+          )}
+        </form>
       )}
 
       <AdminListWithScrollbarRail contentKey={`platform-${term}-${visiblePlatform.length}`} scrollableX>

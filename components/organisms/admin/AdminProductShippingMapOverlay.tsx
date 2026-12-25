@@ -62,6 +62,8 @@ interface NeshanMapConfig {
 
 export interface AdminProductShippingMapOverlayProps {
   initialZone?: AdminProductShippingMapZone | null;
+  /** مرکز شروع نقشه وقتی محدوده ای برای نمایش نیست (مثلا فقط مختصات نقطه ذخیره شده) */
+  initialCenter?: { lat: number; lng: number } | null;
   onConfirm: (zone: AdminProductShippingMapZone) => void;
 }
 
@@ -145,6 +147,7 @@ function getRouteSummary(data: NeshanDirectionResponse): {
  */
 export function AdminProductShippingMapOverlay({
   initialZone,
+  initialCenter,
   onConfirm,
 }: AdminProductShippingMapOverlayProps) {
   const { t, locale } = useLocale();
@@ -292,7 +295,7 @@ export function AdminProductShippingMapOverlay({
 
         const startCenter = initialZone
           ? getShippingMapZoneCenter(initialZone)
-          : DEFAULT_CENTER;
+          : initialCenter ?? DEFAULT_CENTER;
         const map = new L.Map(host, {
           key: apiKey,
           maptype: "dreamy",
@@ -300,7 +303,7 @@ export function AdminProductShippingMapOverlay({
           traffic: false,
           fadeAnimation: false,
           center: [startCenter.lat, startCenter.lng],
-          zoom: initialZone ? 13 : 11,
+          zoom: initialZone || initialCenter ? 13 : 11,
         });
 
         const drawnItems = new L.FeatureGroup();
@@ -381,6 +384,7 @@ export function AdminProductShippingMapOverlay({
     configLoading,
     mapHost,
     initialZone,
+    initialCenter,
     t,
     locale,
     drawSampleRoute,
