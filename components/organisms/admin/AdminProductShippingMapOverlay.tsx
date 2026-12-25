@@ -446,9 +446,6 @@ export function AdminProductShippingMapOverlay({
             fillOpacity: 1,
           }).addTo(map),
         ];
-        appToast.info(
-          t("admin.catalog.mapLocationAccuracy", { m: Math.round(accuracy) })
-        );
         // زوم بر اساس دقت: موقعیت تقریبی را نباید روی یک خیابان بزرگنمایی کرد
         const zoom =
           accuracy <= 100 ? 16 : accuracy <= 500 ? 14 : accuracy <= 2000 ? 12 : 10;
