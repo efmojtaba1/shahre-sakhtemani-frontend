@@ -2174,7 +2174,7 @@ export function AdminProductForm({
                             value={fullName}
                             readOnly
                             title={fullName}
-                            className="text-xs text-gray-500 dark:text-gray-400"
+                            className="text-gray-500 dark:text-gray-400"
                           />
                         </div>
                         <Input
@@ -2251,7 +2251,7 @@ export function AdminProductForm({
                             locale
                           )}
                           readOnly
-                          className={`${VARIANT_NUMERIC_CENTER_CLASS} text-xs text-gray-500 dark:text-gray-400`}
+                          className={`${VARIANT_NUMERIC_CENTER_CLASS} text-gray-500 dark:text-gray-400`}
                         />
                       </div>
                     );
