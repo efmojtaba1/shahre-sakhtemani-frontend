@@ -285,7 +285,7 @@ export function AdminShippingWarehousesSection({
   ];
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       {!embedded && (
         <div className="shrink-0">
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
@@ -411,6 +411,33 @@ export function AdminShippingWarehousesSection({
             </button>
           </div>
 
+
+          {/* نقشه تمام فضای داخل بوردر فرم را می گیرد (absolute inset-0 روی فرم)؛
+              رسم چندضلعی/دایره، پاک کردن و ثبت محدوده مثل فرم محصولات. بعد از ثبت
+              محدوده بسته می شود و همان فرم/تب دوباره دیده می شود. */}
+          {mapOpen && (
+            <AdminProductShippingMapOverlay
+              initialZone={mapStart?.zone ?? null}
+              initialCenter={mapStart?.center ?? null}
+              onClose={() => setMapOpen(false)}
+              onConfirm={(zone) => {
+                const center = getShippingMapZoneCenter(zone);
+                // موجودیت انبار فقط شعاع (کیلومتر) ذخیره می کند: دایره = شعاع خودش،
+                // چندضلعی = شعاع دایره پوشاننده حول مرکز.
+                const radiusKm = Math.min(
+                  10_000,
+                  Math.max(0.01, Math.round(getShippingMapZoneRadiusMeters(zone) / 10) / 100)
+                );
+                setForm({
+                  ...form,
+                  lat: String(Number(center.lat.toFixed(6))),
+                  lng: String(Number(center.lng.toFixed(6))),
+                  radius: String(radiusKm),
+                });
+                setMapOpen(false);
+              }}
+            />
+          )}
         </form>
       )}
 
@@ -426,33 +453,6 @@ export function AdminShippingWarehousesSection({
           tableClassName="min-w-full"
         />
       </AdminListWithScrollbarRail>
-
-      {/* نقشه تمام فضای محتوای تب را می گیرد (absolute inset-0 روی ریشه بخش)؛
-          رسم چندضلعی/دایره، پاک کردن و ثبت محدوده مثل فرم محصولات. بعد از ثبت
-          محدوده بسته می شود و همان تب دوباره دیده می شود. */}
-      {form && mapOpen && (
-        <AdminProductShippingMapOverlay
-          initialZone={mapStart?.zone ?? null}
-          initialCenter={mapStart?.center ?? null}
-          onClose={() => setMapOpen(false)}
-          onConfirm={(zone) => {
-            const center = getShippingMapZoneCenter(zone);
-            // موجودیت انبار فقط شعاع (کیلومتر) ذخیره می کند: دایره = شعاع خودش،
-            // چندضلعی = شعاع دایره پوشاننده حول مرکز.
-            const radiusKm = Math.min(
-              10_000,
-              Math.max(0.01, Math.round(getShippingMapZoneRadiusMeters(zone) / 10) / 100)
-            );
-            setForm({
-              ...form,
-              lat: String(Number(center.lat.toFixed(6))),
-              lng: String(Number(center.lng.toFixed(6))),
-              radius: String(radiusKm),
-            });
-            setMapOpen(false);
-          }}
-        />
-      )}
     </div>
   );
 }
