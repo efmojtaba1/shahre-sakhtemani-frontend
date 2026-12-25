@@ -57,9 +57,6 @@ export function AdminSupplierWarehousesSection({ search = "" }: { search?: strin
       render: (supplier: AdminSupplierWarehouseOverview) => (
         <span className="block truncate font-dana-medium text-zinc-700 dark:text-white">
           {supplier.name}
-          {supplier.is_platform_store && (
-            <span className="ms-1 text-[11px] text-zinc-400">{t("admin.shipping.platformStoreBadge")}</span>
-          )}
         </span>
       ),
     },
