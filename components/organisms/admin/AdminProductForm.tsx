@@ -15,7 +15,6 @@ import { SaveIcon } from "@/components/atoms/icons/SaveIcon";
 import { Icon } from "@/components/atoms/Icon";
 import { AdminImagePreviewModal } from "@/components/molecules/admin/AdminImagePreviewModal";
 import { Input } from "@/components/atoms/Input";
-import { QrImage } from "@/components/atoms/QrImage";
 import { MoneyInput } from "@/components/atoms/MoneyInput";
 import { Textarea } from "@/components/atoms/Textarea";
 import { TextareaScrollbarRail } from "@/components/atoms/TextareaScrollbarRail";
@@ -1374,15 +1373,6 @@ export function AdminProductForm({
                         ) : undefined
                       }
                     />
-                    {product.barcode ? (
-                      <div className="absolute -left-1 top-0 translate-x-[-100%] rtl:translate-x-[100%]">
-                        <QrImage
-                          value={product.barcode}
-                          size={88}
-                          className="hidden rounded-lg border border-gray-100 bg-white p-1.5 shadow-sm xl:block"
-                        />
-                      </div>
-                    ) : null}
                   </div>
                 )}
               </div>
