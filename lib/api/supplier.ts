@@ -171,6 +171,77 @@ export interface SupplierTicket {
   messages?: SupplierTicketMessage[];
 }
 
+/* ── سند تحویل بار به باربری (مانیفست) ─────────────────────────────── */
+
+export interface SupplierReadyShipment {
+  shipment_id: number;
+  tracking_code?: string | null;
+  order_number?: string | null;
+  receiver_name?: string | null;
+  receiver_phone?: string | null;
+  shipping_city?: string | null;
+  origin_city?: string | null;
+  shipping_method?: string | null;
+  status?: string | null;
+  status_label?: string | null;
+  weight_kg?: number;
+  shipping_cost?: number;
+  created_at?: string | null;
+}
+
+export interface SupplierManifest {
+  id: number;
+  number: string;
+  carrier_name: string;
+  tracking_number?: string | null;
+  driver_name?: string | null;
+  driver_phone?: string | null;
+  shipment_count: number;
+  total_weight_kg: number;
+  total_cost: number;
+  note?: string | null;
+  handed_over_at?: string | null;
+  created_at?: string | null;
+}
+
+export interface SupplierManifestShipment extends SupplierReadyShipment {
+  status?: string | null;
+  status_label?: string | null;
+  weight_kg: number;
+  cost: number;
+}
+
+export interface SupplierManifestDetail extends SupplierManifest {
+  shipments: SupplierManifestShipment[];
+}
+
+export interface SupplierManifestReadyResponse {
+  data: SupplierReadyShipment[];
+  meta?: { current_page: number; last_page: number; per_page: number; total: number };
+  summary?: { shipment_count: number; total_weight_kg: number };
+}
+
+export interface SupplierManifestListResponse {
+  data: SupplierManifest[];
+  meta?: { current_page: number; last_page: number; per_page: number; total: number };
+  carriers?: string[];
+}
+
+export interface SupplierManifestHandoverPayload {
+  shipment_ids: number[];
+  carrier_name: string;
+  tracking_number?: string | null;
+  driver_name?: string | null;
+  driver_phone?: string | null;
+  note?: string | null;
+}
+
+export interface SupplierManifestHandoverResult {
+  message: string;
+  data: SupplierManifest;
+  skipped: { shipment_id: number; reason: string }[];
+}
+
 export const supplierApi = {
   products: {
     list: () => api.get<Paginated<SupplierProduct>>("/supplier/products"),
@@ -185,6 +256,25 @@ export const supplierApi = {
       shipmentId: number,
       payload?: { tracking_number?: string; driver_name?: string; driver_phone?: string }
     ) => api.patch(`/supplier/orders/${shipmentId}/ship`, payload ?? {}),
+  },
+  /** سند تحویل بار به باربری — فقط مرسوله‌ها و سندهای همین فروشنده */
+  manifests: {
+    ready: (params?: { search?: string; page?: number; per_page?: number }) =>
+      api
+        .get<SupplierManifestReadyResponse>("/supplier/manifests/ready", { params })
+        .then((r) => r.data),
+    list: (params?: { search?: string; carrier?: string; page?: number; per_page?: number }) =>
+      api
+        .get<SupplierManifestListResponse>("/supplier/manifests", { params })
+        .then((r) => r.data),
+    detail: (id: number) =>
+      api
+        .get<{ data: SupplierManifestDetail }>(`/supplier/manifests/${id}`)
+        .then((r) => r.data.data),
+    handover: (payload: SupplierManifestHandoverPayload) =>
+      api
+        .post<SupplierManifestHandoverResult>("/supplier/manifests", payload)
+        .then((r) => r.data),
   },
   /** درخواست‌های استعلام کرایهٔ باربری مرسوله‌های این تأمین‌کننده (فاز ۴) */
   shippingRequests: {
