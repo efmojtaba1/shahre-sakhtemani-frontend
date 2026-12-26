@@ -33,13 +33,13 @@ const REFUND_STATUS_FILTERS: readonly RefundStatusFilter[] = [
 ];
 
 function refundKindLabel(filter: RefundKindFilter): string {
-  if (filter === "refund") return "استرداد وجه";
-  if (filter === "exchange") return "تعویض کالا";
+  if (filter === "refund") return "مرجوعی";
+  if (filter === "exchange") return "تعویض";
   return "همه";
 }
 
 function refundStatusFilterLabel(filter: RefundStatusFilter): string {
-  return filter === "all" ? "همه وضعیت ها" : refundStatusLabel(filter);
+  return filter === "all" ? "همه" : refundStatusLabel(filter);
 }
 
 /**
@@ -117,7 +117,7 @@ export function AdminRefundsQueuePanel() {
     {
       key: "kind",
       header: "نوع",
-      render: (r: RefundRow) => (r.kind === "exchange" ? "تعویض کالا" : "استرداد وجه"),
+      render: (r: RefundRow) => (r.kind === "exchange" ? "تعویض" : "مرجوعی"),
     },
     {
       key: "items",
@@ -248,24 +248,25 @@ export function AdminRefundsQueuePanel() {
         onChange={setSearchQuery}
         placeholder="جستجوی سفارش، مشتری یا علت..."
         trailing={
-          <AdminPanelSearchStatusFilters
-            filters={REFUND_KIND_FILTERS}
-            value={kindFilter}
-            onChange={setKindFilter}
-            getLabel={refundKindLabel}
-            ariaLabel="نوع درخواست"
-          />
+          <>
+            <AdminPanelSearchStatusFilters
+              filters={REFUND_KIND_FILTERS}
+              value={kindFilter}
+              onChange={setKindFilter}
+              getLabel={refundKindLabel}
+              ariaLabel="نوع درخواست"
+            />
+            <AdminPanelSearchStatusFilters
+              filters={REFUND_STATUS_FILTERS}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              getLabel={refundStatusFilterLabel}
+              ariaLabel="وضعیت درخواست"
+              variant="dropdown"
+            />
+          </>
         }
       />
-      <div className="flex flex-wrap items-center gap-1.5">
-        <AdminPanelSearchStatusFilters
-          filters={REFUND_STATUS_FILTERS}
-          value={statusFilter}
-          onChange={setStatusFilter}
-          getLabel={refundStatusFilterLabel}
-          ariaLabel="وضعیت درخواست"
-        />
-      </div>
       {actionError && <p className="text-xs font-dana text-red-500">{actionError}</p>}
       {isLoading ? (
         <AdminLoadingState className="flex-1" />
