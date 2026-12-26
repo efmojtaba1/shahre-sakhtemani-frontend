@@ -215,6 +215,8 @@ export function SelectMenu({
     }
   }
 
+  // pe-1.5 روی تریگر: فلش انتخابگر همیشه ۶px از لبهٔ فیلد فاصله بگیرد. این کلاس بعد از
+  // px-* فراخوان در CSS می‌آید و آن را بازنویسی می‌کند؛ فراخوان نباید pe-* بدهد.
   return (
     <>
       <button
@@ -227,7 +229,7 @@ export function SelectMenu({
         aria-label={ariaLabel}
         onClick={() => (open ? close() : openList())}
         onKeyDown={handleKeyDown}
-        className={`flex items-center justify-between gap-1 text-start ${className}`}
+        className={`flex items-center justify-between gap-1 pe-1.5 text-start ${className}`}
       >
         <span className="min-w-0 truncate">
           {triggerLabel ?? options[selectedIndex]?.label ?? (
