@@ -13,7 +13,6 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { AdminCatalogTableActions } from "@/components/molecules/admin/AdminCatalogTableActions";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { AdminShippingWarehousesSection } from "@/components/organisms/admin/AdminShippingWarehousesSection";
-import { AdminSupplierWarehousesSection } from "@/components/organisms/admin/AdminSupplierWarehousesSection";
 import {
   shippingMethodName,
   useAdminShippingMethods,
@@ -34,19 +33,18 @@ import {
 } from "@/lib/i18n/format";
 
 /** تب‌های صفحهٔ ارسال: روش‌ها + تعرفه‌ها + انبارهای پلتفرم + انبارهای فروشندگان */
-type ShippingTab = "methods" | "tariffs" | "origins" | "suppliers";
+type ShippingTab = "methods" | "tariffs" | "warehouses";
 
 /** استایل تب‌ها هم‌رنگ تب‌های فرم محصول است */
 const TAB_CLASS = "min-w-0 flex-[1_1_auto] cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-xl px-2 py-1.5 text-center text-xs font-dana-medium transition-all lg:text-sm";
 const TAB_ACTIVE_CLASS = "bg-orange-300 text-zinc-800 dark:text-zinc-900";
 const TAB_IDLE_CLASS = "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
 
-/** تب‌های صفحه — ترتیب نمایش روش‌ها، تعرفه‌ها، انبارهای پلتفرم، انبارهای فروشندگان */
+/** تب‌های صفحه — ترتیب نمایش روش‌ها، تعرفه‌ها و انبارها (پلتفرم + فروشندگان) */
 const SHIPPING_TABS: { id: ShippingTab; labelKey: string }[] = [
   { id: "methods", labelKey: "admin.shipping.tabMethods" },
   { id: "tariffs", labelKey: "admin.shipping.tabRoutes" },
-  { id: "origins", labelKey: "admin.shipping.tabOrigins" },
-  { id: "suppliers", labelKey: "admin.shipping.tabSupplierWarehouses" },
+  { id: "warehouses", labelKey: "admin.shipping.tabWarehouses" },
 ];
 
 /** جداکنندهٔ عمودی بین تب‌ها — همان کلاس تب‌های فرم ایجاد محصول */
@@ -70,14 +68,13 @@ export function AdminShippingRoutesPanel() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const paramTab = searchParams.get("tab");
+  // پارامترهای قدیمی تب‌های انبار (origins/suppliers) هم به تب واحد انبارها می‌رسند
   const [tab, setTab] = useState<ShippingTab>(
     paramTab === "tariffs"
       ? "tariffs"
-      : paramTab === "origins"
-        ? "origins"
-        : paramTab === "suppliers"
-          ? "suppliers"
-          : "methods"
+      : paramTab === "warehouses" || paramTab === "origins" || paramTab === "suppliers"
+        ? "warehouses"
+        : "methods"
   );
   const [search, setSearch] = useState("");
   // با هر کلیک روی «افزودن انبار» هدر، فرم ایجاد انبار در تب انبارها باز می‌شود
@@ -127,7 +124,7 @@ export function AdminShippingRoutesPanel() {
               <span>{t("admin.shipping.newRoute")}</span>
             </Link>
           )}
-          {tab === "origins" && (
+          {tab === "warehouses" && (
             <button
               type="button"
               onClick={() => setWarehouseAddToken((token) => token + 1)}
@@ -159,9 +156,7 @@ export function AdminShippingRoutesPanel() {
               ? t("admin.shipping.searchMethodsPlaceholder")
               : tab === "tariffs"
                 ? t("admin.shipping.searchRoutesPlaceholder")
-                : tab === "origins"
-                  ? t("admin.shipping.searchWarehousesPlaceholder")
-                  : t("admin.shipping.searchOriginsPlaceholder")
+                : t("admin.shipping.searchWarehousesPlaceholder")
           }
         />
       </div>
@@ -187,7 +182,7 @@ export function AdminShippingRoutesPanel() {
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {tab === "methods" && <ShippingMethodsList search={search} backQuery={backQuery} />}
         {tab === "tariffs" && <ShippingTariffsList search={search} backQuery={backQuery} />}
-        {tab === "origins" && (
+        {tab === "warehouses" && (
           <AdminShippingWarehousesSection
             embedded
             search={search}
@@ -195,7 +190,6 @@ export function AdminShippingRoutesPanel() {
             overlayHostRef={panelRef}
           />
         )}
-        {tab === "suppliers" && <AdminSupplierWarehousesSection search={search} />}
       </div>
     </div>
   );

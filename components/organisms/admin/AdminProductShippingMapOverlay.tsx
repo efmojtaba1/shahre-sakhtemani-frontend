@@ -89,6 +89,8 @@ export interface AdminProductShippingMapOverlayProps {
   ) => void;
   /** اگر داده شود دکمه «انصراف» هم کنار پاک کردن/ثبت محدوده نمایش داده می شود */
   onClose?: () => void;
+  /** فقط نمایش موقعیت/محدوده: بدون ابزار رسم، بدون جابه جایی پین و بدون دکمه ثبت */
+  readOnly?: boolean;
 }
 
 function layerToZone(layer: L.Layer): AdminProductShippingMapZone | null {
@@ -176,6 +178,7 @@ export function AdminProductShippingMapOverlay({
   enablePointPick = false,
   onConfirm,
   onClose,
+  readOnly = false,
 }: AdminProductShippingMapOverlayProps) {
   const { t, locale } = useLocale();
   const mapHostRef = useRef<HTMLDivElement>(null);
@@ -354,7 +357,7 @@ export function AdminProductShippingMapOverlay({
           }
           pointMarkerRef.current = L.marker(latlng, {
             icon: storePinIcon(),
-            draggable: true,
+            draggable: !readOnly,
             keyboard: false,
           }).addTo(map);
         };
@@ -377,7 +380,8 @@ export function AdminProductShippingMapOverlay({
           });
         }
 
-        const drawControl = new L.Control.Draw({
+        // در حالت نمایش، ابزار رسم/ویرایش محدوده لازم نیست
+        const drawControl = readOnly ? null : new L.Control.Draw({
           position: "topleft",
           draw: {
             marker: false,
@@ -406,7 +410,7 @@ export function AdminProductShippingMapOverlay({
             remove: true,
           },
         });
-        map.addControl(drawControl);
+        if (drawControl) map.addControl(drawControl);
 
         map.on(L.Draw.Event.CREATED, (e) => {
           drawnItems.clearLayers();
@@ -444,6 +448,7 @@ export function AdminProductShippingMapOverlay({
     initialCenter,
     initialPoint,
     enablePointPick,
+    readOnly,
     t,
     locale,
     drawSampleRoute,
@@ -543,9 +548,11 @@ export function AdminProductShippingMapOverlay({
           <p className="text-sm font-dana-medium text-zinc-700 dark:text-white">
             {t("admin.catalog.mapPickerTitle")}
           </p>
-          <p className="text-xs font-dana text-gray-500">
-            {t("admin.catalog.mapDrawHint")}
-          </p>
+          {!readOnly && (
+            <p className="text-xs font-dana text-gray-500">
+              {t("admin.catalog.mapDrawHint")}
+            </p>
+          )}
           {routeSummary && (
             <p className="mt-1 text-xs font-dana text-blue-600 dark:text-blue-300">
               {routeSummary}
@@ -572,6 +579,7 @@ export function AdminProductShippingMapOverlay({
               {t("common.cancel")}
             </button>
           )}
+          {!readOnly && (
           <button
             type="button"
             onClick={handleClear}
@@ -580,6 +588,8 @@ export function AdminProductShippingMapOverlay({
           >
             {t("admin.catalog.mapClearZone")}
           </button>
+          )}
+          {!readOnly && (
           <button
             type="button"
             onClick={handleConfirm}
@@ -588,6 +598,7 @@ export function AdminProductShippingMapOverlay({
           >
             {t("admin.catalog.mapConfirmZone")}
           </button>
+          )}
         </div>
       </div>
 

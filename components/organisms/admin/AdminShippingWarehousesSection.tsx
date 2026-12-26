@@ -6,13 +6,15 @@ import { toast } from "react-toastify";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminCityPicker } from "@/components/molecules/admin/AdminCityPicker";
 import { AdminProductShippingMapOverlay } from "./AdminProductShippingMapOverlay";
-import { DataTable } from "@/components/molecules/dashboard/DataTable";
+import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
+import { StatusBadge } from "@/components/molecules/dashboard/StatusBadge";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   useAdminShippingWarehouses,
   useDeleteAdminWarehouse,
   useSaveAdminWarehouse,
+  type AdminSupplierWarehouseOverview,
   type AdminWarehouseRow,
 } from "@/hooks/queries/use-admin-shipping";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
@@ -26,16 +28,16 @@ import {
 import type { AdminProductShippingMapZone } from "@/types/admin-product-catalog";
 
 /**
- * «انبارهای ارسال» پلتفرم در پنل ادمین.
+ * «انبارها» در پنل ادمین - تنها تب انبار (پلتفرم و فروشندگان با هم).
  *
- * تصمیم محصول: شهر انبار فروشندگان را خودِ فروشنده در پنل خودش ثبت می‌کند و
- * ادمین دخالتی ندارد؛ ادمین فقط انبارِ «فروشگاه شهر ساختمانی» (انبار پلتفرم،
- * supplier_id = null) را با شهر، مختصات و شعاع پیک تنظیم می‌کند. انبارهای
- * فروشندگان در تب جداگانه (`AdminSupplierWarehousesSection`) فقط‌خواندنی‌اند.
+ * تصمیم محصول: شهر انبار فروشندگان را خود فروشنده در پنل خودش ثبت می کند و
+ * ادمین فقط انبار «فروشگاه شهر ساختمانی» (انبار پلتفرم، supplier_id = null)
+ * را با شهر، مختصات و شعاع پیک تنظیم می کند. انبارهای فروشندگان در همین جدول
+ * فقط خواندنی اند، ولی مختصات/شعاع/محدوده شان روی نقشه دیده می شود.
  *
- * دکمهٔ «افزودن انبار» در هدر صفحه (`AdminShippingRoutesPanel`) کنار عنوان است،
- * مثل «تعرفهٔ جدید» در تب تعرفه‌های مسافتی؛ با هر کلیک یک `addToken` جدید
- * می‌آید و فرم ایجاد همین‌جا باز می‌شود.
+ * دکمه «افزودن انبار» در هدر صفحه (AdminShippingRoutesPanel) کنار عنوان است،
+ * مثل «تعرفه جدید» در تب تعرفه های مسافتی؛ با هر کلیک یک addToken جدید
+ * می آید و فرم ایجاد همین جا باز می شود.
  */
 
 type PlatformForm = {
@@ -46,7 +48,7 @@ type PlatformForm = {
   lat: string;
   lng: string;
   radius: string;
-  /** محدودهٔ دقیق رسم‌شده روی نقشه (چندضلعی یا دایره) — از شعاع دقیق‌تر است */
+  /** محدوده دقیق رسم شده روی نقشه (چندضلعی یا دایره) - از شعاع دقیق تر است */
   zone: AdminProductShippingMapZone | null;
   isDefault: boolean;
 };
@@ -65,6 +67,31 @@ const EMPTY_FORM: PlatformForm = {
 
 const INPUT_CLASS =
   "h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white";
+
+/** یک ردیف واحد جدول: انبار پلتفرم، انبار فروشنده یا فروشنده بدون انبار */
+interface WarehouseListRow {
+  id: string;
+  /** نام مالک انبار (فروشگاه شهر ساختمانی یا نام فروشنده) */
+  ownerName: string;
+  /** فقط انبارهای پلتفرم در این پنل قابل ویرایش/حذف اند */
+  platformWarehouse: AdminWarehouseRow | null;
+  name: string | null;
+  cityName: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  radiusKm: number | null;
+  zone: AdminProductShippingMapZone | null;
+  hasCoords: boolean;
+  isDefault: boolean;
+  ready: boolean;
+}
+
+/** نقشه فقط خواندنی: موقعیت/محدوده یک انبار */
+interface MapViewState {
+  center: { lat: number; lng: number } | null;
+  point: { lat: number; lng: number } | null;
+  zone: AdminProductShippingMapZone | null;
+}
 
 export function AdminShippingWarehousesSection({
   embedded = false,
@@ -86,17 +113,20 @@ export function AdminShippingWarehousesSection({
   const [form, setForm] = useState<PlatformForm | null>(null);
   const [formError, setFormError] = useState("");
   const [mapOpen, setMapOpen] = useState(false);
+  const [mapView, setMapView] = useState<MapViewState | null>(null);
   const [mapPortalHost, setMapPortalHost] = useState<HTMLElement | null>(null);
-  // توکن دکمهٔ هدر: تغییرش (همان رندر، بدون افکت) فرم ایجاد را باز می‌کند
+  // توکن دکمه هدر: تغییرش (همان رندر، بدون افکت) فرم ایجاد را باز می کند
   const [handledAddToken, setHandledAddToken] = useState(addToken);
   if (addToken !== handledAddToken) {
     setHandledAddToken(addToken);
     setFormError("");
     setMapOpen(false);
+    setMapView(null);
     setForm(EMPTY_FORM);
   }
 
   const platform = data?.platform ?? [];
+  const suppliers = data?.suppliers ?? [];
 
   // محدوده/مرکز اولیه نقشه از مختصات و شعاع فعلی فرم؛ با هویت پایدار (useMemo)
   // تا هر رندر دوباره نقشه را نسازد.
@@ -109,8 +139,8 @@ export function AdminShippingWarehousesSection({
       Number.isFinite(lat) && Number.isFinite(lng);
     const point = hasCoords ? { lat, lng } : null;
     const radiusKm = Number(form.radius);
-    // محدودهٔ ذخیره‌شده همان شکل قبلی (چندضلعی/دایره) را برمی‌گرداند؛ فقط اگر نبود
-    // از شعاع، دایره ساخته می‌شود تا محدودهٔ قدیمی هم دیده شود.
+    // محدوده ذخیره شده همان شکل قبلی (چندضلعی/دایره) را برمی گرداند؛ فقط اگر نبود
+    // از شعاع، دایره ساخته می شود تا محدوده قدیمی هم دیده شود.
     const zone: AdminProductShippingMapZone | null =
       form.zone ??
       (point && form.radius.trim() !== "" && Number.isFinite(radiusKm) && radiusKm > 0
@@ -121,18 +151,74 @@ export function AdminShippingWarehousesSection({
     return { zone, center, point };
   }, [form]);
 
+  // یک ردیف به ازای هر انبار؛ فروشنده بدون انبار یک ردیف خالی می گیرد تا
+  // ادمین ببیند چه کسی هنوز شهر انبار ثبت نکرده. ردیف فروشگاه پلتفرم جدا
+  // نمی شود چون انبارهایش همان ردیف های پلتفرم بالای جدول اند.
+  const rows: WarehouseListRow[] = [
+    ...platform.map((warehouse) => ({
+      id: `platform-${warehouse.id}`,
+      ownerName: t("admin.shipping.platformStoreOwner"),
+      platformWarehouse: warehouse,
+      name: warehouse.name,
+      cityName: warehouse.city_name,
+      latitude: warehouse.latitude,
+      longitude: warehouse.longitude,
+      radiusKm: warehouse.delivery_radius_km,
+      zone: warehouse.delivery_zone,
+      hasCoords: warehouse.has_coords,
+      isDefault: warehouse.is_default,
+      ready: warehouse.city_id !== null,
+    })),
+    ...suppliers
+      .filter((supplier) => !supplier.is_platform_store)
+      .flatMap((supplier: AdminSupplierWarehouseOverview): WarehouseListRow[] =>
+        supplier.warehouses.length === 0
+          ? [
+              {
+                id: `supplier-${supplier.id}`,
+                ownerName: supplier.name,
+                platformWarehouse: null,
+                name: null,
+                cityName: null,
+                latitude: null,
+                longitude: null,
+                radiusKm: null,
+                zone: null,
+                hasCoords: false,
+                isDefault: false,
+                ready: supplier.ready,
+              },
+            ]
+          : supplier.warehouses.map((warehouse) => ({
+              id: `supplier-warehouse-${warehouse.id}`,
+              ownerName: supplier.name,
+              platformWarehouse: null,
+              name: warehouse.name,
+              cityName: warehouse.city_name,
+              latitude: warehouse.latitude,
+              longitude: warehouse.longitude,
+              radiusKm: warehouse.delivery_radius_km,
+              zone: warehouse.delivery_zone,
+              hasCoords: warehouse.has_coords,
+              isDefault: warehouse.is_default,
+              ready: warehouse.city_id !== null,
+            }))
+      ),
+  ];
+
   const term = search.trim().toLowerCase();
-  const visiblePlatform = term
-    ? platform.filter((warehouse) =>
-        [warehouse.name, warehouse.city_name ?? "", warehouse.address ?? ""]
+  const visibleRows = term
+    ? rows.filter((row) =>
+        [row.ownerName, row.name ?? "", row.cityName ?? ""]
           .filter(Boolean)
           .some((value) => String(value).toLowerCase().includes(term))
       )
-    : platform;
+    : rows;
 
   function openEdit(warehouse: AdminWarehouseRow | null) {
     setFormError("");
     setMapOpen(false);
+    setMapView(null);
     if (!warehouse) {
       setForm(EMPTY_FORM);
       return;
@@ -148,6 +234,20 @@ export function AdminShippingWarehousesSection({
       zone: warehouse.delivery_zone ?? null,
       isDefault: warehouse.is_default,
     });
+  }
+
+  /** نقشه فقط خواندنی موقعیت/محدوده همان ردیف */
+  function openMapView(row: WarehouseListRow) {
+    const point =
+      row.hasCoords && row.latitude != null && row.longitude != null
+        ? { lat: row.latitude, lng: row.longitude }
+        : null;
+    const zone = row.zone;
+    const center = point ?? (zone ? getShippingMapZoneCenter(zone) : null);
+    if (!center) return;
+    setMapOpen(false);
+    setMapPortalHost(overlayHostRef?.current ?? null);
+    setMapView({ center, point, zone });
   }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -231,11 +331,11 @@ export function AdminShippingWarehousesSection({
         enablePointPick
         onClose={() => setMapOpen(false)}
         onConfirm={(zone, point) => {
-          // پینِ موقعیت دقیق مقدم است؛ اگر کاربر پینی نگذاشته باشد مرکز محدوده
+          // پین موقعیت دقیق مقدم است؛ اگر کاربر پینی نگذاشته باشد مرکز محدوده
           // به عنوان مختصات انبار ذخیره می شود.
           const center = point ?? (zone ? getShippingMapZoneCenter(zone) : null);
           if (!center) return;
-          // شعاع پیک: اگر محدوده ای رسم نشده، عددِ فیلد همانطور دست نخورده می ماند
+          // شعاع پیک: اگر محدوده ای رسم نشده، عدد فیلد همانطور دست نخورده می ماند
           // (خالی = بدون محدودیت، عدد = شعاع کیلومتری) و اگر محدوده رسم شده باشد
           // شعاع از خود محدوده دربیاید (دایره = شعاع خودش، چندضلعی = دایره پوشاننده).
           const radius = zone
@@ -258,42 +358,70 @@ export function AdminShippingWarehousesSection({
       />
     ) : null;
 
-  const platformColumns = [
+  // نقشه نمایش موقعیت انبار (بدون رسم/ویرایش)
+  const viewMapOverlay = mapView ? (
+    <AdminProductShippingMapOverlay
+      readOnly
+      initialZone={mapView.zone}
+      initialCenter={mapView.center}
+      initialPoint={mapView.point}
+      onConfirm={() => setMapView(null)}
+      onClose={() => setMapView(null)}
+    />
+  ) : null;
+
+  const overlay = zoneMapOverlay ?? viewMapOverlay;
+
+  const columns: DataTableColumn<WarehouseListRow>[] = [
     {
-      key: "name",
-      header: t("admin.shipping.warehouseName"),
-      align: "start" as const,
-      className: "whitespace-nowrap",
-      render: (warehouse: AdminWarehouseRow) => (
-        <span className="flex items-center gap-2 font-dana-medium text-zinc-700 dark:text-white">
-          {warehouse.name}
-          {warehouse.is_default && (
-            <span className="rounded-lg bg-orange-300/15 px-2 py-0.5 text-[11px] font-dana text-orange-500 dark:text-orange-200">
-              {t("admin.shipping.platformDefaultBadge")}
-            </span>
-          )}
+      key: "owner",
+      header: t("admin.shipping.warehouseOwner"),
+      align: "start",
+      className: "whitespace-nowrap max-w-[12rem] truncate",
+      render: (row) => (
+        <span className="block truncate font-dana-medium text-zinc-700 dark:text-white">
+          {row.ownerName}
         </span>
       ),
     },
     {
+      key: "name",
+      header: t("admin.shipping.warehouseName"),
+      align: "start",
+      className: "whitespace-nowrap",
+      render: (row) =>
+        row.name ? (
+          <span className="flex items-center gap-2 text-zinc-600 dark:text-zinc-300">
+            {row.name}
+            {row.isDefault && (
+              <span className="rounded-lg bg-orange-300/15 px-2 py-0.5 text-[11px] font-dana text-orange-500 dark:text-orange-200">
+                {t("admin.shipping.platformDefaultBadge")}
+              </span>
+            )}
+          </span>
+        ) : (
+          <span className="text-zinc-400 dark:text-zinc-500">{t("admin.shipping.warehouseNone")}</span>
+        ),
+    },
+    {
       key: "city",
       header: t("admin.shipping.originsCity"),
-      align: "center" as const,
+      align: "center",
       className: "whitespace-nowrap",
-      render: (warehouse: AdminWarehouseRow) =>
-        warehouse.city_name ?? (
+      render: (row) =>
+        row.cityName ?? (
           <span className="text-zinc-400 dark:text-zinc-500">{t("admin.shipping.warehouseNoCity")}</span>
         ),
     },
     {
       key: "coords",
       header: t("admin.shipping.warehouseCoords"),
-      align: "center" as const,
+      align: "center",
       className: "whitespace-nowrap max-lg:hidden",
-      render: (warehouse: AdminWarehouseRow) =>
-        warehouse.has_coords ? (
+      render: (row) =>
+        row.hasCoords ? (
           <span dir="ltr" className="tabular-nums text-zinc-600 dark:text-zinc-300">
-            {warehouse.latitude}, {warehouse.longitude}
+            {row.latitude}, {row.longitude}
           </span>
         ) : (
           "—"
@@ -302,36 +430,59 @@ export function AdminShippingWarehousesSection({
     {
       key: "radius",
       header: t("admin.shipping.warehouseRadius"),
-      align: "center" as const,
+      align: "center",
       className: "whitespace-nowrap max-lg:hidden",
-      render: (warehouse: AdminWarehouseRow) => (
+      render: (row) => (
         <span className="tabular-nums">
-          {warehouse.delivery_radius_km != null
-            ? ensureDigitsForLocale(String(warehouse.delivery_radius_km), locale)
-            : "—"}
+          {row.radiusKm != null ? ensureDigitsForLocale(String(row.radiusKm), locale) : "—"}
         </span>
       ),
     },
     {
+      key: "status",
+      header: t("admin.shipping.columnStatus"),
+      align: "center",
+      className: "whitespace-nowrap",
+      render: (row) =>
+        row.ready ? (
+          <StatusBadge status="approved" label={t("admin.shipping.warehouseReady")} />
+        ) : (
+          <StatusBadge status="pending" label={t("admin.shipping.warehouseNotReady")} />
+        ),
+    },
+    {
       key: "actions",
       header: t("admin.shipping.columnActions"),
-      align: "center" as const,
-      className: "w-[11.5rem] min-w-[11.5rem] whitespace-nowrap",
-      render: (warehouse: AdminWarehouseRow) => (
+      align: "center",
+      // عرض ستون به اندازه محتوای خودش؛ فضای آزاد بین سایر ستون ها پخش می شود
+      className: "w-[1%] whitespace-nowrap",
+      render: (row) => (
         <div className="flex justify-center gap-1.5">
+          {row.platformWarehouse && (
+            <>
+              <button
+                type="button"
+                onClick={() => openEdit(row.platformWarehouse)}
+                className={`${ADMIN_SECONDARY_ACTION_CLASS} whitespace-nowrap`}
+              >
+                {t("common.edit")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void remove(row.platformWarehouse as AdminWarehouseRow)}
+                className="whitespace-nowrap rounded-xl border border-red-200 px-3 py-1.5 text-xs font-dana text-red-500 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:hover:bg-red-500/10"
+              >
+                {t("common.delete")}
+              </button>
+            </>
+          )}
           <button
             type="button"
-            onClick={() => openEdit(warehouse)}
-            className={`${ADMIN_SECONDARY_ACTION_CLASS} whitespace-nowrap`}
+            onClick={() => openMapView(row)}
+            disabled={!row.hasCoords && !row.zone}
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40`}
           >
-            {t("common.edit")}
-          </button>
-          <button
-            type="button"
-            onClick={() => void remove(warehouse)}
-            className="whitespace-nowrap rounded-xl border border-red-200 px-3 py-1.5 text-xs font-dana text-red-500 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:hover:bg-red-500/10"
-          >
-            {t("common.delete")}
+            {t("admin.shipping.viewOnMap")}
           </button>
         </div>
       ),
@@ -351,10 +502,10 @@ export function AdminShippingWarehousesSection({
         </div>
       )}
 
-      {/* فرم ایجاد/ویرایش انبار — بدون کادر اضافه دور لیست */}
+      {/* فرم ایجاد/ویرایش انبار پلتفرم - بدون کادر اضافه دور لیست */}
       {form && (
         <form onSubmit={submit} className="relative flex min-h-0 flex-1 flex-col gap-2">
-          {/* کادر دور فیلدها؛ دکمه‌ها بیرون آن و پایین فرم می‌مانند */}
+          {/* کادر دور فیلدها؛ دکمه ها بیرون آن و پایین فرم می مانند */}
           <div className="dropdown-scroll min-h-0 flex-1 overflow-y-auto rounded-2xl border border-gray-100 p-3 dark:border-white/10">
             <div className="grid gap-2 lg:grid-cols-2">
               <label className="flex flex-col gap-1">
@@ -387,7 +538,7 @@ export function AdminShippingWarehousesSection({
                   className={INPUT_CLASS}
                 />
               </label>
-              {/* مختصات، شعاع پیک و انتخاب از روی نقشه — یک ردیف ۴ ستونهٔ مساوی (3fr) */}
+              {/* مختصات، شعاع پیک و انتخاب از روی نقشه - یک ردیف ۴ ستونه مساوی (3fr) */}
               <div className="grid grid-cols-2 gap-2 lg:col-span-2 lg:grid-cols-[repeat(4,3fr)]">
                 <label className="flex flex-col gap-1">
                   <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
@@ -426,10 +577,11 @@ export function AdminShippingWarehousesSection({
                   />
                 </label>
                 <div className="flex items-end">
-                  {/* همان ارتفاع و عرض فیلدهای هم‌ردیف (h-11) */}
+                  {/* همان ارتفاع و عرض فیلدهای هم ردیف (h-11) */}
                   <button
                     type="button"
                     onClick={() => {
+                      setMapView(null);
                       setMapPortalHost(overlayHostRef?.current ?? null);
                       setMapOpen(true);
                     }}
@@ -450,7 +602,7 @@ export function AdminShippingWarehousesSection({
             </div>
             {formError && <p className="text-xs font-dana text-red-500">{formError}</p>}
           </div>
-          {/* دو دکمه هر کدام نصف عرض فرم — استایل پیش‌فرض دکمه‌های پنل ادمین */}
+          {/* دو دکمه هر کدام نصف عرض فرم - استایل پیش فرض دکمه های پنل ادمین */}
           <div className="flex shrink-0 gap-2">
             <button
               type="submit"
@@ -470,13 +622,13 @@ export function AdminShippingWarehousesSection({
         </form>
       )}
 
-      {/* وقتی فرم ثبت/ویرایش انبار باز است فهرست پنهان می‌شود؛ بعد از ثبت یا لغو
-          دوباره به همین فهرست برمی‌گردیم. */}
+      {/* وقتی فرم ثبت/ویرایش انبار باز است فهرست پنهان می شود؛ بعد از ثبت یا لغو
+          دوباره به همین فهرست برمی گردیم. */}
       {!form && (
-        <AdminListWithScrollbarRail contentKey={`platform-${term}-${visiblePlatform.length}`} scrollableX>
+        <AdminListWithScrollbarRail contentKey={`warehouses-${term}-${visibleRows.length}`} scrollableX>
           <DataTable
-            columns={platformColumns}
-            data={visiblePlatform}
+            columns={columns}
+            data={visibleRows}
             dir="rtl"
             scrollable={false}
             keepHeaderWhenEmpty
@@ -487,9 +639,7 @@ export function AdminShippingWarehousesSection({
         </AdminListWithScrollbarRail>
       )}
 
-      {zoneMapOverlay && mapPortalHost
-        ? createPortal(zoneMapOverlay, mapPortalHost)
-        : zoneMapOverlay}
+      {overlay && mapPortalHost ? createPortal(overlay, mapPortalHost) : overlay}
     </div>
   );
 }

@@ -304,6 +304,11 @@ export interface AdminSupplierWarehouseOverview {
     name: string;
     city_id: number | null;
     city_name: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    delivery_radius_km: number | null;
+    /** محدودهٔ دقیق پیک؛ برای نمایش روی نقشه */
+    delivery_zone: AdminProductShippingMapZone | null;
     is_default: boolean;
     has_coords: boolean;
   }[];
