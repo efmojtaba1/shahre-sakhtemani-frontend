@@ -23,13 +23,33 @@ export function AdminSupplierWarehousesSection({ search = "" }: { search?: strin
   const { data, isLoading, isError, refetch } = useAdminShippingWarehouses();
 
   const suppliers = data?.suppliers ?? [];
+  const platformWarehouses = data?.platform ?? [];
+
+  // فروشگاه خودی پلتفرم انبارهایش را زیر supplier_id = null دارد (تب «انبارهای
+  // ارسال»)، پس برای این ردیف همان انبارهای پلتفرم نمایش داده می‌شود.
+  const warehousesOf = (supplier: AdminSupplierWarehouseOverview) =>
+    supplier.is_platform_store
+      ? platformWarehouses.map((warehouse) => ({
+          id: warehouse.id,
+          name: warehouse.name,
+          city_id: warehouse.city_id,
+          city_name: warehouse.city_name,
+          is_default: warehouse.is_default,
+        }))
+      : supplier.warehouses;
+
+  const readyOf = (supplier: AdminSupplierWarehouseOverview) =>
+    supplier.is_platform_store
+      ? warehousesOf(supplier).some((warehouse) => warehouse.city_id !== null)
+      : supplier.ready;
+
   const term = search.trim().toLowerCase();
   const visibleSuppliers = term
     ? suppliers.filter((supplier) =>
         [
           supplier.name,
           supplier.city_name ?? "",
-          ...supplier.warehouses.map((w) => `${w.name} ${w.city_name ?? ""}`),
+          ...warehousesOf(supplier).map((w) => `${w.name} ${w.city_name ?? ""}`),
         ]
           .filter(Boolean)
           .some((value) => String(value).toLowerCase().includes(term))
@@ -65,11 +85,11 @@ export function AdminSupplierWarehousesSection({ search = "" }: { search?: strin
       header: t("admin.shipping.warehouseColumn"),
       align: "center" as const,
       render: (supplier: AdminSupplierWarehouseOverview) =>
-        supplier.warehouses.length === 0 ? (
+        warehousesOf(supplier).length === 0 ? (
           <span className="text-zinc-400 dark:text-zinc-500">{t("admin.shipping.warehouseNone")}</span>
         ) : (
           <div className="flex flex-col items-center gap-1">
-            {supplier.warehouses.map((warehouse) => (
+            {warehousesOf(supplier).map((warehouse) => (
               <span key={warehouse.id} className="text-xs text-zinc-600 dark:text-zinc-300">
                 {warehouse.name} —{" "}
                 {warehouse.city_name ?? (
@@ -91,7 +111,7 @@ export function AdminSupplierWarehousesSection({ search = "" }: { search?: strin
       align: "center" as const,
       className: "whitespace-nowrap",
       render: (supplier: AdminSupplierWarehouseOverview) =>
-        supplier.ready ? (
+        readyOf(supplier) ? (
           <StatusBadge status="approved" label={t("admin.shipping.warehouseReady")} />
         ) : (
           <StatusBadge status="pending" label={t("admin.shipping.warehouseNotReady")} />
