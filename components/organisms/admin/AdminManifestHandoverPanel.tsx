@@ -291,7 +291,7 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
           />
         ),
         align: "center",
-        className: "w-10",
+        className: "w-10 px-2",
         render: (row) => (
           <input
             type="checkbox"
@@ -307,7 +307,7 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
         key: "tracking_code",
         header: "کد مرسوله",
         align: "start",
-        className: "whitespace-nowrap",
+        className: "w-[9rem] whitespace-nowrap px-3",
         render: (row) => (
           <span className="num text-xs font-dana-medium text-zinc-700 dark:text-white" dir="ltr">
             {row.tracking_code ?? `#${row.shipment_id}`}
@@ -318,14 +318,14 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
         key: "order",
         header: "سفارش",
         align: "center",
-        className: "whitespace-nowrap",
+        className: "w-[8rem] whitespace-nowrap px-3",
         render: (row) => <span className="num text-xs">{row.order_number ?? "—"}</span>,
       },
       {
         key: "receiver",
         header: "گیرنده",
         align: "start",
-        className: "min-w-[11rem]",
+        className: "min-w-[12rem] px-3",
         render: (row) => (
           <div className="flex flex-col gap-0.5 text-xs">
             <span className="text-zinc-700 dark:text-white">{row.receiver_name ?? "—"}</span>
@@ -341,14 +341,14 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
         key: "destination",
         header: "مقصد",
         align: "center",
-        className: "whitespace-nowrap",
+        className: "w-[7rem] whitespace-nowrap px-3",
         render: (row) => <span className="text-xs">{row.shipping_city ?? "—"}</span>,
       },
       {
         key: "weight",
         header: "وزن (کیلوگرم)",
         align: "center",
-        className: "whitespace-nowrap",
+        className: "w-[6rem] whitespace-nowrap px-3",
         render: (row) => (
           <span className="tabular-nums text-xs">
             {ensureDigitsForLocale(String(row.weight_kg ?? 0), locale)}
@@ -359,7 +359,7 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
         key: "cost",
         header: "کرایه (تومان)",
         align: "center",
-        className: "whitespace-nowrap",
+        className: "w-[8rem] whitespace-nowrap px-3",
         render: (row) => (
           <span className="tabular-nums text-xs">
             {formatAmountDigits(row.shipping_cost ?? 0, locale)}
@@ -370,7 +370,7 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
         key: "status",
         header: "وضعیت",
         align: "center",
-        className: "whitespace-nowrap",
+        className: "w-[8rem] whitespace-nowrap px-3",
         render: (row) => (
           <div className="flex flex-col items-center gap-0.5 text-[11px]">
             <span className="text-zinc-600 dark:text-zinc-300">{row.status_label ?? "—"}</span>
@@ -450,7 +450,7 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
               }
               fillHeightWhenEmpty
               wrapperClassName="rounded-none border-0"
-              tableClassName="min-w-full"
+              tableClassName="min-w-[48rem] lg:min-w-full"
             />
           </AdminListWithScrollbarRail>
         )}
