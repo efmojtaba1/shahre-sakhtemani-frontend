@@ -113,6 +113,8 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
   // نوع روش انتخاب‌شده: برای روش‌های سبک (پست/پیک/حضوری) فیلدهای مخصوص حمل سنگین نمایش داده نمی‌شوند
   const selectedMethod = methods.find((method) => String(method.id) === value.shipping_method_id) ?? null;
   const isLight = isLightShippingType(selectedMethod?.type);
+  // نرخ وزنی هر روش یکی است: کامیون/تریلی با «تن» حساب می‌شود، بقیه (پست/پیک/باربری) با «کیلوگرم»
+  const usesTonRate = selectedMethod?.type === "truck";
 
   const setField = <K extends keyof TariffForm>(key: K, next: TariffForm[K]) =>
     setForm((prev) => ({ ...(prev ?? value), [key]: next }));
@@ -129,11 +131,15 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
       return t("admin.shipping.errMaxKm");
     }
 
+    // نرخ وزنی پنهان صفر فرستاده می‌شود تا مقدار قبلی بی‌صدا در کرایه جمع نشود
+    const pricePerKg = usesTonRate ? 0 : value.price_per_kg;
+    const pricePerTon = usesTonRate ? value.price_per_ton : 0;
+
     if (
       value.base_price <= 0 &&
       value.price_per_km <= 0 &&
-      value.price_per_kg <= 0 &&
-      value.price_per_ton <= 0 &&
+      pricePerKg <= 0 &&
+      pricePerTon <= 0 &&
       value.min_charge <= 0
     ) {
       return t("admin.shipping.errTariffPrice");
@@ -147,8 +153,8 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
       max_km: maxKm,
       base_price: value.base_price,
       price_per_km: value.price_per_km,
-      price_per_kg: value.price_per_kg,
-      price_per_ton: value.price_per_ton,
+      price_per_kg: pricePerKg,
+      price_per_ton: pricePerTon,
       min_charge: value.min_charge,
       loading_fee: value.loading_fee,
       floor_fee: value.floor_fee,
@@ -261,16 +267,18 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               showUnitAdornment={false}
               placeholder=""
             />
-            <MoneyInput
-              label={t("admin.shipping.pricePerKg")}
-              value={value.price_per_kg}
-              onChange={(next) => setField("price_per_kg", next)}
-              labelAlign="start"
-              compact
-              showUnitAdornment={false}
-              placeholder=""
-            />
-            {!isLight && (
+            {!usesTonRate && (
+              <MoneyInput
+                label={t("admin.shipping.pricePerKg")}
+                value={value.price_per_kg}
+                onChange={(next) => setField("price_per_kg", next)}
+                labelAlign="start"
+                compact
+                showUnitAdornment={false}
+                placeholder=""
+              />
+            )}
+            {usesTonRate && (
               <MoneyInput
                 label={t("admin.shipping.pricePerTon")}
                 value={value.price_per_ton}
