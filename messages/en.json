@@ -493,7 +493,7 @@
       "pageOf": "{page} of {lastPage}",
       "sameCityHint": "Origin equals destination — this route is only valid for city courier and in-person pickup.",
       "searchMethodsPlaceholder": "Search shipping methods",
-      "searchRoutesPlaceholder": "Search method, supplier or distance band",
+      "searchRoutesPlaceholder": "Search method or distance band",
       "searchOriginsPlaceholder": "Search supplier, warehouse or city",
       "searchWarehousesPlaceholder": "Search warehouse or city",
       "newMethod": "New shipping method",

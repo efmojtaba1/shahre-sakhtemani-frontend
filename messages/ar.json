@@ -493,7 +493,7 @@
       "pageOf": "{page} من {lastPage}",
       "sameCityHint": "المصدر يساوي الوجهة — هذا المسار صالح فقط للتوصيل داخل المدينة والاستلام الشخصي.",
       "searchMethodsPlaceholder": "بحث عن طريقة الشحن",
-      "searchRoutesPlaceholder": "بحث عن الطريقة أو المورد أو نطاق المسافة",
+      "searchRoutesPlaceholder": "بحث عن الطريقة أو نطاق المسافة",
       "searchOriginsPlaceholder": "بحث عن مورد أو مستودع أو مدينة",
       "searchWarehousesPlaceholder": "بحث عن مستودع أو مدينة",
       "newMethod": "طريقة شحن جديدة",

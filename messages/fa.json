@@ -492,7 +492,7 @@
       "pageOf": "{page} از {lastPage}",
       "sameCityHint": "مبدأ و مقصد یکی است — این مسیر فقط برای پیک درون‌شهری و تحویل حضوری معتبر است.",
       "searchMethodsPlaceholder": "جستجوی روش ارسال",
-      "searchRoutesPlaceholder": "جستجوی روش، تأمین‌کننده یا بازهٔ فاصله",
+      "searchRoutesPlaceholder": "جستجوی روش یا بازه فاصله",
       "searchOriginsPlaceholder": "جستجوی فروشنده، انبار یا شهر",
       "searchWarehousesPlaceholder": "جستجوی انبار یا شهر",
       "newMethod": "روش ارسال جدید",
