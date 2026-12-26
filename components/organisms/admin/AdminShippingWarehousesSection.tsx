@@ -333,8 +333,8 @@ export function AdminShippingWarehousesSection({
       {/* فرم ایجاد/ویرایش انبار — بدون کادر اضافه دور لیست */}
       {form && (
         <form onSubmit={submit} className="relative flex min-h-0 flex-1 flex-col gap-2">
-          {/* بدنه مثل بقیهٔ فرم‌ها: فیلدها اسکرول می‌شوند و دکمه‌ها پایین فرم می‌مانند */}
-          <div className="dropdown-scroll min-h-0 flex-1 overflow-y-auto pe-1">
+          {/* کادر دور فیلدها؛ دکمه‌ها بیرون آن و پایین فرم می‌مانند */}
+          <div className="dropdown-scroll min-h-0 flex-1 overflow-y-auto rounded-2xl border border-gray-100 p-3 dark:border-white/10">
             <div className="grid gap-2 lg:grid-cols-2">
               <label className="flex flex-col gap-1">
                 <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
