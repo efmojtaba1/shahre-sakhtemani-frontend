@@ -401,7 +401,6 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
   const router = useRouter();
   const { data: tariffs = [], isLoading, isError, refetch } = useAdminShippingTariffs();
   const remove = useDeleteShippingTariff();
-  const platformDefaultLabel = t("admin.shipping.platformDefault");
 
   const filtered = useMemo(() => {
     // ارقام فارسی/عربی جستجو نرمال می‌شود تا جستجوی «۱۲۰۰۰۰» قیمت لاتین را هم پیدا کند
@@ -410,7 +409,6 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
     return tariffs.filter((tariff) =>
       [
         tariff.shipping_method_name,
-        tariff.supplier_name ?? platformDefaultLabel,
         tariff.band_label,
         String(tariff.min_km),
         String(tariff.max_km ?? ""),
@@ -419,7 +417,7 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term))
     );
-  }, [tariffs, search, platformDefaultLabel]);
+  }, [tariffs, search]);
 
   async function handleDelete(tariff: AdminShippingTariff) {
     if (!window.confirm(t("admin.shipping.confirmDeleteRoute"))) return;
@@ -450,16 +448,6 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
       align: "start" as const,
       className: "whitespace-nowrap",
       render: (tariff: AdminShippingTariff) => tariff.shipping_method_name ?? "—",
-    },
-    {
-      key: "supplier",
-      header: t("admin.shipping.colSupplier"),
-      align: "center" as const,
-      className: "whitespace-nowrap",
-      render: (tariff: AdminShippingTariff) =>
-        tariff.supplier_name ?? (
-          <span className="text-zinc-400 dark:text-zinc-500">{platformDefaultLabel}</span>
-        ),
     },
     {
       key: "band",

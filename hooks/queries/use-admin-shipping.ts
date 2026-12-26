@@ -58,14 +58,12 @@ export interface AdminShippingMethodInput {
  * یک پله از «کارت تعرفهٔ مسافتی» روش ارسال — جایگزین مسیرهای شهر×شهر.
  *
  * هر پله یک بازهٔ فاصله (کیلومتر) با نرخ‌های پایه/کیلومتر/کیلوگرم/تن است.
- * `supplier_id = null` یعنی تعرفهٔ پیش‌فرض پلتفرم.
+ * همهٔ پله‌ها برای پلتفرم‌اند و برای همهٔ تأمین‌کننده‌ها یکسان‌اند.
  */
 export interface AdminShippingTariff {
   id: number;
   shipping_method_id: number;
   shipping_method_name: string | null;
-  supplier_id: number | null;
-  supplier_name: string | null;
   min_km: number;
   max_km: number | null;
   band_label: string;
@@ -85,7 +83,6 @@ export interface AdminShippingTariff {
 /** شکل ورودی ایجاد/ویرایش پلهٔ تعرفه */
 export interface AdminShippingTariffInput {
   shipping_method_id: number;
-  supplier_id: number | null;
   min_km: number;
   max_km: number | null;
   base_price: number;
@@ -214,12 +211,12 @@ export interface SelectableShippingMethod {
   max_weight_limit: number | null;
 }
 
-export function useSelectableShippingMethods(supplierId?: number | null) {
+export function useSelectableShippingMethods() {
   return useQuery({
-    queryKey: ["admin", "shippingMethodsSelectable", supplierId ?? null] as const,
+    queryKey: ["admin", "shippingMethodsSelectable"] as const,
     queryFn: () =>
       queryFetch<{ data: SelectableShippingMethod[] }>(
-        `/backend/admin/shipping-methods/selectable${supplierId ? `?supplier_id=${supplierId}` : ""}`
+        "/backend/admin/shipping-methods/selectable"
       ).then((r) => r.data ?? []),
     staleTime: 60_000,
   });
@@ -370,25 +367,6 @@ export function useDeleteAdminWarehouse() {
         timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ADMIN_WAREHOUSES_KEY }),
-  });
-}
-
-/** گزینهٔ انتخاب تأمین‌کننده در فرم تعرفهٔ اختصاصی */
-export interface AdminSupplierOption {
-  id: number;
-  shop_name: string | null;
-}
-
-export function useAdminSupplierOptions() {
-  return useQuery({
-    queryKey: ["admin", "supplierOptions"] as const,
-    queryFn: () =>
-      queryFetch<{ data: AdminSupplierOption[] }>(
-        // اندپوینت سبک مخصوص انتخابگر تعرفهٔ اختصاصی: همهٔ تأمین‌کننده‌ها (بدون صفحه‌بندی
-        // ۱۰۰تایی که فروشنده‌های بعدی را از انتخابگر حذف می‌کرد)
-        "/backend/admin/shipping-suppliers"
-      ).then((r) => r.data ?? []),
-    staleTime: 5 * 60_000,
   });
 }
 

@@ -504,7 +504,6 @@
       "routeSupplier": "Supplier",
       "colSupplier": "Supplier",
       "platformDefault": "Platform default",
-      "supplierHint": "Without a supplier this is the platform default tariff; a supplier-specific tariff overrides it for the same distance band.",
       "tariffFormCreate": "Create distance tariff",
       "tariffFormEdit": "Edit distance tariff",
       "submitTariffCreate": "Save tariff",

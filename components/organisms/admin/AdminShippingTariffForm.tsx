@@ -13,7 +13,6 @@ import {
   shippingMethodName,
   useAdminShippingMethods,
   useAdminShippingTariffs,
-  useAdminSupplierOptions,
   useSaveShippingTariff,
   type AdminShippingTariff,
   type AdminShippingTariffInput,
@@ -40,7 +39,6 @@ const SELECT_CLASS =
  */
 type TariffForm = {
   shipping_method_id: string;
-  supplier_id: string;
   min_km: string;
   max_km: string;
   base_price: number;
@@ -58,7 +56,6 @@ type TariffForm = {
 
 const EMPTY_FORM: TariffForm = {
   shipping_method_id: "",
-  supplier_id: "",
   min_km: "0",
   max_km: "",
   base_price: 0,
@@ -77,7 +74,6 @@ const EMPTY_FORM: TariffForm = {
 function formFromTariff(tariff: AdminShippingTariff): TariffForm {
   return {
     shipping_method_id: String(tariff.shipping_method_id),
-    supplier_id: tariff.supplier_id ? String(tariff.supplier_id) : "",
     min_km: String(tariff.min_km),
     max_km: tariff.max_km === null ? "" : String(tariff.max_km),
     base_price: tariff.base_price,
@@ -105,7 +101,6 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
   const router = useRouter();
   const { data: methodsData } = useAdminShippingMethods();
   const methods = methodsData?.methods ?? [];
-  const { data: suppliers = [] } = useAdminSupplierOptions();
   const { data: tariffs = [], isLoading } = useAdminShippingTariffs();
   const existing = tariffs.find((tariff) => tariff.id === tariffId) ?? null;
   const saveTariff = useSaveShippingTariff();
@@ -148,7 +143,6 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
 
     return {
       shipping_method_id: Number(value.shipping_method_id),
-      supplier_id: value.supplier_id ? Number(value.supplier_id) : null,
       min_km: minKm,
       max_km: maxKm,
       base_price: value.base_price,
@@ -221,22 +215,6 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
                     label: `${shippingMethodName(method)}${
                       method.is_active ? "" : t("admin.shipping.inactiveSuffix")
                     }`,
-                  })),
-                ]}
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className={ADMIN_FORM_LABEL_CLASS}>{t("admin.shipping.routeSupplier")}</span>
-              <SelectMenu
-                value={value.supplier_id}
-                onChange={(next) => setField("supplier_id", next)}
-                className={SELECT_CLASS}
-                options={[
-                  { value: "", label: t("admin.shipping.platformDefault") },
-                  ...suppliers.map((supplier) => ({
-                    value: String(supplier.id),
-                    label: supplier.shop_name ?? `#${supplier.id}`,
                   })),
                 ]}
               />
@@ -399,7 +377,6 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
             <li>{t("admin.shipping.heavyTariffsHint")}</li>
             <li>{t("admin.shipping.minChargeHint")}</li>
             <li>{t("admin.shipping.baseCostHint")}</li>
-            <li>{t("admin.shipping.supplierHint")}</li>
           </ul>
 
           {error && <p className="mt-3 text-sm font-dana text-red-500">{error}</p>}

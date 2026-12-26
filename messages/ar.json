@@ -504,7 +504,6 @@
       "routeSupplier": "المورّد",
       "colSupplier": "المورّد",
       "platformDefault": "افتراضي المنصة",
-      "supplierHint": "بدون مورّد تكون هذه التعرفة الافتراضية للمنصة؛ تعرفة المورّد المحدد تطغى عليها لنفس نطاق المسافة.",
       "tariffFormCreate": "إضافة تعرفة مسافة",
       "tariffFormEdit": "تعديل تعرفة المسافة",
       "submitTariffCreate": "حفظ التعرفة",
