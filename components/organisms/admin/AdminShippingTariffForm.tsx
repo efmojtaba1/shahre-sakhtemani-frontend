@@ -382,7 +382,14 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
 
           {/* راهنماهای فرم به صورت فهرست: فرمول، حداقل کرایه، هزینهٔ پایه، تأمین‌کننده */}
           <ul className="mt-2 list-disc space-y-1 ps-4 text-xs font-dana text-gray-400 dark:text-gray-500">
-            <li>{t("admin.shipping.heavyTariffsHint")}</li>
+            <li>
+              {t("admin.shipping.tariffHintBase", {
+                weight: usesTonRate
+                  ? t("admin.shipping.weightTermTon")
+                  : t("admin.shipping.weightTermKg"),
+                loading: isLight ? "" : t("admin.shipping.loadingTerm"),
+              })}
+            </li>
             <li>{t("admin.shipping.minChargeHint")}</li>
             <li>{t("admin.shipping.baseCostHint")}</li>
           </ul>
