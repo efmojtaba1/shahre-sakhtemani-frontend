@@ -375,7 +375,7 @@
   "admin": {
     "shipping": {
       "title": "Shipping methods",
-      "subtitle": "This catalog is shared by every seller. Any method you create here is available at checkout and when choosing shipping methods for a product.",
+      "subtitle": "This catalog is shared by every seller.",
       "addMethod": "Add shipping method",
       "backToProduct": "Back to product form",
       "tabMethods": "Shipping methods",
