@@ -38,6 +38,8 @@ interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "dir"> 
   trailingSlot?: ReactNode;
   /** محل قرارگیری trailingSlot نسبت به فیلد — right: سمت راست فیزیکی */
   trailingSlotPosition?: "start" | "end" | "right";
+  /** فاصله افقی trailingSlot از لبه فیلد — tight نصف حالت پیشفرض */
+  trailingSlotInset?: "default" | "tight";
   /** کلاس اضافه روی input */
   inputClassName?: string;
   /** تراز برچسب — start در RTL راست‌چین */
@@ -83,6 +85,12 @@ const FIELD_LINEAR_WRAP_CLASS =
 const FIELD_LINEAR_WRAP_ERROR_CLASS =
   "rounded-xl ring-1 ring-red-500 focus-within:ring-2 focus-within:ring-red-500/30";
 
+/** فاصلهٔ افقی trailingSlot از لبهٔ فیلد بر اساس محل قرارگیری و حالت فشرده */
+const TRAILING_SLOT_INSET_CLASS = {
+  default: { start: "start-3", end: "end-3", right: "right-3" },
+  tight: { start: "start-1.5", end: "end-1.5", right: "right-1.5" },
+} as const;
+
 /**
  * فیلد ورودی با برچسب — جهت متن از locale (مگر dir="ltr" صریح)
  */
@@ -108,6 +116,7 @@ export function Input({
   trailingIcon,
   trailingSlot,
   trailingSlotPosition = "end",
+  trailingSlotInset = "default",
   inputClassName = "",
   labelAlign = "start",
   contentCenter = false,
@@ -308,11 +317,7 @@ export function Input({
         {trailingSlot ? (
           <div
             className={`absolute inset-y-0 z-[2] flex items-center ${
-              trailingSlotPosition === "start"
-                ? "start-3"
-                : trailingSlotPosition === "right"
-                  ? "right-3"
-                  : "end-3"
+              TRAILING_SLOT_INSET_CLASS[trailingSlotInset][trailingSlotPosition]
             }`}
           >
             {trailingSlot}

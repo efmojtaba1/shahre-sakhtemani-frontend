@@ -14,6 +14,7 @@ export function newVariantRow(): AdminProductVariantDraft {
     length_cm: null,
     width_cm: null,
     height_cm: null,
+    length_unit: "cm",
     attribute_values: {},
   };
 }

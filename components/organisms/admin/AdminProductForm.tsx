@@ -66,6 +66,7 @@ import {
 import type {
   AdminProductShippingMapZone,
   AdminProductVariantDraft,
+  AdminLengthUnit,
   AdminWeightUnit,
 } from "@/types/admin-product-catalog";
 import { deleteImage, uploadImage } from "@/lib/upload/client";
@@ -123,10 +124,11 @@ const WEIGHT_UNIT_LABEL_KEY: Record<AdminWeightUnit, string> = {
   t: "admin.catalog.weightUnitTon",
 };
 
+/** برچسب کوتاه فارسی واحد وزن که داخل فیلد (تریگر لیست بازشونده) نمایش داده می شود */
 const WEIGHT_UNIT_SYMBOL: Record<AdminWeightUnit, string> = {
-  g: "g",
-  kg: "kg",
-  t: "t",
+  g: "گرم",
+  kg: "کیلو",
+  t: "تن",
 };
 
 /** واحد پیشنهادی برای نمایش یک وزن ذخیره‌شده (گرم) */
@@ -156,6 +158,47 @@ function displayToGrams(raw: string, unit: AdminWeightUnit): number {
   return Number.isFinite(value)
     ? Math.round(value * WEIGHT_UNIT_FACTOR[unit])
     : 0;
+}
+
+/** ضریب تبدیل واحد ابعاد به سانتی‌متر — مقدار ذخیره‌شده در draft همیشه سانتی‌متر است */
+const LENGTH_UNIT_FACTOR: Record<AdminLengthUnit, number> = {
+  cm: 1,
+  m: 100,
+};
+
+const LENGTH_UNIT_OPTIONS: AdminLengthUnit[] = ["cm", "m"];
+
+const LENGTH_UNIT_LABEL_KEY: Record<AdminLengthUnit, string> = {
+  cm: "admin.catalog.lengthUnitCentimeter",
+  m: "admin.catalog.lengthUnitMeter",
+};
+
+/** برچسب کوتاه فارسی واحد ابعاد که داخل فیلد (تریگر لیست بازشونده) نمایش داده می شود */
+const LENGTH_UNIT_SYMBOL: Record<AdminLengthUnit, string> = {
+  cm: "سانت",
+  m: "متر",
+};
+
+/** سانتی‌متر → عدد نمایشی در واحد انتخاب‌شده (حداکثر دو رقم اعشار) */
+function cmToDisplay(cm: number, unit: AdminLengthUnit): string {
+  const value = cm / LENGTH_UNIT_FACTOR[unit];
+  return String(Math.round(value * 100) / 100);
+}
+
+/** مقدار تایپ‌شده در واحد انتخاب‌شده → سانتی‌متر صحیح؛ فقط رقم و یک جداکنندهٔ اعشار */
+function displayToCm(raw: string, unit: AdminLengthUnit): number | null {
+  const latin = normalizeAmountDigits(raw)
+    .replace(/٫/g, ".")
+    .replace(/[^\d.]/g, "");
+  const dot = latin.indexOf(".");
+  const clean =
+    dot === -1
+      ? latin
+      : latin.slice(0, dot + 1) + latin.slice(dot + 1).replace(/\./g, "");
+  const value = Number.parseFloat(clean);
+  return Number.isFinite(value)
+    ? Math.round(value * LENGTH_UNIT_FACTOR[unit])
+    : null;
 }
 
 interface AdminProductFormProps {
@@ -464,6 +507,7 @@ export function AdminProductForm({
                 ...v,
                 weight_unit:
                   v.weight_unit ?? inferWeightUnit(Number(v.weight ?? 0)),
+                length_unit: v.length_unit ?? "cm",
               }))
             : [newVariantRow()])
         : extra?.variants?.length
@@ -471,6 +515,7 @@ export function AdminProductForm({
               ...v,
               weight_unit:
                 v.weight_unit ?? inferWeightUnit(Number(v.weight ?? 0)),
+              length_unit: v.length_unit ?? "cm",
             }))
           : (() => {
             // بک‌اند product تخت ندارد؛ از variations/price_summary بساز
@@ -506,6 +551,7 @@ export function AdminProductForm({
                 reorder_point: Number(v.reorder_point ?? 0) || 0,
                 weight: Number(v.weight ?? 0) || 0,
                 weight_unit: inferWeightUnit(Number(v.weight ?? 0)),
+                length_unit: "cm",
                 length_cm: v.length_cm != null ? Number(v.length_cm) || null : null,
                 width_cm: v.width_cm != null ? Number(v.width_cm) || null : null,
                 height_cm: v.height_cm != null ? Number(v.height_cm) || null : null,
@@ -2145,10 +2191,9 @@ export function AdminProductForm({
                   {variants.map((row, vi) => {
                     const volumetric =
                       ((row.length_cm ?? 0) * (row.width_cm ?? 0) * (row.height_cm ?? 0)) / 6000;
-                    const numeric = (raw: string) =>
-                      Number(normalizeAmountDigits(raw).replace(/\D/g, "")) || 0;
                     const unit =
                       row.weight_unit ?? inferWeightUnit(row.weight ?? 0);
+                    const lengthUnit = row.length_unit ?? "cm";
                     // نام کامل محصول = نام محصول + مقادیر ویژگی‌های انتخاب‌شدهٔ همین تنوع
                     const fullName = [
                       name.trim(),
@@ -2200,6 +2245,7 @@ export function AdminProductForm({
                             })
                           }
                           trailingSlotPosition={dir === "rtl" ? "end" : "right"}
+                          trailingSlotInset="tight"
                           trailingSlot={
                             <SelectMenu
                               value={unit}
@@ -2215,7 +2261,7 @@ export function AdminProductForm({
                               listMinWidth={88}
                               triggerLabel={WEIGHT_UNIT_SYMBOL[unit]}
                               ariaLabel={t("admin.catalog.weightUnit")}
-                              className="h-6 rounded-md px-1 text-[11px] font-dana text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/10"
+                              className="h-6 rounded-md px-0.5 text-[11px] font-dana text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/10"
                             />
                           }
                         />
@@ -2232,14 +2278,43 @@ export function AdminProductForm({
                             hideLabel={vi !== 0}
                             dir="ltr"
                             type="text"
-                            inputMode="numeric"
-                            className={VARIANT_NUMERIC_CENTER_CLASS}
+                            inputMode="decimal"
+                            className={`${VARIANT_NUMERIC_CENTER_CLASS} ${
+                              dir === "rtl" ? "ps-10" : ""
+                            }`}
                             value={
                               row[key] == null || row[key] === 0
                                 ? ""
-                                : ensureDigitsForLocale(String(row[key]), locale)
+                                : ensureDigitsForLocale(
+                                    cmToDisplay(Number(row[key]), lengthUnit),
+                                    locale
+                                  )
                             }
-                            onChange={(e) => updateVariant(vi, { [key]: numeric(e.target.value) || null })}
+                            onChange={(e) =>
+                              updateVariant(vi, {
+                                [key]: displayToCm(e.target.value, lengthUnit),
+                              })
+                            }
+                            trailingSlotPosition={dir === "rtl" ? "end" : "right"}
+                            trailingSlotInset="tight"
+                            trailingSlot={
+                              <SelectMenu
+                                value={lengthUnit}
+                                options={LENGTH_UNIT_OPTIONS.map((u) => ({
+                                  value: u,
+                                  label: t(LENGTH_UNIT_LABEL_KEY[u]),
+                                }))}
+                                onChange={(u) =>
+                                  updateVariant(vi, {
+                                    length_unit: u as AdminLengthUnit,
+                                  })
+                                }
+                                listMinWidth={72}
+                                triggerLabel={LENGTH_UNIT_SYMBOL[lengthUnit]}
+                                ariaLabel={t("admin.catalog.lengthUnit")}
+                                className="h-6 rounded-md px-0.5 text-[11px] font-dana text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/10"
+                              />
+                            }
                           />
                         ))}
                         <Input

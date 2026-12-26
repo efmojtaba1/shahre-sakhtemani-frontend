@@ -1,6 +1,8 @@
 /** تنوع محصول در ویزارد ایجاد */
 /** واحد نمایش وزن در فرم — مقدار ذخیره‌شده همیشه گرم است */
 export type AdminWeightUnit = "g" | "kg" | "t";
+/** واحد نمایش ابعاد در فرم — مقدار ذخیره‌شده همیشه سانتی‌متر است */
+export type AdminLengthUnit = "cm" | "m";
 
 export interface AdminProductVariantDraft {
   sku: string;
@@ -22,6 +24,8 @@ export interface AdminProductVariantDraft {
   length_cm?: number | null;
   width_cm?: number | null;
   height_cm?: number | null;
+  /** واحد نمایش ابعاد در فرم (فقط UI) — length_cm/width_cm/height_cm همیشه سانتی‌متر می‌مانند */
+  length_unit?: AdminLengthUnit;
   /** attributeId → valueId */
   attribute_values: Record<number, number>;
 }

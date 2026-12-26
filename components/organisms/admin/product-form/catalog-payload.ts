@@ -74,9 +74,10 @@ export function buildCatalogPayload({
       main_image_index: mainIdx,
       fixed_attribute_values: fixedValues,
       variants: variants.map((v) => {
-        // weight_unit فقط واحد نمایش در فرم است و در payload نمی‌رود
+        // weight_unit و length_unit فقط واحد نمایش در فرم هستند و در payload نمی‌روند
         const row = { ...v };
         delete row.weight_unit;
+        delete row.length_unit;
         return {
           ...row,
           cost_price:
