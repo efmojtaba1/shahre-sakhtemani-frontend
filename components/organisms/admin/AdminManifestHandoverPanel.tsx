@@ -87,7 +87,7 @@ export function AdminManifestHandoverPanel() {
             تحویل به باربری
           </h2>
           <p className="mt-1 text-xs font-dana text-zinc-500 dark:text-zinc-400">
-            بار تحویلی به شرکت حمل را یک‌جا «خارج از انبار» کنید و سند تحویل (مانیفست) بگیرید.
+            بار فروشگاه شهر ساختمانی را یک‌جا «خارج از انبار» کنید و سند تحویل (مانیفست) بگیرید؛ مرسوله‌های فروشندگان ثالث در پنل خودشان مدیریت می‌شوند.
           </p>
         </div>
       </div>
@@ -343,20 +343,6 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
         align: "center",
         className: "whitespace-nowrap",
         render: (row) => <span className="text-xs">{row.shipping_city ?? "—"}</span>,
-      },
-      {
-        key: "supplier",
-        header: "فروشنده",
-        align: "start",
-        className: "min-w-[9rem] max-lg:hidden",
-        render: (row) => (
-          <div className="flex flex-col gap-0.5 text-xs">
-            <span>{row.supplier_name ?? "—"}</span>
-            {row.origin_city && (
-              <span className="text-zinc-400 dark:text-zinc-500">مبدأ: {row.origin_city}</span>
-            )}
-          </div>
-        ),
       },
       {
         key: "weight",
