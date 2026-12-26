@@ -411,22 +411,18 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
 
       <form onSubmit={openFieldsForm} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-dana text-zinc-600 dark:text-zinc-300">
-            {selectedCount > 0 ? (
-              <>
-                <span className="font-dana-medium text-orange-600 dark:text-orange-300">
-                  {ensureDigitsForLocale(String(selectedCount), locale)} مرسوله
-                </span>{" "}
-                انتخاب شده — جمع وزن{" "}
-                <span className="tabular-nums">
-                  {ensureDigitsForLocale(String(Math.round(selectedWeight * 100) / 100), locale)}
-                </span>{" "}
-                کیلوگرم
-              </>
-            ) : (
-              "برای ساخت سند، مرسوله‌های همین بار را از جدول انتخاب کنید."
-            )}
-          </span>
+          {selectedCount > 0 && (
+            <span className="text-xs font-dana text-zinc-600 dark:text-zinc-300">
+              <span className="font-dana-medium text-orange-600 dark:text-orange-300">
+                {ensureDigitsForLocale(String(selectedCount), locale)} مرسوله
+              </span>{" "}
+              انتخاب شده — جمع وزن{" "}
+              <span className="tabular-nums">
+                {ensureDigitsForLocale(String(Math.round(selectedWeight * 100) / 100), locale)}
+              </span>{" "}
+              کیلوگرم
+            </span>
+          )}
           {selectedCount > 0 && (
             <button
               type="button"
