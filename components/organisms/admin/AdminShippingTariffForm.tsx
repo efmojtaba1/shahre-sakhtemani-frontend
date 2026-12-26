@@ -227,7 +227,13 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
       toast.success(t("admin.shipping.tariffSaved"));
       router.push(backHref);
     } catch (err) {
-      setError(toApiError(err).message);
+      // خطاهای سرور (مثل هم‌پوشانی بازه) به‌صورت توست؛ متن فیلد اول از errors
+      // خوانده می‌شود چون message بالا عمومی است («داده‌ها معتبر نیست»).
+      const apiError = toApiError(err);
+      const fieldMessage = apiError.errors
+        ? Object.values(apiError.errors).flat().find((message) => !!message)
+        : undefined;
+      toast.error(fieldMessage ?? apiError.message);
     }
   }
 
