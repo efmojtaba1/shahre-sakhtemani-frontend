@@ -26,16 +26,10 @@ import { ensureDigitsForLocale, sanitizeNumericInput } from "@/lib/i18n/format";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
 
 /**
- * ردیف‌های فرم روش ارسال — مثل فرم محصول دو ستون ۴fr دارد؛
- * عنوان فارسی و انگلیسی کنار هم می‌نشینند و فقط «توضیحات» تمام‌عرض است.
+ * ردیف‌های فرم روش ارسال — دقیقا هم‌چیدمان فرم تعرفهٔ مسافتی:
+ * هر فیلد ۳fr و در هر ردیف ۴ فیلد.
  */
-const FORM_GRID_CLASS = "grid gap-2 lg:grid-cols-[4fr_4fr]";
-
-/**
- * ردیف سه‌ستونهٔ هزینه پایه / حداکثر وزن / وضعیت — تمام‌عرضِ گرید دوستونه؛
- * هر سه فیلد کنار هم و با ارتفاع یکسان دیده می‌شوند.
- */
-const THREE_FIELDS_ROW_CLASS = "grid gap-2 lg:col-span-2 lg:grid-cols-3";
+const FORM_GRID_CLASS = "grid gap-2 lg:grid-cols-[repeat(4,3fr)]";
 
 const FORM_PANEL_CLASS =
   "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 p-3 sm:p-4 dark:border-white/10";
@@ -60,7 +54,7 @@ const FIELD_CONTROL_HEIGHT_CLASS = "h-11";
 
 /** select هم‌ارتفاع با Input boxed فرم (h-11 + رینگ فوکوس یکسان) */
 const SELECT_CLASS =
-  `${FIELD_CONTROL_HEIGHT_CLASS} rounded-xl border border-gray-200 bg-white px-4 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white`;
+  `${FIELD_CONTROL_HEIGHT_CLASS} w-full cursor-pointer rounded-xl border border-gray-200 bg-white ps-4 pe-10 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white`;
 
 type MethodForm = {
   code: string;
@@ -183,22 +177,17 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
-            {mode === "edit"
-              ? t("admin.shipping.methodFormEdit")
-              : t("admin.shipping.submitMethodCreate")}
-          </h2>
-        </div>
-
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Link href={backHref} className={ADMIN_SECONDARY_ACTION_CLASS}>
-            <span className="max-lg:hidden">
-              <AdminBackIcon />
-            </span>
-            <span>{t("common.back")}</span>
-          </Link>
-        </div>
+        <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+          {mode === "edit"
+            ? t("admin.shipping.methodFormEdit")
+            : t("admin.shipping.submitMethodCreate")}
+        </h2>
+        <Link href={backHref} className={ADMIN_SECONDARY_ACTION_CLASS}>
+          <span className="max-lg:hidden">
+            <AdminBackIcon />
+          </span>
+          <span>{t("common.back")}</span>
+        </Link>
       </div>
 
       <form onSubmit={handleSubmit} className={FORM_PANEL_CLASS}>
@@ -249,77 +238,75 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
               fillHeight
             />
 
-            {/* هزینه پایه، حداکثر وزن و وضعیت روش — یک ردیف سه‌ستونهٔ تمام‌عرض */}
-            <div className={THREE_FIELDS_ROW_CLASS}>
-              {/* بدون wrapper اضافه: خودِ MoneyInput مستقیم فرزند گرید است تا
-                  fillHeight واقعاً به ارتفاع ردیف کشیده شود. واحد پول (تومان)
-                  داخل/کنار فیلد نمایش داده نمی‌شود — در لیبل فیلد آمده است. */}
-              <MoneyInput
-                label={t("admin.shipping.baseCost")}
-                value={value.base_cost}
-                onChange={(next) => setField("base_cost", next)}
-                labelAlign="start"
-                compact
-                fillHeight
-                showUnitAdornment={false}
-              />
+            {/* هزینه پایه و حداکثر وزن هم‌ردیف؛ وضعیت روش دوستونه */}
+            {/* بدون wrapper اضافه: خودِ MoneyInput مستقیم فرزند گرید است تا
+                fillHeight واقعاً به ارتفاع ردیف کشیده شود. واحد پول (تومان)
+                داخل/کنار فیلد نمایش داده نمی‌شود — در لیبل فیلد آمده است. */}
+            <MoneyInput
+              label={t("admin.shipping.baseCost")}
+              value={value.base_cost}
+              onChange={(next) => setField("base_cost", next)}
+              labelAlign="start"
+              compact
+              fillHeight
+              showUnitAdornment={false}
+            />
 
-              {/* وزن: نمایش با ارقام زبان جاری، state همیشه لاتین */}
-              <Input
-                label={t("admin.shipping.maxWeight")}
-                value={ensureDigitsForLocale(value.max_weight, locale)}
-                onChange={(e) =>
-                  setField("max_weight", sanitizeNumericInput(e.target.value, { allowDecimal: true }))
-                }
-                type="text"
-                inputMode="decimal"
-                dir="ltr"
-                compactNumbers
-                fillHeight
-              />
+            {/* وزن: نمایش با ارقام زبان جاری، state همیشه لاتین */}
+            <Input
+              label={t("admin.shipping.maxWeight")}
+              value={ensureDigitsForLocale(value.max_weight, locale)}
+              onChange={(e) =>
+                setField("max_weight", sanitizeNumericInput(e.target.value, { allowDecimal: true }))
+              }
+              type="text"
+              inputMode="decimal"
+              dir="ltr"
+              compactNumbers
+              fillHeight
+            />
 
-              {/* وضعیت روش — دو دکمهٔ انتخاب وضعیت داخل فرم (بدون کنترل در هدر).
-                  برچسب با همان تگ و همان کلاسِ برچسب <Input> رندر می‌شود تا اندازه و
-                  وزن فونتش دقیقاً با بقیهٔ لیبل‌های فرم یکی باشد. */}
-              <div className="flex flex-col gap-1.5">
-                <span id="shipping-method-status-label" className={`${FIELD_LABEL_CLASS} text-start`}>
-                  {t("admin.shipping.statusLabel")}
-                </span>
-                <div
-                  className="grid grid-cols-2 items-center gap-1.5"
-                  role="group"
-                  aria-labelledby="shipping-method-status-label"
+            {/* وضعیت روش — دو دکمهٔ انتخاب وضعیت داخل فرم (بدون کنترل در هدر).
+                برچسب با همان تگ و همان کلاسِ برچسب <Input> رندر می‌شود تا اندازه و
+                وزن فونتش دقیقاً با بقیهٔ لیبل‌های فرم یکی باشد. */}
+            <div className="flex flex-col gap-1.5 lg:col-span-2">
+              <span id="shipping-method-status-label" className={`${FIELD_LABEL_CLASS} text-start`}>
+                {t("admin.shipping.statusLabel")}
+              </span>
+              <div
+                className="grid grid-cols-2 items-center gap-1.5"
+                role="group"
+                aria-labelledby="shipping-method-status-label"
+              >
+                <button
+                  type="button"
+                  aria-pressed={value.is_active}
+                  onClick={() => setField("is_active", true)}
+                  className={`${FIELD_CONTROL_HEIGHT_CLASS} min-w-0 cursor-pointer overflow-hidden rounded-xl border text-sm font-dana whitespace-nowrap transition-colors ${
+                    value.is_active
+                      ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
+                      : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"
+                  }`}
                 >
-                  <button
-                    type="button"
-                    aria-pressed={value.is_active}
-                    onClick={() => setField("is_active", true)}
-                    className={`${FIELD_CONTROL_HEIGHT_CLASS} min-w-0 cursor-pointer overflow-hidden rounded-xl border text-sm font-dana whitespace-nowrap transition-colors ${
-                      value.is_active
-                        ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
-                        : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"
-                    }`}
-                  >
-                    {t("admin.shipping.active")}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={!value.is_active}
-                    onClick={() => setField("is_active", false)}
-                    className={`${FIELD_CONTROL_HEIGHT_CLASS} min-w-0 cursor-pointer overflow-hidden rounded-xl border text-sm font-dana whitespace-nowrap transition-colors ${
-                      !value.is_active
-                        ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
-                        : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"
-                    }`}
-                  >
-                    {t("admin.shipping.inactive")}
-                  </button>
-                </div>
+                  {t("admin.shipping.active")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!value.is_active}
+                  onClick={() => setField("is_active", false)}
+                  className={`${FIELD_CONTROL_HEIGHT_CLASS} min-w-0 cursor-pointer overflow-hidden rounded-xl border text-sm font-dana whitespace-nowrap transition-colors ${
+                    !value.is_active
+                      ? "border-orange-300 bg-orange-300/15 text-orange-500 dark:text-orange-200"
+                      : "border-gray-200 text-zinc-600 hover:border-orange-300/50 dark:border-white/20 dark:text-gray-300"
+                  }`}
+                >
+                  {t("admin.shipping.inactive")}
+                </button>
               </div>
             </div>
 
-            {/* توضیحات تنها فیلد تمام‌عرض است؛ بقیه دو ستون ۴fr */}
-            <div className="flex flex-col gap-1.5 lg:col-span-2">
+            {/* توضیحات تنها فیلد تمام‌عرض است؛ بقیه ۴ ستون ۳fr */}
+            <div className="flex flex-col gap-1.5 lg:col-span-4">
               <Input
                 label={t("admin.shipping.faDescription")}
                 value={value.fa_description}
