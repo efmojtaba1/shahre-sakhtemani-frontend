@@ -548,7 +548,7 @@
       "supplierWarehousesHint": "Each supplier registers its own warehouses with city and coordinates in its panel; a supplier with no origin city cannot ship.",
       "platformDefaultBadge": "Default",
       "platformStoreBadge": "(platform store)",
-      "courierTariffHint": "Courier: per-ton and loading fee apply to heavy transport only."
+      "lightTariffHint": "Post/courier: per-ton and loading fee apply to heavy transport only."
     },
     "shippingRequests": {
       "title": "Freight quote requests",

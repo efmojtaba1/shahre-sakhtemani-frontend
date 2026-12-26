@@ -25,6 +25,7 @@ import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-la
 import { toApiError } from "@/lib/api/client";
 import { ensureDigitsForLocale, sanitizeNumericInput } from "@/lib/i18n/format";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
+import { isLightShippingType } from "@/lib/admin-shipping-type-label";
 
 const FORM_GRID_CLASS = "grid gap-2 lg:grid-cols-[repeat(4,3fr)]";
 const FORM_PANEL_CLASS =
@@ -114,9 +115,9 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
 
   const value: TariffForm = form ?? (mode === "edit" && existing ? formFromTariff(existing) : EMPTY_FORM);
 
-  // نوع روش انتخاب‌شده: فیلدهای مخصوص حمل سنگین برای پیک موتوری نمایش داده نمی‌شوند
+  // نوع روش انتخاب‌شده: برای روش‌های سبک (پست/پیک/حضوری) فیلدهای مخصوص حمل سنگین نمایش داده نمی‌شوند
   const selectedMethod = methods.find((method) => String(method.id) === value.shipping_method_id) ?? null;
-  const isCourier = selectedMethod?.type === "courier";
+  const isLight = isLightShippingType(selectedMethod?.type);
 
   const setField = <K extends keyof TariffForm>(key: K, next: TariffForm[K]) =>
     setForm((prev) => ({ ...(prev ?? value), [key]: next }));
@@ -291,7 +292,7 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               showUnitAdornment={false}
               placeholder=""
             />
-            {!isCourier && (
+            {!isLight && (
               <MoneyInput
                 label={t("admin.shipping.pricePerTon")}
                 value={value.price_per_ton}
@@ -311,7 +312,7 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               showUnitAdornment={false}
               placeholder=""
             />
-            {!isCourier && (
+            {!isLight && (
               <MoneyInput
                 label={t("admin.shipping.loadingFee")}
                 value={value.loading_fee}
@@ -355,10 +356,10 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               />
             </div>
 
-            {/* در پیک موتوری دو فیلد (هر تن، بارگیری) پنهان می‌شوند و ردیف سوم با
-                «ارسال رایگان» شروع می‌شود؛ col-start-3 گروه وضعیت را به انتهای همان
-                ردیف می‌برد نه وسط آن. */}
-            <div className={`flex flex-col gap-1.5 lg:col-span-2 ${isCourier ? "lg:col-start-3" : ""}`}>
+            {/* در روش‌های سبک (پست/پیک) دو فیلد (هر تن، بارگیری) پنهان می‌شوند و
+                ردیف سوم با «ارسال رایگان» شروع می‌شود؛ col-start-3 گروه وضعیت را به
+                انتهای همان ردیف می‌برد نه وسط آن. */}
+            <div className={`flex flex-col gap-1.5 lg:col-span-2 ${isLight ? "lg:col-start-3" : ""}`}>
               <span className={ADMIN_FORM_LABEL_CLASS}>{t("admin.shipping.statusLabel")}</span>
               <div className="grid grid-cols-2 items-center gap-1.5" role="group">
                 <button
@@ -389,9 +390,9 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
             </div>
           </div>
 
-          {isCourier && (
+          {isLight && (
             <p className="mt-2 text-xs font-dana text-gray-400 dark:text-gray-500">
-              {t("admin.shipping.courierTariffHint")}
+              {t("admin.shipping.lightTariffHint")}
             </p>
           )}
           <p className="mt-2 text-xs font-dana text-gray-400 dark:text-gray-500">
