@@ -526,9 +526,10 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
       key: "actions",
       header: t("admin.shipping.columnActions"),
       align: "center" as const,
-      // عرض ستون ثابت و کافی برای دو دکمهٔ بدون shrink؛ پدینگ پیش فرض سلول
-      // (۲۰px) دست نمی خورد تا لبهٔ آخر ۲۰px از بوردر جدول بماند.
-      className: "w-[13rem] min-w-[13rem] max-lg:w-[11rem] max-lg:min-w-[11rem]",
+      // دسکتاپ: عرض ستون به اندازهٔ محتوای خودش (۱٪ + nowrap)؛ لبهٔ دکمه‌ها با
+      // پدینگ ۲۰px سلول از رینگ فاصله می‌گیرد و فضای آزاد بین سایر ستون‌ها
+      // پخش می‌شود. بدون عرض صریح، DataTable ستون را ۲۸٪ می‌بندد.
+      className: "max-lg:w-[11rem] max-lg:min-w-[11rem] lg:w-[1%] lg:whitespace-nowrap",
       render: (tariff: AdminShippingTariff) => (
         <div className="flex w-full min-w-0 justify-center">
           <AdminCatalogTableActions
