@@ -393,7 +393,7 @@ export function AdminShippingWarehousesSection({
         row.name ? (
           <span className="text-zinc-600 dark:text-zinc-300">{row.name}</span>
         ) : (
-          <span className="text-zinc-400 dark:text-zinc-500">{t("admin.shipping.warehouseNone")}</span>
+          <span className="text-zinc-400 dark:text-zinc-500">{t("admin.shipping.warehouseNotRegistered")}</span>
         ),
     },
     {
@@ -403,7 +403,7 @@ export function AdminShippingWarehousesSection({
       className: "whitespace-nowrap",
       render: (row) =>
         row.cityName ?? (
-          <span className="text-zinc-400 dark:text-zinc-500">{t("admin.shipping.warehouseNoCity")}</span>
+          <span className="text-zinc-400 dark:text-zinc-500">{t("admin.shipping.warehouseNotRegistered")}</span>
         ),
     },
     {
@@ -454,7 +454,8 @@ export function AdminShippingWarehousesSection({
         ) : row.isDefault ? (
           <StatusBadge status="approved" label={t("admin.shipping.platformDefaultBadge")} />
         ) : (
-          <StatusBadge status="pending" label={t("admin.shipping.warehouseRegisteredStatus")} />
+          // رنگ متفاوت با بج «بدون شهر انبار» (زرد): ثبت شده آبی است
+          <StatusBadge status="new" label={t("admin.shipping.warehouseRegisteredStatus")} />
         ),
     },
     {
