@@ -5,6 +5,8 @@ import { toast } from "react-toastify";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
+import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
+import { SelectMenu } from "@/components/molecules/SelectMenu";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminOrderDetailPanel } from "@/components/organisms/admin/AdminOrderDetailPanel";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
@@ -23,7 +25,9 @@ import {
   useAdminManifests,
   useAdminManifestDetail,
   useHandoverManifest,
+  usePackShipments,
   useReadyShipments,
+  fetchReadyBySearch,
   type AdminManifest,
   type AdminReadyShipment,
 } from "@/hooks/queries/use-admin-manifests";
@@ -53,9 +57,35 @@ const TAB_ACTIVE_CLASS = "bg-orange-300 text-zinc-800 dark:text-zinc-900";
 const TAB_IDLE_CLASS = "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "ready", label: "مرسوله‌های آماده" },
+  { id: "ready", label: "ارسال مرسوله‌ها" },
   { id: "manifests", label: "سندهای تحویل (مانیفست)" },
 ];
+
+/** برچسب‌های گروه‌بندی فرم ارسال گروهی (هم‌ارز اینام‌های بک‌اند). */
+const METHOD_TYPE_LABELS: Record<string, string> = {
+  post: "سرویس پستی",
+  courier: "پیک موتوری",
+  truck: "حمل سنگین",
+  freight: "باربری",
+  in_person: "تحویل حضوری",
+};
+
+const SHIPPING_CLASS_LABELS: Record<string, string> = {
+  light: "سبک",
+  heavy: "سنگین",
+  bulky: "حجیم",
+  pickup_only: "فقط مراجعه",
+  none: "بدون کلاس",
+};
+
+const SHIPMENT_STATUS_LABELS: Record<string, string> = {
+  pending: "در انتظار تایید",
+  preparing: "در حال آماده‌سازی",
+  packed: "بسته‌بندی شد",
+};
+
+const FILTER_TRIGGER =
+  "h-9 min-w-[9.5rem] rounded-xl border border-gray-200 bg-white px-3 text-xs font-dana text-zinc-600 dark:border-white/20 dark:bg-zinc-800 dark:text-zinc-200";
 
 /** فیلدهای سند تحویل که پس از انتخاب مرسوله‌ها در مودال گرفته می‌شوند. */
 type HandoverFields = {
@@ -98,10 +128,10 @@ export function AdminManifestHandoverPanel() {
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
-            تحویل به باربری
+            ارسال گروهی سفارش
           </h2>
           <p className="mt-1 text-xs font-dana text-zinc-500 dark:text-zinc-400">
-            بار فروشگاه شهر ساختمانی را یک‌جا «خارج از انبار» کنید و سند تحویل (مانیفست) بگیرید؛ مرسوله‌های فروشندگان ثالث در پنل خودشان مدیریت می‌شوند.
+            مرسوله‌های آماده را بر اساس کلاس و روش ارسال فیلتر کنید، با اسکن یا انتخاب گروهی بردارید و سند تحویل (مانیفست) بسازید؛ برای هر فروشنده یک سند جدا ثبت می‌شود.
           </p>
         </div>
       </div>
@@ -168,7 +198,15 @@ function ReadyTab({
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  // دروازهٔ تحویل: پیش‌فرض فقط مرسوله‌های بسته‌بندی‌شده («بسته‌بندی شد»)
+  const [status, setStatus] = useState("packed");
+  const [shippingClass, setShippingClass] = useState("");
+  const [methodType, setMethodType] = useState("");
+  const [supplierId, setSupplierId] = useState("");
   const [selected, setSelected] = useState<Record<number, boolean>>({});
+  const [selectAllFiltered, setSelectAllFiltered] = useState(false);
+  const [scannedRows, setScannedRows] = useState<Record<number, AdminReadyShipment>>({});
+  const [scannedCodes, setScannedCodes] = useState<string[]>([]);
   const [fields, setFields] = useState<HandoverFields>(EMPTY_HANDOVER_FIELDS);
   const [fieldsOpen, setFieldsOpen] = useState(false);
   const [formError, setFormError] = useState("");
@@ -180,29 +218,83 @@ function ReadyTab({
       setPage(1);
       // با تغییر جستجو انتخاب‌ها پاک می‌شوند تا بارِ نامرئی ثبت نشود
       setSelected({});
+      setSelectAllFiltered(false);
     }, 350);
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const { data, isLoading, isError, refetch } = useReadyShipments({ page, search });
+  const filters = useMemo(
+    () => ({
+      search,
+      status: status || undefined,
+      shipping_class: shippingClass || undefined,
+      method_type: methodType || undefined,
+      supplier_id: supplierId ? Number(supplierId) : undefined,
+    }),
+    [search, status, shippingClass, methodType, supplierId]
+  );
+
+  const { data, isLoading, isError, refetch } = useReadyShipments({ page, ...filters });
   const rows: ReadyRow[] = useMemo(
     () => (data?.data ?? []).map((row) => ({ ...row, id: row.shipment_id })),
     [data]
   );
   const meta = data?.meta;
+  const summary = data?.summary;
+  const facets = data?.facets;
   const lastPage = meta?.last_page ?? 1;
   const total = meta?.total ?? rows.length;
 
   const handover = useHandoverManifest();
+  const pack = usePackShipments();
 
-  const selectedRows = useMemo(
-    () => rows.filter((row) => selected[row.shipment_id]),
-    [rows, selected]
-  );
-  const selectedCount = selectedRows.length;
-  const selectedWeight = selectedRows.reduce((sum, row) => sum + (row.weight_kg ?? 0), 0);
+  /** انتخاب‌شده‌ها: ردیف‌های دستی همین صفحه + هر چیز اسکن‌شده (مستقل از صفحه). */
+  const pickedRows = useMemo(() => {
+    const map = new Map<number, ReadyRow>();
+    Object.values(scannedRows).forEach((row) =>
+      map.set(row.shipment_id, { ...row, id: row.shipment_id })
+    );
+    rows.forEach((row) => {
+      if (selected[row.shipment_id]) map.set(row.shipment_id, row);
+    });
+    return [...map.values()];
+  }, [rows, selected, scannedRows]);
+
+  const selectedCount = selectAllFiltered ? total : pickedRows.length;
+  const selectedWeight = selectAllFiltered
+    ? (summary?.total_weight_kg ?? 0)
+    : pickedRows.reduce((sum, row) => sum + (row.weight_kg ?? 0), 0);
+
+  // چند فروشنده در انتخاب هست؟ هر فروشنده سند جدا می‌گیرد.
+  const supplierCount = useMemo(() => {
+    if (selectAllFiltered) return facets?.suppliers.length ?? 0;
+    return new Set(pickedRows.map((row) => row.supplier_id ?? 0)).size;
+  }, [selectAllFiltered, facets, pickedRows]);
+
+  function resetSelection() {
+    setSelected({});
+    setScannedRows({});
+    setScannedCodes([]);
+    setSelectAllFiltered(false);
+  }
+
+  function changeFilter(setter: (value: string) => void) {
+    return (value: string) => {
+      setter(value);
+      setPage(1);
+      setSelected({});
+      // انتخاب‌های اسکن‌شده هم با تغییر فیلتر می‌مانند؛ فقط حالت «همه» ریست می‌شود
+      setSelectAllFiltered(false);
+    };
+  }
 
   function toggle(shipmentId: number) {
+    if (selectAllFiltered) {
+      // از حالت «همهٔ نتایج» بیرون می‌آید و همین ردیف انتخاب می‌شود.
+      setSelectAllFiltered(false);
+      setSelected({ [shipmentId]: true });
+      return;
+    }
     setSelected((prev) => {
       const next = { ...prev };
       if (next[shipmentId]) delete next[shipmentId];
@@ -212,6 +304,12 @@ function ReadyTab({
   }
 
   function toggleAll() {
+    if (selectAllFiltered) {
+      // تیک «همهٔ نتایج» برداشته می‌شود، وگرنه کلیک روی چک‌باکس هدر بی‌اثر به نظر می‌رسد.
+      setSelectAllFiltered(false);
+      setSelected({});
+      return;
+    }
     setSelected((prev) => {
       const allSelected = rows.length > 0 && rows.every((row) => prev[row.shipment_id]);
       if (allSelected) return {};
@@ -223,7 +321,7 @@ function ReadyTab({
     });
   }
 
-  /** جابه‌جایی صفحه با پاک شدن انتخاب‌ها تا بارِ نامرئی ثبت نشود. */
+  /** جابه‌جایی صفحه با پاک شدن انتخاب‌های دستی تا بارِ نامرئی ثبت نشود. */
   function goToPage(next: number) {
     setSelected({});
     setPage(Math.max(1, next));
@@ -231,6 +329,46 @@ function ReadyTab({
 
   function setField(key: HandoverFieldKey, value: string) {
     setFields((prev) => ({ ...prev, [key]: value }));
+  }
+
+  /** اسکن بارکد سفارش: مرسوله‌های آمادهٔ همان سفارش به بار اضافه می‌شوند. */
+  async function handleScan(code: string) {
+    const value = code.trim();
+    if (!value) return;
+
+    try {
+      const result = await fetchReadyBySearch(value);
+      if (result.length === 0) {
+        toast.warning(`برای «${value}» مرسولهٔ آمادهٔ تحویل پیدا نشد.`);
+        return;
+      }
+
+      const known = new Set(Object.keys(scannedRows).map(Number));
+      const fresh = result.filter((row) => !known.has(row.shipment_id));
+      if (fresh.length === 0) {
+        toast.info("مرسوله‌های این بارکد قبلاً اسکن شده‌اند.");
+        return;
+      }
+
+      setScannedRows((prev) => {
+        const next = { ...prev };
+        fresh.forEach((row) => {
+          next[row.shipment_id] = row;
+        });
+        return next;
+      });
+      setScannedCodes((prev) => (prev.includes(value) ? prev : [...prev, value]));
+      setSelected((prev) => {
+        const next = { ...prev };
+        fresh.forEach((row) => {
+          next[row.shipment_id] = true;
+        });
+        return next;
+      });
+      toast.success(`${fresh.length} مرسوله از «${value}» به بار اضافه شد.`);
+    } catch (err) {
+      toast.error(toApiError(err).message);
+    }
   }
 
   /** دکمهٔ پایین فرم: فیلدهای لازم سند در مودال باز می‌شوند. */
@@ -271,7 +409,9 @@ function ReadyTab({
 
     try {
       const result = await handover.mutateAsync({
-        shipment_ids: selectedRows.map((row) => row.shipment_id),
+        ...(selectAllFiltered
+          ? { select_all: true, filters }
+          : { shipment_ids: pickedRows.map((row) => row.shipment_id) }),
         carrier_name: fields.carrier_name.trim(),
         tracking_number: fields.tracking_number.trim() || null,
         driver_name: fields.driver_name.trim() || null,
@@ -288,7 +428,7 @@ function ReadyTab({
         return;
       }
 
-      setSelected({});
+      resetSelection();
       setFieldsOpen(false);
       onDone(result.data.id);
     } catch (err) {
@@ -298,6 +438,75 @@ function ReadyTab({
     }
   }
 
+  async function packSelected() {
+    setFormError("");
+    const count = selectAllFiltered ? total : pickedRows.length;
+    if (count === 0) {
+      setFormError("حداقل یک مرسوله را انتخاب کنید.");
+      return;
+    }
+
+    try {
+      const result = await pack.mutateAsync(
+        selectAllFiltered
+          ? { select_all: true, filters }
+          : { shipment_ids: pickedRows.map((row) => row.shipment_id) }
+      );
+      toast.success(result.message);
+      if (result.skipped.length > 0) {
+        toast.warning(`${result.skipped.length} مرسوله بسته‌بندی نشد.`);
+      }
+      resetSelection();
+    } catch (err) {
+      const message = toApiError(err).message;
+      setFormError(message);
+      toast.error(message);
+    }
+  }
+
+  const filterOptions = useMemo(() => {
+    const withCount = (label: string, count?: number) =>
+      count && count > 0 ? `${label} (${ensureDigitsForLocale(String(count), locale)})` : label;
+
+    const statusOptions = [
+      { value: "", label: "همهٔ وضعیت‌ها" },
+      ...Object.keys(SHIPMENT_STATUS_LABELS).map((value) => ({
+        value,
+        label: withCount(SHIPMENT_STATUS_LABELS[value], facets?.statuses[value]),
+      })),
+    ];
+
+    const classOptions = [
+      { value: "", label: "همهٔ کلاس‌ها" },
+      ...Object.keys(facets?.shipping_classes ?? {})
+        .filter((value) => value !== "none")
+        .map((value) => ({
+          value,
+          label: withCount(SHIPPING_CLASS_LABELS[value] ?? value, facets?.shipping_classes[value]),
+        })),
+    ];
+
+    const typeOptions = [
+      { value: "", label: "همهٔ روش‌ها" },
+      ...Object.keys(facets?.method_types ?? {})
+        .filter((value) => value !== "none")
+        .map((value) => ({
+          value,
+          label: withCount(METHOD_TYPE_LABELS[value] ?? value, facets?.method_types[value]),
+        })),
+    ];
+
+    const supplierOptions = [
+      { value: "", label: "همهٔ فروشنده‌ها" },
+      ...(facets?.suppliers ?? []).map((row) => ({
+        value: String(row.supplier_id),
+        label: withCount(row.supplier_name ?? `فروشنده #${row.supplier_id}`, row.count),
+      })),
+    ];
+
+    return { statusOptions, classOptions, typeOptions, supplierOptions };
+  }, [facets, locale]);
+
   const columns: DataTableColumn<ReadyRow>[] = useMemo(
     () => [
       {
@@ -306,7 +515,9 @@ function ReadyTab({
           <input
             type="checkbox"
             aria-label="انتخاب همهٔ مرسوله‌های این صفحه"
-            checked={rows.length > 0 && selectedCount === rows.length}
+            checked={
+              selectAllFiltered || (rows.length > 0 && rows.every((row) => selected[row.shipment_id]))
+            }
             onChange={toggleAll}
             className="h-4 w-4 cursor-pointer accent-orange-500"
           />
@@ -317,7 +528,7 @@ function ReadyTab({
           <input
             type="checkbox"
             aria-label={`انتخاب مرسوله ${row.tracking_code ?? row.shipment_id}`}
-            checked={Boolean(selected[row.shipment_id])}
+            checked={selectAllFiltered || Boolean(selected[row.shipment_id])}
             onChange={() => toggle(row.shipment_id)}
             onClick={(e) => e.stopPropagation()}
             className="h-4 w-4 cursor-pointer accent-orange-500"
@@ -359,6 +570,25 @@ function ReadyTab({
             </button>
           );
         },
+      },
+      {
+        key: "supplier",
+        header: "فروشنده / روش ارسال",
+        align: "start",
+        className: "max-w-[10rem]",
+        render: (row) => (
+          <div className="flex flex-col gap-0.5 text-[11px]">
+            <span className="block truncate text-zinc-700 dark:text-white">
+              {row.supplier_name ?? "—"}
+            </span>
+            <span className="block truncate text-zinc-400 dark:text-zinc-500">
+              {row.shipping_method ?? "—"}
+              {row.shipping_method_type
+                ? ` · ${METHOD_TYPE_LABELS[row.shipping_method_type] ?? row.shipping_method_type}`
+                : ""}
+            </span>
+          </div>
+        ),
       },
       {
         key: "receiver",
@@ -432,7 +662,7 @@ function ReadyTab({
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- toggle/toggleAll فقط از rows/selected می‌خوانند
-    [rows, selected, selectedCount, locale, formatDate]
+    [rows, selected, selectedCount, selectAllFiltered, locale, formatDate]
   );
 
   return (
@@ -441,12 +671,78 @@ function ReadyTab({
         <AdminPanelSearchBar
           value={searchInput}
           onChange={setSearchInput}
-          placeholder="جستجو: کد مرسوله، شماره سفارش، نام یا تلفن گیرنده"
+          placeholder="جستجو: کد مرسوله، شماره سفارش/بارکد، نام یا تلفن گیرنده"
+          trailing={<AdminBarcodeScanButton onScan={(value) => void handleScan(value)} />}
         />
       </div>
 
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <SelectMenu
+          ariaLabel="وضعیت مرسوله"
+          value={status}
+          onChange={changeFilter(setStatus)}
+          options={filterOptions.statusOptions}
+          className={FILTER_TRIGGER}
+        />
+        <SelectMenu
+          ariaLabel="کلاس ارسال"
+          value={shippingClass}
+          onChange={changeFilter(setShippingClass)}
+          options={filterOptions.classOptions}
+          className={FILTER_TRIGGER}
+        />
+        <SelectMenu
+          ariaLabel="روش ارسال"
+          value={methodType}
+          onChange={changeFilter(setMethodType)}
+          options={filterOptions.typeOptions}
+          className={FILTER_TRIGGER}
+        />
+        <SelectMenu
+          ariaLabel="فروشنده"
+          value={supplierId}
+          onChange={changeFilter(setSupplierId)}
+          options={filterOptions.supplierOptions}
+          className={FILTER_TRIGGER}
+        />
+      </div>
+
+      {scannedCodes.length > 0 && (
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs">
+          <span className="font-dana text-zinc-500 dark:text-zinc-400">اسکن‌شده:</span>
+          {scannedCodes.map((code) => (
+            <span
+              key={code}
+              className="num rounded-lg bg-orange-50 px-2 py-0.5 font-dana text-orange-700 dark:bg-orange-500/10 dark:text-orange-300"
+              dir="ltr"
+            >
+              {code}
+            </span>
+          ))}
+          <button
+            type="button"
+            onClick={resetSelection}
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} !h-7 text-[11px]`}
+          >
+            پاک کردن
+          </button>
+        </div>
+      )}
+
       <form onSubmit={openFieldsForm} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-xs font-dana text-zinc-600 dark:text-zinc-300">
+            <input
+              type="checkbox"
+              checked={selectAllFiltered}
+              onChange={() => {
+                setSelectAllFiltered((prev) => !prev);
+                setSelected({});
+              }}
+              className="h-4 w-4 cursor-pointer accent-orange-500"
+            />
+            انتخاب همهٔ نتایج این فیلتر ({ensureDigitsForLocale(String(total), locale)})
+          </label>
           {selectedCount > 0 && (
             <span className="text-xs font-dana text-zinc-600 dark:text-zinc-300">
               <span className="font-dana-medium text-orange-600 dark:text-orange-300">
@@ -462,7 +758,7 @@ function ReadyTab({
           {selectedCount > 0 && (
             <button
               type="button"
-              onClick={() => setSelected({})}
+              onClick={resetSelection}
               className={`${ADMIN_SECONDARY_ACTION_CLASS} !h-8 text-xs`}
             >
               پاک کردن انتخاب
@@ -481,7 +777,7 @@ function ReadyTab({
           </div>
         ) : (
           <AdminListWithScrollbarRail
-            contentKey={`${search}-${page}-${rows.length}-${rows[0]?.shipment_id ?? 0}`}
+            contentKey={`${search}-${status}-${shippingClass}-${methodType}-${supplierId}-${page}-${rows.length}-${rows[0]?.shipment_id ?? 0}`}
             scrollableX
             snapOnMobile
           >
@@ -502,7 +798,7 @@ function ReadyTab({
               // پدینگ کم سلول ها تا همهٔ ستون ها (با ستون جداگانهٔ تلفن) جا شوند
               compact
               wrapperClassName="rounded-none border-0"
-              tableClassName="admin-handover-table min-w-[48rem] lg:min-w-full"
+              tableClassName="admin-handover-table min-w-[52rem] lg:min-w-full"
             />
           </AdminListWithScrollbarRail>
         )}
@@ -537,7 +833,15 @@ function ReadyTab({
           <p className="shrink-0 text-xs font-dana text-red-500">{formError}</p>
         )}
 
-        <div className="shrink-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void packSelected()}
+            disabled={pack.isPending || selectedCount === 0}
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
+          >
+            {pack.isPending ? "در حال بسته‌بندی…" : "بسته‌بندی انتخاب‌شده‌ها"}
+          </button>
           <button
             type="submit"
             disabled={handover.isPending}
@@ -556,6 +860,7 @@ function ReadyTab({
         <HandoverFieldsModal
           selectedCount={selectedCount}
           selectedWeight={selectedWeight}
+          supplierCount={supplierCount}
           fields={fields}
           onField={setField}
           pending={handover.isPending}
@@ -574,6 +879,7 @@ function ReadyTab({
 function HandoverFieldsModal({
   selectedCount,
   selectedWeight,
+  supplierCount,
   fields,
   onField,
   pending,
@@ -584,6 +890,8 @@ function HandoverFieldsModal({
 }: {
   selectedCount: number;
   selectedWeight: number;
+  /** تعداد فروشنده‌های انتخاب؛ بیشتر از یک => چند سند */
+  supplierCount: number;
   fields: HandoverFields;
   onField: (key: HandoverFieldKey, value: string) => void;
   pending: boolean;
@@ -719,6 +1027,11 @@ function HandoverFieldsModal({
           <div className="shrink-0 space-y-2 border-t border-gray-100 px-4 py-3 dark:border-white/10">
             <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
               با ثبت، وضعیت همهٔ مرسوله‌های انتخابی «خارج شده از انبار» می‌شود و پیامک ارسال برای مشتری می‌رود.
+              {supplierCount > 1 && (
+                <>
+                  {" "}چون بار چند فروشنده است، برای هر فروشنده یک سند جدا ساخته می‌شود.
+                </>
+              )}
             </p>
             <button
               type="submit"

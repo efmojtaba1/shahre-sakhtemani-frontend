@@ -32,6 +32,8 @@ export interface AdminReadyShipment {
   supplier_name: string | null;
   origin_city: string | null;
   shipping_method: string | null;
+  shipping_method_type: string | null;
+  shipping_class: string | null;
   status: string | null;
   status_label: string | null;
   weight_kg: number;
@@ -47,6 +49,15 @@ export interface AdminManifestShipment extends AdminReadyShipment {
 
 export interface AdminManifestDetail extends AdminManifest {
   shipments: AdminManifestShipment[];
+}
+
+/** آمار گروه‌های فیلتر فرم ارسال گروهی */
+export interface AdminReadyFacets {
+  total: number;
+  suppliers: { supplier_id: number; supplier_name: string | null; count: number }[];
+  shipping_classes: Record<string, number>;
+  method_types: Record<string, number>;
+  statuses: Record<string, number>;
 }
 
 export interface AdminListMeta {
@@ -86,13 +97,16 @@ export function useAdminManifests(params: { page?: number; search?: string; carr
   });
 }
 
-export function useReadyShipments(params: {
-  page?: number;
+export interface AdminReadyFilters {
   search?: string;
   supplier_id?: number | null;
   city_id?: number | null;
   status?: string;
-}) {
+  shipping_class?: string;
+  method_type?: string;
+}
+
+export function useReadyShipments(params: AdminReadyFilters & { page?: number }) {
   const page = params.page ?? 1;
   const search = params.search?.trim() ?? "";
 
@@ -104,21 +118,37 @@ export function useReadyShipments(params: {
       params.supplier_id ?? null,
       params.city_id ?? null,
       params.status ?? "",
+      params.shipping_class ?? "",
+      params.method_type ?? "",
     ] as const,
     queryFn: () =>
       queryFetch<{
         data: AdminReadyShipment[];
         meta: AdminListMeta;
         summary: { shipment_count: number; total_weight_kg: number };
+        facets: AdminReadyFacets;
       }>(`/backend/admin/manifests/ready${buildQuery({
         page,
         search,
         supplier_id: params.supplier_id ?? undefined,
         city_id: params.city_id ?? undefined,
         status: params.status,
+        shipping_class: params.shipping_class,
+        method_type: params.method_type,
       })}`),
     staleTime: 15_000,
   });
+}
+
+/**
+ * مرسوله‌های آماده برای یک بارکد/شماره سفارش (اسکن) — مستقل از فیلترهای صفحه.
+ */
+export async function fetchReadyBySearch(search: string): Promise<AdminReadyShipment[]> {
+  const result = await queryFetch<{ data: AdminReadyShipment[] }>(
+    `/backend/admin/manifests/ready${buildQuery({ search: search.trim(), per_page: 200 })}`
+  );
+
+  return result.data;
 }
 
 export function useAdminManifestDetail(id: number | null) {
@@ -132,7 +162,10 @@ export function useAdminManifestDetail(id: number | null) {
 }
 
 export interface HandoverManifestInput {
-  shipment_ids: number[];
+  shipment_ids?: number[];
+  /** به جای شناسه‌ها: همهٔ نتایج همین فیلترها (سمت سرور بازحل می‌شود) */
+  select_all?: boolean;
+  filters?: AdminReadyFilters;
   carrier_name: string;
   tracking_number?: string | null;
   driver_name?: string | null;
@@ -143,6 +176,8 @@ export interface HandoverManifestInput {
 export interface HandoverManifestResult {
   message: string;
   data: AdminManifest;
+  /** برای هر فروشنده یک سند جدا */
+  manifests?: AdminManifest[];
   skipped: { shipment_id: number; reason: string }[];
 }
 
@@ -158,6 +193,30 @@ export function useHandoverManifest() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: MANIFESTS_KEY });
+      qc.invalidateQueries({ queryKey: READY_KEY });
+      qc.invalidateQueries({ queryKey: ["admin", "shipments"] });
+    },
+  });
+}
+
+export interface PackShipmentsResult {
+  message: string;
+  packed: number;
+  skipped: { shipment_id: number; reason: string }[];
+}
+
+/** بسته‌بندی گروهی مرسوله‌های انتخاب‌شده (دروازهٔ تحویل به باربری). */
+export function usePackShipments() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: { shipment_ids?: number[]; select_all?: boolean; filters?: AdminReadyFilters }) =>
+      queryFetch<PackShipmentsResult>("/backend/admin/manifests/pack", {
+        method: "POST",
+        body: JSON.stringify(body),
+        timeoutMs: ADMIN_WRITE_TIMEOUT_MS,
+      }),
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: READY_KEY });
       qc.invalidateQueries({ queryKey: ["admin", "shipments"] });
     },

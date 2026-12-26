@@ -546,7 +546,7 @@ export function AdminOrdersPanel({
         <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-nowrap">
           <button
             type="button"
-            onClick={() => router.push("/admin/orders/bulk-ship")}
+            onClick={() => router.push("/admin/manifests")}
             aria-label={t("admin.bulkShipTitle")}
             title={t("admin.bulkShipTitle")}
             className={ADMIN_PRINT_ICON_BTN_CLASS}
