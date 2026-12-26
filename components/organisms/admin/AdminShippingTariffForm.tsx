@@ -357,9 +357,13 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
             </div>
 
             {/* در روش‌های سبک (پست/پیک) دو فیلد (هر تن، بارگیری) پنهان می‌شوند و
-                ردیف سوم با «ارسال رایگان» شروع می‌شود؛ col-start-3 گروه وضعیت را به
-                انتهای همان ردیف می‌برد نه وسط آن. */}
-            <div className={`flex flex-col gap-1.5 lg:col-span-2 ${isLight ? "lg:col-start-3" : ""}`}>
+                ردیف سوم با «ارسال رایگان» شروع می‌شود؛ گروه وضعیت یک ستون 3fr در
+                انتهای همان ردیف می‌نشیند (دو دکمه هر کدام نصف آن). */}
+            <div
+              className={`flex flex-col gap-1.5 ${
+                isLight ? "lg:col-span-1 lg:col-start-4" : "lg:col-span-2"
+              }`}
+            >
               <span className={ADMIN_FORM_LABEL_CLASS}>{t("admin.shipping.statusLabel")}</span>
               <div className="grid grid-cols-2 items-center gap-1.5" role="group">
                 <button
