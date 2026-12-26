@@ -454,7 +454,7 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
       header: t("admin.shipping.colBand"),
       align: "center" as const,
       className: "whitespace-nowrap",
-      render: (tariff: AdminShippingTariff) => tariff.band_label,
+      render: (tariff: AdminShippingTariff) => ensureDigitsForLocale(tariff.band_label, locale),
     },
     {
       key: "base_price",

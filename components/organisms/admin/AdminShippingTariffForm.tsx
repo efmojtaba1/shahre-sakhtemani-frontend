@@ -429,7 +429,7 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
           </div>
 
           {/* راهنماهای فرم به صورت فهرست: فرمول، حداقل کرایه، هزینهٔ پایه، تأمین‌کننده */}
-          <ul className="mt-2 list-disc space-y-1 ps-4 text-xs font-dana text-gray-400 dark:text-gray-500">
+          <ul className="mt-3 list-disc space-y-1.5 ps-4 text-xs font-dana text-gray-400 dark:text-gray-500">
             <li>
               {t("admin.shipping.tariffHintBase", {
                 weight: usesTonRate
@@ -439,7 +439,6 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               })}
             </li>
             <li>{t("admin.shipping.minChargeHint")}</li>
-            <li>{t("admin.shipping.baseCostHint")}</li>
           </ul>
 
           {error && <p className="mt-3 text-sm font-dana text-red-500">{error}</p>}
