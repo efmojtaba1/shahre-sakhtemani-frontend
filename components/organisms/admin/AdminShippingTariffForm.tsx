@@ -394,17 +394,13 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
             </div>
           </div>
 
-          {isLight && (
-            <p className="mt-2 text-xs font-dana text-gray-400 dark:text-gray-500">
-              {t("admin.shipping.lightTariffHint")}
-            </p>
-          )}
-          <p className="mt-2 text-xs font-dana text-gray-400 dark:text-gray-500">
-            {t("admin.shipping.heavyTariffsHint")}
-          </p>
-          <p className="mt-2 text-xs font-dana text-gray-400 dark:text-gray-500">
-            {t("admin.shipping.supplierHint")}
-          </p>
+          {/* راهنماهای فرم به صورت فهرست: فرمول، حداقل کرایه، هزینهٔ پایه، تأمین‌کننده */}
+          <ul className="mt-2 list-disc space-y-1 ps-4 text-xs font-dana text-gray-400 dark:text-gray-500">
+            <li>{t("admin.shipping.heavyTariffsHint")}</li>
+            <li>{t("admin.shipping.minChargeHint")}</li>
+            <li>{t("admin.shipping.baseCostHint")}</li>
+            <li>{t("admin.shipping.supplierHint")}</li>
+          </ul>
 
           {error && <p className="mt-3 text-sm font-dana text-red-500">{error}</p>}
         </div>

@@ -440,7 +440,9 @@
       "minCharge": "Minimum charge (Toman)",
       "loadingFee": "Loading fee (Toman)",
       "floorFee": "Per floor without elevator (Toman)",
-      "heavyTariffsHint": "Formula: base + (km × per-km) + (kg × per-kg) + (ton × per-ton) → min charge → + loading + (floors × floor fee).",
+      "heavyTariffsHint": "Calculation basis: base + (km × per-km) + (kg × per-kg) + (ton × per-ton) + loading + (floor × floor fee).",
+    "minChargeHint": "Minimum charge: a floor for this calculation (before loading and floor fee); if the formula yields less, this amount applies.",
+    "baseCostHint": "Base cost (set on the shipping method): the final minimum of that method's charge; if the total is lower, this amount applies instead.",
       "freeOver": "Free shipping over (Toman, optional)",
       "maxWeightLimit": "Max shipment weight (kg, optional)",
       "estimatedDays": "Delivery time (days, optional)",
@@ -547,8 +549,7 @@
       "supplierWarehousesTitle": "Supplier warehouses (read-only)",
       "supplierWarehousesHint": "Each supplier registers its own warehouses with city and coordinates in its panel; a supplier with no origin city cannot ship.",
       "platformDefaultBadge": "Default",
-      "platformStoreBadge": "(platform store)",
-      "lightTariffHint": "Post/courier: per-ton and loading fee apply to heavy transport only."
+      "platformStoreBadge": "(platform store)"
     },
     "shippingRequests": {
       "title": "Freight quote requests",
