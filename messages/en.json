@@ -446,7 +446,7 @@
       "loadingTerm": " + loading",
     "minChargeHint": "Minimum charge: a floor for this calculation (before loading and floor fee); if the formula yields less, this amount applies.",
     "baseCostHint": "Base cost (set on the shipping method): the final minimum of that method's charge; if the total is lower, this amount applies instead.",
-    "freeShippingBelowBaseCost": "The free-shipping threshold ({free}) is below this method's base cost ({base}); the platform pays the difference for every free order. Continue?",
+    "freeShippingBelowBaseCost": "The free-shipping threshold ({free}) is below this method's base cost ({base}); for every free order the platform pays the full calculated fare (not just this difference) to the courier, and the customer pays nothing. Continue?",
       "freeOver": "Free shipping over (Toman, optional)",
       "maxWeightLimit": "Max shipment weight (kg, optional)",
       "estimatedDays": "Delivery time (days, optional)",
