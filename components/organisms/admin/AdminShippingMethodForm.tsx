@@ -115,13 +115,11 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
   const [form, setForm] = useState<MethodForm | null>(null);
   const [error, setError] = useState("");
 
-  // مقدار اولیه: در ویرایش از دادهٔ سرور، در ایجاد با نوع پیش‌فرض؛ بعد از اولین
-  // تغییر در state نگه داشته می‌شود تا فیلدها کنترل‌شده بمانند.
+  // مقدار اولیه: در ویرایش از دادهٔ سرور، در ایجاد خالی (گزینهٔ «انتخاب نوع»
+  // پیش‌فرض می‌ماند)؛ بعد از اولین تغییر در state نگه داشته می‌شود تا فیلدها
+  // کنترل‌شده بمانند.
   const value: MethodForm =
-    form ??
-    (mode === "edit" && existing
-      ? formFromMethod(existing)
-      : { ...EMPTY_FORM, type: mode === "create" ? (types[0]?.value ?? "") : "" });
+    form ?? (mode === "edit" && existing ? formFromMethod(existing) : EMPTY_FORM);
 
   const setField = <K extends keyof MethodForm>(key: K, next: MethodForm[K]) =>
     setForm((prev) => ({ ...(prev ?? value), [key]: next }));
@@ -250,6 +248,7 @@ export function AdminShippingMethodForm({ mode, methodId, backHref }: AdminShipp
               compact
               fillHeight
               showUnitAdornment={false}
+              placeholder=""
             />
 
             {/* وزن: نمایش با ارقام زبان جاری، state همیشه لاتین */}
