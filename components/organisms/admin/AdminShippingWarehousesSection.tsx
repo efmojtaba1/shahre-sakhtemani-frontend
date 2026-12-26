@@ -16,6 +16,7 @@ import {
   type AdminWarehouseRow,
 } from "@/hooks/queries/use-admin-shipping";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
+import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
 import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
 import {
@@ -429,18 +430,19 @@ export function AdminShippingWarehousesSection({
 
           {formError && <p className="text-xs font-dana text-red-500">{formError}</p>}
 
+          {/* دو دکمه هر کدام نصف عرض فرم — استایل پیش‌فرض دکمه‌های پنل ادمین */}
           <div className="flex gap-2 pt-1">
             <button
               type="submit"
               disabled={saveWarehouse.isPending}
-              className="rounded-xl bg-orange-300 px-4 py-2 text-xs font-dana text-zinc-800 disabled:opacity-60 dark:bg-orange-300 dark:text-zinc-900"
+              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} flex-1`}
             >
               {saveWarehouse.isPending ? t("common.saving") : t("common.save")}
             </button>
             <button
               type="button"
               onClick={() => setForm(null)}
-              className={ADMIN_SECONDARY_ACTION_CLASS}
+              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} flex-1 whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
             >
               {t("common.cancel")}
             </button>
@@ -450,18 +452,22 @@ export function AdminShippingWarehousesSection({
         </form>
       )}
 
-      <AdminListWithScrollbarRail contentKey={`platform-${term}-${visiblePlatform.length}`} scrollableX>
-        <DataTable
-          columns={platformColumns}
-          data={visiblePlatform}
-          dir="rtl"
-          scrollable={false}
-          keepHeaderWhenEmpty
-          emptyMessage={t("admin.shipping.platformWarehouseEmpty")}
-          wrapperClassName="rounded-none border-0"
-          tableClassName="min-w-full"
-        />
-      </AdminListWithScrollbarRail>
+      {/* وقتی فرم ثبت/ویرایش انبار باز است فهرست پنهان می‌شود؛ بعد از ثبت یا لغو
+          دوباره به همین فهرست برمی‌گردیم. */}
+      {!form && (
+        <AdminListWithScrollbarRail contentKey={`platform-${term}-${visiblePlatform.length}`} scrollableX>
+          <DataTable
+            columns={platformColumns}
+            data={visiblePlatform}
+            dir="rtl"
+            scrollable={false}
+            keepHeaderWhenEmpty
+            emptyMessage={t("admin.shipping.platformWarehouseEmpty")}
+            wrapperClassName="rounded-none border-0"
+            tableClassName="min-w-full"
+          />
+        </AdminListWithScrollbarRail>
+      )}
 
       {zoneMapOverlay && mapPortalHost
         ? createPortal(zoneMapOverlay, mapPortalHost)
