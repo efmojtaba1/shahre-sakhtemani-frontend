@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
+import type { AdminProductShippingMapZone } from "@/types/admin-product-catalog";
 
 /** ترجمهٔ یک روش ارسال */
 export interface AdminShippingMethodTranslation {
@@ -286,6 +287,8 @@ export interface AdminWarehouseRow {
   latitude: number | null;
   longitude: number | null;
   delivery_radius_km: number | null;
+  /** محدودهٔ دقیق پیک (چندضلعی/دایره)؛ null برای انبارهای قدیمی */
+  delivery_zone: AdminProductShippingMapZone | null;
   has_coords: boolean;
   is_default: boolean;
   status: number;
@@ -321,6 +324,7 @@ export interface AdminWarehousePayload {
   latitude: number | null;
   longitude: number | null;
   delivery_radius_km: number | null;
+  delivery_zone: AdminProductShippingMapZone | null;
   is_default: boolean;
 }
 

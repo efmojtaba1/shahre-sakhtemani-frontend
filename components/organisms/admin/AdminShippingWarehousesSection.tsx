@@ -46,6 +46,8 @@ type PlatformForm = {
   lat: string;
   lng: string;
   radius: string;
+  /** محدودهٔ دقیق رسم‌شده روی نقشه (چندضلعی یا دایره) — از شعاع دقیق‌تر است */
+  zone: AdminProductShippingMapZone | null;
   isDefault: boolean;
 };
 
@@ -57,6 +59,7 @@ const EMPTY_FORM: PlatformForm = {
   lat: "",
   lng: "",
   radius: "",
+  zone: null,
   isDefault: true,
 };
 
@@ -104,13 +107,19 @@ export function AdminShippingWarehousesSection({
     const hasCoords =
       form.lat.trim() !== "" && form.lng.trim() !== "" &&
       Number.isFinite(lat) && Number.isFinite(lng);
-    if (!hasCoords) return null;
     const radiusKm = Number(form.radius);
+    // محدودهٔ ذخیره‌شده همان شکل قبلی (چندضلعی/دایره) را برمی‌گرداند؛ فقط اگر نبود
+    // از شعاع، دایره ساخته می‌شود تا محدودهٔ قدیمی هم دیده شود.
     const zone: AdminProductShippingMapZone | null =
-      form.radius.trim() !== "" && Number.isFinite(radiusKm) && radiusKm > 0
+      form.zone ??
+      (form.radius.trim() !== "" && Number.isFinite(radiusKm) && radiusKm > 0
         ? { type: "circle", center: [lng, lat], radius_m: radiusKm * 1000 }
-        : null;
-    return { zone, center: { lat, lng } };
+        : null);
+    if (!hasCoords && !zone) return null;
+    const center = hasCoords
+      ? { lat, lng }
+      : getShippingMapZoneCenter(zone as AdminProductShippingMapZone);
+    return { zone, center };
   }, [form]);
 
   const term = search.trim().toLowerCase();
@@ -137,6 +146,7 @@ export function AdminShippingWarehousesSection({
       lat: warehouse.latitude != null ? String(warehouse.latitude) : "",
       lng: warehouse.longitude != null ? String(warehouse.longitude) : "",
       radius: warehouse.delivery_radius_km != null ? String(warehouse.delivery_radius_km) : "",
+      zone: warehouse.delivery_zone ?? null,
       isDefault: warehouse.is_default,
     });
   }
@@ -178,6 +188,7 @@ export function AdminShippingWarehousesSection({
           latitude: latNum,
           longitude: lngNum,
           delivery_radius_km: radiusText === "" ? null : Number(radiusText),
+          delivery_zone: form.zone,
           is_default: form.isDefault,
         },
       });
@@ -217,11 +228,15 @@ export function AdminShippingWarehousesSection({
       <AdminProductShippingMapOverlay
         initialZone={mapStart?.zone ?? null}
         initialCenter={mapStart?.center ?? null}
+        initialPoint={mapStart?.center ?? null}
+        enablePointPick
         onClose={() => setMapOpen(false)}
-        onConfirm={(zone) => {
-          const center = getShippingMapZoneCenter(zone);
-          // موجودیت انبار فقط شعاع (کیلومتر) ذخیره می کند: دایره = شعاع خودش،
-          // چندضلعی = شعاع دایره پوشاننده حول مرکز.
+        onConfirm={(zone, point) => {
+          // پینِ موقعیت دقیق مقدم است؛ اگر کاربر پینی نگذاشته باشد مرکز محدوده
+          // به عنوان مختصات انبار ذخیره می شود.
+          const center = point ?? getShippingMapZoneCenter(zone);
+          // شعاع پیک: دایره = شعاع خودش، چندضلعی = شعاع دایره پوشاننده حول مرکز.
+          // خودِ محدوده (zone) هم نگه داشته می شود تا شکل رسم‌شده از دست نرود.
           const radiusKm = Math.min(
             10_000,
             Math.max(0.01, Math.round(getShippingMapZoneRadiusMeters(zone) / 10) / 100)
@@ -231,6 +246,7 @@ export function AdminShippingWarehousesSection({
             lat: String(Number(center.lat.toFixed(6))),
             lng: String(Number(center.lng.toFixed(6))),
             radius: String(radiusKm),
+            zone,
           });
           setMapOpen(false);
         }}

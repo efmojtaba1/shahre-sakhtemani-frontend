@@ -28,6 +28,18 @@ const DEFAULT_CENTER = { lat: 35.6892, lng: 51.389 };
 const ZONE_COLOR = "#ea580c";
 const ROUTE_COLOR = "#2563eb";
 const LOCATION_COLOR = "#0ea5e9";
+/** پین موقعیت دقیق فروشگاه/انبار */
+const STORE_COLOR = "#16a34a";
+
+/** پین SVG موقعیت فروشگاه (divIcon بی‌نیاز از تصاویر آیکون Leaflet) */
+function storePinIcon(): L.DivIcon {
+  return L.divIcon({
+    className: "admin-store-pin",
+    html: `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="34" viewBox="0 0 26 34" aria-hidden="true"><path d="M13 0C5.82 0 0 5.82 0 13c0 9.75 13 21 13 21s13-11.25 13-21C26 5.82 20.18 0 13 0Z" fill="${STORE_COLOR}"/><circle cx="13" cy="13" r="5" fill="#fff"/></svg>`,
+    iconSize: [26, 34],
+    iconAnchor: [13, 34],
+  });
+}
 
 /** آیکون موقعیت فعلی (SVG کاربر) */
 function CurrentLocationIcon({ className }: { className?: string }) {
@@ -65,7 +77,15 @@ export interface AdminProductShippingMapOverlayProps {
   initialZone?: AdminProductShippingMapZone | null;
   /** مرکز شروع نقشه وقتی محدوده ای برای نمایش نیست (مثلا فقط مختصات نقطه ذخیره شده) */
   initialCenter?: { lat: number; lng: number } | null;
-  onConfirm: (zone: AdminProductShippingMapZone) => void;
+  /** موقعیت دقیق فروشگاه/انبار که با پین روی نقشه نمایش داده می‌شود */
+  initialPoint?: { lat: number; lng: number } | null;
+  /** اجازهٔ درج/جابه‌جایی پین موقعیت دقیق با کلیک روی نقشه */
+  enablePointPick?: boolean;
+  onConfirm: (
+    zone: AdminProductShippingMapZone,
+    /** موقعیت دقیق انتخاب‌شده (اگر پین گذاشته شده باشد) */
+    point: { lat: number; lng: number } | null
+  ) => void;
   /** اگر داده شود دکمه «انصراف» هم کنار پاک کردن/ثبت محدوده نمایش داده می شود */
   onClose?: () => void;
 }
@@ -151,6 +171,8 @@ function getRouteSummary(data: NeshanDirectionResponse): {
 export function AdminProductShippingMapOverlay({
   initialZone,
   initialCenter,
+  initialPoint,
+  enablePointPick = false,
   onConfirm,
   onClose,
 }: AdminProductShippingMapOverlayProps) {
@@ -161,6 +183,8 @@ export function AdminProductShippingMapOverlay({
   const drawnItemsRef = useRef<L.FeatureGroup | null>(null);
   const routeLayerRef = useRef<L.Polyline | null>(null);
   const locationLayersRef = useRef<L.Layer[]>([]);
+  /** پین موقعیت دقیق فروشگاه/انبار (خارج از drawnItems محدوده) */
+  const pointMarkerRef = useRef<L.Marker | null>(null);
   const [mapConfig, setMapConfig] = useState<NeshanMapConfig | null>(null);
   const [configLoading, setConfigLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -321,6 +345,37 @@ export function AdminProductShippingMapOverlay({
           void drawSampleRoute(initialZone);
         }
 
+        // پین موقعیت دقیق فروشگاه/انبار — با کلیک روی نقشه یا درگ جابه‌جا می‌شود
+        const placePoint = (latlng: L.LatLng) => {
+          if (pointMarkerRef.current) {
+            pointMarkerRef.current.setLatLng(latlng);
+            return;
+          }
+          pointMarkerRef.current = L.marker(latlng, {
+            icon: storePinIcon(),
+            draggable: true,
+            keyboard: false,
+          }).addTo(map);
+        };
+        if (initialPoint) {
+          placePoint(L.latLng(initialPoint.lat, initialPoint.lng));
+        }
+
+        // در حین رسم محدوده، کلیک‌ها مال ابزار رسم‌اند و پین جابه‌جا نمی‌شود
+        let drawing = false;
+        map.on(L.Draw.Event.DRAWSTART, () => {
+          drawing = true;
+        });
+        map.on(L.Draw.Event.DRAWSTOP, () => {
+          drawing = false;
+        });
+        if (enablePointPick) {
+          map.on("click", (e: L.LeafletEvent) => {
+            if (drawing || !e.latlng) return;
+            placePoint(e.latlng);
+          });
+        }
+
         const drawControl = new L.Control.Draw({
           position: "topleft",
           draw: {
@@ -373,6 +428,7 @@ export function AdminProductShippingMapOverlay({
       cancelled = true;
       clearRouteLayer();
       locationLayersRef.current = [];
+      pointMarkerRef.current = null;
       mapRef.current?.remove();
       mapRef.current = null;
       drawnItemsRef.current = null;
@@ -385,6 +441,8 @@ export function AdminProductShippingMapOverlay({
     mapHost,
     initialZone,
     initialCenter,
+    initialPoint,
+    enablePointPick,
     t,
     locale,
     drawSampleRoute,
@@ -404,7 +462,8 @@ export function AdminProductShippingMapOverlay({
       appToast.error(t("admin.catalog.mapZoneRequired"));
       return;
     }
-    onConfirm(zone);
+    const point = pointMarkerRef.current?.getLatLng();
+    onConfirm(zone, point ? { lat: point.lat, lng: point.lng } : null);
   }
 
   function handleClear() {

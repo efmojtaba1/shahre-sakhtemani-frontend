@@ -70,8 +70,29 @@ declare namespace L {
   }
 
   namespace Draw {
-    const Event: { CREATED: string };
+    /** CREATED: پایان رسم یک لایه؛ DRAWSTART/DRAWSTOP: شروع/پایان حالت رسم */
+    const Event: { CREATED: string; DRAWSTART: string; DRAWSTOP: string };
   }
+
+  interface MarkerOptions {
+    icon?: DivIcon;
+    draggable?: boolean;
+    keyboard?: boolean;
+  }
+
+  class DivIcon {
+    constructor(options?: Record<string, unknown>);
+  }
+
+  class Marker extends Layer {
+    constructor(latlng: LatLng, options?: MarkerOptions);
+    setLatLng(latlng: LatLng): this;
+    getLatLng(): LatLng;
+    on(type: string, fn: (e: LeafletEvent) => void): this;
+  }
+
+  function marker(latlng: LatLng, options?: MarkerOptions): Marker;
+  function divIcon(options?: Record<string, unknown>): DivIcon;
 
   function latLng(lat: number, lng: number): LatLng;
   class Polyline extends Layer {
