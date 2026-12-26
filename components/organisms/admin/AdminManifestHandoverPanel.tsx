@@ -81,6 +81,17 @@ export function AdminManifestHandoverPanel() {
   const [openManifestId, setOpenManifestId] = useState<number | null>(null);
   // اگر «پرینت» زده شود، بعد از باز شدن سند چاپ خودکار انجام می‌شود
   const [printOnOpen, setPrintOnOpen] = useState(false);
+  /** شماره سفارشی که جزئیات کاملش باز است (کلیک روی شماره سفارش) */
+  const [orderNumber, setOrderNumber] = useState<string | null>(null);
+
+  // جزئیات سفارش به جای کل پنل (هدر و تب ها هم می روند) تا فرم کامل دیده شود
+  if (orderNumber) {
+    return (
+      <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
+        <AdminOrderDetailPanel orderNumber={orderNumber} onBack={() => setOrderNumber(null)} />
+      </div>
+    );
+  }
 
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
@@ -120,6 +131,7 @@ export function AdminManifestHandoverPanel() {
             setOpenManifestId(manifestId);
             setTab("manifests");
           }}
+          onOpenOrder={setOrderNumber}
         />
       ) : (
         <ManifestsTab
@@ -144,7 +156,13 @@ export function AdminManifestHandoverPanel() {
 
 /* ───────────────────────── تب ۱: مرسوله‌های آماده ───────────────────────── */
 
-function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
+function ReadyTab({
+  onDone,
+  onOpenOrder,
+}: {
+  onDone: (manifestId: number) => void;
+  onOpenOrder: (orderNumber: string) => void;
+}) {
   const { locale, formatDate } = useLocale();
 
   const [searchInput, setSearchInput] = useState("");
@@ -155,8 +173,6 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
   const [fieldsOpen, setFieldsOpen] = useState(false);
   const [formError, setFormError] = useState("");
   const [skipped, setSkipped] = useState<{ shipment_id: number; reason: string }[]>([]);
-  /** شماره سفارشی که جزئیات کاملش باز است (کلیک روی شماره سفارش) */
-  const [orderNumber, setOrderNumber] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -335,7 +351,7 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
               // ردیف کلیک پذیر است (انتخاب)؛ نباید با باز کردن جزئیات قفل شود
               onClick={(e) => {
                 e.stopPropagation();
-                setOrderNumber(number);
+                onOpenOrder(number);
               }}
               className="num cursor-pointer text-xs text-orange-600 hover:underline dark:text-orange-300"
             >
@@ -418,15 +434,6 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- toggle/toggleAll فقط از rows/selected می‌خوانند
     [rows, selected, selectedCount, locale, formatDate]
   );
-
-  // شماره سفارش: همان پنل جزئیات سفارش ادمین با تمام تب ها و اطلاعات سفارش
-  if (orderNumber) {
-    return (
-      <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
-        <AdminOrderDetailPanel orderNumber={orderNumber} onBack={() => setOrderNumber(null)} />
-      </div>
-    );
-  }
 
   return (
     <>
