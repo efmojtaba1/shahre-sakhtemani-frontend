@@ -332,106 +332,104 @@ export function AdminShippingWarehousesSection({
 
       {/* فرم ایجاد/ویرایش انبار — بدون کادر اضافه دور لیست */}
       {form && (
-        <form
-          onSubmit={submit}
-          className="relative shrink-0 space-y-2 rounded-2xl border border-gray-100 p-3 dark:border-white/10"
-        >
-          <div className="grid gap-2 lg:grid-cols-2">
-            <label className="flex flex-col gap-1">
-              <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                {t("admin.shipping.warehouseName")}
-              </span>
-              <input
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className={INPUT_CLASS}
-              />
-            </label>
-            <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                {t("admin.shipping.originsCity")}
-              </span>
-              <AdminCityPicker
-                label=""
-                value={form.cityId}
-                onChange={(id) => setForm({ ...form, cityId: id })}
-              />
-            </div>
-            <label className="flex flex-col gap-1 lg:col-span-2">
-              <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                {t("admin.shipping.warehouseAddress")}
-              </span>
-              <input
-                value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
-                className={INPUT_CLASS}
-              />
-            </label>
-            {/* مختصات، شعاع پیک و انتخاب از روی نقشه — یک ردیف ۴ ستونهٔ مساوی (3fr) */}
-            <div className="grid grid-cols-2 gap-2 lg:col-span-2 lg:grid-cols-[repeat(4,3fr)]">
+        <form onSubmit={submit} className="relative flex min-h-0 flex-1 flex-col gap-2">
+          {/* بدنه مثل بقیهٔ فرم‌ها: فیلدها اسکرول می‌شوند و دکمه‌ها پایین فرم می‌مانند */}
+          <div className="dropdown-scroll min-h-0 flex-1 overflow-y-auto pe-1">
+            <div className="grid gap-2 lg:grid-cols-2">
               <label className="flex flex-col gap-1">
                 <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                  {t("admin.shipping.warehouseLat")}
+                  {t("admin.shipping.warehouseName")}
                 </span>
                 <input
-                  dir="ltr"
-                  inputMode="decimal"
-                  value={form.lat}
-                  onChange={(e) => setForm({ ...form, lat: e.target.value })}
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className={INPUT_CLASS}
                 />
               </label>
-              <label className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1">
                 <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                  {t("admin.shipping.warehouseLng")}
+                  {t("admin.shipping.originsCity")}
                 </span>
-                <input
-                  dir="ltr"
-                  inputMode="decimal"
-                  value={form.lng}
-                  onChange={(e) => setForm({ ...form, lng: e.target.value })}
-                  className={INPUT_CLASS}
+                <AdminCityPicker
+                  label=""
+                  value={form.cityId}
+                  onChange={(id) => setForm({ ...form, cityId: id })}
                 />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                  {t("admin.shipping.warehouseRadius")}
-                </span>
-                <input
-                  dir="ltr"
-                  inputMode="numeric"
-                  value={form.radius}
-                  onChange={(e) => setForm({ ...form, radius: e.target.value })}
-                  className={INPUT_CLASS}
-                />
-              </label>
-              <div className="flex items-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMapPortalHost(overlayHostRef?.current ?? null);
-                    setMapOpen(true);
-                  }}
-                  className={ADMIN_SECONDARY_ACTION_CLASS}
-                >
-                  {t("admin.shipping.pickOnMap")}
-                </button>
               </div>
+              <label className="flex flex-col gap-1 lg:col-span-2">
+                <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                  {t("admin.shipping.warehouseAddress")}
+                </span>
+                <input
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  className={INPUT_CLASS}
+                />
+              </label>
+              {/* مختصات، شعاع پیک و انتخاب از روی نقشه — یک ردیف ۴ ستونهٔ مساوی (3fr) */}
+              <div className="grid grid-cols-2 gap-2 lg:col-span-2 lg:grid-cols-[repeat(4,3fr)]">
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                    {t("admin.shipping.warehouseLat")}
+                  </span>
+                  <input
+                    dir="ltr"
+                    inputMode="decimal"
+                    value={form.lat}
+                    onChange={(e) => setForm({ ...form, lat: e.target.value })}
+                    className={INPUT_CLASS}
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                    {t("admin.shipping.warehouseLng")}
+                  </span>
+                  <input
+                    dir="ltr"
+                    inputMode="decimal"
+                    value={form.lng}
+                    onChange={(e) => setForm({ ...form, lng: e.target.value })}
+                    className={INPUT_CLASS}
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                    {t("admin.shipping.warehouseRadius")}
+                  </span>
+                  <input
+                    dir="ltr"
+                    inputMode="numeric"
+                    value={form.radius}
+                    onChange={(e) => setForm({ ...form, radius: e.target.value })}
+                    className={INPUT_CLASS}
+                  />
+                </label>
+                <div className="flex items-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMapPortalHost(overlayHostRef?.current ?? null);
+                      setMapOpen(true);
+                    }}
+                    className={ADMIN_SECONDARY_ACTION_CLASS}
+                  >
+                    {t("admin.shipping.pickOnMap")}
+                  </button>
+                </div>
+              </div>
+              <label className="flex items-center gap-2 self-end pb-2 text-xs font-dana text-zinc-600 dark:text-zinc-300">
+                <input
+                  type="checkbox"
+                  checked={form.isDefault}
+                  onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
+                />
+                {t("admin.shipping.warehouseDefaultLabel")}
+              </label>
             </div>
-            <label className="flex items-center gap-2 self-end pb-2 text-xs font-dana text-zinc-600 dark:text-zinc-300">
-              <input
-                type="checkbox"
-                checked={form.isDefault}
-                onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
-              />
-              {t("admin.shipping.warehouseDefaultLabel")}
-            </label>
+            {formError && <p className="text-xs font-dana text-red-500">{formError}</p>}
           </div>
-
-          {formError && <p className="text-xs font-dana text-red-500">{formError}</p>}
-
           {/* دو دکمه هر کدام نصف عرض فرم — استایل پیش‌فرض دکمه‌های پنل ادمین */}
-          <div className="flex gap-2 pt-1">
+          <div className="flex shrink-0 gap-2">
             <button
               type="submit"
               disabled={saveWarehouse.isPending}
@@ -447,8 +445,6 @@ export function AdminShippingWarehousesSection({
               {t("common.cancel")}
             </button>
           </div>
-
-
         </form>
       )}
 
