@@ -333,19 +333,6 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
             />
 
             <Input
-              label={t("admin.shipping.maxWeightLimit")}
-              value={ensureDigitsForLocale(value.max_weight_limit, locale)}
-              onChange={(e) =>
-                setField("max_weight_limit", sanitizeNumericInput(e.target.value, { allowDecimal: true }))
-              }
-              type="text"
-              inputMode="decimal"
-              dir="ltr"
-              compactNumbers
-              fillHeight
-            />
-
-            <Input
               label={t("admin.shipping.estimatedDays")}
               value={ensureDigitsForLocale(value.estimated_days, locale)}
               onChange={(e) => setField("estimated_days", sanitizeNumericInput(e.target.value))}
