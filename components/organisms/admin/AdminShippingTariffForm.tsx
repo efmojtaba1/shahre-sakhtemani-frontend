@@ -22,7 +22,7 @@ import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-style
 import { ADMIN_FORM_LABEL_CLASS } from "@/lib/admin-form-label-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
-import { ensureDigitsForLocale, sanitizeNumericInput } from "@/lib/i18n/format";
+import { ensureDigitsForLocale, formatMoney, sanitizeNumericInput } from "@/lib/i18n/format";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
 import { isLightShippingType } from "@/lib/admin-shipping-type-label";
 
@@ -165,12 +165,60 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
     };
   }
 
+/** توست تاییدی (نه هشدار فقط): true یعنی کاربر «تأیید» را زد */
+  function confirmToast(message: string, confirmLabel: string, cancelLabel: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      const id = toast.warn(
+        <div className="flex flex-col gap-2">
+          <p className="text-sm leading-6">{message}</p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                resolve(true);
+                toast.dismiss(id);
+              }}
+              className="h-8 cursor-pointer rounded-lg border border-orange-300 bg-orange-300/15 px-3 text-xs font-dana text-orange-500 dark:text-orange-200"
+            >
+              {confirmLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                resolve(false);
+                toast.dismiss(id);
+              }}
+              className="h-8 cursor-pointer rounded-lg border border-gray-200 px-3 text-xs font-dana text-zinc-600 dark:border-white/20 dark:text-gray-300"
+            >
+              {cancelLabel}
+            </button>
+          </div>
+        </div>,
+        { autoClose: false, closeOnClick: false, draggable: false, closeButton: false, icon: false }
+      );
+    });
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const body = bodyFromForm();
     if (typeof body === "string") {
       setError(body);
       return;
+    }
+
+    // آستانه ارسال رایگان کمتر از هزینه پایه روش: تفاوت از طرف پلتفرم پرداخت می‌شود
+    const methodBaseCost = Number(selectedMethod?.base_cost ?? 0);
+    if (value.free_over_amount > 0 && methodBaseCost > 0 && value.free_over_amount < methodBaseCost) {
+      const proceeds = await confirmToast(
+        t("admin.shipping.freeShippingBelowBaseCost", {
+          free: formatMoney(value.free_over_amount, locale, t("common.toman")),
+          base: formatMoney(methodBaseCost, locale, t("common.toman")),
+        }),
+        t("common.confirm"),
+        t("admin.shipping.cancel")
+      );
+      if (!proceeds) return;
     }
 
     setError("");
