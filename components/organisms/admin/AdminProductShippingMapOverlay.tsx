@@ -82,7 +82,8 @@ export interface AdminProductShippingMapOverlayProps {
   /** اجازهٔ درج/جابه‌جایی پین موقعیت دقیق با کلیک روی نقشه */
   enablePointPick?: boolean;
   onConfirm: (
-    zone: AdminProductShippingMapZone,
+    /** محدودهٔ رسم‌شده؛ در حالت انتخاب نقطه می‌تواند null باشد (یعنی بدون محدودیت) */
+    zone: AdminProductShippingMapZone | null,
     /** موقعیت دقیق انتخاب‌شده (اگر پین گذاشته شده باشد) */
     point: { lat: number; lng: number } | null
   ) => void;
@@ -453,16 +454,19 @@ export function AdminProductShippingMapOverlay({
     const drawnItems = drawnItemsRef.current;
     if (!drawnItems) return;
     const layers = drawnItems.getLayers();
-    if (layers.length === 0) {
+    const zone = layers.length > 0 ? layerToZone(layers[0]) : null;
+    // لایهٔ رسم‌شدهٔ ناشناخته همچنان خطاست (نه «بدون محدوده»)
+    if (layers.length > 0 && !zone) {
       appToast.error(t("admin.catalog.mapZoneRequired"));
       return;
     }
-    const zone = layerToZone(layers[0]);
-    if (!zone) {
+    const point = pointMarkerRef.current?.getLatLng() ?? null;
+    // در حالت انتخاب نقطه، فقط پین هم کافی است: محدودهٔ خالی یعنی بدون
+    // محدودیت (کل شهر). بیرون از آن حالت، محدوده الزامی است.
+    if (!zone && !(enablePointPick && point)) {
       appToast.error(t("admin.catalog.mapZoneRequired"));
       return;
     }
-    const point = pointMarkerRef.current?.getLatLng();
     onConfirm(zone, point ? { lat: point.lat, lng: point.lng } : null);
   }
 

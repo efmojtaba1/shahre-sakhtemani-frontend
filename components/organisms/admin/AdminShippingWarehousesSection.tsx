@@ -107,19 +107,18 @@ export function AdminShippingWarehousesSection({
     const hasCoords =
       form.lat.trim() !== "" && form.lng.trim() !== "" &&
       Number.isFinite(lat) && Number.isFinite(lng);
+    const point = hasCoords ? { lat, lng } : null;
     const radiusKm = Number(form.radius);
     // محدودهٔ ذخیره‌شده همان شکل قبلی (چندضلعی/دایره) را برمی‌گرداند؛ فقط اگر نبود
     // از شعاع، دایره ساخته می‌شود تا محدودهٔ قدیمی هم دیده شود.
     const zone: AdminProductShippingMapZone | null =
       form.zone ??
-      (form.radius.trim() !== "" && Number.isFinite(radiusKm) && radiusKm > 0
+      (point && form.radius.trim() !== "" && Number.isFinite(radiusKm) && radiusKm > 0
         ? { type: "circle", center: [lng, lat], radius_m: radiusKm * 1000 }
         : null);
-    if (!hasCoords && !zone) return null;
-    const center = hasCoords
-      ? { lat, lng }
-      : getShippingMapZoneCenter(zone as AdminProductShippingMapZone);
-    return { zone, center };
+    if (!point && !zone) return null;
+    const center = point ?? getShippingMapZoneCenter(zone as AdminProductShippingMapZone);
+    return { zone, center, point };
   }, [form]);
 
   const term = search.trim().toLowerCase();
@@ -228,24 +227,30 @@ export function AdminShippingWarehousesSection({
       <AdminProductShippingMapOverlay
         initialZone={mapStart?.zone ?? null}
         initialCenter={mapStart?.center ?? null}
-        initialPoint={mapStart?.center ?? null}
+        initialPoint={mapStart?.point ?? null}
         enablePointPick
         onClose={() => setMapOpen(false)}
         onConfirm={(zone, point) => {
           // پینِ موقعیت دقیق مقدم است؛ اگر کاربر پینی نگذاشته باشد مرکز محدوده
           // به عنوان مختصات انبار ذخیره می شود.
-          const center = point ?? getShippingMapZoneCenter(zone);
-          // شعاع پیک: دایره = شعاع خودش، چندضلعی = شعاع دایره پوشاننده حول مرکز.
-          // خودِ محدوده (zone) هم نگه داشته می شود تا شکل رسم‌شده از دست نرود.
-          const radiusKm = Math.min(
-            10_000,
-            Math.max(0.01, Math.round(getShippingMapZoneRadiusMeters(zone) / 10) / 100)
-          );
+          const center = point ?? (zone ? getShippingMapZoneCenter(zone) : null);
+          if (!center) return;
+          // شعاع پیک: اگر محدوده ای رسم نشده، عددِ فیلد همانطور دست نخورده می ماند
+          // (خالی = بدون محدودیت، عدد = شعاع کیلومتری) و اگر محدوده رسم شده باشد
+          // شعاع از خود محدوده دربیاید (دایره = شعاع خودش، چندضلعی = دایره پوشاننده).
+          const radius = zone
+            ? String(
+                Math.min(
+                  10_000,
+                  Math.max(0.01, Math.round(getShippingMapZoneRadiusMeters(zone) / 10) / 100)
+                )
+              )
+            : form.radius.trim();
           setForm({
             ...form,
             lat: String(Number(center.lat.toFixed(6))),
             lng: String(Number(center.lng.toFixed(6))),
-            radius: String(radiusKm),
+            radius,
             zone,
           });
           setMapOpen(false);

@@ -1339,6 +1339,7 @@ export function AdminProductForm({
         initialZone={shippingMapZone}
         onClose={() => setMapPickerOpen(false)}
         onConfirm={(zone) => {
+          if (!zone) return;
           setShippingMapZone(zone);
           setShippingScope("map");
           setMapPickerOpen(false);
