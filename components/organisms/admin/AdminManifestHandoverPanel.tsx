@@ -6,11 +6,13 @@ import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadSta
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
+import { AdminOrderDetailPanel } from "@/components/organisms/admin/AdminOrderDetailPanel";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   ADMIN_MOBILE_FIXED_VIEW_CLASS,
+  ADMIN_PANEL_FADE_OVERLAY_CLASS,
   ADMIN_SIDEBAR_MATCH_STACK_CLASS,
 } from "@/lib/admin-panel-layout";
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
@@ -153,6 +155,8 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
   const [fieldsOpen, setFieldsOpen] = useState(false);
   const [formError, setFormError] = useState("");
   const [skipped, setSkipped] = useState<{ shipment_id: number; reason: string }[]>([]);
+  /** شماره سفارشی که جزئیات کاملش باز است (کلیک روی شماره سفارش) */
+  const [orderNumber, setOrderNumber] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -320,7 +324,25 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
         header: "سفارش",
         align: "center",
         className: "whitespace-nowrap",
-        render: (row) => <span className="num text-xs">{row.order_number ?? "—"}</span>,
+        render: (row) => {
+          const number = row.order_number;
+          if (!number) {
+            return <span className="text-xs text-zinc-400 dark:text-zinc-500">—</span>;
+          }
+          return (
+            <button
+              type="button"
+              // ردیف کلیک پذیر است (انتخاب)؛ نباید با باز کردن جزئیات قفل شود
+              onClick={(e) => {
+                e.stopPropagation();
+                setOrderNumber(number);
+              }}
+              className="num cursor-pointer text-xs text-orange-600 hover:underline dark:text-orange-300"
+            >
+              {number}
+            </button>
+          );
+        },
       },
       {
         key: "receiver",
@@ -397,6 +419,15 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
     [rows, selected, selectedCount, locale, formatDate]
   );
 
+  // شماره سفارش: همان پنل جزئیات سفارش ادمین با تمام تب ها و اطلاعات سفارش
+  if (orderNumber) {
+    return (
+      <div className={ADMIN_PANEL_FADE_OVERLAY_CLASS}>
+        <AdminOrderDetailPanel orderNumber={orderNumber} onBack={() => setOrderNumber(null)} />
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="shrink-0">
@@ -464,7 +495,7 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
               // پدینگ کم سلول ها تا همهٔ ستون ها (با ستون جداگانهٔ تلفن) جا شوند
               compact
               wrapperClassName="rounded-none border-0"
-              tableClassName="min-w-[48rem] lg:min-w-full"
+              tableClassName="admin-handover-table min-w-[48rem] lg:min-w-full"
             />
           </AdminListWithScrollbarRail>
         )}

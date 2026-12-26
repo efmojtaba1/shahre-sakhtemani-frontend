@@ -620,6 +620,13 @@ html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-zinc-300 {
   padding-inline: 0.75rem;
 }
 
+/* جدول مرسوله های آماده (تحویل به باربری): ردیف ها compact هستند ولی فاصله
+   استاندارد ۲۰px از رینگ بیرونی برای اولین/آخرین ستون حفظ می شود. */
+.admin-handover-table :is(th, td):first-child,
+.admin-handover-table :is(th, td):last-child {
+  padding-inline: 1.25rem;
+}
+
 /* خط پایین هدر sticky هنگام اسکرول — pseudo-element روی خود سلول تا محو نشود */
 .admin-table-sticky-th::after {
     content: "";
