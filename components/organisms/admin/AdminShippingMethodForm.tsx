@@ -54,7 +54,7 @@ const FIELD_CONTROL_HEIGHT_CLASS = "h-11";
 
 /** select هم‌ارتفاع با Input boxed فرم (h-11 + رینگ فوکوس یکسان) */
 const SELECT_CLASS =
-  `${FIELD_CONTROL_HEIGHT_CLASS} w-full cursor-pointer rounded-xl border border-gray-200 bg-white ps-4 pe-10 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white`;
+  `${FIELD_CONTROL_HEIGHT_CLASS} w-full cursor-pointer rounded-xl border border-gray-200 bg-white ps-4 pe-1.5 text-sm font-dana text-zinc-700 outline-none transition-all focus:border-orange-300 focus:ring-2 focus:ring-orange-300/20 dark:border-white/20 dark:bg-zinc-800 dark:text-white`;
 
 type MethodForm = {
   code: string;
