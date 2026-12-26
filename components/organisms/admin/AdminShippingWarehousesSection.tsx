@@ -335,9 +335,6 @@ export function AdminShippingWarehousesSection({
           onSubmit={submit}
           className="relative shrink-0 space-y-2 rounded-2xl border border-gray-100 p-3 dark:border-white/10"
         >
-          <p className="text-xs font-morabba-medium text-zinc-700 dark:text-white">
-            {form.id === null ? t("admin.shipping.warehouseFormCreate") : t("admin.shipping.warehouseFormEdit")}
-          </p>
           <div className="grid gap-2 lg:grid-cols-2">
             <label className="flex flex-col gap-1">
               <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
@@ -369,53 +366,56 @@ export function AdminShippingWarehousesSection({
                 className={INPUT_CLASS}
               />
             </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                {t("admin.shipping.warehouseLat")}
-              </span>
-              <input
-                dir="ltr"
-                inputMode="decimal"
-                value={form.lat}
-                onChange={(e) => setForm({ ...form, lat: e.target.value })}
-                className={INPUT_CLASS}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                {t("admin.shipping.warehouseLng")}
-              </span>
-              <input
-                dir="ltr"
-                inputMode="decimal"
-                value={form.lng}
-                onChange={(e) => setForm({ ...form, lng: e.target.value })}
-                className={INPUT_CLASS}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
-                {t("admin.shipping.warehouseRadius")}
-              </span>
-              <input
-                dir="ltr"
-                inputMode="numeric"
-                value={form.radius}
-                onChange={(e) => setForm({ ...form, radius: e.target.value })}
-                className={INPUT_CLASS}
-              />
-            </label>
-            <div className="flex items-end pb-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setMapPortalHost(overlayHostRef?.current ?? null);
-                  setMapOpen(true);
-                }}
-                className={ADMIN_SECONDARY_ACTION_CLASS}
-              >
-                {t("admin.shipping.pickOnMap")}
-              </button>
+            {/* مختصات، شعاع پیک و انتخاب از روی نقشه — یک ردیف ۴ ستونهٔ مساوی (3fr) */}
+            <div className="grid grid-cols-2 gap-2 lg:col-span-2 lg:grid-cols-[repeat(4,3fr)]">
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                  {t("admin.shipping.warehouseLat")}
+                </span>
+                <input
+                  dir="ltr"
+                  inputMode="decimal"
+                  value={form.lat}
+                  onChange={(e) => setForm({ ...form, lat: e.target.value })}
+                  className={INPUT_CLASS}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                  {t("admin.shipping.warehouseLng")}
+                </span>
+                <input
+                  dir="ltr"
+                  inputMode="decimal"
+                  value={form.lng}
+                  onChange={(e) => setForm({ ...form, lng: e.target.value })}
+                  className={INPUT_CLASS}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-dana text-zinc-500 dark:text-zinc-400">
+                  {t("admin.shipping.warehouseRadius")}
+                </span>
+                <input
+                  dir="ltr"
+                  inputMode="numeric"
+                  value={form.radius}
+                  onChange={(e) => setForm({ ...form, radius: e.target.value })}
+                  className={INPUT_CLASS}
+                />
+              </label>
+              <div className="flex items-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMapPortalHost(overlayHostRef?.current ?? null);
+                    setMapOpen(true);
+                  }}
+                  className={ADMIN_SECONDARY_ACTION_CLASS}
+                >
+                  {t("admin.shipping.pickOnMap")}
+                </button>
+              </div>
             </div>
             <label className="flex items-center gap-2 self-end pb-2 text-xs font-dana text-zinc-600 dark:text-zinc-300">
               <input
