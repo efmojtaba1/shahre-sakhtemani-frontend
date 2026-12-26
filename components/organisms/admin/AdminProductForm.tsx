@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
@@ -134,8 +135,7 @@ const WEIGHT_UNIT_SYMBOL: Record<AdminWeightUnit, string> = {
 /** واحد پیشنهادی برای نمایش یک وزن ذخیره‌شده (گرم) */
 function inferWeightUnit(grams: number): AdminWeightUnit {
   if (grams >= WEIGHT_UNIT_FACTOR.t) return "t";
-  if (grams >= WEIGHT_UNIT_FACTOR.kg) return "kg";
-  return "g";
+  return "kg";
 }
 
 /** گرم → عدد نمایشی در واحد انتخاب‌شده (حداکثر سه رقم اعشار) */
@@ -178,6 +178,18 @@ const LENGTH_UNIT_SYMBOL: Record<AdminLengthUnit, string> = {
   cm: "سانت",
   m: "متر",
 };
+
+/** پهنای رزرو شده برای چیپ واحد داخل فیلد (px) — عدد در مرکز فضای بین لبه و واحد می نشیند */
+const UNIT_CHIP_RESERVE_PX = 56;
+/** فاصله لبه مقابل چیپ (px) */
+const UNIT_CHIP_EDGE_PX = 4;
+
+/** پدینگ افقی فیلد دارای چیپ واحد: سمت چیپ رزرو می شود تا متن وسط همان فضا بیفتد */
+function unitChipFieldStyle(localeDir: "rtl" | "ltr"): CSSProperties {
+  return localeDir === "rtl"
+    ? { paddingLeft: UNIT_CHIP_RESERVE_PX, paddingRight: UNIT_CHIP_EDGE_PX }
+    : { paddingRight: UNIT_CHIP_RESERVE_PX, paddingLeft: UNIT_CHIP_EDGE_PX };
+}
 
 /** سانتی‌متر → عدد نمایشی در واحد انتخاب‌شده (حداکثر دو رقم اعشار) */
 function cmToDisplay(cm: number, unit: AdminLengthUnit): string {
@@ -2228,9 +2240,8 @@ export function AdminProductForm({
                           dir="ltr"
                           type="text"
                           inputMode="decimal"
-                          className={`${VARIANT_NUMERIC_CENTER_CLASS} ${
-                            dir === "rtl" ? "ps-10" : ""
-                          }`}
+                          className={VARIANT_NUMERIC_CENTER_CLASS}
+                          style={unitChipFieldStyle(dir)}
                           value={
                             (row.weight ?? 0) === 0
                               ? ""
@@ -2279,9 +2290,8 @@ export function AdminProductForm({
                             dir="ltr"
                             type="text"
                             inputMode="decimal"
-                            className={`${VARIANT_NUMERIC_CENTER_CLASS} ${
-                              dir === "rtl" ? "ps-10" : ""
-                            }`}
+                            className={VARIANT_NUMERIC_CENTER_CLASS}
+                            style={unitChipFieldStyle(dir)}
                             value={
                               row[key] == null || row[key] === 0
                                 ? ""

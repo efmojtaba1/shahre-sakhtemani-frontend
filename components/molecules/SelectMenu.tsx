@@ -268,7 +268,7 @@ export function SelectMenu({
                   aria-disabled={option.disabled || undefined}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => choose(index)}
-                  className={`text-center ${
+                  className={`flex items-center justify-center text-center ${
                     index === activeIndex
                       ? DROPDOWN_ITEM_ACTIVE_CLASS
                       : option.value === value
