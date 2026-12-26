@@ -47,6 +47,10 @@ export interface AdminOrderDetail extends MockAdminOrder {
   delivery_confirmation_code?: string | null;
   /** بازهٔ تحویل انتخاب‌شده در چک‌اوت: 09-12 | 12-17 | any */
   delivery_slot?: string | null;
+  /** طبقهٔ مقصد، آسانسور و نحوهٔ تحویل (door = درب منزل، downstairs = مشتری پایین می‌آید) */
+  shipping_floor?: number | null;
+  shipping_has_elevator?: boolean | null;
+  shipping_handover?: string | null;
   /** نام روش ارسال (ShippingMethod->translate('fa')->name) */
   shipping_method?: string | null;
   supplier_shipments?: AdminSupplierShipmentStatus[];

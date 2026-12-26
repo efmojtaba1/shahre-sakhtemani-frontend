@@ -750,6 +750,37 @@ export function AdminOrderDetailPanel({
                   className={READONLY_FIELD_CLASS}
                 />
               </div>
+              {/* جزئیات تحویل مقصد: طبقه، آسانسور و درب منزل/پایین آمدن مشتری */}
+              <div className="grid shrink-0 grid-cols-3 gap-2.5">
+                <Input
+                  label={t("admin.deliveryFloor")}
+                  value={displayValue(order.shipping_floor)}
+                  readOnly
+                  className={READONLY_FIELD_CLASS}
+                />
+                <Input
+                  label={t("admin.elevatorLabel")}
+                  value={
+                    order.shipping_has_elevator === null || order.shipping_has_elevator === undefined
+                      ? "—"
+                      : t(order.shipping_has_elevator ? "admin.elevatorYes" : "admin.elevatorNo")
+                  }
+                  readOnly
+                  className={READONLY_FIELD_CLASS}
+                />
+                <Input
+                  label={t("admin.handoverLabel")}
+                  value={
+                    order.shipping_handover === "door"
+                      ? t("admin.handoverDoor")
+                      : order.shipping_handover === "downstairs"
+                        ? t("admin.handoverDownstairs")
+                        : "—"
+                  }
+                  readOnly
+                  className={READONLY_FIELD_CLASS}
+                />
+              </div>
               <div className="flex shrink-0 flex-col space-y-1">
                 <label className="block shrink-0 text-sm font-dana-medium text-zinc-700 dark:text-white">
                   {t("admin.shippingAddress")}

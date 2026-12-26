@@ -104,8 +104,13 @@ export default function CheckoutPage() {
   /** موقعیت دقیق مشتری (اختیاری) برای شعاع/کرایهٔ پیک موتوری */
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
-  /** تعداد طبقهٔ بدون آسانسور مقصد (اختیاری) — مبنای «هزینهٔ هر طبقه» حمل سنگین */
-  const [floorCount, setFloorCount] = useState("");
+  /** طبقهٔ مقصد و آسانسور (اختیاری) — مبنای «هزینهٔ هر طبقه» حمل سنگین */
+  const [floor, setFloor] = useState("");
+  const [hasElevator, setHasElevator] = useState(false);
+  /** نحوهٔ تحویل به پیک: درب منزل یا مشتری پایین می‌آید (جلوگیری از اختلاف) */
+  const [handover, setHandover] = useState<"door" | "downstairs">("door");
+  /** طبقاتِ بدون آسانسور — همین عدد مبنای کرایه و سفارش است */
+  const floorCount = hasElevator ? "" : floor.trim();
 
   const [selectedMethods, setSelectedMethods] = useState<Record<string, number>>({});
   /** مقصدی که انتخاب روش‌های فعلی برایش انجام شده — با تغییر مقصد، انتخاب‌ها باطل می‌شوند */
@@ -292,6 +297,9 @@ export default function CheckoutPage() {
         latitude: coords?.lat,
         longitude: coords?.lng,
         floor_count: floorCount.trim() ? Number(floorCount) : undefined,
+        floor: floor.trim() ? Number(floor) : undefined,
+        has_elevator: floor.trim() ? hasElevator : undefined,
+        handover,
         delivery_slot: slot || undefined,
         shipping_methods: buildShippingMethodsPayload(),
         save_address: true,
@@ -418,15 +426,36 @@ export default function CheckoutPage() {
                   <div className="md:col-span-2">
                     <Field label="آدرس کامل" value={address} onChange={(e) => setAddress(e.target.value)} />
                   </div>
-                  {/* تعداد طبقهٔ بدون آسانسور — برای «هزینهٔ هر طبقه» در کرایهٔ کامیون/باربری */}
+                  {/* طبقه و آسانسور: مبنای «هزینهٔ هر طبقه» و هماهنگی با پیک */}
+                  <Field
+                    label="طبقه (اختیاری)"
+                    dir="ltr"
+                    inputMode="numeric"
+                    value={floor}
+                    onChange={(e) => setFloor(e.target.value.replace(/[^\d]/g, ""))}
+                  />
+                  <div>
+                    <span className="mb-2 block text-right text-sm text-ink-secondary">آسانسور :</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <ChoiceButton active={hasElevator} onClick={() => setHasElevator(true)}>
+                        دارد
+                      </ChoiceButton>
+                      <ChoiceButton active={!hasElevator} onClick={() => setHasElevator(false)}>
+                        ندارد
+                      </ChoiceButton>
+                    </div>
+                  </div>
+                  {/* نحوهٔ تحویل: از قبل مشخص باشد پیک باید بالا بیاید یا مشتری پایین می‌آید */}
                   <div className="md:col-span-2">
-                    <Field
-                      label="طبقه (بدون آسانسور، اختیاری)"
-                      dir="ltr"
-                      inputMode="numeric"
-                      value={floorCount}
-                      onChange={(e) => setFloorCount(e.target.value.replace(/[^\d]/g, ""))}
-                    />
+                    <span className="mb-2 block text-right text-sm text-ink-secondary">تحویل سفارش :</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <ChoiceButton active={handover === "door"} onClick={() => setHandover("door")}>
+                        درب منزل تحویل می‌گیرم
+                      </ChoiceButton>
+                      <ChoiceButton active={handover === "downstairs"} onClick={() => setHandover("downstairs")}>
+                        خودم پایین می‌آیم
+                      </ChoiceButton>
+                    </div>
                   </div>
                   {/* موقعیت مکانی اختیاری: کرایهٔ پیک موتوری با فاصلهٔ واقعی و شعاع
                       مجاز تأمین‌کننده محاسبه می‌شود (فاز ۵). */}
@@ -750,6 +779,31 @@ export default function CheckoutPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** دکمهٔ انتخاب دوتایی (آسانسور دارد/ندارد، درب منزل/پایین) */
+function ChoiceButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "h-14 rounded-2xl text-sm font-bold transition-colors",
+        active ? "bg-brand text-white" : "bg-field text-ink-secondary",
+      )}
+    >
+      {children}
+    </button>
   );
 }
 
