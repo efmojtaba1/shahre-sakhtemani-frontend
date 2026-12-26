@@ -518,7 +518,9 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
       key: "actions",
       header: t("admin.shipping.columnActions"),
       align: "center" as const,
-      className: "w-[11.5rem] min-w-[11.5rem] max-lg:w-[11rem] max-lg:min-w-[11rem]",
+      // عرض ستون ثابت و کافی برای دو دکمهٔ بدون shrink؛ پدینگ پیش فرض سلول
+      // (۲۰px) دست نمی خورد تا لبهٔ آخر ۲۰px از بوردر جدول بماند.
+      className: "w-[13rem] min-w-[13rem] max-lg:w-[11rem] max-lg:min-w-[11rem]",
       render: (tariff: AdminShippingTariff) => (
         <div className="flex w-full min-w-0 justify-center">
           <AdminCatalogTableActions
@@ -552,7 +554,7 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
         emptyMessage={search.trim() ? t("common.noData") : t("admin.shipping.routeEmpty")}
         fillHeightWhenEmpty
         wrapperClassName="rounded-none border-0"
-        tableClassName="min-w-full"
+        tableClassName="min-w-full admin-shipping-tariffs-table"
       />
     </AdminListWithScrollbarRail>
   );

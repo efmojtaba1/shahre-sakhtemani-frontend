@@ -607,6 +607,13 @@ html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-zinc-300 {
     display: none;
 }
 
+/* ── جدول تعرفه های مسافتی (ادمین): فاصله بین ستون ها کمتر از لبه ها ──
+   پدینگ ۲۰px فقط برای اولین/آخرین ستون (لبهٔ جدول) می ماند؛ ستون های میانی
+   فشرده تر می شوند تا ستون عملیات و دکمه هایش در عرض قابل مشاهده جا شوند. */
+.admin-shipping-tariffs-table :is(th, td):not(:first-child):not(:last-child) {
+  padding-inline: 0.75rem;
+}
+
 /* خط پایین هدر sticky هنگام اسکرول — pseudo-element روی خود سلول تا محو نشود */
 .admin-table-sticky-th::after {
     content: "";
