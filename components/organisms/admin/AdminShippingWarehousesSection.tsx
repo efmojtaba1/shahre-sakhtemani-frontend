@@ -405,13 +405,14 @@ export function AdminShippingWarehousesSection({
                   />
                 </label>
                 <div className="flex items-end">
+                  {/* همان ارتفاع و عرض فیلدهای هم‌ردیف (h-11) */}
                   <button
                     type="button"
                     onClick={() => {
                       setMapPortalHost(overlayHostRef?.current ?? null);
                       setMapOpen(true);
                     }}
-                    className={ADMIN_SECONDARY_ACTION_CLASS}
+                    className={`${ADMIN_SECONDARY_ACTION_CLASS} h-11 w-full justify-center`}
                   >
                     {t("admin.shipping.pickOnMap")}
                   </button>
