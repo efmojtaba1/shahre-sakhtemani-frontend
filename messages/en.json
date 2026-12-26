@@ -528,6 +528,7 @@
       "warehouseRadiusLabel": "Courier radius",
       "kmUnit": "km",
       "warehouseRegisteredStatus": "Registered",
+      "viewOnMap": "View on map",
       "warehouseOwner": "Owner",
       "platformStoreOwner": "Shahre Sakhtemani store",
       "warehouseLat": "Latitude (optional)",

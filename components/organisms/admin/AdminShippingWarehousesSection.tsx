@@ -489,9 +489,12 @@ export function AdminShippingWarehousesSection({
             onClick={() => openMapView(row)}
             disabled={!row.hasCoords && !row.zone}
             title={t("admin.shipping.viewOnMap")}
-            className={`${ADMIN_SECONDARY_ACTION_CLASS} shrink-0 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40`}
+            // برای فروشنده ها فقط همین دکمه هست: تمام عرض ستون عملیات
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} shrink-0 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40 ${
+              row.platformWarehouse ? "" : "w-full"
+            }`}
           >
-            {t("common.view")}
+            {t("admin.shipping.viewOnMap")}
           </button>
         </div>
       ),
