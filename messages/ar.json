@@ -530,7 +530,6 @@
       "warehouseRegisteredStatus": "مسجل",
       "warehouseOwner": "المالك",
       "platformStoreOwner": "متجر مدينة البناء",
-      "viewOnMap": "عرض على الخريطة",
       "warehouseLat": "خط العرض (اختياري)",
       "warehouseLng": "خط الطول (اختياري)",
       "pickOnMap": "اختيار على الخريطة",

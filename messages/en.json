@@ -530,7 +530,6 @@
       "warehouseRegisteredStatus": "Registered",
       "warehouseOwner": "Owner",
       "platformStoreOwner": "Shahre Sakhtemani store",
-      "viewOnMap": "View on map",
       "warehouseLat": "Latitude (optional)",
       "warehouseLng": "Longitude (optional)",
       "pickOnMap": "Pick on map",

@@ -614,6 +614,12 @@ html:not(.dark) :is(.dashboard-shell, .admin-pop-light) .border-zinc-300 {
   padding-inline: 0.75rem;
 }
 
+/* جدول انبارها (ادمین): همان قاعده - فاصله ۲۰px فقط از لبه ها، ستون های میانی
+   فشرده تر تا ستون عملیات و دکمه هایش کامل دیده شوند. */
+.admin-warehouse-table :is(th, td):not(:first-child):not(:last-child) {
+  padding-inline: 0.75rem;
+}
+
 /* خط پایین هدر sticky هنگام اسکرول — pseudo-element روی خود سلول تا محو نشود */
 .admin-table-sticky-th::after {
     content: "";

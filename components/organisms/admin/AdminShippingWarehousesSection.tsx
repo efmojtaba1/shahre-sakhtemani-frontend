@@ -470,14 +470,14 @@ export function AdminShippingWarehousesSection({
               <button
                 type="button"
                 onClick={() => openEdit(row.platformWarehouse)}
-                className={`${ADMIN_SECONDARY_ACTION_CLASS} whitespace-nowrap`}
+                className={`${ADMIN_SECONDARY_ACTION_CLASS} shrink-0 whitespace-nowrap`}
               >
                 {t("common.edit")}
               </button>
               <button
                 type="button"
                 onClick={() => void remove(row.platformWarehouse as AdminWarehouseRow)}
-                className="whitespace-nowrap rounded-xl border border-red-200 px-3 py-1.5 text-xs font-dana text-red-500 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:hover:bg-red-500/10"
+                className="shrink-0 whitespace-nowrap rounded-xl border border-red-200 px-3 py-1.5 text-xs font-dana text-red-500 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:hover:bg-red-500/10"
               >
                 {t("common.delete")}
               </button>
@@ -487,9 +487,10 @@ export function AdminShippingWarehousesSection({
             type="button"
             onClick={() => openMapView(row)}
             disabled={!row.hasCoords && !row.zone}
-            className={`${ADMIN_SECONDARY_ACTION_CLASS} whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40`}
+            title={t("admin.shipping.viewOnMap")}
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} shrink-0 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40`}
           >
-            {t("admin.shipping.viewOnMap")}
+            {t("common.view")}
           </button>
         </div>
       ),
@@ -641,7 +642,7 @@ export function AdminShippingWarehousesSection({
             keepHeaderWhenEmpty
             emptyMessage={t("admin.shipping.platformWarehouseEmpty")}
             wrapperClassName="rounded-none border-0"
-            tableClassName="min-w-full"
+            tableClassName="min-w-full admin-warehouse-table"
           />
         </AdminListWithScrollbarRail>
       )}
