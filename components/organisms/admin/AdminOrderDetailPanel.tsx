@@ -689,8 +689,8 @@ export function AdminOrderDetailPanel({
         <div className={TAB_CONTENT_CLASS}>
           {activeTab === "customer" && (
             <div className={TAB_PANEL_CLASS}>
-              {/* مشخصات مشتری و گیرنده — دو ستون */}
-              <div className="grid shrink-0 gap-2.5 sm:grid-cols-2">
+              {/* مشخصات سفارش‌دهنده و تحویل‌گیرنده — یک ردیف چهارستونهٔ 3fr */}
+              <div className="grid shrink-0 grid-cols-2 gap-2.5 sm:grid-cols-[repeat(4,3fr)]">
                 <Input
                   label={t("admin.orderTabCustomer")}
                   value={displayValue(order.customer)}
