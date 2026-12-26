@@ -398,6 +398,14 @@ function ShippingMethodsList({ search, backQuery }: { search: string; backQuery:
 /** فهرست پله‌های «کارت تعرفهٔ مسافتی» — جستجو روی روش، تأمین‌کننده و بازهٔ فاصله */
 function ShippingTariffsList({ search, backQuery }: { search: string; backQuery: string }) {
   const { t, locale } = useLocale();
+  // هدر ستون مبلغ: واحد پول در خط دوم و ریز، تا عرض ستون برای جا شدن همه
+  // ستون ها بالا نرود.
+  const moneyHeader = (key: string) => (
+    <span className="flex flex-col items-center leading-tight">
+      <span>{t(key)}</span>
+      <span className="text-[10px] font-normal text-gray-400 dark:text-gray-500">{t("common.toman")}</span>
+    </span>
+  );
   const router = useRouter();
   const { data: tariffs = [], isLoading, isError, refetch } = useAdminShippingTariffs();
   const remove = useDeleteShippingTariff();
@@ -458,7 +466,7 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
     },
     {
       key: "base_price",
-      header: t("admin.shipping.colBasePrice"),
+      header: moneyHeader("admin.shipping.colBasePrice"),
       align: "center" as const,
       className: "whitespace-nowrap",
       render: (tariff: AdminShippingTariff) => (
@@ -467,7 +475,7 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
     },
     {
       key: "per_km",
-      header: t("admin.shipping.colPerKm"),
+      header: moneyHeader("admin.shipping.colPerKm"),
       align: "center" as const,
       className: "whitespace-nowrap max-lg:hidden",
       render: (tariff: AdminShippingTariff) => (
@@ -476,7 +484,7 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
     },
     {
       key: "per_kg",
-      header: t("admin.shipping.colPerKg"),
+      header: moneyHeader("admin.shipping.colPerKg"),
       align: "center" as const,
       className: "whitespace-nowrap max-lg:hidden",
       render: (tariff: AdminShippingTariff) => (
@@ -485,7 +493,7 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
     },
     {
       key: "per_ton",
-      header: t("admin.shipping.colPerTon"),
+      header: moneyHeader("admin.shipping.colPerTon"),
       align: "center" as const,
       className: "whitespace-nowrap max-lg:hidden",
       render: (tariff: AdminShippingTariff) => (
@@ -494,7 +502,7 @@ function ShippingTariffsList({ search, backQuery }: { search: string; backQuery:
     },
     {
       key: "min_charge",
-      header: t("admin.shipping.colMinCharge"),
+      header: moneyHeader("admin.shipping.colMinCharge"),
       align: "center" as const,
       className: "whitespace-nowrap max-lg:hidden",
       render: (tariff: AdminShippingTariff) => (
