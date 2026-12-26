@@ -7,6 +7,7 @@ import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
+import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   ADMIN_MOBILE_FIXED_VIEW_CLASS,
@@ -307,7 +308,7 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
         key: "tracking_code",
         header: "کد مرسوله",
         align: "start",
-        className: "w-[9rem] whitespace-nowrap px-3",
+        className: "whitespace-nowrap",
         render: (row) => (
           <span className="num text-xs font-dana-medium text-zinc-700 dark:text-white" dir="ltr">
             {row.tracking_code ?? `#${row.shipment_id}`}
@@ -318,37 +319,48 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
         key: "order",
         header: "سفارش",
         align: "center",
-        className: "w-[8rem] whitespace-nowrap px-3",
+        className: "whitespace-nowrap",
         render: (row) => <span className="num text-xs">{row.order_number ?? "—"}</span>,
       },
       {
         key: "receiver",
         header: "گیرنده",
         align: "start",
-        className: "min-w-[12rem] px-3",
+        // نام کوتاه می‌شود تا ستون عرض جدول را به هم نزند
+        className: "max-w-[9rem]",
         render: (row) => (
-          <div className="flex flex-col gap-0.5 text-xs">
-            <span className="text-zinc-700 dark:text-white">{row.receiver_name ?? "—"}</span>
-            {row.receiver_phone && (
-              <span className="num text-zinc-400 dark:text-zinc-500" dir="ltr">
-                {row.receiver_phone}
-              </span>
-            )}
-          </div>
+          <span className="block truncate text-xs text-zinc-700 dark:text-white">
+            {row.receiver_name ?? "—"}
+          </span>
         ),
+      },
+      {
+        key: "phone",
+        header: "تلفن گیرنده",
+        align: "center",
+        className: "whitespace-nowrap",
+        // همان گروه‌بندی فرم مشاهده اطلاعات کاربر (۴-۳-۴ موبایل، ارقام بومی)
+        render: (row) =>
+          row.receiver_phone ? (
+            <span dir="ltr" className="num block text-xs text-zinc-600 dark:text-zinc-300">
+              {formatMobileForDisplay(row.receiver_phone, locale)}
+            </span>
+          ) : (
+            <span className="text-xs text-zinc-400 dark:text-zinc-500">—</span>
+          ),
       },
       {
         key: "destination",
         header: "مقصد",
         align: "center",
-        className: "w-[7rem] whitespace-nowrap px-3",
+        className: "whitespace-nowrap",
         render: (row) => <span className="text-xs">{row.shipping_city ?? "—"}</span>,
       },
       {
         key: "weight",
         header: "وزن (کیلوگرم)",
         align: "center",
-        className: "w-[6rem] whitespace-nowrap px-3",
+        className: "whitespace-nowrap",
         render: (row) => (
           <span className="tabular-nums text-xs">
             {ensureDigitsForLocale(String(row.weight_kg ?? 0), locale)}
@@ -359,7 +371,7 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
         key: "cost",
         header: "کرایه (تومان)",
         align: "center",
-        className: "w-[8rem] whitespace-nowrap px-3",
+        className: "whitespace-nowrap",
         render: (row) => (
           <span className="tabular-nums text-xs">
             {formatAmountDigits(row.shipping_cost ?? 0, locale)}
@@ -370,7 +382,7 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
         key: "status",
         header: "وضعیت",
         align: "center",
-        className: "w-[8rem] whitespace-nowrap px-3",
+        className: "whitespace-nowrap",
         render: (row) => (
           <div className="flex flex-col items-center gap-0.5 text-[11px]">
             <span className="text-zinc-600 dark:text-zinc-300">{row.status_label ?? "—"}</span>
@@ -449,6 +461,8 @@ function ReadyTab({ onDone }: { onDone: (manifestId: number) => void }) {
                   : "مرسوله‌ای آمادهٔ تحویل به باربری نیست."
               }
               fillHeightWhenEmpty
+              // پدینگ کم سلول ها تا همهٔ ستون ها (با ستون جداگانهٔ تلفن) جا شوند
+              compact
               wrapperClassName="rounded-none border-0"
               tableClassName="min-w-[48rem] lg:min-w-full"
             />
