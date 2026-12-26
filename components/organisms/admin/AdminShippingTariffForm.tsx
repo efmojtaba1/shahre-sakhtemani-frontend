@@ -114,6 +114,10 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
 
   const value: TariffForm = form ?? (mode === "edit" && existing ? formFromTariff(existing) : EMPTY_FORM);
 
+  // نوع روش انتخاب‌شده: فیلدهای مخصوص حمل سنگین برای پیک موتوری نمایش داده نمی‌شوند
+  const selectedMethod = methods.find((method) => String(method.id) === value.shipping_method_id) ?? null;
+  const isCourier = selectedMethod?.type === "courier";
+
   const setField = <K extends keyof TariffForm>(key: K, next: TariffForm[K]) =>
     setForm((prev) => ({ ...(prev ?? value), [key]: next }));
 
@@ -287,15 +291,17 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               showUnitAdornment={false}
               placeholder=""
             />
-            <MoneyInput
-              label={t("admin.shipping.pricePerTon")}
-              value={value.price_per_ton}
-              onChange={(next) => setField("price_per_ton", next)}
-              labelAlign="start"
-              compact
-              showUnitAdornment={false}
-              placeholder=""
-            />
+            {!isCourier && (
+              <MoneyInput
+                label={t("admin.shipping.pricePerTon")}
+                value={value.price_per_ton}
+                onChange={(next) => setField("price_per_ton", next)}
+                labelAlign="start"
+                compact
+                showUnitAdornment={false}
+                placeholder=""
+              />
+            )}
             <MoneyInput
               label={t("admin.shipping.minCharge")}
               value={value.min_charge}
@@ -305,15 +311,17 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               showUnitAdornment={false}
               placeholder=""
             />
-            <MoneyInput
-              label={t("admin.shipping.loadingFee")}
-              value={value.loading_fee}
-              onChange={(next) => setField("loading_fee", next)}
-              labelAlign="start"
-              compact
-              showUnitAdornment={false}
-              placeholder=""
-            />
+            {!isCourier && (
+              <MoneyInput
+                label={t("admin.shipping.loadingFee")}
+                value={value.loading_fee}
+                onChange={(next) => setField("loading_fee", next)}
+                labelAlign="start"
+                compact
+                showUnitAdornment={false}
+                placeholder=""
+              />
+            )}
             <MoneyInput
               label={t("admin.shipping.floorFee")}
               value={value.floor_fee}
@@ -391,6 +399,11 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
             </div>
           </div>
 
+          {isCourier && (
+            <p className="mt-2 text-xs font-dana text-gray-400 dark:text-gray-500">
+              {t("admin.shipping.courierTariffHint")}
+            </p>
+          )}
           <p className="mt-2 text-xs font-dana text-gray-400 dark:text-gray-500">
             {t("admin.shipping.heavyTariffsHint")}
           </p>

@@ -547,7 +547,8 @@
       "supplierWarehousesTitle": "مستودعات الموردين (للاطلاع فقط)",
       "supplierWarehousesHint": "كل مورد يسجل مستودعاته بمدينتها وإحداثياتها في لوحته؛ ومن ليس له مدينة أصل لا يمكنه الشحن.",
       "platformDefaultBadge": "افتراضي",
-      "platformStoreBadge": "(متجر المنصة)"
+      "platformStoreBadge": "(متجر المنصة)",
+      "courierTariffHint": "الشحن السريع: «لكل طن» و«أجرة التحميل» للنقل الثقيل فقط."
     },
     "shippingRequests": {
       "title": "طلبات استعلام أجرة الشحن",
