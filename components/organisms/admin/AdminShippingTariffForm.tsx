@@ -355,7 +355,10 @@ export function AdminShippingTariffForm({ mode, tariffId, backHref }: AdminShipp
               />
             </div>
 
-            <div className="flex flex-col gap-1.5 lg:col-span-2">
+            {/* در پیک موتوری دو فیلد (هر تن، بارگیری) پنهان می‌شوند و ردیف سوم با
+                «ارسال رایگان» شروع می‌شود؛ col-start-3 گروه وضعیت را به انتهای همان
+                ردیف می‌برد نه وسط آن. */}
+            <div className={`flex flex-col gap-1.5 lg:col-span-2 ${isCourier ? "lg:col-start-3" : ""}`}>
               <span className={ADMIN_FORM_LABEL_CLASS}>{t("admin.shipping.statusLabel")}</span>
               <div className="grid grid-cols-2 items-center gap-1.5" role="group">
                 <button
