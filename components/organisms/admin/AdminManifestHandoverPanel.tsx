@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "react-toastify";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -51,7 +51,7 @@ const TAB_IDLE_CLASS = "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gra
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "ready", label: "مرسوله‌های آماده" },
-  { id: "manifests", label: "سندهای تحویل" },
+  { id: "manifests", label: "سندهای تحویل (مانیفست)" },
 ];
 
 /** فیلدهای سند تحویل که پس از انتخاب مرسوله‌ها در مودال گرفته می‌شوند. */
@@ -76,6 +76,8 @@ const EMPTY_HANDOVER_FIELDS: HandoverFields = {
 export function AdminManifestHandoverPanel() {
   const [tab, setTab] = useState<Tab>("ready");
   const [openManifestId, setOpenManifestId] = useState<number | null>(null);
+  // اگر «پرینت» زده شود، بعد از باز شدن سند چاپ خودکار انجام می‌شود
+  const [printOnOpen, setPrintOnOpen] = useState(false);
 
   return (
     <div className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
@@ -111,6 +113,7 @@ export function AdminManifestHandoverPanel() {
       {tab === "ready" ? (
         <ReadyTab
           onDone={(manifestId) => {
+            setPrintOnOpen(false);
             setOpenManifestId(manifestId);
             setTab("manifests");
           }}
@@ -118,13 +121,17 @@ export function AdminManifestHandoverPanel() {
       ) : (
         <ManifestsTab
           openManifestId={openManifestId}
-          onOpen={(id) => setOpenManifestId(id)}
+          onOpen={(id, print) => {
+            setPrintOnOpen(Boolean(print));
+            setOpenManifestId(id);
+          }}
         />
       )}
 
       {openManifestId !== null && (
         <ManifestPrintModal
           manifestId={openManifestId}
+          autoPrint={printOnOpen}
           onClose={() => setOpenManifestId(null)}
         />
       )}
@@ -704,7 +711,7 @@ function ManifestsTab({
   onOpen,
 }: {
   openManifestId: number | null;
-  onOpen: (id: number) => void;
+  onOpen: (id: number, print?: boolean) => void;
 }) {
   const { locale, formatDate } = useLocale();
   const [searchInput, setSearchInput] = useState("");
@@ -719,7 +726,7 @@ function ManifestsTab({
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const { data, isLoading, isError, refetch } = useAdminManifests({ page, search });
+  const { data, isLoading, isError, error, refetch } = useAdminManifests({ page, search });
   const rows = data?.data ?? [];
   const meta = data?.meta;
   const lastPage = meta?.last_page ?? 1;
@@ -819,20 +826,32 @@ function ManifestsTab({
       },
       {
         key: "actions",
-        header: "برگهٔ سند",
+        header: "عملیات",
         align: "center",
-        className: "w-[9rem] min-w-[9rem]",
+        className: "w-[11rem] min-w-[11rem]",
         render: (row) => (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpen(row.id);
-            }}
-            className="rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-dana-medium text-white hover:bg-orange-600"
-          >
-            مشاهده و چاپ
-          </button>
+          <div className="flex items-center justify-center gap-1.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen(row.id);
+              }}
+              className="cursor-pointer rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-dana-medium text-zinc-600 transition hover:border-orange-300 hover:text-orange-500 dark:border-white/15 dark:text-zinc-300"
+            >
+              مشاهده
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen(row.id, true);
+              }}
+              className="cursor-pointer rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-dana-medium text-white transition hover:bg-orange-600"
+            >
+              پرینت
+            </button>
+          </div>
         ),
       },
     ],
@@ -854,6 +873,9 @@ function ManifestsTab({
       ) : isError ? (
         <div className="space-y-3">
           <p className="font-dana text-red-500">خطا در دریافت سندهای تحویل.</p>
+          {error instanceof Error && error.message && (
+            <p className="font-dana text-xs text-zinc-500 dark:text-zinc-400">{error.message}</p>
+          )}
           <button type="button" onClick={() => void refetch()} className={ADMIN_SECONDARY_ACTION_CLASS}>
             تلاش دوباره
           </button>
@@ -915,14 +937,25 @@ function ManifestsTab({
 
 function ManifestPrintModal({
   manifestId,
+  autoPrint,
   onClose,
 }: {
   manifestId: number;
+  autoPrint?: boolean;
   onClose: () => void;
 }) {
   const { locale, formatDateTime } = useLocale();
-  const { data, isLoading, isError, refetch } = useAdminManifestDetail(manifestId);
+  const { data, isLoading, isError, error, refetch } = useAdminManifestDetail(manifestId);
   const manifest = data?.data;
+  const printedRef = useRef(false);
+
+  // «پرینت» از فهرست: بعد از آماده شدن سند، پنجرهٔ چاپ یک‌بار باز می‌شود
+  useEffect(() => {
+    if (!autoPrint || !manifest || printedRef.current) return;
+    printedRef.current = true;
+    const timer = setTimeout(() => window.print(), 350);
+    return () => clearTimeout(timer);
+  }, [autoPrint, manifest]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -954,7 +987,7 @@ function ManifestPrintModal({
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-100 px-4 py-3 print:hidden dark:border-white/10">
           <h3 className="min-w-0 truncate font-dana-demibold text-sm text-zinc-700 dark:text-white">
-            سند تحویل بار {manifest?.number ?? ""}
+            سند تحویل بار (مانیفست) {manifest?.number ?? ""}
           </h3>
           <div className="flex shrink-0 items-center gap-2">
             <button
@@ -977,6 +1010,9 @@ function ManifestPrintModal({
           ) : isError || !manifest ? (
             <div className="space-y-3">
               <p className="font-dana text-red-500">خطا در دریافت سند.</p>
+              {error instanceof Error && error.message && (
+                <p className="font-dana text-xs text-zinc-500 dark:text-zinc-400">{error.message}</p>
+              )}
               <button type="button" onClick={() => void refetch()} className={ADMIN_SECONDARY_ACTION_CLASS}>
                 تلاش دوباره
               </button>
