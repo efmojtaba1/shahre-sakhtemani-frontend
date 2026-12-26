@@ -391,14 +391,7 @@ export function AdminShippingWarehousesSection({
       className: "whitespace-nowrap",
       render: (row) =>
         row.name ? (
-          <span className="flex items-center gap-2 text-zinc-600 dark:text-zinc-300">
-            {row.name}
-            {row.isDefault && (
-              <span className="rounded-lg bg-orange-300/15 px-2 py-0.5 text-[11px] font-dana text-orange-500 dark:text-orange-200">
-                {t("admin.shipping.platformDefaultBadge")}
-              </span>
-            )}
-          </span>
+          <span className="text-zinc-600 dark:text-zinc-300">{row.name}</span>
         ) : (
           <span className="text-zinc-400 dark:text-zinc-500">{t("admin.shipping.warehouseNone")}</span>
         ),
@@ -417,11 +410,16 @@ export function AdminShippingWarehousesSection({
       key: "coords",
       header: t("admin.shipping.warehouseCoords"),
       align: "center",
-      className: "whitespace-nowrap max-lg:hidden",
+      className: "max-lg:hidden",
+      // دو خط (عرض بالا، طول پایین) تا عرض ستون کمتر شود و ستون عملیات جا شود
       render: (row) =>
         row.hasCoords ? (
-          <span dir="ltr" className="tabular-nums text-zinc-600 dark:text-zinc-300">
-            {row.latitude}, {row.longitude}
+          <span
+            dir="ltr"
+            className="flex flex-col items-center gap-0.5 text-[11px] leading-4 tabular-nums text-zinc-600 dark:text-zinc-300"
+          >
+            <span>{row.latitude}</span>
+            <span>{row.longitude}</span>
           </span>
         ) : (
           "—"
@@ -429,7 +427,14 @@ export function AdminShippingWarehousesSection({
     },
     {
       key: "radius",
-      header: t("admin.shipping.warehouseRadius"),
+      header: (
+        <span className="flex flex-col items-center leading-tight">
+          <span>{t("admin.shipping.warehouseRadiusLabel")}</span>
+          <span className="text-[10px] font-normal text-gray-400 dark:text-gray-500">
+            {t("admin.shipping.kmUnit")}
+          </span>
+        </span>
+      ),
       align: "center",
       className: "whitespace-nowrap max-lg:hidden",
       render: (row) => (
@@ -444,10 +449,12 @@ export function AdminShippingWarehousesSection({
       align: "center",
       className: "whitespace-nowrap",
       render: (row) =>
-        row.ready ? (
-          <StatusBadge status="approved" label={t("admin.shipping.warehouseReady")} />
-        ) : (
+        row.name === null ? (
           <StatusBadge status="pending" label={t("admin.shipping.warehouseNotReady")} />
+        ) : row.isDefault ? (
+          <StatusBadge status="approved" label={t("admin.shipping.platformDefaultBadge")} />
+        ) : (
+          <StatusBadge status="pending" label={t("admin.shipping.warehouseRegisteredStatus")} />
         ),
     },
     {
