@@ -1351,10 +1351,10 @@ function ManifestPrintModal({
               </button>
             </div>
           ) : (
-            <div className="space-y-4 text-zinc-800">
+            <div className="space-y-4 text-zinc-800 dark:text-zinc-100">
               <div className="text-center">
                 <h4 className="text-base font-morabba-medium">سند تحویل بار به شرکت حمل</h4>
-                <p className="num mt-1 text-xs text-zinc-500" dir="ltr">
+                <p className="num mt-1 text-xs text-zinc-500 dark:text-zinc-400" dir="ltr">
                   {manifest.number}
                 </p>
               </div>
@@ -1377,9 +1377,9 @@ function ManifestPrintModal({
                 </p>
               )}
 
-              <div className="overflow-x-auto rounded-xl border border-gray-200">
+              <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10">
                 <table className="w-full text-xs">
-                  <thead className="bg-gray-50">
+                  <thead className="bg-gray-50 dark:bg-white/5">
                     <tr>
                       <th className="px-2 py-2 text-right">#</th>
                       <th className="px-2 py-2 text-right">کد مرسوله</th>
@@ -1392,7 +1392,7 @@ function ManifestPrintModal({
                   </thead>
                   <tbody>
                     {manifest.shipments.map((shipment, index) => (
-                      <tr key={shipment.shipment_id} className="border-t border-gray-100">
+                      <tr key={shipment.shipment_id} className="border-t border-gray-100 dark:border-white/10">
                         <td className="num px-2 py-2">
                           {ensureDigitsForLocale(String(index + 1), locale)}
                         </td>
@@ -1403,7 +1403,7 @@ function ManifestPrintModal({
                         <td className="px-2 py-2">
                           {shipment.receiver_name ?? "—"}
                           {shipment.receiver_phone && (
-                            <span className="num block text-[10px] text-zinc-500" dir="ltr">
+                            <span className="num block text-[10px] text-zinc-500 dark:text-zinc-400" dir="ltr">
                               {shipment.receiver_phone}
                             </span>
                           )}
@@ -1418,8 +1418,8 @@ function ManifestPrintModal({
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="bg-gray-50 font-dana-medium">
-                    <tr className="border-t border-gray-200">
+                  <tfoot className="bg-gray-50 font-dana-medium dark:bg-white/5">
+                    <tr className="border-t border-gray-200 dark:border-white/10">
                       <td className="px-2 py-2 text-center" colSpan={5}>
                         جمع ({ensureDigitsForLocale(String(manifest.shipment_count), locale)} مرسوله)
                       </td>
@@ -1435,10 +1435,10 @@ function ManifestPrintModal({
               </div>
 
               <div className="grid gap-3 pt-6 text-xs sm:grid-cols-2">
-                <div className="border-t border-dashed border-gray-300 pt-2 text-center text-zinc-500">
+                <div className="border-t border-dashed border-gray-300 pt-2 text-center text-zinc-500 dark:border-white/20 dark:text-zinc-400">
                   امضا و مهر تحویل‌دهنده (انبار)
                 </div>
-                <div className="border-t border-dashed border-gray-300 pt-2 text-center text-zinc-500">
+                <div className="border-t border-dashed border-gray-300 pt-2 text-center text-zinc-500 dark:border-white/20 dark:text-zinc-400">
                   امضا و مهر تحویل‌گیرنده (شرکت حمل)
                 </div>
               </div>
@@ -1452,9 +1452,12 @@ function ManifestPrintModal({
 
 function InfoCell({ label, value, ltr }: { label: string; value: string; ltr?: boolean }) {
   return (
-    <div className="rounded-xl bg-gray-50 px-3 py-2">
-      <span className="block text-[10px] text-zinc-500">{label}</span>
-      <span className={`block text-xs text-zinc-800 ${ltr ? "num" : ""}`} dir={ltr ? "ltr" : undefined}>
+    <div className="rounded-xl bg-gray-50 px-3 py-2 dark:bg-white/5">
+      <span className="block text-[10px] text-zinc-500 dark:text-zinc-400">{label}</span>
+      <span
+        className={`block text-xs text-zinc-800 dark:text-zinc-100 ${ltr ? "num" : ""}`}
+        dir={ltr ? "ltr" : undefined}
+      >
         {value}
       </span>
     </div>
