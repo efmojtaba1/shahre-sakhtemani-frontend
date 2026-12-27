@@ -25,7 +25,6 @@ import {
   useAdminManifests,
   useAdminManifestDetail,
   useHandoverManifest,
-  usePackShipments,
   useReadyShipments,
   fetchReadyBySearch,
   type AdminManifest,
@@ -78,14 +77,8 @@ const SHIPPING_CLASS_LABELS: Record<string, string> = {
   none: "بدون کلاس",
 };
 
-const SHIPMENT_STATUS_LABELS: Record<string, string> = {
-  pending: "در انتظار تایید",
-  preparing: "در حال آماده‌سازی",
-  packed: "بسته‌بندی شد",
-};
-
 const FILTER_TRIGGER =
-  "h-9 min-w-[9.5rem] rounded-xl border border-gray-200 bg-white px-3 text-xs font-dana text-zinc-600 dark:border-white/20 dark:bg-zinc-800 dark:text-zinc-200";
+  "h-8 min-w-[7.5rem] rounded-xl border border-gray-200 bg-white px-2 text-xs font-dana text-zinc-600 dark:border-white/20 dark:bg-zinc-800 dark:text-zinc-200";
 
 /** فیلدهای سند تحویل که پس از انتخاب مرسوله‌ها در مودال گرفته می‌شوند. */
 type HandoverFields = {
@@ -198,8 +191,9 @@ function ReadyTab({
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  // دروازهٔ تحویل: پیش‌فرض فقط مرسوله‌های بسته‌بندی‌شده («بسته‌بندی شد»)
-  const [status, setStatus] = useState("packed");
+  // دروازهٔ تحویل: فرم فقط مرسوله‌های «آماده ارسال» (بسته‌بندی‌شده) را نشان می‌دهد.
+  // بسته‌بندی خودش مرحله‌ای در پردازش سفارش است، نه کاری برای این فرم.
+  const STATUS_READY = "packed";
   const [shippingClass, setShippingClass] = useState("");
   const [methodType, setMethodType] = useState("");
   const [selected, setSelected] = useState<Record<number, boolean>>({});
@@ -225,11 +219,11 @@ function ReadyTab({
   const filters = useMemo(
     () => ({
       search,
-      status: status || undefined,
+      status: STATUS_READY,
       shipping_class: shippingClass || undefined,
       method_type: methodType || undefined,
     }),
-    [search, status, shippingClass, methodType]
+    [search, shippingClass, methodType]
   );
 
   const { data, isLoading, isError, refetch } = useReadyShipments({ page, ...filters });
@@ -244,7 +238,6 @@ function ReadyTab({
   const total = meta?.total ?? rows.length;
 
   const handover = useHandoverManifest();
-  const pack = usePackShipments();
 
   /** انتخاب‌شده‌ها: ردیف‌های دستی همین صفحه + هر چیز اسکن‌شده (مستقل از صفحه). */
   const pickedRows = useMemo(() => {
@@ -430,43 +423,9 @@ function ReadyTab({
     }
   }
 
-  async function packSelected() {
-    setFormError("");
-    const count = selectAllFiltered ? total : pickedRows.length;
-    if (count === 0) {
-      setFormError("حداقل یک مرسوله را انتخاب کنید.");
-      return;
-    }
-
-    try {
-      const result = await pack.mutateAsync(
-        selectAllFiltered
-          ? { select_all: true, filters }
-          : { shipment_ids: pickedRows.map((row) => row.shipment_id) }
-      );
-      toast.success(result.message);
-      if (result.skipped.length > 0) {
-        toast.warning(`${result.skipped.length} مرسوله بسته‌بندی نشد.`);
-      }
-      resetSelection();
-    } catch (err) {
-      const message = toApiError(err).message;
-      setFormError(message);
-      toast.error(message);
-    }
-  }
-
   const filterOptions = useMemo(() => {
     const withCount = (label: string, count?: number) =>
       count && count > 0 ? `${label} (${ensureDigitsForLocale(String(count), locale)})` : label;
-
-    const statusOptions = [
-      { value: "", label: "همهٔ وضعیت‌ها" },
-      ...Object.keys(SHIPMENT_STATUS_LABELS).map((value) => ({
-        value,
-        label: withCount(SHIPMENT_STATUS_LABELS[value], facets?.statuses[value]),
-      })),
-    ];
 
     // فهرست از خود برچسب‌های ثابت ساخته می‌شود (مثل وضعیت)، نه از کلیدهای پاسخ API؛
     // وگرنه با پاسخ قدیمی یا بی‌مرسوله، لیست خالی می‌ماند. عدد فقط وقتی هست که مرسوله‌ای باشد.
@@ -488,7 +447,7 @@ function ReadyTab({
       })),
     ];
 
-    return { statusOptions, classOptions, typeOptions };
+    return { classOptions, typeOptions };
   }, [facets, locale]);
 
   const columns: DataTableColumn<ReadyRow>[] = useMemo(
@@ -618,7 +577,9 @@ function ReadyTab({
         className: "whitespace-nowrap",
         render: (row) => (
           <div className="flex flex-col items-center gap-0.5 text-[11px]">
-            <span className="text-zinc-600 dark:text-zinc-300">{row.status_label ?? "—"}</span>
+            <span className="text-zinc-600 dark:text-zinc-300">
+              {row.status === STATUS_READY ? "آماده ارسال" : (row.status_label ?? "—")}
+            </span>
             <span className="text-zinc-400 dark:text-zinc-500">
               {row.created_at ? formatDate(row.created_at) : "—"}
             </span>
@@ -637,31 +598,25 @@ function ReadyTab({
           value={searchInput}
           onChange={setSearchInput}
           placeholder="جستجو: کد مرسوله، شماره سفارش/بارکد، نام یا تلفن گیرنده"
-          trailing={<AdminBarcodeScanButton onScan={(value) => void handleScan(value)} />}
-        />
-      </div>
-
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <SelectMenu
-          ariaLabel="وضعیت مرسوله"
-          value={status}
-          onChange={changeFilter(setStatus)}
-          options={filterOptions.statusOptions}
-          className={FILTER_TRIGGER}
-        />
-        <SelectMenu
-          ariaLabel="کلاس ارسال"
-          value={shippingClass}
-          onChange={changeFilter(setShippingClass)}
-          options={filterOptions.classOptions}
-          className={FILTER_TRIGGER}
-        />
-        <SelectMenu
-          ariaLabel="روش ارسال"
-          value={methodType}
-          onChange={changeFilter(setMethodType)}
-          options={filterOptions.typeOptions}
-          className={FILTER_TRIGGER}
+          trailing={
+            <>
+              <SelectMenu
+                ariaLabel="کلاس ارسال"
+                value={shippingClass}
+                onChange={changeFilter(setShippingClass)}
+                options={filterOptions.classOptions}
+                className={FILTER_TRIGGER}
+              />
+              <SelectMenu
+                ariaLabel="روش ارسال"
+                value={methodType}
+                onChange={changeFilter(setMethodType)}
+                options={filterOptions.typeOptions}
+                className={FILTER_TRIGGER}
+              />
+              <AdminBarcodeScanButton onScan={(value) => void handleScan(value)} />
+            </>
+          }
         />
       </div>
 
@@ -735,7 +690,7 @@ function ReadyTab({
           </div>
         ) : (
           <AdminListWithScrollbarRail
-            contentKey={`${search}-${status}-${shippingClass}-${methodType}-${page}-${rows.length}-${rows[0]?.shipment_id ?? 0}`}
+            contentKey={`${search}-${shippingClass}-${methodType}-${page}-${rows.length}-${rows[0]?.shipment_id ?? 0}`}
             scrollableX
             snapOnMobile
           >
@@ -750,7 +705,7 @@ function ReadyTab({
               emptyMessage={
                 search.trim()
                   ? "مرسوله‌ای با این جستجو پیدا نشد."
-                  : "مرسوله‌ای آمادهٔ تحویل به باربری نیست."
+                  : "مرسوله‌ای آمادهٔ ارسال نیست."
               }
               fillHeightWhenEmpty
               // پدینگ کم سلول ها تا همهٔ ستون ها (با ستون جداگانهٔ تلفن) جا شوند
@@ -792,14 +747,6 @@ function ReadyTab({
         )}
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void packSelected()}
-            disabled={pack.isPending || selectedCount === 0}
-            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
-          >
-            {pack.isPending ? "در حال بسته‌بندی…" : "بسته‌بندی انتخاب‌شده‌ها"}
-          </button>
           <button
             type="submit"
             disabled={handover.isPending}
