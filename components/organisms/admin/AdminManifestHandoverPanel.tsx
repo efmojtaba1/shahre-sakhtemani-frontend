@@ -26,6 +26,7 @@ import {
   useAdminManifests,
   useAdminManifestDetail,
   useHandoverManifest,
+  usePackShipments,
   useReadyShipments,
   fetchReadyBySearch,
   type AdminManifest,
@@ -118,14 +119,8 @@ export function AdminManifestHandoverPanel() {
   const { locale } = useLocale();
   const [tab, setTab] = useState<Tab>("ready");
   // تعداد انتخاب‌شدهٔ تب ارسال — بج دایره‌ای کنار عنوان، همان جای دکمهٔ بازگشت فرم‌های دیگر
-  const [readySelection, setReadySelection] = useState<{ count: number; clear: (() => void) | null }>({
-    count: 0,
-    clear: null,
-  });
-  const handleReadySelection = useCallback(
-    (count: number, clear: (() => void) | null) => setReadySelection({ count, clear }),
-    []
-  );
+  const [readySelectedCount, setReadySelectedCount] = useState(0);
+  const handleReadySelection = useCallback((count: number) => setReadySelectedCount(count), []);
   const [openManifestId, setOpenManifestId] = useState<number | null>(null);
   // اگر «پرینت» زده شود، بعد از باز شدن سند چاپ خودکار انجام می‌شود
   const [printOnOpen, setPrintOnOpen] = useState(false);
@@ -152,19 +147,10 @@ export function AdminManifestHandoverPanel() {
             مرسوله‌های آماده را بر اساس کلاس و روش ارسال فیلتر کنید، با اسکن یا انتخاب گروهی بردارید و سند تحویل (مانیفست) بسازید.
           </p>
         </div>
-        {tab === "ready" && readySelection.count > 0 && (
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-orange-500 px-2 text-xs font-bold text-white tabular-nums">
-              {ensureDigitsForLocale(String(readySelection.count), locale)}
-            </span>
-            <button
-              type="button"
-              onClick={() => readySelection.clear?.()}
-              className="cursor-pointer text-[11px] font-dana text-zinc-400 transition hover:text-red-500"
-            >
-              پاک کردن
-            </button>
-          </div>
+        {tab === "ready" && readySelectedCount > 0 && (
+          <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-orange-500 px-2 text-xs font-bold text-white tabular-nums">
+            {ensureDigitsForLocale(String(readySelectedCount), locale)}
+          </span>
         )}
       </div>
 
@@ -226,16 +212,16 @@ function ReadyTab({
 }: {
   onDone: (manifestId: number) => void;
   onOpenOrder: (orderNumber: string) => void;
-  /** تعداد انتخاب برای بج هدر + تابع پاک کردن انتخاب */
-  onSelectionChange: (count: number, clear: (() => void) | null) => void;
+  /** تعداد انتخاب برای بج هدر */
+  onSelectionChange: (count: number) => void;
 }) {
   const { locale, formatDate } = useLocale();
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  // دروازهٔ تحویل: فرم فقط مرسوله‌های «آماده ارسال» (بسته‌بندی‌شده) را نشان می‌دهد.
-  // بسته‌بندی خودش مرحله‌ای در پردازش سفارش است، نه کاری برای این فرم.
+  // وضعیت «آماده ارسال» فقط برچسب خوانا در جدول است؛ لیست کل مسیر پیش از ارسال را
+  // نشان می‌دهد تا هیچ مرسوله‌ای پشت فیلتر پنهان نشود و دروازهٔ ارسال در ثبت سند اعمال شود.
   const STATUS_READY = "packed";
   const [shippingClass, setShippingClass] = useState("");
   const [methodType, setMethodType] = useState("");
@@ -262,7 +248,6 @@ function ReadyTab({
   const filters = useMemo(
     () => ({
       search,
-      status: STATUS_READY,
       shipping_class: shippingClass || undefined,
       method_type: methodType || undefined,
     }),
@@ -281,6 +266,7 @@ function ReadyTab({
   const total = meta?.total ?? rows.length;
 
   const handover = useHandoverManifest();
+  const pack = usePackShipments();
 
   /** انتخاب‌شده‌ها: ردیف‌های دستی همین صفحه + هر چیز اسکن‌شده (مستقل از صفحه). */
   const pickedRows = useMemo(() => {
@@ -308,10 +294,10 @@ function ReadyTab({
 
   // بج هدر با تعداد انتخاب هم‌گام می‌شود؛ با بسته شدن تب صفر می‌شود.
   useEffect(() => {
-    onSelectionChange(selectedCount, resetSelection);
-  }, [onSelectionChange, resetSelection, selectedCount]);
+    onSelectionChange(selectedCount);
+  }, [onSelectionChange, selectedCount]);
 
-  useEffect(() => () => onSelectionChange(0, null), [onSelectionChange]);
+  useEffect(() => () => onSelectionChange(0), [onSelectionChange]);
 
   function changeClass(value: string) {
     setShippingClass(value);
@@ -463,6 +449,32 @@ function ReadyTab({
       resetSelection();
       setFieldsOpen(false);
       onDone(result.data.id);
+    } catch (err) {
+      const message = toApiError(err).message;
+      setFormError(message);
+      toast.error(message);
+    }
+  }
+
+  async function packSelected() {
+    setFormError("");
+    const count = selectAllFiltered ? total : pickedRows.length;
+    if (count === 0) {
+      setFormError("حداقل یک مرسوله را انتخاب کنید.");
+      return;
+    }
+
+    try {
+      const result = await pack.mutateAsync(
+        selectAllFiltered
+          ? { select_all: true, filters }
+          : { shipment_ids: pickedRows.map((row) => row.shipment_id) }
+      );
+      toast.success(result.message);
+      if (result.skipped.length > 0) {
+        toast.warning(`${result.skipped.length} مرسوله بسته‌بندی نشد.`);
+      }
+      resetSelection();
     } catch (err) {
       const message = toApiError(err).message;
       setFormError(message);
@@ -721,7 +733,7 @@ function ReadyTab({
                   ? "مرسوله‌ای با این جستجو پیدا نشد."
                   : shippingClass || methodType
                     ? "مرسوله‌ای با این کلاس/روش ارسال نیست؛ فیلترها را پاک کنید."
-                    : "مرسوله‌ای آمادهٔ ارسال نیست."
+                    : "مرسوله‌ای برای ارسال نیست."
               }
               fillHeightWhenEmpty
               // پدینگ کم سلول ها تا همهٔ ستون ها (با ستون جداگانهٔ تلفن) جا شوند
@@ -763,6 +775,14 @@ function ReadyTab({
         )}
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void packSelected()}
+            disabled={pack.isPending || selectedCount === 0}
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} disabled:opacity-50`}
+          >
+            {pack.isPending ? "در حال بسته‌بندی…" : "بسته‌بندی انتخاب‌شده‌ها"}
+          </button>
           <button
             type="submit"
             disabled={handover.isPending}
