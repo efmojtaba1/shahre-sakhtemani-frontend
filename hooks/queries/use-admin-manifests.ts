@@ -166,6 +166,10 @@ export interface HandoverManifestInput {
   tracking_number?: string | null;
   driver_name?: string | null;
   driver_phone?: string | null;
+  /** مبلغ دستی طلب پیک برای هر مرسوله (تومان)؛ خالی = محاسبه از کرایه */
+  courier_fee_override?: number | null;
+  /** دلیل تغییر دستی مبلغ */
+  courier_fee_note?: string | null;
   note?: string | null;
 }
 
@@ -216,5 +220,74 @@ export function usePackShipments() {
       qc.invalidateQueries({ queryKey: READY_KEY });
       qc.invalidateQueries({ queryKey: ["admin", "shipments"] });
     },
+  });
+}
+
+/* ── طلب پیک/راننده ─────────────────────────────────────────────── */
+
+/** یک ردیف گزارش طلب پیک/راننده */
+export interface AdminCourierRow {
+  user_id: number;
+  name: string | null;
+  phone: string;
+  shipments: number;
+  credited_total: number;
+  pending_total: number;
+  reversed_total: number;
+  earned_total: number;
+  wallet_balance: number;
+  withdrawable_balance: number;
+}
+
+/** یک ردیف صورت طلب */
+export interface AdminCourierEarning {
+  id: number;
+  type: string | null;
+  amount: number;
+  status: "pending" | "released" | "reversed" | "reversal";
+  description: string | null;
+  manifest_number: string | null;
+  manifest_id: number | null;
+  shipment_id: number | null;
+  payer: string | null;
+  shortfall: number | null;
+  created_at: string | null;
+}
+
+export interface AdminCourierEarnings {
+  courier: { id: number; name: string | null; phone: string };
+  summary: {
+    assigned: number;
+    credited_total: number;
+    pending_total: number;
+    reversed_total: number;
+    earned_total: number;
+    wallet_balance: number;
+    withdrawable_balance: number;
+    pending_withdrawal: number;
+  };
+  earnings: AdminCourierEarning[];
+}
+
+/** گزارش طلب همهٔ پیک/راننده ها (جستجو روی نام یا شماره) */
+export function useAdminCouriers(search: string) {
+  const term = search.trim();
+
+  return useQuery({
+    queryKey: ["admin", "couriers", term] as const,
+    queryFn: () =>
+      queryFetch<{ data: AdminCourierRow[] }>(`/backend/admin/couriers${buildQuery({ search: term })}`),
+    staleTime: 30_000,
+  });
+}
+
+/** صورت طلب یک پیک/راننده */
+export function useAdminCourierEarnings(userId: number | null) {
+  return useQuery({
+    queryKey: ["admin", "couriers", userId, "earnings"] as const,
+    enabled: userId !== null,
+    queryFn: () =>
+      queryFetch<{ data: AdminCourierEarnings }>(`/backend/admin/couriers/${userId}/earnings`),
+    staleTime: 30_000,
   });
 }

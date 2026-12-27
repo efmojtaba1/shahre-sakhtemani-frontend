@@ -143,6 +143,7 @@ export const userApi = {
   courierSummary: () => api.get("/user/courier/summary").then((r) => r.data),
   courierShipments: (params?: { status?: string; page?: number }) =>
     api.get("/user/courier/shipments", { params }).then((r) => r.data),
+  courierEarnings: () => api.get("/user/courier/earnings").then((r) => r.data),
 
   walletTransactions: () =>
     api.get("/user/wallet/transactions").then((r) => r.data),

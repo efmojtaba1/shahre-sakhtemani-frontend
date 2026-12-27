@@ -51,6 +51,19 @@ interface ShipmentsResponse {
   meta: { current_page: number; last_page: number; total: number };
 }
 
+interface CourierEarning {
+  id: number;
+  type: string | null;
+  amount: number;
+  status: "pending" | "released" | "reversed" | "reversal";
+  description: string | null;
+  manifest_number: string | null;
+  shipment_id: number | null;
+  payer: string | null;
+  shortfall: number | null;
+  created_at: string | null;
+}
+
 const STATUS_STYLE: Record<string, string> = {
   pending: "bg-surface-muted text-ink-muted",
   preparing: "bg-info/10 text-info",
@@ -63,6 +76,13 @@ const STATUS_STYLE: Record<string, string> = {
   returned: "bg-danger/10 text-danger",
   lost: "bg-danger/10 text-danger",
   canceled: "bg-danger/10 text-danger",
+};
+
+const EARNING_STATUS: Record<string, { label: string; className: string }> = {
+  pending: { label: "در انتظار تحویل", className: "bg-warning/10 text-warning" },
+  released: { label: "آزاد شده", className: "bg-success/10 text-success" },
+  reversed: { label: "برگشتی", className: "bg-danger/10 text-danger" },
+  reversal: { label: "برداشت برگشت", className: "bg-surface-muted text-ink-muted" },
 };
 
 const STATUS_FILTERS: { value: string; label: string }[] = [
@@ -102,6 +122,12 @@ export default function DeliveriesPage() {
         meta: (res?.meta ?? { current_page: 1, last_page: 1, total: 0 }) as ShipmentsResponse["meta"],
       };
     },
+    retry: false,
+  });
+
+  const { data: earnings = [] } = useQuery<CourierEarning[]>({
+    queryKey: ["courier-earnings"],
+    queryFn: async () => ((await userApi.courierEarnings())?.data ?? []) as CourierEarning[],
     retry: false,
   });
 
@@ -267,6 +293,45 @@ export default function DeliveriesPage() {
               <div className="p-8 text-center text-sm text-ink-muted">
                 مرسوله‌ای به شما سپرده نشده است
               </div>
+            )}
+          </div>
+
+          {/* صورت طلب: هر ردیف با وضعیت */}
+          <div className="mt-6 overflow-hidden rounded-2xl bg-white shadow-[0_2px_10px_rgba(48,48,66,0.05)]">
+            <div className="border-b border-border-subtle/70 px-5 py-4">
+              <h2 className="text-sm font-bold text-ink">صورت طلب</h2>
+            </div>
+            {earnings.length ? (
+              <ul className="divide-y divide-border-subtle/50">
+                {earnings.map((row) => {
+                  const status = EARNING_STATUS[row.status] ?? {
+                    label: row.status,
+                    className: "bg-surface-muted text-ink-muted",
+                  };
+                  return (
+                    <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
+                      <div className="min-w-0">
+                        <p className="text-ink">{row.description ?? "—"}</p>
+                        <p className="num mt-0.5 text-[11px] text-ink-muted">
+                          {row.manifest_number ? `سند ${row.manifest_number}` : "—"}
+                          {row.created_at ? ` · ${formatJalali(row.created_at)}` : ""}
+                          {row.shortfall ? ` · کسری ${formatPrice(row.shortfall)}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={cn("num font-bold", row.type === "debit" ? "text-danger" : "text-ink")}>
+                          {formatPrice(row.amount)}
+                        </span>
+                        <span className={cn("rounded-full px-2.5 py-0.5 text-[10px] font-bold", status.className)}>
+                          {status.label}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="p-6 text-center text-sm text-ink-muted">طلبی ثبت نشده است</div>
             )}
           </div>
         </>
