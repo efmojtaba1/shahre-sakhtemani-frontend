@@ -127,6 +127,8 @@ export function useQuickCreateSupplier() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.suppliers() });
+      // همکار تازه، طرف حساب هم دارد
+      qc.invalidateQueries({ queryKey: queryKeys.admin.parties() });
     },
   });
 }
@@ -217,6 +219,8 @@ export function useCreateAdminSupplier() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.admin.suppliers() });
+      // همکار تازه، طرف حساب هم دارد
+      qc.invalidateQueries({ queryKey: queryKeys.admin.parties() });
     },
   });
 }
@@ -372,6 +376,9 @@ export function useUpdateAdminSupplier() {
       void qc.invalidateQueries({
         queryKey: queryKeys.admin.supplier(String(vars.id)),
       });
+      // هویت طرف حساب متصل هم از همین فرم عوض می‌شود؛ کش ۶۰ ثانیه‌ای لیست
+      // طرف حساب‌ها نباید مقدار قدیمی (موبایل/نام) نشان بدهد.
+      void qc.invalidateQueries({ queryKey: queryKeys.admin.parties() });
     },
     // onError عمدا اینجا نیست: فرم AdminSupplierCreatePanel خودش خطای سرور را
     // هندل می‌کند (تکراری‌ها توست اختصاصی، بقیه پیام داخل فرم)؛ توست اینجا
