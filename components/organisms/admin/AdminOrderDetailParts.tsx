@@ -48,7 +48,7 @@ export function moneyColumnHeader(
 }
 
 const SHIPMENT_STATUS_OPTIONS: { value: string; label: string }[] = [
-  { value: "pending", label: "در انتظار تایید" },
+  { value: "pending", label: "در انتظار آماده سازی" },
   { value: "preparing", label: "در حال آماده‌سازی" },
   { value: "packed", label: "بسته‌بندی شد" },
   { value: "shipped", label: "خارج شده از انبار" },
