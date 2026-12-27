@@ -138,6 +138,12 @@ export const userApi = {
       )
       .then((r) => r.data),
 
+  /* پنل پیک/راننده — routes/api/user.php: /user/courier/* */
+  courierProfile: () => api.get("/user/courier/profile").then((r) => r.data),
+  courierSummary: () => api.get("/user/courier/summary").then((r) => r.data),
+  courierShipments: (params?: { status?: string; page?: number }) =>
+    api.get("/user/courier/shipments", { params }).then((r) => r.data),
+
   walletTransactions: () =>
     api.get("/user/wallet/transactions").then((r) => r.data),
   walletWithdrawals: () =>

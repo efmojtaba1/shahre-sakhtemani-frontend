@@ -20,6 +20,7 @@ const MENU: { href: string; label: string; icon: React.ReactNode }[] = [
   { href: "/account/biometric", label: "ورود بیومتریک", icon: <FingerprintIcon /> },
   { href: "/account/change-password", label: "تغییر کلمه عبور", icon: <LockIcon /> },
   { href: "/account/wallet", label: "کیف پول", icon: <WalletIcon /> },
+  { href: "/account/deliveries", label: "ارسالی‌ها", icon: <TruckIcon /> },
   { href: "/account/orders", label: "سفارش‌ها", icon: <OrdersIcon /> },
   { href: "/account/addresses", label: "آدرس‌ها", icon: <PinIcon /> },
   { href: "/account/tickets", label: "تیکت‌ها", icon: <ChatIcon /> },
@@ -214,6 +215,9 @@ function WalletIcon() {
 }
 function OrdersIcon() {
   return <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 7h12l1.2 12.2a1.8 1.8 0 01-1.8 1.8H6.6a1.8 1.8 0 01-1.8-1.8L6 7z" /><path d="M9 9V6a3 3 0 016 0v3" /></svg>;
+}
+function TruckIcon() {
+  return <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7" /><circle cx="7" cy="18" r="1.8" /><circle cx="17.5" cy="18" r="1.8" /></svg>;
 }
 function PinIcon() {
   return <svg viewBox="0 0 24 24" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>;
