@@ -11,6 +11,8 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { AdminOrderDetailPanel } from "@/components/organisms/admin/AdminOrderDetailPanel";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
+import { isValidIranMobile } from "@/lib/auth/validation";
+import { applyGroupedPhoneDisplay, phoneDisplayValue } from "@/lib/phone-input-display";
 import { shippingClassAllowsMethodType } from "@/lib/product-shipping-class";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
@@ -21,7 +23,7 @@ import {
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
-import { ensureDigitsForLocale, formatAmountDigits } from "@/lib/i18n/format";
+import { ensureDigitsForLocale, formatAmountDigits, normalizeAmountDigits } from "@/lib/i18n/format";
 import {
   useAdminManifests,
   useAdminManifestDetail,
@@ -106,6 +108,16 @@ type HandoverFields = {
 };
 
 type HandoverFieldKey = keyof HandoverFields;
+
+/**
+ * شماره بارنامه یا کد رهگیری: ارقام فارسی/عربی به لاتین تبدیل، حروف بزرگ و
+ * فاصله‌ها حذف می‌شوند. فقط عدد قبول نمی‌کنیم چون کد رهگیری بین‌المللی پست
+ * (الگوی UPU S10) حرف دارد: مثلاً RR123456789IR؛ کد داخلی پست ۲۴ رقمی و
+ * شماره بارنامهٔ باربری معمولاً عددی است.
+ */
+function normalizeTrackingNumber(raw: string): string {
+  return normalizeAmountDigits(raw).replace(/\s+/g, "").toUpperCase().slice(0, 100);
+}
 
 const EMPTY_HANDOVER_FIELDS: HandoverFields = {
   carrier_name: "",
@@ -436,8 +448,9 @@ function ReadyTab({
       setFormError("نام شرکت حمل (باربری/پست) را وارد کنید.");
       return;
     }
-    if (fields.driver_phone.trim() && !/^09\d{9}$/.test(fields.driver_phone.trim())) {
-      setFormError("شماره همراه راننده باید ۱۱ رقم و با ۰۹ شروع شود.");
+    if (fields.driver_phone.trim() && !isValidIranMobile(fields.driver_phone.trim())) {
+      // همان قاعدهٔ فرم کاربران: پیام به‌صورت تست (Toast) می‌آید، نه متن زیر فیلد
+      toast.error("شماره همراه راننده باید ۱۱ رقم و با ۰۹ شروع شود.");
       return;
     }
 
@@ -944,8 +957,9 @@ function HandoverFieldsModal({
                 <span className={LABEL}>شماره بارنامه (مشترک بار)</span>
                 <input
                   value={fields.tracking_number}
-                  onChange={(e) => onField("tracking_number", e.target.value)}
+                  onChange={(e) => onField("tracking_number", normalizeTrackingNumber(e.target.value))}
                   dir="ltr"
+                  maxLength={100}
                   className={`${FIELD} num`}
                   placeholder="اختیاری"
                 />
@@ -962,12 +976,18 @@ function HandoverFieldsModal({
               <label className="flex flex-col gap-1.5">
                 <span className={LABEL}>تلفن راننده</span>
                 <input
-                  value={fields.driver_phone}
-                  onChange={(e) => onField("driver_phone", e.target.value)}
+                  value={phoneDisplayValue(fields.driver_phone, locale)}
+                  onChange={(e) => {
+                    // فقط رقم، با نمایش گروه‌بندی ۴-۳-۴ و caret ثابت (همان فرم کاربران)
+                    const { digits } = applyGroupedPhoneDisplay(e.currentTarget, locale);
+                    onField("driver_phone", digits.slice(0, 11));
+                  }}
                   dir="ltr"
-                  inputMode="tel"
-                  className={`${FIELD} num`}
-                  placeholder="09xxxxxxxxx"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="tel"
+                  className={`${FIELD} num ${locale === "fa" ? "text-center" : ""}`}
+                  placeholder="0912 345 6789"
                 />
               </label>
             </div>
