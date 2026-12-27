@@ -45,7 +45,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/orders", label: "سفارش‌ها", icon: "🧾" },
       { href: "/admin/shipments", label: "مرسولات", icon: "🚚" },
       { href: "/admin/refunds", label: "درخواست‌های مرجوعی", icon: "↩️" },
-      { href: "/admin/issued-invoices", label: "فاکتورهای صادر شده", icon: "📑" },
+      { href: "/admin/issued-invoices", label: "فاکتورها", icon: "📑" },
       { href: "/admin/shipping-routes", label: "روش‌ها و تعرفهٔ ارسال", icon: "🗺" },
       { href: "/admin/manifests", label: "ارسال گروهی سفارش", icon: "📦" },
       { href: "/admin/shipping-requests", label: "استعلام کرایه باربری", icon: "🚛" },

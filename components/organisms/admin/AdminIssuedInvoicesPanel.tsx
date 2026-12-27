@@ -43,9 +43,18 @@ import {
 } from "@/hooks/queries/use-admin-finance";
 import type { ProformaRow } from "@/types/admin-accounting";
 import type { MockAdminOrder } from "@/data/mock-panel-data";
+import { AdminPurchaseInvoicesListTab } from "./AdminPurchaseInvoicesListTab";
 
 type IssuedKind = "official" | "normal" | "proforma";
 type IssuedKindFilter = "all" | IssuedKind;
+
+/** تب بالای لیست: فاکتورهای فروش یا خرید */
+type InvoiceListTab = "sales" | "purchases";
+
+const INVOICE_LIST_TABS: { id: InvoiceListTab; labelKey: string }[] = [
+  { id: "sales", labelKey: "admin.invoiceTabSales" },
+  { id: "purchases", labelKey: "admin.invoiceTabPurchases" },
+];
 
 interface IssuedInvoiceRow {
   id: string;
@@ -159,6 +168,7 @@ export function AdminIssuedInvoicesPanel() {
 
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState<IssuedKindFilter>("all");
+  const [listTab, setListTab] = useState<InvoiceListTab>("sales");
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
   const [appliedFrom, setAppliedFrom] = useState("");
   const [appliedTo, setAppliedTo] = useState("");
@@ -810,6 +820,42 @@ export function AdminIssuedInvoicesPanel() {
     },
   ];
 
+  const tabBar = (
+    <div className="flex shrink-0 gap-2" role="tablist">
+      {INVOICE_LIST_TABS.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          role="tab"
+          aria-selected={listTab === item.id}
+          onClick={() => setListTab(item.id)}
+          className={`flex-1 cursor-pointer rounded-xl py-2 text-center text-sm font-dana-medium transition-all ${
+            listTab === item.id
+              ? "bg-orange-300 text-zinc-800 dark:text-zinc-900"
+              : "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-gray-400"
+          }`}
+        >
+          {t(item.labelKey)}
+        </button>
+      ))}
+    </div>
+  );
+
+  // تب خرید: لیست کامل فاکتورهای خرید (همه تاریخ ها) با همان ستون های خودش
+  if (listTab === "purchases") {
+    return (
+      <div ref={panelRootRef} className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-morabba-medium text-zinc-700 dark:text-white">
+            {t("admin.issuedInvoices")}
+          </h2>
+        </div>
+        {tabBar}
+        <AdminPurchaseInvoicesListTab />
+      </div>
+    );
+  }
+
   return (
     <div ref={panelRootRef} className={`${ADMIN_SIDEBAR_MATCH_STACK_CLASS} ${ADMIN_MOBILE_FIXED_VIEW_CLASS}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
@@ -817,6 +863,8 @@ export function AdminIssuedInvoicesPanel() {
           {t("admin.issuedInvoices")}
         </h2>
       </div>
+
+      {tabBar}
 
       <div className="shrink-0 space-y-2">
         <AdminPanelSearchBar
