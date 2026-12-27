@@ -529,6 +529,7 @@
       "kmUnit": "km",
       "warehouseRegisteredStatus": "Registered",
       "viewOnMap": "Map",
+      "viewOnMapFull": "View on map",
       "warehouseOwner": "Owner",
       "platformStoreOwner": "Shahre Sakhtemani store",
       "warehouseLat": "Latitude (optional)",

@@ -471,11 +471,12 @@ export function AdminShippingWarehousesSection({
             disabled={!row.hasCoords && !row.zone}
             title={t("admin.shipping.viewOnMap")}
             // برای فروشنده ها فقط همین دکمه هست: تمام عرض ستون عملیات
-            className={`${ADMIN_SECONDARY_ACTION_CLASS} shrink-0 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`${ADMIN_SECONDARY_ACTION_CLASS} shrink-0 justify-center whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40 ${
               row.platformWarehouse ? "" : "w-full"
             }`}
           >
-            {t("admin.shipping.viewOnMap")}
+            {/* ردیف فروشنده فقط همین دکمه را دارد: متن کامل و وسط چین */}
+            {t(row.platformWarehouse ? "admin.shipping.viewOnMap" : "admin.shipping.viewOnMapFull")}
           </button>
         </div>
       ),
