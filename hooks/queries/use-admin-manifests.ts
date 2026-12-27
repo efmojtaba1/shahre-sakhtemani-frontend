@@ -55,6 +55,8 @@ export interface AdminReadyFacets {
   shipping_classes: Record<string, number>;
   method_types: Record<string, number>;
   statuses: Record<string, number>;
+  /** کل مرسوله‌های سامانه در برابر مرسوله‌های فروشگاه خودی — برای توضیح لیست خالی */
+  pipeline?: { all: number; platform: number };
 }
 
 export interface AdminListMeta {

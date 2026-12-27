@@ -280,6 +280,22 @@ function ReadyTab({
     return [...map.values()];
   }, [rows, selected, scannedRows]);
 
+  // پیام لیست خالی باید بگوید داده کجاست: هیچ مرسوله‌ای نیست، مال فروشندگان
+  // دیگر است، یا همه از مرحلهٔ ارسال گذشته‌اند.
+  const pipelineHint = useMemo(() => {
+    const pipeline = facets?.pipeline;
+    if (!pipeline) return "";
+
+    const count = (value: number) => ensureDigitsForLocale(String(value), locale);
+
+    if (pipeline.all === 0) return "هنوز هیچ مرسوله‌ای در سامانه ثبت نشده است.";
+    if (pipeline.platform === 0) {
+      return `هیچ مرسوله‌ای به فروشگاه شما تعلق ندارد؛ ${count(pipeline.all)} مرسوله در سامانه مربوط به فروشندگان دیگر است.`;
+    }
+
+    return `همهٔ ${count(pipeline.platform)} مرسولهٔ فروشگاه شما از مرحلهٔ ارسال گذشته‌اند (ارسال‌شده، تحویل‌شده، لغوشده و…).`;
+  }, [facets, locale]);
+
   const selectedCount = selectAllFiltered ? total : pickedRows.length;
   const selectedWeight = selectAllFiltered
     ? (summary?.total_weight_kg ?? 0)
@@ -442,6 +458,24 @@ function ReadyTab({
 
       if (result.skipped.length > 0) {
         setSkipped(result.skipped);
+        // آنچه تحویل رفت از انتخاب خارج می‌شود تا تلاش دوباره دوباره ارسالش نکند.
+        if (!selectAllFiltered) {
+          const skippedIds = new Set(result.skipped.map((row) => row.shipment_id));
+          const handedIds = pickedRows
+            .map((row) => row.shipment_id)
+            .filter((id) => !skippedIds.has(id));
+
+          setSelected((prev) => {
+            const next = { ...prev };
+            handedIds.forEach((id) => delete next[id]);
+            return next;
+          });
+          setScannedRows((prev) => {
+            const next = { ...prev };
+            handedIds.forEach((id) => delete next[id]);
+            return next;
+          });
+        }
         toast.warning(`${result.skipped.length} مرسوله تحویل نشد — دلیلش در همین پنجره آمده است.`);
         return;
       }
@@ -733,7 +767,7 @@ function ReadyTab({
                   ? "مرسوله‌ای با این جستجو پیدا نشد."
                   : shippingClass || methodType
                     ? "مرسوله‌ای با این کلاس/روش ارسال نیست؛ فیلترها را پاک کنید."
-                    : "مرسوله‌ای برای ارسال نیست."
+                    : pipelineHint || "مرسوله‌ای برای ارسال نیست."
               }
               fillHeightWhenEmpty
               // پدینگ کم سلول ها تا همهٔ ستون ها (با ستون جداگانهٔ تلفن) جا شوند
