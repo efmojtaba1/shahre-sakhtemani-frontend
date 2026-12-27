@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "react-toastify";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
-import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminCityPicker } from "@/components/molecules/admin/AdminCityPicker";
 import { AdminProductShippingMapOverlay } from "./AdminProductShippingMapOverlay";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
@@ -102,11 +101,17 @@ export function AdminShippingWarehousesSection({
   embedded = false,
   search = "",
   addToken = 0,
+  closeToken = 0,
+  onFormOpenChange,
   overlayHostRef,
 }: {
   embedded?: boolean;
   search?: string;
   addToken?: number;
+  /** تغییر مقدار فرم را می بندد (دکمه بازگشت در هدر پنل) */
+  closeToken?: number;
+  /** باز/بسته شدن فرم را به والد گزارش می کند تا دکمه بازگشت آنجا نمایش داده شود */
+  onFormOpenChange?: (open: boolean) => void;
   /** ریشه پنل: نقشه داخل همین ریشه رندر می شود تا کل فضای داخل بوردر را بگیرد */
   overlayHostRef?: RefObject<HTMLElement | null>;
 } = {}) {
@@ -129,6 +134,19 @@ export function AdminShippingWarehousesSection({
     setMapView(null);
     setForm(EMPTY_FORM);
   }
+  // بازگشت از هدر پنل: همان الگوی addToken برای بستن فرم
+  const [handledCloseToken, setHandledCloseToken] = useState(closeToken);
+  if (closeToken !== handledCloseToken) {
+    setHandledCloseToken(closeToken);
+    setFormError("");
+    setMapOpen(false);
+    setMapView(null);
+    setForm(null);
+  }
+  // والد با این گزارش دکمه بازگشت را کنار «افزودن انبار» نشان می دهد
+  useEffect(() => {
+    onFormOpenChange?.(form !== null);
+  }, [form, onFormOpenChange]);
 
   const platform = data?.platform ?? [];
   const suppliers = data?.suppliers ?? [];
@@ -504,17 +522,6 @@ export function AdminShippingWarehousesSection({
       {/* فرم ایجاد/ویرایش انبار پلتفرم - بدون کادر اضافه دور لیست */}
       {form && (
         <form onSubmit={submit} className="relative flex min-h-0 flex-1 flex-col gap-2">
-          {/* بازگشت به لیست در گوشه بالا سمت چپ - مثل سایر فرم های پنل */}
-          <div className="flex shrink-0 justify-end">
-            <button
-              type="button"
-              onClick={() => setForm(null)}
-              className={ADMIN_SECONDARY_ACTION_CLASS}
-            >
-              <AdminBackIcon />
-              <span>{t("common.back")}</span>
-            </button>
-          </div>
           {/* کادر دور فیلدها؛ دکمه ذخیره بیرون آن و پایین فرم می ماند */}
           <div className="dropdown-scroll min-h-0 flex-1 overflow-y-auto rounded-2xl border border-gray-100 p-3 dark:border-white/10">
             <div className="grid gap-2 lg:grid-cols-2">

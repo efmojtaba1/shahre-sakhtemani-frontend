@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import Link from "next/link";
 import { Icon } from "@/components/atoms/Icon";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
@@ -79,6 +80,10 @@ export function AdminShippingRoutesPanel() {
   const [search, setSearch] = useState("");
   // با هر کلیک روی «افزودن انبار» هدر، فرم ایجاد انبار در تب انبارها باز می‌شود
   const [warehouseAddToken, setWarehouseAddToken] = useState(0);
+  // فرم انبار باز است؟ دکمه بازگشت کنار «افزودن انبار» نمایش داده می شود
+  const [warehouseFormOpen, setWarehouseFormOpen] = useState(false);
+  // افزایش این توکن فرم انبار را از همین هدر می بندد
+  const [warehouseCloseToken, setWarehouseCloseToken] = useState(0);
   // ریشه همین کارت بوردر دار: نقشه انبار داخل همین ریشه رندر می شود تا کل فضای
   // داخل بوردر را بگیرد (عنوان، سرچ، تب ها و فهرست زیرش پنهان شوند)
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -134,6 +139,17 @@ export function AdminShippingRoutesPanel() {
               <span>{t("admin.shipping.warehouseAdd")}</span>
             </button>
           )}
+          {/* در RTL بعد از «افزودن انبار» می آید، یعنی سمت چپ آن */}
+          {tab === "warehouses" && warehouseFormOpen && (
+            <button
+              type="button"
+              onClick={() => setWarehouseCloseToken((token) => token + 1)}
+              className={ADMIN_SECONDARY_ACTION_CLASS}
+            >
+              <AdminBackIcon />
+              <span>{t("common.back")}</span>
+            </button>
+          )}
           {returnTo && (
             <button
               type="button"
@@ -187,6 +203,8 @@ export function AdminShippingRoutesPanel() {
             embedded
             search={search}
             addToken={warehouseAddToken}
+            closeToken={warehouseCloseToken}
+            onFormOpenChange={setWarehouseFormOpen}
             overlayHostRef={panelRef}
           />
         )}
