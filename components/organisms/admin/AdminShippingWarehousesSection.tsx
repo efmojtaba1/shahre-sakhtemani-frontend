@@ -407,25 +407,6 @@ export function AdminShippingWarehousesSection({
         ),
     },
     {
-      key: "coords",
-      header: t("admin.shipping.warehouseCoords"),
-      align: "center",
-      className: "max-lg:hidden",
-      // دو خط (عرض بالا، طول پایین) تا عرض ستون کمتر شود و ستون عملیات جا شود
-      render: (row) =>
-        row.hasCoords ? (
-          <span
-            dir="ltr"
-            className="flex flex-col items-center gap-0.5 text-[11px] leading-4 tabular-nums text-zinc-600 dark:text-zinc-300"
-          >
-            <span>{row.latitude}</span>
-            <span>{row.longitude}</span>
-          </span>
-        ) : (
-          "—"
-        ),
-    },
-    {
       key: "radius",
       header: (
         <span className="flex flex-col items-center leading-tight">
