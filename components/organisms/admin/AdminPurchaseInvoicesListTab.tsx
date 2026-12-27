@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
@@ -22,7 +22,7 @@ import { PurchaseInvoiceDetailModal } from "./PurchaseInvoiceDetailModal";
  * قبلاً فاکتورهای خرید فقط در مودال «فاکتورهای خرید امروز» داخل فرم ثبت دیده
  * می‌شدند و فاکتور روزهای قبل از پنل قابل مشاهده نبود.
  */
-export function AdminPurchaseInvoicesListTab() {
+export function AdminPurchaseInvoicesListTab({ tabs }: { tabs?: ReactNode }) {
   const { t, formatDate, formatDateTime } = useLocale();
   const { formatMoneyNoUnit, unitLabel } = useCurrency();
   const { data, isLoading, isError, refetch } = usePurchaseOrders();
@@ -157,6 +157,8 @@ export function AdminPurchaseInvoicesListTab() {
           placeholder={t("admin.purchaseInvoicesSearchPlaceholder")}
         />
       </div>
+
+      {tabs}
 
       <PanelLoadState
         isLoading={isLoading}

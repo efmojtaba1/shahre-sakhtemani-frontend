@@ -850,8 +850,7 @@ export function AdminIssuedInvoicesPanel() {
             {t("admin.issuedInvoices")}
           </h2>
         </div>
-        {tabBar}
-        <AdminPurchaseInvoicesListTab />
+        <AdminPurchaseInvoicesListTab tabs={tabBar} />
       </div>
     );
   }
@@ -863,8 +862,6 @@ export function AdminIssuedInvoicesPanel() {
           {t("admin.issuedInvoices")}
         </h2>
       </div>
-
-      {tabBar}
 
       <div className="shrink-0 space-y-2">
         <AdminPanelSearchBar
@@ -936,6 +933,8 @@ export function AdminIssuedInvoicesPanel() {
             document.body
           )}
       </div>
+
+      {tabBar}
 
       {cancelTarget &&
         createPortal(
