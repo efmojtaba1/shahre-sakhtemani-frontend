@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { toast } from "react-toastify";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
+import { AdminPrintIcon } from "@/components/atoms/icons/AdminPrintIcon";
+import { TaskViewIcon } from "@/components/atoms/icons/TaskViewIcon";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { SelectMenu } from "@/components/molecules/SelectMenu";
@@ -1149,28 +1151,32 @@ function ManifestsTab({
         key: "actions",
         header: "عملیات",
         align: "center",
-        className: "w-[11rem] min-w-[11rem]",
+        className: "w-[6.5rem] min-w-[6.5rem]",
         render: (row) => (
           <div className="flex items-center justify-center gap-1.5">
             <button
               type="button"
+              aria-label="مشاهده سند"
+              title="مشاهده سند"
               onClick={(e) => {
                 e.stopPropagation();
                 onOpen(row.id);
               }}
-              className="cursor-pointer rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-dana-medium text-zinc-600 transition hover:border-orange-300 hover:text-orange-500 dark:border-white/15 dark:text-zinc-300"
+              className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-gray-200 text-zinc-600 transition hover:border-orange-300 hover:text-orange-500 dark:border-white/15 dark:text-zinc-300"
             >
-              مشاهده
+              <TaskViewIcon className="h-4 w-4 shrink-0" />
             </button>
             <button
               type="button"
+              aria-label="پرینت سند"
+              title="پرینت سند"
               onClick={(e) => {
                 e.stopPropagation();
                 onOpen(row.id, true);
               }}
-              className="cursor-pointer rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-dana-medium text-white transition hover:bg-orange-600"
+              className="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-orange-500 text-white transition hover:bg-orange-600"
             >
-              پرینت
+              <AdminPrintIcon className="h-4 w-4 shrink-0" />
             </button>
           </div>
         ),
