@@ -77,6 +77,20 @@ const SHIPPING_CLASS_LABELS: Record<string, string> = {
   none: "بدون کلاس",
 };
 
+/**
+ * هدر ستون یکه‌دار: واحد اندازه‌گیری در خط دوم و ریز می‌آید (همان الگوی لیست
+ * تعرفه‌های مسافتی) تا عرض ستون برای واحد هدر بالا نرود و به ستون‌هایی که
+ * واقعاً فضا می‌خواهند برسد.
+ */
+function unitHeader(title: string, unit: string) {
+  return (
+    <span className="flex flex-col items-center leading-tight">
+      <span>{title}</span>
+      <span className="text-[10px] font-normal text-gray-400 dark:text-gray-500">{unit}</span>
+    </span>
+  );
+}
+
 const FILTER_TRIGGER =
   "h-8 min-w-[7.5rem] rounded-xl border border-gray-200 bg-white px-2 text-xs font-dana text-zinc-600 dark:border-white/20 dark:bg-zinc-800 dark:text-zinc-200";
 
@@ -550,7 +564,7 @@ function ReadyTab({
       },
       {
         key: "weight",
-        header: "وزن (کیلوگرم)",
+        header: unitHeader("وزن", "کیلوگرم"),
         align: "center",
         className: "whitespace-nowrap",
         render: (row) => (
@@ -561,7 +575,7 @@ function ReadyTab({
       },
       {
         key: "cost",
-        header: "کرایه (تومان)",
+        header: unitHeader("کرایه", "تومان"),
         align: "center",
         className: "whitespace-nowrap",
         render: (row) => (
@@ -1034,7 +1048,7 @@ function ManifestsTab({
       },
       {
         key: "weight",
-        header: "وزن (کیلوگرم)",
+        header: unitHeader("وزن", "کیلوگرم"),
         align: "center",
         className: "whitespace-nowrap",
         render: (row) => (
@@ -1045,7 +1059,7 @@ function ManifestsTab({
       },
       {
         key: "cost",
-        header: "جمع کرایه",
+        header: unitHeader("جمع کرایه", "تومان"),
         align: "center",
         className: "whitespace-nowrap",
         render: (row) => (
