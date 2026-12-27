@@ -129,7 +129,8 @@ export function AdminShippingRoutesPanel() {
               <span>{t("admin.shipping.newRoute")}</span>
             </Link>
           )}
-          {tab === "warehouses" && (
+          {/* فرم انبار باز است؟ فقط «بازگشت»؛ وگرنه فقط «افزودن انبار» */}
+          {tab === "warehouses" && !warehouseFormOpen && (
             <button
               type="button"
               onClick={() => setWarehouseAddToken((token) => token + 1)}
