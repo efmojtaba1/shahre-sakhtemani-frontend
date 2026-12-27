@@ -28,8 +28,6 @@ export interface AdminReadyShipment {
   receiver_name: string | null;
   receiver_phone: string | null;
   shipping_city: string | null;
-  supplier_id: number | null;
-  supplier_name: string | null;
   origin_city: string | null;
   shipping_method: string | null;
   shipping_method_type: string | null;
@@ -54,7 +52,6 @@ export interface AdminManifestDetail extends AdminManifest {
 /** آمار گروه‌های فیلتر فرم ارسال گروهی */
 export interface AdminReadyFacets {
   total: number;
-  suppliers: { supplier_id: number; supplier_name: string | null; count: number }[];
   shipping_classes: Record<string, number>;
   method_types: Record<string, number>;
   statuses: Record<string, number>;
@@ -99,7 +96,6 @@ export function useAdminManifests(params: { page?: number; search?: string; carr
 
 export interface AdminReadyFilters {
   search?: string;
-  supplier_id?: number | null;
   city_id?: number | null;
   status?: string;
   shipping_class?: string;
@@ -115,7 +111,6 @@ export function useReadyShipments(params: AdminReadyFilters & { page?: number })
       ...READY_KEY,
       page,
       search,
-      params.supplier_id ?? null,
       params.city_id ?? null,
       params.status ?? "",
       params.shipping_class ?? "",
@@ -130,7 +125,6 @@ export function useReadyShipments(params: AdminReadyFilters & { page?: number })
       }>(`/backend/admin/manifests/ready${buildQuery({
         page,
         search,
-        supplier_id: params.supplier_id ?? undefined,
         city_id: params.city_id ?? undefined,
         status: params.status,
         shipping_class: params.shipping_class,
