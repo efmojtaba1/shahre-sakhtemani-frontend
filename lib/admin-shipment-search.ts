@@ -7,7 +7,6 @@ export type AdminShipmentStatusFilter = "all" | ShipmentStatus;
 /** همهٔ وضعیت‌های واقعی مرسوله — هم‌ارز با App\Enums\ShipmentStatus */
 export const ADMIN_SHIPMENT_STATUS_FILTERS: AdminShipmentStatusFilter[] = [
   "all",
-  "pending",
   "preparing",
   "packed",
   "shipped",
