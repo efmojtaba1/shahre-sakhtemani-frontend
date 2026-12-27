@@ -614,9 +614,10 @@ function ReadyTab({
                 options={filterOptions.typeOptions}
                 className={FILTER_TRIGGER}
               />
-              <AdminBarcodeScanButton onScan={(value) => void handleScan(value)} />
             </>
           }
+          // اسکن داخل خود فیلد، سمت راست خط جداکنندهٔ فیلترها (کنار آن)
+          endAction={<AdminBarcodeScanButton onScan={(value) => void handleScan(value)} />}
         />
       </div>
 
