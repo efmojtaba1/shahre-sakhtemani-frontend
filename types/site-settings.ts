@@ -14,4 +14,16 @@ export interface SiteSettingsDto {
   store_address: string;
   working_hours: string;
   active_payment_provider: PaymentProviderOption;
+  /** درصد مالیات بر ارزش افزودهٔ اعمالی در فروش و سفارش */
+  tax_rate: number;
+  /** طلب پیک/راننده: درصد کرایه، حداقل و مبلغ پایه (به تفکیک نوع ارسال) */
+  payout_courier_share_percent: number;
+  payout_courier_min_fee: number;
+  payout_courier_base_fee: number;
+  payout_freight_share_percent: number;
+  payout_freight_min_fee: number;
+  payout_freight_base_fee: number;
+  payout_default_share_percent: number;
+  payout_default_min_fee: number;
+  payout_default_base_fee: number;
 }

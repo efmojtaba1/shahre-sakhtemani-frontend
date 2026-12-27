@@ -36,6 +36,12 @@ function groupedToDto(grouped: GroupedSettings | undefined): SiteSettingsDto {
   const flat = flattenSettings(grouped);
   const text = (key: string): string =>
     flat[key] === null || flat[key] === undefined ? "" : String(flat[key]);
+  const num = (key: string, fallback: number): number => {
+    const raw = flat[key];
+    if (raw === null || raw === undefined || raw === "") return fallback;
+    const parsed = Number(String(raw).replace(/,/g, ""));
+    return Number.isFinite(parsed) ? parsed : fallback;
+  };
 
   const currencyLabel = text("currency_unit");
   const currencyCode =
@@ -57,6 +63,17 @@ function groupedToDto(grouped: GroupedSettings | undefined): SiteSettingsDto {
     working_hours: text("working_hours"),
     active_payment_provider:
       text("gateway_zarinpal_active") === "1" ? "zarinpal" : "mock",
+    tax_rate: num("tax_rate", 10),
+    // پیش فرض ها همان مقادیر config/shipping.php هستند
+    payout_courier_share_percent: num("payout_courier_share_percent", 70),
+    payout_courier_min_fee: num("payout_courier_min_fee", 30000),
+    payout_courier_base_fee: num("payout_courier_base_fee", 0),
+    payout_freight_share_percent: num("payout_freight_share_percent", 55),
+    payout_freight_min_fee: num("payout_freight_min_fee", 100000),
+    payout_freight_base_fee: num("payout_freight_base_fee", 0),
+    payout_default_share_percent: num("payout_default_share_percent", 60),
+    payout_default_min_fee: num("payout_default_min_fee", 50000),
+    payout_default_base_fee: num("payout_default_base_fee", 0),
   };
 }
 
@@ -88,6 +105,16 @@ function dtoToSettings(dto: Partial<SiteSettingsDto>) {
       dto.active_payment_provider === "zarinpal" ? "1" : "0"
     );
   }
+  put("tax_rate", dto.tax_rate);
+  put("payout_courier_share_percent", dto.payout_courier_share_percent);
+  put("payout_courier_min_fee", dto.payout_courier_min_fee);
+  put("payout_courier_base_fee", dto.payout_courier_base_fee);
+  put("payout_freight_share_percent", dto.payout_freight_share_percent);
+  put("payout_freight_min_fee", dto.payout_freight_min_fee);
+  put("payout_freight_base_fee", dto.payout_freight_base_fee);
+  put("payout_default_share_percent", dto.payout_default_share_percent);
+  put("payout_default_min_fee", dto.payout_default_min_fee);
+  put("payout_default_base_fee", dto.payout_default_base_fee);
 
   return { settings };
 }

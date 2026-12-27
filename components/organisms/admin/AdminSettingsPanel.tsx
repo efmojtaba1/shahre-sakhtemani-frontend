@@ -56,6 +56,16 @@ const SETTINGS_TABS = [
   { id: 3, labelKey: "admin.settingsPanel.sectionIntegrations" },
 ] as const;
 
+/** سه گروه طلب پیک/راننده: نوع ارسال → پیشوند کلید تنظیمات (payout_{type}_{field}) */
+const PAYOUT_GROUPS = [
+  { key: "payout_courier", labelKey: "payoutCourier" },
+  { key: "payout_freight", labelKey: "payoutFreight" },
+  { key: "payout_default", labelKey: "payoutDefault" },
+] as const;
+
+type PayoutPrefix = (typeof PAYOUT_GROUPS)[number]["key"];
+type PayoutField = "share_percent" | "min_fee" | "base_fee";
+
 const SUBMIT_SETTINGS_BUTTON_CLASS =
   "w-full cursor-pointer rounded-xl bg-orange-300 text-zinc-800 transition-all hover:bg-orange-400 hover:shadow-sm dark:bg-orange-300/90 dark:text-zinc-900 dark:hover:bg-orange-400";
 
@@ -82,6 +92,16 @@ export function AdminSettingsPanel() {
     store_address: "",
     working_hours: "",
     active_payment_provider: "mock",
+    tax_rate: 0,
+    payout_courier_share_percent: 0,
+    payout_courier_min_fee: 0,
+    payout_courier_base_fee: 0,
+    payout_freight_share_percent: 0,
+    payout_freight_min_fee: 0,
+    payout_freight_base_fee: 0,
+    payout_default_share_percent: 0,
+    payout_default_min_fee: 0,
+    payout_default_base_fee: 0,
   });
   const [message, setMessage] = useState("");
 
@@ -187,7 +207,22 @@ export function AdminSettingsPanel() {
       store_address: settings.store_address ?? "",
       working_hours: settings.working_hours ?? "",
       active_payment_provider: settings.active_payment_provider ?? "mock",
+      tax_rate: settings.tax_rate,
+      payout_courier_share_percent: settings.payout_courier_share_percent,
+      payout_courier_min_fee: settings.payout_courier_min_fee,
+      payout_courier_base_fee: settings.payout_courier_base_fee,
+      payout_freight_share_percent: settings.payout_freight_share_percent,
+      payout_freight_min_fee: settings.payout_freight_min_fee,
+      payout_freight_base_fee: settings.payout_freight_base_fee,
+      payout_default_share_percent: settings.payout_default_share_percent,
+      payout_default_min_fee: settings.payout_default_min_fee,
+      payout_default_base_fee: settings.payout_default_base_fee,
     });
+  }
+
+  /** مقدار یکی از فیلدهای طلب را با کلید ترکیبی عوض می کند */
+  function setPayout(prefix: PayoutPrefix, field: PayoutField, value: number) {
+    setForm((p) => ({ ...p, [`${prefix}_${field}`]: value }));
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -280,6 +315,78 @@ export function AdminSettingsPanel() {
                   setForm((p) => ({ ...p, min_order_amount }))
                 }
               />
+              <Input
+                label={t("admin.settingsPanel.taxRate")}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={100}
+                step="0.01"
+                dir="ltr"
+                value={String(form.tax_rate)}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    tax_rate: Number(e.target.value) || 0,
+                  }))
+                }
+              />
+              <p className="-mt-2 text-xs leading-5 text-gray-500 dark:text-gray-400">
+                {t("admin.settingsPanel.taxRateHint")}
+              </p>
+              <section className="flex flex-col gap-3 rounded-2xl border border-gray-100 p-3 dark:border-white/10">
+                <h3 className="text-sm font-morabba-medium text-zinc-700 dark:text-white">
+                  {t("admin.settingsPanel.courierPayout")}
+                </h3>
+                <p className="text-xs leading-5 text-gray-500 dark:text-gray-400">
+                  {t("admin.settingsPanel.courierPayoutHint")}
+                </p>
+                {PAYOUT_GROUPS.map((group) => (
+                  <div key={group.key} className="flex flex-col gap-2">
+                    <p className="text-xs font-dana-medium text-zinc-600 dark:text-zinc-300">
+                      {t(`admin.settingsPanel.${group.labelKey}`)}
+                    </p>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <Input
+                        label={t("admin.settingsPanel.payoutSharePercent")}
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        max={100}
+                        dir="ltr"
+                        value={String(form[`${group.key}_share_percent`])}
+                        onChange={(e) =>
+                          setPayout(
+                            group.key,
+                            "share_percent",
+                            Number(e.target.value) || 0
+                          )
+                        }
+                      />
+                      <MoneyInput
+                        label={t(
+                          "admin.settingsPanel.payoutMinFee",
+                          unitVars
+                        )}
+                        value={form[`${group.key}_min_fee`]}
+                        onChange={(value) =>
+                          setPayout(group.key, "min_fee", value)
+                        }
+                      />
+                      <MoneyInput
+                        label={t(
+                          "admin.settingsPanel.payoutBaseFee",
+                          unitVars
+                        )}
+                        value={form[`${group.key}_base_fee`]}
+                        onChange={(value) =>
+                          setPayout(group.key, "base_fee", value)
+                        }
+                      />
+                    </div>
+                  </div>
+                ))}
+              </section>
             </div>
           )}
 
