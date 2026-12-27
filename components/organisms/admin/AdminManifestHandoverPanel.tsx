@@ -1098,16 +1098,18 @@ function ManifestsTab({
         key: "driver",
         header: "راننده",
         align: "start",
-        className: "min-w-[8rem] max-lg:hidden",
+        className: "min-w-[7rem] max-lg:hidden",
+        render: (row) => <span className="text-xs">{row.driver_name ?? "—"}</span>,
+      },
+      {
+        key: "driver_phone",
+        header: "تلفن راننده",
+        align: "center",
+        className: "whitespace-nowrap max-lg:hidden",
         render: (row) => (
-          <div className="flex flex-col gap-0.5 text-xs">
-            <span>{row.driver_name ?? "—"}</span>
-            {row.driver_phone && (
-              <span className="num text-zinc-400 dark:text-zinc-500" dir="ltr">
-                {row.driver_phone}
-              </span>
-            )}
-          </div>
+          <span className="num text-xs" dir="ltr">
+            {row.driver_phone ? formatMobileForDisplay(row.driver_phone, locale) : "—"}
+          </span>
         ),
       },
       {
@@ -1118,17 +1120,6 @@ function ManifestsTab({
         render: (row) => (
           <span className="tabular-nums text-xs">
             {ensureDigitsForLocale(String(row.shipment_count), locale)}
-          </span>
-        ),
-      },
-      {
-        key: "weight",
-        header: unitHeader("وزن", "کیلوگرم"),
-        align: "center",
-        className: "whitespace-nowrap",
-        render: (row) => (
-          <span className="tabular-nums text-xs">
-            {ensureDigitsForLocale(String(row.total_weight_kg), locale)}
           </span>
         ),
       },
@@ -1149,12 +1140,9 @@ function ManifestsTab({
         align: "center",
         className: "whitespace-nowrap",
         render: (row) => (
-          <div className="flex flex-col items-center gap-0.5 text-xs">
-            <span>{row.handed_over_at ? formatDate(row.handed_over_at) : "—"}</span>
-            {row.creator_name && (
-              <span className="text-zinc-400 dark:text-zinc-500">{row.creator_name}</span>
-            )}
-          </div>
+          <span className="text-xs">
+            {row.handed_over_at ? formatDate(row.handed_over_at) : "—"}
+          </span>
         ),
       },
       {
