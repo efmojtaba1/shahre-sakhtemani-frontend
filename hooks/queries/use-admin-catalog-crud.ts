@@ -8,6 +8,7 @@ import type {
   MockPackagingType,
 } from "@/data/mock-panel-data";
 import { patchCategoryInTree } from "@/lib/admin-category-tree";
+import { fetchAllPages } from "@/lib/query/fetch-all";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 import { queryKeys } from "@/lib/query/keys";
 import type { Category } from "@/types/models";
@@ -30,10 +31,8 @@ export function useCatalogReadiness() {
 export function useAdminPackagingTypes() {
   return useQuery({
     queryKey: ["admin", "packagingTypes"] as const,
-    queryFn: () =>
-      queryFetch<{ data: MockPackagingType[] }>( "/backend/admin/packaging-types").then(
-        (r) => r.data ?? []
-      ),
+    queryFn: ({ signal }) =>
+      fetchAllPages<MockPackagingType>("/backend/admin/packaging-types", { signal }),
     staleTime: 30_000,
   });
 }
@@ -185,10 +184,11 @@ export function useAdminAttributeValuesCrud(attributeId: string) {
 
   const query = useQuery({
     queryKey: key,
-    queryFn: () =>
-      queryFetch<{ data: MockAttributeValueRow[] }>(
-        `/backend/admin/attributes/${attributeId}/values`
-      ).then((r) => r.data ?? []),
+    queryFn: ({ signal }) =>
+      fetchAllPages<MockAttributeValueRow>(
+        `/backend/admin/attributes/${attributeId}/values`,
+        { signal }
+      ),
     enabled: !!attributeId,
   });
 

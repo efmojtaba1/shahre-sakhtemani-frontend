@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
+import { fetchAllPages } from "@/lib/query/fetch-all";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 
 /**
@@ -57,15 +58,11 @@ export type PartyInput = {
 };
 
 type PartyApiResponse = { data: AdminParty };
-type PartyListResponse = { data: AdminParty[] };
-
 export function useAdminParties() {
   return useQuery({
     queryKey: queryKeys.admin.parties(),
-    queryFn: async () => {
-      const res = await queryFetch<PartyListResponse>("/backend/admin/parties");
-      return res.data ?? [];
-    },
+    queryFn: ({ signal }) =>
+      fetchAllPages<AdminParty>("/backend/admin/parties", { signal }),
     staleTime: 60 * 1000,
   });
 }

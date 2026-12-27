@@ -2,12 +2,16 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
+import { fetchAllPages } from "@/lib/query/fetch-all";
 import { queryFetch } from "@/lib/query/fetcher";
 import type { AdminProductDetail, AdminProductRow } from "@/types/admin-product";
 
-async function fetchProducts(): Promise<AdminProductRow[]> {
-  const res = await queryFetch<{ data: AdminProductRow[] }>("/backend/admin/products");
-  return (res.data ?? []).map(normalizeAdminProduct);
+async function fetchProducts(signal?: AbortSignal): Promise<AdminProductRow[]> {
+  const rows = await fetchAllPages<AdminProductRow>("/backend/admin/products", {
+    perPage: 100,
+    signal,
+  });
+  return rows.map(normalizeAdminProduct);
 }
 
 /** پاسخ واقعی بک‌اند فیلدهای تخت ندارد — از price_summary/is_active/variations بساز */
@@ -30,11 +34,12 @@ function normalizeAdminProduct<T extends AdminProductRow>(p: T): T {
   return out as T;
 }
 
-async function fetchPending(): Promise<AdminProductRow[]> {
-  const res = await queryFetch<{ data: AdminProductRow[] }>(
-    "/backend/admin/products/pending"
+async function fetchPending(signal?: AbortSignal): Promise<AdminProductRow[]> {
+  const rows = await fetchAllPages<AdminProductRow>(
+    "/backend/admin/products/pending",
+    { perPage: 100, signal }
   );
-  return (res.data ?? []).map(normalizeAdminProduct);
+  return rows.map(normalizeAdminProduct);
 }
 
 async function fetchProduct(id: string): Promise<AdminProductDetail | null> {
@@ -47,7 +52,7 @@ async function fetchProduct(id: string): Promise<AdminProductDetail | null> {
 export function useAdminProducts() {
   return useQuery({
     queryKey: queryKeys.admin.products(),
-    queryFn: fetchProducts,
+    queryFn: ({ signal }) => fetchProducts(signal),
     staleTime: 30 * 1000,
   });
 }
@@ -55,7 +60,7 @@ export function useAdminProducts() {
 export function useAdminPendingProducts() {
   return useQuery({
     queryKey: queryKeys.admin.productsPending(),
-    queryFn: fetchPending,
+    queryFn: ({ signal }) => fetchPending(signal),
     staleTime: 30 * 1000,
   });
 }

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
+import { fetchAllPages } from "@/lib/query/fetch-all";
 import { queryFetch } from "@/lib/query/fetcher";
 import type { MockPermission, MockRole } from "@/data/mock-panel-data";
 
@@ -10,10 +11,10 @@ export function useAdminRoles() {
     queryKey: queryKeys.admin.roles(),
     queryFn: async () => {
       try {
-        const res = await queryFetch<{ data: MockRole[] }>("/backend/admin/roles");
         // API دسترسی‌ها را به‌صورت آرایه‌ای از آبجکت‌ها می‌فرستد؛
         // پنل به permissionIds (آرایه id) و permissions (تعداد) نیاز دارد.
-        return (res.data ?? []).map((r) => normalizeRole(r));
+        const rows = await fetchAllPages<MockRole>("/backend/admin/roles");
+        return rows.map((r) => normalizeRole(r));
       } catch {
         return [];
       }
@@ -45,10 +46,7 @@ export function useAdminPermissionsList() {
     queryKey: queryKeys.admin.permissions(),
     queryFn: async () => {
       try {
-        const res = await queryFetch<{ data: MockPermission[] }>(
-          "/backend/admin/permissions"
-        );
-        return res.data ?? [];
+        return await fetchAllPages<MockPermission>("/backend/admin/permissions");
       } catch {
         return [];
       }

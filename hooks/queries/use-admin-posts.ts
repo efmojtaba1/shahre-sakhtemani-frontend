@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
+import { fetchAllPages } from "@/lib/query/fetch-all";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 
 export interface AdminPostTag {
@@ -97,18 +98,8 @@ function toFormData(v: AdminPostFormValues): FormData {
 export function useAdminPosts() {
   return useQuery({
     queryKey: queryKeys.admin.posts(),
-    queryFn: async () => {
-      const res = await queryFetch<Record<string, unknown>>(
-        "/backend/admin/posts?per_page=100"
-      );
-      const payload = res?.data;
-      if (Array.isArray(payload)) return payload as AdminPost[];
-      if (payload && typeof payload === "object") {
-        const inner = (payload as { data?: unknown }).data;
-        if (Array.isArray(inner)) return inner as AdminPost[];
-      }
-      return [];
-    },
+    queryFn: ({ signal }) =>
+      fetchAllPages<AdminPost>("/backend/admin/posts", { perPage: 100, signal }),
     staleTime: 60 * 1000,
   });
 }

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
+import { fetchAllPages } from "@/lib/query/fetch-all";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 import type { AdminDashboardData } from "@/types/api";
 import type { AdminOrderDetail } from "@/types/admin-order";
@@ -32,12 +33,8 @@ export function useAdminDashboard() {
 export function useAdminOrders() {
   return useQuery({
     queryKey: queryKeys.admin.orders(),
-    queryFn: async () => {
-      const res = await queryFetch<{ data: MockAdminOrder[] }>(
-        "/backend/admin/orders"
-      );
-      return res.data ?? [];
-    },
+    queryFn: ({ signal }) =>
+      fetchAllPages<MockAdminOrder>("/backend/admin/orders", { signal }),
     staleTime: 30 * 1000,
   });
 }
@@ -113,12 +110,8 @@ export function useBulkShipOrder() {
 export function useAdminShipments() {
   return useQuery({
     queryKey: queryKeys.admin.shipments(),
-    queryFn: async () => {
-      const res = await queryFetch<{ data: MockShipment[] }>(
-        "/backend/admin/shipments"
-      );
-      return res.data ?? [];
-    },
+    queryFn: ({ signal }) =>
+      fetchAllPages<MockShipment>("/backend/admin/shipments", { signal }),
     staleTime: 30 * 1000,
   });
 }
@@ -126,26 +119,10 @@ export function useAdminShipments() {
 export function useAdminCatalog<T>(key: readonly string[], path: string) {
   return useQuery({
     queryKey: key,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       try {
-        const res = await queryFetch<Record<string, unknown>>(path);
-        const payload = res?.data;
-
-        // حالت ۱: data مستقیماً یک آرایه است
-        if (Array.isArray(payload)) return payload as T[];
-
-        // حالت ۲: صفحه‌بندی لاراول — data.data و data.current_page
-        if (payload && typeof payload === "object") {
-          const inner = (payload as { data?: unknown }).data;
-          if (Array.isArray(inner)) return inner as T[];
-          // حالت ۳: { status, data: { data: [...] } }
-          const nested = (payload as { data?: { data?: unknown } }).data;
-          if (nested && typeof nested === "object") {
-            const inner2 = (nested as { data?: unknown }).data;
-            if (Array.isArray(inner2)) return inner2 as T[];
-          }
-        }
-        return [];
+        // همه صفحه‌ها گرفته می‌شود؛ لیست‌های پنل کامل نمایش داده می‌شوند
+        return await fetchAllPages<T>(path, { signal });
       } catch (e) {
         console.error("[useAdminCatalog] fetch failed:", path, e);
         return [];

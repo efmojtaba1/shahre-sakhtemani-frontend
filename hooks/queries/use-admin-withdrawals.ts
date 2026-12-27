@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
+import { fetchAllPages } from "@/lib/query/fetch-all";
 import { queryFetch } from "@/lib/query/fetcher";
 import type { MockWithdrawal } from "@/data/mock-panel-data";
 
@@ -9,15 +10,14 @@ type ResolveWithdrawalInput =
   | { id: number; action: "approve"; reference_number: string }
   | { id: number; action: "reject"; admin_message: string };
 
-async function fetchWithdrawals(): Promise<MockWithdrawal[]> {
-  const res = await queryFetch<{ data: MockWithdrawal[] }>("/backend/admin/withdrawals");
-  return res.data ?? [];
+async function fetchWithdrawals(signal?: AbortSignal): Promise<MockWithdrawal[]> {
+  return fetchAllPages<MockWithdrawal>("/backend/admin/withdrawals", { signal });
 }
 
 export function useAdminWithdrawals() {
   return useQuery({
     queryKey: queryKeys.admin.withdrawals(),
-    queryFn: fetchWithdrawals,
+    queryFn: ({ signal }) => fetchWithdrawals(signal),
     staleTime: 60 * 1000,
   });
 }

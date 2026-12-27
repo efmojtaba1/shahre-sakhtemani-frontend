@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { queryKeys } from "@/lib/query/keys";
+import { fetchAllPages } from "@/lib/query/fetch-all";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 import type { MockSupplierApplication } from "@/data/mock-panel-data";
 
@@ -92,11 +93,11 @@ export function mapAdminSupplierRow(
   };
 }
 
-async function fetchSuppliers(): Promise<MockSupplierApplication[]> {
-  const data = await queryFetch<{ data: AdminSupplierApiRow[] }>(
-    "/backend/admin/suppliers"
-  );
-  return (data.data ?? []).map(mapAdminSupplierRow);
+async function fetchSuppliers(signal?: AbortSignal): Promise<MockSupplierApplication[]> {
+  const rows = await fetchAllPages<AdminSupplierApiRow>("/backend/admin/suppliers", {
+    signal,
+  });
+  return rows.map(mapAdminSupplierRow);
 }
 
 async function fetchSupplier(id: string): Promise<MockSupplierApplication | null> {
@@ -136,7 +137,7 @@ export function useQuickCreateSupplier() {
 export function useAdminSuppliers() {
   return useQuery({
     queryKey: queryKeys.admin.suppliers(),
-    queryFn: fetchSuppliers,
+    queryFn: ({ signal }) => fetchSuppliers(signal),
     staleTime: 60 * 1000,
   });
 }

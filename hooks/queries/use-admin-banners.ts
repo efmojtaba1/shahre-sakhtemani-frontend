@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
+import { fetchAllPages } from "@/lib/query/fetch-all";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 import type { Banner, BannerType } from "@/types/models";
 
@@ -71,10 +72,7 @@ function buildBannerFormData(values: AdminBannerFormValues): FormData {
 export function useAdminBanners() {
   return useQuery({
     queryKey: queryKeys.admin.banners(),
-    queryFn: async () => {
-      const res = await queryFetch<{ data: Banner[] }>("/backend/admin/banners");
-      return res.data ?? [];
-    },
+    queryFn: ({ signal }) => fetchAllPages<Banner>("/backend/admin/banners", { signal }),
     staleTime: 60 * 1000,
   });
 }

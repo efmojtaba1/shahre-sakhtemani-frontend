@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
+import { fetchAllPages } from "@/lib/query/fetch-all";
 import { queryFetch } from "@/lib/query/fetcher";
 
 export interface AdminMarketPriceRow {
@@ -16,18 +17,11 @@ export interface AdminMarketPriceRow {
   price_date?: string;
 }
 
-async function fetchMarketPrices(): Promise<AdminMarketPriceRow[]> {
+async function fetchMarketPrices(signal?: AbortSignal): Promise<AdminMarketPriceRow[]> {
   try {
-    const res = await queryFetch<Record<string, unknown>>(
-      "/backend/admin/market-prices"
-    );
-    const payload = res?.data;
-    if (Array.isArray(payload)) return payload as AdminMarketPriceRow[];
-    if (payload && typeof payload === "object") {
-      const inner = (payload as { data?: unknown }).data;
-      if (Array.isArray(inner)) return inner as AdminMarketPriceRow[];
-    }
-    return [];
+    return await fetchAllPages<AdminMarketPriceRow>("/backend/admin/market-prices", {
+      signal,
+    });
   } catch {
     return [];
   }
@@ -36,7 +30,7 @@ async function fetchMarketPrices(): Promise<AdminMarketPriceRow[]> {
 export function useAdminMarketPrices() {
   return useQuery({
     queryKey: queryKeys.admin.marketPrices(),
-    queryFn: fetchMarketPrices,
+    queryFn: ({ signal }) => fetchMarketPrices(signal),
     staleTime: 60 * 1000,
   });
 }

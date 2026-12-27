@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
+import { fetchAllPages } from "@/lib/query/fetch-all";
 import { ADMIN_WRITE_TIMEOUT_MS, queryFetch } from "@/lib/query/fetcher";
 import { splitDiscountCodeDateTime } from "@/lib/discount-code-datetime";
 import type {
@@ -49,17 +50,12 @@ function normalizeDiscountCode(raw: ApiDiscountCode): MockDiscountCode {
 export function useAdminDiscountCodes() {
   return useQuery({
     queryKey: queryKeys.admin.discountCodes(),
-    queryFn: async () => {
-      const res = await queryFetch<Record<string, unknown>>(
-        "/backend/admin/discount-codes"
+    queryFn: async ({ signal }) => {
+      const rows = await fetchAllPages<ApiDiscountCode>(
+        "/backend/admin/discount-codes",
+        { signal }
       );
-      const payload = res?.data;
-      const arr: ApiDiscountCode[] = Array.isArray(payload)
-        ? (payload as ApiDiscountCode[])
-        : Array.isArray((payload as { data?: unknown })?.data)
-        ? ((payload as { data: ApiDiscountCode[] }).data)
-        : [];
-      return arr.map(normalizeDiscountCode);
+      return rows.map(normalizeDiscountCode);
     },
     staleTime: 30_000,
   });
