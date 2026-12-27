@@ -8,7 +8,20 @@
  *     (generateMetadata + صفحه با یک fetch حل می‌شود).
  *  3. مستقیم به BACKEND_ORIGIN زده می‌شود، نه از طریق rewrite خودی.
  */
-const SERVER_BASE = `${process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:8899"}/api`;
+/**
+ * مبدأ بک‌اند سمت سرور. اول BACKEND_ORIGIN، بعد آدرس مستقیم API که کلاینت هم
+ * استفاده می‌کند (NEXT_PUBLIC_API_DIRECT_URL) و در آخر مقدار پیش‌فرض توسعه.
+ * بدون این، SSR به پورتی می‌رفت که بک‌اند روی آن نبود و صفحه بی‌صدا خالی می‌شد.
+ */
+function backendOrigin(): string {
+  if (process.env.BACKEND_ORIGIN) return process.env.BACKEND_ORIGIN;
+  for (const url of [process.env.NEXT_PUBLIC_API_DIRECT_URL, process.env.NEXT_PUBLIC_API_URL]) {
+    if (url && /^https?:\/\//.test(url)) return url.replace(/\/api\/?$/, "");
+  }
+  return "http://127.0.0.1:8899";
+}
+
+const SERVER_BASE = `${backendOrigin()}/api`;
 
 /**
  * نتیجه‌ی تفکیک‌شده: «not-found» یعنی بک‌اند صریحاً ۴۰۴ داد (موجود نیست —

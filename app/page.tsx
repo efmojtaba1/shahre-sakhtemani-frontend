@@ -89,18 +89,6 @@ export default async function HomePage() {
     .filter((c) => c.slug && c.name)
     .map((c) => ({ id: c.id, name: c.name as string, slug: c.slug as string }));
 
-  const demo: Product[] = products.length
-    ? products
-    : [
-        { id: 1, slug: "saveh-t2", title: "سیمان پورتلند تیپ ۲ ساوه", price: 145_000, final_price: 125_000, discount_percent: 12, rating: 4, in_stock: true, image: "/images/cement/Saveh-portland-T2.webp" },
-        { id: 2, slug: "tehran-t2", title: "سیمان پورتلند تیپ ۲ تهران", price: 145_000, final_price: 125_000, discount_percent: 12, rating: 4, in_stock: true, image: "/images/cement/Tehran-Portland-Tip2.webp" },
-        { id: 3, slug: "firouzkooh-t2", title: "سیمان پورتلند تیپ ۲ فیروزکوه", price: 145_000, final_price: 125_000, discount_percent: 12, rating: 4, in_stock: true, image: "/images/cement/FirouzKoh-Portland-Tip2.webp" },
-        { id: 4, slug: "abyek-t2", title: "سیمان پورتلند تیپ ۲ آبیک", price: 145_000, final_price: 125_000, discount_percent: 12, rating: 4, in_stock: true, image: "/images/cement/Abyek-Portlamd-Tip2.webp" },
-        { id: 5, slug: "sofian-t2", title: "سیمان پورتلند تیپ ۲ صفاهان", price: 145_000, final_price: 125_000, discount_percent: 12, rating: 4, in_stock: true, image: "/images/cement/Sofian-Portlamd-Tip2.webp" },
-        { id: 6, slug: "falleh", title: "سیمان فله", price: 145_000, final_price: 125_000, discount_percent: 12, rating: 4, in_stock: true, image: "/images/cement/Siman-Falleh.webp" },
-        { id: 7, slug: "abyek-copy", title: "سیمان پورتلند تیپ ۲ آبیک", price: 145_000, final_price: 125_000, discount_percent: 12, rating: 4, in_stock: true, image: "/images/cement/Abyek-Portlamd-Tip2 copy.webp" },
-        { id: 8, slug: "tehran-copy", title: "سیمان پورتلند تیپ ۲ تهران", price: 145_000, final_price: 125_000, discount_percent: 12, rating: 4, in_stock: true, image: "/images/cement/Tehran-Portland-Tip2 copy.webp" },
-      ];
 
   return (
     <div className="min-h-dvh bg-surface-muted">
@@ -143,7 +131,7 @@ export default async function HomePage() {
       <section className="mx-auto max-w-[1440px] px-4 pb-8">
         <h2 className="mb-4 text-right text-xl font-bold text-ink-secondary md:text-2xl">فروش ویژه</h2>
         <div className="grid gap-4 rounded-3xl bg-white p-4 shadow-[0_2px_10px_rgba(48,48,66,0.05)] md:grid-cols-[300px_1fr]">
-          <ProductCardHome product={demo[0]} />
+          {products[0] && <ProductCardHome product={products[0]} />}
           <div className="hidden flex-col items-center justify-center gap-4 text-center md:flex">
             <p className="text-2xl font-bold text-ink-secondary">بهترین‌های شهر ساختمان با قیمت‌های بی رقیب و ثابت .</p>
             <div className="flex gap-3">
@@ -174,7 +162,7 @@ export default async function HomePage() {
           <CarouselArrows />
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
-          {demo.slice(1).map((p) => (
+          {products.slice(1).map((p) => (
             <ProductCardHome key={p.id} product={p} />
           ))}
         </div>
