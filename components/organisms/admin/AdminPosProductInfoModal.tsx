@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/atoms/Icon";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
+import { PriceTrendChart } from "@/components/molecules/admin/PriceTrendChart";
+import { usePosProductPriceHistory } from "@/hooks/queries/use-admin-product-prices";
 import { formatIntegerDigits } from "@/lib/i18n/format";
+import { PRICE_TYPE_COLORS, PRICE_TYPE_ORDER } from "@/lib/price-history";
 import { generateQrDataUrl } from "@/lib/generate-qr";
 import { uploadedDisplayUrl } from "@/lib/shop/media-url";
 import type { PosSearchProduct } from "@/types/pos";
@@ -26,8 +29,16 @@ export function AdminPosProductInfoModal({
   onPickPrice?: (price: number) => void;
   onClose: () => void;
 }) {
-  const { t, locale } = useLocale();
-  const { formatMoney } = useCurrency();
+  const { t, locale, formatDate } = useLocale();
+  const { formatMoney, formatMoneyNoUnit } = useCurrency();
+
+  // تاریخچه قیمت همین محصول (جدول product_price_histories) برای نمودار روند
+  const priceHistory = usePosProductPriceHistory(product.id);
+  const priceHistoryVariations =
+    priceHistory.data?.variations.filter(
+      (variation) => Object.keys(variation.series).length > 0
+    ) ?? [];
+  const priceHistoryChanges = priceHistory.data?.changes ?? [];
 
   // بستن با Escape
   useEffect(() => {
@@ -253,6 +264,83 @@ export function AdminPosProductInfoModal({
               })}
             </div>
           )}
+
+          {/* روند تغییر قیمت — همان تاریخچه ثبت‌شده در بک‌اند */}
+          <div className="mt-3 border-t border-gray-100 pt-3 dark:border-white/10">
+            <p className="mb-2 text-xs font-dana-medium text-zinc-700 dark:text-white">
+              {t("admin.posProductModal.priceHistory")}
+            </p>
+            {priceHistory.isLoading ? (
+              <p className="py-4 text-center text-xs font-dana text-gray-400">
+                {t("admin.posProductModal.priceHistoryLoading")}
+              </p>
+            ) : priceHistoryVariations.length === 0 ? (
+              <p className="py-4 text-center text-xs font-dana text-gray-400">
+                {t("admin.posProductModal.priceHistoryEmpty")}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {priceHistoryVariations.map((variation) => (
+                  <div
+                    key={variation.id}
+                    className="rounded-xl border border-gray-100 p-2 dark:border-white/10"
+                  >
+                    <p className="mb-1 text-[11px] font-dana-demibold text-zinc-600 dark:text-gray-300">
+                      {variation.name || "تنوع پیش‌فرض"}
+                    </p>
+                    {PRICE_TYPE_ORDER.filter(
+                      (type) => (variation.series[type]?.length ?? 0) > 0
+                    ).map((type) => (
+                      <div key={type} className="mt-1">
+                        <p className="text-[10px] font-dana text-gray-400">
+                          {t(`admin.priceTypes.${type}`)}
+                        </p>
+                        <PriceTrendChart
+                          points={variation.series[type] ?? []}
+                          color={PRICE_TYPE_COLORS[type]}
+                          formatValue={formatMoneyNoUnit}
+                          height={96}
+                          className="text-zinc-400"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {priceHistoryChanges.length > 0 && (
+              <div className="mt-2 flex flex-col divide-y divide-gray-100 dark:divide-white/10">
+                {priceHistoryChanges.slice(0, 5).map((change) => (
+                  <div
+                    key={change.id}
+                    className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 py-1 text-[10px] font-dana"
+                  >
+                    <span className="text-gray-500 dark:text-gray-400">
+                      {change.variation_name || "تنوع پیش‌فرض"} ·{" "}
+                      {t(`admin.priceTypes.${change.price_type}`)}
+                    </span>
+                    <span className="flex items-center gap-1 tabular-nums">
+                      <span className="text-gray-400 line-through">
+                        {change.old_value != null
+                          ? formatMoneyNoUnit(change.old_value)
+                          : "—"}
+                      </span>
+                      <span>←</span>
+                      <span className="font-dana-demibold text-zinc-700 dark:text-gray-200">
+                        {change.new_value != null
+                          ? formatMoneyNoUnit(change.new_value)
+                          : "—"}
+                      </span>
+                    </span>
+                    <span className="text-gray-400">
+                      {change.created_at ? formatDate(change.created_at) : ""}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -1645,7 +1645,10 @@
       "close": "إغلاق",
       "noVariation": "لم يتم العثور على المتغير",
       "priceLevels": "مستويات السعر",
-      "add": "إضافة إلى السلة"
+      "add": "إضافة إلى السلة",
+      "priceHistory": "اتجاه السعر",
+      "priceHistoryLoading": "جارٍ تحميل اتجاه السعر…",
+      "priceHistoryEmpty": "لم يُسجَّل أي تغيير سعر لهذا المنتج."
     },
     "partnersRoleFilter": "تصفية دور الشريك",
     "deliverySlot": "فترة التسليم",
@@ -1663,7 +1666,45 @@
     "userEditTitle": "تعدیل المستخدم",
     "orderSubTabAdjustment": "تصحيح الطلب",
     "orderSubTabRefund": "مرتجع كلي أو جزئي",
-    "documentNotUploaded": "لم يتم رفع أي مستند"
+    "documentNotUploaded": "لم يتم رفع أي مستند",
+    "priceTypes": {
+      "price": "السعر الأساسي",
+      "sale_price": "سعر الخصم",
+      "wholesale_price": "سعر الجملة",
+      "credit_price": "سعر الآجل",
+      "cost_price": "سعر التكلفة"
+    },
+    "priceEditor": {
+      "title": "تعديل سريع لأسعار المنتجات",
+      "subtitle": "ابحث عن المنتج بالباركود أو الاسم أو رقم المخزون وعدّل جميع مستويات السعر دفعة واحدة.",
+      "searchPlaceholder": "امسح الباركود أو ابحث بالاسم / رقم المخزون",
+      "searchHint": "ابحث عن منتج للبدء.",
+      "searching": "جارٍ البحث…",
+      "noResults": "لم يتم العثور على منتج.",
+      "variationsCount": "أنواع",
+      "defaultVariation": "النوع الافتراضي",
+      "stock": "المخزون",
+      "price": "السعر الأساسي",
+      "salePrice": "سعر الخصم",
+      "wholesalePrice": "سعر الجملة",
+      "creditPrice": "سعر الآجل",
+      "costPrice": "سعر التكلفة",
+      "save": "حفظ الأسعار",
+      "saving": "جارٍ الحفظ…",
+      "saved": "تم حفظ أسعار المنتج.",
+      "saveFailed": "تعذر حفظ الأسعار.",
+      "required": "السعر الأساسي مطلوب لكل نوع.",
+      "historyTitle": "اتجاه السعر",
+      "historyLoading": "جارٍ تحميل السجل…",
+      "historyEmpty": "لم يُسجَّل أي تغيير سعر لهذا المنتج بعد.",
+      "changesTitle": "آخر التغييرات",
+      "days7": "٧ أيام",
+      "days30": "٣٠ يومًا",
+      "days90": "٩٠ يومًا",
+      "days365": "سنة",
+      "backToResults": "اختيار منتج آخر",
+      "close": "إغلاق"
+    }
   },
   "dashboard": {
     "title": {

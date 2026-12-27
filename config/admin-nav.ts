@@ -34,6 +34,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: "/admin/flash-sales", label: "فروش‌های ویژه", icon: "⚡" },
       { href: "/admin/purchase-list", label: "لیست خرید محصولات", icon: "🛍" },
       { href: "/admin/purchase-orders?new=1", label: "ثبت فاکتور خرید", icon: "🧾" },
+      { href: "/admin/product-prices", label: "تغییر قیمت محصولات", icon: "💰" },
     ],
   },
   {

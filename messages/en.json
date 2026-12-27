@@ -1768,7 +1768,10 @@
       "close": "Close",
       "noVariation": "No variation",
       "priceLevels": "Price levels",
-      "add": "Add to cart"
+      "add": "Add to cart",
+      "priceHistory": "Price trend",
+      "priceHistoryLoading": "Loading price trend…",
+      "priceHistoryEmpty": "No price change recorded for this product."
     },
     "partnersRoleFilter": "Partner role filter",
     "deliverySlot": "Delivery slot",
@@ -1788,7 +1791,45 @@
     "orderSubTabRefund": "Full or partial refund",
     "documentNotUploaded": "No document uploaded",
     "posMethodCheque": "Cheque",
-    "posMethodCreditNote": "On account (credit)"
+    "posMethodCreditNote": "On account (credit)",
+    "priceTypes": {
+      "price": "Main price",
+      "sale_price": "Discounted price",
+      "wholesale_price": "Wholesale price",
+      "credit_price": "Credit price",
+      "cost_price": "Cost price"
+    },
+    "priceEditor": {
+      "title": "Quick product price editor",
+      "subtitle": "Find the product by barcode, name or SKU and edit every price level at once.",
+      "searchPlaceholder": "Scan barcode or search name / SKU",
+      "searchHint": "Search for a product to start.",
+      "searching": "Searching…",
+      "noResults": "No product found.",
+      "variationsCount": "variations",
+      "defaultVariation": "Default variation",
+      "stock": "Stock",
+      "price": "Main price",
+      "salePrice": "Discounted price",
+      "wholesalePrice": "Wholesale price",
+      "creditPrice": "Credit price",
+      "costPrice": "Cost price",
+      "save": "Save prices",
+      "saving": "Saving…",
+      "saved": "Product prices saved.",
+      "saveFailed": "Saving prices failed.",
+      "required": "Main price is required for every variation.",
+      "historyTitle": "Price trend",
+      "historyLoading": "Loading history…",
+      "historyEmpty": "No price change recorded for this product yet.",
+      "changesTitle": "Latest changes",
+      "days7": "7 days",
+      "days30": "30 days",
+      "days90": "90 days",
+      "days365": "1 year",
+      "backToResults": "Pick another product",
+      "close": "Close"
+    }
   },
   "dashboard": {
     "title": {

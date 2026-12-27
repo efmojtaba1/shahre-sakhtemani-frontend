@@ -1772,7 +1772,10 @@
       "close": "بستن",
       "noVariation": "تنوع یافت نشد",
       "priceLevels": "سطوح قیمت",
-      "add": "اضافه به سبد"
+      "add": "اضافه به سبد",
+      "priceHistory": "روند قیمت",
+      "priceHistoryLoading": "در حال بارگذاری روند قیمت…",
+      "priceHistoryEmpty": "تغییری برای این محصول ثبت نشده است."
     },
     "partnersRoleFilter": "فیلتر نقش همکار",
     "deliverySlot": "بازهٔ تحویل",
@@ -1792,7 +1795,45 @@
     "orderSubTabRefund": "مرجوعی کل یا بخشی از سفارش",
     "documentNotUploaded": "مدرکی آپلود نشده است",
     "posMethodCheque": "چک",
-    "posMethodCreditNote": "امانی"
+    "posMethodCreditNote": "امانی",
+    "priceTypes": {
+      "price": "قیمت اصلی",
+      "sale_price": "قیمت با تخفیف",
+      "wholesale_price": "قیمت عمده",
+      "credit_price": "قیمت اعتباری",
+      "cost_price": "بهای تمام‌شده"
+    },
+    "priceEditor": {
+      "title": "تغییر سریع قیمت محصولات",
+      "subtitle": "محصول را با بارکد، نام یا شماره انبارداری پیدا کنید و همه سطوح قیمت را یک‌جا ویرایش کنید.",
+      "searchPlaceholder": "اسکن بارکد یا جستجوی نام / شماره انبارداری",
+      "searchHint": "برای شروع، محصول را جستجو کنید.",
+      "searching": "در حال جستجو…",
+      "noResults": "محصولی پیدا نشد.",
+      "variationsCount": "تنوع",
+      "defaultVariation": "تنوع پیش‌فرض",
+      "stock": "موجودی",
+      "price": "قیمت اصلی",
+      "salePrice": "قیمت با تخفیف",
+      "wholesalePrice": "قیمت عمده",
+      "creditPrice": "قیمت اعتباری",
+      "costPrice": "بهای تمام‌شده",
+      "save": "ذخیره قیمت‌ها",
+      "saving": "در حال ذخیره…",
+      "saved": "قیمت‌های محصول ذخیره شد.",
+      "saveFailed": "ذخیره قیمت‌ها انجام نشد.",
+      "required": "قیمت اصلی همه تنوع‌ها الزامی است.",
+      "historyTitle": "روند تغییر قیمت",
+      "historyLoading": "در حال بارگذاری تاریخچه…",
+      "historyEmpty": "هنوز تغییری برای این محصول ثبت نشده است.",
+      "changesTitle": "آخرین تغییرات",
+      "days7": "۷ روز",
+      "days30": "۳۰ روز",
+      "days90": "۹۰ روز",
+      "days365": "یک سال",
+      "backToResults": "انتخاب محصول دیگر",
+      "close": "بستن"
+    }
   },
   "dashboard": {
     "title": {
