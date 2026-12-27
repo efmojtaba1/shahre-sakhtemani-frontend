@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "react-toastify";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
 import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
@@ -11,6 +11,7 @@ import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/Adm
 import { AdminOrderDetailPanel } from "@/components/organisms/admin/AdminOrderDetailPanel";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
 import { formatMobileForDisplay } from "@/lib/auth/format-mobile";
+import { shippingClassAllowsMethodType } from "@/lib/product-shipping-class";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   ADMIN_MOBILE_FIXED_VIEW_CLASS,
@@ -114,7 +115,17 @@ const EMPTY_HANDOVER_FIELDS: HandoverFields = {
 };
 
 export function AdminManifestHandoverPanel() {
+  const { locale } = useLocale();
   const [tab, setTab] = useState<Tab>("ready");
+  // تعداد انتخاب‌شدهٔ تب ارسال — بج دایره‌ای کنار عنوان، همان جای دکمهٔ بازگشت فرم‌های دیگر
+  const [readySelection, setReadySelection] = useState<{ count: number; clear: (() => void) | null }>({
+    count: 0,
+    clear: null,
+  });
+  const handleReadySelection = useCallback(
+    (count: number, clear: (() => void) | null) => setReadySelection({ count, clear }),
+    []
+  );
   const [openManifestId, setOpenManifestId] = useState<number | null>(null);
   // اگر «پرینت» زده شود، بعد از باز شدن سند چاپ خودکار انجام می‌شود
   const [printOnOpen, setPrintOnOpen] = useState(false);
@@ -141,6 +152,20 @@ export function AdminManifestHandoverPanel() {
             مرسوله‌های آماده را بر اساس کلاس و روش ارسال فیلتر کنید، با اسکن یا انتخاب گروهی بردارید و سند تحویل (مانیفست) بسازید.
           </p>
         </div>
+        {tab === "ready" && readySelection.count > 0 && (
+          <div className="flex items-center gap-2">
+            <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-orange-500 px-2 text-xs font-bold text-white tabular-nums">
+              {ensureDigitsForLocale(String(readySelection.count), locale)}
+            </span>
+            <button
+              type="button"
+              onClick={() => readySelection.clear?.()}
+              className="cursor-pointer text-[11px] font-dana text-zinc-400 transition hover:text-red-500"
+            >
+              پاک کردن
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
@@ -169,6 +194,7 @@ export function AdminManifestHandoverPanel() {
             setTab("manifests");
           }}
           onOpenOrder={setOrderNumber}
+          onSelectionChange={handleReadySelection}
         />
       ) : (
         <ManifestsTab
@@ -196,9 +222,12 @@ export function AdminManifestHandoverPanel() {
 function ReadyTab({
   onDone,
   onOpenOrder,
+  onSelectionChange,
 }: {
   onDone: (manifestId: number) => void;
   onOpenOrder: (orderNumber: string) => void;
+  /** تعداد انتخاب برای بج هدر + تابع پاک کردن انتخاب */
+  onSelectionChange: (count: number, clear: (() => void) | null) => void;
 }) {
   const { locale, formatDate } = useLocale();
 
@@ -270,10 +299,28 @@ function ReadyTab({
     ? (summary?.total_weight_kg ?? 0)
     : pickedRows.reduce((sum, row) => sum + (row.weight_kg ?? 0), 0);
 
-  function resetSelection() {
+  const resetSelection = useCallback(() => {
     setSelected({});
     setScannedRows({});
     setScannedCodes([]);
+    setSelectAllFiltered(false);
+  }, []);
+
+  // بج هدر با تعداد انتخاب هم‌گام می‌شود؛ با بسته شدن تب صفر می‌شود.
+  useEffect(() => {
+    onSelectionChange(selectedCount, resetSelection);
+  }, [onSelectionChange, resetSelection, selectedCount]);
+
+  useEffect(() => () => onSelectionChange(0, null), [onSelectionChange]);
+
+  function changeClass(value: string) {
+    setShippingClass(value);
+    // روش انتخاب‌شده با کلاس جدید سازگار نیست => پاک شود تا لیست خالی نشود
+    if (methodType && !shippingClassAllowsMethodType(value, methodType)) {
+      setMethodType("");
+    }
+    setPage(1);
+    setSelected({});
     setSelectAllFiltered(false);
   }
 
@@ -288,12 +335,10 @@ function ReadyTab({
   }
 
   function toggle(shipmentId: number) {
-    if (selectAllFiltered) {
-      // از حالت «همهٔ نتایج» بیرون می‌آید و همین ردیف انتخاب می‌شود.
-      setSelectAllFiltered(false);
-      setSelected({ [shipmentId]: true });
-      return;
-    }
+    // در حالت «همهٔ نتایج» استثنا کردن یک ردیف قابل ارسال به سرور نیست؛
+    // برای حذف یک مورد، اول انتخاب همه را بردار.
+    if (selectAllFiltered) return;
+
     setSelected((prev) => {
       const next = { ...prev };
       if (next[shipmentId]) delete next[shipmentId];
@@ -303,21 +348,9 @@ function ReadyTab({
   }
 
   function toggleAll() {
-    if (selectAllFiltered) {
-      // تیک «همهٔ نتایج» برداشته می‌شود، وگرنه کلیک روی چک‌باکس هدر بی‌اثر به نظر می‌رسد.
-      setSelectAllFiltered(false);
-      setSelected({});
-      return;
-    }
-    setSelected((prev) => {
-      const allSelected = rows.length > 0 && rows.every((row) => prev[row.shipment_id]);
-      if (allSelected) return {};
-      const next: Record<number, boolean> = {};
-      rows.forEach((row) => {
-        next[row.shipment_id] = true;
-      });
-      return next;
-    });
+    // چک‌باکس هدر = انتخاب همهٔ نتایج همین فیلتر (سراسری)، نه فقط صفحهٔ جاری
+    setSelectAllFiltered((prev) => !prev);
+    setSelected({});
   }
 
   /** جابه‌جایی صفحه با پاک شدن انتخاب‌های دستی تا بارِ نامرئی ثبت نشود. */
@@ -446,7 +479,8 @@ function ReadyTab({
     const classOptions = [
       { value: "", label: "همهٔ کلاس‌ها" },
       ...Object.keys(SHIPPING_CLASS_LABELS)
-        .filter((value) => value !== "none")
+        // «بدون کلاس» فقط وقتی هست که واقعاً مرسولهٔ کلاس‌نشده (دادهٔ قدیمی) باشد
+        .filter((value) => value !== "none" || (facets?.shipping_classes?.none ?? 0) > 0)
         .map((value) => ({
           value,
           label: withCount(SHIPPING_CLASS_LABELS[value], facets?.shipping_classes[value]),
@@ -455,14 +489,16 @@ function ReadyTab({
 
     const typeOptions = [
       { value: "", label: "همهٔ روش‌ها" },
-      ...Object.keys(METHOD_TYPE_LABELS).map((value) => ({
-        value,
-        label: withCount(METHOD_TYPE_LABELS[value], facets?.method_types[value]),
-      })),
+      ...Object.keys(METHOD_TYPE_LABELS)
+        .filter((value) => shippingClassAllowsMethodType(shippingClass, value))
+        .map((value) => ({
+          value,
+          label: withCount(METHOD_TYPE_LABELS[value], facets?.method_types[value]),
+        })),
     ];
 
     return { classOptions, typeOptions };
-  }, [facets, locale]);
+  }, [facets, locale, shippingClass]);
 
   const columns: DataTableColumn<ReadyRow>[] = useMemo(
     () => [
@@ -471,10 +507,8 @@ function ReadyTab({
         header: (
           <input
             type="checkbox"
-            aria-label="انتخاب همهٔ مرسوله‌های این صفحه"
-            checked={
-              selectAllFiltered || (rows.length > 0 && rows.every((row) => selected[row.shipment_id]))
-            }
+            aria-label="انتخاب همهٔ نتایج این فیلتر"
+            checked={selectAllFiltered}
             onChange={toggleAll}
             className="h-4 w-4 cursor-pointer accent-orange-500"
           />
@@ -486,6 +520,7 @@ function ReadyTab({
             type="checkbox"
             aria-label={`انتخاب مرسوله ${row.tracking_code ?? row.shipment_id}`}
             checked={selectAllFiltered || Boolean(selected[row.shipment_id])}
+            disabled={selectAllFiltered}
             onChange={() => toggle(row.shipment_id)}
             onClick={(e) => e.stopPropagation()}
             className="h-4 w-4 cursor-pointer accent-orange-500"
@@ -617,7 +652,7 @@ function ReadyTab({
               <SelectMenu
                 ariaLabel="کلاس ارسال"
                 value={shippingClass}
-                onChange={changeFilter(setShippingClass)}
+                onChange={changeClass}
                 options={filterOptions.classOptions}
                 className={FILTER_TRIGGER}
               />
@@ -658,42 +693,6 @@ function ReadyTab({
       )}
 
       <form onSubmit={openFieldsForm} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-          <label className="flex items-center gap-2 text-xs font-dana text-zinc-600 dark:text-zinc-300">
-            <input
-              type="checkbox"
-              checked={selectAllFiltered}
-              onChange={() => {
-                setSelectAllFiltered((prev) => !prev);
-                setSelected({});
-              }}
-              className="h-4 w-4 cursor-pointer accent-orange-500"
-            />
-            انتخاب همهٔ نتایج این فیلتر ({ensureDigitsForLocale(String(total), locale)})
-          </label>
-          {selectedCount > 0 && (
-            <span className="text-xs font-dana text-zinc-600 dark:text-zinc-300">
-              <span className="font-dana-medium text-orange-600 dark:text-orange-300">
-                {ensureDigitsForLocale(String(selectedCount), locale)} مرسوله
-              </span>{" "}
-              انتخاب شده — جمع وزن{" "}
-              <span className="tabular-nums">
-                {ensureDigitsForLocale(String(Math.round(selectedWeight * 100) / 100), locale)}
-              </span>{" "}
-              کیلوگرم
-            </span>
-          )}
-          {selectedCount > 0 && (
-            <button
-              type="button"
-              onClick={resetSelection}
-              className={`${ADMIN_SECONDARY_ACTION_CLASS} !h-8 text-xs`}
-            >
-              پاک کردن انتخاب
-            </button>
-          )}
-        </div>
-
         {isLoading ? (
           <AdminLoadingState className="flex-1" />
         ) : isError ? (
@@ -720,7 +719,9 @@ function ReadyTab({
               emptyMessage={
                 search.trim()
                   ? "مرسوله‌ای با این جستجو پیدا نشد."
-                  : "مرسوله‌ای آمادهٔ ارسال نیست."
+                  : shippingClass || methodType
+                    ? "مرسوله‌ای با این کلاس/روش ارسال نیست؛ فیلترها را پاک کنید."
+                    : "مرسوله‌ای آمادهٔ ارسال نیست."
               }
               fillHeightWhenEmpty
               // پدینگ کم سلول ها تا همهٔ ستون ها (با ستون جداگانهٔ تلفن) جا شوند
