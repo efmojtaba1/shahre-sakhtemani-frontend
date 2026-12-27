@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "react-toastify";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
+import { AdminBackIcon } from "@/components/atoms/icons/AdminBackIcon";
 import { AdminCityPicker } from "@/components/molecules/admin/AdminCityPicker";
 import { AdminProductShippingMapOverlay } from "./AdminProductShippingMapOverlay";
 import { DataTable, type DataTableColumn } from "@/components/molecules/dashboard/DataTable";
@@ -499,7 +500,18 @@ export function AdminShippingWarehousesSection({
       {/* فرم ایجاد/ویرایش انبار پلتفرم - بدون کادر اضافه دور لیست */}
       {form && (
         <form onSubmit={submit} className="relative flex min-h-0 flex-1 flex-col gap-2">
-          {/* کادر دور فیلدها؛ دکمه ها بیرون آن و پایین فرم می مانند */}
+          {/* بازگشت به لیست در گوشه بالا سمت چپ - مثل سایر فرم های پنل */}
+          <div className="flex shrink-0 justify-end">
+            <button
+              type="button"
+              onClick={() => setForm(null)}
+              className={ADMIN_SECONDARY_ACTION_CLASS}
+            >
+              <AdminBackIcon />
+              <span>{t("common.back")}</span>
+            </button>
+          </div>
+          {/* کادر دور فیلدها؛ دکمه ذخیره بیرون آن و پایین فرم می ماند */}
           <div className="dropdown-scroll min-h-0 flex-1 overflow-y-auto rounded-2xl border border-gray-100 p-3 dark:border-white/10">
             <div className="grid gap-2 lg:grid-cols-2">
               <label className="flex flex-col gap-1">
@@ -596,21 +608,14 @@ export function AdminShippingWarehousesSection({
             </div>
             {formError && <p className="text-xs font-dana text-red-500">{formError}</p>}
           </div>
-          {/* دو دکمه هر کدام نصف عرض فرم - استایل پیش فرض دکمه های پنل ادمین */}
-          <div className="flex shrink-0 gap-2">
+          {/* دکمه ذخیره تمام عرض فرم - استایل پیش فرض دکمه های پنل ادمین */}
+          <div className="shrink-0">
             <button
               type="submit"
               disabled={saveWarehouse.isPending}
-              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} flex-1`}
+              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} w-full`}
             >
               {saveWarehouse.isPending ? t("common.saving") : t("common.save")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setForm(null)}
-              className={`${ADMIN_USER_CREATE_ACTION_BUTTON_CLASS} flex-1 whitespace-nowrap border-gray-300/60 bg-transparent text-zinc-600 hover:bg-gray-100 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5`}
-            >
-              {t("common.cancel")}
             </button>
           </div>
         </form>
