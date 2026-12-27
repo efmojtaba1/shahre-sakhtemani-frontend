@@ -468,24 +468,24 @@ function ReadyTab({
       })),
     ];
 
+    // فهرست از خود برچسب‌های ثابت ساخته می‌شود (مثل وضعیت)، نه از کلیدهای پاسخ API؛
+    // وگرنه با پاسخ قدیمی یا بی‌مرسوله، لیست خالی می‌ماند. عدد فقط وقتی هست که مرسوله‌ای باشد.
     const classOptions = [
       { value: "", label: "همهٔ کلاس‌ها" },
-      ...Object.keys(facets?.shipping_classes ?? {})
+      ...Object.keys(SHIPPING_CLASS_LABELS)
         .filter((value) => value !== "none")
         .map((value) => ({
           value,
-          label: withCount(SHIPPING_CLASS_LABELS[value] ?? value, facets?.shipping_classes[value]),
+          label: withCount(SHIPPING_CLASS_LABELS[value], facets?.shipping_classes[value]),
         })),
     ];
 
     const typeOptions = [
       { value: "", label: "همهٔ روش‌ها" },
-      ...Object.keys(facets?.method_types ?? {})
-        .filter((value) => value !== "none")
-        .map((value) => ({
-          value,
-          label: withCount(METHOD_TYPE_LABELS[value] ?? value, facets?.method_types[value]),
-        })),
+      ...Object.keys(METHOD_TYPE_LABELS).map((value) => ({
+        value,
+        label: withCount(METHOD_TYPE_LABELS[value], facets?.method_types[value]),
+      })),
     ];
 
     return { statusOptions, classOptions, typeOptions };
