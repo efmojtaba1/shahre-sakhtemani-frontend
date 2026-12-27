@@ -1231,8 +1231,10 @@ function ManifestsTab({
               search.trim() ? "سندی با این جستجو پیدا نشد." : "هنوز سند تحویلی ساخته نشده است."
             }
             fillHeightWhenEmpty
+            // همان تنظیمات جدول تب ارسال: پدینگ فشرده + فاصله ۲۰px از رینگ بیرونی
+            compact
             wrapperClassName="rounded-none border-0"
-            tableClassName="min-w-full"
+            tableClassName="admin-handover-table min-w-[52rem] lg:min-w-full"
           />
         </AdminListWithScrollbarRail>
       )}
