@@ -99,9 +99,10 @@ export function PosInvoicesModal({
           )}
           <div className="flex flex-col gap-2">
             {invoices.map((order) => (
+              // ردیف جدولی: مشخصات | مبلغ | بج وضعیت | عملیات (هر گروه در ستون خودش)
               <div
                 key={order.kind === "proforma" ? `proforma-${order.id}` : order.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 px-4 py-3 text-right transition hover:border-orange-200 dark:border-white/10 dark:hover:border-orange-300/30"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 rounded-xl border border-gray-100 px-4 py-3 text-right transition hover:border-orange-200 sm:grid-cols-[minmax(0,1fr)_7rem_6.5rem_7rem] dark:border-white/10 dark:hover:border-orange-300/30"
               >
                 <div className="min-w-0">
                   <span className="block truncate text-sm font-dana-medium text-zinc-700 dark:text-white">
@@ -114,52 +115,61 @@ export function PosInvoicesModal({
                     • {order.created_at_jalali}
                   </span>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
-                    {formatMoney(order.final_amount)}
-                  </span>
+                {/* مبلغ */}
+                <span className="justify-self-end whitespace-nowrap text-sm font-dana-demibold text-zinc-700 sm:justify-self-center dark:text-white">
+                  {formatMoney(order.final_amount)}
+                </span>
+                {/* بج وضعیت */}
+                <span className="justify-self-start sm:justify-self-center">
                   {order.kind === "proforma" ? (
                     // پیش‌فاکتور — سند است؛ وضعیت پرداخت ندارد
                     <span className="badge-center rounded-md bg-violet-50 px-1.5 py-0.5 text-[11px] text-violet-700 dark:bg-violet-900/30 dark:text-violet-300">
                       {t("admin.invoiceKindProforma")}
                     </span>
                   ) : (
+                    <span
+                      className={
+                        "badge-center rounded-md px-1.5 py-0.5 text-[11px] " +
+                        (order.payment_status === "paid"
+                          ? "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300"
+                          : order.payment_status === "partially_paid"
+                            ? "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                            : "bg-gray-50 text-gray-500 dark:bg-zinc-700 dark:text-gray-300")
+                      }
+                    >
+                      {order.payment_status_label}
+                    </span>
+                  )}
+                </span>
+                {/* عملیات: تاریخچهٔ اصلاحات فقط اگر فاکتور بازنگری داشته باشد */}
+                <div className="flex items-center gap-1 justify-self-end sm:justify-self-center">
+                  {order.kind !== "proforma" && (
                     <>
-                      <span
-                        className={
-                          "badge-center rounded-md px-1.5 py-0.5 text-[11px] " +
-                          (order.payment_status === "paid"
-                            ? "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300"
-                            : order.payment_status === "partially_paid"
-                              ? "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
-                              : "bg-gray-50 text-gray-500 dark:bg-zinc-700 dark:text-gray-300")
-                        }
-                      >
-                        {order.payment_status_label}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onOpenRevisions(order)}
-                        title={t("admin.posRevisionHistoryOpen")}
-                        aria-label={t("admin.posRevisionHistoryOpen")}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
-                      >
-                        <svg
-                          className="h-4 w-4"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={1.8}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
+                      {(order.revisions_count ?? 0) > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenRevisions(order)}
+                          title={t("admin.posRevisionHistoryOpen")}
+                          aria-label={t("admin.posRevisionHistoryOpen")}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
                         >
-                          <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
-                          <path d="M3 3v5h5" />
-                          <path d="M12 7v5l3 2" />
-                        </svg>
-                      </button>
-                      {/* ویرایش — کنار بج وضعیت، قبل از آیکون چاپ */}
+                          <svg
+                            className="h-4 w-4"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={1.8}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
+                            <path d="M3 3v5h5" />
+                            <path d="M12 7v5l3 2" />
+                          </svg>
+                        </button>
+                      )}
+                      {/* ویرایش */}
                       <button
                         type="button"
                         onClick={() => onEditInvoice(order)}

@@ -152,6 +152,8 @@ export interface PosOrder {
   invoice: PosInvoice | null;
   items: PosOrderItem[];
   payments: PosOrderPayment[];
+  /** تعداد بازنگری های فاکتور — مبنای نمایش دکمه تاریخچه اصلاحات */
+  revisions_count?: number;
 }
 
 export interface PosOrderRevisionSnapshot {
