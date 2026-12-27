@@ -541,13 +541,15 @@ export function AdminProductShippingMapOverlay({
       className="admin-shipping-map-overlay absolute inset-0 z-20 flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-zinc-800"
       role="dialog"
       aria-modal="true"
-      aria-label={t("admin.catalog.mapPickerTitle")}
+      aria-label={readOnly ? t("admin.shipping.viewOnMap") : t("admin.catalog.mapPickerTitle")}
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3 dark:border-white/10">
         <div className="min-w-0">
-          <p className="text-sm font-dana-medium text-zinc-700 dark:text-white">
-            {t("admin.catalog.mapPickerTitle")}
-          </p>
+          {!readOnly && (
+            <p className="text-sm font-dana-medium text-zinc-700 dark:text-white">
+              {t("admin.catalog.mapPickerTitle")}
+            </p>
+          )}
           {!readOnly && (
             <p className="text-xs font-dana text-gray-500">
               {t("admin.catalog.mapDrawHint")}
@@ -576,7 +578,7 @@ export function AdminProductShippingMapOverlay({
               onClick={onClose}
               className="cursor-pointer rounded-xl border border-gray-200 px-3 py-1.5 text-xs font-dana text-zinc-600 transition hover:border-orange-300/50 hover:text-orange-300 dark:border-white/15 dark:text-gray-300"
             >
-              {t("common.cancel")}
+              {t(readOnly ? "common.back" : "common.cancel")}
             </button>
           )}
           {!readOnly && (
