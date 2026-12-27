@@ -193,7 +193,7 @@ export function AdminShipmentsPanel({
   }, [shipments, statusFilter, searchQuery, t, dateFilter]);
 
   function statusFilterLabel(filter: AdminShipmentStatusFilter) {
-    return renderAdminOrderStatusFilterChipLabel(filter, t);
+    return renderAdminOrderStatusFilterChipLabel(filter, t, "shipment");
   }
 
   const openDetail = useCallback(
