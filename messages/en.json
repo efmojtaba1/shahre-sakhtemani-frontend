@@ -1801,7 +1801,7 @@
     },
     "priceEditor": {
       "title": "Quick product price editor",
-      "subtitle": "Find the product by barcode, name or SKU and edit every price level at once.",
+      "subtitle": "Pick a product from the list and edit every price level at once.",
       "searchPlaceholder": "Scan barcode or search name / SKU",
       "searchHint": "Search for a product to start.",
       "searching": "Searching…",
@@ -1828,7 +1828,13 @@
       "days90": "90 days",
       "days365": "1 year",
       "backToResults": "Pick another product",
-      "close": "Close"
+      "close": "Close",
+      "skuHeader": "SKU",
+      "actionsHeader": "Actions",
+      "editPrice": "Edit price",
+      "editPriceShort": "Price",
+      "editTitle": "Edit product price",
+      "backToList": "Back to list"
     }
   },
   "dashboard": {

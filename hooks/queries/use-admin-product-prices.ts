@@ -20,26 +20,25 @@ export interface VariationPricePayload {
   cost_price: number | null;
 }
 
-async function fetchPriceEditorProducts(
-  q: string,
+async function fetchProductPriceEditor(
+  id: number | string,
   signal?: AbortSignal
-): Promise<PriceEditorProduct[]> {
-  const res = await queryFetch<{ data: PriceEditorProduct[] }>(
-    `/backend/admin/products/price-editor/search?q=${encodeURIComponent(q.trim())}`,
+): Promise<PriceEditorProduct | null> {
+  const res = await queryFetch<{ data: PriceEditorProduct | null }>(
+    `/backend/admin/products/${id}/price-editor`,
     { signal }
   );
-  return res.data ?? [];
+  return res.data ?? null;
 }
 
-/** جستجوی محصول برای فرم ویرایش سریع قیمت (بارکد / نام / SKU) */
-export function usePriceEditorSearch(q: string) {
+/** جزئیات یک محصول (تصویر + همه سطوح قیمت) برای فرم ویرایش قیمت */
+export function useProductPriceEditor(id: number | string | null) {
   return useQuery({
-    queryKey: queryKeys.admin.priceEditorSearch(q),
-    queryFn: ({ signal }) => fetchPriceEditorProducts(q, signal),
-    enabled: q.trim().length > 0,
-    staleTime: 30 * 1000,
+    queryKey: queryKeys.admin.priceEditorProduct(id ?? 0),
+    queryFn: ({ signal }) => fetchProductPriceEditor(id as number | string, signal),
+    enabled: id != null && id !== "",
+    staleTime: 5 * 60 * 1000,
     retry: false,
-    placeholderData: (previousData) => previousData,
   });
 }
 
@@ -67,6 +66,9 @@ export function useSaveVariationPrices() {
       queryClient.invalidateQueries({
         queryKey: ["admin", "product", variables.productId, "price-history"],
       });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.priceEditorProduct(variables.productId),
+      });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.products() });
       queryClient.invalidateQueries({
         queryKey: queryKeys.admin.product(variables.productId),
@@ -76,7 +78,7 @@ export function useSaveVariationPrices() {
 }
 
 async function fetchProductPriceHistory(
-  id: number,
+  id: number | string,
   days: number,
   signal?: AbortSignal
 ): Promise<ProductPriceHistory> {
@@ -88,11 +90,14 @@ async function fetchProductPriceHistory(
 }
 
 /** سری زمانی قیمت یک محصول برای نمودار (صفحه ویرایش قیمت و صفحه محصول) */
-export function useProductPriceHistory(id: number | null, days = 90) {
+export function useProductPriceHistory(
+  id: number | string | null,
+  days = 90
+) {
   return useQuery({
     queryKey: queryKeys.admin.productPriceHistory(id ?? 0, days),
     queryFn: ({ signal }) =>
-      fetchProductPriceHistory(id as number, days, signal),
+      fetchProductPriceHistory(id as number | string, days, signal),
     enabled: id != null,
     staleTime: 30 * 1000,
     retry: false,

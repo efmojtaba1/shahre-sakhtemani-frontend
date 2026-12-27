@@ -30,6 +30,8 @@ export interface PriceEditorProduct {
   barcode: string | null;
   type: string;
   is_credit_sale: boolean;
+  /** فقط در پاسخ جزئیات محصول (`products/{id}/price-editor`) */
+  main_image?: string | null;
   variations: PriceEditorVariation[];
 }
 

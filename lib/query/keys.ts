@@ -76,8 +76,8 @@ export const queryKeys = {
     notificationSettings: () => ["admin", "notification-settings"] as const,
     marketPrices: () => ["admin", "marketPrices"] as const,
     analytics: () => ["admin", "analytics"] as const,
-    priceEditorSearch: (q: string) =>
-      ["admin", "price-editor", "search", q] as const,
+    priceEditorProduct: (id: number | string) =>
+      ["admin", "price-editor", "product", String(id)] as const,
     productPriceHistory: (id: number | string, days: number) =>
       ["admin", "product", id, "price-history", days] as const,
     posProductPriceHistory: (id: number | string) =>
