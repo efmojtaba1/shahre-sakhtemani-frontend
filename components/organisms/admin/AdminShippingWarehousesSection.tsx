@@ -21,7 +21,11 @@ import {
 import { ADMIN_SECONDARY_ACTION_CLASS } from "@/lib/admin-secondary-action-styles";
 import { ADMIN_USER_CREATE_ACTION_BUTTON_CLASS } from "@/lib/admin-user-panel-layout";
 import { toApiError } from "@/lib/api/client";
-import { ensureDigitsForLocale, normalizeAmountDigits } from "@/lib/i18n/format";
+import {
+  ensureDigitsForLocale,
+  normalizeAmountDigits,
+  sanitizeNumericInput,
+} from "@/lib/i18n/format";
 import {
   getShippingMapZoneCenter,
   getShippingMapZoneRadiusMeters,
@@ -553,8 +557,11 @@ export function AdminShippingWarehousesSection({
                   <input
                     dir="ltr"
                     inputMode="decimal"
-                    value={form.lat}
-                    onChange={(e) => setForm({ ...form, lat: e.target.value })}
+                    // نمایش با ارقام locale (فارسی/عربی)؛ مقدار ذخیره‌شده لاتین می‌ماند
+                    value={ensureDigitsForLocale(form.lat, locale)}
+                    onChange={(e) =>
+                      setForm({ ...form, lat: sanitizeNumericInput(e.target.value, { allowDecimal: true }) })
+                    }
                     className={INPUT_CLASS}
                   />
                 </label>
@@ -565,8 +572,10 @@ export function AdminShippingWarehousesSection({
                   <input
                     dir="ltr"
                     inputMode="decimal"
-                    value={form.lng}
-                    onChange={(e) => setForm({ ...form, lng: e.target.value })}
+                    value={ensureDigitsForLocale(form.lng, locale)}
+                    onChange={(e) =>
+                      setForm({ ...form, lng: sanitizeNumericInput(e.target.value, { allowDecimal: true }) })
+                    }
                     className={INPUT_CLASS}
                   />
                 </label>
@@ -576,9 +585,11 @@ export function AdminShippingWarehousesSection({
                   </span>
                   <input
                     dir="ltr"
-                    inputMode="numeric"
-                    value={form.radius}
-                    onChange={(e) => setForm({ ...form, radius: e.target.value })}
+                    inputMode="decimal"
+                    value={ensureDigitsForLocale(form.radius, locale)}
+                    onChange={(e) =>
+                      setForm({ ...form, radius: sanitizeNumericInput(e.target.value, { allowDecimal: true }) })
+                    }
                     className={INPUT_CLASS}
                   />
                 </label>
