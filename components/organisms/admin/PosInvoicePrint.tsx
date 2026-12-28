@@ -72,7 +72,12 @@ export function PosInvoicePrint({
   }, [open, order]);
 
   // چاپ خودکار بعد از رندر شدن پیش‌نمایش (چاپ مستقیم از لیست)
+  // مودال روی صفحه دیده نمی شود (invisible) و بعد از پنجرهٔ چاپ خودش بسته می شود
   const printedRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     if (!open) {
       printedRef.current = false;
@@ -80,7 +85,10 @@ export function PosInvoicePrint({
     }
     if (!autoPrint || !order || printedRef.current) return;
     printedRef.current = true;
-    const frame = requestAnimationFrame(() => window.print());
+    const frame = requestAnimationFrame(() => {
+      window.print();
+      onCloseRef.current();
+    });
     return () => cancelAnimationFrame(frame);
   }, [autoPrint, open, order]);
 
@@ -143,7 +151,7 @@ export function PosInvoicePrint({
 
   return (
     <div
-      className="pos-invoice-print-root fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 print:static print:p-0 print:bg-white backdrop-blur-[1px]"
+      className={`pos-invoice-print-root fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 print:static print:p-0 print:bg-white backdrop-blur-[1px] ${autoPrint ? "invisible" : ""}`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"

@@ -65,13 +65,25 @@ export function PurchaseInvoiceDetailModal({
   }, [open]);
 
   // چاپ مستقیم از لیست: فقط یک بار، بعد از رسیدن داده
+  // مودال روی صفحه دیده نمی شود (invisible) و بعد از پنجرهٔ چاپ خودش بسته می شود
   const printedRef = useRef(false);
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    if (!open) {
+      printedRef.current = false;
+      return;
+    }
     if (!autoPrint || !order || printedRef.current) return;
     printedRef.current = true;
-    const frame = requestAnimationFrame(() => window.print());
+    const frame = requestAnimationFrame(() => {
+      window.print();
+      onCloseRef.current();
+    });
     return () => cancelAnimationFrame(frame);
-  }, [autoPrint, order]);
+  }, [autoPrint, open, order]);
 
   if (!open) return null;
 
@@ -85,7 +97,7 @@ export function PurchaseInvoiceDetailModal({
   const payments = order?.payments ?? [];
 
   return (
-    <div className="purchase-invoice-print-root fixed inset-0 z-[96] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]">
+    <div className={`purchase-invoice-print-root fixed inset-0 z-[96] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px] ${autoPrint ? "invisible" : ""}`}>
       <div className="flex max-h-[88vh] w-full max-w-3xl flex-col rounded-3xl bg-white shadow-2xl dark:bg-zinc-900">
         <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-white/10">
           <div className="flex min-w-0 items-center gap-2">

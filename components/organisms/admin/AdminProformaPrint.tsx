@@ -61,7 +61,12 @@ export function AdminProformaPrint({ proformaId, open, onClose, autoPrint = fals
   }, [open, proformaId]);
 
   // چاپ خودکار بعد از آماده شدن داده (چاپ مستقیم از لیست)
+  // مودال روی صفحه دیده نمی شود (invisible) و بعد از پنجرهٔ چاپ خودش بسته می شود
   const printedRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     if (!open) {
       printedRef.current = false;
@@ -69,7 +74,10 @@ export function AdminProformaPrint({ proformaId, open, onClose, autoPrint = fals
     }
     if (!autoPrint || !detail || printedRef.current) return;
     printedRef.current = true;
-    const frame = requestAnimationFrame(() => window.print());
+    const frame = requestAnimationFrame(() => {
+      window.print();
+      onCloseRef.current();
+    });
     return () => cancelAnimationFrame(frame);
   }, [autoPrint, detail, open]);
 
@@ -94,7 +102,7 @@ export function AdminProformaPrint({ proformaId, open, onClose, autoPrint = fals
 
   return (
     <div
-      className="pos-invoice-print-root fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 print:static print:p-0 print:bg-white backdrop-blur-[1px]"
+      className={`pos-invoice-print-root fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 print:static print:p-0 print:bg-white backdrop-blur-[1px] ${autoPrint ? "invisible" : ""}`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
