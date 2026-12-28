@@ -114,8 +114,8 @@ export function PurchaseInvoicesModal({
                         {badge.label}
                       </span>
                     </span>
-                    {/* عملیات */}
-                    <div className="flex items-center gap-1 justify-self-end sm:justify-self-center">
+                    {/* عملیات: چپ چین؛ ستون مبلغ دست نمی خورد */}
+                    <div className="flex items-center gap-1 justify-self-end">
                       {onView && (
                         <button
                           type="button"
