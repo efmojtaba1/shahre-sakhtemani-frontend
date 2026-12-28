@@ -1323,10 +1323,18 @@ function ManifestPrintModal({
   const printedRef = useRef(false);
 
   // «پرینت» از فهرست: بعد از آماده شدن سند، پنجرهٔ چاپ یک‌بار باز می‌شود
+  // مودال روی صفحه دیده نمی‌شود (invisible) و بعد از پنجرهٔ چاپ خودش بسته می‌شود
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     if (!autoPrint || !manifest || printedRef.current) return;
     printedRef.current = true;
-    const timer = setTimeout(() => window.print(), 350);
+    const timer = setTimeout(() => {
+      window.print();
+      onCloseRef.current();
+    }, 350);
     return () => clearTimeout(timer);
   }, [autoPrint, manifest]);
 
@@ -1348,7 +1356,7 @@ function ManifestPrintModal({
 
   return (
     <div
-      className="manifest-print-root fixed inset-0 z-[300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px] print:static print:bg-white print:p-0"
+      className={`manifest-print-root fixed inset-0 z-[300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px] print:static print:bg-white print:p-0 ${autoPrint ? "invisible" : ""}`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
