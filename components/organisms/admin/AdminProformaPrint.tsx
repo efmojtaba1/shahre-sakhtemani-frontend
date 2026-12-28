@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import {
@@ -13,13 +13,15 @@ interface Props {
   proformaId: number | null;
   open: boolean;
   onClose: () => void;
+  /** چاپ خودکار بعد از رسیدن داده (چاپ مستقیم از لیست) */
+  autoPrint?: boolean;
 }
 
 /**
  * مودال پیش‌نمایش و چاپ پیش‌فاکتور — همان pipeline چاپ فاکتور POS
  * (pos-invoice-print-root + کلاس body هنگام چاپ، فقط خود سند چاپ می‌شود).
  */
-export function AdminProformaPrint({ proformaId, open, onClose }: Props) {
+export function AdminProformaPrint({ proformaId, open, onClose, autoPrint = false }: Props) {
   const { locale, formatDate } = useLocale();
   const { formatMoney, formatMoneyNoUnit } = useCurrency();
   const [detail, setDetail] = useState<ProformaDetail | null>(null);
@@ -57,6 +59,19 @@ export function AdminProformaPrint({ proformaId, open, onClose }: Props) {
       cancelled = true;
     };
   }, [open, proformaId]);
+
+  // چاپ خودکار بعد از آماده شدن داده (چاپ مستقیم از لیست)
+  const printedRef = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      printedRef.current = false;
+      return;
+    }
+    if (!autoPrint || !detail || printedRef.current) return;
+    printedRef.current = true;
+    const frame = requestAnimationFrame(() => window.print());
+    return () => cancelAnimationFrame(frame);
+  }, [autoPrint, detail, open]);
 
   // کلید ESC برای بستن
   useEffect(() => {

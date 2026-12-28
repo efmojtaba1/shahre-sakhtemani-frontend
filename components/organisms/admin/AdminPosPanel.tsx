@@ -10,6 +10,7 @@ import { Input } from "@/components/atoms/Input";
 import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanelSearchBar";
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import { PosInvoicePrint } from "@/components/organisms/admin/PosInvoicePrint";
+import { AdminProformaPrint } from "@/components/organisms/admin/AdminProformaPrint";
 import {
   fetchAdminUserProfile,
   type AdminUserProfile,
@@ -34,6 +35,7 @@ import {
   useUpdatePosSale,
   usePosOrders,
   usePosProformas,
+  type PosProformaRow,
   usePosOrder,
   usePosTaxRate,
   type PosCustomerSearchResult,
@@ -167,6 +169,8 @@ export function AdminPosPanel() {
   const [successWasEdit, setSuccessWasEdit] = useState(false);
   const [paidBeforeEdit, setPaidBeforeEdit] = useState<number | null>(null);
   const [printOrder, setPrintOrder] = useState<PosOrder | null>(null);
+  // پیش‌فاکتور برای مشاهده/چاپ (autoPrint = چاپ مستقیم)
+  const [proformaPrint, setProformaPrint] = useState<{ id: number; autoPrint: boolean } | null>(null);
   const [showInvoicesForm, setShowInvoicesForm] = useState(false);
   const [revisionOrder, setRevisionOrder] = useState<PosOrder | null>(null);
   /** مودال ثبت موبایل — کد ملی/نوع فروش/پرداخت‌ها در موبایل داخل این مودال‌اند */
@@ -1786,6 +1790,17 @@ export function AdminPosPanel() {
     setPrintOrder(order);
   };
 
+  // ── پیش‌فاکتور: مشاهده/چاپ و باز کردن در فرم (ویرایش و تبدیل) ──
+  const openProformaPrint = (order: PosProformaRow, autoPrint: boolean) => {
+    setProformaPrint({ id: order.id, autoPrint });
+  };
+  const editProformaInForm = (order: PosProformaRow) => {
+    setShowInvoicesForm(false);
+    // همان پیش‌فاکتور هم دوباره بارگذاری شود
+    proformaSeededRef.current = null;
+    router.push(`/admin/pos?proforma=${order.id}`, { scroll: false });
+  };
+
   // کیبورد موبایل — با باز شدن کیبورد، شیت ثبت فروش به اندازهٔ ناحیهٔ پوشیده
   // بالا می‌آید و ارتفاعش محدود می‌شود تا فیلد مبلغ/کد ملی زیر کیبورد نرود.
   const [mobileSubmitKeyboardShift, setMobileSubmitKeyboardShift] = useState(0);
@@ -2438,6 +2453,14 @@ export function AdminPosPanel() {
         onClose={() => setPrintOrder(null)}
       />
 
+      {/* مدال مشاهده و چاپ پیش‌فاکتور */}
+      <AdminProformaPrint
+        proformaId={proformaPrint?.id ?? null}
+        open={proformaPrint !== null}
+        autoPrint={proformaPrint?.autoPrint ?? false}
+        onClose={() => setProformaPrint(null)}
+      />
+
       {/* ───────── فرم فاکتورهای امروز ───────── */}
       <PosInvoicesModal
         open={showInvoicesForm}
@@ -2448,6 +2471,9 @@ export function AdminPosPanel() {
         onPrintOrder={handlePrint}
         onEditInvoice={startEditInvoice}
         onOpenRevisions={setRevisionOrder}
+        onViewProforma={(o) => openProformaPrint(o, false)}
+        onEditProforma={editProformaInForm}
+        onPrintProforma={(o) => openProformaPrint(o, true)}
         t={t}
         formatMoney={formatMoney}
       />

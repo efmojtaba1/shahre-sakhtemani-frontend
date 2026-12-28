@@ -5,6 +5,7 @@ import { AdminPanelSearchBar } from "@/components/molecules/dashboard/AdminPanel
 import { AdminBarcodeScanButton } from "@/components/molecules/admin/AdminBarcodeScanButton";
 import type { PosOrder } from "@/types/pos";
 import type { TodayInvoiceRow } from "./pos-types";
+import type { PosProformaRow } from "@/hooks/queries/use-pos";
 
 export interface PosInvoicesModalProps {
   open: boolean;
@@ -15,6 +16,10 @@ export interface PosInvoicesModalProps {
   onPrintOrder: (order: PosOrder) => void;
   onEditInvoice: (order: PosOrder) => void;
   onOpenRevisions: (order: PosOrder) => void;
+  /** پیش‌فاکتور: مشاهده، ویرایش (باز شدن در فرم) و چاپ */
+  onViewProforma?: (order: PosProformaRow) => void;
+  onEditProforma?: (order: PosProformaRow) => void;
+  onPrintProforma?: (order: PosProformaRow) => void;
   t: (key: string) => string;
   formatMoney: (amount: number) => string;
 }
@@ -29,6 +34,9 @@ export function PosInvoicesModal({
   onPrintOrder,
   onEditInvoice,
   onOpenRevisions,
+  onViewProforma,
+  onEditProforma,
+  onPrintProforma,
   t,
   formatMoney,
 }: PosInvoicesModalProps) {
@@ -141,9 +149,45 @@ export function PosInvoicesModal({
                     </span>
                   )}
                 </span>
-                {/* عملیات: تاریخچهٔ اصلاحات فقط اگر فاکتور بازنگری داشته باشد */}
+                {/* عملیات: پیش‌فاکتور (مشاهده/ویرایش/چاپ) یا فاکتور فروش (تاریخچه/ویرایش/چاپ) */}
                 <div className="flex items-center gap-1 justify-self-end sm:justify-self-center">
-                  {order.kind !== "proforma" && (
+                  {order.kind === "proforma" ? (
+                    <>
+                      {onViewProforma && (
+                        <button
+                          type="button"
+                          onClick={() => onViewProforma(order)}
+                          title={t("admin.view")}
+                          aria-label={t("admin.view")}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                        >
+                          <Icon name="eye" className="h-4 w-4" />
+                        </button>
+                      )}
+                      {onEditProforma && (
+                        <button
+                          type="button"
+                          onClick={() => onEditProforma(order)}
+                          title={t("admin.posEditInvoiceAction")}
+                          aria-label={t("admin.posEditInvoiceAction")}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                        >
+                          <Icon name="pencil-square" className="h-4 w-4" />
+                        </button>
+                      )}
+                      {onPrintProforma && (
+                        <button
+                          type="button"
+                          onClick={() => onPrintProforma(order)}
+                          title={t("admin.posPrintInvoiceAction")}
+                          aria-label={t("admin.posPrintInvoiceAction")}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                        >
+                          <Icon name="printer" className="h-4 w-4" />
+                        </button>
+                      )}
+                    </>
+                  ) : (
                     <>
                       {(order.revisions_count ?? 0) > 0 && (
                         <button
