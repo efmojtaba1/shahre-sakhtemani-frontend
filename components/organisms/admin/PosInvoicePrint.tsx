@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useCurrency } from "@/components/providers/CurrencyProvider";
 import { generateBarcodeSvg } from "@/lib/generate-barcode";
@@ -15,6 +15,8 @@ interface Props {
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  /** چاپ خودکار بعد از رندر پیش‌نمایش (چاپ مستقیم از لیست) */
+  autoPrint?: boolean;
 }
 
 /**
@@ -30,6 +32,7 @@ export function PosInvoicePrint({
   loading = false,
   error = null,
   onRetry,
+  autoPrint = false,
 }: Props) {
   const { t, locale } = useLocale();
   const { formatMoney, formatMoneyNoUnit } = useCurrency();
@@ -67,6 +70,19 @@ export function PosInvoicePrint({
     document.body.classList.add("pos-invoice-printing");
     return () => document.body.classList.remove("pos-invoice-printing");
   }, [open, order]);
+
+  // چاپ خودکار بعد از رندر شدن پیش‌نمایش (چاپ مستقیم از لیست)
+  const printedRef = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      printedRef.current = false;
+      return;
+    }
+    if (!autoPrint || !order || printedRef.current) return;
+    printedRef.current = true;
+    const frame = requestAnimationFrame(() => window.print());
+    return () => cancelAnimationFrame(frame);
+  }, [autoPrint, open, order]);
 
   if (!open) return null;
 

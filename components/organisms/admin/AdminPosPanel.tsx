@@ -168,7 +168,8 @@ export function AdminPosPanel() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successWasEdit, setSuccessWasEdit] = useState(false);
   const [paidBeforeEdit, setPaidBeforeEdit] = useState<number | null>(null);
-  const [printOrder, setPrintOrder] = useState<PosOrder | null>(null);
+  // پیش‌نمایش چاپ فاکتور فروش (autoPrint = چاپ مستقیم بعد از رندر)
+  const [printOrder, setPrintOrder] = useState<{ order: PosOrder; autoPrint: boolean } | null>(null);
   // پیش‌فاکتور برای مشاهده/چاپ (autoPrint = چاپ مستقیم)
   const [proformaPrint, setProformaPrint] = useState<{ id: number; autoPrint: boolean } | null>(null);
   const [showInvoicesForm, setShowInvoicesForm] = useState(false);
@@ -1787,7 +1788,11 @@ export function AdminPosPanel() {
 
   // ── چاپ فاکتور ──
   const handlePrint = (order: PosOrder) => {
-    setPrintOrder(order);
+    setPrintOrder({ order, autoPrint: false });
+  };
+  /** چاپ مستقیم از لیست فاکتورهای امروز: پیش‌نمایش باز و خودکار چاپ می‌شود */
+  const handlePrintNow = (order: PosOrder) => {
+    setPrintOrder({ order, autoPrint: true });
   };
 
   // ── پیش‌فاکتور: مشاهده/چاپ و باز کردن در فرم (ویرایش و تبدیل) ──
@@ -2448,8 +2453,9 @@ export function AdminPosPanel() {
 
       {/* مدال پیش‌نمایش و چاپ فاکتور */}
       <PosInvoicePrint
-        order={printOrder}
+        order={printOrder?.order ?? null}
         open={!!printOrder}
+        autoPrint={printOrder?.autoPrint ?? false}
         onClose={() => setPrintOrder(null)}
       />
 
@@ -2468,7 +2474,8 @@ export function AdminPosPanel() {
         search={invoicesSearch}
         onSearchChange={setInvoicesSearch}
         invoices={filteredInvoices}
-        onPrintOrder={handlePrint}
+        onViewOrder={handlePrint}
+        onPrintOrder={handlePrintNow}
         onEditInvoice={startEditInvoice}
         onOpenRevisions={setRevisionOrder}
         onViewProforma={(o) => openProformaPrint(o, false)}

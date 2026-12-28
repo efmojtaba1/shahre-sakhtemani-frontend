@@ -13,6 +13,8 @@ export interface PosInvoicesModalProps {
   search: string;
   onSearchChange: (value: string) => void;
   invoices: TodayInvoiceRow[];
+  /** مشاهدهٔ جزئیات فاکتور (پیش‌نمایش چاپ) */
+  onViewOrder?: (order: PosOrder) => void;
   onPrintOrder: (order: PosOrder) => void;
   onEditInvoice: (order: PosOrder) => void;
   onOpenRevisions: (order: PosOrder) => void;
@@ -31,6 +33,7 @@ export function PosInvoicesModal({
   search,
   onSearchChange,
   invoices,
+  onViewOrder,
   onPrintOrder,
   onEditInvoice,
   onOpenRevisions,
@@ -189,6 +192,17 @@ export function PosInvoicesModal({
                     </>
                   ) : (
                     <>
+                      {onViewOrder && (
+                        <button
+                          type="button"
+                          onClick={() => onViewOrder(order)}
+                          title={t("admin.posViewDetail")}
+                          aria-label={t("admin.posViewDetail")}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                        >
+                          <Icon name="eye" className="h-4 w-4" />
+                        </button>
+                      )}
                       {(order.revisions_count ?? 0) > 0 && (
                         <button
                           type="button"
