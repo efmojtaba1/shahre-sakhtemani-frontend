@@ -89,9 +89,10 @@ export function PurchaseInvoicesModal({
                   cls: "bg-gray-50 text-gray-500 dark:bg-zinc-700 dark:text-gray-300",
                 };
                 return (
+                  // ردیف جدولی: مشخصات | مبلغ | بج وضعیت | عملیات (هر گروه در ستون خودش)
                   <div
                     key={order.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 px-4 py-3 text-right transition hover:border-orange-200 dark:border-white/10 dark:hover:border-orange-300/30"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 rounded-xl border border-gray-100 px-4 py-3 text-right transition hover:border-orange-200 sm:grid-cols-[minmax(0,1fr)_7rem_6.5rem_7rem] dark:border-white/10 dark:hover:border-orange-300/30"
                   >
                     <div className="min-w-0">
                       <span className="block truncate text-sm font-dana-medium text-zinc-700 dark:text-white">
@@ -103,48 +104,51 @@ export function PurchaseInvoicesModal({
                         {formatDateTime(order.created_at)}
                       </span>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-sm font-dana-demibold text-zinc-700 dark:text-white">
-                        {formatMoney(order.total_amount)}
-                      </span>
+                    {/* مبلغ */}
+                    <span className="justify-self-end whitespace-nowrap text-sm font-dana-demibold text-zinc-700 sm:justify-self-center dark:text-white">
+                      {formatMoney(order.total_amount)}
+                    </span>
+                    {/* بج وضعیت */}
+                    <span className="justify-self-start sm:justify-self-center">
                       <span className={`badge-center rounded-md px-1.5 py-0.5 text-[11px] ${badge.cls}`}>
                         {badge.label}
                       </span>
-                      <div className="flex items-center gap-1 border-r border-gray-100 pr-2 dark:border-white/10">
-                        {onView && (
-                          <button
-                            type="button"
-                            onClick={() => onView(order)}
-                            className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-50 hover:text-zinc-700 dark:hover:bg-white/5 dark:hover:text-white"
-                            title="مشاهده"
-                            aria-label="مشاهده"
-                          >
-                            <Icon name="eye" className="h-4 w-4" />
-                          </button>
-                        )}
-                        {onEdit && order.status === "draft" && (
-                          <button
-                            type="button"
-                            onClick={() => onEdit(order)}
-                            className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-50 hover:text-zinc-700 dark:hover:bg-white/5 dark:hover:text-white"
-                            title="ویرایش"
-                            aria-label="ویرایش"
-                          >
-                            <Icon name="pencil-square" className="h-4 w-4" />
-                          </button>
-                        )}
-                        {onPrint && (
-                          <button
-                            type="button"
-                            onClick={() => onPrint(order)}
-                            className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-50 hover:text-zinc-700 dark:hover:bg-white/5 dark:hover:text-white"
-                            title="چاپ"
-                            aria-label="چاپ"
-                          >
-                            <Icon name="printer" className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
+                    </span>
+                    {/* عملیات */}
+                    <div className="flex items-center gap-1 justify-self-end sm:justify-self-center">
+                      {onView && (
+                        <button
+                          type="button"
+                          onClick={() => onView(order)}
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                          title="مشاهده"
+                          aria-label="مشاهده"
+                        >
+                          <Icon name="eye" className="h-4 w-4" />
+                        </button>
+                      )}
+                      {onEdit && order.status === "draft" && (
+                        <button
+                          type="button"
+                          onClick={() => onEdit(order)}
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                          title="ویرایش"
+                          aria-label="ویرایش"
+                        >
+                          <Icon name="pencil-square" className="h-4 w-4" />
+                        </button>
+                      )}
+                      {onPrint && (
+                        <button
+                          type="button"
+                          onClick={() => onPrint(order)}
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gray-400 transition hover:bg-orange-50 hover:text-orange-500 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                          title="چاپ"
+                          aria-label="چاپ"
+                        >
+                          <Icon name="printer" className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

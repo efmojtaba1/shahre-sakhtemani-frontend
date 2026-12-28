@@ -2,7 +2,8 @@
 
 import { AdminPurchaseInvoicePanel } from "@/components/organisms/admin/AdminPurchaseInvoicePanel";
 import { AdminLoadingState } from "@/components/molecules/dashboard/PanelLoadState";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AdminListWithScrollbarRail } from "@/components/molecules/dashboard/AdminListWithScrollbarRail";
 import { DataTable } from "@/components/molecules/dashboard/DataTable";
 import { Button } from "@/components/atoms/Button";
@@ -91,6 +92,14 @@ export function AdminPurchaseOrdersPanel({
 
   // باز بودن فرم ثبت فاکتور
   const [formOpen, setFormOpen] = useState(Boolean(initialProductId) || initialFormOpen);
+  const router = useRouter();
+
+  // فرم «لیست سفارشات خرید» لینکی در سایدبار ندارد؛ به تب خرید صفحه فاکتورها می‌رود
+  useEffect(() => {
+    if (!formOpen) {
+      router.replace("/admin/issued-invoices?tab=purchases");
+    }
+  }, [formOpen, router]);
   const [productFormFullBleed, setProductFormFullBleed] = useState(false);
 
   // مودال پرداخت بدهی فاکتور

@@ -154,7 +154,12 @@ function proformaCanCancel(status: string): boolean {
  * فاکتورهای صادر شده — لیست یکپارچهٔ فاکتورهای رسمی، عادی (سفارش‌های بدون
  * فاکتور رسمی) و پیش‌فاکتورها با جستجو، فیلتر نوع و بازهٔ تاریخ شمسی.
  */
-export function AdminIssuedInvoicesPanel() {
+export function AdminIssuedInvoicesPanel({
+  initialTab = "sales",
+}: {
+  /** تب اولیه از آدرس (مثلاً ?tab=purchases بعد از لغو ویرایش فاکتور خرید) */
+  initialTab?: InvoiceListTab;
+} = {}) {
   const { t, locale, formatDate } = useLocale();
   const { formatMoneyNoUnit, unitLabel } = useCurrency();
   const amountColumnHeader = `${t("admin.amount")} (${unitLabel})`;
@@ -168,7 +173,7 @@ export function AdminIssuedInvoicesPanel() {
 
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState<IssuedKindFilter>("all");
-  const [listTab, setListTab] = useState<InvoiceListTab>("sales");
+  const [listTab, setListTab] = useState<InvoiceListTab>(initialTab);
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
   const [appliedFrom, setAppliedFrom] = useState("");
   const [appliedTo, setAppliedTo] = useState("");
