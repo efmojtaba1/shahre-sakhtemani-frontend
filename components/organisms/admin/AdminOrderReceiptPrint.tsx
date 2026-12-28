@@ -91,6 +91,11 @@ export function AdminOrderReceiptPrint({
   }
 
   // اقدام خودکار بعد از رندر رسید (دکمه های چاپ/دانلود جدول)
+  // چاپ مستقیم: رسید روی صفحه دیده نمی شود (invisible) و بعد از چاپ بسته می شود
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     if (!open) {
       autoDoneKeyRef.current = null;
@@ -102,6 +107,7 @@ export function AdminOrderReceiptPrint({
     autoDoneKeyRef.current = autoKey;
     if (autoAction === "print") {
       window.print();
+      onCloseRef.current();
       return;
     }
     // بعد از paint تا html2canvas رسید رندرشده را بگیرد
@@ -118,7 +124,7 @@ export function AdminOrderReceiptPrint({
 
   return (
     <div
-      className="pos-invoice-print-root fixed inset-0 z-[300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px] print:static print:bg-white print:p-0"
+      className={`pos-invoice-print-root fixed inset-0 z-[300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px] print:static print:bg-white print:p-0 ${autoAction === "print" ? "invisible" : ""}`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
