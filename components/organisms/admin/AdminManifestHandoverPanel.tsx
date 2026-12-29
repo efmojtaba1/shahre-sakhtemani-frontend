@@ -77,7 +77,6 @@ const METHOD_TYPE_LABELS: Record<string, string> = {
   truck: "حمل سنگین",
   freight: "باربری",
   in_person: "تحویل حضوری",
-  none: "بدون روش ارسال",
 };
 
 const SHIPPING_CLASS_LABELS: Record<string, string> = {
@@ -572,12 +571,7 @@ function ReadyTab({
     const typeOptions = [
       { value: "", label: "همهٔ روش‌ها" },
       ...Object.keys(METHOD_TYPE_LABELS)
-        // «بدون روش ارسال» به کلاس ربطی ندارد و فقط وقتی هست که چنین مرسوله ای باشد
-        .filter((value) =>
-          value === "none"
-            ? (facets?.method_types?.none ?? 0) > 0
-            : shippingClassAllowsMethodType(shippingClass, value)
-        )
+        .filter((value) => shippingClassAllowsMethodType(shippingClass, value))
         .map((value) => ({
           value,
           label: withCount(METHOD_TYPE_LABELS[value], facets?.method_types[value]),
