@@ -279,7 +279,7 @@ function ReadyTab({
     [search, shippingClass, methodType]
   );
 
-  const { data, isLoading, isError, isFetching, refetch } = useReadyShipments({ page, ...filters });
+  const { data, isLoading, isError, refetch } = useReadyShipments({ page, ...filters });
   const rows: ReadyRow[] = useMemo(
     () => (data?.data ?? []).map((row) => ({ ...row, id: row.shipment_id })),
     [data]
@@ -359,14 +359,6 @@ function ReadyTab({
       // انتخاب‌های اسکن‌شده هم با تغییر فیلتر می‌مانند؛ فقط حالت «همه» ریست می‌شود
       setSelectAllFiltered(false);
     };
-  }
-
-  function clearFilters() {
-    setShippingClass("");
-    setMethodType("");
-    setPage(1);
-    setSelected({});
-    setSelectAllFiltered(false);
   }
 
   function toggle(shipmentId: number) {
@@ -765,48 +757,6 @@ function ReadyTab({
         />
       </div>
 
-      {(shippingClass || methodType || isFetching) && (
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs">
-          {shippingClass && (
-            <span className="flex items-center gap-1 rounded-lg bg-orange-50 px-2 py-0.5 font-dana text-orange-700 dark:bg-orange-500/10 dark:text-orange-300">
-              کلاس: {SHIPPING_CLASS_LABELS[shippingClass] ?? shippingClass}
-              <button
-                type="button"
-                aria-label="حذف فیلتر کلاس ارسال"
-                onClick={() => changeClass("")}
-                className="cursor-pointer text-orange-500 hover:text-orange-700 dark:hover:text-orange-200"
-              >
-                ×
-              </button>
-            </span>
-          )}
-          {methodType && (
-            <span className="flex items-center gap-1 rounded-lg bg-orange-50 px-2 py-0.5 font-dana text-orange-700 dark:bg-orange-500/10 dark:text-orange-300">
-              روش: {METHOD_TYPE_LABELS[methodType] ?? methodType}
-              <button
-                type="button"
-                aria-label="حذف فیلتر روش ارسال"
-                onClick={() => changeFilter(setMethodType)("")}
-                className="cursor-pointer text-orange-500 hover:text-orange-700 dark:hover:text-orange-200"
-              >
-                ×
-              </button>
-            </span>
-          )}
-          {(shippingClass || methodType) && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className={`${ADMIN_SECONDARY_ACTION_CLASS} !h-7 text-[11px]`}
-            >
-              پاک کردن فیلترها
-            </button>
-          )}
-          {isFetching && (
-            <span className="font-dana text-zinc-400 dark:text-zinc-500">در حال بهروزرسانی…</span>
-          )}
-        </div>
-      )}
 
       {scannedCodes.length > 0 && (
         <div className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs">
