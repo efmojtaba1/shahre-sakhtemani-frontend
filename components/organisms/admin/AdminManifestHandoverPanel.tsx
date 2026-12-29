@@ -142,6 +142,9 @@ export function AdminManifestHandoverPanel() {
   // تعداد انتخاب‌شدهٔ تب ارسال — بج دایره‌ای کنار عنوان، همان جای دکمهٔ بازگشت فرم‌های دیگر
   const [readySelectedCount, setReadySelectedCount] = useState(0);
   const handleReadySelection = useCallback((count: number) => setReadySelectedCount(count), []);
+  // جمع مرسوله‌های لیست فعلی (با فیلتر) برای بج هدر
+  const [readyTotalCount, setReadyTotalCount] = useState(0);
+  const handleReadyTotal = useCallback((count: number) => setReadyTotalCount(count), []);
   const [openManifestId, setOpenManifestId] = useState<number | null>(null);
   // اگر «پرینت» زده شود، بعد از باز شدن سند چاپ خودکار انجام می‌شود
   const [printOnOpen, setPrintOnOpen] = useState(false);
@@ -168,10 +171,21 @@ export function AdminManifestHandoverPanel() {
             مرسوله‌های آماده را بر اساس کلاس و روش ارسال فیلتر کنید، با اسکن یا انتخاب گروهی بردارید و سند تحویل (مانیفست) بسازید.
           </p>
         </div>
-        {tab === "ready" && readySelectedCount > 0 && (
-          <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-orange-500 px-2 text-xs font-bold text-white tabular-nums">
-            {ensureDigitsForLocale(String(readySelectedCount), locale)}
-          </span>
+        {tab === "ready" && (
+          <div className="flex items-center gap-2">
+            {/* تعداد مرسوله‌های لیست فعلی (با فیلتر) — همان جای دکمه بازگشت فرم‌های دیگر */}
+            <span
+              title="تعداد مرسوله‌های این فیلتر"
+              className="flex h-7 min-w-7 items-center justify-center rounded-full bg-zinc-100 px-2 text-xs font-bold text-zinc-600 tabular-nums dark:bg-white/10 dark:text-zinc-200"
+            >
+              {ensureDigitsForLocale(String(readyTotalCount), locale)}
+            </span>
+            {readySelectedCount > 0 && (
+              <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-orange-500 px-2 text-xs font-bold text-white tabular-nums">
+                {ensureDigitsForLocale(String(readySelectedCount), locale)}
+              </span>
+            )}
+          </div>
         )}
       </div>
 
@@ -202,6 +216,7 @@ export function AdminManifestHandoverPanel() {
           }}
           onOpenOrder={setOrderNumber}
           onSelectionChange={handleReadySelection}
+          onTotalChange={handleReadyTotal}
         />
       ) : tab === "manifests" ? (
         <ManifestsTab
@@ -232,11 +247,14 @@ function ReadyTab({
   onDone,
   onOpenOrder,
   onSelectionChange,
+  onTotalChange,
 }: {
   onDone: (manifestId: number) => void;
   onOpenOrder: (orderNumber: string) => void;
   /** تعداد انتخاب برای بج هدر */
   onSelectionChange: (count: number) => void;
+  /** جمع مرسوله‌های لیست فعلی برای بج هدر */
+  onTotalChange: (count: number) => void;
 }) {
   const { locale, formatDate } = useLocale();
 
@@ -335,6 +353,10 @@ function ReadyTab({
   useEffect(() => {
     onSelectionChange(selectedCount);
   }, [onSelectionChange, selectedCount]);
+
+  useEffect(() => {
+    onTotalChange(total);
+  }, [onTotalChange, total]);
 
   useEffect(() => () => onSelectionChange(0), [onSelectionChange]);
 
@@ -551,18 +573,15 @@ function ReadyTab({
   }
 
   const filterOptions = useMemo(() => {
-    const withCount = (label: string, count?: number) =>
-      count && count > 0 ? `${label} (${ensureDigitsForLocale(String(count), locale)})` : label;
-
     // فهرست از خود برچسب‌های ثابت ساخته می‌شود (مثل وضعیت)، نه از کلیدهای پاسخ API؛
-    // وگرنه با پاسخ قدیمی یا بی‌مرسوله، لیست خالی می‌ماند. عدد فقط وقتی هست که مرسوله‌ای باشد.
+    // وگرنه با پاسخ قدیمی یا بی‌مرسوله، لیست خالی می‌ماند. تعداد مرسوله‌ها اینجا
+    // نوشته نمی‌شود؛ جمع لیست به صورت بج در هدر پنل نمایش داده می‌شود.
     const classOptions = [
       { value: "", label: "همهٔ کلاس‌ها" },
-      ...Object.keys(SHIPPING_CLASS_LABELS)
-        .map((value) => ({
-          value,
-          label: withCount(SHIPPING_CLASS_LABELS[value], facets?.shipping_classes[value]),
-        })),
+      ...Object.keys(SHIPPING_CLASS_LABELS).map((value) => ({
+        value,
+        label: SHIPPING_CLASS_LABELS[value],
+      })),
     ];
 
     const typeOptions = [
@@ -571,12 +590,12 @@ function ReadyTab({
         .filter((value) => shippingClassAllowsMethodType(shippingClass, value))
         .map((value) => ({
           value,
-          label: withCount(METHOD_TYPE_LABELS[value], facets?.method_types[value]),
+          label: METHOD_TYPE_LABELS[value],
         })),
     ];
 
     return { classOptions, typeOptions };
-  }, [facets, locale, shippingClass]);
+  }, [shippingClass]);
 
   const columns: DataTableColumn<ReadyRow>[] = useMemo(
     () => [
