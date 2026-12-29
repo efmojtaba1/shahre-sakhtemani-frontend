@@ -84,7 +84,6 @@ const SHIPPING_CLASS_LABELS: Record<string, string> = {
   heavy: "سنگین",
   bulky: "حجیم",
   pickup_only: "فقط مراجعه",
-  none: "بدون کلاس",
 };
 
 /**
@@ -560,8 +559,6 @@ function ReadyTab({
     const classOptions = [
       { value: "", label: "همهٔ کلاس‌ها" },
       ...Object.keys(SHIPPING_CLASS_LABELS)
-        // «بدون کلاس» فقط وقتی هست که واقعاً مرسولهٔ کلاس‌نشده (دادهٔ قدیمی) باشد
-        .filter((value) => value !== "none" || (facets?.shipping_classes?.none ?? 0) > 0)
         .map((value) => ({
           value,
           label: withCount(SHIPPING_CLASS_LABELS[value], facets?.shipping_classes[value]),
